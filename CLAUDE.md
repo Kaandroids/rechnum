@@ -11,5 +11,5 @@ This is a greenfield project: always use the latest stable versions of framework
 - Commits are small and focused: one logical change per commit.
 - Commit messages are short (one line, ideally under ~50 chars), imperative mood:
   - `Add invoice entity`, `Fix login redirect`, `Bump Angular to 22.x`
-- Open the PR with `gh pr create`; merge only after checks pass.
+- Open the PR with `gh pr create`; the user merges it after checks pass.
 - Claude never merges PRs; merging is done by the user only (enforced in `.claude/settings.json`).
