@@ -6,6 +6,17 @@ This is a greenfield project: always use the latest stable versions of framework
 - The codebase is English only: code, comments, commit messages, PRs and docs.
 - Architecture decisions live in `docs/adr/`. Read them before structural changes; record new decisions as ADRs.
 
+## Layout and commands
+
+- `backend/`: Spring Boot 4.1, Java 25 (JAVA_HOME must point to JDK 25), Maven wrapper. See `backend/CLAUDE.md`.
+- `frontend/`: Angular 22, SCSS, no SSR. See `frontend/CLAUDE.md`.
+- `compose.yaml`: local PostgreSQL 18 and Redis 8.
+- `docs/adr/`: architecture decisions.
+
+Run locally (Docker must be running):
+- Backend: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (starts compose services automatically)
+- Frontend: `cd frontend && npm start` (proxies `/api` to `localhost:8080`)
+
 ## Git workflow
 
 - `main` is protected: no direct pushes, no force-push. Every change lands through a Pull Request.
