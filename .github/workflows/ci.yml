@@ -7,9 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Only the latest commit of a PR matters; runs on main are never cancelled.
+# PRs: only the latest commit matters, so a new push cancels the running check.
+# Other events get a unique group (run_id): every commit on main is verified, none is cancelled or skipped.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
