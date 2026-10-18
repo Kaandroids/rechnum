@@ -1,0 +1,14 @@
+# Developer conveniences only. Activate with SPRING_PROFILES_ACTIVE=local.
+# Postgres and Redis are started from the root compose.yaml; Spring Boot reads
+# their connection details from Docker Compose, so no URLs are needed here.
+# Run from the backend/ directory so the relative compose file path resolves.
+spring:
+  docker:
+    compose:
+      enabled: true
+      file: ../compose.yaml
+      lifecycle-management: start-only
+
+logging:
+  level:
+    de.rechnum: DEBUG

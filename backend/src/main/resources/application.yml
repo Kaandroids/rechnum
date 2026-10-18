@@ -1,0 +1,13 @@
+# Shared settings with production-safe defaults (see docs/adr/0005).
+# Connection settings have no defaults: deployments must provide them as environment
+# variables (e.g. SPRING_DATASOURCE_URL, SPRING_DATA_REDIS_HOST), otherwise startup fails.
+spring:
+  application:
+    name: rechnum
+  docker:
+    compose:
+      enabled: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate

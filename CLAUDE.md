@@ -6,13 +6,34 @@ This is a greenfield project: always use the latest stable versions of framework
 - The codebase is English only: code, comments, commit messages, PRs and docs.
 - Architecture decisions live in `docs/adr/`. Read them before structural changes; record new decisions as ADRs.
 
+## Layout and commands
+
+- `backend/`: Spring Boot 4.1, Java 25 (JAVA_HOME must point to JDK 25), Maven wrapper. See `backend/CLAUDE.md`.
+- `frontend/`: Angular 22, SCSS, no SSR. See `frontend/CLAUDE.md`.
+- `compose.yaml`: local PostgreSQL 18 and Redis 8.
+- `docs/adr/`: architecture decisions.
+
+Run locally (Docker must be running):
+- Backend: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (starts compose services automatically)
+- Frontend: `cd frontend && npm start` (proxies `/api` to `localhost:8080`)
+
+## Code comments
+
+- Explain why, not what. If code needs a comment to explain what it does, improve the naming instead.
+- Always document business rules and legal requirements (GoBD, GDPR) at the code that enforces them.
+- Javadoc for the public API of modules, not for every class or getter.
+- No commented-out code and no ownerless TODOs: use `TODO(#<issue>): ...` or don't write it.
+
 ## Git workflow
 
 - `main` is protected: no direct pushes, no force-push. Every change lands through a Pull Request.
 - Every new feature/fix gets its own branch off the latest `main`:
   - `feature/<short-name>`, `fix/<short-name>`, `chore/<short-name>`
-- Commits are small and focused: one logical change per commit.
-- Commit messages are short (one line, ideally under ~50 chars), imperative mood:
-  - `Add invoice entity`, `Fix login redirect`, `Bump Angular to 22.x`
+- Commits are small and focused: one concern per commit (production code, tests, config and build files go in separate commits).
+- Commit messages and PR titles follow Conventional Commits: `<type>(<scope>): <summary>`, short, imperative, lowercase summary.
+  - Types: `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci`, `chore`
+  - Scopes: `backend`, `frontend`, `infra`, `adr` (omit for repo-wide changes)
+  - Examples: `feat(backend): add user registration endpoint`, `fix(frontend): show error when login fails`
+  - Add a body only when the reason for a change is not obvious from the summary.
 - Open the PR with `gh pr create`; the user merges it after checks pass.
 - Claude never merges PRs; merging is done by the user only (enforced in `.claude/settings.json`).
