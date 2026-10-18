@@ -22,8 +22,11 @@ Run locally (Docker must be running):
 - `main` is protected: no direct pushes, no force-push. Every change lands through a Pull Request.
 - Every new feature/fix gets its own branch off the latest `main`:
   - `feature/<short-name>`, `fix/<short-name>`, `chore/<short-name>`
-- Commits are small and focused: one logical change per commit.
-- Commit messages are short (one line, ideally under ~50 chars), imperative mood:
-  - `Add invoice entity`, `Fix login redirect`, `Bump Angular to 22.x`
+- Commits are small and focused: one concern per commit (production code, tests, config and build files go in separate commits).
+- Commit messages and PR titles follow Conventional Commits: `<type>(<scope>): <summary>`, short, imperative, lowercase summary.
+  - Types: `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci`, `chore`
+  - Scopes: `backend`, `frontend`, `infra`, `adr` (omit for repo-wide changes)
+  - Examples: `feat(backend): add user registration endpoint`, `fix(frontend): show error when login fails`
+  - Add a body only when the reason for a change is not obvious from the summary.
 - Open the PR with `gh pr create`; the user merges it after checks pass.
 - Claude never merges PRs; merging is done by the user only (enforced in `.claude/settings.json`).
