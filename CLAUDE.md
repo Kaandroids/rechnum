@@ -17,6 +17,13 @@ Run locally (Docker must be running):
 - Backend: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (starts compose services automatically)
 - Frontend: `cd frontend && npm start` (proxies `/api` to `localhost:8080`)
 
+## Code comments
+
+- Explain why, not what. If code needs a comment to explain what it does, improve the naming instead.
+- Always document business rules and legal requirements (GoBD, GDPR) at the code that enforces them.
+- Javadoc for the public API of modules, not for every class or getter.
+- No commented-out code and no ownerless TODOs: use `TODO(#<issue>): ...` or don't write it.
+
 ## Git workflow
 
 - `main` is protected: no direct pushes, no force-push. Every change lands through a Pull Request.
