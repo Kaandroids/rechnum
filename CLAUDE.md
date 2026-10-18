@@ -36,4 +36,6 @@ Run locally (Docker must be running):
   - Examples: `feat(backend): add user registration endpoint`, `fix(frontend): show error when login fails`
   - Add a body only when the reason for a change is not obvious from the summary.
 - Open the PR with `gh pr create`; the user merges it after checks pass.
+- CI (`.github/workflows/ci.yml`) runs backend and frontend checks on every PR; `CI OK` must be green. Run the same checks locally before pushing.
+- GitHub Actions are pinned to commit SHAs with the version in a comment.
 - Claude never merges PRs; merging is done by the user only (enforced in `.claude/settings.json`).
