@@ -3,6 +3,9 @@
 Monorepo for the rechnum platform: Angular (frontend), Spring Boot + Maven (backend), PostgreSQL, Redis. Deployment target: GCP (not deployed yet).
 This is a greenfield project: always use the latest stable versions of frameworks and dependencies (verify, don't guess).
 
+- The codebase is English only: code, comments, commit messages, PRs and docs.
+- Architecture decisions live in `docs/adr/`. Read them before structural changes; record new decisions as ADRs.
+
 ## Git workflow
 
 - `main` is protected: no direct pushes, no force-push. Every change lands through a Pull Request.
