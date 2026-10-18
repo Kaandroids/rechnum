@@ -1,6 +1,6 @@
 # rechnum
 
-Monorepo for the rechnum platform: Angular (frontend), Spring Boot + Maven (backend), PostgreSQL, Redis, deployed on GCP.
+Monorepo for the rechnum platform: Angular (frontend), Spring Boot + Maven (backend), PostgreSQL, Redis. Deployment target: GCP (not deployed yet).
 This is a greenfield project: always use the latest stable versions of frameworks and dependencies (verify, don't guess).
 
 ## Git workflow
@@ -12,3 +12,4 @@ This is a greenfield project: always use the latest stable versions of framework
 - Commit messages are short (one line, ideally under ~50 chars), imperative mood:
   - `Add invoice entity`, `Fix login redirect`, `Bump Angular to 22.x`
 - Open the PR with `gh pr create`; merge only after checks pass.
+- Claude never merges PRs; merging is done by the user only (enforced in `.claude/settings.json`).
