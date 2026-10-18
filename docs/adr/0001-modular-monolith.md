@@ -5,7 +5,7 @@
 
 ## Context
 
-rechnum is a new invoice analysis platform built by a very small team. Requirements will change often in the early phase. Microservices would add operational cost (deployments, network calls, distributed transactions, observability) before we know where the real boundaries are.
+rechnum is a new invoice analysis platform. Requirements will change often in the early phase. Microservices would add operational cost (deployments, network calls, distributed transactions, observability) before we know where the real boundaries are.
 
 ## Decision
 
