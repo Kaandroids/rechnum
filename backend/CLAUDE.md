@@ -1,6 +1,7 @@
 # Backend
 
-- Build and test: `./mvnw verify` (needs Docker for Testcontainers).
+- Build and test: `./mvnw verify` (needs Docker for Testcontainers). Fails on unformatted code.
+- Format: `./mvnw spotless:apply` (palantir-java-format).
 - Run locally: `SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` from this directory.
 - Package-by-feature under `de.rechnum.<module>`; modules only use each other's public API (ADR 0001).
 - Every tenant-owned table has `tenant_id`; isolation via Hibernate `@TenantId` + PostgreSQL RLS (ADR 0003).
