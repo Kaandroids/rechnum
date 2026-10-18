@@ -1,0 +1,14 @@
+# Architecture Decision Records
+
+Short records of significant architecture decisions: what we decided, why, and what follows from it.
+
+- One decision per file, numbered: `NNNN-short-title.md`.
+- Accepted ADRs are not rewritten. To change a decision, add a new ADR that supersedes the old one and update the old one's status.
+- Statuses: `Proposed`, `Accepted`, `Superseded by NNNN`.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-modular-monolith.md) | Modular monolith | Accepted |
+| [0002](0002-code-first-openapi.md) | Code-first OpenAPI with generated frontend client | Accepted |
+| [0003](0003-multi-tenancy.md) | Multi-tenancy: shared schema with tenant_id and RLS | Accepted |
+| [0004](0004-organizations-and-mandates.md) | Organizations, memberships and advisor mandates | Accepted |
