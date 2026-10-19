@@ -13,4 +13,6 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0003](0003-multi-tenancy.md) | Multi-tenancy: shared schema with tenant_id and RLS | Accepted |
 | [0004](0004-organizations-and-mandates.md) | Organizations, memberships and advisor mandates | Accepted |
 | [0005](0005-configuration-profiles.md) | Configuration profiles and environments | Accepted |
-| [0006](0006-authentication.md) | Authentication: own JWT with in-memory access token and refresh cookie | Accepted |
+| [0006](0006-authentication.md) | Authentication: own JWT with in-memory access token and refresh cookie | Accepted, registration superseded by 0008 |
+| [0007](0007-customer-roles-and-platform-staff.md) | Customer roles and platform staff access | Accepted |
+| [0008](0008-email-first-registration.md) | Email-first registration | Accepted |

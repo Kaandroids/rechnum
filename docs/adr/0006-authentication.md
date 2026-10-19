@@ -1,6 +1,6 @@
 # 0006. Authentication: own JWT with in-memory access token and refresh cookie
 
-- Status: Accepted
+- Status: Accepted (registration flow superseded by [0008](0008-email-first-registration.md))
 - Date: 2026-10-19
 
 ## Context
