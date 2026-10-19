@@ -27,5 +27,17 @@ services:
       timeout: 3s
       retries: 10
 
+  # Catches all outgoing email locally (verification, password reset). Web UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.31.6
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   postgres-data:
