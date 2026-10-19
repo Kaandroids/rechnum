@@ -61,17 +61,21 @@ class RegistrationService {
         }
 
         users.save(new User(email, passwordEncoder.encode(password)));
-        tokens.invalidateOpenTokens(email, now);
+        invalidateOpenTokens(email, now);
     }
 
     private void sendRegistrationLink(String email) {
         var now = Instant.now();
         // Only the newest link works, so an older email that leaked cannot be used anymore.
-        tokens.invalidateOpenTokens(email, now);
+        invalidateOpenTokens(email, now);
 
         var token = SecureTokens.generate();
         var saved = tokens.save(new RegistrationToken(email, SecureTokens.hash(token), now.plus(TOKEN_VALIDITY)));
         events.publishEvent(new RegistrationLinkRequested(saved.getId(), email, token));
+    }
+
+    private void invalidateOpenTokens(String email, Instant now) {
+        tokens.findAllByEmailAndUsedAtIsNull(email).forEach(token -> token.markUsed(now));
     }
 
     private static String normalize(String email) {

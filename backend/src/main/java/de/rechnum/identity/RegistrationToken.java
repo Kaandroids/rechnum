@@ -51,4 +51,8 @@ class RegistrationToken {
     boolean isUsable(Instant now) {
         return usedAt == null && now.isBefore(expiresAt);
     }
+
+    void markUsed(Instant at) {
+        usedAt = at;
+    }
 }
