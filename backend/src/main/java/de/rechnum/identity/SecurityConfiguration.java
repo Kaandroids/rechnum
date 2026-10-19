@@ -15,6 +15,15 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 class SecurityConfiguration {
 
+    // Argon2id parameters: the OWASP recommended minimum. Kept in code, not in configuration, so that
+    // a deployment cannot weaken password hashing without a reviewed change. Stored hashes carry their
+    // own parameters, so raising these values later does not break existing passwords.
+    private static final int ARGON2_SALT_LENGTH_BYTES = 16;
+    private static final int ARGON2_HASH_LENGTH_BYTES = 32;
+    private static final int ARGON2_PARALLELISM = 1;
+    private static final int ARGON2_MEMORY_KIB = 19 * 1024;
+    private static final int ARGON2_ITERATIONS = 2;
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         return http
@@ -34,13 +43,15 @@ class SecurityConfiguration {
                 .build();
     }
 
-    /**
-     * Argon2id with the OWASP recommended minimum (19 MiB memory, 2 iterations, parallelism 1). The delegating encoder
-     * prefixes hashes with {argon2}, so parameters or algorithms can change later without breaking stored hashes.
-     */
+    // The delegating encoder prefixes hashes with {argon2}, so the algorithm can change later as well.
     @Bean
     PasswordEncoder passwordEncoder() {
-        var argon2 = new Argon2PasswordEncoder(16, 32, 1, 19 * 1024, 2);
+        var argon2 = new Argon2PasswordEncoder(
+                ARGON2_SALT_LENGTH_BYTES,
+                ARGON2_HASH_LENGTH_BYTES,
+                ARGON2_PARALLELISM,
+                ARGON2_MEMORY_KIB,
+                ARGON2_ITERATIONS);
         return new DelegatingPasswordEncoder("argon2", Map.of("argon2", argon2));
     }
 }
