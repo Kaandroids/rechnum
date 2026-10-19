@@ -7,6 +7,9 @@ spring:
   docker:
     compose:
       enabled: false
+  mvc:
+    problemdetails:
+      enabled: true
   jpa:
     open-in-view: false
     hibernate:

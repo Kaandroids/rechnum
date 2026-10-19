@@ -1,0 +1,80 @@
+package de.rechnum.identity;
+
+import de.rechnum.identity.IdentityMailEvents.AlreadyRegisteredMailRequested;
+import de.rechnum.identity.IdentityMailEvents.RegistrationLinkRequested;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Locale;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Email-first registration (ADR 0008): the password is chosen only after following the emailed link, so nobody can
+ * create an account with a password for an address they do not control.
+ */
+@Service
+class RegistrationService {
+
+    // The link only proves mailbox ownership, so a long validity costs little security (ADR 0006).
+    static final Duration TOKEN_VALIDITY = Duration.ofHours(24);
+
+    private final UserRepository users;
+    private final RegistrationTokenRepository tokens;
+    private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher events;
+
+    RegistrationService(
+            UserRepository users,
+            RegistrationTokenRepository tokens,
+            PasswordEncoder passwordEncoder,
+            ApplicationEventPublisher events) {
+        this.users = users;
+        this.tokens = tokens;
+        this.passwordEncoder = passwordEncoder;
+        this.events = events;
+    }
+
+    /**
+     * Sends a registration link, or a notice if the email already has an account. Callers get the same result either
+     * way, so registration cannot be used to find out which emails have accounts. Calling it again resends the link.
+     */
+    @Transactional
+    void register(String email) {
+        var normalizedEmail = normalize(email);
+        users.findByEmail(normalizedEmail)
+                .ifPresentOrElse(
+                        user -> events.publishEvent(new AlreadyRegisteredMailRequested(user.getId(), user.getEmail())),
+                        () -> sendRegistrationLink(normalizedEmail));
+    }
+
+    @Transactional
+    void completeRegistration(String token, String password) {
+        var now = Instant.now();
+        var registrationToken = tokens.findByTokenHash(SecureTokens.hash(token))
+                .filter(candidate -> candidate.isUsable(now))
+                .orElseThrow(InvalidTokenException::new);
+        var email = registrationToken.getEmail();
+        if (users.findByEmail(email).isPresent()) {
+            throw new InvalidTokenException();
+        }
+
+        users.save(new User(email, passwordEncoder.encode(password)));
+        tokens.invalidateOpenTokens(email, now);
+    }
+
+    private void sendRegistrationLink(String email) {
+        var now = Instant.now();
+        // Only the newest link works, so an older email that leaked cannot be used anymore.
+        tokens.invalidateOpenTokens(email, now);
+
+        var token = SecureTokens.generate();
+        var saved = tokens.save(new RegistrationToken(email, SecureTokens.hash(token), now.plus(TOKEN_VALIDITY)));
+        events.publishEvent(new RegistrationLinkRequested(saved.getId(), email, token));
+    }
+
+    private static String normalize(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
+    }
+}
