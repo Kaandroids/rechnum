@@ -1,0 +1,57 @@
+package de.rechnum.identity;
+
+import java.util.Map;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+class SecurityConfiguration {
+
+    // Argon2id parameters: the OWASP recommended minimum. Kept in code, not in configuration, so that
+    // a deployment cannot weaken password hashing without a reviewed change. Stored hashes carry their
+    // own parameters, so raising these values later does not break existing passwords.
+    private static final int ARGON2_SALT_LENGTH_BYTES = 16;
+    private static final int ARGON2_HASH_LENGTH_BYTES = 32;
+    private static final int ARGON2_PARALLELISM = 1;
+    private static final int ARGON2_MEMORY_KIB = 19 * 1024;
+    private static final int ARGON2_ITERATIONS = 2;
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        return http
+                // The API is stateless and the access token travels in a header, not a cookie,
+                // so CSRF protection is not needed (ADR 0006).
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(auth -> auth.requestMatchers(
+                                HttpMethod.POST, "/api/auth/register", "/api/auth/complete-registration")
+                        .permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
+                .build();
+    }
+
+    // The delegating encoder prefixes hashes with {argon2}, so the algorithm can change later as well.
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        var argon2 = new Argon2PasswordEncoder(
+                ARGON2_SALT_LENGTH_BYTES,
+                ARGON2_HASH_LENGTH_BYTES,
+                ARGON2_PARALLELISM,
+                ARGON2_MEMORY_KIB,
+                ARGON2_ITERATIONS);
+        return new DelegatingPasswordEncoder("argon2", Map.of("argon2", argon2));
+    }
+}

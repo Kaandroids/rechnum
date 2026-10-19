@@ -8,7 +8,16 @@ spring:
       enabled: true
       file: ../compose.yaml
       lifecycle-management: start-only
+  # Mailpit from compose.yaml; Spring Boot has no Docker Compose service connection for it.
+  mail:
+    host: localhost
+    port: 1025
 
 logging:
   level:
     de.rechnum: DEBUG
+
+rechnum:
+  frontend-url: http://localhost:4200
+  mail:
+    from: rechnum <no-reply@rechnum.local>

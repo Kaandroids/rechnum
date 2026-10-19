@@ -1,0 +1,165 @@
+package de.rechnum.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.rechnum.Mailpit;
+import de.rechnum.TestcontainersConfiguration;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class RegistrationIntegrationTest {
+
+    private static final String PASSWORD = "correct horse battery staple";
+    private static final String REGISTRATION_SUBJECT = "Registrierung bei rechnum abschließen";
+    private static final String ALREADY_REGISTERED_SUBJECT = "Ihr rechnum-Konto";
+    private static final Pattern TOKEN_IN_LINK =
+            Pattern.compile("http://localhost:4200/complete-registration\\?token=([A-Za-z0-9_-]+)");
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private Mailpit mailpit;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Test
+    void registrationLinkCreatesUserWithChosenPassword() {
+        var email = uniqueEmail();
+
+        assertThat(register(email.toUpperCase())).hasStatus(HttpStatus.ACCEPTED);
+        var mail = mailpit.awaitLatestEmail(email, 1);
+        assertThat(mail.subject()).isEqualTo(REGISTRATION_SUBJECT);
+
+        assertThat(complete(tokenFrom(mail), PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(passwordHashOf(email)).startsWith("{argon2}").doesNotContain(PASSWORD);
+    }
+
+    @Test
+    void registeringATakenEmailAnswersTheSameAndNotifiesTheOwner() {
+        var email = registerUser();
+
+        assertThat(register(email)).hasStatus(HttpStatus.ACCEPTED);
+
+        assertThat(mailpit.awaitLatestEmail(email, 2).subject()).isEqualTo(ALREADY_REGISTERED_SUBJECT);
+        assertThat(userCount(email)).isEqualTo(1);
+    }
+
+    @Test
+    void registeringAgainInvalidatesThePreviousLink() {
+        var email = uniqueEmail();
+        register(email);
+        var firstToken = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+        register(email);
+        var secondToken = tokenFrom(mailpit.awaitLatestEmail(email, 2));
+
+        assertThat(complete(firstToken, PASSWORD)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(complete(secondToken, PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void aLinkCanBeUsedOnlyOnce() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        assertThat(complete(token, PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(complete(token, "another long password")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void expiredLinksAreRejected() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+        jdbc.sql("update registration_tokens set expires_at = now() - interval '1 second' where email = ?")
+                .param(email)
+                .update();
+
+        assertThat(complete(token, PASSWORD)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(userCount(email)).isZero();
+    }
+
+    @Test
+    void unknownTokensAreRejected() {
+        assertThat(complete("unknown-token", PASSWORD)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void passwordsShorterThanTwelveCharactersAreRejected() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        assertThat(complete(token, "elevenchars")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(userCount(email)).isZero();
+    }
+
+    @Test
+    void invalidEmailsAreRejected() {
+        assertThat(register("not-an-email")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private String registerUser() {
+        var email = uniqueEmail();
+        register(email);
+        complete(tokenFrom(mailpit.awaitLatestEmail(email, 1)), PASSWORD);
+        return email;
+    }
+
+    private MvcTestResult register(String email) {
+        return post("/api/auth/register", """
+                {"email": "%s"}""".formatted(email));
+    }
+
+    private MvcTestResult complete(String token, String password) {
+        return post("/api/auth/complete-registration", """
+                {"token": "%s", "password": "%s"}""".formatted(token, password));
+    }
+
+    private MvcTestResult post(String uri, String json) {
+        return mvc.post()
+                .uri(uri)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json)
+                .exchange();
+    }
+
+    private static String tokenFrom(Mailpit.Email mail) {
+        var matcher = TOKEN_IN_LINK.matcher(mail.text());
+        assertThat(matcher.find()).as("registration link in: %s", mail.text()).isTrue();
+        return matcher.group(1);
+    }
+
+    private String passwordHashOf(String email) {
+        return jdbc.sql("select password_hash from users where email = ?")
+                .param(email)
+                .query(String.class)
+                .single();
+    }
+
+    private int userCount(String email) {
+        return jdbc.sql("select count(*) from users where email = ?")
+                .param(email)
+                .query(Integer.class)
+                .single();
+    }
+
+    private static String uniqueEmail() {
+        return "user-" + UUID.randomUUID() + "@example.com";
+    }
+}
