@@ -6,6 +6,9 @@
 /out-tsc
 /bazel-out
 
+# Generated from backend/openapi.yaml before every start, build and test (ADR 0002)
+/src/app/api
+
 # Node
 /node_modules
 npm-debug.log
