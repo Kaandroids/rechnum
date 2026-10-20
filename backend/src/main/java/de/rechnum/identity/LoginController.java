@@ -2,6 +2,7 @@ package de.rechnum.identity;
 
 import de.rechnum.ratelimit.ClientAddresses;
 import de.rechnum.ratelimit.RateLimiter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+// One tag for all auth endpoints, so the frontend gets a single AuthService.
+@Tag(name = "auth")
 @RestController
 @RequestMapping("/api/auth")
 class LoginController {

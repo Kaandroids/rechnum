@@ -1,10 +1,12 @@
 // @ts-check
 const eslint = require('@eslint/js');
-const { defineConfig } = require('eslint/config');
+const { defineConfig, globalIgnores } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 
 module.exports = defineConfig([
+  // Generated API client (ADR 0002): never edited by hand, so not linted.
+  globalIgnores(['src/app/api/']),
   {
     files: ['**/*.ts'],
     extends: [

@@ -21,7 +21,7 @@ paths:
           description: No Content
       security: []
       tags:
-      - registration-controller
+      - auth
   /api/auth/login:
     post:
       operationId: login
@@ -40,7 +40,7 @@ paths:
           description: OK
       security: []
       tags:
-      - login-controller
+      - auth
   /api/auth/logout:
     post:
       operationId: logout
@@ -48,7 +48,7 @@ paths:
         "204":
           description: No Content
       tags:
-      - logout-controller
+      - auth
   /api/auth/refresh:
     post:
       operationId: refresh
@@ -61,7 +61,7 @@ paths:
           description: OK
       security: []
       tags:
-      - refresh-controller
+      - auth
   /api/auth/register:
     post:
       operationId: register
@@ -76,7 +76,7 @@ paths:
           description: Accepted
       security: []
       tags:
-      - registration-controller
+      - auth
   /api/auth/request-password-reset:
     post:
       operationId: requestReset
@@ -91,7 +91,7 @@ paths:
           description: Accepted
       security: []
       tags:
-      - password-reset-controller
+      - auth
   /api/auth/reset-password:
     post:
       operationId: resetPassword
@@ -106,7 +106,7 @@ paths:
           description: No Content
       security: []
       tags:
-      - password-reset-controller
+      - auth
 components:
   schemas:
     CompleteRegistrationRequest:
@@ -149,6 +149,10 @@ components:
           type: string
           enum:
           - AUTHENTICATED
+      required:
+      - accessToken
+      - expiresIn
+      - status
     RefreshResponse:
       type: object
       properties:
@@ -157,6 +161,9 @@ components:
         expiresIn:
           type: integer
           format: int64
+      required:
+      - accessToken
+      - expiresIn
     RegisterRequest:
       type: object
       properties:

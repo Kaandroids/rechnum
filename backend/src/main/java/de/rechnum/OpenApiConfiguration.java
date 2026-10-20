@@ -3,10 +3,13 @@ package de.rechnum;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import java.util.TreeSet;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -30,5 +33,32 @@ class OpenApiConfiguration {
                                         .scheme("bearer")
                                         .bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
+    }
+
+    // springdoc only marks validated fields as required, so every response field would be optional in
+    // the generated client. A DTO field is always present in the JSON; one that can be null must say so
+    // with @Schema(types = {"<type>", "null"}).
+    @Bean
+    OpenApiCustomizer propertiesAreRequiredUnlessNullable() {
+        return openApi ->
+                openApi.getComponents().getSchemas().values().forEach(OpenApiConfiguration::requireProperties);
+    }
+
+    private static void requireProperties(Schema<?> schema) {
+        if (schema.getProperties() == null) {
+            return;
+        }
+        var required = new TreeSet<String>(schema.getRequired() == null ? List.of() : schema.getRequired());
+        schema.getProperties().forEach((name, property) -> {
+            if (!isNullable(property)) {
+                required.add(name);
+            }
+        });
+        schema.setRequired(List.copyOf(required));
+    }
+
+    private static boolean isNullable(Schema<?> property) {
+        return Boolean.TRUE.equals(property.getNullable())
+                || (property.getTypes() != null && property.getTypes().contains("null"));
     }
 }
