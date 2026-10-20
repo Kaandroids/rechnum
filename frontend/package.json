@@ -3,8 +3,13 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "generate:api": "node -e \"require('fs').rmSync('src/app/api', {recursive: true, force: true})\" && openapi-generator-cli generate --generator-key api",
+    "prestart": "npm run generate:api",
+    "prebuild": "npm run generate:api",
+    "pretest": "npm run generate:api",
     "start": "ng serve",
     "build": "ng build",
+    "prewatch": "npm run generate:api",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
