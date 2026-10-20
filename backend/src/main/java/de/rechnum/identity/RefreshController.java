@@ -2,6 +2,7 @@ package de.rechnum.identity;
 
 import de.rechnum.ratelimit.ClientAddresses;
 import de.rechnum.ratelimit.RateLimiter;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -30,8 +31,11 @@ class RefreshController {
     // delete the new cookie that the winning request has just set (ADR 0011).
     @PostMapping("/refresh")
     ResponseEntity<RefreshResponse> refresh(
-            @RequestHeader(name = HttpHeaders.ORIGIN, required = false) @Nullable String origin,
-            @CookieValue(name = RefreshCookie.NAME, required = false) @Nullable String refreshToken,
+            // Set by the browser, not by the client code, so they stay out of the API docs.
+            @Parameter(hidden = true) @RequestHeader(name = HttpHeaders.ORIGIN, required = false) @Nullable
+                    String origin,
+            @Parameter(hidden = true) @CookieValue(name = RefreshCookie.NAME, required = false) @Nullable
+                    String refreshToken,
             HttpServletRequest httpRequest) {
         // Checked first, so a request from a foreign page cannot use the cookie at all (ADR 0009).
         if (!trustedOrigin.matches(origin)) {

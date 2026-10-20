@@ -1,0 +1,198 @@
+openapi: 3.1.0
+info:
+  title: rechnum API
+  version: "1"
+servers:
+- url: /
+security:
+- bearerAuth: []
+paths:
+  /api/auth/complete-registration:
+    post:
+      operationId: completeRegistration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteRegistrationRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      security: []
+      tags:
+      - registration-controller
+  /api/auth/login:
+    post:
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+          description: OK
+      security: []
+      tags:
+      - login-controller
+  /api/auth/logout:
+    post:
+      operationId: logout
+      responses:
+        "204":
+          description: No Content
+      tags:
+      - logout-controller
+  /api/auth/refresh:
+    post:
+      operationId: refresh
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshResponse"
+          description: OK
+      security: []
+      tags:
+      - refresh-controller
+  /api/auth/register:
+    post:
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+      security: []
+      tags:
+      - registration-controller
+  /api/auth/request-password-reset:
+    post:
+      operationId: requestReset
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestPasswordResetRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+      security: []
+      tags:
+      - password-reset-controller
+  /api/auth/reset-password:
+    post:
+      operationId: resetPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      security: []
+      tags:
+      - password-reset-controller
+components:
+  schemas:
+    CompleteRegistrationRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+        token:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - password
+      - token
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          maxLength: 128
+          minLength: 0
+      required:
+      - email
+      - password
+    LoginResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+          - AUTHENTICATED
+    RefreshResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+      required:
+      - email
+    RequestPasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+      required:
+      - email
+    ResetPasswordRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+        token:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - password
+      - token
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http

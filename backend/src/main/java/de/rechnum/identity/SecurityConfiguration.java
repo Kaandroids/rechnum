@@ -30,7 +30,7 @@ class SecurityConfiguration {
     private static final int ARGON2_MEMORY_KIB = 19 * 1024;
     private static final int ARGON2_ITERATIONS = 2;
 
-    private static final String[] PUBLIC_AUTH_ENDPOINTS = {
+    static final String[] PUBLIC_AUTH_ENDPOINTS = {
         "/api/auth/register",
         "/api/auth/complete-registration",
         "/api/auth/login",
@@ -53,6 +53,14 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS)
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**")
+                        .permitAll()
+                        // Only served where a profile enables springdoc; elsewhere these paths do not exist.
+                        .requestMatchers(
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html")
                         .permitAll()
                         .anyRequest()
                         .authenticated())

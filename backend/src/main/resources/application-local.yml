@@ -13,6 +13,12 @@ spring:
     host: localhost
     port: 1025
 
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
 logging:
   level:
     de.rechnum: DEBUG
