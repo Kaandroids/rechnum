@@ -21,3 +21,6 @@ rechnum:
   frontend-url: http://localhost:4200
   mail:
     from: rechnum <no-reply@rechnum.local>
+  # Development only. Every other environment gets its own secret from the environment.
+  jwt:
+    secret: VxUtFxfbTSZ8Bdg3dAKMmaVxGeFo3s6rtBB1I5Er3N4=

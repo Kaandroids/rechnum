@@ -4,7 +4,6 @@ import de.rechnum.identity.IdentityMailEvents.AlreadyRegisteredMailRequested;
 import de.rechnum.identity.IdentityMailEvents.RegistrationLinkRequested;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Locale;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -42,7 +41,7 @@ class RegistrationService {
      */
     @Transactional
     void register(String email) {
-        var normalizedEmail = normalize(email);
+        var normalizedEmail = EmailAddresses.normalize(email);
         users.findByEmail(normalizedEmail)
                 .ifPresentOrElse(
                         user -> events.publishEvent(new AlreadyRegisteredMailRequested(user.getId(), user.getEmail())),
@@ -76,9 +75,5 @@ class RegistrationService {
 
     private void invalidateOpenTokens(String email, Instant now) {
         tokens.findAllByEmailAndUsedAtIsNull(email).forEach(token -> token.markUsed(now));
-    }
-
-    private static String normalize(String email) {
-        return email.strip().toLowerCase(Locale.ROOT);
     }
 }

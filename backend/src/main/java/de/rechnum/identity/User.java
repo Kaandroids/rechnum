@@ -50,4 +50,8 @@ class User {
     String getEmail() {
         return email;
     }
+
+    String getPasswordHash() {
+        return passwordHash;
+    }
 }
