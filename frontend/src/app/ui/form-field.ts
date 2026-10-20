@@ -1,0 +1,39 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+let nextId = 0;
+
+/**
+ * Label, hint and error around one `uiInput`. The field links them to the input (`for`,
+ * `aria-describedby`, `aria-invalid`), so screen readers announce the label and the error with it.
+ */
+@Component({
+  selector: 'ui-form-field',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-2' },
+  template: `
+    <div class="flex items-baseline justify-between gap-4">
+      <label [for]="inputId" class="text-sm font-semibold">{{ label() }}</label>
+      <ng-content select="[uiFieldAction]" />
+    </div>
+    <ng-content />
+    @if (error()) {
+      <span [id]="errorId" class="text-sm font-semibold text-danger">{{ error() }}</span>
+    } @else if (hint()) {
+      <span [id]="hintId" class="text-sm text-muted">{{ hint() }}</span>
+    }
+  `,
+})
+export class UiFormField {
+  readonly label = input.required<string>();
+  readonly hint = input<string>();
+  readonly error = input<string | null>();
+
+  readonly inputId = `ui-field-${nextId++}`;
+  protected readonly errorId = `${this.inputId}-error`;
+  protected readonly hintId = `${this.inputId}-hint`;
+
+  readonly invalid = computed(() => !!this.error());
+  readonly describedBy = computed(() =>
+    this.error() ? this.errorId : this.hint() ? this.hintId : null,
+  );
+}

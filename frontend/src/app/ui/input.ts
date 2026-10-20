@@ -1,6 +1,7 @@
-import { Directive } from '@angular/core';
+import { Directive, inject, input } from '@angular/core';
+import { UiFormField } from './form-field';
 
-/** Styles a native `<input>`; the invalid state comes from `aria-invalid`. */
+/** Styles a native `<input>`; inside a `ui-form-field` it takes the field's id and error state. */
 @Directive({
   selector: 'input[uiInput]',
   host: {
@@ -8,6 +9,14 @@ import { Directive } from '@angular/core';
       'h-12 w-full rounded-md border border-line bg-surface px-4 text-base text-ink placeholder:text-muted ' +
       'focus:border-accent focus:ring-4 focus:ring-accent-ring focus:outline-none ' +
       'aria-invalid:border-danger aria-invalid:focus:ring-danger-surface',
+    '[attr.id]': 'field?.inputId ?? id()',
+    '[attr.aria-describedby]': 'field?.describedBy()',
+    '[attr.aria-invalid]': 'field?.invalid() || null',
   },
 })
-export class UiInput {}
+export class UiInput {
+  protected readonly field = inject(UiFormField, { optional: true });
+
+  // Taken as an input so that the host binding keeps an id set outside a form field.
+  readonly id = input<string>();
+}
