@@ -21,3 +21,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0011](0011-refresh-token-reuse-interval.md) | Reuse interval for refresh tokens | Accepted |
 | [0012](0012-session-revocation-list.md) | Revoke access tokens by session | Accepted |
 | [0013](0013-rate-limiting.md) | Rate limiting of public auth endpoints | Accepted |
+| [0014](0014-frontend-stack.md) | Frontend stack: own components on Tailwind, Angular i18n, generated API client | Accepted |
