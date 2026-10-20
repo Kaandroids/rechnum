@@ -1,6 +1,6 @@
 # 0010. Sessions, session lifetime and logout
 
-- Status: Accepted
+- Status: Accepted (reuse detection refined by [0011](0011-refresh-token-reuse-interval.md))
 - Date: 2026-10-20
 
 ## Context
