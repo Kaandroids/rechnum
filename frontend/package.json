@@ -9,8 +9,6 @@
     "pretest": "npm run generate:api",
     "start": "ng serve",
     "build": "ng build",
-    "prewatch": "npm run generate:api",
-    "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
     "format": "prettier --write .",
