@@ -21,7 +21,8 @@ module.exports = defineConfig([
         'error',
         {
           type: 'attribute',
-          prefix: 'app',
+          // ui: the component library in src/app/ui (ADR 0014)
+          prefix: ['app', 'ui'],
           style: 'camelCase',
         },
       ],
@@ -29,7 +30,7 @@ module.exports = defineConfig([
         'error',
         {
           type: 'element',
-          prefix: 'app',
+          prefix: ['app', 'ui'],
           style: 'kebab-case',
         },
       ],
