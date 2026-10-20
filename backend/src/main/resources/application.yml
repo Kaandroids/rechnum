@@ -20,3 +20,12 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+# The API docs are a development tool and stay off unless a profile enables them. The output is
+# sorted, so the committed openapi.yaml only changes when the API does (ADR 0002).
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+  writer-with-order-by-keys: true
