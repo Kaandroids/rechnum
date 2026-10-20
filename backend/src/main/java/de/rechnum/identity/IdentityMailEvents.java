@@ -13,4 +13,8 @@ final class IdentityMailEvents {
     record RegistrationLinkRequested(UUID reference, String email, String token) {}
 
     record AlreadyRegisteredMailRequested(UUID reference, String email) {}
+
+    record PasswordResetLinkRequested(UUID reference, String email, String token) {}
+
+    record PasswordChangedMailRequested(UUID reference, String email) {}
 }

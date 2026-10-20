@@ -54,4 +54,8 @@ class User {
     String getPasswordHash() {
         return passwordHash;
     }
+
+    void changePassword(String newPasswordHash) {
+        passwordHash = newPasswordHash;
+    }
 }
