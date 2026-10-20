@@ -17,4 +17,5 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0007](0007-customer-roles-and-platform-staff.md) | Customer roles and platform staff access | Accepted |
 | [0008](0008-email-first-registration.md) | Email-first registration | Accepted |
 | [0009](0009-origin-check-on-refresh-cookie.md) | Origin check on endpoints that use the refresh cookie | Accepted |
-| [0010](0010-sessions-and-logout.md) | Sessions, session lifetime and logout | Accepted |
+| [0010](0010-sessions-and-logout.md) | Sessions, session lifetime and logout | Accepted, reuse detection refined by 0011 |
+| [0011](0011-refresh-token-reuse-interval.md) | Reuse interval for refresh tokens | Accepted |
