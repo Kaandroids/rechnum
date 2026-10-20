@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
@@ -38,5 +39,25 @@ class RefreshToken {
         this.sessionId = sessionId;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
+    }
+
+    UUID getSessionId() {
+        return sessionId;
+    }
+
+    boolean isUsed() {
+        return usedAt != null;
+    }
+
+    boolean wasUsedWithin(Duration interval, Instant now) {
+        return usedAt != null && now.isBefore(usedAt.plus(interval));
+    }
+
+    boolean isExpired(Instant now) {
+        return !now.isBefore(expiresAt);
+    }
+
+    void markUsed(Instant at) {
+        usedAt = at;
     }
 }
