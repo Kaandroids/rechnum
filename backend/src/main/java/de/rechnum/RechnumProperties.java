@@ -13,12 +13,16 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param frontendUrl base URL of the Angular app, used for links in emails
  * @param mail outgoing email settings
+ * @param jwt access token signing settings
  */
 @Validated
 @ConfigurationProperties("rechnum")
 public record RechnumProperties(
-        @NotNull URI frontendUrl, @Valid @NotNull Mail mail) {
+        @NotNull URI frontendUrl, @Valid @NotNull Mail mail, @Valid @NotNull Jwt jwt) {
 
     /** @param from sender address of all outgoing emails */
     public record Mail(@NotBlank String from) {}
+
+    /** @param secret Base64-encoded HS256 signing key of at least 256 bits */
+    public record Jwt(@NotBlank String secret) {}
 }
