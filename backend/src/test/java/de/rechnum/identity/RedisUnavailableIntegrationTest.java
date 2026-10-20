@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
+import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
 import java.time.Instant;
 import java.util.UUID;
@@ -21,7 +22,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestClientAddresses.class})
 class RedisUnavailableIntegrationTest {
 
     @Autowired

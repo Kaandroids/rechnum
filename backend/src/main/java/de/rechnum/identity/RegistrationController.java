@@ -1,5 +1,8 @@
 package de.rechnum.identity;
 
+import de.rechnum.ratelimit.ClientAddresses;
+import de.rechnum.ratelimit.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -18,20 +21,25 @@ import org.springframework.web.bind.annotation.RestController;
 class RegistrationController {
 
     private final RegistrationService registration;
+    private final RateLimiter rateLimiter;
 
-    RegistrationController(RegistrationService registration) {
+    RegistrationController(RegistrationService registration, RateLimiter rateLimiter) {
         this.registration = registration;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    void register(@Valid @RequestBody RegisterRequest request) {
+    void register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+        rateLimiter.consume(AuthRateLimits.REGISTER_PER_IP, ClientAddresses.of(httpRequest));
+        rateLimiter.consume(AuthRateLimits.REGISTER_PER_EMAIL, EmailAddresses.normalize(request.email()));
         registration.register(request.email());
     }
 
     @PostMapping("/complete-registration")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void completeRegistration(@Valid @RequestBody CompleteRegistrationRequest request) {
+    void completeRegistration(@Valid @RequestBody CompleteRegistrationRequest request, HttpServletRequest httpRequest) {
+        rateLimiter.consume(AuthRateLimits.COMPLETE_REGISTRATION_PER_IP, ClientAddresses.of(httpRequest));
         try {
             registration.completeRegistration(request.token(), request.password());
         } catch (DataIntegrityViolationException e) {

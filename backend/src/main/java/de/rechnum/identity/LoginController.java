@@ -1,5 +1,8 @@
 package de.rechnum.identity;
 
+import de.rechnum.ratelimit.ClientAddresses;
+import de.rechnum.ratelimit.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -16,13 +19,17 @@ import org.springframework.web.bind.annotation.RestController;
 class LoginController {
 
     private final LoginService login;
+    private final RateLimiter rateLimiter;
 
-    LoginController(LoginService login) {
+    LoginController(LoginService login, RateLimiter rateLimiter) {
         this.login = login;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/login")
-    ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+    ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        // Checked before the password, so the limit also caps the Argon2 work per client.
+        rateLimiter.consume(AuthRateLimits.LOGIN_PER_IP, ClientAddresses.of(httpRequest));
         var tokens = login.login(request.email(), request.password());
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, RefreshCookie.of(tokens).toString())

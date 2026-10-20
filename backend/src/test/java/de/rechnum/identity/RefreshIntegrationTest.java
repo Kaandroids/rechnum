@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import com.jayway.jsonpath.JsonPath;
+import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
@@ -24,7 +25,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestClientAddresses.class})
 class RefreshIntegrationTest {
 
     private static final String PASSWORD = "correct horse battery staple";

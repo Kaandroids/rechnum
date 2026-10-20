@@ -1,5 +1,8 @@
 package de.rechnum.identity;
 
+import de.rechnum.ratelimit.ClientAddresses;
+import de.rechnum.ratelimit.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -17,21 +20,26 @@ import org.springframework.web.bind.annotation.RestController;
 class PasswordResetController {
 
     private final PasswordResetService passwordReset;
+    private final RateLimiter rateLimiter;
 
-    PasswordResetController(PasswordResetService passwordReset) {
+    PasswordResetController(PasswordResetService passwordReset, RateLimiter rateLimiter) {
         this.passwordReset = passwordReset;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/request-password-reset")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    void requestReset(@Valid @RequestBody RequestPasswordResetRequest request) {
+    void requestReset(@Valid @RequestBody RequestPasswordResetRequest request, HttpServletRequest httpRequest) {
+        rateLimiter.consume(AuthRateLimits.PASSWORD_RESET_REQUEST_PER_IP, ClientAddresses.of(httpRequest));
+        rateLimiter.consume(AuthRateLimits.PASSWORD_RESET_REQUEST_PER_EMAIL, EmailAddresses.normalize(request.email()));
         passwordReset.requestReset(request.email());
     }
 
     // Does not log the user in: the reset link alone must not be enough to start a session.
     @PostMapping("/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+    void resetPassword(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest httpRequest) {
+        rateLimiter.consume(AuthRateLimits.PASSWORD_RESET_PER_IP, ClientAddresses.of(httpRequest));
         passwordReset.resetPassword(request.token(), request.password());
     }
 
