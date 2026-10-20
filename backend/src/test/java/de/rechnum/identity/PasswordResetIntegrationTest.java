@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import de.rechnum.Mailpit;
+import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
@@ -23,7 +24,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestClientAddresses.class})
 class PasswordResetIntegrationTest {
 
     private static final String OLD_PASSWORD = "correct horse battery staple";

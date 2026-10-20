@@ -3,6 +3,7 @@ package de.rechnum.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.rechnum.Mailpit;
+import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -19,7 +20,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestClientAddresses.class})
 class RegistrationIntegrationTest {
 
     private static final String PASSWORD = "correct horse battery staple";
