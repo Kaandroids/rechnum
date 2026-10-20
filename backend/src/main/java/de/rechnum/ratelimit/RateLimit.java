@@ -1,0 +1,11 @@
+package de.rechnum.ratelimit;
+
+import java.time.Duration;
+
+/**
+ * Allows {@code requests} requests per {@code period} for each key. Tokens refill continuously (token bucket), so there
+ * is no burst at period boundaries.
+ *
+ * @param name identifies the limit in Redis keys; must be unique
+ */
+public record RateLimit(String name, long requests, Duration period) {}
