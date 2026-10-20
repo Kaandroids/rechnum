@@ -94,10 +94,39 @@ jobs:
       - name: Build
         run: npm run build
 
+  # A breaking change breaks frontends already open in a browser, which still run the old client (ADR 0002).
+  api-compatibility:
+    name: API compatibility
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check for a base spec
+        id: base
+        run: |
+          if git cat-file -e "origin/${{ github.base_ref }}:backend/openapi.yaml" 2>/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The base branch has no openapi.yaml yet, nothing to compare."
+          fi
+      - uses: oasdiff/oasdiff-action/breaking@514e22ec2f1d1654fb78ac3bb7dc00d8f3c6c4d9 # v0.1.19
+        if: steps.base.outputs.exists == 'true'
+        with:
+          base: 'origin/${{ github.base_ref }}:backend/openapi.yaml'
+          revision: 'HEAD:backend/openapi.yaml'
+          fail-on: ERR
+          # The spec stays in CI: no upload to oasdiff.com and no PR comment.
+          review: 'false'
+          github-token: ''
+
   # Single required status check: skipped jobs count as success, failed or cancelled ones do not.
   ci-ok:
     name: CI OK
-    needs: [changes, backend, frontend]
+    needs: [changes, backend, frontend, api-compatibility]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
