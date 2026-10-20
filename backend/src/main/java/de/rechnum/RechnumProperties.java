@@ -18,7 +18,9 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("rechnum")
 public record RechnumProperties(
-        @NotNull URI frontendUrl, @Valid @NotNull Mail mail, @Valid @NotNull Jwt jwt) {
+        @NotNull URI frontendUrl,
+        @Valid @NotNull Mail mail,
+        @Valid @NotNull Jwt jwt) {
 
     /** @param from sender address of all outgoing emails */
     public record Mail(@NotBlank String from) {}

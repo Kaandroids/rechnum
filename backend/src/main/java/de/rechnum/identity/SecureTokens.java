@@ -8,8 +8,8 @@ import java.util.Base64;
 import java.util.HexFormat;
 
 /**
- * Single-use tokens sent by email. They carry 256 bits of randomness, so a fast hash is enough to store them; slow
- * password hashes only matter for low-entropy secrets.
+ * Single-use tokens: email links and refresh tokens. They carry 256 bits of randomness, so a fast hash is enough to
+ * store them; slow password hashes only matter for low-entropy secrets.
  */
 final class SecureTokens {
 
