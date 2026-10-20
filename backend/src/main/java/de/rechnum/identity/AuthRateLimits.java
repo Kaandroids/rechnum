@@ -13,5 +13,10 @@ final class AuthRateLimits {
     static final RateLimit COMPLETE_REGISTRATION_PER_IP =
             new RateLimit("complete-registration-ip", 20, Duration.ofHours(1));
 
+    // Per IP only and generous, because an office shares one IP. No per-email limit on login: it
+    // would let anyone lock a user out (ADR 0013).
+    static final RateLimit LOGIN_PER_IP = new RateLimit("login-ip", 50, Duration.ofMinutes(15));
+    static final RateLimit REFRESH_PER_IP = new RateLimit("refresh-ip", 300, Duration.ofMinutes(15));
+
     private AuthRateLimits() {}
 }

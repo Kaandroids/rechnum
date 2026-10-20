@@ -1,5 +1,8 @@
 package de.rechnum.identity;
 
+import de.rechnum.ratelimit.ClientAddresses;
+import de.rechnum.ratelimit.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -15,10 +18,12 @@ class RefreshController {
 
     private final SessionService sessions;
     private final TrustedOrigin trustedOrigin;
+    private final RateLimiter rateLimiter;
 
-    RefreshController(SessionService sessions, TrustedOrigin trustedOrigin) {
+    RefreshController(SessionService sessions, TrustedOrigin trustedOrigin, RateLimiter rateLimiter) {
         this.sessions = sessions;
         this.trustedOrigin = trustedOrigin;
+        this.rateLimiter = rateLimiter;
     }
 
     // A failed refresh leaves the cookie alone: when tabs refresh at once, the losing request must not
@@ -26,11 +31,14 @@ class RefreshController {
     @PostMapping("/refresh")
     ResponseEntity<RefreshResponse> refresh(
             @RequestHeader(name = HttpHeaders.ORIGIN, required = false) @Nullable String origin,
-            @CookieValue(name = RefreshCookie.NAME, required = false) @Nullable String refreshToken) {
+            @CookieValue(name = RefreshCookie.NAME, required = false) @Nullable String refreshToken,
+            HttpServletRequest httpRequest) {
         // Checked first, so a request from a foreign page cannot use the cookie at all (ADR 0009).
         if (!trustedOrigin.matches(origin)) {
             throw new UntrustedOriginException();
         }
+        // After the origin check, so a foreign page cannot use up the limit of its visitors.
+        rateLimiter.consume(AuthRateLimits.REFRESH_PER_IP, ClientAddresses.of(httpRequest));
         if (refreshToken == null) {
             throw new InvalidRefreshTokenException();
         }
