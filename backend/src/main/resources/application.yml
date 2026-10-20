@@ -29,3 +29,5 @@ springdoc:
   swagger-ui:
     enabled: false
   writer-with-order-by-keys: true
+  # The API only speaks JSON; without this, responses are documented as */*.
+  default-produces-media-type: application/json
