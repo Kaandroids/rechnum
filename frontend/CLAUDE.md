@@ -5,4 +5,4 @@
 - Format: `npm run format` / check: `npm run format:check` (Prettier).
 - Standalone components and signals; no NgModules.
 - Call the backend only through relative `/api` URLs; no environment-specific config (ADR 0005).
-- The API client will be generated from the backend OpenAPI spec; never edit generated code (ADR 0002).
+- The API client in `src/app/api` is generated from `backend/openapi.yaml` before every start, build and test (`npm run generate:api`, needs Java). It is not committed; never edit it (ADR 0002).
