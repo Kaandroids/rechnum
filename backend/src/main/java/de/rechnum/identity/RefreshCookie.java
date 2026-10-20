@@ -15,14 +15,23 @@ final class RefreshCookie {
 
     private RefreshCookie() {}
 
-    // HttpOnly keeps the refresh token away from scripts, so an XSS cannot steal it (ADR 0006).
     static ResponseCookie of(IssuedTokens tokens) {
-        return ResponseCookie.from(NAME, tokens.refreshToken())
+        return builder(tokens.refreshToken())
+                .maxAge(Duration.between(Instant.now(), tokens.refreshTokenExpiresAt()))
+                .build();
+    }
+
+    // Browsers only delete a cookie when name, path and attributes match the one they hold.
+    static ResponseCookie cleared() {
+        return builder("").maxAge(0).build();
+    }
+
+    // HttpOnly keeps the refresh token away from scripts, so an XSS cannot steal it (ADR 0006).
+    private static ResponseCookie.ResponseCookieBuilder builder(String value) {
+        return ResponseCookie.from(NAME, value)
                 .httpOnly(true)
                 .secure(true)
                 .sameSite("Strict")
-                .path(PATH)
-                .maxAge(Duration.between(Instant.now(), tokens.refreshTokenExpiresAt()))
-                .build();
+                .path(PATH);
     }
 }

@@ -14,7 +14,9 @@ import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 class SecurityConfiguration {
@@ -33,7 +35,7 @@ class SecurityConfiguration {
     };
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, RevokedSessions revokedSessions, JsonMapper jsonMapper) {
         return http
                 // The API is stateless and the access token travels in a header, not a cookie,
                 // so CSRF protection is not needed (ADR 0006).
@@ -41,6 +43,8 @@ class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
+                // Our own logout revokes the session (ADR 0010); Spring's default /logout would not.
+                .logout(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS)
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**")
@@ -50,6 +54,8 @@ class SecurityConfiguration {
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .bearerTokenResolver(publicAuthEndpointsIgnoreBearerTokens())
                         .jwt(Customizer.withDefaults()))
+                .addFilterAfter(
+                        new RevokedSessionFilter(revokedSessions, jsonMapper), BearerTokenAuthenticationFilter.class)
                 .build();
     }
 
