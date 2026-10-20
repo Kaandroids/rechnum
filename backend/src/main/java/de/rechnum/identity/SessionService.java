@@ -3,6 +3,8 @@ package de.rechnum.identity;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +15,12 @@ class SessionService {
     // extend sessions without a reviewed change.
     static final Duration IDLE_TIMEOUT = Duration.ofDays(14);
     static final Duration ABSOLUTE_TIMEOUT = Duration.ofDays(30);
+
+    // Tabs sharing the refresh cookie send the same token at once; only a later replay counts as
+    // theft (ADR 0011).
+    static final Duration REUSE_INTERVAL = Duration.ofSeconds(30);
+
+    private static final Logger log = LoggerFactory.getLogger(SessionService.class);
 
     private final UserSessionRepository sessions;
     private final RefreshTokenRepository refreshTokens;
@@ -28,12 +36,49 @@ class SessionService {
     IssuedTokens start(UUID userId) {
         var now = Instant.now();
         var session = sessions.save(new UserSession(userId, now.plus(ABSOLUTE_TIMEOUT)));
+        return issueTokens(session, now);
+    }
 
+    /**
+     * Rotates the refresh token (ADR 0006): the presented token becomes unusable and a new one is issued for the same
+     * session. Presenting a used token again revokes the session, because it means the token was copied.
+     */
+    // A rejection must not roll back: the revocation after a detected reuse has to stick.
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
+    IssuedTokens refresh(String refreshToken) {
+        var now = Instant.now();
+        var token = refreshTokens
+                .findByTokenHash(SecureTokens.hash(refreshToken))
+                .orElseThrow(InvalidRefreshTokenException::new);
+        var session = sessions.findById(token.getSessionId()).orElseThrow(InvalidRefreshTokenException::new);
+
+        if (token.isUsed()) {
+            if (!token.wasUsedWithin(REUSE_INTERVAL, now) && session.isActive(now)) {
+                session.revoke(now);
+                log.warn("Refresh token reuse detected, session {} revoked", session.getId());
+            }
+            throw new InvalidRefreshTokenException();
+        }
+        if (token.isExpired(now) || !session.isActive(now)) {
+            throw new InvalidRefreshTokenException();
+        }
+
+        token.markUsed(now);
+        return issueTokens(session, now);
+    }
+
+    private IssuedTokens issueTokens(UserSession session, Instant now) {
         var refreshToken = SecureTokens.generate();
-        var refreshTokenExpiresAt = now.plus(IDLE_TIMEOUT);
+        // The idle timeout restarts with every refresh, but never beyond the absolute timeout.
+        var refreshTokenExpiresAt = min(now.plus(IDLE_TIMEOUT), session.getExpiresAt());
         refreshTokens.save(new RefreshToken(session.getId(), SecureTokens.hash(refreshToken), refreshTokenExpiresAt));
 
-        return new IssuedTokens(accessTokens.issue(userId, session.getId(), now), refreshToken, refreshTokenExpiresAt);
+        return new IssuedTokens(
+                accessTokens.issue(session.getUserId(), session.getId(), now), refreshToken, refreshTokenExpiresAt);
+    }
+
+    private static Instant min(Instant a, Instant b) {
+        return a.isBefore(b) ? a : b;
     }
 
     record IssuedTokens(String accessToken, String refreshToken, Instant refreshTokenExpiresAt) {}

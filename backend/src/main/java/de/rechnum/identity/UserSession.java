@@ -39,4 +39,22 @@ class UserSession {
     UUID getId() {
         return id;
     }
+
+    UUID getUserId() {
+        return userId;
+    }
+
+    Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    boolean isActive(Instant now) {
+        return revokedAt == null && now.isBefore(expiresAt);
+    }
+
+    void revoke(Instant at) {
+        if (revokedAt == null) {
+            revokedAt = at;
+        }
+    }
 }

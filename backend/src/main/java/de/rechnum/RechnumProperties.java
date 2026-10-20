@@ -11,7 +11,8 @@ import org.springframework.validation.annotation.Validated;
  * Application settings that differ per environment. They have no defaults (ADR 0005): a deployment without them fails
  * to start.
  *
- * @param frontendUrl base URL of the Angular app, used for links in emails
+ * @param frontendUrl base URL of the Angular app, used for links in emails and as the only origin allowed to use the
+ *     refresh cookie (ADR 0009)
  * @param mail outgoing email settings
  * @param jwt access token signing settings
  */
