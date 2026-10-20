@@ -31,7 +31,12 @@ class SecurityConfiguration {
     private static final int ARGON2_ITERATIONS = 2;
 
     private static final String[] PUBLIC_AUTH_ENDPOINTS = {
-        "/api/auth/register", "/api/auth/complete-registration", "/api/auth/login", "/api/auth/refresh"
+        "/api/auth/register",
+        "/api/auth/complete-registration",
+        "/api/auth/login",
+        "/api/auth/refresh",
+        "/api/auth/request-password-reset",
+        "/api/auth/reset-password"
     };
 
     @Bean

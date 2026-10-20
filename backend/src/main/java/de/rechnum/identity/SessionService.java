@@ -78,6 +78,12 @@ class SessionService {
         sessions.findById(sessionId).ifPresent(session -> revoke(session, Instant.now()));
     }
 
+    @Transactional
+    void endAll(UUID userId) {
+        var now = Instant.now();
+        sessions.findAllByUserIdAndRevokedAtIsNull(userId).forEach(session -> revoke(session, now));
+    }
+
     // Redis is written inside the transaction: if it is unreachable, the revocation fails as a whole
     // instead of leaving the session's access tokens valid (ADR 0012).
     private void revoke(UserSession session, Instant now) {

@@ -2,6 +2,8 @@ package de.rechnum.identity;
 
 import de.rechnum.RechnumProperties;
 import de.rechnum.identity.IdentityMailEvents.AlreadyRegisteredMailRequested;
+import de.rechnum.identity.IdentityMailEvents.PasswordChangedMailRequested;
+import de.rechnum.identity.IdentityMailEvents.PasswordResetLinkRequested;
 import de.rechnum.identity.IdentityMailEvents.RegistrationLinkRequested;
 import java.util.Locale;
 import java.util.UUID;
@@ -50,6 +52,22 @@ class IdentityMailer {
         send(event.reference(), event.email(), "mail.already-registered");
     }
 
+    @Async
+    @TransactionalEventListener
+    void on(PasswordResetLinkRequested event) {
+        var link = UriComponentsBuilder.fromUri(properties.frontendUrl())
+                .path("/reset-password")
+                .queryParam("token", event.token())
+                .toUriString();
+        send(event.reference(), event.email(), "mail.password-reset", link);
+    }
+
+    @Async
+    @TransactionalEventListener
+    void on(PasswordChangedMailRequested event) {
+        send(event.reference(), event.email(), "mail.password-changed");
+    }
+
     private void send(UUID reference, String to, String messageKey, Object... args) {
         var message = new SimpleMailMessage();
         message.setFrom(properties.mail().from());
@@ -59,7 +77,7 @@ class IdentityMailer {
         try {
             mailSender.send(message);
         } catch (MailException e) {
-            // The user can request a new email by registering again.
+            // Users can request a new link; the password change notice is best effort.
             log.error("Could not send {} email (reference {})", messageKey, reference, e);
         }
     }
