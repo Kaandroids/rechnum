@@ -1,0 +1,67 @@
+@import 'tailwindcss';
+
+/*
+ * Fonts are bundled with the app, never loaded from Google Fonts: German courts have ruled that
+ * embedding them from Google's servers sends visitors' IP addresses to Google without a legal basis
+ * (GDPR Art. 6, LG München I, 3 O 17493/20).
+ */
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/manrope';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/*
+ * Design tokens (ADR 0014), visual direction "Kobalt-Nacht · Mandarine". Tailwind's default palette,
+ * fonts, radii and shadows are removed, so components can only use these.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  /* Text and the primary button */
+  --color-ink: #0f1b2d;
+  --color-muted: #4d5b6d;
+
+  /* Backgrounds */
+  --color-ground: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-subtle: #e6ebf2;
+  --color-line: #ced9e6;
+
+  /* Dark panel of the welcome screens */
+  --color-night: #0f1b2d;
+  --color-night-raised: #1f2e47;
+
+  /* Links, focus and secondary actions */
+  --color-accent: #1e40af;
+  --color-accent-strong: #1e3a8a;
+  --color-accent-ring: #cfe0ff;
+
+  /* Highlights what needs attention, like a highlighter pen on paper */
+  --color-marker: #fdba74;
+
+  --color-danger: #c2410c;
+  --color-danger-surface: #fff1e7;
+  --color-danger-ink: #7c2d12;
+
+  --font-*: initial;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.06), 0 16px 40px rgb(15 27 45 / 0.1);
+}
+
+@layer base {
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+  }
+}
