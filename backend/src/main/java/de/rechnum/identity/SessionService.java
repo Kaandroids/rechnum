@@ -25,11 +25,17 @@ class SessionService {
     private final UserSessionRepository sessions;
     private final RefreshTokenRepository refreshTokens;
     private final AccessTokens accessTokens;
+    private final RevokedSessions revokedSessions;
 
-    SessionService(UserSessionRepository sessions, RefreshTokenRepository refreshTokens, AccessTokens accessTokens) {
+    SessionService(
+            UserSessionRepository sessions,
+            RefreshTokenRepository refreshTokens,
+            AccessTokens accessTokens,
+            RevokedSessions revokedSessions) {
         this.sessions = sessions;
         this.refreshTokens = refreshTokens;
         this.accessTokens = accessTokens;
+        this.revokedSessions = revokedSessions;
     }
 
     @Transactional
@@ -54,7 +60,7 @@ class SessionService {
 
         if (token.isUsed()) {
             if (!token.wasUsedWithin(REUSE_INTERVAL, now) && session.isActive(now)) {
-                session.revoke(now);
+                revoke(session, now);
                 log.warn("Refresh token reuse detected, session {} revoked", session.getId());
             }
             throw new InvalidRefreshTokenException();
@@ -65,6 +71,18 @@ class SessionService {
 
         token.markUsed(now);
         return issueTokens(session, now);
+    }
+
+    @Transactional
+    void end(UUID sessionId) {
+        sessions.findById(sessionId).ifPresent(session -> revoke(session, Instant.now()));
+    }
+
+    // Redis is written inside the transaction: if it is unreachable, the revocation fails as a whole
+    // instead of leaving the session's access tokens valid (ADR 0012).
+    private void revoke(UserSession session, Instant now) {
+        session.revoke(now);
+        revokedSessions.add(session.getId());
     }
 
     private IssuedTokens issueTokens(UserSession session, Instant now) {
