@@ -10,6 +10,12 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  # Every authenticated request checks Redis for revoked sessions and fails closed (ADR 0012),
+  # so an unreachable Redis must fail requests fast instead of letting them hang.
+  data:
+    redis:
+      connect-timeout: 2s
+      timeout: 2s
   jpa:
     open-in-view: false
     hibernate:
