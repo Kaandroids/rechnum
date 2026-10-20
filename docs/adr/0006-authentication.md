@@ -1,6 +1,6 @@
 # 0006. Authentication: own JWT with in-memory access token and refresh cookie
 
-- Status: Accepted (registration flow superseded by [0008](0008-email-first-registration.md), refresh CSRF protection extended by [0009](0009-origin-check-on-refresh-cookie.md), sessions and logout specified by [0010](0010-sessions-and-logout.md))
+- Status: Accepted (registration flow superseded by [0008](0008-email-first-registration.md), refresh CSRF protection extended by [0009](0009-origin-check-on-refresh-cookie.md), sessions and logout specified by [0010](0010-sessions-and-logout.md), token blacklist superseded by [0012](0012-session-revocation-list.md))
 - Date: 2026-10-19
 
 ## Context
