@@ -1,6 +1,7 @@
 package de.rechnum.identity;
 
 import java.util.Map;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,6 +12,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -25,6 +28,10 @@ class SecurityConfiguration {
     private static final int ARGON2_MEMORY_KIB = 19 * 1024;
     private static final int ARGON2_ITERATIONS = 2;
 
+    private static final String[] PUBLIC_AUTH_ENDPOINTS = {
+        "/api/auth/register", "/api/auth/complete-registration", "/api/auth/login", "/api/auth/refresh"
+    };
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         return http
@@ -34,19 +41,24 @@ class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth.requestMatchers(
-                                HttpMethod.POST,
-                                "/api/auth/register",
-                                "/api/auth/complete-registration",
-                                "/api/auth/login",
-                                "/api/auth/refresh")
+                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS)
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()
                         .anyRequest()
                         .authenticated())
-                .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .bearerTokenResolver(publicAuthEndpointsIgnoreBearerTokens())
+                        .jwt(Customizer.withDefaults()))
                 .build();
+    }
+
+    // A client refreshes because its access token has expired; if it still sends that token, the
+    // public endpoints must not reject the request for it.
+    private static BearerTokenResolver publicAuthEndpointsIgnoreBearerTokens() {
+        var defaultResolver = new DefaultBearerTokenResolver();
+        var publicEndpoints = Set.of(PUBLIC_AUTH_ENDPOINTS);
+        return request -> publicEndpoints.contains(request.getRequestURI()) ? null : defaultResolver.resolve(request);
     }
 
     // The delegating encoder prefixes hashes with {argon2}, so the algorithm can change later as well.
