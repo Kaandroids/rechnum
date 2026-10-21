@@ -1,4 +1,210 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
-  <file id="ngi18n" original="ng.template"/>
+  <file id="ngi18n" original="ng.template">
+    <unit id="1402579729059041118">
+      <segment>
+        <source> Use a different email </source>
+      </segment>
+    </unit>
+    <unit id="1431416938026210429">
+      <segment>
+        <source>Password</source>
+      </segment>
+    </unit>
+    <unit id="1701067091138811265">
+      <segment>
+        <source>Something went wrong on our side. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
+    <unit id="2112768397949905814">
+      <segment>
+        <source>Enter a valid email address.</source>
+      </segment>
+    </unit>
+    <unit id="2437662314109445918">
+      <segment>
+        <source> Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
+      </segment>
+    </unit>
+    <unit id="2739891335600676043">
+      <segment>
+        <source> Choose your password </source>
+      </segment>
+    </unit>
+    <unit id="2765910622808231161">
+      <segment>
+        <source> Enter your email. We will send you a link to choose your password. </source>
+      </segment>
+    </unit>
+    <unit id="281370967323254738">
+      <segment>
+        <source>Choose your password · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="3013755087606679633">
+      <segment>
+        <source> Start in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">two minutes.</pc></source>
+      </segment>
+    </unit>
+    <unit id="3427163036586789616">
+      <segment>
+        <source> We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password. </source>
+      </segment>
+    </unit>
+    <unit id="3448462145758383019">
+      <segment>
+        <source>Total</source>
+      </segment>
+    </unit>
+    <unit id="3538634276910895484">
+      <segment>
+        <source>Enter your email address.</source>
+      </segment>
+    </unit>
+    <unit id="3561870444388042041">
+      <segment>
+        <source>VAT ID</source>
+      </segment>
+    </unit>
+    <unit id="3906677828948089587">
+      <segment>
+        <source> This link no longer works </source>
+      </segment>
+    </unit>
+    <unit id="4365227028908342999">
+      <segment>
+        <source>Check your inbox</source>
+      </segment>
+    </unit>
+    <unit id="4552436772220984124">
+      <segment>
+        <source>Sign up again</source>
+      </segment>
+    </unit>
+    <unit id="4616950958227914124">
+      <segment>
+        <source> A link is valid for 24 hours and works only once. Sign up again to get a new one. </source>
+      </segment>
+    </unit>
+    <unit id="4713642194937656576">
+      <segment>
+        <source> Use at least 12 characters. A short sentence is easy to remember and hard to guess. </source>
+      </segment>
+    </unit>
+    <unit id="4768749765465246664">
+      <segment>
+        <source>Email</source>
+      </segment>
+    </unit>
+    <unit id="495011974381627717">
+      <segment>
+        <source>Use at most 128 characters.</source>
+      </segment>
+    </unit>
+    <unit id="4992355276602737822">
+      <segment>
+        <source>No email? Check your spam folder or send it again.</source>
+      </segment>
+    </unit>
+    <unit id="5158191891313872673">
+      <segment>
+        <source>This email address is too long.</source>
+      </segment>
+    </unit>
+    <unit id="5207635742003539443">
+      <segment>
+        <source>Sign in</source>
+      </segment>
+    </unit>
+    <unit id="5253352473623357119">
+      <segment>
+        <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
+      </segment>
+    </unit>
+    <unit id="5644928329933618033">
+      <segment>
+        <source>VAT amount is correct</source>
+      </segment>
+    </unit>
+    <unit id="6125881209478382240">
+      <segment>
+        <source>Checking for duplicates …</source>
+      </segment>
+    </unit>
+    <unit id="6256550833968056563">
+      <segment>
+        <source>Sign up · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="6288860326933987989">
+      <segment>
+        <source>Servers in the EU</source>
+      </segment>
+    </unit>
+    <unit id="6381854368068329499">
+      <segment>
+        <source>Too many attempts. Please try again in a minute.</source>
+      </segment>
+    </unit>
+    <unit id="6602287840278117941">
+      <segment>
+        <source>Use at least 12 characters.</source>
+      </segment>
+    </unit>
+    <unit id="6734036723802992545">
+      <segment>
+        <source> Send again </source>
+      </segment>
+    </unit>
+    <unit id="6940667349875532018">
+      <segment>
+        <source> Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Sign in</pc></source>
+      </segment>
+    </unit>
+    <unit id="6962699013778688473">
+      <segment>
+        <source>Continue</source>
+      </segment>
+    </unit>
+    <unit id="7224836355808592611">
+      <segment>
+        <source>Choose a password.</source>
+      </segment>
+    </unit>
+    <unit id="7330031149496672638">
+      <segment>
+        <source>You can now sign in with your email and password.</source>
+      </segment>
+    </unit>
+    <unit id="7499171457478930272">
+      <segment>
+        <source>Net</source>
+      </segment>
+    </unit>
+    <unit id="7504752777131062423">
+      <segment>
+        <source> Create account </source>
+      </segment>
+    </unit>
+    <unit id="7553389800363905400">
+      <segment>
+        <source>VAT ID is valid</source>
+      </segment>
+    </unit>
+    <unit id="7792566822748276825">
+      <segment>
+        <source> Show password </source>
+      </segment>
+    </unit>
+    <unit id="7915117690791247786">
+      <segment>
+        <source>VAT 19 %</source>
+      </segment>
+    </unit>
+    <unit id="97386998223718992">
+      <segment>
+        <source>We have sent you a new link.</source>
+      </segment>
+    </unit>
+  </file>
 </xliff>
