@@ -1,0 +1,14 @@
+# Secret scanning in CI (#67): gitleaks' default rules plus the exceptions below.
+[extend]
+useDefault = true
+
+# Development-only secrets in application-local.yml, committed on purpose (ADR 0005). Every other
+# environment gets its own secrets, so these never protect real data. Listed by value, so a new
+# secret in the same file is still reported.
+[[allowlists]]
+description = "Local development secrets"
+regexTarget = "secret"
+regexes = [
+  '''^VxUtFxfbTSZ8Bdg3dAKMmaVxGeFo3s6rtBB1I5Er3N4=$''',
+  '''^QM7WkXke9H35q1Vja8KFMuuZZgQqOYIWdTtKvrUadAc=$''',
+]
