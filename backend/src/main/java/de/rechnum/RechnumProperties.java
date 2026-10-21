@@ -15,17 +15,22 @@ import org.springframework.validation.annotation.Validated;
  *     refresh cookie (ADR 0009)
  * @param mail outgoing email settings
  * @param jwt access token signing settings
+ * @param rateLimit rate limiting settings
  */
 @Validated
 @ConfigurationProperties("rechnum")
 public record RechnumProperties(
         @NotNull URI frontendUrl,
         @Valid @NotNull Mail mail,
-        @Valid @NotNull Jwt jwt) {
+        @Valid @NotNull Jwt jwt,
+        @Valid @NotNull RateLimit rateLimit) {
 
     /** @param from sender address of all outgoing emails */
     public record Mail(@NotBlank String from) {}
 
     /** @param secret Base64-encoded HS256 signing key of at least 256 bits */
     public record Jwt(@NotBlank String secret) {}
+
+    /** @param key Base64-encoded HMAC key of at least 256 bits for the rate limit keys in Redis (ADR 0015) */
+    public record RateLimit(@NotBlank String key) {}
 }

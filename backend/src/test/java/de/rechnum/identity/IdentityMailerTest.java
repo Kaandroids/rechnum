@@ -33,7 +33,8 @@ class IdentityMailerTest {
         var properties = new RechnumProperties(
                 URI.create("http://localhost:4200"),
                 new RechnumProperties.Mail("rechnum <no-reply@rechnum.local>"),
-                new RechnumProperties.Jwt("unused"));
+                new RechnumProperties.Jwt("unused"),
+                new RechnumProperties.RateLimit("unused"));
         var mailer = new IdentityMailer(mailSender, messages, properties);
 
         mailer.on(new IdentityMailEvents.PasswordChangedMailRequested(UUID.randomUUID(), "anna@example.com"));
