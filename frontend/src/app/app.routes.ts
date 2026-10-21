@@ -6,6 +6,12 @@ export const routes: Routes = [
     title: $localize`Sign up · rechnum`,
     loadComponent: () => import('./auth/sign-up').then((m) => m.SignUp),
   },
+  {
+    // The path is part of the emailed link (IdentityMailer in the backend).
+    path: 'complete-registration',
+    title: $localize`Choose your password · rechnum`,
+    loadComponent: () => import('./auth/complete-registration').then((m) => m.CompleteRegistration),
+  },
   // Development only: the production build sets ngDevMode to false and drops this route and its chunk.
   ...(ngDevMode
     ? [
