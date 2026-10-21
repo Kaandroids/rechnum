@@ -1,34 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Session } from './auth/session';
-import { UiAlert, UiButton, UiCard } from './ui';
+import { UiAlert, UiButton, UiCard, UiLogo } from './ui';
 
 /** The first page after sign-in, until the organization pages exist. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, UiAlert, UiButton, UiCard],
+  imports: [RouterLink, UiAlert, UiButton, UiCard, UiLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="mx-auto flex max-w-7xl items-center justify-between gap-4 p-6">
-      <a
-        routerLink="/"
-        class="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight"
-      >
-        <span class="flex size-8 items-center justify-center rounded-md bg-ink text-marker">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.25"
-            aria-hidden="true"
-          >
-            <path d="M3 8.5l3 3 7-7" />
-          </svg>
-        </span>
-        rechnum
-      </a>
+      <a routerLink="/"><ui-logo /></a>
       <button uiButton="secondary" type="button" [disabled]="signingOut()" (click)="logout()" i18n>
         Sign out
       </button>

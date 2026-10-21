@@ -1,34 +1,17 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UiLogo } from '../ui';
 
 /** Frame of the pages before sign-in: the form on the left, what rechnum does on the right. */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterLink],
+  imports: [RouterLink, UiLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-h-screen' },
   template: `
     <div class="mx-auto flex min-h-screen max-w-7xl gap-6 p-4 sm:p-6">
       <main class="flex flex-1 flex-col justify-between gap-12 p-4 sm:p-8">
-        <a
-          routerLink="/"
-          class="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight"
-        >
-          <span class="flex size-8 items-center justify-center rounded-md bg-ink text-marker">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.25"
-              aria-hidden="true"
-            >
-              <path d="M3 8.5l3 3 7-7" />
-            </svg>
-          </span>
-          rechnum
-        </a>
+        <a routerLink="/"><ui-logo /></a>
 
         <div class="w-full max-w-md">
           <ng-content />
