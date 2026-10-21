@@ -1,5 +1,11 @@
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en" trgLang="de">
   <file id="ngi18n" original="ng.template">
+    <unit id="1214672368671071012">
+      <segment state="translated">
+        <source>Forgot password · rechnum</source>
+        <target>Passwort vergessen · rechnum</target>
+      </segment>
+    </unit>
     <unit id="1402579729059041118">
       <segment state="translated">
         <source>Use a different email</source>
@@ -18,16 +24,34 @@
         <target>Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="2055707355125564600">
+      <segment state="translated">
+        <source>For your security, we have signed you out on all devices. Sign in with your new password.</source>
+        <target>Zu Ihrer Sicherheit haben wir Sie auf allen Geräten abgemeldet. Melden Sie sich mit Ihrem neuen Passwort an.</target>
+      </segment>
+    </unit>
     <unit id="2112768397949905814">
       <segment state="translated">
         <source>Enter a valid email address.</source>
         <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
       </segment>
     </unit>
+    <unit id="2204996388494028748">
+      <segment state="translated">
+        <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
+        <target>Ein Link zum Zurücksetzen ist 30 Minuten gültig und funktioniert nur einmal. Wenn Sie damit gerade ein neues Passwort festgelegt haben, melden Sie sich mit diesem an. Andernfalls fordern Sie einen neuen Link an.</target>
+      </segment>
+    </unit>
     <unit id="2437662314109445918">
       <segment state="translated">
         <source>Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
         <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">bereit.</pc></target>
+      </segment>
+    </unit>
+    <unit id="2488802128673382183">
+      <segment state="translated">
+        <source>Forgot it?</source>
+        <target>Vergessen?</target>
       </segment>
     </unit>
     <unit id="2739891335600676043">
@@ -62,8 +86,8 @@
     </unit>
     <unit id="3271632370618157002">
       <segment state="translated">
-        <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Create an account</pc></source>
-        <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Konto erstellen</pc></target>
+        <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
+        <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Konto erstellen</pc></target>
       </segment>
     </unit>
     <unit id="3382840356266395775">
@@ -84,6 +108,12 @@
         <target>Brutto</target>
       </segment>
     </unit>
+    <unit id="3502511588118872218">
+      <segment state="translated">
+        <source>Save password</source>
+        <target>Passwort speichern</target>
+      </segment>
+    </unit>
     <unit id="3538634276910895484">
       <segment state="translated">
         <source>Enter your email address.</source>
@@ -96,10 +126,28 @@
         <target>USt-IdNr.</target>
       </segment>
     </unit>
+    <unit id="3588415639242079458">
+      <segment state="translated">
+        <source>New password</source>
+        <target>Neues Passwort</target>
+      </segment>
+    </unit>
+    <unit id="3733151859935709368">
+      <segment state="translated">
+        <source>Choose a new password · rechnum</source>
+        <target>Neues Passwort festlegen · rechnum</target>
+      </segment>
+    </unit>
     <unit id="3906677828948089587">
       <segment state="translated">
         <source>This link no longer works</source>
         <target>Dieser Link funktioniert nicht mehr</target>
+      </segment>
+    </unit>
+    <unit id="4180374702588082219">
+      <segment state="translated">
+        <source>Send link</source>
+        <target>Link senden</target>
       </segment>
     </unit>
     <unit id="4365227028908342999">
@@ -126,12 +174,6 @@
         <target>Erneut registrieren</target>
       </segment>
     </unit>
-    <unit id="4616950958227914124">
-      <segment state="translated">
-        <source>A link is valid for 24 hours and works only once. Sign up again to get a new one.</source>
-        <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Registrieren Sie sich erneut, um einen neuen zu erhalten.</target>
-      </segment>
-    </unit>
     <unit id="4713642194937656576">
       <segment state="translated">
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
@@ -142,6 +184,12 @@
       <segment state="translated">
         <source>Email</source>
         <target>E-Mail</target>
+      </segment>
+    </unit>
+    <unit id="4829933933499010534">
+      <segment state="translated">
+        <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
+        <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Wenn Sie damit gerade Ihr Passwort festgelegt haben, ist Ihr Konto bereit und Sie können sich anmelden. Andernfalls registrieren Sie sich erneut.</target>
       </segment>
     </unit>
     <unit id="495011974381627717">
@@ -174,16 +222,40 @@
         <target>Zu viele Versuche. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="5351947831424640475">
+      <segment state="translated">
+        <source>Forgot your password?</source>
+        <target>Passwort vergessen?</target>
+      </segment>
+    </unit>
+    <unit id="5483966806334054405">
+      <segment state="translated">
+        <source>Choose a new password</source>
+        <target>Wählen Sie ein neues Passwort</target>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment state="translated">
         <source>VAT amount is correct</source>
         <target>Steuerbetrag stimmt</target>
       </segment>
     </unit>
+    <unit id="5953076405436509929">
+      <segment state="translated">
+        <source>Your password is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">changed.</pc></source>
+        <target>Ihr Passwort ist <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">geändert.</pc></target>
+      </segment>
+    </unit>
     <unit id="6125881209478382240">
       <segment state="translated">
         <source>Checking for duplicates …</source>
         <target>Duplikate werden geprüft …</target>
+      </segment>
+    </unit>
+    <unit id="6212651133573771658">
+      <segment state="translated">
+        <source>Remembered it? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
+        <target>Doch noch eingefallen? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Anmelden</pc></target>
       </segment>
     </unit>
     <unit id="6256550833968056563">
@@ -210,6 +282,12 @@
         <target>Zu viele Versuche. Bitte versuchen Sie es in einer Minute erneut.</target>
       </segment>
     </unit>
+    <unit id="6494213865687834581">
+      <segment state="translated">
+        <source>Request a new link</source>
+        <target>Neuen Link anfordern</target>
+      </segment>
+    </unit>
     <unit id="6602287840278117941">
       <segment state="translated">
         <source>Use at least 12 characters.</source>
@@ -224,8 +302,8 @@
     </unit>
     <unit id="6940667349875532018">
       <segment state="translated">
-        <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Sign in</pc></source>
-        <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Anmelden</pc></target>
+        <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
+        <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Anmelden</pc></target>
       </segment>
     </unit>
     <unit id="6962699013778688473">
@@ -288,10 +366,22 @@
         <target>USt 19 %</target>
       </segment>
     </unit>
+    <unit id="8326332744507473189">
+      <segment state="translated">
+        <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
+        <target>Falls zu <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> ein Konto existiert, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um ein neues Passwort festzulegen.</target>
+      </segment>
+    </unit>
     <unit id="8350876957095042871">
       <segment state="translated">
         <source>Email or password is wrong.</source>
         <target>E-Mail-Adresse oder Passwort ist falsch.</target>
+      </segment>
+    </unit>
+    <unit id="8630152424781323339">
+      <segment state="translated">
+        <source>Enter your email. We will send you a link to choose a new password.</source>
+        <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
       </segment>
     </unit>
     <unit id="97386998223718992">

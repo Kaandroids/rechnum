@@ -1,18 +1,19 @@
 import { HttpStatusCode } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { form, FormField, maxLength, minLength, required, submit } from '@angular/forms/signals';
+import { form, FormField, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
-import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
+import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
+import { newPasswordRules } from './password-rules';
 
 /** Opened from the emailed link (ADR 0008): the account is created when the password is chosen. */
 @Component({
   selector: 'app-complete-registration',
-  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput],
+  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput, UiLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -29,10 +30,15 @@ import { fieldError } from './field-error';
           <h1 class="font-display text-4xl font-bold tracking-tight" i18n>
             This link no longer works
           </h1>
+          <!-- A completion whose answer got lost also ends here, so the text covers that case too. -->
           <p class="text-muted" i18n>
-            A link is valid for 24 hours and works only once. Sign up again to get a new one.
+            A link is valid for 24 hours and works only once. If you have just chosen your password
+            with it, your account is ready and you can sign in. Otherwise sign up again.
           </p>
-          <a uiButton routerLink="/sign-up" i18n>Sign up again</a>
+          <div class="flex flex-wrap gap-3">
+            <a uiButton routerLink="/sign-up" i18n>Sign up again</a>
+            <a uiButton="secondary" routerLink="/login" i18n>Sign in</a>
+          </div>
         </div>
       } @else {
         <form class="flex flex-col gap-6" novalidate (submit)="onSubmit($event)">
@@ -51,7 +57,8 @@ import { fieldError } from './field-error';
             <button
               uiFieldAction
               type="button"
-              class="cursor-pointer text-sm font-semibold text-accent hover:text-accent-strong"
+              uiLink
+              class="text-sm"
               [attr.aria-pressed]="passwordVisible()"
               (click)="passwordVisible.set(!passwordVisible())"
               i18n
@@ -79,13 +86,8 @@ export class CompleteRegistration {
   /** From the `token` query parameter of the emailed link. */
   readonly token = input<string>();
 
-  // Password rules follow NIST SP 800-63B (ADR 0006): length only, no composition rules.
   private readonly model = signal({ password: '' });
-  protected readonly passwordForm = form(this.model, (path) => {
-    required(path.password, { message: $localize`Choose a password.` });
-    minLength(path.password, 12, { message: $localize`Use at least 12 characters.` });
-    maxLength(path.password, 128, { message: $localize`Use at most 128 characters.` });
-  });
+  protected readonly passwordForm = form(this.model, (path) => newPasswordRules(path.password));
 
   protected readonly passwordError = computed(() => fieldError(this.passwordForm.password()));
 

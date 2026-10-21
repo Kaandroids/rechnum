@@ -1,8 +1,10 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { HttpContext } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService, LoginResponse } from '../api';
 import { apiFailure } from './api-failure';
+import { SKIP_REFRESH } from './skip-refresh';
 
 // Refreshed this long before it expires, so requests in flight do not run into an expired token.
 const REFRESH_AHEAD_MS = 60_000;
@@ -76,6 +78,24 @@ export class Session {
    */
   async logout(): Promise<void> {
     await firstValueFrom(this.auth.logout());
+    this.end();
+  }
+
+  /**
+   * Ends this browser's session after a password reset. The reset has ended the sessions of the
+   * reset account; if this browser is signed in to another account, that one ends on the server too,
+   * so its refresh cookie cannot sign it back in.
+   */
+  async endAfterPasswordReset(): Promise<void> {
+    if (this.token()) {
+      try {
+        await firstValueFrom(
+          this.auth.logout('body', false, { context: new HttpContext().set(SKIP_REFRESH, true) }),
+        );
+      } catch {
+        // Rejected because the reset has already ended this session.
+      }
+    }
     this.end();
   }
 

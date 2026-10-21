@@ -35,6 +35,21 @@ describe('Session', () => {
     expect(session.authenticated()).toBe(false);
   });
 
+  it('ends the session of this browser on the server after a password reset', async () => {
+    const { session, http } = setUp();
+    const login = session.login('anna@example.com', 'correct horse battery');
+    http
+      .expectOne('/api/auth/login')
+      .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
+    await login;
+
+    const end = session.endAfterPasswordReset();
+    http.expectOne('/api/auth/logout').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await end;
+
+    expect(session.authenticated()).toBe(false);
+  });
+
   it('skips the refresh on start when this browser had no session', async () => {
     const { session, http } = setUp();
 

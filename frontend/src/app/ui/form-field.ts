@@ -11,16 +11,17 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-2' },
   template: `
-    <div class="flex items-baseline justify-between gap-4">
-      <label [for]="inputId" class="text-sm font-semibold">{{ label() }}</label>
+    <label [for]="inputId" class="text-sm font-semibold">{{ label() }}</label>
+    <ng-content />
+    <!-- Actions such as "show password" come after the input, so Tab reaches the input first. -->
+    <div class="flex items-baseline justify-between gap-4 empty:hidden [&>[uifieldaction]]:ml-auto">
+      @if (error()) {
+        <span [id]="errorId" class="text-sm font-semibold text-danger">{{ error() }}</span>
+      } @else if (hint()) {
+        <span [id]="hintId" class="text-sm text-muted">{{ hint() }}</span>
+      }
       <ng-content select="[uiFieldAction]" />
     </div>
-    <ng-content />
-    @if (error()) {
-      <span [id]="errorId" class="text-sm font-semibold text-danger">{{ error() }}</span>
-    } @else if (hint()) {
-      <span [id]="hintId" class="text-sm text-muted">{{ hint() }}</span>
-    }
   `,
 })
 export class UiFormField {
