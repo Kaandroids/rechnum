@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { email, form, FormField, maxLength, required, submit } from '@angular/forms/signals';
+import { form, FormField, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
-import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
-import { apiFailure, apiFailureMessage } from './api-failure';
+import { UiAlert, UiButton, UiFormField, UiHeading, UiInput, UiLink } from '../ui';
 import { AuthLayout } from './auth-layout';
+import { EmailLinkRequest } from './email-link-request';
+import { emailRules } from './email-rules';
 import { fieldError } from './field-error';
+import { InboxNotice } from './inbox-notice';
 
 /**
  * Requests a password reset link. The API answers the same whether the email has an account or
@@ -14,56 +15,45 @@ import { fieldError } from './field-error';
  */
 @Component({
   selector: 'app-forgot-password',
-  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput, UiLink],
+  imports: [
+    AuthLayout,
+    FormField,
+    InboxNotice,
+    RouterLink,
+    UiAlert,
+    UiButton,
+    UiFormField,
+    UiHeading,
+    UiInput,
+    UiLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
-      @if (sentTo(); as address) {
-        <div class="flex flex-col gap-6">
-          <h1 class="font-display text-4xl font-bold tracking-tight" i18n>Check your inbox</h1>
-          <p class="text-muted" i18n>
-            If <strong class="text-ink">{{ address }}</strong> has an account, we have sent a link
-            to it. Open it within 30 minutes to choose a new password.
-          </p>
-          @if (resent()) {
-            <ui-alert tone="info" i18n>We have sent you a new link.</ui-alert>
-          }
-          @if (failure(); as message) {
-            <ui-alert>{{ message }}</ui-alert>
-          }
-          <p class="text-sm text-muted" i18n>No email? Check your spam folder or send it again.</p>
-          <div class="flex flex-wrap gap-3">
-            <button
-              uiButton="secondary"
-              type="button"
-              [disabled]="sending()"
-              (click)="resend()"
-              i18n
-            >
-              Send again
-            </button>
-            <button uiButton="text" type="button" (click)="changeEmail()" i18n>
-              Use a different email
-            </button>
-          </div>
-        </div>
+      @if (request.sentTo(); as address) {
+        <app-inbox-notice [request]="request">
+          <span i18n
+            >If <strong class="text-ink">{{ address }}</strong> has an account, we have sent a link
+            to it. Open it within 30 minutes to choose a new password.</span
+          >
+        </app-inbox-notice>
       } @else {
         <form class="flex flex-col gap-6" novalidate (submit)="onSubmit($event)">
           <div class="flex flex-col gap-3">
-            <h1 class="font-display text-4xl leading-tight font-bold tracking-tight" i18n>
-              Forgot your password?
-            </h1>
+            <h1 uiHeading i18n>Forgot your password?</h1>
             <p class="text-muted" i18n>
               Enter your email. We will send you a link to choose a new password.
             </p>
           </div>
-          @if (failure(); as message) {
+          @if (request.failure(); as message) {
             <ui-alert>{{ message }}</ui-alert>
           }
           <ui-form-field label="Email" i18n-label [error]="emailError()">
             <input uiInput type="email" autocomplete="email" [formField]="requestForm.email" />
           </ui-form-field>
-          <button uiButton type="submit" [disabled]="sending()" i18n>Send link</button>
+          <button uiButton type="submit" [disabled]="requestForm().submitting()" i18n>
+            Send link
+          </button>
           <p class="text-sm text-muted" i18n>
             Remembered it?
             <a routerLink="/login" uiLink>Sign in</a>
@@ -76,52 +66,17 @@ import { fieldError } from './field-error';
 export class ForgotPassword {
   private readonly auth = inject(AuthService);
 
+  protected readonly request = new EmailLinkRequest((email) => this.auth.requestReset({ email }));
+
   private readonly model = signal({ email: '' });
-  protected readonly requestForm = form(this.model, (path) => {
-    required(path.email, { message: $localize`Enter your email address.` });
-    email(path.email, { message: $localize`Enter a valid email address.` });
-    maxLength(path.email, 254, { message: $localize`This email address is too long.` });
-  });
-
+  protected readonly requestForm = form(this.model, (path) => emailRules(path.email));
   protected readonly emailError = computed(() => fieldError(this.requestForm.email()));
-
-  protected readonly sentTo = signal<string | null>(null);
-  protected readonly resent = signal(false);
-  protected readonly sending = signal(false);
-  protected readonly failure = signal<string | null>(null);
 
   protected async onSubmit(event: Event) {
     event.preventDefault();
     await submit(this.requestForm, async () => {
-      if (await this.send()) {
-        this.sentTo.set(this.model().email);
-      }
+      await this.request.send(this.model().email);
       return undefined;
     });
-  }
-
-  protected async resend() {
-    this.resent.set(false);
-    this.resent.set(await this.send());
-  }
-
-  protected changeEmail() {
-    this.sentTo.set(null);
-    this.resent.set(false);
-    this.failure.set(null);
-  }
-
-  private async send(): Promise<boolean> {
-    this.sending.set(true);
-    this.failure.set(null);
-    try {
-      await firstValueFrom(this.auth.requestReset({ email: this.model().email }));
-      return true;
-    } catch (error) {
-      this.failure.set(apiFailureMessage(apiFailure(error)));
-      return false;
-    } finally {
-      this.sending.set(false);
-    }
   }
 }
