@@ -26,3 +26,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0016](0016-gobd-archive.md) | rechnum is the archive of its customers' records | Accepted |
 | [0017](0017-retention-and-deletion.md) | Retention periods and yearly deletion | Accepted |
 | [0018](0018-evidence-for-records-and-exports.md) | Evidence for records and exports | Accepted |
+| [0019](0019-tenant-context-in-the-access-token.md) | Tenant context in the access token | Accepted |
