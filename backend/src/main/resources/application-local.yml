@@ -22,6 +22,10 @@ springdoc:
 logging:
   level:
     de.rechnum: DEBUG
+  # Readable text instead of the JSON lines of the other environments.
+  structured:
+    format:
+      console: ""
 
 rechnum:
   frontend-url: http://localhost:4200
