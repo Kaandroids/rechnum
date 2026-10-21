@@ -7,6 +7,7 @@ import {
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { Session } from './session';
+import { SKIP_REFRESH } from './skip-refresh';
 
 // The same list as PUBLIC_AUTH_ENDPOINTS in the backend's SecurityConfiguration. A refresh happens
 // because the access token has expired, so sending it there would only be noise.
@@ -29,6 +30,10 @@ export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
 
   if (!request.url.startsWith('/api/') || PUBLIC_ENDPOINTS.has(request.url) || !token) {
     return next(request);
+  }
+
+  if (request.context.get(SKIP_REFRESH)) {
+    return next(withToken(request, token));
   }
 
   return next(withToken(request, token)).pipe(
