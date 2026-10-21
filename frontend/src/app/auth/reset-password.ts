@@ -115,8 +115,7 @@ export class ResetPassword {
       await firstValueFrom(
         this.auth.resetPassword({ token: this.token() ?? '', password: this.model().password }),
       );
-      // The reset has ended every session on the server, including one in this browser.
-      this.session.end();
+      await this.session.endAfterPasswordReset();
       this.completed.set(true);
     } catch (error) {
       const failure = apiFailure(error);
