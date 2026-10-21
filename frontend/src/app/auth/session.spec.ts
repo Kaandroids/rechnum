@@ -5,6 +5,8 @@ import { Session } from './session';
 import { authPageProviders } from './testing';
 
 describe('Session', () => {
+  beforeEach(() => localStorage.clear());
+
   function setUp() {
     TestBed.configureTestingModule({ providers: authPageProviders });
     return { session: TestBed.inject(Session), http: TestBed.inject(HttpTestingController) };
@@ -21,6 +23,26 @@ describe('Session', () => {
 
     expect(session.authenticated()).toBe(true);
     expect(session.accessToken()).toBe('access-1');
+  });
+
+  it('skips the refresh on start when this browser had no session', async () => {
+    const { session, http } = setUp();
+
+    await session.restore();
+
+    http.expectNone('/api/auth/refresh');
+  });
+
+  it('restores the session on start when this browser had one', async () => {
+    localStorage.setItem('rechnum.had-session', '1');
+    const { session, http } = setUp();
+
+    const restore = session.restore();
+    await Promise.resolve();
+    http.expectOne('/api/auth/refresh').flush({ accessToken: 'access-1', expiresIn: 900 });
+    await restore;
+
+    expect(session.authenticated()).toBe(true);
   });
 
   it('shares one refresh request between concurrent callers', async () => {
