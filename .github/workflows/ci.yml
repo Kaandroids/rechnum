@@ -100,6 +100,12 @@ jobs:
         run: npm test -- --watch=false
       - name: Build
         run: npm run build
+      - name: Check that extracted messages are committed
+        run: |
+          npm run i18n:extract
+          git diff --exit-code -- src/locale
+      - name: Check German translations
+        run: npm run i18n:check
 
   # A breaking change breaks frontends already open in a browser, which still run the old client (ADR 0002).
   api-compatibility:
