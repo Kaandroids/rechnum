@@ -96,6 +96,20 @@ class RegistrationIntegrationTest {
     }
 
     @Test
+    void aLinkStopsWorkingOnceTheEmailHasAnAccount() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+        // The account came about another way while the link was open.
+        jdbc.sql("insert into users (email, password_hash) values (?, 'not-a-real-hash')")
+                .param(email)
+                .update();
+
+        assertThat(complete(token, PASSWORD)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(passwordHashOf(email)).isEqualTo("not-a-real-hash");
+    }
+
+    @Test
     void unknownTokensAreRejected() {
         assertThat(complete("unknown-token", PASSWORD)).hasStatus(HttpStatus.BAD_REQUEST);
     }
