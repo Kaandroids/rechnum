@@ -139,10 +139,39 @@ jobs:
           review: 'false'
           github-token: ''
 
+  # Runs on every change: secrets and vulnerable dependencies can come with any file (#67).
+  # The scanners run from images pinned by digest, like the actions are pinned by commit.
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # The whole history: a secret removed in a later commit is still in the repository.
+      - name: Scan for secrets
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --config /repo/.gitleaks.toml --redact --no-banner
+      - name: Scan dependencies for known vulnerabilities
+        uses: google/osv-scanner-action/osv-scanner-action@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
+        with:
+          scan-args: |-
+            --recursive
+            ./
+      - name: Scan code for security issues
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src
+          semgrep/semgrep:1.182.0@sha256:4a34048c04fef049f71665047f074cffb00cc3d89482f965a5cd151d589237af
+          semgrep scan --config p/java --config p/typescript --config p/github-actions
+          --exclude frontend/src/app/api --metrics=off --error --quiet
+
   # Single required status check: skipped jobs count as success, failed or cancelled ones do not.
   ci-ok:
     name: CI OK
-    needs: [changes, backend, frontend, api-compatibility]
+    needs: [changes, backend, frontend, api-compatibility, security]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
