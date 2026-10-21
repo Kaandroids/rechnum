@@ -1,0 +1,160 @@
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { firstValueFrom, timeout } from 'rxjs';
+import { AuthService, LoginResponse } from '../api';
+import { apiFailure } from './api-failure';
+
+// Refreshed this long before it expires, so requests in flight do not run into an expired token.
+const REFRESH_AHEAD_MS = 60_000;
+
+const REFRESH_LOCK = 'rechnum-refresh';
+
+// The app waits for the refresh on start, so it must not hang on an unresponsive backend.
+const REFRESH_TIMEOUT_MS = 10_000;
+
+// Remembers that this browser had a session, so visitors without one skip the refresh on start: it
+// would only fail, delay the first page and count against the per-IP refresh limit (ADR 0013).
+// A flag only; tokens never go to storage (ADR 0006).
+const SESSION_HINT_KEY = 'rechnum.had-session';
+
+// After a failure that says nothing about the session (network, 5xx), the next attempt.
+const RETRY_AFTER_TRANSIENT_FAILURE_MS = 15_000;
+
+/**
+ * The signed-in session. The access token lives in memory only, never in storage a script could
+ * read after an XSS (ADR 0006); a reload restores it from the HttpOnly refresh cookie.
+ */
+@Injectable({ providedIn: 'root' })
+export class Session {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  private readonly token = signal<string | null>(null);
+  readonly authenticated = computed(() => this.token() !== null);
+
+  private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private refreshing: Promise<boolean> | null = null;
+  // Counts ended sessions, so a refresh answered after a logout cannot bring the session back.
+  private ended = 0;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
+  }
+
+  accessToken(): string | null {
+    return this.token();
+  }
+
+  async login(email: string, password: string): Promise<void> {
+    const response = await firstValueFrom(this.auth.login({ email, password }));
+    // TODO(#20): handle the second factor once the API can ask for one.
+    if (response.status !== LoginResponse.StatusEnum.Authenticated) {
+      throw new Error(`Unsupported login status ${response.status}`);
+    }
+    this.start(response.accessToken, response.expiresIn);
+  }
+
+  /** Restores the session after a reload, if this browser had one. */
+  async restore(): Promise<void> {
+    if (readHint()) {
+      await this.refresh();
+    }
+  }
+
+  /**
+   * Gets a new access token with the refresh cookie. Concurrent calls share one request, and tabs
+   * take turns: they share the cookie, and a token presented twice can end the session (ADR 0011).
+   */
+  refresh(): Promise<boolean> {
+    this.refreshing ??= this.refreshOnce().finally(() => (this.refreshing = null));
+    return this.refreshing;
+  }
+
+  /**
+   * Ends the session on the server first: forgetting it only locally would leave the refresh cookie
+   * valid, and the next page load would sign the user back in.
+   */
+  async logout(): Promise<void> {
+    await firstValueFrom(this.auth.logout());
+    this.end();
+  }
+
+  /** Forgets the session locally, e.g. when the server no longer accepts it. */
+  end() {
+    this.ended++;
+    clearTimeout(this.refreshTimer);
+    this.token.set(null);
+    writeHint(false);
+  }
+
+  private async refreshOnce(): Promise<boolean> {
+    const endedBefore = this.ended;
+    try {
+      const response = await inTurnWithOtherTabs(() =>
+        firstValueFrom(this.auth.refresh().pipe(timeout(REFRESH_TIMEOUT_MS))),
+      );
+      if (this.ended !== endedBefore) {
+        return false;
+      }
+      this.start(response.accessToken, response.expiresIn);
+      return true;
+    } catch (error) {
+      const failure = apiFailure(error);
+      if (failure.kind === 'rejected') {
+        // The refresh cookie is missing, expired or revoked: the session is over.
+        const wasSignedIn = this.token() !== null;
+        this.end();
+        if (wasSignedIn) {
+          // Ended in the background (e.g. by a logout in another tab): leave the signed-in page.
+          void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+        }
+      } else if (this.token()) {
+        // The cookie may still be valid: keep the session and try again.
+        this.scheduleRefresh(
+          failure.kind === 'rate-limited'
+            ? failure.retryAfterMinutes * 60_000
+            : RETRY_AFTER_TRANSIENT_FAILURE_MS,
+        );
+      }
+      return false;
+    }
+  }
+
+  private start(accessToken: string, expiresInSeconds: number) {
+    this.token.set(accessToken);
+    writeHint(true);
+    this.scheduleRefresh(Math.max(expiresInSeconds * 1000 - REFRESH_AHEAD_MS, 0));
+  }
+
+  private scheduleRefresh(delayMs: number) {
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => this.refresh(), delayMs);
+  }
+}
+
+function inTurnWithOtherTabs<T>(task: () => Promise<T>): Promise<T> {
+  // Web Locks are missing in old browsers and test environments; the backend tolerates parallel
+  // refreshes for a short time anyway (ADR 0011).
+  return navigator.locks ? navigator.locks.request(REFRESH_LOCK, task) : task();
+}
+
+// Storage can be unavailable (private browsing, blocked site data); then every start refreshes.
+function readHint(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
+function writeHint(hadSession: boolean) {
+  try {
+    if (hadSession) {
+      localStorage.setItem(SESSION_HINT_KEY, '1');
+    } else {
+      localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // Without storage, every start refreshes; see readHint.
+  }
+}

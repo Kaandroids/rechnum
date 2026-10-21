@@ -1,11 +1,24 @@
 import { Routes } from '@angular/router';
+import { signedIn, signedOut } from './auth/guards';
 
 export const routes: Routes = [
-  // TODO(#18): redirect to the login page once it exists.
-  { path: '', pathMatch: 'full', redirectTo: 'sign-up' },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'rechnum',
+    canMatch: [signedIn],
+    loadComponent: () => import('./home').then((m) => m.Home),
+  },
+  {
+    path: 'login',
+    title: $localize`Sign in · rechnum`,
+    canMatch: [signedOut],
+    loadComponent: () => import('./auth/login').then((m) => m.Login),
+  },
   {
     path: 'sign-up',
     title: $localize`Sign up · rechnum`,
+    canMatch: [signedOut],
     loadComponent: () => import('./auth/sign-up').then((m) => m.SignUp),
   },
   {
@@ -23,4 +36,5 @@ export const routes: Routes = [
         },
       ]
     : []),
+  { path: '**', redirectTo: '' },
 ];

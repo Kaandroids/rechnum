@@ -46,6 +46,21 @@
         <source>Start in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">two minutes.</pc></source>
       </segment>
     </unit>
+    <unit id="3209433866980480523">
+      <segment>
+        <source>Sign out</source>
+      </segment>
+    </unit>
+    <unit id="3271632370618157002">
+      <segment>
+        <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Create an account</pc></source>
+      </segment>
+    </unit>
+    <unit id="3382840356266395775">
+      <segment>
+        <source>Sign in. We take care of the rest.</source>
+      </segment>
+    </unit>
     <unit id="3427163036586789616">
       <segment>
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
@@ -74,6 +89,16 @@
     <unit id="4365227028908342999">
       <segment>
         <source>Check your inbox</source>
+      </segment>
+    </unit>
+    <unit id="446782022838720193">
+      <segment>
+        <source>Sign in · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="4503392048504127932">
+      <segment>
+        <source>Check invoices <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">without the hassle.</pc></source>
       </segment>
     </unit>
     <unit id="4552436772220984124">
@@ -141,6 +166,11 @@
         <source>Servers in the EU</source>
       </segment>
     </unit>
+    <unit id="6307809583866005379">
+      <segment>
+        <source>We could not sign you out. Please try again.</source>
+      </segment>
+    </unit>
     <unit id="6381854368068329499">
       <segment>
         <source>Too many attempts. Please try again in a minute.</source>
@@ -164,6 +194,16 @@
     <unit id="6962699013778688473">
       <segment>
         <source>Continue</source>
+      </segment>
+    </unit>
+    <unit id="698771549769875295">
+      <segment>
+        <source>You are <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">signed in.</pc></source>
+      </segment>
+    </unit>
+    <unit id="7206690825838385338">
+      <segment>
+        <source>Enter your password.</source>
       </segment>
     </unit>
     <unit id="7224836355808592611">
@@ -199,6 +239,11 @@
     <unit id="7915117690791247786">
       <segment>
         <source>VAT 19 %</source>
+      </segment>
+    </unit>
+    <unit id="8350876957095042871">
+      <segment>
+        <source>Email or password is wrong.</source>
       </segment>
     </unit>
     <unit id="97386998223718992">

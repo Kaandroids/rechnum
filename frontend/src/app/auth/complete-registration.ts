@@ -7,6 +7,7 @@ import { AuthService } from '../api';
 import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
+import { fieldError } from './field-error';
 
 /** Opened from the emailed link (ADR 0008): the account is created when the password is chosen. */
 @Component({
@@ -86,10 +87,7 @@ export class CompleteRegistration {
     maxLength(path.password, 128, { message: $localize`Use at most 128 characters.` });
   });
 
-  protected readonly passwordError = computed(() => {
-    const field = this.passwordForm.password();
-    return field.touched() ? (field.errors()[0]?.message ?? null) : null;
-  });
+  protected readonly passwordError = computed(() => fieldError(this.passwordForm.password()));
 
   protected readonly passwordVisible = signal(false);
   protected readonly completed = signal(false);

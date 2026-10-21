@@ -1,0 +1,60 @@
+import {
+  HttpErrorResponse,
+  HttpInterceptorFn,
+  HttpRequest,
+  HttpStatusCode,
+} from '@angular/common/http';
+import { inject } from '@angular/core';
+import { catchError, from, switchMap, throwError } from 'rxjs';
+import { Session } from './session';
+
+// The same list as PUBLIC_AUTH_ENDPOINTS in the backend's SecurityConfiguration. A refresh happens
+// because the access token has expired, so sending it there would only be noise.
+const PUBLIC_ENDPOINTS = new Set([
+  '/api/auth/register',
+  '/api/auth/complete-registration',
+  '/api/auth/login',
+  '/api/auth/refresh',
+  '/api/auth/request-password-reset',
+  '/api/auth/reset-password',
+]);
+
+/**
+ * Sends the access token with every API call. When the server rejects it, refreshes once and
+ * retries.
+ */
+export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
+  const session = inject(Session);
+  const token = session.accessToken();
+
+  if (!request.url.startsWith('/api/') || PUBLIC_ENDPOINTS.has(request.url) || !token) {
+    return next(request);
+  }
+
+  return next(withToken(request, token)).pipe(
+    catchError((error: unknown) => {
+      if (!(error instanceof HttpErrorResponse) || error.status !== HttpStatusCode.Unauthorized) {
+        return throwError(() => error);
+      }
+      // Another call may have refreshed while this one was under way: use its token.
+      const current = session.accessToken();
+      if (current && current !== token) {
+        return next(withToken(request, current));
+      }
+      return from(session.refresh()).pipe(
+        switchMap((refreshed) => {
+          const newToken = session.accessToken();
+          // The session sends the user to the login if the refresh ended it.
+          if (!refreshed || !newToken) {
+            return throwError(() => error);
+          }
+          return next(withToken(request, newToken));
+        }),
+      );
+    }),
+  );
+};
+
+function withToken(request: HttpRequest<unknown>, token: string) {
+  return request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+}
