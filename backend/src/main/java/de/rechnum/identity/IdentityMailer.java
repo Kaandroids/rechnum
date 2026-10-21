@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -77,8 +78,15 @@ class IdentityMailer {
         try {
             mailSender.send(message);
         } catch (MailException e) {
-            // Users can request a new link; the password change notice is best effort.
-            log.error("Could not send {} email (reference {})", messageKey, reference, e);
+            // Users can request a new link; the password change notice is best effort. Only the
+            // exception types are logged: SMTP errors quote the rejected recipient, and email
+            // addresses stay out of the logs (GDPR).
+            log.error(
+                    "Could not send {} email (reference {}): {} caused by {}",
+                    messageKey,
+                    reference,
+                    e.getClass().getName(),
+                    NestedExceptionUtils.getMostSpecificCause(e).getClass().getName());
         }
     }
 }
