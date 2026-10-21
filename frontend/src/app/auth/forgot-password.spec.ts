@@ -1,0 +1,37 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ForgotPassword } from './forgot-password';
+import { authPageProviders, clickButton, text, type } from './testing';
+
+describe('ForgotPassword', () => {
+  function render() {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    const fixture = TestBed.createComponent(ForgotPassword);
+    fixture.detectChanges();
+    return { fixture, http: TestBed.inject(HttpTestingController) };
+  }
+
+  it('requests a reset link without revealing whether the account exists', async () => {
+    const { fixture, http } = render();
+
+    type(fixture, 'input', 'anna@example.com');
+    clickButton(fixture, 'Send link');
+    const request = http.expectOne('/api/auth/request-password-reset');
+    expect(request.request.body).toEqual({ email: 'anna@example.com' });
+    request.flush(null, { status: 202, statusText: 'Accepted' });
+    await fixture.whenStable();
+
+    expect(text(fixture)).toContain('If anna@example.com has an account, we have sent a link');
+  });
+
+  it('does not send an invalid email', async () => {
+    const { fixture, http } = render();
+
+    type(fixture, 'input', 'anna@');
+    clickButton(fixture, 'Send link');
+    await fixture.whenStable();
+
+    http.expectNone('/api/auth/request-password-reset');
+    expect(text(fixture)).toContain('Enter a valid email address.');
+  });
+});
