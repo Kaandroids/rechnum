@@ -42,7 +42,7 @@ class LoginController {
     // The 128 character limit also bounds the Argon2 work a single request can cause.
     record LoginRequest(
             @NotBlank @Size(max = 254) String email,
-            @NotNull @Size(max = 128) String password) {}
+            @NotNull @Size(max = NewPassword.MAX_LENGTH) String password) {}
 
     // The status lets a later MFA step (#20) answer MFA_REQUIRED without breaking existing clients.
     record LoginResponse(Status status, String accessToken, long expiresIn) {

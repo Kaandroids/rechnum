@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -52,8 +51,7 @@ class RegistrationController {
 
     record RegisterRequest(@NotBlank @Email @Size(max = 254) String email) {}
 
-    // Password rules follow NIST SP 800-63B (ADR 0006): length only, no composition rules.
     record CompleteRegistrationRequest(
             @NotBlank @Size(max = 64) String token,
-            @NotNull @Size(min = 12, max = 128) String password) {}
+            @NewPassword String password) {}
 }
