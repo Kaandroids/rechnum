@@ -1,6 +1,6 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService } from '../api';
 import { apiFailure } from './api-failure';
 
@@ -8,6 +8,9 @@ import { apiFailure } from './api-failure';
 const REFRESH_AHEAD_MS = 60_000;
 
 const REFRESH_LOCK = 'rechnum-refresh';
+
+// The app waits for the refresh on start, so it must not hang on an unresponsive backend.
+const REFRESH_TIMEOUT_MS = 10_000;
 
 // Remembers that this browser had a session, so visitors without one skip the refresh on start: it
 // would only fail, delay the first page and count against the per-IP refresh limit (ADR 0013).
@@ -83,7 +86,9 @@ export class Session {
   private async refreshOnce(): Promise<boolean> {
     const endedBefore = this.ended;
     try {
-      const response = await inTurnWithOtherTabs(() => firstValueFrom(this.auth.refresh()));
+      const response = await inTurnWithOtherTabs(() =>
+        firstValueFrom(this.auth.refresh().pipe(timeout(REFRESH_TIMEOUT_MS))),
+      );
       if (this.ended !== endedBefore) {
         return false;
       }
