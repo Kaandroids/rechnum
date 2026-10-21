@@ -6,6 +6,7 @@ import { AuthService } from '../api';
 import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
+import { fieldError } from './field-error';
 
 /**
  * Email-first sign-up (ADR 0008): the password is chosen on the page the emailed link opens. The
@@ -85,10 +86,7 @@ export class SignUp {
     maxLength(path.email, 254, { message: $localize`This email address is too long.` });
   });
 
-  protected readonly emailError = computed(() => {
-    const field = this.signUpForm.email();
-    return field.touched() ? (field.errors()[0]?.message ?? null) : null;
-  });
+  protected readonly emailError = computed(() => fieldError(this.signUpForm.email()));
 
   protected readonly sentTo = signal<string | null>(null);
   protected readonly resent = signal(false);

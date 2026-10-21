@@ -1,10 +1,11 @@
 import { HttpStatusCode } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { FieldState, form, FormField, required, submit } from '@angular/forms/signals';
+import { form, FormField, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
+import { fieldError } from './field-error';
 import { Session } from './session';
 
 @Component({
@@ -63,8 +64,8 @@ export class Login {
 
   protected readonly failure = signal<string | null>(null);
 
-  protected readonly emailError = computed(() => firstError(this.loginForm.email()));
-  protected readonly passwordError = computed(() => firstError(this.loginForm.password()));
+  protected readonly emailError = computed(() => fieldError(this.loginForm.email()));
+  protected readonly passwordError = computed(() => fieldError(this.loginForm.password()));
 
   protected async onSubmit(event: Event) {
     event.preventDefault();
@@ -89,10 +90,6 @@ export class Login {
       );
     }
   }
-}
-
-function firstError(field: FieldState<string>): string | null {
-  return field.touched() ? (field.errors()[0]?.message ?? null) : null;
 }
 
 // Only paths inside the app: "//host" or "https://host" would make the login page an open redirect.
