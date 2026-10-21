@@ -5,7 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.rechnum.TestcontainersConfiguration;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.HexFormat;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,13 +54,23 @@ class RateLimiterIntegrationTest {
     }
 
     @Test
-    void redisNeverSeesTheKeyInPlainText() {
+    void redisNeverSeesTheKeyInPlainText() throws NoSuchAlgorithmException {
         var limit = new RateLimit(uniqueName(), 1, Duration.ofHours(1));
         rateLimiter.consume(limit, "user@example.com");
 
         var keys = redis.keys("rechnum:rate-limit:" + limit.name() + ":*");
-        assertThat(keys).singleElement().asString().doesNotContain("user@example.com");
+        assertThat(keys)
+                .singleElement()
+                .asString()
+                .doesNotContain("user@example.com")
+                // Keyed, so that nobody can hash candidate addresses and compare (ADR 0015).
+                .doesNotContain(sha256("user@example.com"));
         assertThat(redis.getExpire(keys.iterator().next())).isPositive();
+    }
+
+    private static String sha256(String value) throws NoSuchAlgorithmException {
+        return HexFormat.of()
+                .formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static String uniqueName() {
