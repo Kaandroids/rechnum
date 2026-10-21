@@ -17,6 +17,14 @@
       "root": "",
       "sourceRoot": "src",
       "prefix": "app",
+      "i18n": {
+        "sourceLocale": "en",
+        "locales": {
+          "de": {
+            "translation": "src/locale/messages.de.xlf"
+          }
+        }
+      },
       "architect": {
         "build": {
           "builder": "@angular/build:application",
@@ -29,7 +37,9 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"]
+            "styles": ["src/styles.css"],
+            "polyfills": ["@angular/localize/init"],
+            "i18nMissingTranslation": "error"
           },
           "configurations": {
             "production": {
@@ -45,12 +55,16 @@
                   "maximumError": "8kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "localize": true
             },
             "development": {
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "de": {
+              "localize": ["de"]
             }
           },
           "defaultConfiguration": "production"
@@ -63,6 +77,9 @@
             },
             "development": {
               "buildTarget": "rechnum:build:development"
+            },
+            "de": {
+              "buildTarget": "rechnum:build:development,de"
             }
           },
           "defaultConfiguration": "development",
@@ -77,6 +94,19 @@
           "builder": "@angular-eslint/builder:lint",
           "options": {
             "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+          }
+        },
+        "extract-i18n": {
+          "builder": "ng-extract-i18n-merge:ng-extract-i18n-merge",
+          "options": {
+            "buildTarget": "rechnum:build",
+            "format": "xlf2",
+            "outputPath": "src/locale",
+            "targetFiles": ["messages.de.xlf"],
+            "newTranslationTargetsBlank": "omit",
+            "builderI18nOptions": {
+              "i18nDuplicateTranslation": "error"
+            }
           }
         }
       }
