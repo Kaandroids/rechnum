@@ -73,6 +73,25 @@ describe('Session', () => {
     }
   });
 
+  it('does not come back from a refresh that is answered after the logout', async () => {
+    const { session, http } = setUp();
+    const login = session.login('anna@example.com', 'correct horse battery');
+    http
+      .expectOne('/api/auth/login')
+      .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
+    await login;
+
+    const refresh = session.refresh();
+    await Promise.resolve();
+    const logout = session.logout();
+    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await logout;
+    http.expectOne('/api/auth/refresh').flush({ accessToken: 'access-2', expiresIn: 900 });
+
+    expect(await refresh).toBe(false);
+    expect(session.authenticated()).toBe(false);
+  });
+
   it('refreshes before the access token expires', async () => {
     vi.useFakeTimers();
     try {
