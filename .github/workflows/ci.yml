@@ -69,6 +69,25 @@ jobs:
           name: backend-test-reports
           path: backend/target/surefire-reports/
           retention-days: 7
+      # No threshold yet (#78): the numbers are shown so that a drop is visible in review.
+      - name: Summarize coverage
+        run: |
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import csv
+          rows = list(csv.DictReader(open('target/site/jacoco/jacoco.csv')))
+          def percent(kind):
+              covered = sum(int(r[kind + '_COVERED']) for r in rows)
+              missed = sum(int(r[kind + '_MISSED']) for r in rows)
+              return f'{100 * covered / (covered + missed):.1f} %'
+          print('### Backend coverage')
+          print(f"Lines {percent('LINE')}, branches {percent('BRANCH')}")
+          EOF
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-coverage
+          path: backend/target/site/jacoco/
+          retention-days: 7
 
   frontend:
     name: Frontend
@@ -97,7 +116,20 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Test
-        run: npm test -- --watch=false
+        run: npm test -- --watch=false --coverage
+      - name: Summarize coverage
+        run: |
+          node >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          const { total } = require('./coverage/rechnum/coverage-summary.json');
+          console.log('### Frontend coverage');
+          console.log(`Lines ${total.lines.pct} %, branches ${total.branches.pct} %`);
+          EOF
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/rechnum/
+          retention-days: 7
       - name: Build
         run: npm run build
       - name: Check that extracted messages are committed

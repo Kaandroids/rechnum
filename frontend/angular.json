@@ -88,7 +88,11 @@
           }
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageExclude": ["src/app/api/**", "src/app/**/testing.ts", "src/app/ui/preview/**"],
+            "coverageReporters": ["html", "json-summary", "text-summary"]
+          }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",
