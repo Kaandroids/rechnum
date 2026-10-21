@@ -9,6 +9,11 @@ const REFRESH_AHEAD_MS = 60_000;
 
 const REFRESH_LOCK = 'rechnum-refresh';
 
+// Remembers that this browser had a session, so visitors without one skip the refresh on start: it
+// would only fail, delay the first page and count against the per-IP refresh limit (ADR 0013).
+// A flag only; tokens never go to storage (ADR 0006).
+const SESSION_HINT_KEY = 'rechnum.had-session';
+
 // After a failure that says nothing about the session (network, 5xx), the next attempt.
 const RETRY_AFTER_TRANSIENT_FAILURE_MS = 15_000;
 
@@ -42,6 +47,13 @@ export class Session {
     this.start(response.accessToken, response.expiresIn);
   }
 
+  /** Restores the session after a reload, if this browser had one. */
+  async restore(): Promise<void> {
+    if (readHint()) {
+      await this.refresh();
+    }
+  }
+
   /**
    * Gets a new access token with the refresh cookie. Concurrent calls share one request, and tabs
    * take turns: they share the cookie, and a token presented twice can end the session (ADR 0011).
@@ -65,6 +77,7 @@ export class Session {
     this.ended++;
     clearTimeout(this.refreshTimer);
     this.token.set(null);
+    writeHint(false);
   }
 
   private async refreshOnce(): Promise<boolean> {
@@ -100,6 +113,7 @@ export class Session {
 
   private start(accessToken: string, expiresInSeconds: number) {
     this.token.set(accessToken);
+    writeHint(true);
     this.scheduleRefresh(Math.max(expiresInSeconds * 1000 - REFRESH_AHEAD_MS, 0));
   }
 
@@ -113,4 +127,25 @@ function inTurnWithOtherTabs<T>(task: () => Promise<T>): Promise<T> {
   // Web Locks are missing in old browsers and test environments; the backend tolerates parallel
   // refreshes for a short time anyway (ADR 0011).
   return navigator.locks ? navigator.locks.request(REFRESH_LOCK, task) : task();
+}
+
+// Storage can be unavailable (private browsing, blocked site data); then every start refreshes.
+function readHint(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
+function writeHint(hadSession: boolean) {
+  try {
+    if (hadSession) {
+      localStorage.setItem(SESSION_HINT_KEY, '1');
+    } else {
+      localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // Without storage, every start refreshes; see readHint.
+  }
 }

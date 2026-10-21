@@ -22,6 +22,6 @@ export const appConfig: ApplicationConfig = {
     provideApi(''),
     // A reload loses the in-memory access token (ADR 0006): restore it before the first route is
     // matched, so guards know whether the user is signed in.
-    provideAppInitializer(() => inject(Session).refresh()),
+    provideAppInitializer(() => inject(Session).restore()),
   ],
 };
