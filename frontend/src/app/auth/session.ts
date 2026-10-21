@@ -1,11 +1,15 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
+import { apiFailure } from './api-failure';
 
 // Refreshed this long before it expires, so requests in flight do not run into an expired token.
 const REFRESH_AHEAD_MS = 60_000;
 
 const REFRESH_LOCK = 'rechnum-refresh';
+
+// After a failure that says nothing about the session (network, 5xx), the next attempt.
+const RETRY_AFTER_TRANSIENT_FAILURE_MS = 15_000;
 
 /**
  * The signed-in session. The access token lives in memory only, never in storage a script could
@@ -63,19 +67,31 @@ export class Session {
       const response = await inTurnWithOtherTabs(() => firstValueFrom(this.auth.refresh()));
       this.start(response.accessToken, response.expiresIn);
       return true;
-    } catch {
-      this.end();
+    } catch (error) {
+      const failure = apiFailure(error);
+      if (failure.kind === 'rejected') {
+        // The refresh cookie is missing, expired or revoked: the session is over.
+        this.end();
+      } else if (this.token()) {
+        // The cookie may still be valid: keep the session and try again.
+        this.scheduleRefresh(
+          failure.kind === 'rate-limited'
+            ? failure.retryAfterMinutes * 60_000
+            : RETRY_AFTER_TRANSIENT_FAILURE_MS,
+        );
+      }
       return false;
     }
   }
 
   private start(accessToken: string, expiresInSeconds: number) {
     this.token.set(accessToken);
+    this.scheduleRefresh(Math.max(expiresInSeconds * 1000 - REFRESH_AHEAD_MS, 0));
+  }
+
+  private scheduleRefresh(delayMs: number) {
     clearTimeout(this.refreshTimer);
-    this.refreshTimer = setTimeout(
-      () => this.refresh(),
-      Math.max(expiresInSeconds * 1000 - REFRESH_AHEAD_MS, 0),
-    );
+    this.refreshTimer = setTimeout(() => this.refresh(), delayMs);
   }
 }
 

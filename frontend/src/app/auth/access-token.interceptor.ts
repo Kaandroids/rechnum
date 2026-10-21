@@ -42,7 +42,10 @@ export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
         switchMap((refreshed) => {
           const newToken = session.accessToken();
           if (!refreshed || !newToken) {
-            router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+            // A failed refresh that kept the session was a passing problem, not the end of it.
+            if (!session.authenticated()) {
+              router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+            }
             return throwError(() => error);
           }
           return next(withToken(request, newToken));
