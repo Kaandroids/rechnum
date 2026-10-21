@@ -37,3 +37,16 @@ springdoc:
   writer-with-order-by-keys: true
   # The API only speaks JSON; without this, responses are documented as */*.
   default-produces-media-type: application/json
+
+# JSON lines for Google Cloud Logging (ADR 0005: deployed on Cloud Run). Cloud Logging takes the
+# time from "time" and the level from "severity" (CloudLoggingSeverity); the local profile logs
+# readable text instead.
+logging:
+  structured:
+    format:
+      console: logstash
+    json:
+      rename:
+        "[@timestamp]": time
+      exclude: level
+      customizer: de.rechnum.CloudLoggingSeverity
