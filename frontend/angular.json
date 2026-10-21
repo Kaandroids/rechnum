@@ -104,6 +104,7 @@
             "outputPath": "src/locale",
             "targetFiles": ["messages.de.xlf"],
             "newTranslationTargetsBlank": "omit",
+            "trim": true,
             "builderI18nOptions": {
               "i18nDuplicateTranslation": "error"
             }

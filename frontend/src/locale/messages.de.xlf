@@ -1,3 +1,250 @@
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en" trgLang="de">
-  <file id="ngi18n" original="ng.template"/>
+  <file id="ngi18n" original="ng.template">
+    <unit id="1402579729059041118">
+      <segment state="translated">
+        <source>Use a different email</source>
+        <target>Andere E-Mail-Adresse verwenden</target>
+      </segment>
+    </unit>
+    <unit id="1431416938026210429">
+      <segment state="translated">
+        <source>Password</source>
+        <target>Passwort</target>
+      </segment>
+    </unit>
+    <unit id="1701067091138811265">
+      <segment state="translated">
+        <source>Something went wrong on our side. Please try again in a few minutes.</source>
+        <target>Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="2112768397949905814">
+      <segment state="translated">
+        <source>Enter a valid email address.</source>
+        <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
+      </segment>
+    </unit>
+    <unit id="2437662314109445918">
+      <segment state="translated">
+        <source>Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
+        <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">bereit.</pc></target>
+      </segment>
+    </unit>
+    <unit id="2739891335600676043">
+      <segment state="translated">
+        <source>Choose your password</source>
+        <target>Wählen Sie Ihr Passwort</target>
+      </segment>
+    </unit>
+    <unit id="2765910622808231161">
+      <segment state="translated">
+        <source>Enter your email. We will send you a link to choose your password.</source>
+        <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie Ihr Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="281370967323254738">
+      <segment state="translated">
+        <source>Choose your password · rechnum</source>
+        <target>Passwort festlegen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="3013755087606679633">
+      <segment state="translated">
+        <source>Start in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">two minutes.</pc></source>
+        <target>Starten Sie in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">zwei Minuten.</pc></target>
+      </segment>
+    </unit>
+    <unit id="3427163036586789616">
+      <segment state="translated">
+        <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
+        <target>Wir haben einen Link an <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> gesendet. Öffnen Sie ihn innerhalb von 24 Stunden, um Ihr Passwort festzulegen.</target>
+      </segment>
+    </unit>
+    <unit id="3448462145758383019">
+      <segment state="translated">
+        <source>Total</source>
+        <target>Brutto</target>
+      </segment>
+    </unit>
+    <unit id="3538634276910895484">
+      <segment state="translated">
+        <source>Enter your email address.</source>
+        <target>Bitte geben Sie Ihre E-Mail-Adresse ein.</target>
+      </segment>
+    </unit>
+    <unit id="3561870444388042041">
+      <segment state="translated">
+        <source>VAT ID</source>
+        <target>USt-IdNr.</target>
+      </segment>
+    </unit>
+    <unit id="3906677828948089587">
+      <segment state="translated">
+        <source>This link no longer works</source>
+        <target>Dieser Link funktioniert nicht mehr</target>
+      </segment>
+    </unit>
+    <unit id="4365227028908342999">
+      <segment state="translated">
+        <source>Check your inbox</source>
+        <target>Sehen Sie in Ihr Postfach</target>
+      </segment>
+    </unit>
+    <unit id="4552436772220984124">
+      <segment state="translated">
+        <source>Sign up again</source>
+        <target>Erneut registrieren</target>
+      </segment>
+    </unit>
+    <unit id="4616950958227914124">
+      <segment state="translated">
+        <source>A link is valid for 24 hours and works only once. Sign up again to get a new one.</source>
+        <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Registrieren Sie sich erneut, um einen neuen zu erhalten.</target>
+      </segment>
+    </unit>
+    <unit id="4713642194937656576">
+      <segment state="translated">
+        <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
+        <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
+      </segment>
+    </unit>
+    <unit id="4768749765465246664">
+      <segment state="translated">
+        <source>Email</source>
+        <target>E-Mail</target>
+      </segment>
+    </unit>
+    <unit id="495011974381627717">
+      <segment state="translated">
+        <source>Use at most 128 characters.</source>
+        <target>Verwenden Sie höchstens 128 Zeichen.</target>
+      </segment>
+    </unit>
+    <unit id="4992355276602737822">
+      <segment state="translated">
+        <source>No email? Check your spam folder or send it again.</source>
+        <target>Keine E-Mail erhalten? Sehen Sie im Spam-Ordner nach oder senden Sie sie erneut.</target>
+      </segment>
+    </unit>
+    <unit id="5158191891313872673">
+      <segment state="translated">
+        <source>This email address is too long.</source>
+        <target>Diese E-Mail-Adresse ist zu lang.</target>
+      </segment>
+    </unit>
+    <unit id="5207635742003539443">
+      <segment state="translated">
+        <source>Sign in</source>
+        <target>Anmelden</target>
+      </segment>
+    </unit>
+    <unit id="5253352473623357119">
+      <segment state="translated">
+        <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
+        <target>Zu viele Versuche. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="5644928329933618033">
+      <segment state="translated">
+        <source>VAT amount is correct</source>
+        <target>Steuerbetrag stimmt</target>
+      </segment>
+    </unit>
+    <unit id="6125881209478382240">
+      <segment state="translated">
+        <source>Checking for duplicates …</source>
+        <target>Duplikate werden geprüft …</target>
+      </segment>
+    </unit>
+    <unit id="6256550833968056563">
+      <segment state="translated">
+        <source>Sign up · rechnum</source>
+        <target>Registrieren · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="6288860326933987989">
+      <segment state="translated">
+        <source>Servers in the EU</source>
+        <target>Server in der EU</target>
+      </segment>
+    </unit>
+    <unit id="6381854368068329499">
+      <segment state="translated">
+        <source>Too many attempts. Please try again in a minute.</source>
+        <target>Zu viele Versuche. Bitte versuchen Sie es in einer Minute erneut.</target>
+      </segment>
+    </unit>
+    <unit id="6602287840278117941">
+      <segment state="translated">
+        <source>Use at least 12 characters.</source>
+        <target>Verwenden Sie mindestens 12 Zeichen.</target>
+      </segment>
+    </unit>
+    <unit id="6734036723802992545">
+      <segment state="translated">
+        <source>Send again</source>
+        <target>Erneut senden</target>
+      </segment>
+    </unit>
+    <unit id="6940667349875532018">
+      <segment state="translated">
+        <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Sign in</pc></source>
+        <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Anmelden</pc></target>
+      </segment>
+    </unit>
+    <unit id="6962699013778688473">
+      <segment state="translated">
+        <source>Continue</source>
+        <target>Weiter</target>
+      </segment>
+    </unit>
+    <unit id="7224836355808592611">
+      <segment state="translated">
+        <source>Choose a password.</source>
+        <target>Bitte wählen Sie ein Passwort.</target>
+      </segment>
+    </unit>
+    <unit id="7330031149496672638">
+      <segment state="translated">
+        <source>You can now sign in with your email and password.</source>
+        <target>Sie können sich jetzt mit Ihrer E-Mail-Adresse und Ihrem Passwort anmelden.</target>
+      </segment>
+    </unit>
+    <unit id="7499171457478930272">
+      <segment state="translated">
+        <source>Net</source>
+        <target>Netto</target>
+      </segment>
+    </unit>
+    <unit id="7504752777131062423">
+      <segment state="translated">
+        <source>Create account</source>
+        <target>Konto erstellen</target>
+      </segment>
+    </unit>
+    <unit id="7553389800363905400">
+      <segment state="translated">
+        <source>VAT ID is valid</source>
+        <target>USt-IdNr. gültig</target>
+      </segment>
+    </unit>
+    <unit id="7792566822748276825">
+      <segment state="translated">
+        <source>Show password</source>
+        <target>Passwort anzeigen</target>
+      </segment>
+    </unit>
+    <unit id="7915117690791247786">
+      <segment state="translated">
+        <source>VAT 19 %</source>
+        <target>USt 19 %</target>
+      </segment>
+    </unit>
+    <unit id="97386998223718992">
+      <segment state="translated">
+        <source>We have sent you a new link.</source>
+        <target>Wir haben Ihnen einen neuen Link gesendet.</target>
+      </segment>
+    </unit>
+  </file>
 </xliff>
