@@ -8,5 +8,5 @@
 - Styling: Tailwind utilities with the design tokens in `src/styles.css` only; no raw colors, sizes or fonts (ADR 0014). Tailwind's default palette is disabled.
 - Fonts and other assets are bundled, never loaded from third-party CDNs such as Google Fonts (GDPR).
 - Call the backend only through relative `/api` URLs; no environment-specific config (ADR 0005).
-- The API client in `src/app/api` is generated from `backend/openapi.yaml` before every start, build and test (`npm run generate:api`, needs Java). It is not committed; never edit it (ADR 0002).
+- The API client in `src/app/api` is generated from `backend/openapi.yaml` before every start, build and test (`npm run generate:api`, needs Java). It is not committed; never edit it (ADR 0002). The generator JAR is checked against a pinned SHA-256: a new version in `openapitools.json` needs its checksum in `scripts/verify-generator.mjs`.
 - Texts (ADR 0014): write them in English with `i18n` attributes or `$localize`; German UI uses the formal "Sie". After changing texts, run `npm run i18n:extract`, add the German `<target>` in `src/locale/messages.de.xlf` and set the segment's `state="translated"`; `npm run i18n:check` fails otherwise. Use Angular's generated message ids, so a changed English text needs a new translation.
