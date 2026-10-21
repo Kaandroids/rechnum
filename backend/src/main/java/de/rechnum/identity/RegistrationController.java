@@ -44,7 +44,9 @@ class RegistrationController {
         try {
             registration.completeRegistration(request.token(), request.password());
         } catch (DataIntegrityViolationException e) {
-            // A concurrent request completed a registration for the same email first.
+            // A concurrent request completed a registration for the same email first. Caught here,
+            // not in the service: the unique constraint only fails when the service's transaction
+            // commits, after the method has returned.
             throw new InvalidTokenException();
         }
     }
