@@ -1,5 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Session } from './session';
 import { authPageProviders } from './testing';
 
@@ -35,19 +36,21 @@ describe('Session', () => {
     expect(session.accessToken()).toBe('access-2');
   });
 
-  it('ends the session when the refresh is rejected', async () => {
+  it('ends the session and leaves the page when the refresh is rejected', async () => {
     const { session, http } = setUp();
     const refresh = session.refresh();
     await Promise.resolve();
     http.expectOne('/api/auth/refresh').flush({ accessToken: 'access-1', expiresIn: 900 });
     await refresh;
 
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const rejected = session.refresh();
     await Promise.resolve();
     http.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(await rejected).toBe(false);
     expect(session.authenticated()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/login'], expect.anything());
   });
 
   it('keeps the session and tries again when the refresh fails for a passing reason', async () => {
