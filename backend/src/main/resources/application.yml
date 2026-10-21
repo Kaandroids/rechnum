@@ -16,6 +16,12 @@ spring:
     redis:
       connect-timeout: 2s
       timeout: 2s
+  # JavaMail waits forever by default: a hanging mail server would block the async mail threads.
+  mail:
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   jpa:
     open-in-view: false
     hibernate:
