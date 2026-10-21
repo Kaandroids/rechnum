@@ -2,6 +2,7 @@ package de.rechnum.identity;
 
 import de.rechnum.identity.IdentityMailEvents.PasswordChangedMailRequested;
 import de.rechnum.identity.IdentityMailEvents.PasswordResetLinkRequested;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -21,18 +22,21 @@ class PasswordResetService {
     private final SessionService sessions;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     PasswordResetService(
             UserRepository users,
             PasswordResetTokenRepository tokens,
             SessionService sessions,
             PasswordEncoder passwordEncoder,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
         this.events = events;
+        this.clock = clock;
     }
 
     /**
@@ -42,7 +46,7 @@ class PasswordResetService {
     @Transactional
     void requestReset(String email) {
         users.findByEmail(EmailAddresses.normalize(email)).ifPresent(user -> {
-            var now = Instant.now();
+            var now = clock.instant();
             // Only the newest link works, so an older email that leaked cannot be used anymore.
             invalidateOpenTokens(user.getId(), now);
 
@@ -55,7 +59,7 @@ class PasswordResetService {
 
     @Transactional
     void resetPassword(String token, String password) {
-        var now = Instant.now();
+        var now = clock.instant();
         var resetToken = tokens.findByTokenHash(SecureTokens.hash(token))
                 .filter(candidate -> candidate.isUsable(now))
                 .orElseThrow(InvalidTokenException::new);

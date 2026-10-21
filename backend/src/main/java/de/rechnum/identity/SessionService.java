@@ -1,5 +1,6 @@
 package de.rechnum.identity;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -26,21 +27,24 @@ class SessionService {
     private final RefreshTokenRepository refreshTokens;
     private final AccessTokens accessTokens;
     private final RevokedSessions revokedSessions;
+    private final Clock clock;
 
     SessionService(
             UserSessionRepository sessions,
             RefreshTokenRepository refreshTokens,
             AccessTokens accessTokens,
-            RevokedSessions revokedSessions) {
+            RevokedSessions revokedSessions,
+            Clock clock) {
         this.sessions = sessions;
         this.refreshTokens = refreshTokens;
         this.accessTokens = accessTokens;
         this.revokedSessions = revokedSessions;
+        this.clock = clock;
     }
 
     @Transactional
     IssuedTokens start(UUID userId) {
-        var now = Instant.now();
+        var now = clock.instant();
         var session = sessions.save(new UserSession(userId, now.plus(ABSOLUTE_TIMEOUT)));
         return issueTokens(session, now);
     }
@@ -52,7 +56,7 @@ class SessionService {
     // A rejection must not roll back: the revocation after a detected reuse has to stick.
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     IssuedTokens refresh(String refreshToken) {
-        var now = Instant.now();
+        var now = clock.instant();
         var token = refreshTokens
                 .findByTokenHash(SecureTokens.hash(refreshToken))
                 .orElseThrow(InvalidRefreshTokenException::new);
@@ -75,12 +79,12 @@ class SessionService {
 
     @Transactional
     void end(UUID sessionId) {
-        sessions.findById(sessionId).ifPresent(session -> revoke(session, Instant.now()));
+        sessions.findById(sessionId).ifPresent(session -> revoke(session, clock.instant()));
     }
 
     @Transactional
     void endAll(UUID userId) {
-        var now = Instant.now();
+        var now = clock.instant();
         sessions.findAllByUserIdAndRevokedAtIsNull(userId).forEach(session -> revoke(session, now));
     }
 
@@ -98,12 +102,14 @@ class SessionService {
         refreshTokens.save(new RefreshToken(session.getId(), SecureTokens.hash(refreshToken), refreshTokenExpiresAt));
 
         return new IssuedTokens(
-                accessTokens.issue(session.getUserId(), session.getId(), now), refreshToken, refreshTokenExpiresAt);
+                accessTokens.issue(session.getUserId(), session.getId(), now),
+                refreshToken,
+                Duration.between(now, refreshTokenExpiresAt));
     }
 
     private static Instant min(Instant a, Instant b) {
         return a.isBefore(b) ? a : b;
     }
 
-    record IssuedTokens(String accessToken, String refreshToken, Instant refreshTokenExpiresAt) {}
+    record IssuedTokens(String accessToken, String refreshToken, Duration refreshTokenLifetime) {}
 }

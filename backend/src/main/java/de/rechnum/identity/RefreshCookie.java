@@ -1,8 +1,6 @@
 package de.rechnum.identity;
 
 import de.rechnum.identity.SessionService.IssuedTokens;
-import java.time.Duration;
-import java.time.Instant;
 import org.springframework.http.ResponseCookie;
 
 final class RefreshCookie {
@@ -17,7 +15,7 @@ final class RefreshCookie {
 
     static ResponseCookie of(IssuedTokens tokens) {
         return builder(tokens.refreshToken())
-                .maxAge(Duration.between(Instant.now(), tokens.refreshTokenExpiresAt()))
+                .maxAge(tokens.refreshTokenLifetime())
                 .build();
     }
 

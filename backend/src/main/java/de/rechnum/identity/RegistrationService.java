@@ -2,6 +2,7 @@ package de.rechnum.identity;
 
 import de.rechnum.identity.IdentityMailEvents.AlreadyRegisteredMailRequested;
 import de.rechnum.identity.IdentityMailEvents.RegistrationLinkRequested;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.context.ApplicationEventPublisher;
@@ -23,16 +24,19 @@ class RegistrationService {
     private final RegistrationTokenRepository tokens;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     RegistrationService(
             UserRepository users,
             RegistrationTokenRepository tokens,
             PasswordEncoder passwordEncoder,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.passwordEncoder = passwordEncoder;
         this.events = events;
+        this.clock = clock;
     }
 
     /**
@@ -50,7 +54,7 @@ class RegistrationService {
 
     @Transactional
     void completeRegistration(String token, String password) {
-        var now = Instant.now();
+        var now = clock.instant();
         var registrationToken = tokens.findByTokenHash(SecureTokens.hash(token))
                 .filter(candidate -> candidate.isUsable(now))
                 .orElseThrow(InvalidTokenException::new);
@@ -64,7 +68,7 @@ class RegistrationService {
     }
 
     private void sendRegistrationLink(String email) {
-        var now = Instant.now();
+        var now = clock.instant();
         // Only the newest link works, so an older email that leaked cannot be used anymore.
         invalidateOpenTokens(email, now);
 
