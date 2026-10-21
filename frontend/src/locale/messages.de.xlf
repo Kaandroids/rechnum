@@ -30,12 +30,6 @@
         <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">bereit.</pc></target>
       </segment>
     </unit>
-    <unit id="2488802128673382183">
-      <segment state="translated">
-        <source>Forgot it?</source>
-        <target>Vergessen?</target>
-      </segment>
-    </unit>
     <unit id="2739891335600676043">
       <segment state="translated">
         <source>Choose your password</source>

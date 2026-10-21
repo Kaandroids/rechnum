@@ -27,14 +27,8 @@ import { Session } from './session';
         <ui-form-field label="Email" i18n-label [error]="emailError()">
           <input uiInput type="email" autocomplete="username" [formField]="loginForm.email" />
         </ui-form-field>
+        <!-- TODO(#19): add the "forgot password" link once the reset pages exist. -->
         <ui-form-field label="Password" i18n-label [error]="passwordError()">
-          <a
-            uiFieldAction
-            routerLink="/forgot-password"
-            class="text-sm font-semibold text-accent hover:text-accent-strong"
-            i18n
-            >Forgot it?</a
-          >
           <input
             uiInput
             type="password"
