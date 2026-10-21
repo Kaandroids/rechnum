@@ -1,0 +1,105 @@
+package de.rechnum.organization;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+
+import de.rechnum.TestcontainersConfiguration;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class OrganizationIntegrationTest {
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Test
+    void theCreatorBecomesTheOwner() {
+        var user = createUser();
+
+        var result = create(user, "  Muster GmbH  ");
+
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        assertThat(result).bodyJson().extractingPath("$.name").isEqualTo("Muster GmbH");
+        assertThat(result).bodyJson().extractingPath("$.role").isEqualTo("OWNER");
+        assertThat(jdbc.sql("""
+                        select m.role from memberships m join organizations o on o.id = m.tenant_id
+                        where m.user_id = ? and o.type = 'COMPANY'""").param(user).query(String.class).single()).isEqualTo("OWNER");
+    }
+
+    @Test
+    void aUserListsOnlyTheirOwnOrganizations() {
+        var user = createUser();
+        var otherUser = createUser();
+        create(user, "Beta GmbH");
+        create(user, "Alpha GmbH");
+        create(otherUser, "Gamma GmbH");
+
+        var result = list(user);
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result).bodyJson().extractingPath("$[*].name").asArray().containsExactly("Alpha GmbH", "Beta GmbH");
+        assertThat(result).bodyJson().extractingPath("$[*].role").asArray().containsOnly("OWNER");
+    }
+
+    @Test
+    void aUserWithoutOrganizationsGetsAnEmptyList() {
+        assertThat(list(createUser())).bodyJson().isEqualTo("[]");
+    }
+
+    @Test
+    void theNameIsRequired() {
+        assertThat(create(createUser(), " ")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void theNameIsLimitedTo200Characters() {
+        assertThat(create(createUser(), "a".repeat(201))).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void organizationsRequireAnAccessToken() {
+        assertThat(mvc.get().uri("/api/organizations")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private MvcTestResult create(UUID userId, String name) {
+        return mvc.post()
+                .uri("/api/organizations")
+                .with(accessToken(userId))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "%s"}""".formatted(name))
+                .exchange();
+    }
+
+    private MvcTestResult list(UUID userId) {
+        return mvc.get().uri("/api/organizations").with(accessToken(userId)).exchange();
+    }
+
+    private static RequestPostProcessor accessToken(UUID userId) {
+        return jwt().jwt(token ->
+                token.subject(userId.toString()).claim("sid", UUID.randomUUID().toString()));
+    }
+
+    private UUID createUser() {
+        return jdbc.sql("insert into users (email, password_hash) values (?, 'unused') returning id")
+                .param("user-" + UUID.randomUUID() + "@example.com")
+                .query(UUID.class)
+                .single();
+    }
+}
