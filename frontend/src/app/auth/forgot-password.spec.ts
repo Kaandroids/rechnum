@@ -34,4 +34,20 @@ describe('ForgotPassword', () => {
     http.expectNone('/api/auth/request-password-reset');
     expect(text(fixture)).toContain('Enter a valid email address.');
   });
+
+  it('lets the user correct a mistyped email', async () => {
+    const { fixture, http } = render();
+    type(fixture, 'input', 'anna@exmaple.com');
+    clickButton(fixture, 'Send link');
+    http
+      .expectOne('/api/auth/request-password-reset')
+      .flush(null, { status: 202, statusText: 'Accepted' });
+    await fixture.whenStable();
+
+    clickButton(fixture, 'Use a different email');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('input').value).toBe('anna@exmaple.com');
+    expect(text(fixture)).toContain('Send link');
+  });
 });
