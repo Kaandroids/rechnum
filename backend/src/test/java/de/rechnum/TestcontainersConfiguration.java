@@ -48,6 +48,7 @@ public class TestcontainersConfiguration {
             registry.add("rechnum.frontend-url", () -> "http://localhost:4200");
             registry.add("rechnum.mail.from", () -> "rechnum <no-reply@rechnum.test>");
             registry.add("rechnum.jwt.secret", () -> "dGVzdC1vbmx5LWp3dC1zZWNyZXQtd2l0aC0yNTYtYml0cw==");
+            registry.add("rechnum.rate-limit.key", () -> "7ebbqrOkPIvsfBHfJEFDnoFDHuQKgVBeDeSVbjkZQ8U=");
         };
     }
 
