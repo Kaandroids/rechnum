@@ -36,6 +36,11 @@ export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
       if (!(error instanceof HttpErrorResponse) || error.status !== HttpStatusCode.Unauthorized) {
         return throwError(() => error);
       }
+      // Another call may have refreshed while this one was under way: use its token.
+      const current = session.accessToken();
+      if (current && current !== token) {
+        return next(withToken(request, current));
+      }
       return from(session.refresh()).pipe(
         switchMap((refreshed) => {
           const newToken = session.accessToken();
