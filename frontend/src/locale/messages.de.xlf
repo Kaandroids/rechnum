@@ -2,7 +2,7 @@
   <file id="ngi18n" original="ng.template">
     <unit id="1402579729059041118">
       <segment state="translated">
-        <source> Use a different email </source>
+        <source>Use a different email</source>
         <target>Andere E-Mail-Adresse verwenden</target>
       </segment>
     </unit>
@@ -26,19 +26,19 @@
     </unit>
     <unit id="2437662314109445918">
       <segment state="translated">
-        <source> Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
+        <source>Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
         <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">bereit.</pc></target>
       </segment>
     </unit>
     <unit id="2739891335600676043">
       <segment state="translated">
-        <source> Choose your password </source>
+        <source>Choose your password</source>
         <target>Wählen Sie Ihr Passwort</target>
       </segment>
     </unit>
     <unit id="2765910622808231161">
       <segment state="translated">
-        <source> Enter your email. We will send you a link to choose your password. </source>
+        <source>Enter your email. We will send you a link to choose your password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie Ihr Passwort festlegen.</target>
       </segment>
     </unit>
@@ -50,13 +50,13 @@
     </unit>
     <unit id="3013755087606679633">
       <segment state="translated">
-        <source> Start in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">two minutes.</pc></source>
+        <source>Start in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">two minutes.</pc></source>
         <target>Starten Sie in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">zwei Minuten.</pc></target>
       </segment>
     </unit>
     <unit id="3427163036586789616">
       <segment state="translated">
-        <source> We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password. </source>
+        <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
         <target>Wir haben einen Link an <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> gesendet. Öffnen Sie ihn innerhalb von 24 Stunden, um Ihr Passwort festzulegen.</target>
       </segment>
     </unit>
@@ -80,7 +80,7 @@
     </unit>
     <unit id="3906677828948089587">
       <segment state="translated">
-        <source> This link no longer works </source>
+        <source>This link no longer works</source>
         <target>Dieser Link funktioniert nicht mehr</target>
       </segment>
     </unit>
@@ -98,13 +98,13 @@
     </unit>
     <unit id="4616950958227914124">
       <segment state="translated">
-        <source> A link is valid for 24 hours and works only once. Sign up again to get a new one. </source>
+        <source>A link is valid for 24 hours and works only once. Sign up again to get a new one.</source>
         <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Registrieren Sie sich erneut, um einen neuen zu erhalten.</target>
       </segment>
     </unit>
     <unit id="4713642194937656576">
       <segment state="translated">
-        <source> Use at least 12 characters. A short sentence is easy to remember and hard to guess. </source>
+        <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
         <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
       </segment>
     </unit>
@@ -182,13 +182,13 @@
     </unit>
     <unit id="6734036723802992545">
       <segment state="translated">
-        <source> Send again </source>
+        <source>Send again</source>
         <target>Erneut senden</target>
       </segment>
     </unit>
     <unit id="6940667349875532018">
       <segment state="translated">
-        <source> Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Sign in</pc></source>
+        <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Sign in</pc></source>
         <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Anmelden</pc></target>
       </segment>
     </unit>
@@ -218,7 +218,7 @@
     </unit>
     <unit id="7504752777131062423">
       <segment state="translated">
-        <source> Create account </source>
+        <source>Create account</source>
         <target>Konto erstellen</target>
       </segment>
     </unit>
@@ -230,7 +230,7 @@
     </unit>
     <unit id="7792566822748276825">
       <segment state="translated">
-        <source> Show password </source>
+        <source>Show password</source>
         <target>Passwort anzeigen</target>
       </segment>
     </unit>
