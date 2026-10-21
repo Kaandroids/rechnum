@@ -7,6 +7,7 @@ import { UiInput } from './input';
   imports: [UiFormField, UiInput],
   template: `
     <ui-form-field label="Email" hint="We never share it." [error]="error()">
+      <a uiFieldAction href="#">Help</a>
       <input uiInput type="email" />
     </ui-form-field>
   `,
@@ -50,6 +51,13 @@ describe('UiFormField', () => {
     expect(error?.textContent).toBe('Enter a valid email address.');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(element.textContent).not.toContain('We never share it.');
+  });
+
+  it('puts actions after the input, so Tab reaches the input first', () => {
+    const { element, input } = render();
+
+    const action = element.querySelector('a')!;
+    expect(input.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('gives every field its own id', () => {
