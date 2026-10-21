@@ -1,6 +1,6 @@
 import { HttpStatusCode } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { form, FormField, maxLength, minLength, required, submit } from '@angular/forms/signals';
+import { form, FormField, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
@@ -8,6 +8,7 @@ import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
+import { newPasswordRules } from './password-rules';
 
 /** Opened from the emailed link (ADR 0008): the account is created when the password is chosen. */
 @Component({
@@ -85,13 +86,8 @@ export class CompleteRegistration {
   /** From the `token` query parameter of the emailed link. */
   readonly token = input<string>();
 
-  // Password rules follow NIST SP 800-63B (ADR 0006): length only, no composition rules.
   private readonly model = signal({ password: '' });
-  protected readonly passwordForm = form(this.model, (path) => {
-    required(path.password, { message: $localize`Choose a password.` });
-    minLength(path.password, 12, { message: $localize`Use at least 12 characters.` });
-    maxLength(path.password, 128, { message: $localize`Use at most 128 characters.` });
-  });
+  protected readonly passwordForm = form(this.model, (path) => newPasswordRules(path.password));
 
   protected readonly passwordError = computed(() => fieldError(this.passwordForm.password()));
 
