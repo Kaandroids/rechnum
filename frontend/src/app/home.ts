@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Session } from './auth/session';
-import { UiAlert, UiButton, UiCard, UiLogo } from './ui';
+import { UiAlert, UiButton, UiCard, UiHeading, UiLogo, UiMarker } from './ui';
 
 /** The first page after sign-in, until the organization pages exist. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, UiAlert, UiButton, UiCard, UiLogo],
+  imports: [RouterLink, UiAlert, UiButton, UiCard, UiHeading, UiLogo, UiMarker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="mx-auto flex max-w-7xl items-center justify-between gap-4 p-6">
@@ -20,9 +20,7 @@ import { UiAlert, UiButton, UiCard, UiLogo } from './ui';
         <ui-alert class="max-w-xl" i18n>We could not sign you out. Please try again.</ui-alert>
       }
       <ui-card class="max-w-xl">
-        <h1 class="font-display text-3xl font-bold tracking-tight" i18n>
-          You are <span class="rounded-sm bg-marker px-1">signed in.</span>
-        </h1>
+        <h1 uiHeading="section" i18n>You are <mark uiMarker>signed in.</mark></h1>
       </ui-card>
     </main>
   `,
