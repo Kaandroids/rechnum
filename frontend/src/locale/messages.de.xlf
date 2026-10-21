@@ -80,8 +80,8 @@
     </unit>
     <unit id="3271632370618157002">
       <segment state="translated">
-        <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Create an account</pc></source>
-        <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Konto erstellen</pc></target>
+        <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
+        <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Konto erstellen</pc></target>
       </segment>
     </unit>
     <unit id="3382840356266395775">
@@ -260,8 +260,8 @@
     </unit>
     <unit id="6212651133573771658">
       <segment state="translated">
-        <source>Remembered it? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Sign in</pc></source>
-        <target>Doch noch eingefallen? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Anmelden</pc></target>
+        <source>Remembered it? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
+        <target>Doch noch eingefallen? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Anmelden</pc></target>
       </segment>
     </unit>
     <unit id="6256550833968056563">
@@ -308,8 +308,8 @@
     </unit>
     <unit id="6940667349875532018">
       <segment state="translated">
-        <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Sign in</pc></source>
-        <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Anmelden</pc></target>
+        <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
+        <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Anmelden</pc></target>
       </segment>
     </unit>
     <unit id="6962699013778688473">

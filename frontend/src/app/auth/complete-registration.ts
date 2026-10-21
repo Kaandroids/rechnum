@@ -4,7 +4,7 @@ import { form, FormField, maxLength, minLength, required, submit } from '@angula
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
-import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
+import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
@@ -12,7 +12,7 @@ import { fieldError } from './field-error';
 /** Opened from the emailed link (ADR 0008): the account is created when the password is chosen. */
 @Component({
   selector: 'app-complete-registration',
-  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput],
+  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput, UiLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -51,7 +51,8 @@ import { fieldError } from './field-error';
             <button
               uiFieldAction
               type="button"
-              class="cursor-pointer text-sm font-semibold text-accent hover:text-accent-strong"
+              uiLink
+              class="text-sm"
               [attr.aria-pressed]="passwordVisible()"
               (click)="passwordVisible.set(!passwordVisible())"
               i18n

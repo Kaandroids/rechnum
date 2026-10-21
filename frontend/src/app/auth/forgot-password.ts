@@ -3,7 +3,7 @@ import { email, form, FormField, maxLength, required, submit } from '@angular/fo
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
-import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
+import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
@@ -14,7 +14,7 @@ import { fieldError } from './field-error';
  */
 @Component({
   selector: 'app-forgot-password',
-  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput],
+  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput, UiLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -64,9 +64,7 @@ import { fieldError } from './field-error';
           <button uiButton type="submit" [disabled]="sending()" i18n>Send link</button>
           <p class="text-sm text-muted" i18n>
             Remembered it?
-            <a routerLink="/login" class="font-semibold text-accent hover:text-accent-strong"
-              >Sign in</a
-            >
+            <a routerLink="/login" uiLink>Sign in</a>
           </p>
         </form>
       }

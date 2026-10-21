@@ -4,7 +4,7 @@ import { form, FormField, maxLength, minLength, required, submit } from '@angula
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
-import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
+import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
@@ -13,7 +13,7 @@ import { Session } from './session';
 /** Opened from the emailed reset link: sets a new password and signs out every device. */
 @Component({
   selector: 'app-reset-password',
-  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput],
+  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput, UiLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -55,7 +55,8 @@ import { Session } from './session';
             <button
               uiFieldAction
               type="button"
-              class="cursor-pointer text-sm font-semibold text-accent hover:text-accent-strong"
+              uiLink
+              class="text-sm"
               [attr.aria-pressed]="passwordVisible()"
               (click)="passwordVisible.set(!passwordVisible())"
               i18n

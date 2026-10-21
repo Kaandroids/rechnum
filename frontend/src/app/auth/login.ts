@@ -2,7 +2,7 @@ import { HttpStatusCode } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
+import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
@@ -10,7 +10,7 @@ import { Session } from './session';
 
 @Component({
   selector: 'app-login',
-  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput],
+  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput, UiLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -29,13 +29,7 @@ import { Session } from './session';
           <input uiInput type="email" autocomplete="username" [formField]="loginForm.email" />
         </ui-form-field>
         <ui-form-field label="Password" i18n-label [error]="passwordError()">
-          <a
-            uiFieldAction
-            routerLink="/forgot-password"
-            class="text-sm font-semibold text-accent hover:text-accent-strong"
-            i18n
-            >Forgot it?</a
-          >
+          <a uiFieldAction routerLink="/forgot-password" uiLink class="text-sm" i18n>Forgot it?</a>
           <input
             uiInput
             type="password"
@@ -46,9 +40,7 @@ import { Session } from './session';
         <button uiButton type="submit" [disabled]="loginForm().submitting()" i18n>Sign in</button>
         <p class="text-sm text-muted" i18n>
           New here?
-          <a routerLink="/sign-up" class="font-semibold text-accent hover:text-accent-strong"
-            >Create an account</a
-          >
+          <a routerLink="/sign-up" uiLink>Create an account</a>
         </p>
       </form>
     </app-auth-layout>
