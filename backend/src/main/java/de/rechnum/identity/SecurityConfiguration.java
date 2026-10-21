@@ -1,5 +1,6 @@
 package de.rechnum.identity;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
@@ -29,6 +30,11 @@ class SecurityConfiguration {
     private static final int ARGON2_PARALLELISM = 1;
     private static final int ARGON2_MEMORY_KIB = 19 * 1024;
     private static final int ARGON2_ITERATIONS = 2;
+
+    // Argon2 runs with parallelism 1 and is CPU-bound: more hashes than processors at once only add
+    // memory (ADR 0015).
+    private static final int MAX_CONCURRENT_HASHES = Runtime.getRuntime().availableProcessors();
+    private static final Duration MAX_HASHING_WAIT = Duration.ofSeconds(5);
 
     static final String[] PUBLIC_AUTH_ENDPOINTS = {
         "/api/auth/register",
@@ -89,6 +95,9 @@ class SecurityConfiguration {
                 ARGON2_PARALLELISM,
                 ARGON2_MEMORY_KIB,
                 ARGON2_ITERATIONS);
-        return new DelegatingPasswordEncoder("argon2", Map.of("argon2", argon2));
+        return new BoundedPasswordEncoder(
+                new DelegatingPasswordEncoder("argon2", Map.of("argon2", argon2)),
+                MAX_CONCURRENT_HASHES,
+                MAX_HASHING_WAIT);
     }
 }
