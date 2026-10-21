@@ -20,5 +20,6 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0010](0010-sessions-and-logout.md) | Sessions, session lifetime and logout | Accepted, reuse detection refined by 0011, token blacklist superseded by 0012 |
 | [0011](0011-refresh-token-reuse-interval.md) | Reuse interval for refresh tokens | Accepted |
 | [0012](0012-session-revocation-list.md) | Revoke access tokens by session | Accepted |
-| [0013](0013-rate-limiting.md) | Rate limiting of public auth endpoints | Accepted |
+| [0013](0013-rate-limiting.md) | Rate limiting of public auth endpoints | Accepted, keys refined by 0015 |
 | [0014](0014-frontend-stack.md) | Frontend stack: own components on Tailwind, Angular i18n, generated API client | Accepted |
+| [0015](0015-rate-limit-keys-and-hashing-cap.md) | Rate limit keys and a cap on concurrent password hashing | Accepted |
