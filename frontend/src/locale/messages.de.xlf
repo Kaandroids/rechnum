@@ -30,6 +30,12 @@
         <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">bereit.</pc></target>
       </segment>
     </unit>
+    <unit id="2488802128673382183">
+      <segment state="translated">
+        <source>Forgot it?</source>
+        <target>Vergessen?</target>
+      </segment>
+    </unit>
     <unit id="2739891335600676043">
       <segment state="translated">
         <source>Choose your password</source>
@@ -52,6 +58,24 @@
       <segment state="translated">
         <source>Start in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">two minutes.</pc></source>
         <target>Starten Sie in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">zwei Minuten.</pc></target>
+      </segment>
+    </unit>
+    <unit id="3209433866980480523">
+      <segment state="translated">
+        <source>Sign out</source>
+        <target>Abmelden</target>
+      </segment>
+    </unit>
+    <unit id="3271632370618157002">
+      <segment state="translated">
+        <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Create an account</pc></source>
+        <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; class=&quot;font-semibold text-accent hover:text-accent-strong&quot; &gt;" dispEnd="&lt;/a &gt;">Konto erstellen</pc></target>
+      </segment>
+    </unit>
+    <unit id="3382840356266395775">
+      <segment state="translated">
+        <source>Sign in. We take care of the rest.</source>
+        <target>Melden Sie sich an. Den Rest erledigen wir.</target>
       </segment>
     </unit>
     <unit id="3427163036586789616">
@@ -88,6 +112,18 @@
       <segment state="translated">
         <source>Check your inbox</source>
         <target>Sehen Sie in Ihr Postfach</target>
+      </segment>
+    </unit>
+    <unit id="446782022838720193">
+      <segment state="translated">
+        <source>Sign in · rechnum</source>
+        <target>Anmelden · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="4503392048504127932">
+      <segment state="translated">
+        <source>Check invoices <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">without the hassle.</pc></source>
+        <target>Rechnungen prüfen, <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ohne Kopfzerbrechen.</pc></target>
       </segment>
     </unit>
     <unit id="4552436772220984124">
@@ -168,6 +204,12 @@
         <target>Server in der EU</target>
       </segment>
     </unit>
+    <unit id="6307809583866005379">
+      <segment state="translated">
+        <source>We could not sign you out. Please try again.</source>
+        <target>Die Abmeldung hat nicht geklappt. Bitte versuchen Sie es erneut.</target>
+      </segment>
+    </unit>
     <unit id="6381854368068329499">
       <segment state="translated">
         <source>Too many attempts. Please try again in a minute.</source>
@@ -196,6 +238,18 @@
       <segment state="translated">
         <source>Continue</source>
         <target>Weiter</target>
+      </segment>
+    </unit>
+    <unit id="698771549769875295">
+      <segment state="translated">
+        <source>You are <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">signed in.</pc></source>
+        <target>Sie sind <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">angemeldet.</pc></target>
+      </segment>
+    </unit>
+    <unit id="7206690825838385338">
+      <segment state="translated">
+        <source>Enter your password.</source>
+        <target>Bitte geben Sie Ihr Passwort ein.</target>
       </segment>
     </unit>
     <unit id="7224836355808592611">
@@ -238,6 +292,12 @@
       <segment state="translated">
         <source>VAT 19 %</source>
         <target>USt 19 %</target>
+      </segment>
+    </unit>
+    <unit id="8350876957095042871">
+      <segment state="translated">
+        <source>Email or password is wrong.</source>
+        <target>E-Mail-Adresse oder Passwort ist falsch.</target>
       </segment>
     </unit>
     <unit id="97386998223718992">
