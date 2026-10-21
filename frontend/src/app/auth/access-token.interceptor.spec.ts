@@ -63,6 +63,24 @@ describe('accessTokenInterceptor', () => {
     expect(await response).toEqual(['invoice']);
   });
 
+  it('retries with a token that was refreshed meanwhile instead of refreshing again', async () => {
+    const { client, http } = await signedIn();
+
+    const response = firstValueFrom(client.get('/api/invoices'));
+    const refresh = TestBed.inject(Session).refresh();
+    await settle();
+    http.expectOne('/api/auth/refresh').flush({ accessToken: 'access-2', expiresIn: 900 });
+    await refresh;
+    http.expectOne('/api/invoices').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    http.expectNone('/api/auth/refresh');
+    const retry = http.expectOne('/api/invoices');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer access-2');
+    retry.flush(['invoice']);
+    expect(await response).toEqual(['invoice']);
+  });
+
   it('sends the user to the login when the refresh fails too', async () => {
     const { client, http } = await signedIn();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
