@@ -42,7 +42,9 @@ import { fieldError } from './field-error';
             >
               Send again
             </button>
-            <a uiButton="text" routerLink="/login" i18n>Back to sign in</a>
+            <button uiButton="text" type="button" (click)="changeEmail()" i18n>
+              Use a different email
+            </button>
           </div>
         </div>
       } @else {
@@ -101,6 +103,12 @@ export class ForgotPassword {
   protected async resend() {
     this.resent.set(false);
     this.resent.set(await this.send());
+  }
+
+  protected changeEmail() {
+    this.sentTo.set(null);
+    this.resent.set(false);
+    this.failure.set(null);
   }
 
   private async send(): Promise<boolean> {

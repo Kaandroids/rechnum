@@ -192,12 +192,6 @@
         <target>E-Mail</target>
       </segment>
     </unit>
-    <unit id="4939428286618017421">
-      <segment state="translated">
-        <source>Back to sign in</source>
-        <target>Zurück zur Anmeldung</target>
-      </segment>
-    </unit>
     <unit id="495011974381627717">
       <segment state="translated">
         <source>Use at most 128 characters.</source>
