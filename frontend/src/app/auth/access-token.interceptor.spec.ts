@@ -90,10 +90,12 @@ describe('accessTokenInterceptor', () => {
         context: new HttpContext().set(SKIP_REFRESH, true),
       }),
     );
+    // Expected before the 401 arrives: a rejection without a handler during settle() is an error.
+    const rejected = expect(response).rejects.toBeDefined();
     http.expectOne('/api/auth/logout').flush(null, { status: 401, statusText: 'Unauthorized' });
     await settle();
 
-    await expect(response).rejects.toBeDefined();
+    await rejected;
     http.expectNone('/api/auth/refresh');
   });
 
