@@ -1,11 +1,66 @@
 # rechnum
 
-Monorepo for the rechnum platform.
+A platform for German businesses and their tax advisors to analyze invoices. Organizations work on their invoices, and tax advisors get access to them within a mandate (ADR 0004). Data stays in the EU; GDPR and GoBD shape the design.
 
-## Tech stack
+Status: the sign-up, sign-in and password reset flows are done (Auth MVP). Organizations and invoices come next. Not deployed yet; the target is Google Cloud Run.
 
-- **Frontend:** Angular
-- **Backend:** Spring Boot (Maven)
-- **Database:** PostgreSQL
-- **Cache:** Redis
-- **Cloud:** Google Cloud Platform
+## Architecture
+
+- **Modular monolith** (ADR 0001): one Spring Boot application, split into modules by feature (`de.rechnum.identity`, `de.rechnum.ratelimit`, ...). Modules talk only through each other's public API, checked by Spring Modulith.
+- **Multi-tenancy** (ADR 0003): one schema, `tenant_id` on every tenant-owned table, isolated with Hibernate and PostgreSQL row-level security.
+- **Authentication** (ADRs 0006, 0008-0012): own JWTs. A short-lived access token in memory, a rotating refresh token in an HttpOnly cookie, sessions revocable through Redis.
+- **API contract** (ADR 0002): the backend generates the OpenAPI spec (`backend/openapi.yaml`, committed); the frontend client is generated from it; CI rejects breaking changes.
+- **Frontend** (ADR 0014): Angular with own UI components on Tailwind design tokens, English source texts with German translation.
+
+All decisions and their reasons: [docs/adr](docs/adr/README.md).
+
+## Repository
+
+| Path           | Contents                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| `backend/`     | Spring Boot 4.1, Java 25, Maven wrapper. Conventions: [backend/CLAUDE.md](backend/CLAUDE.md) |
+| `frontend/`    | Angular 22, Tailwind CSS. Conventions: [frontend/CLAUDE.md](frontend/CLAUDE.md)              |
+| `compose.yaml` | Local PostgreSQL 18, Redis 8 and Mailpit                                                     |
+| `docs/adr/`    | Architecture decisions                                                                       |
+| `.github/`     | CI workflow and Dependabot                                                                   |
+
+Repository-wide rules (language, comments, Git workflow): [CLAUDE.md](CLAUDE.md).
+
+## Getting started
+
+Prerequisites: Docker, JDK 25 (`JAVA_HOME` pointing to it), Node.js 24.
+
+```bash
+# Backend: starts PostgreSQL, Redis and Mailpit through Docker Compose, then the API on :8080
+cd backend
+SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+
+# Frontend: on :4200, proxies /api to the backend
+cd frontend
+npm ci
+npm start          # English (source texts)
+npm run start:de   # German
+```
+
+Then open http://localhost:4200/sign-up. Emails (registration and reset links) arrive in Mailpit at http://localhost:8025. The UI components are shown at http://localhost:4200/ui-preview (development builds only).
+
+## Checks
+
+The same checks run in CI on every pull request; `CI OK` must pass.
+
+|                                                                           | Command                                                                                             |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Backend build, tests (Testcontainers, needs Docker), formatting, coverage | `cd backend && ./mvnw verify`                                                                       |
+| Backend formatting fix                                                    | `cd backend && ./mvnw spotless:apply`                                                               |
+| Frontend tests, lint, formatting, build                                   | `cd frontend && npm test -- --watch=false && npm run lint && npm run format:check && npm run build` |
+| Translations                                                              | `cd frontend && npm run i18n:extract && npm run i18n:check`                                         |
+| API spec after API changes                                                | `cd backend && ./mvnw test -Dtest=OpenApiSpecTest -Dopenapi.update=true`                            |
+
+CI also scans for secrets, vulnerable dependencies and insecure code (gitleaks, OSV-Scanner, Semgrep) and checks the API spec for breaking changes (oasdiff).
+
+## Troubleshooting
+
+- **Backend does not start, "Unable to connect to Docker":** start Docker first; the local profile starts the Compose services itself.
+- **`./mvnw` fails with an unsupported class version:** `JAVA_HOME` does not point to JDK 25.
+- **Frontend build fails in `generate:api`:** the API client generator needs Java on the `PATH`.
+- **Signed out after every reload:** the refresh cookie is `Secure`. Chrome and Firefox accept it on `http://localhost`, other browsers may not; use one of these two locally.
