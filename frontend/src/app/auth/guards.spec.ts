@@ -1,5 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { PartialMatchRouteSnapshot, Route, Router, UrlSegment, UrlTree } from '@angular/router';
+import {
+  Navigation,
+  PartialMatchRouteSnapshot,
+  Route,
+  Router,
+  UrlSegment,
+  UrlTree,
+} from '@angular/router';
 import { signedIn, signedOut } from './guards';
 import { Session } from './session';
 import { authPageProviders } from './testing';
@@ -17,6 +24,23 @@ describe('guards', () => {
 
   it('sends signed-out users to the login and remembers where they wanted to go', () => {
     expect(run(signedIn, 'invoices', false)).toBe('/login?returnUrl=%2Finvoices');
+  });
+
+  it('keeps the query parameters of the page the user wanted to see', () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    const router = TestBed.inject(Router);
+    vi.spyOn(TestBed.inject(Session), 'authenticated').mockReturnValue(false);
+    vi.spyOn(router, 'currentNavigation').mockReturnValue({
+      extractedUrl: router.parseUrl('/invoices?status=open'),
+    } as Navigation);
+
+    const result = TestBed.runInInjectionContext(() =>
+      signedIn({} as Route, [new UrlSegment('invoices', {})], {} as PartialMatchRouteSnapshot),
+    );
+
+    expect(router.serializeUrl(result as UrlTree)).toBe(
+      '/login?returnUrl=%2Finvoices%3Fstatus%3Dopen',
+    );
   });
 
   it('lets signed-in users in', () => {
