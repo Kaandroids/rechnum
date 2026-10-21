@@ -42,19 +42,13 @@
         <target>Ein Link zum Zurücksetzen ist 30 Minuten gültig und funktioniert nur einmal. Wenn Sie damit gerade ein neues Passwort festgelegt haben, melden Sie sich mit diesem an. Andernfalls fordern Sie einen neuen Link an.</target>
       </segment>
     </unit>
-    <unit id="2437662314109445918">
-      <segment state="translated">
-        <source>Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
-        <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">bereit.</pc></target>
-      </segment>
-    </unit>
     <unit id="2488802128673382183">
       <segment state="translated">
         <source>Forgot it?</source>
         <target>Vergessen?</target>
       </segment>
     </unit>
-    <unit id="2739891335600676043">
+    <unit id="8610901124282440513">
       <segment state="translated">
         <source>Choose your password</source>
         <target>Wählen Sie Ihr Passwort</target>
@@ -72,16 +66,16 @@
         <target>Passwort festlegen · rechnum</target>
       </segment>
     </unit>
-    <unit id="3013755087606679633">
-      <segment state="translated">
-        <source>Start in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">two minutes.</pc></source>
-        <target>Starten Sie in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">zwei Minuten.</pc></target>
-      </segment>
-    </unit>
     <unit id="3209433866980480523">
       <segment state="translated">
         <source>Sign out</source>
         <target>Abmelden</target>
+      </segment>
+    </unit>
+    <unit id="3241059716010165113">
+      <segment state="translated">
+        <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
+        <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">bereit.</pc></target>
       </segment>
     </unit>
     <unit id="3271632370618157002">
@@ -96,7 +90,7 @@
         <target>Melden Sie sich an. Den Rest erledigen wir.</target>
       </segment>
     </unit>
-    <unit id="3427163036586789616">
+    <unit id="7966731029127048782">
       <segment state="translated">
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
         <target>Wir haben einen Link an <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> gesendet. Öffnen Sie ihn innerhalb von 24 Stunden, um Ihr Passwort festzulegen.</target>
@@ -138,13 +132,13 @@
         <target>Neues Passwort festlegen · rechnum</target>
       </segment>
     </unit>
-    <unit id="3906677828948089587">
+    <unit id="6538911721374470922">
       <segment state="translated">
         <source>This link no longer works</source>
         <target>Dieser Link funktioniert nicht mehr</target>
       </segment>
     </unit>
-    <unit id="4180374702588082219">
+    <unit id="5725365996591994374">
       <segment state="translated">
         <source>Send link</source>
         <target>Link senden</target>
@@ -160,12 +154,6 @@
       <segment state="translated">
         <source>Sign in · rechnum</source>
         <target>Anmelden · rechnum</target>
-      </segment>
-    </unit>
-    <unit id="4503392048504127932">
-      <segment state="translated">
-        <source>Check invoices <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">without the hassle.</pc></source>
-        <target>Rechnungen prüfen, <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ohne Kopfzerbrechen.</pc></target>
       </segment>
     </unit>
     <unit id="4552436772220984124">
@@ -222,13 +210,13 @@
         <target>Zu viele Versuche. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> Minuten erneut.</target>
       </segment>
     </unit>
-    <unit id="5351947831424640475">
+    <unit id="2012659005494284050">
       <segment state="translated">
         <source>Forgot your password?</source>
         <target>Passwort vergessen?</target>
       </segment>
     </unit>
-    <unit id="5483966806334054405">
+    <unit id="4200328509857455180">
       <segment state="translated">
         <source>Choose a new password</source>
         <target>Wählen Sie ein neues Passwort</target>
@@ -240,10 +228,10 @@
         <target>Steuerbetrag stimmt</target>
       </segment>
     </unit>
-    <unit id="5953076405436509929">
+    <unit id="5662883353637133508">
       <segment state="translated">
-        <source>Your password is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">changed.</pc></source>
-        <target>Ihr Passwort ist <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">geändert.</pc></target>
+        <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
+        <target>Rechnungen prüfen, <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ohne Kopfzerbrechen.</pc></target>
       </segment>
     </unit>
     <unit id="6125881209478382240">
@@ -306,16 +294,10 @@
         <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Anmelden</pc></target>
       </segment>
     </unit>
-    <unit id="6962699013778688473">
+    <unit id="2917314929120683887">
       <segment state="translated">
         <source>Continue</source>
         <target>Weiter</target>
-      </segment>
-    </unit>
-    <unit id="698771549769875295">
-      <segment state="translated">
-        <source>You are <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">signed in.</pc></source>
-        <target>Sie sind <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">angemeldet.</pc></target>
       </segment>
     </unit>
     <unit id="7206690825838385338">
@@ -348,13 +330,19 @@
         <target>Konto erstellen</target>
       </segment>
     </unit>
+    <unit id="7527775083182744035">
+      <segment state="translated">
+        <source>Start in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">two minutes.</pc></source>
+        <target>Starten Sie in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">zwei Minuten.</pc></target>
+      </segment>
+    </unit>
     <unit id="7553389800363905400">
       <segment state="translated">
         <source>VAT ID is valid</source>
         <target>USt-IdNr. gültig</target>
       </segment>
     </unit>
-    <unit id="7792566822748276825">
+    <unit id="5554528553553249088">
       <segment state="translated">
         <source>Show password</source>
         <target>Passwort anzeigen</target>
@@ -366,7 +354,7 @@
         <target>USt 19 %</target>
       </segment>
     </unit>
-    <unit id="8326332744507473189">
+    <unit id="3857850709452280822">
       <segment state="translated">
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
         <target>Falls zu <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> ein Konto existiert, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um ein neues Passwort festzulegen.</target>
@@ -382,6 +370,18 @@
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose a new password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="9017745030094981710">
+      <segment state="translated">
+        <source>You are <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">signed in.</pc></source>
+        <target>Sie sind <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">angemeldet.</pc></target>
+      </segment>
+    </unit>
+    <unit id="906364785081741148">
+      <segment state="translated">
+        <source>Your password is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">changed.</pc></source>
+        <target>Ihr Passwort ist <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">geändert.</pc></target>
       </segment>
     </unit>
     <unit id="97386998223718992">

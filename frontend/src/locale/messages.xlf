@@ -36,17 +36,12 @@
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
       </segment>
     </unit>
-    <unit id="2437662314109445918">
-      <segment>
-        <source>Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
-      </segment>
-    </unit>
     <unit id="2488802128673382183">
       <segment>
         <source>Forgot it?</source>
       </segment>
     </unit>
-    <unit id="2739891335600676043">
+    <unit id="8610901124282440513">
       <segment>
         <source>Choose your password</source>
       </segment>
@@ -61,14 +56,14 @@
         <source>Choose your password · rechnum</source>
       </segment>
     </unit>
-    <unit id="3013755087606679633">
-      <segment>
-        <source>Start in <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">two minutes.</pc></source>
-      </segment>
-    </unit>
     <unit id="3209433866980480523">
       <segment>
         <source>Sign out</source>
+      </segment>
+    </unit>
+    <unit id="3241059716010165113">
+      <segment>
+        <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
       </segment>
     </unit>
     <unit id="3271632370618157002">
@@ -81,7 +76,7 @@
         <source>Sign in. We take care of the rest.</source>
       </segment>
     </unit>
-    <unit id="3427163036586789616">
+    <unit id="7966731029127048782">
       <segment>
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
       </segment>
@@ -116,12 +111,12 @@
         <source>Choose a new password · rechnum</source>
       </segment>
     </unit>
-    <unit id="3906677828948089587">
+    <unit id="6538911721374470922">
       <segment>
         <source>This link no longer works</source>
       </segment>
     </unit>
-    <unit id="4180374702588082219">
+    <unit id="5725365996591994374">
       <segment>
         <source>Send link</source>
       </segment>
@@ -134,11 +129,6 @@
     <unit id="446782022838720193">
       <segment>
         <source>Sign in · rechnum</source>
-      </segment>
-    </unit>
-    <unit id="4503392048504127932">
-      <segment>
-        <source>Check invoices <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">without the hassle.</pc></source>
       </segment>
     </unit>
     <unit id="4552436772220984124">
@@ -186,12 +176,12 @@
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
       </segment>
     </unit>
-    <unit id="5351947831424640475">
+    <unit id="2012659005494284050">
       <segment>
         <source>Forgot your password?</source>
       </segment>
     </unit>
-    <unit id="5483966806334054405">
+    <unit id="4200328509857455180">
       <segment>
         <source>Choose a new password</source>
       </segment>
@@ -201,9 +191,9 @@
         <source>VAT amount is correct</source>
       </segment>
     </unit>
-    <unit id="5953076405436509929">
+    <unit id="5662883353637133508">
       <segment>
-        <source>Your password is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">changed.</pc></source>
+        <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
       </segment>
     </unit>
     <unit id="6125881209478382240">
@@ -256,14 +246,9 @@
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
       </segment>
     </unit>
-    <unit id="6962699013778688473">
+    <unit id="2917314929120683887">
       <segment>
         <source>Continue</source>
-      </segment>
-    </unit>
-    <unit id="698771549769875295">
-      <segment>
-        <source>You are <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">signed in.</pc></source>
       </segment>
     </unit>
     <unit id="7206690825838385338">
@@ -291,12 +276,17 @@
         <source>Create account</source>
       </segment>
     </unit>
+    <unit id="7527775083182744035">
+      <segment>
+        <source>Start in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">two minutes.</pc></source>
+      </segment>
+    </unit>
     <unit id="7553389800363905400">
       <segment>
         <source>VAT ID is valid</source>
       </segment>
     </unit>
-    <unit id="7792566822748276825">
+    <unit id="5554528553553249088">
       <segment>
         <source>Show password</source>
       </segment>
@@ -306,7 +296,7 @@
         <source>VAT 19 %</source>
       </segment>
     </unit>
-    <unit id="8326332744507473189">
+    <unit id="3857850709452280822">
       <segment>
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
       </segment>
@@ -319,6 +309,16 @@
     <unit id="8630152424781323339">
       <segment>
         <source>Enter your email. We will send you a link to choose a new password.</source>
+      </segment>
+    </unit>
+    <unit id="9017745030094981710">
+      <segment>
+        <source>You are <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">signed in.</pc></source>
+      </segment>
+    </unit>
+    <unit id="906364785081741148">
+      <segment>
+        <source>Your password is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">changed.</pc></source>
       </segment>
     </unit>
     <unit id="97386998223718992">
