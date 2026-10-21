@@ -1,4 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
 import { apiFailure } from './api-failure';
@@ -18,6 +19,7 @@ const RETRY_AFTER_TRANSIENT_FAILURE_MS = 15_000;
 @Injectable({ providedIn: 'root' })
 export class Session {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   private readonly token = signal<string | null>(null);
   readonly authenticated = computed(() => this.token() !== null);
@@ -78,7 +80,12 @@ export class Session {
       const failure = apiFailure(error);
       if (failure.kind === 'rejected') {
         // The refresh cookie is missing, expired or revoked: the session is over.
+        const wasSignedIn = this.token() !== null;
         this.end();
+        if (wasSignedIn) {
+          // Ended in the background (e.g. by a logout in another tab): leave the signed-in page.
+          void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+        }
       } else if (this.token()) {
         // The cookie may still be valid: keep the session and try again.
         this.scheduleRefresh(

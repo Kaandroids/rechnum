@@ -5,7 +5,6 @@ import {
   HttpStatusCode,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { Session } from './session';
 
@@ -22,11 +21,10 @@ const PUBLIC_ENDPOINTS = new Set([
 
 /**
  * Sends the access token with every API call. When the server rejects it, refreshes once and
- * retries; if that fails too, the session is over and the user signs in again.
+ * retries.
  */
 export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(Session);
-  const router = inject(Router);
   const token = session.accessToken();
 
   if (!request.url.startsWith('/api/') || PUBLIC_ENDPOINTS.has(request.url) || !token) {
@@ -41,11 +39,8 @@ export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
       return from(session.refresh()).pipe(
         switchMap((refreshed) => {
           const newToken = session.accessToken();
+          // The session sends the user to the login if the refresh ended it.
           if (!refreshed || !newToken) {
-            // A failed refresh that kept the session was a passing problem, not the end of it.
-            if (!session.authenticated()) {
-              router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
-            }
             return throwError(() => error);
           }
           return next(withToken(request, newToken));
