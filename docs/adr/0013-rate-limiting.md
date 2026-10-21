@@ -1,6 +1,6 @@
 # 0013. Rate limiting of public auth endpoints
 
-- Status: Accepted
+- Status: Accepted, keys refined by 0015
 - Date: 2026-10-20
 
 ## Context
