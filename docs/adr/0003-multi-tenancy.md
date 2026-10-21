@@ -1,6 +1,6 @@
 # 0003. Multi-tenancy: shared schema with tenant_id and RLS
 
-- Status: Accepted
+- Status: Accepted, tenant context specified by 0019, database roles and RLS by 0020
 - Date: 2026-10-18
 
 ## Context

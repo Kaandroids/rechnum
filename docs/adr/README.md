@@ -10,7 +10,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 |---|---|---|
 | [0001](0001-modular-monolith.md) | Modular monolith | Accepted |
 | [0002](0002-code-first-openapi.md) | Code-first OpenAPI with generated frontend client | Accepted |
-| [0003](0003-multi-tenancy.md) | Multi-tenancy: shared schema with tenant_id and RLS | Accepted |
+| [0003](0003-multi-tenancy.md) | Multi-tenancy: shared schema with tenant_id and RLS | Accepted, tenant context specified by 0019, database roles and RLS by 0020 |
 | [0004](0004-organizations-and-mandates.md) | Organizations, memberships and advisor mandates | Accepted, retention specified by 0017, audit log evidence extended by 0018 |
 | [0005](0005-configuration-profiles.md) | Configuration profiles and environments | Accepted |
 | [0006](0006-authentication.md) | Authentication: own JWT with in-memory access token and refresh cookie | Accepted, registration superseded by 0008, refresh CSRF protection extended by 0009, sessions and logout specified by 0010, token blacklist superseded by 0012 |
@@ -26,3 +26,5 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0016](0016-gobd-archive.md) | rechnum is the archive of its customers' records | Accepted |
 | [0017](0017-retention-and-deletion.md) | Retention periods and yearly deletion | Accepted |
 | [0018](0018-evidence-for-records-and-exports.md) | Evidence for records and exports | Accepted |
+| [0019](0019-tenant-context-in-the-access-token.md) | Tenant context in the access token | Accepted |
+| [0020](0020-database-roles-and-row-level-security.md) | Database roles and row-level security | Accepted |
