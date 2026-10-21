@@ -23,3 +23,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0013](0013-rate-limiting.md) | Rate limiting of public auth endpoints | Accepted, keys refined by 0015 |
 | [0014](0014-frontend-stack.md) | Frontend stack: own components on Tailwind, Angular i18n, generated API client | Accepted |
 | [0015](0015-rate-limit-keys-and-hashing-cap.md) | Rate limit keys and a cap on concurrent password hashing | Accepted |
+| [0016](0016-gobd-archive.md) | rechnum is the archive of its customers' records | Accepted |
