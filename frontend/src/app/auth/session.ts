@@ -1,0 +1,86 @@
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../api';
+
+// Refreshed this long before it expires, so requests in flight do not run into an expired token.
+const REFRESH_AHEAD_MS = 60_000;
+
+const REFRESH_LOCK = 'rechnum-refresh';
+
+/**
+ * The signed-in session. The access token lives in memory only, never in storage a script could
+ * read after an XSS (ADR 0006); a reload restores it from the HttpOnly refresh cookie.
+ */
+@Injectable({ providedIn: 'root' })
+export class Session {
+  private readonly auth = inject(AuthService);
+
+  private readonly token = signal<string | null>(null);
+  readonly authenticated = computed(() => this.token() !== null);
+
+  private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private refreshing: Promise<boolean> | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
+  }
+
+  accessToken(): string | null {
+    return this.token();
+  }
+
+  async login(email: string, password: string): Promise<void> {
+    const response = await firstValueFrom(this.auth.login({ email, password }));
+    this.start(response.accessToken, response.expiresIn);
+  }
+
+  /**
+   * Gets a new access token with the refresh cookie. Concurrent calls share one request, and tabs
+   * take turns: they share the cookie, and a token presented twice can end the session (ADR 0011).
+   */
+  refresh(): Promise<boolean> {
+    this.refreshing ??= this.refreshOnce().finally(() => (this.refreshing = null));
+    return this.refreshing;
+  }
+
+  /**
+   * Ends the session on the server first: forgetting it only locally would leave the refresh cookie
+   * valid, and the next page load would sign the user back in.
+   */
+  async logout(): Promise<void> {
+    await firstValueFrom(this.auth.logout());
+    this.end();
+  }
+
+  /** Forgets the session locally, e.g. when the server no longer accepts it. */
+  end() {
+    clearTimeout(this.refreshTimer);
+    this.token.set(null);
+  }
+
+  private async refreshOnce(): Promise<boolean> {
+    try {
+      const response = await inTurnWithOtherTabs(() => firstValueFrom(this.auth.refresh()));
+      this.start(response.accessToken, response.expiresIn);
+      return true;
+    } catch {
+      this.end();
+      return false;
+    }
+  }
+
+  private start(accessToken: string, expiresInSeconds: number) {
+    this.token.set(accessToken);
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(
+      () => this.refresh(),
+      Math.max(expiresInSeconds * 1000 - REFRESH_AHEAD_MS, 0),
+    );
+  }
+}
+
+function inTurnWithOtherTabs<T>(task: () => Promise<T>): Promise<T> {
+  // Web Locks are missing in old browsers and test environments; the backend tolerates parallel
+  // refreshes for a short time anyway (ADR 0011).
+  return navigator.locks ? navigator.locks.request(REFRESH_LOCK, task) : task();
+}
