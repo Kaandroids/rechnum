@@ -22,6 +22,18 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/sign-up').then((m) => m.SignUp),
   },
   {
+    path: 'forgot-password',
+    title: $localize`Forgot password · rechnum`,
+    canMatch: [signedOut],
+    loadComponent: () => import('./auth/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    // The path is part of the emailed link (IdentityMailer in the backend).
+    path: 'reset-password',
+    title: $localize`Choose a new password · rechnum`,
+    loadComponent: () => import('./auth/reset-password').then((m) => m.ResetPassword),
+  },
+  {
     // The path is part of the emailed link (IdentityMailer in the backend).
     path: 'complete-registration',
     title: $localize`Choose your password · rechnum`,
