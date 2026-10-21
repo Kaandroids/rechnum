@@ -50,6 +50,29 @@ describe('Session', () => {
     expect(session.authenticated()).toBe(false);
   });
 
+  it('keeps the session and tries again when the refresh fails for a passing reason', async () => {
+    vi.useFakeTimers();
+    try {
+      const { session, http } = setUp();
+      const login = session.login('anna@example.com', 'correct horse battery');
+      http
+        .expectOne('/api/auth/login')
+        .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
+      await login;
+
+      const refresh = session.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      http.expectOne('/api/auth/refresh').flush(null, { status: 503, statusText: 'Unavailable' });
+
+      expect(await refresh).toBe(false);
+      expect(session.accessToken()).toBe('access-1');
+      await vi.advanceTimersByTimeAsync(15_000);
+      http.expectOne('/api/auth/refresh');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('refreshes before the access token expires', async () => {
     vi.useFakeTimers();
     try {
