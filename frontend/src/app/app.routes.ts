@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  // TODO(#18): redirect to the login page once it exists.
+  { path: '', pathMatch: 'full', redirectTo: 'sign-up' },
   {
     path: 'sign-up',
     title: $localize`Sign up · rechnum`,
