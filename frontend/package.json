@@ -8,6 +8,8 @@
     "prebuild": "npm run generate:api",
     "pretest": "npm run generate:api",
     "start": "ng serve",
+    "prestart:de": "npm run generate:api",
+    "start:de": "ng serve --configuration de",
     "build": "ng build",
     "test": "ng test",
     "lint": "ng lint",
