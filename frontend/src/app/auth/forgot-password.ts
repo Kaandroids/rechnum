@@ -1,0 +1,121 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { email, form, FormField, maxLength, required, submit } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../api';
+import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
+import { apiFailure, apiFailureMessage } from './api-failure';
+import { AuthLayout } from './auth-layout';
+import { fieldError } from './field-error';
+
+/**
+ * Requests a password reset link. The API answers the same whether the email has an account or
+ * not, so the page only says that a link is on its way if there is one.
+ */
+@Component({
+  selector: 'app-forgot-password',
+  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-auth-layout>
+      @if (sentTo(); as address) {
+        <div class="flex flex-col gap-6">
+          <h1 class="font-display text-4xl font-bold tracking-tight" i18n>Check your inbox</h1>
+          <p class="text-muted" i18n>
+            If <strong class="text-ink">{{ address }}</strong> has an account, we have sent a link
+            to it. Open it within 30 minutes to choose a new password.
+          </p>
+          @if (resent()) {
+            <ui-alert tone="info" i18n>We have sent you a new link.</ui-alert>
+          }
+          @if (failure(); as message) {
+            <ui-alert>{{ message }}</ui-alert>
+          }
+          <p class="text-sm text-muted" i18n>No email? Check your spam folder or send it again.</p>
+          <div class="flex flex-wrap gap-3">
+            <button
+              uiButton="secondary"
+              type="button"
+              [disabled]="sending()"
+              (click)="resend()"
+              i18n
+            >
+              Send again
+            </button>
+            <a uiButton="text" routerLink="/login" i18n>Back to sign in</a>
+          </div>
+        </div>
+      } @else {
+        <form class="flex flex-col gap-6" novalidate (submit)="onSubmit($event)">
+          <div class="flex flex-col gap-3">
+            <h1 class="font-display text-4xl leading-tight font-bold tracking-tight" i18n>
+              Forgot your password?
+            </h1>
+            <p class="text-muted" i18n>
+              Enter your email. We will send you a link to choose a new password.
+            </p>
+          </div>
+          @if (failure(); as message) {
+            <ui-alert>{{ message }}</ui-alert>
+          }
+          <ui-form-field label="Email" i18n-label [error]="emailError()">
+            <input uiInput type="email" autocomplete="email" [formField]="requestForm.email" />
+          </ui-form-field>
+          <button uiButton type="submit" [disabled]="sending()" i18n>Send link</button>
+          <p class="text-sm text-muted" i18n>
+            Remembered it?
+            <a routerLink="/login" class="font-semibold text-accent hover:text-accent-strong"
+              >Sign in</a
+            >
+          </p>
+        </form>
+      }
+    </app-auth-layout>
+  `,
+})
+export class ForgotPassword {
+  private readonly auth = inject(AuthService);
+
+  private readonly model = signal({ email: '' });
+  protected readonly requestForm = form(this.model, (path) => {
+    required(path.email, { message: $localize`Enter your email address.` });
+    email(path.email, { message: $localize`Enter a valid email address.` });
+    maxLength(path.email, 254, { message: $localize`This email address is too long.` });
+  });
+
+  protected readonly emailError = computed(() => fieldError(this.requestForm.email()));
+
+  protected readonly sentTo = signal<string | null>(null);
+  protected readonly resent = signal(false);
+  protected readonly sending = signal(false);
+  protected readonly failure = signal<string | null>(null);
+
+  protected async onSubmit(event: Event) {
+    event.preventDefault();
+    await submit(this.requestForm, async () => {
+      if (await this.send()) {
+        this.sentTo.set(this.model().email);
+      }
+      return undefined;
+    });
+  }
+
+  protected async resend() {
+    this.resent.set(false);
+    this.resent.set(await this.send());
+  }
+
+  private async send(): Promise<boolean> {
+    this.sending.set(true);
+    this.failure.set(null);
+    try {
+      await firstValueFrom(this.auth.requestReset({ email: this.model().email }));
+      return true;
+    } catch (error) {
+      this.failure.set(apiFailureMessage(apiFailure(error)));
+      return false;
+    } finally {
+      this.sending.set(false);
+    }
+  }
+}
