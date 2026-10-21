@@ -7,8 +7,13 @@ export const signedIn: CanMatchFn = (_route, segments) => {
   if (inject(Session).authenticated()) {
     return true;
   }
-  const returnUrl = '/' + segments.map((segment) => segment.path).join('/');
-  return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl } });
+  const router = inject(Router);
+  // The whole URL, so query parameters such as filters survive the detour.
+  const attempted = router.currentNavigation()?.extractedUrl;
+  const returnUrl = attempted
+    ? router.serializeUrl(attempted)
+    : '/' + segments.map((segment) => segment.path).join('/');
+  return router.createUrlTree(['/login'], { queryParams: { returnUrl } });
 };
 
 /** Sends signed-in users past the sign-in and sign-up pages. */
