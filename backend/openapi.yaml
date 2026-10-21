@@ -107,6 +107,37 @@ paths:
       security: []
       tags:
       - auth
+  /api/organizations:
+    get:
+      operationId: listOrganizations
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserOrganization"
+          description: OK
+      tags:
+      - organizations
+    post:
+      operationId: createOrganization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrganizationRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserOrganization"
+          description: Created
+      tags:
+      - organizations
 components:
   schemas:
     CompleteRegistrationRequest:
@@ -123,6 +154,15 @@ components:
       required:
       - password
       - token
+    CreateOrganizationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - name
     LoginRequest:
       type: object
       properties:
@@ -198,6 +238,25 @@ components:
       required:
       - password
       - token
+    UserOrganization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - OWNER
+          - ADMIN
+          - ACCOUNTANT
+          - VIEWER
+      required:
+      - id
+      - name
+      - role
   securitySchemes:
     bearerAuth:
       bearerFormat: JWT
