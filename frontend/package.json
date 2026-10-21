@@ -13,6 +13,8 @@
     "build": "ng build",
     "test": "ng test",
     "lint": "ng lint",
+    "prei18n:extract": "npm run generate:api",
+    "i18n:extract": "ng extract-i18n",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
