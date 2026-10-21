@@ -24,6 +24,8 @@ export class Session {
 
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private refreshing: Promise<boolean> | null = null;
+  // Counts ended sessions, so a refresh answered after a logout cannot bring the session back.
+  private ended = 0;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
@@ -58,13 +60,18 @@ export class Session {
 
   /** Forgets the session locally, e.g. when the server no longer accepts it. */
   end() {
+    this.ended++;
     clearTimeout(this.refreshTimer);
     this.token.set(null);
   }
 
   private async refreshOnce(): Promise<boolean> {
+    const endedBefore = this.ended;
     try {
       const response = await inTurnWithOtherTabs(() => firstValueFrom(this.auth.refresh()));
+      if (this.ended !== endedBefore) {
+        return false;
+      }
       this.start(response.accessToken, response.expiresIn);
       return true;
     } catch (error) {
