@@ -25,6 +25,16 @@ describe('Session', () => {
     expect(session.accessToken()).toBe('access-1');
   });
 
+  it('does not start a session for a login that needs another step', async () => {
+    const { session, http } = setUp();
+
+    const login = session.login('anna@example.com', 'correct horse battery');
+    http.expectOne('/api/auth/login').flush({ status: 'MFA_REQUIRED' });
+
+    await expect(login).rejects.toThrow();
+    expect(session.authenticated()).toBe(false);
+  });
+
   it('skips the refresh on start when this browser had no session', async () => {
     const { session, http } = setUp();
 
