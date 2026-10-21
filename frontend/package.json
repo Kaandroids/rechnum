@@ -15,6 +15,7 @@
     "lint": "ng lint",
     "prei18n:extract": "npm run generate:api",
     "i18n:extract": "ng extract-i18n",
+    "i18n:check": "node scripts/check-translations.mjs src/locale/messages.de.xlf",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
