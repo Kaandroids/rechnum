@@ -1,6 +1,6 @@
 # Frontend
 
-- Dev server: `npm start` (proxies `/api` to the backend on `localhost:8080`).
+- Dev server: `npm start` (English, the source locale) or `npm run start:de` (German); proxies `/api` to the backend on `localhost:8080`.
 - Build: `npm run build` · tests: `npm test` (Vitest) · lint: `npm run lint` (angular-eslint).
 - Format: `npm run format` / check: `npm run format:check` (Prettier).
 - Standalone components and signals; no NgModules.
@@ -9,3 +9,4 @@
 - Fonts and other assets are bundled, never loaded from third-party CDNs such as Google Fonts (GDPR).
 - Call the backend only through relative `/api` URLs; no environment-specific config (ADR 0005).
 - The API client in `src/app/api` is generated from `backend/openapi.yaml` before every start, build and test (`npm run generate:api`, needs Java). It is not committed; never edit it (ADR 0002).
+- Texts (ADR 0014): write them in English with `i18n` attributes or `$localize`; German UI uses the formal "Sie". After changing texts, run `npm run i18n:extract`, add the German `<target>` in `src/locale/messages.de.xlf` and set the segment's `state="translated"`; `npm run i18n:check` fails otherwise. Use Angular's generated message ids, so a changed English text needs a new translation.
