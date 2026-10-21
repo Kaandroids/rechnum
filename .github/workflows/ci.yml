@@ -120,8 +120,11 @@ jobs:
           fetch-depth: 0
       - name: Check for a base spec
         id: base
+        # Through the environment, not interpolated into the script: a branch name is user input.
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if git cat-file -e "origin/${{ github.base_ref }}:backend/openapi.yaml" 2>/dev/null; then
+          if git cat-file -e "origin/$BASE_REF:backend/openapi.yaml" 2>/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "The base branch has no openapi.yaml yet, nothing to compare."
