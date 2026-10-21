@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { provideApi } from '../api';
 import { accessTokenInterceptor } from './access-token.interceptor';
 import { Session } from './session';
+import { SKIP_REFRESH } from './skip-refresh';
 
 // Lets the promise chains of the session and the interceptor run.
 const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -79,6 +80,21 @@ describe('accessTokenInterceptor', () => {
     expect(retry.request.headers.get('Authorization')).toBe('Bearer access-2');
     retry.flush(['invoice']);
     expect(await response).toEqual(['invoice']);
+  });
+
+  it('does not refresh for calls whose rejection is expected', async () => {
+    const { client, http } = await signedIn();
+
+    const response = firstValueFrom(
+      client.post('/api/auth/logout', null, {
+        context: new HttpContext().set(SKIP_REFRESH, true),
+      }),
+    );
+    http.expectOne('/api/auth/logout').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    await expect(response).rejects.toBeDefined();
+    http.expectNone('/api/auth/refresh');
   });
 
   it('sends the user to the login when the refresh fails too', async () => {
