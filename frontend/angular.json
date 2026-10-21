@@ -95,6 +95,19 @@
           "options": {
             "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
           }
+        },
+        "extract-i18n": {
+          "builder": "ng-extract-i18n-merge:ng-extract-i18n-merge",
+          "options": {
+            "buildTarget": "rechnum:build",
+            "format": "xlf2",
+            "outputPath": "src/locale",
+            "targetFiles": ["messages.de.xlf"],
+            "newTranslationTargetsBlank": "omit",
+            "builderI18nOptions": {
+              "i18nDuplicateTranslation": "error"
+            }
+          }
         }
       }
     }
