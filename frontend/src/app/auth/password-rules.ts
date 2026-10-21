@@ -2,7 +2,7 @@ import { maxLength, minLength, required, SchemaPath } from '@angular/forms/signa
 
 /**
  * Rules for a password being chosen. They follow NIST SP 800-63B (ADR 0006): length only, no
- * composition rules, and the same limits as the backend's request validation.
+ * composition rules. The limits must match the backend's `NewPassword` constraint.
  */
 export function newPasswordRules(password: SchemaPath<string>) {
   required(password, { message: $localize`Choose a password.` });
