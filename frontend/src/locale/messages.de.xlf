@@ -36,6 +36,12 @@
         <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
       </segment>
     </unit>
+    <unit id="2204996388494028748">
+      <segment state="translated">
+        <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
+        <target>Ein Link zum Zurücksetzen ist 30 Minuten gültig und funktioniert nur einmal. Wenn Sie damit gerade ein neues Passwort festgelegt haben, melden Sie sich mit diesem an. Andernfalls fordern Sie einen neuen Link an.</target>
+      </segment>
+    </unit>
     <unit id="2437662314109445918">
       <segment state="translated">
         <source>Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
@@ -138,12 +144,6 @@
         <target>Dieser Link funktioniert nicht mehr</target>
       </segment>
     </unit>
-    <unit id="4003516841741164346">
-      <segment state="translated">
-        <source>A reset link is valid for 30 minutes and works only once. Request a new one.</source>
-        <target>Ein Link zum Zurücksetzen ist 30 Minuten gültig und funktioniert nur einmal. Fordern Sie einen neuen an.</target>
-      </segment>
-    </unit>
     <unit id="4180374702588082219">
       <segment state="translated">
         <source>Send link</source>
@@ -174,12 +174,6 @@
         <target>Erneut registrieren</target>
       </segment>
     </unit>
-    <unit id="4616950958227914124">
-      <segment state="translated">
-        <source>A link is valid for 24 hours and works only once. Sign up again to get a new one.</source>
-        <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Registrieren Sie sich erneut, um einen neuen zu erhalten.</target>
-      </segment>
-    </unit>
     <unit id="4713642194937656576">
       <segment state="translated">
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
@@ -190,6 +184,12 @@
       <segment state="translated">
         <source>Email</source>
         <target>E-Mail</target>
+      </segment>
+    </unit>
+    <unit id="4829933933499010534">
+      <segment state="translated">
+        <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
+        <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Wenn Sie damit gerade Ihr Passwort festgelegt haben, ist Ihr Konto bereit und Sie können sich anmelden. Andernfalls registrieren Sie sich erneut.</target>
       </segment>
     </unit>
     <unit id="495011974381627717">

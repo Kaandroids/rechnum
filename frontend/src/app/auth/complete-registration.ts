@@ -29,10 +29,15 @@ import { fieldError } from './field-error';
           <h1 class="font-display text-4xl font-bold tracking-tight" i18n>
             This link no longer works
           </h1>
+          <!-- A completion whose answer got lost also ends here, so the text covers that case too. -->
           <p class="text-muted" i18n>
-            A link is valid for 24 hours and works only once. Sign up again to get a new one.
+            A link is valid for 24 hours and works only once. If you have just chosen your password
+            with it, your account is ready and you can sign in. Otherwise sign up again.
           </p>
-          <a uiButton routerLink="/sign-up" i18n>Sign up again</a>
+          <div class="flex flex-wrap gap-3">
+            <a uiButton routerLink="/sign-up" i18n>Sign up again</a>
+            <a uiButton="secondary" routerLink="/login" i18n>Sign in</a>
+          </div>
         </div>
       } @else {
         <form class="flex flex-col gap-6" novalidate (submit)="onSubmit($event)">

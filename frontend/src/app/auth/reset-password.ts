@@ -33,10 +33,15 @@ import { Session } from './session';
           <h1 class="font-display text-4xl font-bold tracking-tight" i18n>
             This link no longer works
           </h1>
+          <!-- A reset whose answer got lost also ends here, so the text covers that case too. -->
           <p class="text-muted" i18n>
-            A reset link is valid for 30 minutes and works only once. Request a new one.
+            A reset link is valid for 30 minutes and works only once. If you have just set a new
+            password with it, sign in with that password. Otherwise request a new link.
           </p>
-          <a uiButton routerLink="/forgot-password" i18n>Request a new link</a>
+          <div class="flex flex-wrap gap-3">
+            <a uiButton routerLink="/forgot-password" i18n>Request a new link</a>
+            <a uiButton="secondary" routerLink="/login" i18n>Sign in</a>
+          </div>
         </div>
       } @else {
         <form class="flex flex-col gap-6" novalidate (submit)="onSubmit($event)">

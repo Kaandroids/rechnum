@@ -31,6 +31,11 @@
         <source>Enter a valid email address.</source>
       </segment>
     </unit>
+    <unit id="2204996388494028748">
+      <segment>
+        <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
+      </segment>
+    </unit>
     <unit id="2437662314109445918">
       <segment>
         <source>Your account is <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;rounded-sm bg-marker px-1&quot;&gt;" dispEnd="&lt;/span&gt;">ready.</pc></source>
@@ -116,11 +121,6 @@
         <source>This link no longer works</source>
       </segment>
     </unit>
-    <unit id="4003516841741164346">
-      <segment>
-        <source>A reset link is valid for 30 minutes and works only once. Request a new one.</source>
-      </segment>
-    </unit>
     <unit id="4180374702588082219">
       <segment>
         <source>Send link</source>
@@ -146,11 +146,6 @@
         <source>Sign up again</source>
       </segment>
     </unit>
-    <unit id="4616950958227914124">
-      <segment>
-        <source>A link is valid for 24 hours and works only once. Sign up again to get a new one.</source>
-      </segment>
-    </unit>
     <unit id="4713642194937656576">
       <segment>
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
@@ -159,6 +154,11 @@
     <unit id="4768749765465246664">
       <segment>
         <source>Email</source>
+      </segment>
+    </unit>
+    <unit id="4829933933499010534">
+      <segment>
+        <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
       </segment>
     </unit>
     <unit id="495011974381627717">
