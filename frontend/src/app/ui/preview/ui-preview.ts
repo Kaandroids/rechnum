@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { UiAlert, UiButton, UiCard, UiFormField, UiInput } from '..';
+import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker } from '..';
 
 /** Shows every ui component in each state, for checking them in the browser while developing. */
 @Component({
   selector: 'app-ui-preview',
-  imports: [UiAlert, UiButton, UiCard, UiFormField, UiInput],
+  imports: [UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-14">
-      <h1 class="font-display text-4xl font-bold tracking-tight">ui components</h1>
+      <h1 uiHeading>ui components</h1>
 
       <section class="flex flex-col gap-4">
         <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Button</h2>
@@ -51,9 +51,9 @@ import { UiAlert, UiButton, UiCard, UiFormField, UiInput } from '..';
         <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Card</h2>
         <ui-card class="max-w-md">
           <form class="flex flex-col gap-6">
-            <h3 class="font-display text-3xl font-bold tracking-tight">
+            <h3 uiHeading="section">
               Sign in
-              <span class="rounded-sm bg-marker px-1">without the hassle.</span>
+              <mark uiMarker>without the hassle.</mark>
             </h3>
             <ui-form-field label="Email">
               <input uiInput type="email" />

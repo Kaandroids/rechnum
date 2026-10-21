@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UiLogo } from '../ui';
+import { UiLogo, UiMarker } from '../ui';
 
 /** Frame of the pages before sign-in: the form on the left, what rechnum does on the right. */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterLink, UiLogo],
+  imports: [RouterLink, UiLogo, UiMarker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-h-screen' },
   template: `
@@ -38,11 +38,11 @@ import { UiLogo } from '../ui';
             </div>
             <div class="flex justify-between text-sm">
               <span class="text-muted" i18n>VAT 19 %</span>
-              <span class="rounded-sm bg-marker px-1 font-mono">235,60 €</span>
+              <mark uiMarker class="font-mono">235,60 €</mark>
             </div>
             <div class="flex justify-between text-sm">
               <span class="text-muted" i18n>VAT ID</span>
-              <span class="rounded-sm bg-marker px-1 font-mono">DE123456789</span>
+              <mark uiMarker class="font-mono">DE123456789</mark>
             </div>
             <div class="h-px bg-line"></div>
             <div class="flex justify-between font-bold">

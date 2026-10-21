@@ -2,7 +2,16 @@ import { HttpStatusCode } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { form, FormField, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
+import {
+  UiAlert,
+  UiButton,
+  UiFormField,
+  UiHeading,
+  UiInput,
+  UiLink,
+  UiMarker,
+  UiPasswordInput,
+} from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
@@ -10,15 +19,27 @@ import { Session } from './session';
 
 @Component({
   selector: 'app-login',
-  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput, UiLink],
+  imports: [
+    AuthLayout,
+    FormField,
+    RouterLink,
+    UiAlert,
+    UiButton,
+    UiFormField,
+    UiHeading,
+    UiInput,
+    UiLink,
+    UiMarker,
+    UiPasswordInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
       <form class="flex flex-col gap-6" novalidate (submit)="onSubmit($event)">
         <div class="flex flex-col gap-3">
-          <h1 class="font-display text-4xl leading-tight font-bold tracking-tight" i18n>
+          <h1 uiHeading i18n>
             Check invoices
-            <span class="rounded-sm bg-marker px-1">without the hassle.</span>
+            <mark uiMarker>without the hassle.</mark>
           </h1>
           <p class="text-muted" i18n>Sign in. We take care of the rest.</p>
         </div>
@@ -30,12 +51,9 @@ import { Session } from './session';
         </ui-form-field>
         <ui-form-field label="Password" i18n-label [error]="passwordError()">
           <a uiFieldAction routerLink="/forgot-password" uiLink class="text-sm" i18n>Forgot it?</a>
-          <input
-            uiInput
-            type="password"
-            autocomplete="current-password"
-            [formField]="loginForm.password"
-          />
+          <ui-password-input>
+            <input uiInput autocomplete="current-password" [formField]="loginForm.password" />
+          </ui-password-input>
         </ui-form-field>
         <button uiButton type="submit" [disabled]="loginForm().submitting()" i18n>Sign in</button>
         <p class="text-sm text-muted" i18n>

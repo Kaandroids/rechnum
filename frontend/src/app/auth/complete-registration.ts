@@ -4,7 +4,15 @@ import { form, FormField, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
-import { UiAlert, UiButton, UiFormField, UiInput, UiLink } from '../ui';
+import {
+  UiAlert,
+  UiButton,
+  UiFormField,
+  UiHeading,
+  UiInput,
+  UiMarker,
+  UiPasswordInput,
+} from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
@@ -13,23 +21,30 @@ import { newPasswordRules } from './password-rules';
 /** Opened from the emailed link (ADR 0008): the account is created when the password is chosen. */
 @Component({
   selector: 'app-complete-registration',
-  imports: [AuthLayout, FormField, RouterLink, UiAlert, UiButton, UiFormField, UiInput, UiLink],
+  imports: [
+    AuthLayout,
+    FormField,
+    RouterLink,
+    UiAlert,
+    UiButton,
+    UiFormField,
+    UiHeading,
+    UiInput,
+    UiMarker,
+    UiPasswordInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
       @if (completed()) {
         <div class="flex flex-col gap-6">
-          <h1 class="font-display text-4xl font-bold tracking-tight" i18n>
-            Your account is <span class="rounded-sm bg-marker px-1">ready.</span>
-          </h1>
+          <h1 uiHeading i18n>Your account is <mark uiMarker>ready.</mark></h1>
           <p class="text-muted" i18n>You can now sign in with your email and password.</p>
           <a uiButton routerLink="/login" i18n>Sign in</a>
         </div>
       } @else if (linkInvalid()) {
         <div class="flex flex-col gap-6">
-          <h1 class="font-display text-4xl font-bold tracking-tight" i18n>
-            This link no longer works
-          </h1>
+          <h1 uiHeading i18n>This link no longer works</h1>
           <!-- A completion whose answer got lost also ends here, so the text covers that case too. -->
           <p class="text-muted" i18n>
             A link is valid for 24 hours and works only once. If you have just chosen your password
@@ -43,9 +58,7 @@ import { newPasswordRules } from './password-rules';
       } @else {
         <form class="flex flex-col gap-6" novalidate (submit)="onSubmit($event)">
           <div class="flex flex-col gap-3">
-            <h1 class="font-display text-4xl font-bold tracking-tight" i18n>
-              Choose your password
-            </h1>
+            <h1 uiHeading i18n>Choose your password</h1>
             <p class="text-muted" i18n>
               Use at least 12 characters. A short sentence is easy to remember and hard to guess.
             </p>
@@ -54,23 +67,9 @@ import { newPasswordRules } from './password-rules';
             <ui-alert>{{ message }}</ui-alert>
           }
           <ui-form-field label="Password" i18n-label [error]="passwordError()">
-            <button
-              uiFieldAction
-              type="button"
-              uiLink
-              class="text-sm"
-              [attr.aria-pressed]="passwordVisible()"
-              (click)="passwordVisible.set(!passwordVisible())"
-              i18n
-            >
-              Show password
-            </button>
-            <input
-              uiInput
-              [type]="passwordVisible() ? 'text' : 'password'"
-              autocomplete="new-password"
-              [formField]="passwordForm.password"
-            />
+            <ui-password-input>
+              <input uiInput autocomplete="new-password" [formField]="passwordForm.password" />
+            </ui-password-input>
           </ui-form-field>
           <button uiButton type="submit" [disabled]="passwordForm().submitting()" i18n>
             Create account
@@ -91,7 +90,6 @@ export class CompleteRegistration {
 
   protected readonly passwordError = computed(() => fieldError(this.passwordForm.password()));
 
-  protected readonly passwordVisible = signal(false);
   protected readonly completed = signal(false);
   protected readonly failure = signal<string | null>(null);
   private readonly rejected = signal(false);
