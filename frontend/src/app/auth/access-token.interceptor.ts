@@ -9,9 +9,9 @@ import { catchError, from, switchMap, throwError } from 'rxjs';
 import { Session } from './session';
 import { SKIP_REFRESH } from './skip-refresh';
 
-// The same list as PUBLIC_AUTH_ENDPOINTS in the backend's SecurityConfiguration. A refresh happens
-// because the access token has expired, so sending it there would only be noise.
-const PUBLIC_ENDPOINTS = new Set([
+// The operations without a security requirement in backend/openapi.yaml (checked by a test). They
+// get no token, and their 401 (e.g. a wrong password at login) must not start a refresh and retry.
+export const PUBLIC_ENDPOINTS = new Set([
   '/api/auth/register',
   '/api/auth/complete-registration',
   '/api/auth/login',
