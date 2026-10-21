@@ -1,7 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
-import { AuthService } from '../api';
+import { AuthService, LoginResponse } from '../api';
 import { apiFailure } from './api-failure';
 
 // Refreshed this long before it expires, so requests in flight do not run into an expired token.
@@ -47,6 +47,10 @@ export class Session {
 
   async login(email: string, password: string): Promise<void> {
     const response = await firstValueFrom(this.auth.login({ email, password }));
+    // TODO(#20): handle the second factor once the API can ask for one.
+    if (response.status !== LoginResponse.StatusEnum.Authenticated) {
+      throw new Error(`Unsupported login status ${response.status}`);
+    }
     this.start(response.accessToken, response.expiresIn);
   }
 
