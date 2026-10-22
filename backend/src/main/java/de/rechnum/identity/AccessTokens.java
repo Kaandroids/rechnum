@@ -18,9 +18,6 @@ class AccessTokens {
     // Short-lived because an access token cannot be revoked before logout blacklists it (ADR 0006).
     static final Duration VALIDITY = Duration.ofMinutes(15);
 
-    // Lets logout find the session without the refresh cookie (ADR 0010).
-    static final String SESSION_ID_CLAIM = "sid";
-
     private final JwtEncoder encoder;
 
     AccessTokens(JwtEncoder encoder) {
@@ -36,7 +33,7 @@ class AccessTokens {
     String reissueForOrganization(Jwt accessToken, UUID organizationId, Instant now) {
         return encode(
                 AccessTokenClaims.userId(accessToken),
-                UUID.fromString(accessToken.getClaimAsString(SESSION_ID_CLAIM)),
+                AccessTokenClaims.sessionId(accessToken),
                 organizationId,
                 now,
                 accessToken.getExpiresAt());
@@ -50,7 +47,7 @@ class AccessTokens {
                 .id(UUID.randomUUID().toString())
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)
-                .claim(SESSION_ID_CLAIM, sessionId.toString());
+                .claim(AccessTokenClaims.SESSION_ID, sessionId.toString());
         if (organizationId != null) {
             claims.claim(AccessTokenClaims.ORGANIZATION, organizationId.toString());
         }

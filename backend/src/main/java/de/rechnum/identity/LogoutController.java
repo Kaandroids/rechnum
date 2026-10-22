@@ -1,7 +1,6 @@
 package de.rechnum.identity;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +28,7 @@ class LogoutController {
     // Also tells springdoc the status, which it cannot read from the ResponseEntity.
     @ResponseStatus(HttpStatus.NO_CONTENT)
     ResponseEntity<Void> logout(@AuthenticationPrincipal Jwt accessToken) {
-        sessions.end(UUID.fromString(accessToken.getClaimAsString(AccessTokens.SESSION_ID_CLAIM)));
+        sessions.end(AccessTokenClaims.sessionId(accessToken));
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, RefreshCookie.cleared().toString())
                 .build();

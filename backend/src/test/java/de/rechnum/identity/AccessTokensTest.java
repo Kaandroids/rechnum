@@ -52,7 +52,7 @@ class AccessTokensTest {
         var reissued = decode(accessTokens.reissueForOrganization(original, ORGANIZATION, later));
 
         assertThat(AccessTokenClaims.userId(reissued)).isEqualTo(USER);
-        assertThat(reissued.getClaimAsString(AccessTokens.SESSION_ID_CLAIM)).isEqualTo(SESSION.toString());
+        assertThat(reissued.getClaimAsString(AccessTokenClaims.SESSION_ID)).isEqualTo(SESSION.toString());
         assertThat(AccessTokenClaims.organizationId(reissued)).contains(ORGANIZATION);
         assertThat(reissued.getIssuedAt()).isEqualTo(later);
         assertThat(reissued.getExpiresAt()).isEqualTo(original.getExpiresAt());

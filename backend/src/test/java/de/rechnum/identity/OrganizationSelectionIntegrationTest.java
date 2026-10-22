@@ -56,8 +56,8 @@ class OrganizationSelectionIntegrationTest {
         var selected = decode(accessTokenFrom(result));
         var original = decode(login.accessToken());
         assertThat(selected.getClaimAsString("org")).isEqualTo(organizationId.toString());
-        assertThat(selected.getClaimAsString(AccessTokens.SESSION_ID_CLAIM))
-                .isEqualTo(original.getClaimAsString(AccessTokens.SESSION_ID_CLAIM));
+        assertThat(selected.getClaimAsString(AccessTokenClaims.SESSION_ID))
+                .isEqualTo(original.getClaimAsString(AccessTokenClaims.SESSION_ID));
         assertThat(selected.getExpiresAt()).isEqualTo(original.getExpiresAt());
         assertThat(selected.getId()).isNotEqualTo(original.getId());
     }

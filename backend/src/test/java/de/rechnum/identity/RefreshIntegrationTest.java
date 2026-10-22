@@ -191,7 +191,7 @@ class RefreshIntegrationTest {
     }
 
     private UUID sessionIdOf(String accessToken) {
-        return UUID.fromString(jwtDecoder.decode(accessToken).getClaimAsString(AccessTokens.SESSION_ID_CLAIM));
+        return UUID.fromString(jwtDecoder.decode(accessToken).getClaimAsString(AccessTokenClaims.SESSION_ID));
     }
 
     private boolean isRevoked(UUID sessionId) {

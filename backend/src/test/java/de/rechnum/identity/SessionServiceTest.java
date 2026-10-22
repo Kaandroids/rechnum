@@ -145,7 +145,7 @@ class SessionServiceTest {
         return Jwt.withTokenValue("access-token")
                 .header("alg", "HS256")
                 .subject(session.getUserId().toString())
-                .claim(AccessTokens.SESSION_ID_CLAIM, UUID.randomUUID().toString())
+                .claim(AccessTokenClaims.SESSION_ID, UUID.randomUUID().toString())
                 .issuedAt(expiresAt.minus(AccessTokens.VALIDITY))
                 .expiresAt(expiresAt)
                 .build();
