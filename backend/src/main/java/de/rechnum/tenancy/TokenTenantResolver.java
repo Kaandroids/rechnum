@@ -11,7 +11,7 @@ class TokenTenantResolver implements CurrentTenantIdentifierResolver<UUID> {
 
     @Override
     public UUID resolveCurrentTenantIdentifier() {
-        return RequestTenant.tenantId().orElse(NO_TENANT);
+        return RequestTenant.tenant().orElse(NO_TENANT);
     }
 
     @Override

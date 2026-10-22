@@ -7,16 +7,25 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
-// The user and tenant of the current request, from its access token, never from request parameters (ADR 0003).
-final class RequestTenant {
+/**
+ * The tenant and user of the current request, from its access token, never from request parameters (ADR 0003). Empty
+ * when the request has none.
+ */
+record RequestTenant(String tenantId, String userId) {
 
-    private RequestTenant() {}
+    private static final RequestTenant NONE = new RequestTenant("", "");
 
-    static Optional<UUID> userId() {
-        return accessToken().map(AccessTokenClaims::userId);
+    static RequestTenant current() {
+        return accessToken()
+                .map(token -> new RequestTenant(
+                        AccessTokenClaims.organizationId(token)
+                                .map(UUID::toString)
+                                .orElse(""),
+                        AccessTokenClaims.userId(token).toString()))
+                .orElse(NONE);
     }
 
-    static Optional<UUID> tenantId() {
+    static Optional<UUID> tenant() {
         return accessToken().flatMap(AccessTokenClaims::organizationId);
     }
 
