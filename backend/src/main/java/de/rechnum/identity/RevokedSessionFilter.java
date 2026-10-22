@@ -46,7 +46,7 @@ class RevokedSessionFilter extends OncePerRequestFilter {
 
         boolean revoked;
         try {
-            revoked = revokedSessions.contains(token.getToken().getClaimAsString(AccessTokens.SESSION_ID_CLAIM));
+            revoked = revokedSessions.contains(token.getToken().getClaimAsString(AccessTokenClaims.SESSION_ID));
         } catch (DataAccessException e) {
             // Fail closed (ADR 0012): without the check, a logged-out token could pass.
             log.error("Could not check for revoked sessions", e);

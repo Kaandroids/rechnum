@@ -37,7 +37,7 @@ class RedisUnavailableIntegrationTest {
     @Test
     void authenticatedRequestsFailClosed() {
         given(revokedSessions.contains(any())).willThrow(new RedisConnectionFailureException("Redis is down"));
-        var accessToken = accessTokens.issue(UUID.randomUUID(), UUID.randomUUID(), Instant.now());
+        var accessToken = accessTokens.issue(UUID.randomUUID(), UUID.randomUUID(), null, Instant.now());
 
         var result = mvc.get()
                 .uri("/api/unknown")

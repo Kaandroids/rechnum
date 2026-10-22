@@ -3,13 +3,16 @@ package de.rechnum.identity;
 import de.rechnum.ratelimit.ClientAddresses;
 import de.rechnum.ratelimit.RateLimiter;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,6 +41,7 @@ class RefreshController {
                     String origin,
             @Parameter(hidden = true) @CookieValue(name = RefreshCookie.NAME, required = false) @Nullable
                     String refreshToken,
+            @RequestBody(required = false) @Nullable RefreshRequest request,
             HttpServletRequest httpRequest) {
         // Checked first, so a request from a foreign page cannot use the cookie at all (ADR 0009).
         if (!trustedOrigin.matches(origin)) {
@@ -49,11 +53,15 @@ class RefreshController {
             throw new InvalidRefreshTokenException();
         }
 
-        var tokens = sessions.refresh(refreshToken);
+        var tokens = sessions.refresh(refreshToken, request == null ? null : request.organizationId());
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, RefreshCookie.of(tokens).toString())
                 .body(new RefreshResponse(tokens.accessToken(), AccessTokens.VALIDITY.toSeconds()));
     }
+
+    // The organization the new access token acts in; without it, the token has none (ADR 0019).
+    record RefreshRequest(
+            @Schema(types = {"string", "null"}) @Nullable UUID organizationId) {}
 
     record RefreshResponse(String accessToken, long expiresIn) {}
 }

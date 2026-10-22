@@ -1,11 +1,11 @@
 package de.rechnum.organization;
 
+import de.rechnum.identity.AccessTokenClaims;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -16,32 +16,36 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// Needs no selected organization (ADR 0019): a user lists and creates organizations before choosing one.
 @Tag(name = "organizations")
 @RestController
 @RequestMapping("/api/organizations")
 class OrganizationController {
 
     private final OrganizationService organizations;
+    private final CurrentOrganization currentOrganization;
 
-    OrganizationController(OrganizationService organizations) {
+    OrganizationController(OrganizationService organizations, CurrentOrganization currentOrganization) {
         this.organizations = organizations;
+        this.currentOrganization = currentOrganization;
     }
 
+    // Listing and creating need no selected organization: a user does both before choosing one (ADR 0019).
     @GetMapping
     List<UserOrganization> listOrganizations(@AuthenticationPrincipal Jwt accessToken) {
-        return organizations.organizationsOf(userId(accessToken));
+        return organizations.organizationsOf(AccessTokenClaims.userId(accessToken));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     UserOrganization createOrganization(
             @Valid @RequestBody CreateOrganizationRequest request, @AuthenticationPrincipal Jwt accessToken) {
-        return organizations.create(userId(accessToken), request.name());
+        return organizations.create(AccessTokenClaims.userId(accessToken), request.name());
     }
 
-    private static UUID userId(Jwt accessToken) {
-        return UUID.fromString(accessToken.getSubject());
+    // The organization selected in the access token, with the user's role there.
+    @GetMapping("/current")
+    UserOrganization currentOrganization() {
+        return currentOrganization.get();
     }
 
     record CreateOrganizationRequest(

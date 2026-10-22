@@ -4,8 +4,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +30,7 @@ class SessionService {
     private final RefreshTokenRepository refreshTokens;
     private final AccessTokens accessTokens;
     private final RevokedSessions revokedSessions;
+    private final OrganizationAccess organizationAccess;
     private final Clock clock;
 
     SessionService(
@@ -34,11 +38,13 @@ class SessionService {
             RefreshTokenRepository refreshTokens,
             AccessTokens accessTokens,
             RevokedSessions revokedSessions,
+            OrganizationAccess organizationAccess,
             Clock clock) {
         this.sessions = sessions;
         this.refreshTokens = refreshTokens;
         this.accessTokens = accessTokens;
         this.revokedSessions = revokedSessions;
+        this.organizationAccess = organizationAccess;
         this.clock = clock;
     }
 
@@ -46,16 +52,18 @@ class SessionService {
     IssuedTokens start(UUID userId) {
         var now = clock.instant();
         var session = sessions.save(new UserSession(userId, now.plus(ABSOLUTE_TIMEOUT)));
-        return issueTokens(session, now);
+        return issueTokens(session, null, now);
     }
 
     /**
      * Rotates the refresh token (ADR 0006): the presented token becomes unusable and a new one is issued for the same
-     * session. Presenting a used token again revokes the session, because it means the token was copied.
+     * session. Presenting a used token again revokes the session, because it means the token was copied. The new access
+     * token is issued for the given organization, if any: the session itself has none, so tabs can work in different
+     * organizations (ADR 0019).
      */
     // A rejection must not roll back: the revocation after a detected reuse has to stick.
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
-    IssuedTokens refresh(String refreshToken) {
+    IssuedTokens refresh(String refreshToken, @Nullable UUID organizationId) {
         var now = clock.instant();
         var token = refreshTokens
                 .findByTokenHash(SecureTokens.hash(refreshToken))
@@ -73,8 +81,28 @@ class SessionService {
             throw new InvalidRefreshTokenException();
         }
 
+        // Before the token is used up, so the client can still refresh without the organization.
+        if (organizationId != null) {
+            requireAccess(session.getUserId(), organizationId);
+        }
+
         token.markUsed(now);
-        return issueTokens(session, now);
+        return issueTokens(session, organizationId, now);
+    }
+
+    /** Issues an access token for another organization of the same session (ADR 0019). */
+    @Transactional(readOnly = true)
+    IssuedAccessToken selectOrganization(Jwt accessToken, UUID organizationId) {
+        var now = clock.instant();
+        // The decoder accepts tokens shortly past their expiry to allow for clock skew; a token issued
+        // from one would already be expired.
+        if (!accessToken.getExpiresAt().isAfter(now)) {
+            throw new InvalidBearerTokenException("Access token has expired");
+        }
+        requireAccess(AccessTokenClaims.userId(accessToken), organizationId);
+        return new IssuedAccessToken(
+                accessTokens.reissueForOrganization(accessToken, organizationId, now),
+                Duration.between(now, accessToken.getExpiresAt()));
     }
 
     @Transactional
@@ -95,14 +123,20 @@ class SessionService {
         revokedSessions.add(session.getId());
     }
 
-    private IssuedTokens issueTokens(UserSession session, Instant now) {
+    private void requireAccess(UUID userId, UUID organizationId) {
+        if (!organizationAccess.isGranted(userId, organizationId)) {
+            throw new OrganizationAccessDeniedException();
+        }
+    }
+
+    private IssuedTokens issueTokens(UserSession session, @Nullable UUID organizationId, Instant now) {
         var refreshToken = SecureTokens.generate();
         // The idle timeout restarts with every refresh, but never beyond the absolute timeout.
         var refreshTokenExpiresAt = min(now.plus(IDLE_TIMEOUT), session.getExpiresAt());
         refreshTokens.save(new RefreshToken(session.getId(), SecureTokens.hash(refreshToken), refreshTokenExpiresAt));
 
         return new IssuedTokens(
-                accessTokens.issue(session.getUserId(), session.getId(), now),
+                accessTokens.issue(session.getUserId(), session.getId(), organizationId, now),
                 refreshToken,
                 Duration.between(now, refreshTokenExpiresAt));
     }
@@ -112,4 +146,6 @@ class SessionService {
     }
 
     record IssuedTokens(String accessToken, String refreshToken, Duration refreshTokenLifetime) {}
+
+    record IssuedAccessToken(String accessToken, Duration lifetime) {}
 }
