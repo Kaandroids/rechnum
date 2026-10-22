@@ -20,6 +20,4 @@ interface MembershipRepository extends JpaRepository<Membership, UUID> {
             from Membership m join Organization o on o.id = m.tenantId
             where m.userId = :userId and m.tenantId = :organizationId""")
     Optional<UserOrganization> findOrganizationOfUser(UUID userId, UUID organizationId);
-
-    boolean existsByTenantIdAndUserId(UUID tenantId, UUID userId);
 }

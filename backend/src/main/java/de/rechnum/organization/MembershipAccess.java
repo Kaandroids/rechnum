@@ -16,6 +16,6 @@ class MembershipAccess implements OrganizationAccess {
 
     @Override
     public boolean isGranted(UUID userId, UUID organizationId) {
-        return memberships.existsByTenantIdAndUserId(organizationId, userId);
+        return memberships.findOrganizationOfUser(userId, organizationId).isPresent();
     }
 }
