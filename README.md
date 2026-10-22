@@ -21,6 +21,7 @@ All decisions and their reasons: [docs/adr](docs/adr/README.md).
 | `backend/`     | Spring Boot 4.1, Java 25, Maven wrapper. Conventions: [backend/CLAUDE.md](backend/CLAUDE.md) |
 | `frontend/`    | Angular 22, Tailwind CSS. Conventions: [frontend/CLAUDE.md](frontend/CLAUDE.md)              |
 | `compose.yaml` | Local PostgreSQL 18, Redis 8 and Mailpit                                                     |
+| `infra/`       | Database roles for local development and tests                                               |
 | `docs/adr/`    | Architecture decisions                                                                       |
 | `.github/`     | CI workflow and Dependabot                                                                   |
 
@@ -61,6 +62,7 @@ CI also scans for secrets, vulnerable dependencies and insecure code (gitleaks, 
 ## Troubleshooting
 
 - **Backend does not start, "Unable to connect to Docker":** start Docker first; the local profile starts the Compose services itself.
+- **Backend does not start, "password authentication failed for user rechnum_owner":** the local database was created before the database roles existed. Recreate it, which deletes the local data: `docker compose down -v`.
 - **`./mvnw` fails with an unsupported class version:** `JAVA_HOME` does not point to JDK 25.
 - **Frontend build fails in `generate:api`:** the API client generator needs Java on the `PATH`.
 - **Signed out after every reload:** the refresh cookie is `Secure`. Chrome and Firefox accept it on `http://localhost`, other browsers may not; use one of these two locally.

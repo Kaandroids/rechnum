@@ -7,6 +7,7 @@
 - Package-by-feature under `de.rechnum.<module>`; modules only use each other's public API (ADR 0001).
 - Every tenant-owned table has `tenant_id`; isolation via Hibernate `@TenantId` + PostgreSQL RLS (ADR 0003).
 - Schema changes only through Flyway migrations in `src/main/resources/db/migration`; never edit an applied migration.
+- Migrations run as `rechnum_owner`, the application connects as `rechnum_app` (ADR 0020). A migration that adds a table also grants `rechnum_app` only the privileges it needs; append-only tables get no `update` or `delete`.
 - Logs: JSON lines for Cloud Logging outside the `local` profile, with the request id (`requestId`, `X-Request-Id` header) of the request that wrote them. No personal data in log lines: log references (ids), not email addresses (GDPR).
 - `application.yml` keeps production-safe defaults; local conveniences go in `application-local.yml` (ADR 0005). No secrets in config files.
 - Money is `BigDecimal`, never `double`. DTOs are Java records; entities do not leave the module.
