@@ -26,6 +26,7 @@ class SessionServiceTest {
     private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
     private final AccessTokens accessTokens = mock(AccessTokens.class);
     private final RevokedSessions revokedSessions = mock(RevokedSessions.class);
+    private final OrganizationAccess organizationAccess = mock(OrganizationAccess.class);
 
     private final UserSession session = new UserSession(UUID.randomUUID(), START.plus(SessionService.ABSOLUTE_TIMEOUT));
     private final RefreshToken refreshToken =
@@ -34,17 +35,22 @@ class SessionServiceTest {
     SessionServiceTest() {
         given(refreshTokens.findByTokenHash(SecureTokens.hash(TOKEN))).willReturn(Optional.of(refreshToken));
         given(sessions.findById(any())).willReturn(Optional.of(session));
-        given(accessTokens.issue(any(), any(), any())).willReturn("access-token");
+        given(accessTokens.issue(any(), any(), any(), any())).willReturn("access-token");
     }
 
     private SessionService at(Instant now) {
         return new SessionService(
-                sessions, refreshTokens, accessTokens, revokedSessions, Clock.fixed(now, ZoneOffset.UTC));
+                sessions,
+                refreshTokens,
+                accessTokens,
+                revokedSessions,
+                organizationAccess,
+                Clock.fixed(now, ZoneOffset.UTC));
     }
 
     @Test
     void rotatesAUsableToken() {
-        var tokens = at(START).refresh(TOKEN);
+        var tokens = at(START).refresh(TOKEN, null);
 
         assertThat(tokens.refreshToken()).isNotEqualTo(TOKEN);
         assertThat(tokens.refreshTokenLifetime()).isEqualTo(SessionService.IDLE_TIMEOUT);
@@ -53,10 +59,10 @@ class SessionServiceTest {
 
     @Test
     void rejectsAReuseWithinTheIntervalWithoutRevoking() {
-        at(START).refresh(TOKEN);
+        at(START).refresh(TOKEN, null);
 
         assertThatThrownBy(() -> at(START.plus(SessionService.REUSE_INTERVAL.minusSeconds(1)))
-                        .refresh(TOKEN))
+                        .refresh(TOKEN, null))
                 .isInstanceOf(InvalidRefreshTokenException.class);
         assertThat(session.isActive(START)).isTrue();
         verify(revokedSessions, never()).add(any());
@@ -64,9 +70,9 @@ class SessionServiceTest {
 
     @Test
     void revokesTheSessionOnAReuseAfterTheInterval() {
-        at(START).refresh(TOKEN);
+        at(START).refresh(TOKEN, null);
 
-        assertThatThrownBy(() -> at(START.plus(SessionService.REUSE_INTERVAL)).refresh(TOKEN))
+        assertThatThrownBy(() -> at(START.plus(SessionService.REUSE_INTERVAL)).refresh(TOKEN, null))
                 .isInstanceOf(InvalidRefreshTokenException.class);
         assertThat(session.isActive(START.plus(SessionService.REUSE_INTERVAL))).isFalse();
         verify(revokedSessions).add(session.getId());
@@ -74,7 +80,7 @@ class SessionServiceTest {
 
     @Test
     void rejectsAnExpiredToken() {
-        assertThatThrownBy(() -> at(START.plus(SessionService.IDLE_TIMEOUT)).refresh(TOKEN))
+        assertThatThrownBy(() -> at(START.plus(SessionService.IDLE_TIMEOUT)).refresh(TOKEN, null))
                 .isInstanceOf(InvalidRefreshTokenException.class);
         assertThat(refreshToken.isUsed()).isFalse();
     }
@@ -85,8 +91,18 @@ class SessionServiceTest {
         var nearTheEnd = new RefreshToken(UUID.randomUUID(), SecureTokens.hash(TOKEN), lastDay.plusSeconds(60));
         given(refreshTokens.findByTokenHash(SecureTokens.hash(TOKEN))).willReturn(Optional.of(nearTheEnd));
 
-        var tokens = at(lastDay).refresh(TOKEN);
+        var tokens = at(lastDay).refresh(TOKEN, null);
 
         assertThat(tokens.refreshTokenLifetime()).isEqualTo(Duration.ofDays(1));
+    }
+
+    @Test
+    void aDeniedOrganizationLeavesTheTokenUsable() {
+        var organizationId = UUID.randomUUID();
+        given(organizationAccess.isGranted(session.getUserId(), organizationId)).willReturn(false);
+
+        assertThatThrownBy(() -> at(START).refresh(TOKEN, organizationId))
+                .isInstanceOf(OrganizationAccessDeniedException.class);
+        assertThat(refreshToken.isUsed()).isFalse();
     }
 }
