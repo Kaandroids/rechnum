@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 /** The time-dependent branches of refreshing a session, with a clock the test moves. */
 class SessionServiceTest {
@@ -104,5 +105,49 @@ class SessionServiceTest {
         assertThatThrownBy(() -> at(START).refresh(TOKEN, organizationId))
                 .isInstanceOf(OrganizationAccessDeniedException.class);
         assertThat(refreshToken.isUsed()).isFalse();
+    }
+
+    @Test
+    void refreshIssuesTheAccessTokenForAGrantedOrganization() {
+        var organizationId = UUID.randomUUID();
+        given(organizationAccess.isGranted(session.getUserId(), organizationId)).willReturn(true);
+
+        at(START).refresh(TOKEN, organizationId);
+
+        verify(accessTokens).issue(session.getUserId(), session.getId(), organizationId, START);
+    }
+
+    @Test
+    void selectingAnOrganizationKeepsTheRemainingLifetimeOfTheToken() {
+        var organizationId = UUID.randomUUID();
+        var accessToken = accessTokenExpiringAt(START.plus(Duration.ofMinutes(10)));
+        given(organizationAccess.isGranted(session.getUserId(), organizationId)).willReturn(true);
+        given(accessTokens.reissueForOrganization(accessToken, organizationId, START))
+                .willReturn("organization-token");
+
+        var issued = at(START).selectOrganization(accessToken, organizationId);
+
+        assertThat(issued.accessToken()).isEqualTo("organization-token");
+        assertThat(issued.lifetime()).isEqualTo(Duration.ofMinutes(10));
+    }
+
+    @Test
+    void selectingADeniedOrganizationIssuesNoToken() {
+        var organizationId = UUID.randomUUID();
+        var accessToken = accessTokenExpiringAt(START.plus(Duration.ofMinutes(10)));
+
+        assertThatThrownBy(() -> at(START).selectOrganization(accessToken, organizationId))
+                .isInstanceOf(OrganizationAccessDeniedException.class);
+        verify(accessTokens, never()).reissueForOrganization(any(), any(), any());
+    }
+
+    private Jwt accessTokenExpiringAt(Instant expiresAt) {
+        return Jwt.withTokenValue("access-token")
+                .header("alg", "HS256")
+                .subject(session.getUserId().toString())
+                .claim(AccessTokens.SESSION_ID_CLAIM, UUID.randomUUID().toString())
+                .issuedAt(expiresAt.minus(AccessTokens.VALIDITY))
+                .expiresAt(expiresAt)
+                .build();
     }
 }

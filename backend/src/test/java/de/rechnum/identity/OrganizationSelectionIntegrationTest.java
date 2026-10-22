@@ -59,6 +59,65 @@ class OrganizationSelectionIntegrationTest {
         assertThat(selected.getClaimAsString(AccessTokens.SESSION_ID_CLAIM))
                 .isEqualTo(original.getClaimAsString(AccessTokens.SESSION_ID_CLAIM));
         assertThat(selected.getExpiresAt()).isEqualTo(original.getExpiresAt());
+        assertThat(selected.getId()).isNotEqualTo(original.getId());
+    }
+
+    @Test
+    void theSelectedTokenActsInTheOrganization() {
+        var login = login();
+        var organizationId = createOrganizationWithMember(login.userId());
+
+        var result = currentOrganization(accessTokenFrom(select(login.accessToken(), organizationId)));
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result).bodyJson().extractingPath("$.id").isEqualTo(organizationId.toString());
+    }
+
+    @Test
+    void aTokenOfOneOrganizationCanSwitchToAnother() {
+        var login = login();
+        var first = createOrganizationWithMember(login.userId());
+        var second = createOrganizationWithMember(login.userId());
+        var firstToken = accessTokenFrom(select(login.accessToken(), first));
+
+        var result = select(firstToken, second);
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(decode(accessTokenFrom(result)).getClaimAsString("org")).isEqualTo(second.toString());
+    }
+
+    @Test
+    void aRemovedMemberCannotSelectOrRefreshIntoTheOrganization() {
+        var login = login();
+        var organizationId = createOrganizationWithMember(login.userId());
+        jdbc.sql("delete from memberships where tenant_id = ?")
+                .param(organizationId)
+                .update();
+
+        assertThat(select(login.accessToken(), organizationId)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(refresh(login.refreshToken(), """
+                        {"organizationId": "%s"}""".formatted(organizationId))).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void selectingIsRejectedAfterLogout() {
+        var login = login();
+        var organizationId = createOrganizationWithMember(login.userId());
+        mvc.post()
+                .uri("/api/auth/logout")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + login.accessToken())
+                .exchange();
+
+        assertThat(select(login.accessToken(), organizationId)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void selectingNeedsAValidOrganizationId() {
+        var accessToken = login().accessToken();
+
+        assertThat(select(accessToken, "{}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(select(accessToken, """
+                        {"organizationId": "not-an-id"}""")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -102,6 +161,37 @@ class OrganizationSelectionIntegrationTest {
     }
 
     @Test
+    void aRefreshedTokenActsInTheOrganization() {
+        var login = login();
+        var organizationId = createOrganizationWithMember(login.userId());
+
+        var refreshed = refresh(login.refreshToken(), """
+                {"organizationId": "%s"}""".formatted(organizationId));
+
+        assertThat(currentOrganization(accessTokenFrom(refreshed))).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
+    void refreshWithANullOrganizationIssuesATokenWithoutOne() {
+        var result = refresh(login().refreshToken(), """
+                {"organizationId": null}""");
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(decode(accessTokenFrom(result)).hasClaim("org")).isFalse();
+    }
+
+    @Test
+    void refreshWithAnInvalidOrganizationIdKeepsTheRefreshToken() {
+        var login = login();
+
+        var result = refresh(login.refreshToken(), """
+                {"organizationId": "not-an-id"}""");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(refresh(login.refreshToken(), null)).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
     void refreshForAForeignOrganizationIsRejectedAndKeepsTheRefreshToken() {
         var login = login();
         var foreignOrganization = createOrganizationWithMember(login().userId());
@@ -131,12 +221,23 @@ class OrganizationSelectionIntegrationTest {
     }
 
     private MvcTestResult select(String accessToken, UUID organizationId) {
+        return select(accessToken, """
+                {"organizationId": "%s"}""".formatted(organizationId));
+    }
+
+    private MvcTestResult select(String accessToken, String body) {
         return mvc.post()
                 .uri("/api/auth/organization")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"organizationId": "%s"}""".formatted(organizationId))
+                .content(body)
+                .exchange();
+    }
+
+    private MvcTestResult currentOrganization(String accessToken) {
+        return mvc.get()
+                .uri("/api/organizations/current")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .exchange();
     }
 
