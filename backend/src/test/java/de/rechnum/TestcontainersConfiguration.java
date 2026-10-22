@@ -9,14 +9,30 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
+    // Same roles as in local development (ADR 0020). No service connection: it would connect as the
+    // container's superuser, which bypasses row-level security.
     @Bean
-    @ServiceConnection
     PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer(DockerImageName.parse("postgres:18.6-alpine"));
+        return new PostgreSQLContainer(DockerImageName.parse("postgres:18.6-alpine"))
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath("../infra/postgres/create-roles.sql"),
+                        "/docker-entrypoint-initdb.d/create-roles.sql");
+    }
+
+    @Bean
+    DynamicPropertyRegistrar databaseRoles(PostgreSQLContainer postgresContainer) {
+        return registry -> {
+            registry.add("spring.datasource.url", postgresContainer::getJdbcUrl);
+            registry.add("spring.datasource.username", () -> "rechnum_app");
+            registry.add("spring.datasource.password", () -> "rechnum_app");
+            registry.add("spring.flyway.user", () -> "rechnum_owner");
+            registry.add("spring.flyway.password", () -> "rechnum_owner");
+        };
     }
 
     @Bean
