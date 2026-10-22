@@ -1,7 +1,9 @@
 package de.rechnum.tenancy;
 
 import javax.sql.DataSource;
+import org.hibernate.cfg.MultiTenancySettings;
 import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -21,4 +23,9 @@ class TenancyConfiguration {
         };
     }
 
+    @Bean
+    HibernatePropertiesCustomizer tenantResolver() {
+        return properties ->
+                properties.put(MultiTenancySettings.MULTI_TENANT_IDENTIFIER_RESOLVER, new TokenTenantResolver());
+    }
 }
