@@ -22,7 +22,8 @@ class MembershipAccess implements OrganizationAccess {
     @Override
     @Transactional(readOnly = true)
     public boolean isGranted(UUID userId, UUID organizationId) {
-        rowLevelSecurity.actAsUser(userId);
-        return memberships.findOrganizationOfUser(userId, organizationId).isPresent();
+        return rowLevelSecurity.asUser(
+                userId,
+                () -> memberships.findOrganizationOfUser(userId, organizationId).isPresent());
     }
 }

@@ -23,11 +23,12 @@ class OrganizationService {
     /** Creates a company and makes its creator the owner, so every organization has an owner from the start. */
     @Transactional
     UserOrganization create(UUID userId, String name) {
+        // Saving assigns the id without writing yet; both rows are written in the new organization.
         var organization = organizations.save(new Organization(name.strip(), OrganizationType.COMPANY));
-        // The id is generated on save, the rows are written on commit, so both are written in the new organization.
-        rowLevelSecurity.actInTenant(organization.getId());
-        memberships.save(new Membership(organization.getId(), userId, Role.OWNER));
-        return new UserOrganization(organization.getId(), organization.getName(), Role.OWNER);
+        return rowLevelSecurity.inTenant(organization.getId(), () -> {
+            memberships.saveAndFlush(new Membership(organization.getId(), userId, Role.OWNER));
+            return new UserOrganization(organization.getId(), organization.getName(), Role.OWNER);
+        });
     }
 
     @Transactional(readOnly = true)
