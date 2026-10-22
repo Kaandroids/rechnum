@@ -171,6 +171,20 @@ class OrganizationSelectionIntegrationTest {
         assertThat(currentOrganization(accessTokenFrom(refreshed))).hasStatus(HttpStatus.OK);
     }
 
+    // What the generated frontend client sends when it names no organization.
+    @Test
+    void refreshWithAJsonContentTypeAndNoBodyIssuesATokenWithoutOrganization() {
+        var result = mvc.post()
+                .uri(RefreshCookie.PATH)
+                .header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN)
+                .cookie(new Cookie(RefreshCookie.NAME, login().refreshToken()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(decode(accessTokenFrom(result)).hasClaim("org")).isFalse();
+    }
+
     @Test
     void refreshWithANullOrganizationIssuesATokenWithoutOne() {
         var result = refresh(login().refreshToken(), """
