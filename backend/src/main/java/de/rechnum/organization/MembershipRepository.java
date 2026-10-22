@@ -13,4 +13,6 @@ interface MembershipRepository extends JpaRepository<Membership, UUID> {
             where m.userId = :userId
             order by o.name, o.id""")
     List<UserOrganization> findOrganizationsOfUser(UUID userId);
+
+    boolean existsByTenantIdAndUserId(UUID tenantId, UUID userId);
 }
