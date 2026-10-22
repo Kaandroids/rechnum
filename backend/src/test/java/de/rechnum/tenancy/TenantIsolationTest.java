@@ -7,8 +7,11 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.metamodel.EntityType;
-import java.util.Arrays;
+import java.lang.reflect.Field;
+import java.sql.SQLException;
+import java.util.List;
 import java.util.UUID;
+import javax.sql.DataSource;
 import org.hibernate.annotations.TenantId;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -18,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -46,6 +50,9 @@ class TenantIsolationTest {
     @Autowired
     private EntityManagerFactory entityManagerFactory;
 
+    @Autowired
+    private DataSource dataSource;
+
     @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
@@ -73,15 +80,12 @@ class TenantIsolationTest {
         var foreign = probe(b, "b");
         actAs(user(), a);
 
-        transaction.executeWithoutResult(status -> {
-            rowLevelSecurity.actInTenant(b);
-            assertThat(jdbc.sql("select count(*) from tenant_probes")
-                            .query(Integer.class)
-                            .single())
-                    .isOne();
+        transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(b, () -> {
+            assertThat(count("tenant_probes")).isOne();
             assertThat(probes.findAll()).isEmpty();
             assertThat(probes.findById(foreign)).isEmpty();
-        });
+            return null;
+        }));
     }
 
     @Test
@@ -185,22 +189,72 @@ class TenantIsolationTest {
         assertThat(count("tenant_probes")).isZero();
     }
 
+    // The connection is the pool's own, so nothing but the reset on return can have cleared it.
     @Test
-    void transactionSettingsEndWithTheTransaction() {
+    void anIdleConnectionCarriesNoTenant() throws SQLException {
         var a = organization();
         probe(a, "a");
+        actAs(user(), a);
+        assertThat(count("tenant_probes")).isOne();
+
+        try (var connection = ((DelegatingDataSource) dataSource)
+                        .getTargetDataSource()
+                        .getConnection();
+                var statement = connection.createStatement();
+                var result = statement.executeQuery("select count(*) from tenant_probes")) {
+            result.next();
+            assertThat(result.getInt(1)).isZero();
+        }
+    }
+
+    @Test
+    void anotherTenantHoldsOnlyForTheWork() {
+        var a = organization();
+        var b = organization();
+        probe(a, "a");
+        probe(b, "b");
+        actAs(user(), a);
 
         transaction.executeWithoutResult(status -> {
-            rowLevelSecurity.actInTenant(a);
-            assertThat(count("tenant_probes")).isOne();
+            assertThat(rowLevelSecurity.inTenant(b, this::probeNames)).containsExactly("b");
+            assertThat(probeNames()).containsExactly("a");
         });
+    }
 
-        assertThat(count("tenant_probes")).isZero();
+    @Test
+    void theCallersTenantIsRestoredWhenTheWorkFails() {
+        var a = organization();
+        var b = organization();
+        probe(a, "a");
+        actAs(user(), a);
+
+        transaction.executeWithoutResult(status -> {
+            assertThatThrownBy(() -> rowLevelSecurity.inTenant(b, () -> {
+                        throw new IllegalArgumentException("failed");
+                    }))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(probeNames()).containsExactly("a");
+        });
+    }
+
+    @Test
+    void anotherUserHoldsOnlyForTheWork() {
+        var user = user();
+        var other = user();
+        var organization = organization();
+        member(organization, other);
+        actAs(user, null);
+
+        transaction.executeWithoutResult(status -> {
+            assertThat(rowLevelSecurity.asUser(other, () -> count("memberships")))
+                    .isOne();
+            assertThat(count("memberships")).isZero();
+        });
     }
 
     @Test
     void settingsOutsideATransactionAreRejected() {
-        assertThatThrownBy(() -> rowLevelSecurity.actInTenant(organization()))
+        assertThatThrownBy(() -> rowLevelSecurity.inTenant(organization(), () -> null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -252,38 +306,56 @@ class TenantIsolationTest {
                 .isInstanceOf(DataAccessException.class);
     }
 
+    // Every command the application may run needs a policy, and every policy has to check the tenant.
     @Test
     void everyTableWithATenantIdHasRowLevelSecurity() {
-        var tables = superuser
-                .sql("""
-                        select c.relname, c.relrowsecurity and c.relforcerowsecurity
-                            and exists (select 1 from pg_policy p where p.polrelid = c.oid) as isolated
-                        from pg_class c
-                        join pg_namespace n on n.oid = c.relnamespace
-                        join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped
-                        where n.nspname = 'public' and c.relkind = 'r'""")
-                .query((rs, row) -> new TableIsolation(rs.getString("relname"), rs.getBoolean("isolated")))
-                .list();
+        var tenantTables = """
+                select c.oid, c.relname, c.relrowsecurity and c.relforcerowsecurity as forced
+                from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+                join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped
+                where n.nspname = 'public' and c.relkind in ('r', 'p')""";
 
-        assertThat(tables).extracting(TableIsolation::table).contains("memberships", "tenant_probes");
-        assertThat(tables).filteredOn(table -> !table.isolated()).isEmpty();
+        var tables = superuser
+                .sql("select relname from (" + tenantTables + ") t")
+                .query(String.class)
+                .list();
+        var problems =
+                superuser.sql("""
+                        with tenant_tables as (%s),
+                        commands (command) as (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'))
+                        select t.relname || ': row-level security is not forced' from tenant_tables t where not t.forced
+                        union all
+                        select t.relname || ': no policy for ' || c.command
+                        from tenant_tables t cross join commands c
+                        where has_table_privilege('rechnum_app', t.oid, c.command)
+                          and not exists (select 1 from pg_policies p
+                              where p.schemaname = 'public' and p.tablename = t.relname and p.cmd in (c.command, 'ALL'))
+                        union all
+                        select t.relname || ': policy ' || p.policyname || ' does not check the tenant'
+                        from tenant_tables t
+                        join pg_policies p on p.schemaname = 'public' and p.tablename = t.relname
+                        where p.qual not like '%%current_tenant_id()%%'
+                           or p.with_check not like '%%current_tenant_id()%%'""".formatted(tenantTables)).query(String.class).list();
+
+        assertThat(tables).contains("memberships", "tenant_probes");
+        assertThat(problems).isEmpty();
     }
 
     // Memberships are read across organizations before one is selected; only row-level security isolates them.
     @Test
     void everyEntityWithATenantIdIsFilteredByHibernate() {
+        // The metamodel includes attributes inherited from mapped superclasses.
         var unfiltered = entityManagerFactory.getMetamodel().getEntities().stream()
-                .map(EntityType::getJavaType)
-                .filter(type -> Arrays.stream(type.getDeclaredFields())
-                        .anyMatch(field ->
-                                field.getName().equals("tenantId") && !field.isAnnotationPresent(TenantId.class)))
-                .map(Class::getSimpleName)
+                .filter(entity -> entity.getAttributes().stream()
+                        .anyMatch(attribute -> attribute.getName().equals("tenantId")
+                                && attribute.getJavaMember() instanceof Field field
+                                && !field.isAnnotationPresent(TenantId.class)))
+                .map(EntityType::getName)
                 .toList();
 
         assertThat(unfiltered).containsExactly("Membership");
     }
-
-    private record TableIsolation(String table, boolean isolated) {}
 
     private static void actAs(UUID userId, @Nullable UUID organizationId) {
         var accessToken = Jwt.withTokenValue("token").header("alg", "none").subject(userId.toString());
@@ -291,6 +363,10 @@ class TenantIsolationTest {
             accessToken.claim("org", organizationId.toString());
         }
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(accessToken.build()));
+    }
+
+    private List<String> probeNames() {
+        return jdbc.sql("select name from tenant_probes").query(String.class).list();
     }
 
     private int count(String table) {
