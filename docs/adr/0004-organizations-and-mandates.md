@@ -1,6 +1,6 @@
 # 0004. Organizations, memberships and advisor mandates
 
-- Status: Accepted, retention specified by 0017, audit log evidence extended by 0018
+- Status: Accepted, retention specified by 0017, audit log evidence extended by 0018, advisor firms and mandate setup specified by 0021
 - Date: 2026-10-18
 
 ## Context
