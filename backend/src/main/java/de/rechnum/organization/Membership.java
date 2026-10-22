@@ -21,7 +21,8 @@ class Membership {
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
-    // The organization the membership belongs to; tenant isolation is added with #111 and #112.
+    // No @TenantId: a user's memberships are read across organizations, before one is selected. Row-level
+    // security isolates them instead (ADR 0020).
     @Column(nullable = false, updatable = false)
     private UUID tenantId;
 
