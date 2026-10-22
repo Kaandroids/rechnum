@@ -37,6 +37,8 @@ jobs:
           filters: |
             backend:
               - 'backend/**'
+              # The tests create the database roles from it (ADR 0020).
+              - 'infra/postgres/**'
               - '.github/workflows/**'
             frontend:
               - 'frontend/**'
