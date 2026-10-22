@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -92,8 +93,13 @@ class SessionService {
     /** Issues an access token for another organization of the same session (ADR 0019). */
     @Transactional(readOnly = true)
     IssuedAccessToken selectOrganization(Jwt accessToken, UUID organizationId) {
-        requireAccess(AccessTokenClaims.userId(accessToken), organizationId);
         var now = clock.instant();
+        // The decoder accepts tokens shortly past their expiry to allow for clock skew; a token issued
+        // from one would already be expired.
+        if (!accessToken.getExpiresAt().isAfter(now)) {
+            throw new InvalidBearerTokenException("Access token has expired");
+        }
+        requireAccess(AccessTokenClaims.userId(accessToken), organizationId);
         return new IssuedAccessToken(
                 accessTokens.reissueForOrganization(accessToken, organizationId, now),
                 Duration.between(now, accessToken.getExpiresAt()));
