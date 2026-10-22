@@ -3,6 +3,7 @@ package de.rechnum.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import de.rechnum.Superuser;
 import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
@@ -15,7 +16,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -34,7 +34,7 @@ class OrganizationSelectionIntegrationTest {
     private MockMvcTester mvc;
 
     @Autowired
-    private JdbcClient jdbc;
+    private Superuser superuser;
 
     @Autowired
     private UserRepository users;
@@ -90,7 +90,8 @@ class OrganizationSelectionIntegrationTest {
     void aRemovedMemberCannotSelectOrRefreshIntoTheOrganization() {
         var login = login();
         var organizationId = createOrganizationWithMember(login.userId());
-        jdbc.sql("delete from memberships where tenant_id = ?")
+        superuser
+                .sql("delete from memberships where tenant_id = ?")
                 .param(organizationId)
                 .update();
 
@@ -267,11 +268,12 @@ class OrganizationSelectionIntegrationTest {
     }
 
     private UUID createOrganizationWithMember(UUID userId) {
-        var organizationId = jdbc.sql(
-                        "insert into organizations (name, type) values ('Muster GmbH', 'COMPANY') returning id")
+        var organizationId = superuser
+                .sql("insert into organizations (name, type) values ('Muster GmbH', 'COMPANY') returning id")
                 .query(UUID.class)
                 .single();
-        jdbc.sql("insert into memberships (tenant_id, user_id, role) values (?, ?, 'OWNER')")
+        superuser
+                .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, 'OWNER')")
                 .params(organizationId, userId)
                 .update();
         return organizationId;

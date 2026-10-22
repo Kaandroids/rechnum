@@ -36,6 +36,11 @@ public class TestcontainersConfiguration {
     }
 
     @Bean
+    Superuser superuser(PostgreSQLContainer postgresContainer) {
+        return new Superuser(postgresContainer);
+    }
+
+    @Bean
     @ServiceConnection(name = "redis")
     GenericContainer<?> redisContainer() {
         return new GenericContainer<>(DockerImageName.parse("redis:8.10.2-alpine")).withExposedPorts(6379);
