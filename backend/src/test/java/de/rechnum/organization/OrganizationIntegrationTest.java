@@ -3,6 +3,7 @@ package de.rechnum.organization;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.jayway.jsonpath.JsonPath;
 import de.rechnum.TestcontainersConfiguration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,57 @@ class OrganizationIntegrationTest {
         assertThat(mvc.get().uri("/api/organizations")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
+    @Test
+    void theCurrentOrganizationIsTheSelectedOneWithTheUsersRole() {
+        var user = createUser();
+        var organizationId = idOf(create(user, "Muster GmbH"));
+
+        var result = current(accessToken(user, organizationId));
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result).bodyJson().extractingPath("$.id").isEqualTo(organizationId.toString());
+        assertThat(result).bodyJson().extractingPath("$.role").isEqualTo("OWNER");
+    }
+
+    @Test
+    void thereIsNoCurrentOrganizationWithoutASelection() {
+        assertThat(current(accessToken(createUser()))).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void aRemovedMemberLosesAccessWithTheNextRequest() {
+        var user = createUser();
+        var organizationId = idOf(create(user, "Muster GmbH"));
+        jdbc.sql("delete from memberships where tenant_id = ?")
+                .param(organizationId)
+                .update();
+
+        var result = current(accessToken(user, organizationId));
+
+        assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void aTokenForAForeignOrganizationIsRejected() {
+        var foreignOrganization = idOf(create(createUser(), "Fremd GmbH"));
+
+        var result = current(accessToken(createUser(), foreignOrganization));
+
+        assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    private MvcTestResult current(RequestPostProcessor accessToken) {
+        return mvc.get().uri("/api/organizations/current").with(accessToken).exchange();
+    }
+
+    private static UUID idOf(MvcTestResult result) {
+        try {
+            return UUID.fromString(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private MvcTestResult create(UUID userId, String name) {
         return mvc.post()
                 .uri("/api/organizations")
@@ -94,6 +146,12 @@ class OrganizationIntegrationTest {
     private static RequestPostProcessor accessToken(UUID userId) {
         return jwt().jwt(token ->
                 token.subject(userId.toString()).claim("sid", UUID.randomUUID().toString()));
+    }
+
+    private static RequestPostProcessor accessToken(UUID userId, UUID organizationId) {
+        return jwt().jwt(token -> token.subject(userId.toString())
+                .claim("sid", UUID.randomUUID().toString())
+                .claim("org", organizationId.toString()));
     }
 
     private UUID createUser() {
