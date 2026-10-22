@@ -99,13 +99,28 @@ class OrganizationIntegrationTest {
     void aRemovedMemberLosesAccessWithTheNextRequest() {
         var user = createUser();
         var organizationId = idOf(create(user, "Muster GmbH"));
+        var accessToken = accessToken(user, organizationId);
+        assertThat(current(accessToken)).hasStatus(HttpStatus.OK);
+
         jdbc.sql("delete from memberships where tenant_id = ?")
                 .param(organizationId)
                 .update();
 
-        var result = current(accessToken(user, organizationId));
+        assertThat(current(accessToken)).hasStatus(HttpStatus.FORBIDDEN);
+    }
 
-        assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+    @Test
+    void aRoleChangeTakesEffectWithTheNextRequest() {
+        var user = createUser();
+        var organizationId = idOf(create(user, "Muster GmbH"));
+        var accessToken = accessToken(user, organizationId);
+        assertThat(current(accessToken)).bodyJson().extractingPath("$.role").isEqualTo("OWNER");
+
+        jdbc.sql("update memberships set role = 'VIEWER' where tenant_id = ?")
+                .param(organizationId)
+                .update();
+
+        assertThat(current(accessToken)).bodyJson().extractingPath("$.role").isEqualTo("VIEWER");
     }
 
     @Test
