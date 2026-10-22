@@ -49,9 +49,32 @@ paths:
           description: No Content
       tags:
       - auth
+  /api/auth/organization:
+    post:
+      operationId: selectOrganization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelectOrganizationRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelectOrganizationResponse"
+          description: OK
+      tags:
+      - auth
   /api/auth/refresh:
     post:
       operationId: refresh
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
       responses:
         "200":
           content:
@@ -138,6 +161,18 @@ paths:
           description: Created
       tags:
       - organizations
+  /api/organizations/current:
+    get:
+      operationId: currentOrganization
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserOrganization"
+          description: OK
+      tags:
+      - organizations
 components:
   schemas:
     CompleteRegistrationRequest:
@@ -193,6 +228,14 @@ components:
       - accessToken
       - expiresIn
       - status
+    RefreshRequest:
+      type: object
+      properties:
+        organizationId:
+          type:
+          - string
+          - "null"
+          format: uuid
     RefreshResponse:
       type: object
       properties:
@@ -238,6 +281,25 @@ components:
       required:
       - password
       - token
+    SelectOrganizationRequest:
+      type: object
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+      required:
+      - organizationId
+    SelectOrganizationResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+      required:
+      - accessToken
+      - expiresIn
     UserOrganization:
       type: object
       properties:
