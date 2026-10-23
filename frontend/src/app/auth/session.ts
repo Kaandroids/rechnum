@@ -1,5 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { HttpContext } from '@angular/common/http';
+import { HttpContext, HttpStatusCode } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService, LoginResponse } from '../api';
@@ -34,6 +34,11 @@ export class Session {
   private readonly token = signal<string | null>(null);
   readonly authenticated = computed(() => this.token() !== null);
 
+  // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019).
+  private readonly organization = signal<string | null>(null);
+  /** The organization the access token acts in, if one is selected. */
+  readonly organizationId = this.organization.asReadonly();
+
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private refreshing: Promise<boolean> | null = null;
   // Counts ended sessions, so a refresh answered after a logout cannot bring the session back.
@@ -53,6 +58,17 @@ export class Session {
     if (response.status !== LoginResponse.StatusEnum.Authenticated) {
       throw new Error(`Unsupported login status ${response.status}`);
     }
+    this.start(response.accessToken, response.expiresIn);
+  }
+
+  /** Gets an access token that acts in the given organization (ADR 0019). */
+  async selectOrganization(organizationId: string): Promise<void> {
+    const endedBefore = this.ended;
+    const response = await firstValueFrom(this.auth.selectOrganization({ organizationId }));
+    if (this.ended !== endedBefore) {
+      return;
+    }
+    this.organization.set(organizationId);
     this.start(response.accessToken, response.expiresIn);
   }
 
@@ -104,22 +120,45 @@ export class Session {
     this.ended++;
     clearTimeout(this.refreshTimer);
     this.token.set(null);
+    this.organization.set(null);
     writeHint(false);
   }
 
   private async refreshOnce(): Promise<boolean> {
     const endedBefore = this.ended;
+    // The new access token has to act in the same organization as the one it replaces.
+    const organizationId = this.organization();
     try {
       const response = await inTurnWithOtherTabs(() =>
-        firstValueFrom(this.auth.refresh().pipe(timeout(REFRESH_TIMEOUT_MS))),
+        firstValueFrom(this.auth.refresh({ organizationId }).pipe(timeout(REFRESH_TIMEOUT_MS))),
       );
       if (this.ended !== endedBefore) {
         return false;
       }
-      this.start(response.accessToken, response.expiresIn);
+      // An organization selected meanwhile came with a fresh token of its own.
+      if (this.organization() === organizationId) {
+        this.start(response.accessToken, response.expiresIn);
+      }
       return true;
     } catch (error) {
+      if (this.ended !== endedBefore) {
+        return false;
+      }
+      if (this.organization() !== organizationId) {
+        // Selected meanwhile with a fresh token; the next refresh tells whether the session lasts.
+        return true;
+      }
       const failure = apiFailure(error);
+      if (
+        failure.kind === 'rejected' &&
+        failure.status === HttpStatusCode.Forbidden &&
+        organizationId !== null
+      ) {
+        // The user is no longer a member there; the session itself is still valid. The server
+        // rejects the organization before it uses up the refresh token, so the cookie still works.
+        this.organization.set(null);
+        return this.refreshOnce();
+      }
       if (failure.kind === 'rejected') {
         // The refresh cookie is missing, expired or revoked: the session is over.
         const wasSignedIn = this.token() !== null;
