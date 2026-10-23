@@ -6,7 +6,7 @@
 - Run locally: `SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` from this directory.
 - Package-by-feature under `de.rechnum.<module>`; modules only use each other's public API (ADR 0001).
 - Every tenant-owned table has `tenant_id`, its entity a Hibernate `@TenantId` and its migration row-level security policies that check the tenant (ADR 0003, ADR 0020); `TenantIsolationTest` fails otherwise. The only exception are tables read across tenants, like memberships before an organization is selected: they have no `@TenantId`, row-level security alone isolates them, and the test lists them. Both layers take the tenant from the access token; work in another tenant goes through `RowLevelSecurity`.
-- Every endpoint declares `@RequiresPermission` or `@WithoutOrganization` (ADR 0022); `EndpointPermissionsTest` fails otherwise, and an undeclared endpoint fails at runtime. Code checks permissions, never roles; `Role` alone maps roles to permissions.
+- Every endpoint declares `@RequiresPermission` or `@WithoutOrganization` (ADR 0022); endpoints live under `/api`. The application does not start otherwise (`EndpointDeclarations`). Code checks permissions, never roles; `Role` alone maps roles to permissions.
 - Tests set up and check rows across tenants with `Superuser`, which bypasses row-level security; the application's `JdbcClient` sees only the current tenant.
 - Schema changes only through Flyway migrations in `src/main/resources/db/migration`; never edit an applied migration.
 - Migrations run as `rechnum_owner`, the application connects as `rechnum_app` (ADR 0020). A migration that adds a table also grants `rechnum_app` only the privileges it needs; append-only tables get no `update` or `delete`.
