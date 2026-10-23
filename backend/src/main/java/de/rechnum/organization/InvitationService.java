@@ -74,15 +74,9 @@ class InvitationService {
         if (open.isPresent()) {
             invitation = open.get();
             organization.requireGrantable(invitation.getRole());
-            var oldRole = invitation.getRole();
+            var before = values(invitation);
             invitation.renew(role, inviterId, SecureTokens.hash(token), now.plus(VALIDITY));
-            audit(
-                    inviterId,
-                    organization,
-                    "invitation.renewed",
-                    invitation,
-                    Map.of("role", oldRole),
-                    values(invitation));
+            audit(inviterId, organization, "invitation.renewed", invitation, before, values(invitation));
         } else {
             invitation = invitations.save(new Invitation(
                     organization.id(), normalizedEmail, role, inviterId, SecureTokens.hash(token), now.plus(VALIDITY)));
@@ -103,12 +97,13 @@ class InvitationService {
     void resend(UUID inviterId, UserOrganization organization, UUID invitationId) {
         var invitation = openInvitation(organization, invitationId);
         var token = SecureTokens.generate();
+        var before = values(invitation);
         invitation.renew(
                 invitation.getRole(),
                 inviterId,
                 SecureTokens.hash(token),
                 clock.instant().plus(VALIDITY));
-        audit(inviterId, organization, "invitation.resent", invitation, null, values(invitation));
+        audit(inviterId, organization, "invitation.resent", invitation, before, values(invitation));
         sendMail(invitation, organization.name(), token);
     }
 
@@ -250,8 +245,16 @@ class InvitationService {
                 newValue));
     }
 
+    // The invited address stays in the audit log, also when the invitation was declined: the log has to show whom
+    // access
+    // to the organization's records was offered, by whom and when (GoBD), and is deleted with the organization's
+    // records, not before (ADR 0017).
     private static Map<String, ?> values(Invitation invitation) {
-        return Map.of("email", invitation.getEmail(), "role", invitation.getRole());
+        return Map.of(
+                "email", invitation.getEmail(),
+                "role", invitation.getRole(),
+                "invitedBy", invitation.getInvitedBy(),
+                "expiresAt", invitation.getExpiresAt());
     }
 
     private void sendMail(Invitation invitation, String organizationName, String token) {

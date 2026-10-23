@@ -90,6 +90,10 @@ class Invitation {
         return role;
     }
 
+    UUID getInvitedBy() {
+        return invitedBy;
+    }
+
     Instant getExpiresAt() {
         return expiresAt;
     }
