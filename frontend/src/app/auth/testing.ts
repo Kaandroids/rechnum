@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideApi } from '../api';
+import { Session } from './session';
 
 export const authPageProviders = [
   provideHttpClient(),
@@ -29,4 +30,21 @@ export function clickButton(fixture: ComponentFixture<unknown>, text: string) {
 
 export function text(fixture: ComponentFixture<unknown>): string {
   return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
+}
+
+export async function signIn() {
+  const login = TestBed.inject(Session).login('anna@example.com', 'correct horse battery');
+  TestBed.inject(HttpTestingController)
+    .expectOne('/api/auth/login')
+    .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
+  await login;
+}
+
+/**
+ * Lets awaited calls continue, which `whenStable` does not wait for, and updates the page if one is
+ * given.
+ */
+export async function settle(fixture?: ComponentFixture<unknown>) {
+  await new Promise((resolve) => setTimeout(resolve));
+  fixture?.detectChanges();
 }

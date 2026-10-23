@@ -6,6 +6,12 @@
         <target>Passwort vergessen · rechnum</target>
       </segment>
     </unit>
+    <unit id="1271279211440201969">
+      <segment state="translated">
+        <source>Name of the organization</source>
+        <target>Name der Organisation</target>
+      </segment>
+    </unit>
     <unit id="1402579729059041118">
       <segment state="translated">
         <source>Use a different email</source>
@@ -22,6 +28,12 @@
       <segment state="translated">
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
         <target>Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="189231548076976720">
+      <segment state="translated">
+        <source>Create an organization · rechnum</source>
+        <target>Organisation anlegen · rechnum</target>
       </segment>
     </unit>
     <unit id="2055707355125564600">
@@ -102,6 +114,12 @@
         <target>Brutto</target>
       </segment>
     </unit>
+    <unit id="3491327562616528122">
+      <segment state="translated">
+        <source>We could not load your organizations. Please try again in a few minutes.</source>
+        <target>Wir konnten Ihre Organisationen nicht laden. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
+      </segment>
+    </unit>
     <unit id="3502511588118872218">
       <segment state="translated">
         <source>Save password</source>
@@ -136,6 +154,12 @@
       <segment state="translated">
         <source>This link no longer works</source>
         <target>Dieser Link funktioniert nicht mehr</target>
+      </segment>
+    </unit>
+    <unit id="6577620308005685178">
+      <segment state="translated">
+        <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
+        <target>Ihre Organisation wurde angelegt, aber wir konnten sie nicht öffnen. <ph id="0" equiv="message" disp="message"/></target>
       </segment>
     </unit>
     <unit id="5725365996591994374">
@@ -282,6 +306,18 @@
         <target>Verwenden Sie mindestens 12 Zeichen.</target>
       </segment>
     </unit>
+    <unit id="6650633628037596693">
+      <segment state="translated">
+        <source>Try again</source>
+        <target>Erneut versuchen</target>
+      </segment>
+    </unit>
+    <unit id="6715427768585686995">
+      <segment state="translated">
+        <source>Enter the name of the organization.</source>
+        <target>Geben Sie den Namen der Organisation ein.</target>
+      </segment>
+    </unit>
     <unit id="6734036723802992545">
       <segment state="translated">
         <source>Send again</source>
@@ -298,6 +334,12 @@
       <segment state="translated">
         <source>Continue</source>
         <target>Weiter</target>
+      </segment>
+    </unit>
+    <unit id="2947118955932863508">
+      <segment state="translated">
+        <source>This name is too long.</source>
+        <target>Dieser Name ist zu lang.</target>
       </segment>
     </unit>
     <unit id="7206690825838385338">
@@ -342,6 +384,18 @@
         <target>USt-IdNr. gültig</target>
       </segment>
     </unit>
+    <unit id="7621607360661246459">
+      <segment state="translated">
+        <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Sign out</pc></source>
+        <target>Mit dem falschen Konto angemeldet? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Abmelden</pc></target>
+      </segment>
+    </unit>
+    <unit id="7705349971775587079">
+      <segment state="translated">
+        <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>
+        <target>Ihr Unternehmen oder Ihre Kanzlei. Sie werden Inhaber und können anschließend Ihr Team einladen.</target>
+      </segment>
+    </unit>
     <unit id="5554528553553249088">
       <segment state="translated">
         <source>Show password</source>
@@ -354,10 +408,22 @@
         <target>USt 19 %</target>
       </segment>
     </unit>
+    <unit id="7931800762472416104">
+      <segment state="translated">
+        <source>You are working in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></source>
+        <target>Sie arbeiten in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></target>
+      </segment>
+    </unit>
     <unit id="3857850709452280822">
       <segment state="translated">
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
         <target>Falls zu <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> ein Konto existiert, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um ein neues Passwort festzulegen.</target>
+      </segment>
+    </unit>
+    <unit id="8222944238757802324">
+      <segment state="translated">
+        <source>Create organization</source>
+        <target>Organisation anlegen</target>
       </segment>
     </unit>
     <unit id="8350876957095042871">
@@ -372,10 +438,10 @@
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
       </segment>
     </unit>
-    <unit id="9017745030094981710">
+    <unit id="7396604582897633444">
       <segment state="translated">
-        <source>You are <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">signed in.</pc></source>
-        <target>Sie sind <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">angemeldet.</pc></target>
+        <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>
+        <target>Richten Sie Ihre <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Organisation ein.</pc></target>
       </segment>
     </unit>
     <unit id="906364785081741148">

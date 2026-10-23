@@ -6,6 +6,11 @@
         <source>Forgot password · rechnum</source>
       </segment>
     </unit>
+    <unit id="1271279211440201969">
+      <segment>
+        <source>Name of the organization</source>
+      </segment>
+    </unit>
     <unit id="1402579729059041118">
       <segment>
         <source>Use a different email</source>
@@ -19,6 +24,11 @@
     <unit id="1701067091138811265">
       <segment>
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
+    <unit id="189231548076976720">
+      <segment>
+        <source>Create an organization · rechnum</source>
       </segment>
     </unit>
     <unit id="2055707355125564600">
@@ -86,6 +96,11 @@
         <source>Total</source>
       </segment>
     </unit>
+    <unit id="3491327562616528122">
+      <segment>
+        <source>We could not load your organizations. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
     <unit id="3502511588118872218">
       <segment>
         <source>Save password</source>
@@ -114,6 +129,11 @@
     <unit id="6538911721374470922">
       <segment>
         <source>This link no longer works</source>
+      </segment>
+    </unit>
+    <unit id="6577620308005685178">
+      <segment>
+        <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
       </segment>
     </unit>
     <unit id="5725365996591994374">
@@ -236,6 +256,16 @@
         <source>Use at least 12 characters.</source>
       </segment>
     </unit>
+    <unit id="6650633628037596693">
+      <segment>
+        <source>Try again</source>
+      </segment>
+    </unit>
+    <unit id="6715427768585686995">
+      <segment>
+        <source>Enter the name of the organization.</source>
+      </segment>
+    </unit>
     <unit id="6734036723802992545">
       <segment>
         <source>Send again</source>
@@ -249,6 +279,11 @@
     <unit id="2917314929120683887">
       <segment>
         <source>Continue</source>
+      </segment>
+    </unit>
+    <unit id="2947118955932863508">
+      <segment>
+        <source>This name is too long.</source>
       </segment>
     </unit>
     <unit id="7206690825838385338">
@@ -286,6 +321,16 @@
         <source>VAT ID is valid</source>
       </segment>
     </unit>
+    <unit id="7621607360661246459">
+      <segment>
+        <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Sign out</pc></source>
+      </segment>
+    </unit>
+    <unit id="7705349971775587079">
+      <segment>
+        <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>
+      </segment>
+    </unit>
     <unit id="5554528553553249088">
       <segment>
         <source>Show password</source>
@@ -296,9 +341,19 @@
         <source>VAT 19 %</source>
       </segment>
     </unit>
+    <unit id="7931800762472416104">
+      <segment>
+        <source>You are working in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></source>
+      </segment>
+    </unit>
     <unit id="3857850709452280822">
       <segment>
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
+      </segment>
+    </unit>
+    <unit id="8222944238757802324">
+      <segment>
+        <source>Create organization</source>
       </segment>
     </unit>
     <unit id="8350876957095042871">
@@ -311,9 +366,9 @@
         <source>Enter your email. We will send you a link to choose a new password.</source>
       </segment>
     </unit>
-    <unit id="9017745030094981710">
+    <unit id="7396604582897633444">
       <segment>
-        <source>You are <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">signed in.</pc></source>
+        <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>
       </segment>
     </unit>
     <unit id="906364785081741148">

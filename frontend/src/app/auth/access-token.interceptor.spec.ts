@@ -7,9 +7,7 @@ import { provideApi } from '../api';
 import { accessTokenInterceptor } from './access-token.interceptor';
 import { Session } from './session';
 import { SKIP_REFRESH } from './skip-refresh';
-
-// Lets the promise chains of the session and the interceptor run.
-const settle = () => new Promise((resolve) => setTimeout(resolve));
+import { settle } from './testing';
 
 describe('accessTokenInterceptor', () => {
   async function signedIn() {
