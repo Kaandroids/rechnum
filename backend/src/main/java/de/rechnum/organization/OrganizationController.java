@@ -45,7 +45,7 @@ class OrganizationController {
         return organizations.create(AccessTokenClaims.userId(accessToken), request.name());
     }
 
-    // The organization selected in the access token, with the user's role there.
+    // The organization selected in the access token, with the user's role and permissions there.
     @GetMapping("/current")
     @RequiresPermission(Permission.VIEW_ORGANIZATION)
     UserOrganization currentOrganization() {
