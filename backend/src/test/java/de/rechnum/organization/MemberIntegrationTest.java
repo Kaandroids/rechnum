@@ -10,8 +10,8 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import java.time.Duration;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -202,27 +202,30 @@ class MemberIntegrationTest {
         var firstChanged = new CountDownLatch(1);
         var commitFirst = new CountDownLatch(1);
 
-        var firstChange = CompletableFuture.runAsync(() -> asMember(
-                first,
-                () -> transaction.executeWithoutResult(status -> {
-                    members.changeRole(first.userId(), organization, first.userId(), Role.ADMIN);
-                    firstChanged.countDown();
-                    awaitLatch(commitFirst);
-                })));
-        awaitLatch(firstChanged);
-        var secondChange = CompletableFuture.supplyAsync(() -> asMember(second, () -> {
-            try {
-                members.changeRole(second.userId(), organization, second.userId(), Role.ADMIN);
-                return "changed";
-            } catch (LastOwnerException e) {
-                return "rejected";
-            }
-        }));
-        await().atMost(Duration.ofSeconds(10)).until(this::aChangeWaitsForTheLock);
-        commitFirst.countDown();
+        // A thread for each change: the common pool may have a single one, which the first change keeps waiting.
+        try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            var firstChange = threads.submit(() -> asMember(
+                    first,
+                    () -> transaction.executeWithoutResult(status -> {
+                        members.changeRole(first.userId(), organization, first.userId(), Role.ADMIN);
+                        firstChanged.countDown();
+                        awaitLatch(commitFirst);
+                    })));
+            awaitLatch(firstChanged);
+            var secondChange = threads.submit(() -> asMember(second, () -> {
+                try {
+                    members.changeRole(second.userId(), organization, second.userId(), Role.ADMIN);
+                    return "changed";
+                } catch (LastOwnerException e) {
+                    return "rejected";
+                }
+            }));
+            await().atMost(Duration.ofSeconds(10)).until(this::aChangeWaitsForTheLock);
+            commitFirst.countDown();
 
-        firstChange.get(10, TimeUnit.SECONDS);
-        assertThat(secondChange.get(10, TimeUnit.SECONDS)).isEqualTo("rejected");
+            firstChange.get(10, TimeUnit.SECONDS);
+            assertThat(secondChange.get(10, TimeUnit.SECONDS)).isEqualTo("rejected");
+        }
         assertThat(roleOf(first)).isEqualTo("ADMIN");
         assertThat(roleOf(second)).isEqualTo("OWNER");
     }
