@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import de.rechnum.AuditTrail;
 import de.rechnum.Mailpit;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
@@ -94,11 +95,23 @@ class MemberIntegrationTest {
         remove(owner, removed);
         leave(leaving);
 
-        assertThat(auditTrail(organization))
+        assertThat(AuditTrail.entries(superuser, organization))
                 .containsExactly(
                         "member.role_changed " + owner.email() + " {\"role\": \"VIEWER\"} {\"role\": \"ADMIN\"}",
                         "member.removed " + owner.email() + " {\"role\": \"VIEWER\"} -",
                         "member.left " + leaving.email() + " {\"role\": \"ACCOUNTANT\"} -");
+    }
+
+    // A repeated request changes nothing, so the append-only log gets no entry for it.
+    @Test
+    void anUnchangedRoleLeavesNoEntry() {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER);
+        var admin = member(organization, Role.ADMIN);
+
+        assertThat(changeRole(owner, admin, Role.ADMIN)).hasStatus(HttpStatus.OK);
+
+        assertThat(AuditTrail.entries(superuser, organization)).isEmpty();
     }
 
     @Test
@@ -108,7 +121,7 @@ class MemberIntegrationTest {
 
         changeRole(owner, owner, Role.ADMIN);
 
-        assertThat(auditTrail(organization)).isEmpty();
+        assertThat(AuditTrail.entries(superuser, organization)).isEmpty();
     }
 
     @Test
@@ -313,14 +326,6 @@ class MemberIntegrationTest {
                         .query(Integer.class)
                         .single()
                 > 0;
-    }
-
-    // The audit log of the organization, oldest first, as "action actor_email old_value new_value".
-    private java.util.List<String> auditTrail(UUID organizationId) {
-        return superuser.sql("""
-                        select concat_ws(' ', action, coalesce(actor_email, '-'), coalesce(old_value::text, '-'),
-                                         coalesce(new_value::text, '-'))
-                        from audit_log where tenant_id = ? order by seq""").param(organizationId).query(String.class).list();
     }
 
     private MvcTestResult changeRole(Member actor, Member member, Role role) {

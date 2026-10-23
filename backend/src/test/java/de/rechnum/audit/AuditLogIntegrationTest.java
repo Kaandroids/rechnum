@@ -117,9 +117,10 @@ class AuditLogIntegrationTest {
         assertThat(firstBrokenEntry(organization)).isEqualTo(3L);
     }
 
-    // Someone who removes an entry and hashes the following ones again still leaves a gap in the positions.
+    // A removed entry whose successor was linked to its predecessor again still leaves a gap. Renumbering as well goes
+    // unnoticed by the chain alone; the signed head catches that (ADR 0018).
     @Test
-    void aRemovedEntryShowsEvenWithTheChainHashedAgain() {
+    void aRemovedEntryLeavesAGapInThePositions() {
         var organization = chainOfThree();
 
         tamper("""

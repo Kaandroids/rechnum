@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.jayway.jsonpath.JsonPath;
+import de.rechnum.AuditTrail;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import java.util.UUID;
@@ -58,7 +59,7 @@ class OrganizationIntegrationTest {
                 .param(user)
                 .query(String.class)
                 .single();
-        assertThat(auditTrail(organizationId))
+        assertThat(AuditTrail.entries(superuser, organizationId))
                 .containsExactly("organization.created " + email + " - {\"name\": \"Muster GmbH\"}");
     }
 
@@ -158,14 +159,6 @@ class OrganizationIntegrationTest {
         var result = current(accessToken(createUser(), foreignOrganization));
 
         assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
-    }
-
-    // The audit log of the organization, oldest first, as "action actor_email old_value new_value".
-    private java.util.List<String> auditTrail(UUID organizationId) {
-        return superuser.sql("""
-                        select concat_ws(' ', action, coalesce(actor_email, '-'), coalesce(old_value::text, '-'),
-                                         coalesce(new_value::text, '-'))
-                        from audit_log where tenant_id = ? order by seq""").param(organizationId).query(String.class).list();
     }
 
     private MvcTestResult current(RequestPostProcessor accessToken) {
