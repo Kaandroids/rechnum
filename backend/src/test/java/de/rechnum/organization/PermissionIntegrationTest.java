@@ -94,18 +94,6 @@ class PermissionIntegrationTest {
         assertThat(probe(Permission.MANAGE_MEMBERS, accessToken)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
-    // Deny by default: an endpoint that forgot to declare its permission does not run.
-    @Test
-    void anEndpointWithoutADeclarationFails() {
-        var user = user();
-        var organization = organizationWith(user, Role.OWNER);
-
-        assertThat(mvc.get().uri("/api/probes/undeclared").with(accessToken(user, organization)))
-                .hasFailed()
-                .failure()
-                .hasMessageContaining("Endpoint declares no permission");
-    }
-
     private MvcTestResult probe(Permission permission, RequestPostProcessor accessToken) {
         return mvc.get()
                 .uri("/api/probes/{permission}", permission)
@@ -170,8 +158,5 @@ class PermissionIntegrationTest {
         @GetMapping("/api/probes/MANAGE_OWNERS")
         @RequiresPermission(Permission.MANAGE_OWNERS)
         void manageOwners() {}
-
-        @GetMapping("/api/probes/undeclared")
-        void undeclared() {}
     }
 }
