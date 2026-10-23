@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.jayway.jsonpath.JsonPath;
+import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,9 @@ class OrganizationIntegrationTest {
     @Autowired
     private JdbcClient jdbc;
 
+    @Autowired
+    private Superuser superuser;
+
     @Test
     void theCreatorBecomesTheOwner() {
         var user = createUser();
@@ -38,7 +42,7 @@ class OrganizationIntegrationTest {
         assertThat(result).hasStatus(HttpStatus.CREATED);
         assertThat(result).bodyJson().extractingPath("$.name").isEqualTo("Muster GmbH");
         assertThat(result).bodyJson().extractingPath("$.role").isEqualTo("OWNER");
-        assertThat(jdbc.sql("""
+        assertThat(superuser.sql("""
                         select m.role from memberships m join organizations o on o.id = m.tenant_id
                         where m.user_id = ? and o.type = 'COMPANY'""").param(user).query(String.class).single()).isEqualTo("OWNER");
     }
@@ -102,7 +106,8 @@ class OrganizationIntegrationTest {
         var accessToken = accessToken(user, organizationId);
         assertThat(current(accessToken)).hasStatus(HttpStatus.OK);
 
-        jdbc.sql("delete from memberships where tenant_id = ?")
+        superuser
+                .sql("delete from memberships where tenant_id = ?")
                 .param(organizationId)
                 .update();
 
@@ -116,7 +121,8 @@ class OrganizationIntegrationTest {
         var accessToken = accessToken(user, organizationId);
         assertThat(current(accessToken)).bodyJson().extractingPath("$.role").isEqualTo("OWNER");
 
-        jdbc.sql("update memberships set role = 'VIEWER' where tenant_id = ?")
+        superuser
+                .sql("update memberships set role = 'VIEWER' where tenant_id = ?")
                 .param(organizationId)
                 .update();
 

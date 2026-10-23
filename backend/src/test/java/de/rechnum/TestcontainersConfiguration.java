@@ -32,7 +32,14 @@ public class TestcontainersConfiguration {
             registry.add("spring.datasource.password", () -> "rechnum_app");
             registry.add("spring.flyway.user", () -> "rechnum_owner");
             registry.add("spring.flyway.password", () -> "rechnum_owner");
+            // A tenant-owned table for TenantIsolationTest, until production has one.
+            registry.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/testmigration");
         };
+    }
+
+    @Bean
+    Superuser superuser(PostgreSQLContainer postgresContainer) {
+        return new Superuser(postgresContainer);
     }
 
     @Bean
