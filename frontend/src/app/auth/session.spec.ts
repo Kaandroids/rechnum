@@ -161,6 +161,105 @@ describe('Session', () => {
     }
   });
 
+  async function signIn(session: Session, http: HttpTestingController) {
+    const login = session.login('anna@example.com', 'correct horse battery');
+    http
+      .expectOne('/api/auth/login')
+      .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
+    await login;
+  }
+
+  async function select(session: Session, http: HttpTestingController, organizationId: string) {
+    const selection = session.selectOrganization(organizationId);
+    http
+      .expectOne('/api/auth/organization')
+      .flush({ accessToken: `access-${organizationId}`, expiresIn: 900 });
+    await selection;
+  }
+
+  it('works in the selected organization', async () => {
+    const { session, http } = setUp();
+    await signIn(session, http);
+
+    await select(session, http, 'org-1');
+
+    expect(session.organizationId()).toBe('org-1');
+    expect(session.accessToken()).toBe('access-org-1');
+  });
+
+  it('keeps the selected organization when it refreshes', async () => {
+    const { session, http } = setUp();
+    await signIn(session, http);
+    await select(session, http, 'org-1');
+
+    const refresh = session.refresh();
+    await Promise.resolve();
+    const request = http.expectOne('/api/auth/refresh');
+    request.flush({ accessToken: 'access-2', expiresIn: 900 });
+    await refresh;
+
+    expect(request.request.body).toEqual({ organizationId: 'org-1' });
+    expect(session.organizationId()).toBe('org-1');
+  });
+
+  it('keeps the session without the organization when the user was removed from it', async () => {
+    const { session, http } = setUp();
+    await signIn(session, http);
+    await select(session, http, 'org-1');
+
+    const refresh = session.refresh();
+    await Promise.resolve();
+    http.expectOne('/api/auth/refresh').flush(null, { status: 403, statusText: 'Forbidden' });
+    await Promise.resolve();
+    await Promise.resolve();
+    const retry = http.expectOne('/api/auth/refresh');
+    retry.flush({ accessToken: 'access-2', expiresIn: 900 });
+
+    expect(await refresh).toBe(true);
+    expect(retry.request.body).toEqual({ organizationId: null });
+    expect(session.organizationId()).toBeNull();
+    expect(session.accessToken()).toBe('access-2');
+  });
+
+  it('keeps the token of an organization selected while a refresh was under way', async () => {
+    const { session, http } = setUp();
+    await signIn(session, http);
+
+    const refresh = session.refresh();
+    await Promise.resolve();
+    await select(session, http, 'org-1');
+    http.expectOne('/api/auth/refresh').flush({ accessToken: 'access-2', expiresIn: 900 });
+    await refresh;
+
+    expect(session.organizationId()).toBe('org-1');
+    expect(session.accessToken()).toBe('access-org-1');
+  });
+
+  it('does not come back from a selection that is answered after the logout', async () => {
+    const { session, http } = setUp();
+    await signIn(session, http);
+
+    const selection = session.selectOrganization('org-1');
+    const logout = session.logout();
+    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await logout;
+    http.expectOne('/api/auth/organization').flush({ accessToken: 'access-org-1', expiresIn: 900 });
+    await selection;
+
+    expect(session.authenticated()).toBe(false);
+    expect(session.organizationId()).toBeNull();
+  });
+
+  it('forgets the organization when the session ends', async () => {
+    const { session, http } = setUp();
+    await signIn(session, http);
+    await select(session, http, 'org-1');
+
+    session.end();
+
+    expect(session.organizationId()).toBeNull();
+  });
+
   it('keeps the session when the server could not end it', async () => {
     const { session, http } = setUp();
     const login = session.login('anna@example.com', 'correct horse battery');
