@@ -82,9 +82,10 @@ create trigger audit_log_append_only
     for each statement execute function audit_log_append_only();
 
 -- The first entry of the organization's chain that does not match: a changed entry, a broken link,
--- or a gap, which stays visible even if the entries after a removed one were hashed again. Null
--- when the chain is intact. Entries removed from the end leave no trace in the chain itself; the
--- daily signed head of the chain shows them (ADR 0018). Runs with the caller's row-level security.
+-- or a gap in the positions. Null when the chain is intact. The chain alone does not stop someone
+-- with full access to the database who rewrites everything after a change, or removes entries from
+-- the end; the daily signed head of the chain shows that (ADR 0018). Runs with the caller's
+-- row-level security.
 create function audit_log_first_broken_entry(organization uuid) returns bigint
     language sql stable
     return (
