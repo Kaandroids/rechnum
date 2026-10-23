@@ -71,8 +71,8 @@ class InvitationController {
     @DeleteMapping("/{invitationId}")
     @RequiresPermission(Permission.MANAGE_MEMBERS)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void revokeInvitation(@PathVariable UUID invitationId) {
-        invitations.revoke(currentOrganization.get(), invitationId);
+    void revokeInvitation(@PathVariable UUID invitationId, @AuthenticationPrincipal Jwt accessToken) {
+        invitations.revoke(AccessTokenClaims.userId(accessToken), currentOrganization.get(), invitationId);
     }
 
     record InviteRequest(
