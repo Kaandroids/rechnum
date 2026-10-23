@@ -1,6 +1,6 @@
 # 0021. Advisor firms and mandate setup
 
-- Status: Accepted
+- Status: Accepted, scope permissions specified by 0022
 - Date: 2026-10-22
 
 ## Context

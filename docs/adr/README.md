@@ -28,4 +28,5 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0018](0018-evidence-for-records-and-exports.md) | Evidence for records and exports | Accepted |
 | [0019](0019-tenant-context-in-the-access-token.md) | Tenant context in the access token | Accepted |
 | [0020](0020-database-roles-and-row-level-security.md) | Database roles and row-level security | Accepted |
-| [0021](0021-advisor-firms-and-mandate-setup.md) | Advisor firms and mandate setup | Accepted |
+| [0021](0021-advisor-firms-and-mandate-setup.md) | Advisor firms and mandate setup | Accepted, scope permissions specified by 0022 |
+| [0022](0022-permissions-by-organization-role.md) | Permissions by organization role | Accepted |
