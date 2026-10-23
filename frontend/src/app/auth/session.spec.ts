@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Session } from './session';
-import { authPageProviders } from './testing';
+import { authPageProviders, signIn } from './testing';
 
 describe('Session', () => {
   beforeEach(() => localStorage.clear());
@@ -161,14 +161,6 @@ describe('Session', () => {
     }
   });
 
-  async function signIn(session: Session, http: HttpTestingController) {
-    const login = session.login('anna@example.com', 'correct horse battery');
-    http
-      .expectOne('/api/auth/login')
-      .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
-    await login;
-  }
-
   async function select(session: Session, http: HttpTestingController, organizationId: string) {
     const selection = session.selectOrganization(organizationId);
     http
@@ -179,7 +171,7 @@ describe('Session', () => {
 
   it('works in the selected organization', async () => {
     const { session, http } = setUp();
-    await signIn(session, http);
+    await signIn();
 
     await select(session, http, 'org-1');
 
@@ -189,7 +181,7 @@ describe('Session', () => {
 
   it('keeps the selected organization when it refreshes', async () => {
     const { session, http } = setUp();
-    await signIn(session, http);
+    await signIn();
     await select(session, http, 'org-1');
 
     const refresh = session.refresh();
@@ -204,7 +196,7 @@ describe('Session', () => {
 
   it('keeps the session without the organization when the user was removed from it', async () => {
     const { session, http } = setUp();
-    await signIn(session, http);
+    await signIn();
     await select(session, http, 'org-1');
 
     const refresh = session.refresh();
@@ -223,7 +215,7 @@ describe('Session', () => {
 
   it('keeps the token of an organization selected while a refresh was under way', async () => {
     const { session, http } = setUp();
-    await signIn(session, http);
+    await signIn();
 
     const refresh = session.refresh();
     await Promise.resolve();
@@ -235,9 +227,22 @@ describe('Session', () => {
     expect(session.accessToken()).toBe('access-org-1');
   });
 
+  it('ends the session when it was over although an organization was selected meanwhile', async () => {
+    const { session, http } = setUp();
+    await signIn();
+
+    const refresh = session.refresh();
+    await Promise.resolve();
+    await select(session, http, 'org-1');
+    http.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(await refresh).toBe(false);
+    expect(session.authenticated()).toBe(false);
+  });
+
   it('does not come back from a selection that is answered after the logout', async () => {
     const { session, http } = setUp();
-    await signIn(session, http);
+    await signIn();
 
     const selection = session.selectOrganization('org-1');
     const logout = session.logout();
@@ -252,7 +257,7 @@ describe('Session', () => {
 
   it('forgets the organization when the session ends', async () => {
     const { session, http } = setUp();
-    await signIn(session, http);
+    await signIn();
     await select(session, http, 'org-1');
 
     session.end();

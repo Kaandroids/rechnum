@@ -1,10 +1,10 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { authPageProviders, clickButton, text, type } from '../auth/testing';
+import { authPageProviders, clickButton, text, type, settle, signIn } from '../auth/testing';
 import { Session } from '../auth/session';
 import { CreateOrganization } from './create-organization';
-import { answerSelection, organization, settle, signIn } from './testing';
+import { answerSelection, organization } from './testing';
 
 describe('CreateOrganization', () => {
   beforeEach(() => localStorage.clear());
@@ -44,6 +44,26 @@ describe('CreateOrganization', () => {
     expect(text(fixture)).toContain('Enter the name of the organization.');
   });
 
+  it('asks for a name that is more than spaces', async () => {
+    const { fixture, http } = await render();
+
+    type(fixture, 'input', '   ');
+    clickButton(fixture, 'Create organization');
+    await settle(fixture);
+
+    http.expectNone('/api/organizations');
+    expect(text(fixture)).toContain('Enter the name of the organization.');
+  });
+
+  it('allows the longest name once it is trimmed', async () => {
+    const { fixture, http } = await render();
+
+    type(fixture, 'input', ` ${'a'.repeat(200)} `);
+    clickButton(fixture, 'Create organization');
+
+    expect(http.expectOne('/api/organizations').request.body).toEqual({ name: 'a'.repeat(200) });
+  });
+
   it('does not create a second organization when it tries again', async () => {
     const { fixture, http, navigate } = await render();
     type(fixture, 'input', 'Muster GmbH');
@@ -54,7 +74,10 @@ describe('CreateOrganization', () => {
       .expectOne('/api/auth/organization')
       .flush(null, { status: 503, statusText: 'Unavailable' });
     await settle(fixture);
-    expect(text(fixture)).toContain('Something went wrong on our side.');
+    expect(text(fixture)).toContain(
+      'Your organization has been created, but we could not open it.',
+    );
+    expect(fixture.nativeElement.querySelector('input').disabled).toBe(true);
 
     clickButton(fixture, 'Create organization');
     await settle(fixture);

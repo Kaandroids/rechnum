@@ -1,9 +1,9 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { authPageProviders, clickButton, text } from './auth/testing';
+import { authPageProviders, clickButton, text, settle, signIn } from './auth/testing';
 import { Session } from './auth/session';
-import { answerSelection, organization, settle, signIn } from './organization/testing';
+import { answerSelection, organization } from './organization/testing';
 import { Shell } from './shell';
 
 describe('Shell', () => {
@@ -39,6 +39,16 @@ describe('Shell', () => {
     await settle(fixture);
 
     expect(navigate).toHaveBeenCalledWith('/organizations/new');
+  });
+
+  it('stays where the user went while the organizations were loading', async () => {
+    const { fixture, http, navigate } = await render();
+
+    fixture.destroy();
+    http.expectOne('/api/organizations').flush([]);
+    await settle();
+
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('offers to try again when the organizations could not be loaded', async () => {
