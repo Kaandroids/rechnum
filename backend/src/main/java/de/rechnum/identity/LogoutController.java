@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+// Signing in and selecting an organization come before acting in one (ADR 0022).
 @Tag(name = "auth")
+@WithoutOrganization
 @RestController
 @RequestMapping("/api/auth")
 class LogoutController {

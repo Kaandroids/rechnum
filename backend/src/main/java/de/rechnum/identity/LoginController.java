@@ -16,7 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 // One tag for all auth endpoints, so the frontend gets a single AuthService.
+// Signing in and selecting an organization come before acting in one (ADR 0022).
 @Tag(name = "auth")
+@WithoutOrganization
 @RestController
 @RequestMapping("/api/auth")
 class LoginController {

@@ -1,6 +1,7 @@
 package de.rechnum.organization;
 
 import de.rechnum.identity.AccessTokenClaims;
+import de.rechnum.identity.WithoutOrganization;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -31,11 +32,13 @@ class OrganizationController {
 
     // Listing and creating need no selected organization: a user does both before choosing one (ADR 0019).
     @GetMapping
+    @WithoutOrganization
     List<UserOrganization> listOrganizations(@AuthenticationPrincipal Jwt accessToken) {
         return organizations.organizationsOf(AccessTokenClaims.userId(accessToken));
     }
 
     @PostMapping
+    @WithoutOrganization
     @ResponseStatus(HttpStatus.CREATED)
     UserOrganization createOrganization(
             @Valid @RequestBody CreateOrganizationRequest request, @AuthenticationPrincipal Jwt accessToken) {
@@ -44,6 +47,7 @@ class OrganizationController {
 
     // The organization selected in the access token, with the user's role there.
     @GetMapping("/current")
+    @RequiresPermission(Permission.VIEW_ORGANIZATION)
     UserOrganization currentOrganization() {
         return currentOrganization.get();
     }
