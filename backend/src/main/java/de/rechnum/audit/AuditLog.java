@@ -1,6 +1,7 @@
 package de.rechnum.audit;
 
 import de.rechnum.identity.Accounts;
+import jakarta.persistence.EntityManager;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
@@ -16,11 +17,13 @@ class AuditLog {
     private final JdbcClient jdbc;
     private final Accounts accounts;
     private final JsonMapper jsonMapper;
+    private final EntityManager entityManager;
 
-    AuditLog(JdbcClient jdbc, Accounts accounts, JsonMapper jsonMapper) {
+    AuditLog(JdbcClient jdbc, Accounts accounts, JsonMapper jsonMapper, EntityManager entityManager) {
         this.jdbc = jdbc;
         this.accounts = accounts;
         this.jsonMapper = jsonMapper;
+        this.entityManager = entityManager;
     }
 
     // Synchronous, in the publisher's transaction: if the entry cannot be written, the change is rolled back too.
@@ -29,6 +32,9 @@ class AuditLog {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Audit entries are written in the transaction of the change they record");
         }
+        // The change is written first: the entry follows a change that the database accepted, and every transaction
+        // locks the changed rows before the organization's chain, never the other way round, which would deadlock.
+        entityManager.flush();
         // The actor's email is copied, so the entry still says who acted once the account is deleted (ADR 0017).
         var actorEmail = event.actorId() == null ? null : accounts.emailOf(event.actorId());
         jdbc.sql("""
