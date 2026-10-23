@@ -317,7 +317,6 @@ components:
             - UPDATE_ORGANIZATION
             - MANAGE_MEMBERS
             - MANAGE_OWNERS
-          uniqueItems: true
         role:
           type: string
           enum:
