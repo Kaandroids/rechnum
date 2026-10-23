@@ -1,5 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, maxLength, required, submit } from '@angular/forms/signals';
+import {
+  disabled,
+  form,
+  FormField,
+  maxLengthError,
+  requiredError,
+  submit,
+  validate,
+} from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { UserOrganization } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
@@ -55,18 +63,27 @@ export class CreateOrganization {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
 
+  // Kept when selecting it fails, so trying again does not create a second organization. Its name
+  // can no longer change then.
+  private readonly created = signal<UserOrganization | null>(null);
+
   private readonly model = signal({ name: '' });
   protected readonly organizationForm = form(this.model, (path) => {
-    required(path.name, { message: $localize`Enter the name of the organization.` });
-    // The backend's maximum.
-    maxLength(path.name, 200, { message: $localize`This name is too long.` });
+    // The name is sent trimmed, so it is checked trimmed; the maximum is the backend's.
+    validate(path.name, ({ value }) => {
+      const name = value().trim();
+      if (!name) {
+        return requiredError({ message: $localize`Enter the name of the organization.` });
+      }
+      return name.length > 200
+        ? maxLengthError(200, { message: $localize`This name is too long.` })
+        : null;
+    });
+    disabled(path.name, () => this.created() !== null);
   });
   protected readonly nameError = computed(() => fieldError(this.organizationForm.name()));
 
   protected readonly failure = signal<string | null>(null);
-
-  // Kept when selecting it fails, so trying again does not create a second organization.
-  private created: UserOrganization | null = null;
 
   protected async onSubmit(event: Event) {
     event.preventDefault();
@@ -89,11 +106,20 @@ export class CreateOrganization {
   private async create() {
     this.failure.set(null);
     try {
-      this.created ??= await this.organizations.create(this.model().name.trim());
-      await this.organizations.select(this.created);
+      let created = this.created();
+      if (!created) {
+        created = await this.organizations.create(this.model().name.trim());
+        this.created.set(created);
+      }
+      await this.organizations.select(created);
       await this.router.navigateByUrl('/');
     } catch (error) {
-      this.failure.set(apiFailureMessage(apiFailure(error)));
+      const message = apiFailureMessage(apiFailure(error));
+      this.failure.set(
+        this.created()
+          ? $localize`Your organization has been created, but we could not open it. ${message}:message:`
+          : message,
+      );
     }
   }
 }
