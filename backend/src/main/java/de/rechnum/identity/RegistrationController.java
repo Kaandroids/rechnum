@@ -16,9 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// Signing in and selecting an organization come before acting in one (ADR 0022).
 @Tag(name = "auth")
-@WithoutOrganization
 @RestController
 @RequestMapping("/api/auth")
 class RegistrationController {
@@ -32,6 +30,7 @@ class RegistrationController {
     }
 
     @PostMapping("/register")
+    @WithoutOrganization
     @ResponseStatus(HttpStatus.ACCEPTED)
     void register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
         rateLimiter.consume(AuthRateLimits.REGISTER_PER_IP, ClientAddresses.of(httpRequest));
@@ -40,6 +39,7 @@ class RegistrationController {
     }
 
     @PostMapping("/complete-registration")
+    @WithoutOrganization
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void completeRegistration(@Valid @RequestBody CompleteRegistrationRequest request, HttpServletRequest httpRequest) {
         rateLimiter.consume(AuthRateLimits.COMPLETE_REGISTRATION_PER_IP, ClientAddresses.of(httpRequest));

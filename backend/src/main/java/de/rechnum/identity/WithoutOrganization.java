@@ -6,9 +6,10 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks an endpoint, or all endpoints of a controller, that does not act in an organization, such as signing in or
- * selecting one. Every other endpoint declares the permission it needs (ADR 0022).
+ * Marks an endpoint that does not act in an organization: signing in, selecting an organization, and listing or
+ * creating them come before acting in one. Every other endpoint declares the permission it needs (ADR 0022). It goes on
+ * each endpoint, never on a controller, so that a new endpoint is never exempt by accident.
  */
-@Target({ElementType.METHOD, ElementType.TYPE})
+@Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface WithoutOrganization {}

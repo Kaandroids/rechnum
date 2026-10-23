@@ -16,9 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 // One tag for all auth endpoints, so the frontend gets a single AuthService.
-// Signing in and selecting an organization come before acting in one (ADR 0022).
 @Tag(name = "auth")
-@WithoutOrganization
 @RestController
 @RequestMapping("/api/auth")
 class LoginController {
@@ -32,6 +30,7 @@ class LoginController {
     }
 
     @PostMapping("/login")
+    @WithoutOrganization
     ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         // Checked before the password, so the limit also caps the Argon2 work per client.
         rateLimiter.consume(AuthRateLimits.LOGIN_PER_IP, ClientAddresses.of(httpRequest));

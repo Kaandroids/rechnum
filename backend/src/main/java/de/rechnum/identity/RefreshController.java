@@ -17,9 +17,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// Signing in and selecting an organization come before acting in one (ADR 0022).
 @Tag(name = "auth")
-@WithoutOrganization
 @RestController
 @RequestMapping("/api/auth")
 class RefreshController {
@@ -37,6 +35,7 @@ class RefreshController {
     // A failed refresh leaves the cookie alone: when tabs refresh at once, the losing request must not
     // delete the new cookie that the winning request has just set (ADR 0011).
     @PostMapping("/refresh")
+    @WithoutOrganization
     ResponseEntity<RefreshResponse> refresh(
             // Set by the browser, not by the client code, so they stay out of the API docs.
             @Parameter(hidden = true) @RequestHeader(name = HttpHeaders.ORIGIN, required = false) @Nullable

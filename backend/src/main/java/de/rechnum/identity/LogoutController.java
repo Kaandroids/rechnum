@@ -11,9 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// Signing in and selecting an organization come before acting in one (ADR 0022).
 @Tag(name = "auth")
-@WithoutOrganization
 @RestController
 @RequestMapping("/api/auth")
 class LogoutController {
@@ -27,6 +25,7 @@ class LogoutController {
     // Authenticated by the access token, not the refresh cookie, which the browser does not send
     // here (ADR 0010).
     @PostMapping("/logout")
+    @WithoutOrganization
     // Also tells springdoc the status, which it cannot read from the ResponseEntity.
     @ResponseStatus(HttpStatus.NO_CONTENT)
     ResponseEntity<Void> logout(@AuthenticationPrincipal Jwt accessToken) {

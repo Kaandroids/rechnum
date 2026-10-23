@@ -15,9 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// Signing in and selecting an organization come before acting in one (ADR 0022).
 @Tag(name = "auth")
-@WithoutOrganization
 @RestController
 @RequestMapping("/api/auth")
 class PasswordResetController {
@@ -31,6 +29,7 @@ class PasswordResetController {
     }
 
     @PostMapping("/request-password-reset")
+    @WithoutOrganization
     @ResponseStatus(HttpStatus.ACCEPTED)
     void requestReset(@Valid @RequestBody RequestPasswordResetRequest request, HttpServletRequest httpRequest) {
         rateLimiter.consume(AuthRateLimits.PASSWORD_RESET_REQUEST_PER_IP, ClientAddresses.of(httpRequest));
@@ -40,6 +39,7 @@ class PasswordResetController {
 
     // Does not log the user in: the reset link alone must not be enough to start a session.
     @PostMapping("/reset-password")
+    @WithoutOrganization
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resetPassword(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest httpRequest) {
         rateLimiter.consume(AuthRateLimits.PASSWORD_RESET_PER_IP, ClientAddresses.of(httpRequest));

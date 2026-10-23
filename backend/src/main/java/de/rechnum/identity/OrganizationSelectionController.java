@@ -11,9 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// Signing in and selecting an organization come before acting in one (ADR 0022).
 @Tag(name = "auth")
-@WithoutOrganization
 @RestController
 @RequestMapping("/api/auth")
 class OrganizationSelectionController {
@@ -26,6 +24,7 @@ class OrganizationSelectionController {
 
     // Authenticated by the access token of the tab that switches; other tabs keep theirs (ADR 0019).
     @PostMapping("/organization")
+    @WithoutOrganization
     SelectOrganizationResponse selectOrganization(
             @Valid @RequestBody SelectOrganizationRequest request, @AuthenticationPrincipal Jwt accessToken) {
         var token = sessions.selectOrganization(accessToken, request.organizationId());
