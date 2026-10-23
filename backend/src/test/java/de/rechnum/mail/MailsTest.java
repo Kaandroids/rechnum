@@ -1,4 +1,4 @@
-package de.rechnum.identity;
+package de.rechnum.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,7 +19,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 @ExtendWith(OutputCaptureExtension.class)
-class IdentityMailerTest {
+class MailsTest {
 
     @Test
     void aFailedMailIsLoggedWithoutTheRecipientsAddress(CapturedOutput output) {
@@ -35,9 +35,9 @@ class IdentityMailerTest {
                 new RechnumProperties.Mail("rechnum <no-reply@rechnum.local>"),
                 new RechnumProperties.Jwt("unused"),
                 new RechnumProperties.RateLimit("unused"));
-        var mailer = new IdentityMailer(mailSender, messages, properties);
+        var mails = new Mails(mailSender, messages, properties);
 
-        mailer.on(new IdentityMailEvents.PasswordChangedMailRequested(UUID.randomUUID(), "anna@example.com"));
+        mails.send(UUID.randomUUID(), "anna@example.com", "mail.password-changed");
 
         assertThat(output)
                 .contains("Could not send mail.password-changed email")
