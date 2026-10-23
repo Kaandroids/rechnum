@@ -3,13 +3,6 @@ import { signedIn, signedOut } from './auth/guards';
 
 export const routes: Routes = [
   {
-    path: '',
-    pathMatch: 'full',
-    title: 'rechnum',
-    canMatch: [signedIn],
-    loadComponent: () => import('./home').then((m) => m.Home),
-  },
-  {
     path: 'login',
     title: $localize`Sign in · rechnum`,
     canMatch: [signedOut],
@@ -39,6 +32,13 @@ export const routes: Routes = [
     title: $localize`Choose your password · rechnum`,
     loadComponent: () => import('./auth/complete-registration').then((m) => m.CompleteRegistration),
   },
+  {
+    path: 'organizations/new',
+    title: $localize`Create an organization · rechnum`,
+    canMatch: [signedIn],
+    loadComponent: () =>
+      import('./organization/create-organization').then((m) => m.CreateOrganization),
+  },
   // Development only: the production build sets ngDevMode to false and drops this route and its chunk.
   ...(ngDevMode
     ? [
@@ -48,5 +48,20 @@ export const routes: Routes = [
         },
       ]
     : []),
+  // Last: its empty path matches every URL, and its guard would send signed-out visitors of the
+  // pages above to the login.
+  {
+    path: '',
+    canMatch: [signedIn],
+    loadComponent: () => import('./shell').then((m) => m.Shell),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'rechnum',
+        loadComponent: () => import('./home').then((m) => m.Home),
+      },
+    ],
+  },
   { path: '**', redirectTo: '' },
 ];
