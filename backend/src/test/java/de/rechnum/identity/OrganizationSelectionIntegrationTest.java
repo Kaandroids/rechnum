@@ -90,9 +90,15 @@ class OrganizationSelectionIntegrationTest {
     void aRemovedMemberCannotSelectOrRefreshIntoTheOrganization() {
         var login = login();
         var organizationId = createOrganizationWithMember(login.userId());
+        // Another owner, so that the organization keeps one.
+        var otherOwner = users.save(new User("owner-" + UUID.randomUUID() + "@example.com", "unused"));
         superuser
-                .sql("delete from memberships where tenant_id = ?")
-                .param(organizationId)
+                .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, 'OWNER')")
+                .params(organizationId, otherOwner.getId())
+                .update();
+        superuser
+                .sql("delete from memberships where tenant_id = ? and user_id = ?")
+                .params(organizationId, login.userId())
                 .update();
 
         assertThat(select(login.accessToken(), organizationId)).hasStatus(HttpStatus.FORBIDDEN);
