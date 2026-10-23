@@ -306,6 +306,38 @@ class TenantIsolationTest {
                 .isInstanceOf(DataAccessException.class);
     }
 
+    // An emailed link opens the one row it stands for, and only to read it.
+    @Test
+    void aLinkHolderOnlyReadsTheRowOfTheirLink() {
+        var a = organization();
+        var b = organization();
+        invitation(a, "hash-a");
+        invitation(b, "hash-b");
+
+        transaction.executeWithoutResult(status -> rowLevelSecurity.asLinkHolder("hash-a", () -> {
+            assertThat(jdbc.sql("select token_hash from invitations")
+                            .query(String.class)
+                            .list())
+                    .containsExactly("hash-a");
+            assertThat(jdbc.sql("update invitations set declined_at = now()").update())
+                    .isZero();
+            assertThat(count("organizations")).isZero();
+            return null;
+        }));
+    }
+
+    @Test
+    void aLinkHolderCannotCreateInvitations() {
+        var a = organization();
+        var inviter = user();
+
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> rowLevelSecurity.asLinkHolder(
+                        "hash-new", () -> jdbc.sql("""
+                                        insert into invitations (tenant_id, email, role, invited_by, token_hash, expires_at)
+                                        values (?, 'x@example.com', 'OWNER', ?, 'hash-new', now() + interval '1 day')""").params(a, inviter).update())))
+                .isInstanceOf(DataAccessException.class);
+    }
+
     // Every command the application may run needs a policy, and every policy has to check the tenant.
     @Test
     void everyTableWithATenantIdHasRowLevelSecurity() {
@@ -342,7 +374,8 @@ class TenantIsolationTest {
         assertThat(problems).isEmpty();
     }
 
-    // Memberships are read across organizations before one is selected; only row-level security isolates them.
+    // Memberships are read across organizations before one is selected, and invitations by invitees who do not belong
+    // to the organization yet; only row-level security isolates them.
     @Test
     void everyEntityWithATenantIdIsFilteredByHibernate() {
         // The metamodel includes attributes inherited from mapped superclasses.
@@ -354,7 +387,7 @@ class TenantIsolationTest {
                 .map(EntityType::getName)
                 .toList();
 
-        assertThat(unfiltered).containsExactly("Membership");
+        assertThat(unfiltered).containsExactlyInAnyOrder("Invitation", "Membership");
     }
 
     private static void actAs(UUID userId, @Nullable UUID organizationId) {
@@ -394,6 +427,15 @@ class TenantIsolationTest {
                 .params(organizationId, userId)
                 .query(UUID.class)
                 .single();
+    }
+
+    private void invitation(UUID organizationId, String tokenHash) {
+        superuser
+                .sql("""
+                        insert into invitations (tenant_id, email, role, invited_by, token_hash, expires_at)
+                        values (?, ?, 'VIEWER', ?, ?, now() + interval '1 day')""")
+                .params(organizationId, tokenHash + "@example.com", user(), tokenHash)
+                .update();
     }
 
     private UUID probe(UUID organizationId, String name) {
