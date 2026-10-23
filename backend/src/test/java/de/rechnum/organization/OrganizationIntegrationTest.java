@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.jayway.jsonpath.JsonPath;
+import de.rechnum.AuditTrail;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import java.util.UUID;
@@ -45,6 +46,21 @@ class OrganizationIntegrationTest {
         assertThat(superuser.sql("""
                         select m.role from memberships m join organizations o on o.id = m.tenant_id
                         where m.user_id = ? and o.type = 'COMPANY'""").param(user).query(String.class).single()).isEqualTo("OWNER");
+    }
+
+    @Test
+    void creatingIsRecordedInTheAuditLog() {
+        var user = createUser();
+
+        var organizationId = idOf(create(user, "Muster GmbH"));
+
+        var email = superuser
+                .sql("select email from users where id = ?")
+                .param(user)
+                .query(String.class)
+                .single();
+        assertThat(AuditTrail.entries(superuser, organizationId))
+                .containsExactly("organization.created " + email + " - {\"name\": \"Muster GmbH\"}");
     }
 
     @Test

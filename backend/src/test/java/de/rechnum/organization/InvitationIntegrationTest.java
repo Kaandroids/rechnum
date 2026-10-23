@@ -1,13 +1,19 @@
 package de.rechnum.organization;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import de.rechnum.AuditTrail;
 import de.rechnum.Mailpit;
 import de.rechnum.Superuser;
 import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
+import java.sql.DriverManager;
+import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -42,6 +49,9 @@ class InvitationIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private PostgreSQLContainer postgres;
+
     @Test
     void theInviteeGetsALinkToTheOrganization() {
         var owner = member(Role.OWNER);
@@ -58,6 +68,91 @@ class InvitationIntegrationTest {
         assertThat(preview).bodyJson().extractingPath("$.email").isEqualTo(email);
         assertThat(preview).bodyJson().extractingPath("$.role").isEqualTo("ACCOUNTANT");
         assertThat(preview).bodyJson().extractingPath("$.hasAccount").isEqualTo(false);
+    }
+
+    @Test
+    void theOrganizationsSideIsRecordedInTheAuditLog() {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        var ownerEmail = emailOf(owner.userId());
+
+        invite(owner, email, Role.VIEWER);
+        invite(owner, email, Role.ADMIN);
+        resend(owner, firstInvitationId(owner));
+        revoke(owner, firstInvitationId(owner));
+
+        assertThat(AuditTrail.actions(superuser, owner.organizationId()))
+                .containsExactly("invitation.created", "invitation.renewed", "invitation.resent", "invitation.revoked");
+        var entries = AuditTrail.entries(superuser, owner.organizationId());
+        assertThat(entries).allSatisfy(entry -> assertThat(entry).contains(ownerEmail, email));
+        assertThat(entries.get(1))
+                .as("renewed from viewer to admin")
+                .containsSubsequence("\"role\": \"VIEWER\"", "\"role\": \"ADMIN\"");
+        assertThat(entries.get(3)).as("revoked: only the old values").endsWith(" -");
+    }
+
+    @Test
+    void theInviteesAnswersAreRecordedInTheAuditLog() {
+        var owner = member(Role.OWNER);
+        var accepting = userWithPassword(newEmail());
+        var registering = newEmail();
+        var declining = newEmail();
+        invite(owner, accepting.email(), Role.ACCOUNTANT);
+        invite(owner, registering, Role.VIEWER);
+        invite(owner, declining, Role.VIEWER);
+
+        accept(tokenFrom(mailpit.awaitLatestEmail(accepting.email(), 1)), accepting.id());
+        register(tokenFrom(mailpit.awaitLatestEmail(registering, 1)), PASSWORD);
+        mvc.post()
+                .uri("/api/invitations/decline")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(tokenBody(tokenFrom(mailpit.awaitLatestEmail(declining, 1))))
+                .exchange();
+
+        assertThat(AuditTrail.entries(superuser, owner.organizationId()))
+                .filteredOn(entry -> !entry.startsWith("invitation.created"))
+                .satisfiesExactly(
+                        joined -> assertThat(joined)
+                                .startsWith("member.joined " + accepting.email() + " - ")
+                                .contains("\"role\": \"ACCOUNTANT\""),
+                        joined -> assertThat(joined)
+                                .startsWith("member.joined " + registering + " - ")
+                                .contains("\"role\": \"VIEWER\""),
+                        declined -> assertThat(declined)
+                                .startsWith("invitation.declined - ")
+                                .contains(declining));
+    }
+
+    // The invitee's answer locks the invitation, then the organization's audit chain. Revoking must take them in the
+    // same
+    // order, or the two wait for each other.
+    @Test
+    void revokingWhileTheInviteeAnswersDoesNotDeadlock() throws Exception {
+        var owner = member(Role.OWNER);
+        invite(owner, newEmail(), Role.VIEWER);
+        var invitationId = firstInvitationId(owner);
+
+        try (var invitee = DriverManager.getConnection(
+                        postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+                var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            invitee.setAutoCommit(false);
+            try (var lockInvitation =
+                    invitee.prepareStatement("select 1 from invitations where id = ?::uuid for update")) {
+                lockInvitation.setString(1, invitationId);
+                lockInvitation.execute();
+            }
+            var revoking = threads.submit(() -> revoke(owner, invitationId));
+            await().atMost(Duration.ofSeconds(10)).until(this::aRequestWaitsForALock);
+
+            try (var lockChain =
+                    invitee.prepareStatement("select pg_advisory_xact_lock(hashtextextended('audit_log:' || ?, 0))")) {
+                lockChain.setString(1, owner.organizationId().toString());
+                lockChain.execute();
+            }
+            invitee.commit();
+
+            assertThat(revoking.get(10, TimeUnit.SECONDS)).hasStatus(HttpStatus.NO_CONTENT);
+        }
     }
 
     // The answer must not tell the inviter whether the address has an account.
@@ -309,6 +404,23 @@ class InvitationIntegrationTest {
         }
 
         assertThat(invite(member(Role.OWNER), email, Role.VIEWER)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    private String emailOf(UUID userId) {
+        return superuser
+                .sql("select email from users where id = ?")
+                .param(userId)
+                .query(String.class)
+                .single();
+    }
+
+    private boolean aRequestWaitsForALock() {
+        return superuser
+                        .sql(
+                                "select count(*) from pg_stat_activity where usename = 'rechnum_app' and wait_event_type = 'Lock'")
+                        .query(Integer.class)
+                        .single()
+                > 0;
     }
 
     private MvcTestResult invite(Member member, String email, Role role) {

@@ -1,11 +1,15 @@
 package de.rechnum.organization;
 
+import de.rechnum.audit.AuditEvent;
+import de.rechnum.audit.AuditEvent.Target;
 import de.rechnum.identity.Accounts;
 import de.rechnum.organization.OrganizationMailEvents.OwnerDemotedMailRequested;
 import de.rechnum.organization.OrganizationMailEvents.OwnerRemovedMailRequested;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,16 +54,29 @@ class MemberService {
         var member = member(organization, userId);
         actor.requireGrantable(member.getRole());
         actor.requireGrantable(role);
+        var oldRole = member.getRole();
         var emails = accounts.emailsOf(List.of(userId, actorId));
-        if (member.getRole() == Role.OWNER && role != Role.OWNER) {
+        // Nothing changes, so nothing is recorded, for example when a client repeats the request.
+        if (oldRole == role) {
+            return new Member(userId, emails.get(userId), role, member.getCreatedAt());
+        }
+        if (oldRole == Role.OWNER) {
             requireAnotherOwner(organization.id());
-            // An owner who loses the role through someone else hears about it, so a takeover does not go unnoticed.
-            if (!actorId.equals(userId)) {
-                events.publishEvent(new OwnerDemotedMailRequested(
-                        member.getId(), emails.get(userId), organization.name(), role, emails.get(actorId)));
-            }
         }
         member.changeRole(role);
+        audit(
+                organization.id(),
+                actorId,
+                actor.role(),
+                "member.role_changed",
+                userId,
+                Map.of("role", oldRole),
+                Map.of("role", role));
+        // An owner who loses the role through someone else hears about it, so a takeover does not go unnoticed.
+        if (oldRole == Role.OWNER && !actorId.equals(userId)) {
+            events.publishEvent(new OwnerDemotedMailRequested(
+                    member.getId(), emails.get(userId), organization.name(), role, emails.get(actorId)));
+        }
         return new Member(userId, emails.get(userId), role, member.getCreatedAt());
     }
 
@@ -68,13 +85,19 @@ class MemberService {
         var actor = lockAndCheck(actorId, organization);
         var member = member(organization, userId);
         actor.requireGrantable(member.getRole());
+        delete(member);
+        audit(
+                organization.id(),
+                actorId,
+                actor.role(),
+                "member.removed",
+                userId,
+                Map.of("role", member.getRole()),
+                null);
         if (member.getRole() == Role.OWNER && !actorId.equals(userId)) {
             var emails = accounts.emailsOf(List.of(userId, actorId));
-            delete(member);
             events.publishEvent(new OwnerRemovedMailRequested(
                     member.getId(), emails.get(userId), organization.name(), emails.get(actorId)));
-        } else {
-            delete(member);
         }
     }
 
@@ -82,7 +105,16 @@ class MemberService {
     @Transactional
     void leave(UUID userId, UserOrganization organization) {
         organizations.lock(organization.id()).orElseThrow();
-        delete(member(organization, userId));
+        var member = member(organization, userId);
+        delete(member);
+        audit(
+                organization.id(),
+                userId,
+                member.getRole(),
+                "member.left",
+                userId,
+                Map.of("role", member.getRole()),
+                null);
     }
 
     // Changes to the members of one organization run one after another, and each reads the memberships after taking
@@ -97,6 +129,18 @@ class MemberService {
             throw new PermissionDeniedException();
         }
         return actor;
+    }
+
+    private void audit(
+            UUID organizationId,
+            UUID actorId,
+            Role actorRole,
+            String action,
+            UUID userId,
+            @Nullable Map<String, ?> oldValue,
+            @Nullable Map<String, ?> newValue) {
+        events.publishEvent(new AuditEvent(
+                organizationId, actorId, actorRole.name(), action, new Target("member", userId), oldValue, newValue));
     }
 
     private void delete(Membership member) {

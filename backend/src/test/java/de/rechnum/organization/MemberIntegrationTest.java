@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import de.rechnum.AuditTrail;
 import de.rechnum.Mailpit;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
@@ -80,6 +81,47 @@ class MemberIntegrationTest {
         assertThat(result).hasStatus(HttpStatus.OK);
         assertThat(result).bodyJson().extractingPath("$.role").isEqualTo("ACCOUNTANT");
         assertThat(roleOf(viewer)).isEqualTo("ACCOUNTANT");
+    }
+
+    @Test
+    void changesToMembersAreRecordedInTheAuditLog() {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER);
+        var changed = member(organization, Role.VIEWER);
+        var removed = member(organization, Role.VIEWER);
+        var leaving = member(organization, Role.ACCOUNTANT);
+
+        changeRole(owner, changed, Role.ADMIN);
+        remove(owner, removed);
+        leave(leaving);
+
+        assertThat(AuditTrail.entries(superuser, organization))
+                .containsExactly(
+                        "member.role_changed " + owner.email() + " {\"role\": \"VIEWER\"} {\"role\": \"ADMIN\"}",
+                        "member.removed " + owner.email() + " {\"role\": \"VIEWER\"} -",
+                        "member.left " + leaving.email() + " {\"role\": \"ACCOUNTANT\"} -");
+    }
+
+    // A repeated request changes nothing, so the append-only log gets no entry for it.
+    @Test
+    void anUnchangedRoleLeavesNoEntry() {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER);
+        var admin = member(organization, Role.ADMIN);
+
+        assertThat(changeRole(owner, admin, Role.ADMIN)).hasStatus(HttpStatus.OK);
+
+        assertThat(AuditTrail.entries(superuser, organization)).isEmpty();
+    }
+
+    @Test
+    void aRejectedChangeLeavesNoEntry() {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER);
+
+        changeRole(owner, owner, Role.ADMIN);
+
+        assertThat(AuditTrail.entries(superuser, organization)).isEmpty();
     }
 
     @Test

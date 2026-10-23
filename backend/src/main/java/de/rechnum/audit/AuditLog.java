@@ -1,0 +1,62 @@
+package de.rechnum.audit;
+
+import de.rechnum.identity.Accounts;
+import jakarta.persistence.EntityManager;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.event.EventListener;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Writes audit entries. The database adds their position, time and hashes (V9 migration). */
+@Component
+class AuditLog {
+
+    private final JdbcClient jdbc;
+    private final Accounts accounts;
+    private final JsonMapper jsonMapper;
+    private final EntityManager entityManager;
+
+    AuditLog(JdbcClient jdbc, Accounts accounts, JsonMapper jsonMapper, EntityManager entityManager) {
+        this.jdbc = jdbc;
+        this.accounts = accounts;
+        this.jsonMapper = jsonMapper;
+        this.entityManager = entityManager;
+    }
+
+    // Synchronous, in the publisher's transaction: if the entry cannot be written, the change is rolled back too.
+    @EventListener
+    void on(AuditEvent event) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("Audit entries are written in the transaction of the change they record");
+        }
+        // The change is written first: the entry follows a change that the database accepted, and every transaction
+        // locks the changed rows before the organization's chain, never the other way round, which would deadlock.
+        entityManager.flush();
+        // The actor's email is copied, so the entry still says who acted once the account is deleted (ADR 0017).
+        var actorEmail = event.actorId() == null ? null : accounts.emailOf(event.actorId());
+        jdbc.sql("""
+                        insert into audit_log (tenant_id, actor_user_id, actor_email, actor_role, actor_org_id, action,
+                                               target_type, target_id, old_value, new_value)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)""")
+                .params(
+                        event.organizationId(),
+                        event.actorId(),
+                        actorEmail,
+                        event.actorRole(),
+                        // Members act from the organization itself; advisors will act from their firm (ADR 0021).
+                        event.actorId() == null ? null : event.organizationId(),
+                        event.action(),
+                        event.target().type(),
+                        event.target().id(),
+                        json(event.oldValue()),
+                        json(event.newValue()))
+                .update();
+    }
+
+    private @Nullable String json(@Nullable Map<String, ?> value) {
+        return value == null ? null : jsonMapper.writeValueAsString(value);
+    }
+}

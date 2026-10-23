@@ -1,5 +1,7 @@
 package de.rechnum.organization;
 
+import de.rechnum.audit.AuditEvent;
+import de.rechnum.audit.AuditEvent.Target;
 import de.rechnum.identity.Accounts;
 import de.rechnum.identity.EmailAddresses;
 import de.rechnum.identity.SecureTokens;
@@ -9,7 +11,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,20 +69,19 @@ class InvitationService {
 
         var now = clock.instant();
         var token = SecureTokens.generate();
-        var invitation = invitations
-                .findOpen(organization.id(), normalizedEmail)
-                .map(open -> {
-                    organization.requireGrantable(open.getRole());
-                    open.renew(role, inviterId, SecureTokens.hash(token), now.plus(VALIDITY));
-                    return open;
-                })
-                .orElseGet(() -> invitations.save(new Invitation(
-                        organization.id(),
-                        normalizedEmail,
-                        role,
-                        inviterId,
-                        SecureTokens.hash(token),
-                        now.plus(VALIDITY))));
+        var open = invitations.findOpen(organization.id(), normalizedEmail);
+        Invitation invitation;
+        if (open.isPresent()) {
+            invitation = open.get();
+            organization.requireGrantable(invitation.getRole());
+            var before = values(invitation);
+            invitation.renew(role, inviterId, SecureTokens.hash(token), now.plus(VALIDITY));
+            audit(inviterId, organization, "invitation.renewed", invitation, before, values(invitation));
+        } else {
+            invitation = invitations.save(new Invitation(
+                    organization.id(), normalizedEmail, role, inviterId, SecureTokens.hash(token), now.plus(VALIDITY)));
+            audit(inviterId, organization, "invitation.created", invitation, null, values(invitation));
+        }
         sendMail(invitation, organization.name(), token);
     }
 
@@ -94,17 +97,21 @@ class InvitationService {
     void resend(UUID inviterId, UserOrganization organization, UUID invitationId) {
         var invitation = openInvitation(organization, invitationId);
         var token = SecureTokens.generate();
+        var before = values(invitation);
         invitation.renew(
                 invitation.getRole(),
                 inviterId,
                 SecureTokens.hash(token),
                 clock.instant().plus(VALIDITY));
+        audit(inviterId, organization, "invitation.resent", invitation, before, values(invitation));
         sendMail(invitation, organization.name(), token);
     }
 
     @Transactional
-    void revoke(UserOrganization organization, UUID invitationId) {
-        openInvitation(organization, invitationId).revoke(clock.instant());
+    void revoke(UUID actorId, UserOrganization organization, UUID invitationId) {
+        var invitation = openInvitation(organization, invitationId);
+        invitation.revoke(clock.instant());
+        audit(actorId, organization, "invitation.revoked", invitation, values(invitation), null);
     }
 
     /**
@@ -162,6 +169,15 @@ class InvitationService {
             return rowLevelSecurity.inTenant(invitation.getTenantId(), () -> {
                 invitation.decline(clock.instant());
                 invitations.flush();
+                // Nobody signed in: the invitee answered through the link sent to the invited address.
+                events.publishEvent(new AuditEvent(
+                        invitation.getTenantId(),
+                        null,
+                        null,
+                        "invitation.declined",
+                        new Target("invitation", invitation.getId()),
+                        values(invitation),
+                        null));
                 return null;
             });
         });
@@ -176,6 +192,14 @@ class InvitationService {
             memberships.save(new Membership(invitation.getTenantId(), userId, invitation.getRole()));
             invitation.accept(clock.instant());
             memberships.flush();
+            events.publishEvent(new AuditEvent(
+                    invitation.getTenantId(),
+                    userId,
+                    invitation.getRole().name(),
+                    "member.joined",
+                    new Target("member", userId),
+                    null,
+                    Map.of("role", invitation.getRole(), "invitation", invitation.getId())));
             return new UserOrganization(invitation.getTenantId(), organizationName(invitation), invitation.getRole());
         });
     }
@@ -202,6 +226,35 @@ class InvitationService {
                 invitations.findOpenById(organization.id(), invitationId).orElseThrow(InvalidInvitationException::new);
         organization.requireGrantable(invitation.getRole());
         return invitation;
+    }
+
+    private void audit(
+            UUID actorId,
+            UserOrganization organization,
+            String action,
+            Invitation invitation,
+            @Nullable Map<String, ?> oldValue,
+            @Nullable Map<String, ?> newValue) {
+        events.publishEvent(new AuditEvent(
+                organization.id(),
+                actorId,
+                organization.role().name(),
+                action,
+                new Target("invitation", invitation.getId()),
+                oldValue,
+                newValue));
+    }
+
+    // The invited address stays in the audit log, also when the invitation was declined: the log has to show whom
+    // access
+    // to the organization's records was offered, by whom and when (GoBD), and is deleted with the organization's
+    // records, not before (ADR 0017).
+    private static Map<String, ?> values(Invitation invitation) {
+        return Map.of(
+                "email", invitation.getEmail(),
+                "role", invitation.getRole(),
+                "invitedBy", invitation.getInvitedBy(),
+                "expiresAt", invitation.getExpiresAt());
     }
 
     private void sendMail(Invitation invitation, String organizationName, String token) {
