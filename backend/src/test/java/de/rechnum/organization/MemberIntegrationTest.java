@@ -1,6 +1,8 @@
 package de.rechnum.organization;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import de.rechnum.Mailpit;
@@ -16,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -189,9 +192,9 @@ class MemberIntegrationTest {
         assertThat(roleOf(stranger)).isEqualTo("VIEWER");
     }
 
-    // The second change waits for the first, then finds no other owner left.
+    // Two owners step down at once: the second change waits for the first, then finds no other owner left.
     @Test
-    void twoOwnersCannotDemoteEachOtherAtOnce() throws Exception {
+    void twoOwnersCannotStepDownAtOnce() throws Exception {
         var organizationId = organization();
         var first = member(organizationId, Role.OWNER);
         var second = member(organizationId, Role.OWNER);
@@ -202,26 +205,82 @@ class MemberIntegrationTest {
         var firstChange = CompletableFuture.runAsync(() -> asMember(
                 first,
                 () -> transaction.executeWithoutResult(status -> {
-                    members.changeRole(first.userId(), organization, second.userId(), Role.ADMIN);
+                    members.changeRole(first.userId(), organization, first.userId(), Role.ADMIN);
                     firstChanged.countDown();
-                    await(commitFirst);
+                    awaitLatch(commitFirst);
                 })));
-        await(firstChanged);
+        awaitLatch(firstChanged);
         var secondChange = CompletableFuture.supplyAsync(() -> asMember(second, () -> {
             try {
-                members.changeRole(second.userId(), organization, first.userId(), Role.ADMIN);
+                members.changeRole(second.userId(), organization, second.userId(), Role.ADMIN);
                 return "changed";
             } catch (LastOwnerException e) {
                 return "rejected";
             }
         }));
-        Thread.sleep(Duration.ofMillis(500));
+        await().atMost(Duration.ofSeconds(10)).until(this::aChangeWaitsForTheLock);
         commitFirst.countDown();
 
         firstChange.get(10, TimeUnit.SECONDS);
         assertThat(secondChange.get(10, TimeUnit.SECONDS)).isEqualTo("rejected");
-        assertThat(roleOf(first)).isEqualTo("OWNER");
-        assertThat(roleOf(second)).isEqualTo("ADMIN");
+        assertThat(roleOf(first)).isEqualTo("ADMIN");
+        assertThat(roleOf(second)).isEqualTo("OWNER");
+    }
+
+    // The request of an owner who has just been demoted was let in with the old role; under the lock it no longer
+    // counts.
+    @Test
+    void aDemotedOwnerCannotFinishAChangeStartedAsOwner() {
+        var organizationId = organization();
+        var demoted = member(organizationId, Role.OWNER);
+        var target = member(organizationId, Role.OWNER);
+        member(organizationId, Role.OWNER);
+        var asSeenWhenTheRequestStarted = new UserOrganization(organizationId, "Muster GmbH", Role.OWNER);
+        superuser
+                .sql("update memberships set role = 'VIEWER' where user_id = ?")
+                .param(demoted.userId())
+                .update();
+
+        assertThatThrownBy(() -> asMember(
+                        demoted,
+                        () -> members.changeRole(
+                                demoted.userId(), asSeenWhenTheRequestStarted, target.userId(), Role.VIEWER)))
+                .isInstanceOf(PermissionDeniedException.class);
+        assertThat(roleOf(target)).isEqualTo("OWNER");
+    }
+
+    // Also for paths around the application, such as deleting the account of the last owner.
+    @Test
+    void theDatabaseKeepsAnOwnerOnEveryPath() {
+        var organizationId = organization();
+        var owner = member(organizationId, Role.OWNER);
+        member(organizationId, Role.ADMIN);
+
+        assertThatThrownBy(() -> superuser
+                        .sql("update memberships set role = 'ADMIN' where user_id = ?")
+                        .param(owner.userId())
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> superuser
+                        .sql("delete from memberships where user_id = ?")
+                        .param(owner.userId())
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> superuser
+                        .sql("delete from users where id = ?")
+                        .param(owner.userId())
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(roleOf(owner)).isEqualTo("OWNER");
+    }
+
+    private boolean aChangeWaitsForTheLock() {
+        return superuser
+                        .sql(
+                                "select count(*) from pg_stat_activity where usename = 'rechnum_app' and wait_event_type = 'Lock'")
+                        .query(Integer.class)
+                        .single()
+                > 0;
     }
 
     private MvcTestResult changeRole(Member actor, Member member, Role role) {
@@ -269,7 +328,7 @@ class MemberIntegrationTest {
         });
     }
 
-    private static void await(CountDownLatch latch) {
+    private static void awaitLatch(CountDownLatch latch) {
         try {
             assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
         } catch (InterruptedException e) {
