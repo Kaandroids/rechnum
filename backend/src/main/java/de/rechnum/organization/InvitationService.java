@@ -3,7 +3,7 @@ package de.rechnum.organization;
 import de.rechnum.identity.Accounts;
 import de.rechnum.identity.EmailAddresses;
 import de.rechnum.identity.SecureTokens;
-import de.rechnum.organization.InvitationEvents.InvitationMailRequested;
+import de.rechnum.organization.OrganizationMailEvents.InvitationMailRequested;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.time.Clock;
 import java.time.Duration;
@@ -56,7 +56,7 @@ class InvitationService {
      */
     @Transactional
     void invite(UUID inviterId, UserOrganization organization, String email, Role role) {
-        requireGrantable(organization, role);
+        organization.requireGrantable(role);
         var normalizedEmail = EmailAddresses.normalize(email);
         var existingUser = accounts.findByEmail(normalizedEmail);
         if (existingUser.isPresent() && memberships.existsByTenantIdAndUserId(organization.id(), existingUser.get())) {
@@ -68,7 +68,7 @@ class InvitationService {
         var invitation = invitations
                 .findOpen(organization.id(), normalizedEmail)
                 .map(open -> {
-                    requireGrantable(organization, open.getRole());
+                    organization.requireGrantable(open.getRole());
                     open.renew(role, inviterId, SecureTokens.hash(token), now.plus(VALIDITY));
                     return open;
                 })
@@ -200,15 +200,8 @@ class InvitationService {
     private Invitation openInvitation(UserOrganization organization, UUID invitationId) {
         var invitation =
                 invitations.findOpenById(organization.id(), invitationId).orElseThrow(InvalidInvitationException::new);
-        requireGrantable(organization, invitation.getRole());
+        organization.requireGrantable(invitation.getRole());
         return invitation;
-    }
-
-    // Nobody grants a role above their own: owners need the permission to manage owners (ADR 0022).
-    private static void requireGrantable(UserOrganization organization, Role role) {
-        if (role == Role.OWNER && !organization.permissions().contains(Permission.MANAGE_OWNERS)) {
-            throw new PermissionDeniedException();
-        }
     }
 
     private void sendMail(Invitation invitation, String organizationName, String token) {

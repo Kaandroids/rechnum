@@ -110,10 +110,11 @@ class OrganizationIntegrationTest {
         var organizationId = idOf(create(user, "Muster GmbH"));
         var accessToken = accessToken(user, organizationId);
         assertThat(current(accessToken)).hasStatus(HttpStatus.OK);
+        addOwner(organizationId);
 
         superuser
-                .sql("delete from memberships where tenant_id = ?")
-                .param(organizationId)
+                .sql("delete from memberships where tenant_id = ? and user_id = ?")
+                .params(organizationId, user)
                 .update();
 
         assertThat(current(accessToken)).hasStatus(HttpStatus.FORBIDDEN);
@@ -125,10 +126,11 @@ class OrganizationIntegrationTest {
         var organizationId = idOf(create(user, "Muster GmbH"));
         var accessToken = accessToken(user, organizationId);
         assertThat(current(accessToken)).bodyJson().extractingPath("$.role").isEqualTo("OWNER");
+        addOwner(organizationId);
 
         superuser
-                .sql("update memberships set role = 'VIEWER' where tenant_id = ?")
-                .param(organizationId)
+                .sql("update memberships set role = 'VIEWER' where tenant_id = ? and user_id = ?")
+                .params(organizationId, user)
                 .update();
 
         assertThat(current(accessToken)).bodyJson().extractingPath("$.role").isEqualTo("VIEWER");
@@ -178,6 +180,14 @@ class OrganizationIntegrationTest {
         return jwt().jwt(token -> token.subject(userId.toString())
                 .claim("sid", UUID.randomUUID().toString())
                 .claim("org", organizationId.toString()));
+    }
+
+    // The organization keeps an owner when the user's own membership changes.
+    private void addOwner(UUID organizationId) {
+        superuser
+                .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, 'OWNER')")
+                .params(organizationId, createUser())
+                .update();
     }
 
     private UUID createUser() {
