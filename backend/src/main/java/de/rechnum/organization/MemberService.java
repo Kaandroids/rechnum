@@ -54,18 +54,29 @@ class MemberService {
         var member = member(organization, userId);
         actor.requireGrantable(member.getRole());
         actor.requireGrantable(role);
-        var emails = accounts.emailsOf(List.of(userId, actorId));
-        if (member.getRole() == Role.OWNER && role != Role.OWNER) {
-            requireAnotherOwner(organization.id());
-            // An owner who loses the role through someone else hears about it, so a takeover does not go unnoticed.
-            if (!actorId.equals(userId)) {
-                events.publishEvent(new OwnerDemotedMailRequested(
-                        member.getId(), emails.get(userId), organization.name(), role, emails.get(actorId)));
-            }
-        }
         var oldRole = member.getRole();
+        var emails = accounts.emailsOf(List.of(userId, actorId));
+        // Nothing changes, so nothing is recorded, for example when a client repeats the request.
+        if (oldRole == role) {
+            return new Member(userId, emails.get(userId), role, member.getCreatedAt());
+        }
+        if (oldRole == Role.OWNER) {
+            requireAnotherOwner(organization.id());
+        }
         member.changeRole(role);
-        audit(actorId, actor, "member.role_changed", userId, Map.of("role", oldRole), Map.of("role", role));
+        audit(
+                organization.id(),
+                actorId,
+                actor.role(),
+                "member.role_changed",
+                userId,
+                Map.of("role", oldRole),
+                Map.of("role", role));
+        // An owner who loses the role through someone else hears about it, so a takeover does not go unnoticed.
+        if (oldRole == Role.OWNER && !actorId.equals(userId)) {
+            events.publishEvent(new OwnerDemotedMailRequested(
+                    member.getId(), emails.get(userId), organization.name(), role, emails.get(actorId)));
+        }
         return new Member(userId, emails.get(userId), role, member.getCreatedAt());
     }
 
@@ -75,7 +86,14 @@ class MemberService {
         var member = member(organization, userId);
         actor.requireGrantable(member.getRole());
         delete(member);
-        audit(actorId, actor, "member.removed", userId, Map.of("role", member.getRole()), null);
+        audit(
+                organization.id(),
+                actorId,
+                actor.role(),
+                "member.removed",
+                userId,
+                Map.of("role", member.getRole()),
+                null);
         if (member.getRole() == Role.OWNER && !actorId.equals(userId)) {
             var emails = accounts.emailsOf(List.of(userId, actorId));
             events.publishEvent(new OwnerRemovedMailRequested(
@@ -90,8 +108,9 @@ class MemberService {
         var member = member(organization, userId);
         delete(member);
         audit(
+                organization.id(),
                 userId,
-                new UserOrganization(organization.id(), organization.name(), member.getRole()),
+                member.getRole(),
                 "member.left",
                 userId,
                 Map.of("role", member.getRole()),
@@ -113,14 +132,15 @@ class MemberService {
     }
 
     private void audit(
+            UUID organizationId,
             UUID actorId,
-            UserOrganization actor,
+            Role actorRole,
             String action,
             UUID userId,
             @Nullable Map<String, ?> oldValue,
             @Nullable Map<String, ?> newValue) {
         events.publishEvent(new AuditEvent(
-                actor.id(), actorId, actor.role().name(), action, new Target("member", userId), oldValue, newValue));
+                organizationId, actorId, actorRole.name(), action, new Target("member", userId), oldValue, newValue));
     }
 
     private void delete(Membership member) {
