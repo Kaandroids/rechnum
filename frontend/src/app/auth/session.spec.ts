@@ -231,6 +231,8 @@ describe('Session', () => {
     const { session, http } = setUp();
     await signIn();
 
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
     const refresh = session.refresh();
     await Promise.resolve();
     await select(session, http, 'org-1');
@@ -238,6 +240,7 @@ describe('Session', () => {
 
     expect(await refresh).toBe(false);
     expect(session.authenticated()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/login'], expect.anything());
   });
 
   it('does not come back from a selection that is answered after the logout', async () => {
