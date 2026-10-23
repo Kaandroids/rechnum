@@ -36,13 +36,17 @@ class SecurityConfiguration {
     private static final int MAX_CONCURRENT_HASHES = Runtime.getRuntime().availableProcessors();
     private static final Duration MAX_HASHING_WAIT = Duration.ofSeconds(5);
 
-    static final String[] PUBLIC_AUTH_ENDPOINTS = {
+    static final String[] PUBLIC_ENDPOINTS = {
         "/api/auth/register",
         "/api/auth/complete-registration",
         "/api/auth/login",
         "/api/auth/refresh",
         "/api/auth/request-password-reset",
-        "/api/auth/reset-password"
+        "/api/auth/reset-password",
+        // The invitee answers through the emailed link; only accepting needs an account (#114).
+        "/api/invitations/preview",
+        "/api/invitations/register",
+        "/api/invitations/decline"
     };
 
     @Bean
@@ -56,7 +60,7 @@ class SecurityConfiguration {
                 .formLogin(AbstractHttpConfigurer::disable)
                 // Our own logout revokes the session (ADR 0010); Spring's default /logout would not.
                 .logout(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, PUBLIC_AUTH_ENDPOINTS)
+                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.POST, PUBLIC_ENDPOINTS)
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()
@@ -71,7 +75,7 @@ class SecurityConfiguration {
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer
-                        .bearerTokenResolver(publicAuthEndpointsIgnoreBearerTokens())
+                        .bearerTokenResolver(publicEndpointsIgnoreBearerTokens())
                         .jwt(Customizer.withDefaults()))
                 .addFilterAfter(
                         new RevokedSessionFilter(revokedSessions, jsonMapper), BearerTokenAuthenticationFilter.class)
@@ -80,9 +84,9 @@ class SecurityConfiguration {
 
     // A client refreshes because its access token has expired; if it still sends that token, the
     // public endpoints must not reject the request for it.
-    private static BearerTokenResolver publicAuthEndpointsIgnoreBearerTokens() {
+    private static BearerTokenResolver publicEndpointsIgnoreBearerTokens() {
         var defaultResolver = new DefaultBearerTokenResolver();
-        var publicEndpoints = Set.of(PUBLIC_AUTH_ENDPOINTS);
+        var publicEndpoints = Set.of(PUBLIC_ENDPOINTS);
         return request -> publicEndpoints.contains(request.getRequestURI()) ? null : defaultResolver.resolve(request);
     }
 
