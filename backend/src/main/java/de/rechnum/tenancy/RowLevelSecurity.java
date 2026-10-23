@@ -16,6 +16,7 @@ public class RowLevelSecurity {
 
     private static final String TENANT = "app.tenant_id";
     private static final String USER = "app.user_id";
+    private static final String TOKEN_HASH = "app.token_hash";
 
     private final JdbcClient jdbc;
 
@@ -28,15 +29,23 @@ public class RowLevelSecurity {
      * when it flushes, so work that writes through Hibernate flushes before it returns.
      */
     public <T> T inTenant(UUID tenantId, Supplier<T> work) {
-        return with(TENANT, tenantId, work);
+        return with(TENANT, tenantId.toString(), work);
     }
 
     /** Runs the work as the given user, for example for a refresh, which comes without an access token. */
     public <T> T asUser(UUID userId, Supplier<T> work) {
-        return with(USER, userId, work);
+        return with(USER, userId.toString(), work);
     }
 
-    private <T> T with(String setting, UUID value, Supplier<T> work) {
+    /**
+     * Runs the work as the holder of an emailed link, given by the hash of its token. Policies that allow it let the
+     * holder see the row the link stands for, for example an invitation to an organization they do not belong to yet.
+     */
+    public <T> T asLinkHolder(String tokenHash, Supplier<T> work) {
+        return with(TOKEN_HASH, tokenHash, work);
+    }
+
+    private <T> T with(String setting, String value, Supplier<T> work) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Row-level security settings need a transaction");
         }
@@ -44,7 +53,7 @@ public class RowLevelSecurity {
                 .param(setting)
                 .query(String.class)
                 .single();
-        set(setting, value.toString());
+        set(setting, value);
         T result;
         try {
             result = work.get();

@@ -18,6 +18,9 @@ export const PUBLIC_ENDPOINTS = new Set([
   '/api/auth/refresh',
   '/api/auth/request-password-reset',
   '/api/auth/reset-password',
+  '/api/invitations/preview',
+  '/api/invitations/register',
+  '/api/invitations/decline',
 ]);
 
 /**
