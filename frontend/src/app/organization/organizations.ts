@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { OrganizationsService, UserOrganization } from '../api';
 import { Session } from '../auth/session';
@@ -16,6 +16,15 @@ export class Organizations {
     () =>
       this.mine().find((organization) => organization.id === this.session.organizationId()) ?? null,
   );
+
+  constructor() {
+    // Names, roles and permissions of one account do not stay in memory for the next one.
+    effect(() => {
+      if (!this.session.authenticated()) {
+        this.mine.set([]);
+      }
+    });
+  }
 
   /**
    * Works in one of the user's organizations, keeping the selected one if the user is still a
