@@ -131,6 +131,11 @@
         <source>This link no longer works</source>
       </segment>
     </unit>
+    <unit id="6577620308005685178">
+      <segment>
+        <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
+      </segment>
+    </unit>
     <unit id="5725365996591994374">
       <segment>
         <source>Send link</source>

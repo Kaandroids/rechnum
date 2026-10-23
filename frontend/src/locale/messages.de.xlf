@@ -156,6 +156,12 @@
         <target>Dieser Link funktioniert nicht mehr</target>
       </segment>
     </unit>
+    <unit id="6577620308005685178">
+      <segment state="translated">
+        <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
+        <target>Ihre Organisation wurde angelegt, aber wir konnten sie nicht öffnen. <ph id="0" equiv="message" disp="message"/></target>
+      </segment>
+    </unit>
     <unit id="5725365996591994374">
       <segment state="translated">
         <source>Send link</source>
@@ -436,7 +442,6 @@
       <segment state="translated">
         <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>
         <target>Richten Sie Ihre <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Organisation ein.</pc></target>
-        <target>Sie sind <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">angemeldet.</pc></target>
       </segment>
     </unit>
     <unit id="906364785081741148">
