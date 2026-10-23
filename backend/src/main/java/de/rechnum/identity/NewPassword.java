@@ -23,7 +23,7 @@ import java.lang.annotation.Target;
 @Documented
 @Target({FIELD, METHOD, PARAMETER})
 @Retention(RUNTIME)
-@interface NewPassword {
+public @interface NewPassword {
 
     int MIN_LENGTH = 12;
 
