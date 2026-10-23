@@ -1,7 +1,10 @@
 package de.rechnum.identity;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +33,12 @@ public class Accounts {
         return users.findById(userId)
                 .map(User::getEmail)
                 .orElseThrow(() -> new IllegalArgumentException("No account " + userId));
+    }
+
+    /** The normalized email addresses of existing accounts, by account. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> emailsOf(Collection<UUID> userIds) {
+        return users.findAllById(userIds).stream().collect(Collectors.toMap(User::getId, User::getEmail));
     }
 
     /**
