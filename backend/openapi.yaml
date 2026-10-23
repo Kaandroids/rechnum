@@ -130,6 +130,73 @@ paths:
       security: []
       tags:
       - auth
+  /api/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationTokenRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserOrganization"
+          description: OK
+      tags:
+      - invitations
+  /api/invitations/decline:
+    post:
+      operationId: declineInvitation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationTokenRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      security: []
+      tags:
+      - invitations
+  /api/invitations/preview:
+    post:
+      operationId: previewInvitation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationTokenRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationPreview"
+          description: OK
+      security: []
+      tags:
+      - invitations
+  /api/invitations/register:
+    post:
+      operationId: registerThroughInvitation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvitationRegisterRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      security: []
+      tags:
+      - invitations
   /api/organizations:
     get:
       operationId: listOrganizations
@@ -173,6 +240,63 @@ paths:
           description: OK
       tags:
       - organizations
+  /api/organizations/current/invitations:
+    get:
+      operationId: listInvitations
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OpenInvitation"
+          description: OK
+      tags:
+      - invitations
+    post:
+      operationId: invite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+      tags:
+      - invitations
+  /api/organizations/current/invitations/{invitationId}:
+    delete:
+      operationId: revokeInvitation
+      parameters:
+      - in: path
+        name: invitationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+      tags:
+      - invitations
+  /api/organizations/current/invitations/{invitationId}/resend:
+    post:
+      operationId: resendInvitation
+      parameters:
+      - in: path
+        name: invitationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          description: Accepted
+      tags:
+      - invitations
 components:
   schemas:
     CompleteRegistrationRequest:
@@ -198,6 +322,68 @@ components:
           minLength: 0
       required:
       - name
+    InvitationPreview:
+      type: object
+      properties:
+        email:
+          type: string
+        hasAccount:
+          type: boolean
+        organizationName:
+          type: string
+        role:
+          type: string
+          enum:
+          - OWNER
+          - ADMIN
+          - ACCOUNTANT
+          - VIEWER
+      required:
+      - email
+      - hasAccount
+      - organizationName
+      - role
+    InvitationRegisterRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+        token:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - password
+      - token
+    InvitationTokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - token
+    InviteRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+        role:
+          type: string
+          enum:
+          - OWNER
+          - ADMIN
+          - ACCOUNTANT
+          - VIEWER
+      required:
+      - email
+      - role
     LoginRequest:
       type: object
       properties:
@@ -228,6 +414,33 @@ components:
       - accessToken
       - expiresIn
       - status
+    OpenInvitation:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        email:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - OWNER
+          - ADMIN
+          - ACCOUNTANT
+          - VIEWER
+      required:
+      - createdAt
+      - email
+      - expiresAt
+      - id
+      - role
     RefreshRequest:
       type: object
       properties:
