@@ -3,7 +3,7 @@ package de.rechnum.organization;
 import de.rechnum.identity.Accounts;
 import de.rechnum.identity.EmailAddresses;
 import de.rechnum.identity.SecureTokens;
-import de.rechnum.organization.InvitationEvents.InvitationMailRequested;
+import de.rechnum.organization.OrganizationMailEvents.InvitationMailRequested;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.time.Clock;
 import java.time.Duration;

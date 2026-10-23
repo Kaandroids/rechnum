@@ -1,17 +1,17 @@
 package de.rechnum.organization;
 
 import de.rechnum.mail.Mails;
-import de.rechnum.organization.InvitationEvents.InvitationMailRequested;
+import de.rechnum.organization.OrganizationMailEvents.InvitationMailRequested;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
-class InvitationMailer {
+class OrganizationMailer {
 
     private final Mails mails;
 
-    InvitationMailer(Mails mails) {
+    OrganizationMailer(Mails mails) {
         this.mails = mails;
     }
 
