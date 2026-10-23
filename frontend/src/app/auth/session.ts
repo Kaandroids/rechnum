@@ -144,11 +144,13 @@ export class Session {
       if (this.ended !== endedBefore) {
         return false;
       }
-      if (this.organization() !== organizationId) {
-        // Selected meanwhile with a fresh token; the next refresh tells whether the session lasts.
+      const failure = apiFailure(error);
+      const sessionOver =
+        failure.kind === 'rejected' && failure.status === HttpStatusCode.Unauthorized;
+      if (!sessionOver && this.organization() !== organizationId) {
+        // Selected meanwhile with a fresh token of its own.
         return true;
       }
-      const failure = apiFailure(error);
       if (
         failure.kind === 'rejected' &&
         failure.status === HttpStatusCode.Forbidden &&
@@ -156,6 +158,8 @@ export class Session {
       ) {
         // The user is no longer a member there; the session itself is still valid. The server
         // rejects the organization before it uses up the refresh token, so the cookie still works.
+        // TODO(#39): tell this apart from a rejected origin by its error code; until then, that
+        // costs one more refresh before the session ends.
         this.organization.set(null);
         return this.refreshOnce();
       }
