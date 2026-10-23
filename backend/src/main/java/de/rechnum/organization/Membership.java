@@ -52,4 +52,24 @@ class Membership {
         this.userId = userId;
         this.role = role;
     }
+
+    UUID getId() {
+        return id;
+    }
+
+    UUID getUserId() {
+        return userId;
+    }
+
+    Role getRole() {
+        return role;
+    }
+
+    Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    void changeRole(Role role) {
+        this.role = role;
+    }
 }

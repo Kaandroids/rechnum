@@ -22,4 +22,10 @@ interface MembershipRepository extends JpaRepository<Membership, UUID> {
     Optional<UserOrganization> findOrganizationOfUser(UUID userId, UUID organizationId);
 
     boolean existsByTenantIdAndUserId(UUID tenantId, UUID userId);
+
+    Optional<Membership> findByTenantIdAndUserId(UUID tenantId, UUID userId);
+
+    List<Membership> findAllByTenantIdOrderByCreatedAtAscIdAsc(UUID tenantId);
+
+    long countByTenantIdAndRole(UUID tenantId, Role role);
 }

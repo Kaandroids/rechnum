@@ -297,8 +297,82 @@ paths:
           description: Accepted
       tags:
       - invitations
+  /api/organizations/current/leave:
+    post:
+      operationId: leaveOrganization
+      responses:
+        "204":
+          description: No Content
+      tags:
+      - members
+  /api/organizations/current/members:
+    get:
+      operationId: listMembers
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+          description: OK
+      tags:
+      - members
+  /api/organizations/current/members/{userId}:
+    delete:
+      operationId: removeMember
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+      tags:
+      - members
+  /api/organizations/current/members/{userId}/role:
+    put:
+      operationId: changeMemberRole
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeRoleRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+          description: OK
+      tags:
+      - members
 components:
   schemas:
+    ChangeRoleRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - OWNER
+          - ADMIN
+          - ACCOUNTANT
+          - VIEWER
+      required:
+      - role
     CompleteRegistrationRequest:
       type: object
       properties:
@@ -414,6 +488,29 @@ components:
       - accessToken
       - expiresIn
       - status
+    Member:
+      type: object
+      properties:
+        email:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+        role:
+          type: string
+          enum:
+          - OWNER
+          - ADMIN
+          - ACCOUNTANT
+          - VIEWER
+        userId:
+          type: string
+          format: uuid
+      required:
+      - email
+      - joinedAt
+      - role
+      - userId
     OpenInvitation:
       type: object
       properties:
