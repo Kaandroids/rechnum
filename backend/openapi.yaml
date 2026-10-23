@@ -308,6 +308,16 @@ components:
           format: uuid
         name:
           type: string
+        permissions:
+          type: array
+          items:
+            type: string
+            enum:
+            - VIEW_ORGANIZATION
+            - UPDATE_ORGANIZATION
+            - MANAGE_MEMBERS
+            - MANAGE_OWNERS
+          uniqueItems: true
         role:
           type: string
           enum:
@@ -318,6 +328,7 @@ components:
       required:
       - id
       - name
+      - permissions
       - role
   securitySchemes:
     bearerAuth:
