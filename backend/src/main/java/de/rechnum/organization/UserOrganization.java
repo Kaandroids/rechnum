@@ -17,4 +17,11 @@ record UserOrganization(UUID id, String name, Role role) {
     List<Permission> permissions() {
         return List.copyOf(role.permissions());
     }
+
+    /** Nobody grants or takes a role above their own: only owners act on owners (ADR 0022). */
+    void requireGrantable(Role role) {
+        if (role == Role.OWNER && !permissions().contains(Permission.MANAGE_OWNERS)) {
+            throw new PermissionDeniedException();
+        }
+    }
 }
