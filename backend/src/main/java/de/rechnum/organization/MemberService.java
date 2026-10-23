@@ -46,42 +46,62 @@ class MemberService {
 
     @Transactional
     Member changeRole(UUID actorId, UserOrganization organization, UUID userId, Role role) {
+        var actor = lockAndCheck(actorId, organization);
         var member = member(organization, userId);
-        organization.requireGrantable(member.getRole());
-        organization.requireGrantable(role);
-        var email = accounts.emailOf(userId);
+        actor.requireGrantable(member.getRole());
+        actor.requireGrantable(role);
+        var emails = accounts.emailsOf(List.of(userId, actorId));
         if (member.getRole() == Role.OWNER && role != Role.OWNER) {
             requireAnotherOwner(organization.id());
             // An owner who loses the role through someone else hears about it, so a takeover does not go unnoticed.
             if (!actorId.equals(userId)) {
                 events.publishEvent(new OwnerDemotedMailRequested(
-                        member.getId(), email, organization.name(), role, accounts.emailOf(actorId)));
+                        member.getId(), emails.get(userId), organization.name(), role, emails.get(actorId)));
             }
         }
         member.changeRole(role);
-        return new Member(userId, email, role, member.getCreatedAt());
+        return new Member(userId, emails.get(userId), role, member.getCreatedAt());
     }
 
     @Transactional
     void remove(UUID actorId, UserOrganization organization, UUID userId) {
+        var actor = lockAndCheck(actorId, organization);
         var member = member(organization, userId);
-        organization.requireGrantable(member.getRole());
-        if (member.getRole() == Role.OWNER) {
-            requireAnotherOwner(organization.id());
-            if (!actorId.equals(userId)) {
-                events.publishEvent(new OwnerRemovedMailRequested(
-                        member.getId(), accounts.emailOf(userId), organization.name(), accounts.emailOf(actorId)));
-            }
+        actor.requireGrantable(member.getRole());
+        if (member.getRole() == Role.OWNER && !actorId.equals(userId)) {
+            var emails = accounts.emailsOf(List.of(userId, actorId));
+            delete(member);
+            events.publishEvent(new OwnerRemovedMailRequested(
+                    member.getId(), emails.get(userId), organization.name(), emails.get(actorId)));
+        } else {
+            delete(member);
         }
-        memberships.delete(member);
     }
 
     /** Leaving needs no permission: every member may leave, except the last owner. */
     @Transactional
     void leave(UUID userId, UserOrganization organization) {
-        var member = member(organization, userId);
+        organizations.lock(organization.id()).orElseThrow();
+        delete(member(organization, userId));
+    }
+
+    // Changes to the members of one organization run one after another, and each reads the memberships after taking
+    // the lock: the actor may have lost their role, or the member theirs, while the request waited (#115).
+    private UserOrganization lockAndCheck(UUID actorId, UserOrganization organization) {
+        organizations.lock(organization.id()).orElseThrow();
+        var actor = new UserOrganization(
+                organization.id(),
+                organization.name(),
+                member(organization, actorId).getRole());
+        if (!actor.permissions().contains(Permission.MANAGE_MEMBERS)) {
+            throw new PermissionDeniedException();
+        }
+        return actor;
+    }
+
+    private void delete(Membership member) {
         if (member.getRole() == Role.OWNER) {
-            requireAnotherOwner(organization.id());
+            requireAnotherOwner(member.getTenantId());
         }
         memberships.delete(member);
     }
@@ -90,9 +110,8 @@ class MemberService {
         return memberships.findByTenantIdAndUserId(organization.id(), userId).orElseThrow(MemberNotFoundException::new);
     }
 
-    // Counted under a lock: two owners demoting each other at once would otherwise both still see the other one.
+    // The lock is held, so no other change can remove an owner between this count and the commit.
     private void requireAnotherOwner(UUID organizationId) {
-        organizations.lock(organizationId).orElseThrow();
         if (memberships.countByTenantIdAndRole(organizationId, Role.OWNER) < 2) {
             throw new LastOwnerException();
         }

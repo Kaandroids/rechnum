@@ -57,6 +57,10 @@ class Membership {
         return id;
     }
 
+    UUID getTenantId() {
+        return tenantId;
+    }
+
     UUID getUserId() {
         return userId;
     }
