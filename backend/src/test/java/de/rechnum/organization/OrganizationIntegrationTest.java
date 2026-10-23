@@ -92,6 +92,11 @@ class OrganizationIntegrationTest {
         assertThat(result).hasStatus(HttpStatus.OK);
         assertThat(result).bodyJson().extractingPath("$.id").isEqualTo(organizationId.toString());
         assertThat(result).bodyJson().extractingPath("$.role").isEqualTo("OWNER");
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.permissions")
+                .asArray()
+                .containsExactly("VIEW_ORGANIZATION", "UPDATE_ORGANIZATION", "MANAGE_MEMBERS", "MANAGE_OWNERS");
     }
 
     @Test

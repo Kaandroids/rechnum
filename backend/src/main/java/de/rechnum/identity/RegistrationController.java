@@ -30,6 +30,7 @@ class RegistrationController {
     }
 
     @PostMapping("/register")
+    @WithoutOrganization
     @ResponseStatus(HttpStatus.ACCEPTED)
     void register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
         rateLimiter.consume(AuthRateLimits.REGISTER_PER_IP, ClientAddresses.of(httpRequest));
@@ -38,6 +39,7 @@ class RegistrationController {
     }
 
     @PostMapping("/complete-registration")
+    @WithoutOrganization
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void completeRegistration(@Valid @RequestBody CompleteRegistrationRequest request, HttpServletRequest httpRequest) {
         rateLimiter.consume(AuthRateLimits.COMPLETE_REGISTRATION_PER_IP, ClientAddresses.of(httpRequest));

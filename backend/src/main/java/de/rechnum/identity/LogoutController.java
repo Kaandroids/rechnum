@@ -25,6 +25,7 @@ class LogoutController {
     // Authenticated by the access token, not the refresh cookie, which the browser does not send
     // here (ADR 0010).
     @PostMapping("/logout")
+    @WithoutOrganization
     // Also tells springdoc the status, which it cannot read from the ResponseEntity.
     @ResponseStatus(HttpStatus.NO_CONTENT)
     ResponseEntity<Void> logout(@AuthenticationPrincipal Jwt accessToken) {

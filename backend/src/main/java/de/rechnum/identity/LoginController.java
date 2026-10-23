@@ -30,6 +30,7 @@ class LoginController {
     }
 
     @PostMapping("/login")
+    @WithoutOrganization
     ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         // Checked before the password, so the limit also caps the Argon2 work per client.
         rateLimiter.consume(AuthRateLimits.LOGIN_PER_IP, ClientAddresses.of(httpRequest));

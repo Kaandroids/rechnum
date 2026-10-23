@@ -24,6 +24,7 @@ class OrganizationSelectionController {
 
     // Authenticated by the access token of the tab that switches; other tabs keep theirs (ADR 0019).
     @PostMapping("/organization")
+    @WithoutOrganization
     SelectOrganizationResponse selectOrganization(
             @Valid @RequestBody SelectOrganizationRequest request, @AuthenticationPrincipal Jwt accessToken) {
         var token = sessions.selectOrganization(accessToken, request.organizationId());
