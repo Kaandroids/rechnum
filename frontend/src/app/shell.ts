@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   effect,
   inject,
   signal,
@@ -57,8 +58,10 @@ export class Shell {
   protected readonly signOutFailed = signal(false);
   protected readonly selectionFailed = signal(false);
   private selecting = false;
+  private destroyed = false;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     // Also when the organization goes away, e.g. because the user was removed from it.
     effect(() => {
       if (this.session.authenticated() && !this.organizations.current()) {
@@ -74,7 +77,8 @@ export class Shell {
     this.selecting = true;
     this.selectionFailed.set(false);
     try {
-      if (!(await this.organizations.selectAny())) {
+      // Not after the user has left, e.g. by signing out while the organizations were loading.
+      if (!(await this.organizations.selectAny()) && !this.destroyed) {
         await this.router.navigateByUrl('/organizations/new');
       }
     } catch {
