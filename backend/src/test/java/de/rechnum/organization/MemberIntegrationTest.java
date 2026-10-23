@@ -83,6 +83,35 @@ class MemberIntegrationTest {
     }
 
     @Test
+    void changesToMembersAreRecordedInTheAuditLog() {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER);
+        var changed = member(organization, Role.VIEWER);
+        var removed = member(organization, Role.VIEWER);
+        var leaving = member(organization, Role.ACCOUNTANT);
+
+        changeRole(owner, changed, Role.ADMIN);
+        remove(owner, removed);
+        leave(leaving);
+
+        assertThat(auditTrail(organization))
+                .containsExactly(
+                        "member.role_changed " + owner.email() + " {\"role\": \"VIEWER\"} {\"role\": \"ADMIN\"}",
+                        "member.removed " + owner.email() + " {\"role\": \"VIEWER\"} -",
+                        "member.left " + leaving.email() + " {\"role\": \"ACCOUNTANT\"} -");
+    }
+
+    @Test
+    void aRejectedChangeLeavesNoEntry() {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER);
+
+        changeRole(owner, owner, Role.ADMIN);
+
+        assertThat(auditTrail(organization)).isEmpty();
+    }
+
+    @Test
     void onlyOwnersActOnOwners() {
         var organization = organization();
         var owner = member(organization, Role.OWNER);
@@ -284,6 +313,14 @@ class MemberIntegrationTest {
                         .query(Integer.class)
                         .single()
                 > 0;
+    }
+
+    // The audit log of the organization, oldest first, as "action actor_email old_value new_value".
+    private java.util.List<String> auditTrail(UUID organizationId) {
+        return superuser.sql("""
+                        select concat_ws(' ', action, coalesce(actor_email, '-'), coalesce(old_value::text, '-'),
+                                         coalesce(new_value::text, '-'))
+                        from audit_log where tenant_id = ? order by seq""").param(organizationId).query(String.class).list();
     }
 
     private MvcTestResult changeRole(Member actor, Member member, Role role) {

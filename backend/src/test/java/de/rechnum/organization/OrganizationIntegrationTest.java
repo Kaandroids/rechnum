@@ -48,6 +48,21 @@ class OrganizationIntegrationTest {
     }
 
     @Test
+    void creatingIsRecordedInTheAuditLog() {
+        var user = createUser();
+
+        var organizationId = idOf(create(user, "Muster GmbH"));
+
+        var email = superuser
+                .sql("select email from users where id = ?")
+                .param(user)
+                .query(String.class)
+                .single();
+        assertThat(auditTrail(organizationId))
+                .containsExactly("organization.created " + email + " - {\"name\": \"Muster GmbH\"}");
+    }
+
+    @Test
     void aUserListsOnlyTheirOwnOrganizations() {
         var user = createUser();
         var otherUser = createUser();
@@ -143,6 +158,14 @@ class OrganizationIntegrationTest {
         var result = current(accessToken(createUser(), foreignOrganization));
 
         assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    // The audit log of the organization, oldest first, as "action actor_email old_value new_value".
+    private java.util.List<String> auditTrail(UUID organizationId) {
+        return superuser.sql("""
+                        select concat_ws(' ', action, coalesce(actor_email, '-'), coalesce(old_value::text, '-'),
+                                         coalesce(new_value::text, '-'))
+                        from audit_log where tenant_id = ? order by seq""").param(organizationId).query(String.class).list();
     }
 
     private MvcTestResult current(RequestPostProcessor accessToken) {

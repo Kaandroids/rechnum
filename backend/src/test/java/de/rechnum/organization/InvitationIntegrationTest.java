@@ -62,6 +62,58 @@ class InvitationIntegrationTest {
 
     // The answer must not tell the inviter whether the address has an account.
     @Test
+    void theOrganizationsSideIsRecordedInTheAuditLog() {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        var ownerEmail = emailOf(owner.userId());
+
+        invite(owner, email, Role.VIEWER);
+        invite(owner, email, Role.ADMIN);
+        resend(owner, firstInvitationId(owner));
+        revoke(owner, firstInvitationId(owner));
+
+        var invited = "{\"role\": \"%s\", \"email\": \"" + email + "\"}";
+        assertThat(auditTrail(owner.organizationId()))
+                .containsExactly(
+                        "invitation.created " + ownerEmail + " - " + invited.formatted("VIEWER"),
+                        "invitation.renewed " + ownerEmail + " {\"role\": \"VIEWER\"} " + invited.formatted("ADMIN"),
+                        "invitation.resent " + ownerEmail + " - " + invited.formatted("ADMIN"),
+                        "invitation.revoked " + ownerEmail + " " + invited.formatted("ADMIN") + " -");
+    }
+
+    @Test
+    void theInviteesAnswersAreRecordedInTheAuditLog() {
+        var owner = member(Role.OWNER);
+        var accepting = userWithPassword(newEmail());
+        var registering = newEmail();
+        var declining = newEmail();
+        invite(owner, accepting.email(), Role.ACCOUNTANT);
+        invite(owner, registering, Role.VIEWER);
+        invite(owner, declining, Role.VIEWER);
+
+        accept(tokenFrom(mailpit.awaitLatestEmail(accepting.email(), 1)), accepting.id());
+        register(tokenFrom(mailpit.awaitLatestEmail(registering, 1)), PASSWORD);
+        mvc.post()
+                .uri("/api/invitations/decline")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(tokenBody(tokenFrom(mailpit.awaitLatestEmail(declining, 1))))
+                .exchange();
+
+        assertThat(auditTrail(owner.organizationId()))
+                .filteredOn(entry -> !entry.startsWith("invitation.created"))
+                .satisfiesExactly(
+                        joined -> assertThat(joined)
+                                .startsWith("member.joined " + accepting.email() + " - ")
+                                .contains("\"role\": \"ACCOUNTANT\""),
+                        joined -> assertThat(joined)
+                                .startsWith("member.joined " + registering + " - ")
+                                .contains("\"role\": \"VIEWER\""),
+                        declined -> assertThat(declined)
+                                .startsWith("invitation.declined - ")
+                                .contains(declining));
+    }
+
+    @Test
     void invitingLooksTheSameWithAndWithoutAnAccount() {
         var owner = member(Role.OWNER);
         var withAccount = invite(owner, userWithPassword(newEmail()).email(), Role.VIEWER);
@@ -309,6 +361,22 @@ class InvitationIntegrationTest {
         }
 
         assertThat(invite(member(Role.OWNER), email, Role.VIEWER)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    // The audit log of the organization, oldest first, as "action actor_email old_value new_value".
+    private java.util.List<String> auditTrail(UUID organizationId) {
+        return superuser.sql("""
+                        select concat_ws(' ', action, coalesce(actor_email, '-'), coalesce(old_value::text, '-'),
+                                         coalesce(new_value::text, '-'))
+                        from audit_log where tenant_id = ? order by seq""").param(organizationId).query(String.class).list();
+    }
+
+    private String emailOf(UUID userId) {
+        return superuser
+                .sql("select email from users where id = ?")
+                .param(userId)
+                .query(String.class)
+                .single();
     }
 
     private MvcTestResult invite(Member member, String email, Role role) {
