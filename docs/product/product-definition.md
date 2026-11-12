@@ -63,6 +63,14 @@ Client and advisor firm share a structured folder per mandate for everything tha
 
 `Received → Needs attention → Checked → Released → Exported`, with `Discarded` reachable from any status before export. The client checks; the advisor or a client member with the permission releases. _Needs attention_ collects everything a person must look at: a flagged duplicate, low confidence, a failed check, a document not addressed to this organization. Exported documents are final (GoBD); corrections are new entries.
 
+## AI assistant
+
+Users ask questions about their own books in plain language: "When did we buy the new laptop?", "What did we pay Telekom last year?", "Which invoices from Müller are still open?". Every document is stored with a short summary of what it is about, and summaries, extracted data and bookings are searchable by meaning, not only by words. The assistant answers from the organization's own data only and always links the documents it relied on.
+
+- Figures come from the bookings and extracted data, computed by rechnum, never estimated by the AI.
+- It sees exactly what the asking user may see: their organization's data, and for advisors their mandates within the scope.
+- It answers and finds; it does not change data.
+
 ## Pricing
 
 Per organization, by subscription. A client pays for itself, or an advisor firm pays for the clients it chooses to cover.
@@ -83,6 +91,7 @@ rechnum is the professional successor of two earlier projects of the author. Wha
 - Learning from corrections: a user's correction (this supplier always books to that account) is preferred the next time.
 - Bank matching rules with scores, collective payments and Skonto, starting from CSV statements.
 - Comments on invoices and transactions, split into internal and shared.
+- An assistant that answers questions over the organization's own documents (retrieval-augmented generation).
 - Advisor ideas: a per-client traffic light (ready, missing documents, problems), asking the client for a missing invoice right from a bank transaction, a generated GoBD process documentation (Verfahrensdokumentation).
 
 What rechnum does differently: tenant isolation in the database (ADR 0020), an inbound address instead of storing users' mailbox passwords, a live bank connection after starting with CSV files, double-entry bookings instead of single account suggestions, and an advisor workflow with mandates, reports and anomalies.
@@ -102,6 +111,7 @@ What rechnum does differently: tenant isolation in the database (ADR 0020), an i
 | Month close        | The monthly review of a client's books, ending with the advisor's approved report.                                         |
 | Release (Freigabe) | The approval of checked invoices for export, by the advisor or a permitted client member.                                  |
 | Shared folder      | The documents a client and its advisor firm exchange outside of invoices, organized in folders, with online signatures.    |
+| Summary            | A short description of a document's content, created at extraction and used by search and the assistant.                   |
 | Thread             | A conversation attached to an invoice, transaction or anomaly; shared with the other side or internal to one organization. |
 
 ## Open questions
@@ -111,5 +121,6 @@ What rechnum does differently: tenant isolation in the database (ADR 0020), an i
 - Where an advisor firm's internal notes on a client's invoice are stored: in the firm, not in the client's archive (ADR).
 - AI provider and EU data processing for documents (ADR, AVV).
 - DATEV: CSV/EXTF import first or DATEV partner interfaces (Belegtransfer, Buchungsdatenservice) right away.
+- AI assistant: search design (semantic search over summaries combined with queries on bookings), and which questions it answers in the first version.
 - Signatures: text form inside rechnum or a qualified electronic signature through a trust service provider, and which provider (#123).
 - Which steps the mandate scope can grant to advisors besides releasing, for example checking on the client's behalf.
