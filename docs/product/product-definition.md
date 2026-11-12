@@ -55,6 +55,10 @@ Every invoice, bank transaction and anomaly has threads attached to it:
 
 Messages are part of the archive (ADR 0016).
 
+## Shared documents and signatures
+
+Client and advisor firm share a structured folder per mandate for everything that is not an invoice: engagement letters, powers of attorney, annual accounts, tax assessments, questionnaires. Either side uploads; folders keep the documents in order (for example by year and topic). A document can be sent for signature, and the other side signs it online; the signed version and who signed when are archived. Which documents need which form of signature (text form, qualified electronic signature) is decided per document type (#123).
+
 ## Document statuses
 
 `Received → Needs attention → Checked → Released → Exported`, with `Discarded` reachable from any status before export. The client checks; the advisor or a client member with the permission releases. _Needs attention_ collects everything a person must look at: a flagged duplicate, low confidence, a failed check, a document not addressed to this organization. Exported documents are final (GoBD); corrections are new entries.
@@ -97,6 +101,7 @@ What rechnum does differently: tenant isolation in the database (ADR 0020), an i
 | Anomaly            | Something in the books a person should look at, found by rechnum or recorded by hand.                                      |
 | Month close        | The monthly review of a client's books, ending with the advisor's approved report.                                         |
 | Release (Freigabe) | The approval of checked invoices for export, by the advisor or a permitted client member.                                  |
+| Shared folder      | The documents a client and its advisor firm exchange outside of invoices, organized in folders, with online signatures.    |
 | Thread             | A conversation attached to an invoice, transaction or anomaly; shared with the other side or internal to one organization. |
 
 ## Open questions
@@ -106,4 +111,5 @@ What rechnum does differently: tenant isolation in the database (ADR 0020), an i
 - Where an advisor firm's internal notes on a client's invoice are stored: in the firm, not in the client's archive (ADR).
 - AI provider and EU data processing for documents (ADR, AVV).
 - DATEV: CSV/EXTF import first or DATEV partner interfaces (Belegtransfer, Buchungsdatenservice) right away.
+- Signatures: text form inside rechnum or a qualified electronic signature through a trust service provider, and which provider (#123).
 - Which steps the mandate scope can grant to advisors besides releasing, for example checking on the client's behalf.
