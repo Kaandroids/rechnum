@@ -158,13 +158,16 @@ describe('OrganizationSwitcher', () => {
   });
 
   it('moves with the arrow keys and picks with Enter', async () => {
-    const { fixture, activeName, open, press } = await render();
+    const { fixture, activeName, open, press, search } = await render();
     await open();
 
     press('ArrowDown');
     press('ArrowDown');
     press('ArrowUp');
     expect(activeName()).toBe('Muster GmbH');
+    expect(
+      document.getElementById(search().getAttribute('aria-activedescendant')!)?.classList,
+    ).toContain('outline-accent');
     expect(document.querySelector('[aria-selected="true"] .truncate')?.textContent).toBe(
       'Muster GmbH',
     );
