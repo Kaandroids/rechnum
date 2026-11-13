@@ -24,7 +24,7 @@ import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker } 
           <button uiButton="danger" type="button">Remove</button>
           <button uiButton="secondary" size="small" type="button">Resend</button>
           <button uiButton="danger-text" size="small" type="button">Revoke</button>
-          <button uiButton size="small" type="button" disabled [busy]="true">Saving</button>
+          <button uiButton size="small" type="button" disabled>Disabled</button>
         </div>
       </section>
 
