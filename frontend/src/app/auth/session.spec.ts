@@ -254,7 +254,10 @@ describe('Session', () => {
     expect(session.organizationLost()).toBe(true);
     expect(sessionStorage.getItem('rechnum.organization')).toBeNull();
 
+    // Until the user has seen it: the replacement selection is what it tells them about.
     await select(session, http, 'org-2');
+    expect(session.organizationLost()).toBe(true);
+    session.acknowledgeOrganizationLost();
     expect(session.organizationLost()).toBe(false);
   });
 
