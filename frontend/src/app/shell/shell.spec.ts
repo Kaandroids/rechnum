@@ -1,9 +1,9 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { authPageProviders, clickButton, text, settle, signIn } from './auth/testing';
-import { Session } from './auth/session';
-import { answerSelection, organization } from './organization/testing';
+import { authPageProviders, clickButton, text, settle, signIn } from '../auth/testing';
+import { Session } from '../auth/session';
+import { answerSelection, organization } from '../organization/testing';
 import { Shell } from './shell';
 
 describe('Shell', () => {

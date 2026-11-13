@@ -8,9 +8,9 @@ import {
   untracked,
 } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { Session } from './auth/session';
-import { Organizations } from './organization/organizations';
-import { UiAlert, UiButton, UiLogo } from './ui';
+import { Session } from '../auth/session';
+import { Organizations } from '../organization/organizations';
+import { UiAlert, UiButton, UiLogo } from '../ui';
 
 /**
  * Frame of the pages after sign-in. They work in an organization, so they are shown only once one
