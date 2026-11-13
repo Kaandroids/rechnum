@@ -7,6 +7,18 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /api/account:
+    get:
+      operationId: currentAccount
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+          description: OK
+      tags:
+      - account
   /api/auth/complete-registration:
     post:
       operationId: completeRegistration
@@ -361,6 +373,13 @@ paths:
       - members
 components:
   schemas:
+    AccountResponse:
+      type: object
+      properties:
+        email:
+          type: string
+      required:
+      - email
     ChangeRoleRequest:
       type: object
       properties:
