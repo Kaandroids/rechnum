@@ -14,7 +14,7 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { BreakpointObserver, MediaMatcher } from '@angular/cdk/layout';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { filter, map } from 'rxjs';
 import { Session } from '../auth/session';
@@ -137,11 +137,15 @@ const WIDE = '(min-width: 80rem)';
             [class]="menuButtonClasses"
             aria-label="Close menu"
             i18n-aria-label
-            (click)="drawerRef?.close()"
+            (click)="drawerRef()?.close()"
           >
             <ui-icon path="M4 4l8 8M12 4l-8 8" />
           </button>
-          <a routerLink="/" aria-label="rechnum" [class]="focusOutline" (click)="drawerRef?.close()"
+          <a
+            routerLink="/"
+            aria-label="rechnum"
+            [class]="focusOutline"
+            (click)="drawerRef()?.close()"
             ><ui-logo
           /></a>
         </div>
@@ -150,7 +154,7 @@ const WIDE = '(min-width: 80rem)';
           [groups]="navigation()"
           [collapsed]="false"
           [foldable]="false"
-          (linkFollowed)="drawerRef?.close()"
+          (linkFollowed)="drawerRef()?.close()"
         />
       </div>
     </ng-template>
@@ -163,16 +167,26 @@ export class Shell {
   private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
   private readonly drawer = viewChild.required<TemplateRef<unknown>>('drawer');
+  private readonly breakpoints = inject(BreakpointObserver);
+  // The observer answers synchronously first, so these hold the width from the start.
+  private readonly large = toSignal(
+    this.breakpoints.observe(LARGE).pipe(map((state) => state.matches)),
+    { requireSync: true },
+  );
+  private readonly wide = toSignal(
+    this.breakpoints.observe(WIDE).pipe(map((state) => state.matches)),
+    { requireSync: true },
+  );
 
   protected readonly signingOut = signal(false);
   protected readonly signOutFailed = signal(false);
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
-  protected readonly collapsed = signal(
-    readCollapsed() ?? !inject(MediaMatcher).matchMedia(WIDE).matches,
-  );
-  protected readonly drawerOpen = signal(false);
-  protected drawerRef: DialogRef<unknown> | null = null;
+  private readonly chosenCollapsed = signal(readCollapsed());
+  /** Until the user chooses, it follows the width, also when a tablet is turned. */
+  protected readonly collapsed = computed(() => this.chosenCollapsed() ?? !this.wide());
+  protected readonly drawerRef = signal<DialogRef<unknown> | null>(null);
+  protected readonly drawerOpen = computed(() => this.drawerRef() !== null);
   protected readonly path = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -197,15 +211,25 @@ export class Shell {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       document.removeEventListener('keydown', onKeydown);
+      // The drawer lives in the overlay container, outside the shell, e.g. when the session ends
+      // while it is open and the login page comes.
+      this.drawerRef()?.close();
     });
-    // Grown past the drawer, e.g. by turning a tablet: the sidebar shows the same links.
-    inject(BreakpointObserver)
+    // Grown past the drawer, e.g. by turning a tablet: the sidebar shows the same links. The menu
+    // button is hidden then, so focus goes to the page instead of getting lost.
+    this.breakpoints
       .observe(LARGE)
       .pipe(
         filter((state) => state.matches),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.drawerRef?.close());
+      .subscribe(() => {
+        const ref = this.drawerRef();
+        if (ref) {
+          ref.config.restoreFocus = '#main';
+          ref.close();
+        }
+      });
     // Also when the organization goes away, e.g. because the user was removed from it.
     effect(() => {
       if (this.session.authenticated() && !this.organizations.current()) {
@@ -215,12 +239,12 @@ export class Shell {
   }
 
   protected toggleSidebar() {
-    this.collapsed.update((collapsed) => !collapsed);
+    this.chosenCollapsed.set(!this.collapsed());
     writeCollapsed(this.collapsed());
   }
 
   protected openDrawer() {
-    if (this.drawerRef) {
+    if (this.drawerRef()) {
       return;
     }
     // Modal like a dialog: the CDK traps focus, closes on Esc, on a click outside and on the back
@@ -235,19 +259,16 @@ export class Shell {
       height: '100%',
       maxWidth: 'none',
     });
-    this.drawerRef = ref;
-    this.drawerOpen.set(true);
-    ref.closed.subscribe(() => {
-      this.drawerRef = null;
-      this.drawerOpen.set(false);
-    });
+    this.drawerRef.set(ref);
+    ref.closed.subscribe(() => this.drawerRef.set(null));
   }
 
   private onKeydown(event: KeyboardEvent) {
     // Not for a page that used the keys itself, not while a held key repeats, and not behind a
-    // dialog, where the change would go unseen.
+    // dialog or below the drawer breakpoint, where the change would go unseen.
     if (
       SIDEBAR_SHORTCUT.matches(event) &&
+      this.large() &&
       !event.defaultPrevented &&
       !event.repeat &&
       this.dialog.openDialogs.length === 0
