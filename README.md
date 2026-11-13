@@ -12,18 +12,19 @@ Status: the sign-up, sign-in and password reset flows are done (Auth MVP). Organ
 - **API contract** (ADR 0002): the backend generates the OpenAPI spec (`backend/openapi.yaml`, committed); the frontend client is generated from it; CI rejects breaking changes.
 - **Frontend** (ADR 0014): Angular with own UI components on Tailwind design tokens, English source texts with German translation.
 
-All decisions and their reasons: [docs/adr](docs/adr/README.md).
+All decisions and their reasons: [docs/adr](docs/adr/README.md). What the product does and for whom: [docs/product](docs/product/product-definition.md).
 
 ## Repository
 
-| Path           | Contents                                                                                     |
-| -------------- | -------------------------------------------------------------------------------------------- |
-| `backend/`     | Spring Boot 4.1, Java 25, Maven wrapper. Conventions: [backend/CLAUDE.md](backend/CLAUDE.md) |
-| `frontend/`    | Angular 22, Tailwind CSS. Conventions: [frontend/CLAUDE.md](frontend/CLAUDE.md)              |
-| `compose.yaml` | Local PostgreSQL 18, Redis 8 and Mailpit                                                     |
-| `infra/`       | Database roles for local development and tests                                               |
-| `docs/adr/`    | Architecture decisions                                                                       |
-| `.github/`     | CI workflow and Dependabot                                                                   |
+| Path            | Contents                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `backend/`      | Spring Boot 4.1, Java 25, Maven wrapper. Conventions: [backend/CLAUDE.md](backend/CLAUDE.md) |
+| `frontend/`     | Angular 22, Tailwind CSS. Conventions: [frontend/CLAUDE.md](frontend/CLAUDE.md)              |
+| `compose.yaml`  | Local PostgreSQL 18, Redis 8 and Mailpit                                                     |
+| `infra/`        | Database roles for local development and tests                                               |
+| `docs/adr/`     | Architecture decisions                                                                       |
+| `docs/product/` | Product definition: users, core flow, scope                                                  |
+| `.github/`      | CI workflow and Dependabot                                                                   |
 
 Repository-wide rules (language, comments, Git workflow): [CLAUDE.md](CLAUDE.md).
 
