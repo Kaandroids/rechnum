@@ -71,4 +71,11 @@ describe('UiSelect', () => {
     expect(selects[3].classList).toContain('[&[multiple]]:h-auto');
     expect(selects[3].classList).toContain('[&[size]]:h-auto');
   });
+
+  it('shows an empty first choice muted, like an input placeholder', () => {
+    const { selects } = render();
+
+    // jsdom has no layout or :has(); Chrome draws the empty choice in the muted color.
+    expect(selects[1].classList).toContain("has-[option[value='']:checked]:text-muted");
+  });
 });
