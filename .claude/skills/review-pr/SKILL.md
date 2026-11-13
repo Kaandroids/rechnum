@@ -40,9 +40,9 @@ Read the code behind each finding before acting on it:
   another issue; name the issue.
 
 All lanes return findings in the same shape (`file`, `line`, `summary`, `failure_scenario`, and
-`fix` from the project lanes) and none of them rates them. Rate each kept finding here, on one scale
-for every lane. Rate by the harm, then go one row down when it needs the victim's help or a rare
-condition:
+`fix` from the project lanes) and none of them rates them. Rate every finding you fix or decline
+here (dropped ones are not reported), on one scale for every lane. Rate by the harm, then go one row
+down when it needs the victim's help or a rare condition:
 
 | Severity | Meaning | For example |
 |----------|---------|-------------|
