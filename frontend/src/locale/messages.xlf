@@ -51,6 +51,11 @@
         <source>Create an organization · rechnum</source>
       </segment>
     </unit>
+    <unit id="2047711072972209539">
+      <segment>
+        <source>Accountant</source>
+      </segment>
+    </unit>
     <unit id="2055707355125564600">
       <segment>
         <source>For your security, we have signed you out on all devices. Sign in with your new password.</source>
@@ -64,6 +69,11 @@
     <unit id="2112768397949905814">
       <segment>
         <source>Enter a valid email address.</source>
+      </segment>
+    </unit>
+    <unit id="2149300564474427551">
+      <segment>
+        <source>Administrator</source>
       </segment>
     </unit>
     <unit id="2159130950882492111">
@@ -166,6 +176,11 @@
         <source>New password</source>
       </segment>
     </unit>
+    <unit id="3715596725146409911">
+      <segment>
+        <source>Owner</source>
+      </segment>
+    </unit>
     <unit id="3733151859935709368">
       <segment>
         <source>Choose a new password · rechnum</source>
@@ -189,6 +204,11 @@
     <unit id="4365227028908342999">
       <segment>
         <source>Check your inbox</source>
+      </segment>
+    </unit>
+    <unit id="4371394591827243740">
+      <segment>
+        <source>Organization:</source>
       </segment>
     </unit>
     <unit id="446782022838720193">
@@ -294,6 +314,11 @@
     <unit id="6288860326933987989">
       <segment>
         <source>Servers in the EU</source>
+      </segment>
+    </unit>
+    <unit id="6306138344256927663">
+      <segment>
+        <source>Read-only</source>
       </segment>
     </unit>
     <unit id="6307809583866005379">
@@ -414,6 +439,11 @@
     <unit id="3857850709452280822">
       <segment>
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
+      </segment>
+    </unit>
+    <unit id="8006455418882168081">
+      <segment>
+        <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/>. Please try again.</source>
       </segment>
     </unit>
     <unit id="8222944238757802324">

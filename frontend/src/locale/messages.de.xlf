@@ -60,6 +60,12 @@
         <target>Organisation anlegen · rechnum</target>
       </segment>
     </unit>
+    <unit id="2047711072972209539">
+      <segment state="translated">
+        <source>Accountant</source>
+        <target>Buchhaltung</target>
+      </segment>
+    </unit>
     <unit id="2055707355125564600">
       <segment state="translated">
         <source>For your security, we have signed you out on all devices. Sign in with your new password.</source>
@@ -76,6 +82,12 @@
       <segment state="translated">
         <source>Enter a valid email address.</source>
         <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
+      </segment>
+    </unit>
+    <unit id="2149300564474427551">
+      <segment state="translated">
+        <source>Administrator</source>
+        <target>Administrator</target>
       </segment>
     </unit>
     <unit id="2159130950882492111">
@@ -198,6 +210,12 @@
         <target>Neues Passwort</target>
       </segment>
     </unit>
+    <unit id="3715596725146409911">
+      <segment state="translated">
+        <source>Owner</source>
+        <target>Inhaber</target>
+      </segment>
+    </unit>
     <unit id="3733151859935709368">
       <segment state="translated">
         <source>Choose a new password · rechnum</source>
@@ -226,6 +244,12 @@
       <segment state="translated">
         <source>Check your inbox</source>
         <target>Sehen Sie in Ihr Postfach</target>
+      </segment>
+    </unit>
+    <unit id="4371394591827243740">
+      <segment state="translated">
+        <source>Organization:</source>
+        <target>Organisation:</target>
       </segment>
     </unit>
     <unit id="446782022838720193">
@@ -352,6 +376,12 @@
       <segment state="translated">
         <source>Servers in the EU</source>
         <target>Server in der EU</target>
+      </segment>
+    </unit>
+    <unit id="6306138344256927663">
+      <segment state="translated">
+        <source>Read-only</source>
+        <target>Lesezugriff</target>
       </segment>
     </unit>
     <unit id="6307809583866005379">
@@ -496,6 +526,12 @@
       <segment state="translated">
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
         <target>Falls zu <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> ein Konto existiert, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um ein neues Passwort festzulegen.</target>
+      </segment>
+    </unit>
+    <unit id="8006455418882168081">
+      <segment state="translated">
+        <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/>. Please try again.</source>
+        <target>Wir konnten nicht zu <ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/> wechseln. Bitte versuchen Sie es erneut.</target>
       </segment>
     </unit>
     <unit id="8222944238757802324">

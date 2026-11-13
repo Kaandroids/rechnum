@@ -19,6 +19,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { filter, map } from 'rxjs';
 import { Session } from '../auth/session';
+import { UserOrganization } from '../api';
 import { Organizations } from '../organization/organizations';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { UiAlert, UiButton, UiIcon, UiLogo, UiPagePath, UiSkipLink } from '../ui';
@@ -27,6 +28,7 @@ import { NAVIGATION, visibleGroups } from './navigation';
 import { pagePath } from './page-path';
 import { SIDEBAR_SHORTCUT } from './shortcut';
 import { AccountMenu } from './account-menu';
+import { OrganizationSwitcher } from './organization-switcher';
 import { opensInPlace, Sidebar } from './sidebar';
 
 const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
@@ -46,6 +48,7 @@ const WIDE = '(min-width: 80rem)';
   selector: 'app-shell',
   imports: [
     AccountMenu,
+    OrganizationSwitcher,
     RouterLink,
     RouterOutlet,
     Sidebar,
@@ -91,10 +94,9 @@ const WIDE = '(min-width: 80rem)';
         [class.lg:w-50]="!collapsed()"
         ><ui-logo
       /></a>
-      @if (organizations.current(); as organization) {
-        <!-- The organization switcher takes this place (#174). -->
+      @if (organizations.current()) {
         <ui-page-path [parts]="path()">
-          <span class="truncate font-extrabold">{{ organization.name }}</span>
+          <app-organization-switcher [switching]="switching()" (picked)="switchTo($event)" />
         </ui-page-path>
       }
       <app-account-menu class="ml-auto max-w-80" [signingOut]="signingOut()" (signOut)="logout()" />
@@ -115,12 +117,19 @@ const WIDE = '(min-width: 80rem)';
           tabindex="-1"
           class="flex max-w-270 flex-col gap-6 p-5 outline-none sm:p-8 lg:p-10"
         >
+          @if (switchFailed(); as name) {
+            <ui-alert class="max-w-xl" i18n
+              >We could not switch to {{ name }}. Please try again.</ui-alert
+            >
+          }
           @if (signOutFailed()) {
             <ui-alert class="max-w-xl" i18n>We could not sign you out. Please try again.</ui-alert>
           }
-          @if (organizations.current()) {
+          <!-- Keyed by the organization, so a switch starts the page anew with the new one's data. -->
+          @for (organization of currentOnly(); track organization.id) {
             <router-outlet />
-          } @else if (selectionFailed()) {
+          }
+          @if (!organizations.current() && selectionFailed()) {
             <ui-alert class="max-w-xl" i18n
               >We could not load your organizations. Please try again in a few minutes.</ui-alert
             >
@@ -156,10 +165,12 @@ const WIDE = '(min-width: 80rem)';
             <ui-icon path="M4 4l8 8M12 4l-8 8" />
           </button>
         </div>
-        @if (organizations.current(); as organization) {
-          <!-- Phones leave it out of the header; here the user still sees where they work. -->
-          <p class="truncate px-6 pt-1 pb-3 font-extrabold">{{ organization.name }}</p>
-        }
+        <!-- Phones leave it out of the header; here the user still sees and switches it. -->
+        <app-organization-switcher
+          class="px-3 pt-1 pb-3"
+          [switching]="switching()"
+          (picked)="switchTo($event)"
+        />
         <app-sidebar
           class="min-h-0 flex-1"
           [groups]="navigation()"
@@ -192,6 +203,9 @@ export class Shell {
 
   protected readonly signingOut = signal(false);
   protected readonly signOutFailed = signal(false);
+  protected readonly switching = signal(false);
+  /** The name of the organization a switch to failed. */
+  protected readonly switchFailed = signal<string | null>(null);
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
   private readonly chosenCollapsed = signal(readCollapsed());
@@ -206,6 +220,10 @@ export class Shell {
     ),
     { initialValue: pagePath(this.router.routerState.snapshot.root) },
   );
+  protected readonly currentOnly = computed(() => {
+    const current = this.organizations.current();
+    return current ? [current] : [];
+  });
   protected readonly navigation = computed(() =>
     visibleGroups(NAVIGATION, this.organizations.current()?.permissions ?? []),
   );
@@ -233,9 +251,13 @@ export class Shell {
         untracked(() => this.closeDrawerTo(this.main()));
       }
     });
-    // Also when the organization goes away, e.g. because the user was removed from it.
+    // Also when the organization goes away, e.g. because the user was removed from it, and when
+    // only a new one is known, so the switcher lists them all.
     effect(() => {
-      if (this.session.authenticated() && !this.organizations.current()) {
+      if (
+        this.session.authenticated() &&
+        (!this.organizations.current() || !this.organizations.loaded())
+      ) {
         untracked(() => this.select());
       }
     });
@@ -311,6 +333,19 @@ export class Shell {
       this.selectionFailed.set(true);
     } finally {
       this.selecting = false;
+    }
+  }
+
+  protected async switchTo(organization: UserOrganization) {
+    this.switching.set(true);
+    this.switchFailed.set(null);
+    try {
+      await this.organizations.select(organization);
+      this.drawerRef()?.close();
+    } catch {
+      this.switchFailed.set(organization.name);
+    } finally {
+      this.switching.set(false);
     }
   }
 
