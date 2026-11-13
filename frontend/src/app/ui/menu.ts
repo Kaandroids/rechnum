@@ -1,13 +1,5 @@
 import { Menu, MenuItem, MenuTrigger } from '@angular/aria/menu';
 import {
-  ConnectedPosition,
-  createFlexibleConnectedPositionStrategy,
-  createOverlayRef,
-  OverlayRef,
-} from '@angular/cdk/overlay';
-import { DomPortal } from '@angular/cdk/portal';
-import { DOCUMENT } from '@angular/common';
-import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
@@ -21,17 +13,9 @@ import {
   signal,
 } from '@angular/core';
 import { FOCUS_OUTLINE_INSET } from './focus';
+import { AttachedPanel, attachNextTo, PanelAlign } from './overlay';
 
-export type MenuAlign = 'start' | 'end';
-
-/** Below the button, or above it when there is no room below; the other edge when there is no room beside. */
-function positions(align: MenuAlign): ConnectedPosition[] {
-  const other: MenuAlign = align === 'start' ? 'end' : 'start';
-  return [align, other].flatMap((x) => [
-    { originX: x, originY: 'bottom', overlayX: x, overlayY: 'top', offsetY: 8 },
-    { originX: x, originY: 'top', overlayX: x, overlayY: 'bottom', offsetY: -8 },
-  ]);
-}
+export type MenuAlign = PanelAlign;
 
 /**
  * A list of actions that opens from a button. Angular Aria handles the keyboard (arrow keys, Home,
@@ -69,13 +53,8 @@ export class UiMenu {
   private readonly menu = inject(Menu);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private readonly document = inject(DOCUMENT);
-  private overlay?: OverlayRef;
+  private attached?: AttachedPanel;
   protected readonly opened = signal(false);
-
-  // Follows scrolling of the page and of any container around the button: scroll events do not
-  // bubble, so they are caught on the way down.
-  private readonly reposition = () => this.overlay?.updatePosition();
 
   constructor() {
     effect(() => {
@@ -95,28 +74,14 @@ export class UiMenu {
   }
 
   private open(origin: HTMLElement): void {
-    // The place in the page is fixed when the overlay is created, so each opening gets a new one.
-    if (!this.overlay) {
-      this.overlay = createOverlayRef(this.injector, {
-        positionStrategy: createFlexibleConnectedPositionStrategy(this.injector, origin)
-          .withPositions(positions(this.align()))
-          .withViewportMargin(16)
-          .withPush(false)
-          .withPopoverLocation('inline'),
-      });
-      this.overlay.attach(new DomPortal(this.host));
-      this.document.addEventListener('scroll', this.reposition, { capture: true, passive: true });
-    }
+    this.attached ??= attachNextTo(this.injector, this.host.nativeElement, origin, this.align());
     this.opened.set(true);
   }
 
   private close(): void {
     this.opened.set(false);
-    if (this.overlay) {
-      this.overlay.dispose();
-      this.overlay = undefined;
-      this.document.removeEventListener('scroll', this.reposition, { capture: true });
-    }
+    this.attached?.detach();
+    this.attached = undefined;
   }
 }
 

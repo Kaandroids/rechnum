@@ -32,12 +32,21 @@ export function text(fixture: ComponentFixture<unknown>): string {
   return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
 }
 
-export async function signIn() {
+export async function signIn(userId = 'user-1') {
   const login = TestBed.inject(Session).login('anna@example.com', 'correct horse battery');
   TestBed.inject(HttpTestingController)
     .expectOne('/api/auth/login')
-    .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
+    .flush({ accessToken: accessToken(userId), expiresIn: 900, status: 'AUTHENTICATED' });
   await login;
+}
+
+/** An access token shaped like the backend's, unsigned: the frontend only reads its subject. */
+export function accessToken(userId: string, organizationId?: string): string {
+  const payload = btoa(JSON.stringify({ sub: userId, org: organizationId }))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  return `header.${payload}.signature`;
 }
 
 /**

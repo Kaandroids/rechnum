@@ -60,7 +60,11 @@ describe('Shell', () => {
     document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
   }
 
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    // jsdom does no layout, so it has no scrollIntoView; the organization switcher calls it.
+    Element.prototype.scrollIntoView = () => undefined;
+  });
 
   async function render(width = 1440) {
     const screen = new FakeScreen(width);
@@ -158,7 +162,26 @@ describe('Shell', () => {
     expect(navigate).toHaveBeenCalledWith('/login');
   });
 
+  it('forgets the recently opened organizations when the user signs out', async () => {
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-1'] }),
+    );
+    const { fixture } = await render();
+    vi.spyOn(TestBed.inject(Session), 'logout').mockResolvedValue();
+
+    signOutFromMenu(fixture);
+    await settle(fixture);
+
+    expect(localStorage.getItem('rechnum.recent-organizations')).toBeNull();
+    expect(TestBed.inject(Organizations).recent()).toEqual([]);
+  });
+
   it('stays and says so when signing out failed', async () => {
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-1'] }),
+    );
     const { fixture, navigate } = await render();
     vi.spyOn(TestBed.inject(Session), 'logout').mockRejectedValue(new Error('offline'));
 
@@ -166,6 +189,8 @@ describe('Shell', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('We could not sign you out.');
+    // Still signed in, so the user keeps their recently opened organizations.
+    expect(localStorage.getItem('rechnum.recent-organizations')).not.toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -280,7 +305,7 @@ describe('Shell', () => {
       (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
         'header button[aria-haspopup="dialog"]',
       )!;
-    const drawer = () => document.querySelector<HTMLElement>('[role="dialog"]');
+    const drawer = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Menu"]');
 
     async function open(width = 390) {
       const rendered = await render(width);
@@ -383,8 +408,8 @@ describe('Shell', () => {
         .querySelector<HTMLButtonElement>('header app-organization-switcher button')!
         .click();
       fixture.detectChanges();
-      Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
-        .find((item) => item.textContent?.includes(name))!
+      Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+        .find((item) => item.textContent?.includes(name) && !item.closest('ui-popover.hidden'))!
         .click();
       fixture.detectChanges();
     }
@@ -454,12 +479,16 @@ describe('Shell', () => {
         .click();
       fixture.detectChanges();
       document
-        .querySelector<HTMLButtonElement>('[role="dialog"] app-organization-switcher button')!
+        .querySelector<HTMLButtonElement>(
+          '[role="dialog"][aria-label="Menu"] app-organization-switcher button',
+        )!
         .click();
       fixture.detectChanges();
-      // The drawer's menu, not the header's; jsdom has no popover, so it opens outside the drawer.
-      Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
-        .find((item) => item.textContent?.includes('Zeta AG') && !item.closest('header'))!
+      // The drawer's panel, the open one; jsdom has no popover, so it opens outside the drawer.
+      Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+        .find(
+          (item) => item.textContent?.includes('Zeta AG') && !item.closest('ui-popover.hidden'),
+        )!
         .click();
 
       http
@@ -467,8 +496,29 @@ describe('Shell', () => {
         .flush(null, { status: 503, statusText: 'Unavailable' });
       await settle(fixture);
 
-      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.querySelector('[role="dialog"][aria-label="Menu"]')).toBeNull();
       expect(text(fixture)).toContain('We could not switch to Zeta AG.');
+    });
+
+    it('closes the drawer when the user goes to create an organization', async () => {
+      const { fixture } = await inMuster(390);
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('header button[aria-haspopup="dialog"]')!
+        .click();
+      fixture.detectChanges();
+      document
+        .querySelector<HTMLButtonElement>(
+          '[role="dialog"][aria-label="Menu"] app-organization-switcher button',
+        )!
+        .click();
+      await settle(fixture);
+
+      Array.from(document.querySelectorAll<HTMLAnchorElement>('ui-popover a'))
+        .find((link) => !link.closest('ui-popover.hidden'))!
+        .click();
+      fixture.detectChanges();
+
+      expect(document.querySelector('[role="dialog"][aria-label="Menu"]')).toBeNull();
     });
 
     it('lists all organizations when only a new one is known, e.g. after a reload', async () => {

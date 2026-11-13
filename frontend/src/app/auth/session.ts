@@ -33,6 +33,8 @@ export class Session {
 
   private readonly token = signal<string | null>(null);
   readonly authenticated = computed(() => this.token() !== null);
+  /** The signed-in user's id (the token's subject), for what the browser keeps per user. */
+  readonly userId = computed(() => subject(this.token()));
 
   // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019).
   private readonly organization = signal<string | null>(null);
@@ -192,6 +194,18 @@ export class Session {
   private scheduleRefresh(delayMs: number) {
     clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(() => this.refresh(), delayMs);
+  }
+}
+
+// Read without checking the signature: the backend checks it on every request, and the id only
+// keys what this browser remembers for the user.
+function subject(token: string | null): string | null {
+  try {
+    const payload = token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const sub: unknown = JSON.parse(atob(payload)).sub;
+    return typeof sub === 'string' ? sub : null;
+  } catch {
+    return null;
   }
 }
 

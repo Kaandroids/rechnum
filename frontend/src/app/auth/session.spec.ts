@@ -25,6 +25,19 @@ describe('Session', () => {
     expect(session.accessToken()).toBe('access-1');
   });
 
+  it("reads the user's id from the access token, and none from a token without one", async () => {
+    const { session, http } = setUp();
+    await signIn('user-42');
+
+    expect(session.userId()).toBe('user-42');
+
+    const refresh = session.refresh();
+    await Promise.resolve();
+    http.expectOne('/api/auth/refresh').flush({ accessToken: 'not-a-jwt', expiresIn: 900 });
+    await refresh;
+    expect(session.userId()).toBeNull();
+  });
+
   it('does not start a session for a login that needs another step', async () => {
     const { session, http } = setUp();
 

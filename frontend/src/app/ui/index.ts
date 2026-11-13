@@ -12,6 +12,7 @@ export * from './marker';
 export * from './menu';
 export * from './page-path';
 export * from './password-input';
+export * from './popover';
 export * from './skip-link';
 export * from './status';
 export * from './tooltip';

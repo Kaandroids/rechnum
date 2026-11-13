@@ -174,7 +174,11 @@ const WIDE = '(min-width: 80rem)';
           </button>
         </div>
         <!-- Phones leave it out of the header; here the user still sees and switches it. -->
-        <app-organization-switcher class="px-3 pt-1 pb-3" (picked)="switchTo($event)" />
+        <app-organization-switcher
+          class="px-3 pt-1 pb-3"
+          (picked)="switchTo($event)"
+          (linkFollowed)="drawerRef()?.close()"
+        />
         <app-sidebar
           class="min-h-0 flex-1"
           [groups]="navigation()"
@@ -374,6 +378,7 @@ export class Shell {
     this.signOutFailed.set(false);
     try {
       await this.session.logout();
+      this.organizations.forgetRecent();
       await this.router.navigateByUrl('/login');
     } catch {
       this.signOutFailed.set(true);

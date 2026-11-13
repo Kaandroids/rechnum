@@ -1,7 +1,11 @@
-import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { OrganizationsService, UserOrganization } from '../api';
 import { Session } from '../auth/session';
+
+const RECENT_KEY = 'rechnum.recent-organizations';
+/** Most people switch between two or three organizations; the rest stays findable A–Z. */
+const RECENT_KEPT = 3;
 
 /** The user's organizations and the one this tab works in. */
 @Injectable({ providedIn: 'root' })
@@ -25,7 +29,37 @@ export class Organizations {
       this.mine().find((organization) => organization.id === this.session.organizationId()) ?? null,
   );
 
+  private readonly recentIds = signal<string[]>([]);
+  /** The user's organizations, the one worked in last first. */
+  readonly recent = computed(() =>
+    this.recentIds()
+      .map((id) => this.mine().find((organization) => organization.id === id))
+      .filter((organization) => organization !== undefined),
+  );
+
   constructor() {
+    // Remembered per browser for the user who signed in last, so the organizations they switch
+    // between stay at hand after a reload. Another account signing in on a shared computer starts
+    // empty and replaces it: it never sees which clients the previous user worked on.
+    effect(() => {
+      const user = this.session.userId();
+      untracked(() => this.recentIds.set(user ? readRecent(user) : []));
+    });
+    effect(() => {
+      const id = this.current()?.id;
+      const user = this.session.userId();
+      if (id && user) {
+        untracked(() => {
+          // From storage, not memory: another tab may have switched since this one read it.
+          const ids = [id, ...readRecent(user).filter((other) => other !== id)].slice(
+            0,
+            RECENT_KEPT,
+          );
+          this.recentIds.set(ids);
+          writeRecent(user, ids);
+        });
+      }
+    });
     // Names, roles and permissions of one account do not stay in memory for the next one.
     effect(() => {
       if (!this.session.authenticated()) {
@@ -33,6 +67,20 @@ export class Organizations {
         this.listed.set(false);
       }
     });
+  }
+
+  /**
+   * Forgets the recently opened organizations in this browser, when the user signs out: the ids
+   * point to the user and their clients (GDPR), and nothing needs them once the user has left. A
+   * session that only expires keeps them for the next sign-in.
+   */
+  forgetRecent(): void {
+    this.recentIds.set([]);
+    try {
+      localStorage.removeItem(RECENT_KEY);
+    } catch {
+      // Storage was unavailable, so nothing was written either.
+    }
   }
 
   /**
@@ -63,5 +111,31 @@ export class Organizations {
 
   select(organization: UserOrganization): Promise<void> {
     return this.session.selectOrganization(organization.id);
+  }
+}
+
+interface StoredRecent {
+  user: string;
+  ids: string[];
+}
+
+// Storage can be unavailable (private browsing, blocked site data); then the list starts empty.
+function readRecent(user: string): string[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null') as StoredRecent | null;
+    if (stored?.user !== user || !Array.isArray(stored.ids)) {
+      return [];
+    }
+    return stored.ids.filter((id) => typeof id === 'string');
+  } catch {
+    return [];
+  }
+}
+
+function writeRecent(user: string, ids: string[]) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify({ user, ids } satisfies StoredRecent));
+  } catch {
+    // The order then lasts until the page is reloaded.
   }
 }

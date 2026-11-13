@@ -81,6 +81,15 @@ describe('UiInput', () => {
 
     expect(fixture.nativeElement.querySelector('input').id).toBe('search');
   });
+
+  it('draws the focus outline at its border, as one line with it', () => {
+    const fixture = TestBed.createComponent(StandaloneInput);
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+    expect(input.classList).toContain('focus-visible:outline-offset-0');
+    expect(input.classList).not.toContain('focus-visible:outline-offset-2');
+  });
 });
 
 @Component({

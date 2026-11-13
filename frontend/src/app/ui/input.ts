@@ -1,5 +1,5 @@
 import { Directive, inject, input } from '@angular/core';
-import { FOCUS_OUTLINE } from './focus';
+import { FOCUS_OUTLINE_FIELD } from './focus';
 import { UiFormField } from './form-field';
 
 /**
@@ -11,7 +11,7 @@ import { UiFormField } from './form-field';
   host: {
     class:
       'h-12 w-full rounded-md border border-line-strong bg-surface px-4 text-base text-ink placeholder:text-muted ' +
-      `focus:border-accent ${FOCUS_OUTLINE} ` +
+      `focus:border-accent ${FOCUS_OUTLINE_FIELD} ` +
       // An invalid field keeps its red border while focused, so the outline turns red too (6:1 or more).
       'aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus-visible:outline-danger ' +
       'disabled:cursor-not-allowed disabled:border-line disabled:bg-subtle disabled:text-muted',

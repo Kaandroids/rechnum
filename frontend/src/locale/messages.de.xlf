@@ -36,6 +36,12 @@
         <target>Passwort</target>
       </segment>
     </unit>
+    <unit id="1550778856107055522">
+      <segment state="translated">
+        <source>Recently opened</source>
+        <target>Zuletzt geöffnet</target>
+      </segment>
+    </unit>
     <unit id="1556270137829928334">
       <segment state="translated">
         <source>Close menu</source>
@@ -126,6 +132,12 @@
         <target>Übersicht</target>
       </segment>
     </unit>
+    <unit id="2634265024545519524">
+      <segment state="translated">
+        <source>(current)</source>
+        <target>(aktuell)</target>
+      </segment>
+    </unit>
     <unit id="2765910622808231161">
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose your password.</source>
@@ -166,6 +178,12 @@
       <segment state="translated">
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
         <target>Wir haben einen Link an <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> gesendet. Öffnen Sie ihn innerhalb von 24 Stunden, um Ihr Passwort festzulegen.</target>
+      </segment>
+    </unit>
+    <unit id="7982607155521959690">
+      <segment state="translated">
+        <source>select</source>
+        <target>wählen</target>
       </segment>
     </unit>
     <unit id="3411805131914952915">
@@ -240,6 +258,18 @@
         <target>Link senden</target>
       </segment>
     </unit>
+    <unit id="5968132631442328843">
+      <segment state="translated">
+        <source>Results</source>
+        <target>Treffer</target>
+      </segment>
+    </unit>
+    <unit id="434713590835818068">
+      <segment state="translated">
+        <source>More organizations</source>
+        <target>Weitere Organisationen</target>
+      </segment>
+    </unit>
     <unit id="4365227028908342999">
       <segment state="translated">
         <source>Check your inbox</source>
@@ -262,6 +292,12 @@
       <segment state="translated">
         <source>Sign up again</source>
         <target>Erneut registrieren</target>
+      </segment>
+    </unit>
+    <unit id="4641819873625084705">
+      <segment state="translated">
+        <source>Search organizations</source>
+        <target>Organisation suchen</target>
       </segment>
     </unit>
     <unit id="4713642194937656576">
@@ -370,6 +406,12 @@
       <segment state="translated">
         <source>Sign up · rechnum</source>
         <target>Registrieren · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="6266978291938277987">
+      <segment state="translated">
+        <source>{VAR_PLURAL, plural, =1 {1 organization found} other {<ph id="0" equiv="INTERPOLATION"/> organizations found}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 Organisation gefunden} other {<ph id="0" equiv="INTERPOLATION"/> Organisationen gefunden}}</target>
       </segment>
     </unit>
     <unit id="6288860326933987989">
@@ -552,10 +594,22 @@
         <target>E-Mail-Adresse oder Passwort ist falsch.</target>
       </segment>
     </unit>
+    <unit id="8422997027677061157">
+      <segment state="translated">
+        <source>Switch organization</source>
+        <target>Organisation wechseln</target>
+      </segment>
+    </unit>
     <unit id="8466238379639790588">
       <segment state="translated">
         <source>You no longer have access to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</source>
         <target>Sie haben keinen Zugriff mehr auf <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8539325943407755549">
+      <segment state="translated">
+        <source>Organizations</source>
+        <target>Organisationen</target>
       </segment>
     </unit>
     <unit id="8630152424781323339">
@@ -570,10 +624,28 @@
         <target>Pfad</target>
       </segment>
     </unit>
+    <unit id="8928012760668964107">
+      <segment state="translated">
+        <source>Nothing found.</source>
+        <target>Nichts gefunden.</target>
+      </segment>
+    </unit>
+    <unit id="7374671888521665415">
+      <segment state="translated">
+        <source>Create organization</source>
+        <target>Neue Organisation anlegen</target>
+      </segment>
+    </unit>
     <unit id="7396604582897633444">
       <segment state="translated">
         <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>
         <target>Richten Sie Ihre <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Organisation ein.</pc></target>
+      </segment>
+    </unit>
+    <unit id="9010413891924313175">
+      <segment state="translated">
+        <source>open</source>
+        <target>öffnen</target>
       </segment>
     </unit>
     <unit id="906364785081741148">

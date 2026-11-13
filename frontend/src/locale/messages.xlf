@@ -31,6 +31,11 @@
         <source>Password</source>
       </segment>
     </unit>
+    <unit id="1550778856107055522">
+      <segment>
+        <source>Recently opened</source>
+      </segment>
+    </unit>
     <unit id="1556270137829928334">
       <segment>
         <source>Close menu</source>
@@ -106,6 +111,11 @@
         <source>Overview</source>
       </segment>
     </unit>
+    <unit id="2634265024545519524">
+      <segment>
+        <source>(current)</source>
+      </segment>
+    </unit>
     <unit id="2765910622808231161">
       <segment>
         <source>Enter your email. We will send you a link to choose your password.</source>
@@ -139,6 +149,11 @@
     <unit id="7966731029127048782">
       <segment>
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
+      </segment>
+    </unit>
+    <unit id="7982607155521959690">
+      <segment>
+        <source>select</source>
       </segment>
     </unit>
     <unit id="3411805131914952915">
@@ -201,6 +216,16 @@
         <source>Send link</source>
       </segment>
     </unit>
+    <unit id="5968132631442328843">
+      <segment>
+        <source>Results</source>
+      </segment>
+    </unit>
+    <unit id="434713590835818068">
+      <segment>
+        <source>More organizations</source>
+      </segment>
+    </unit>
     <unit id="4365227028908342999">
       <segment>
         <source>Check your inbox</source>
@@ -219,6 +244,11 @@
     <unit id="4552436772220984124">
       <segment>
         <source>Sign up again</source>
+      </segment>
+    </unit>
+    <unit id="4641819873625084705">
+      <segment>
+        <source>Search organizations</source>
       </segment>
     </unit>
     <unit id="4713642194937656576">
@@ -309,6 +339,11 @@
     <unit id="6256550833968056563">
       <segment>
         <source>Sign up · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="6266978291938277987">
+      <segment>
+        <source>{VAR_PLURAL, plural, =1 {1 organization found} other {<ph id="0" equiv="INTERPOLATION"/> organizations found}}</source>
       </segment>
     </unit>
     <unit id="6288860326933987989">
@@ -461,9 +496,19 @@
         <source>Email or password is wrong.</source>
       </segment>
     </unit>
+    <unit id="8422997027677061157">
+      <segment>
+        <source>Switch organization</source>
+      </segment>
+    </unit>
     <unit id="8466238379639790588">
       <segment>
         <source>You no longer have access to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</source>
+      </segment>
+    </unit>
+    <unit id="8539325943407755549">
+      <segment>
+        <source>Organizations</source>
       </segment>
     </unit>
     <unit id="8630152424781323339">
@@ -476,9 +521,24 @@
         <source>Path</source>
       </segment>
     </unit>
+    <unit id="8928012760668964107">
+      <segment>
+        <source>Nothing found.</source>
+      </segment>
+    </unit>
+    <unit id="7374671888521665415">
+      <segment>
+        <source>Create organization</source>
+      </segment>
+    </unit>
     <unit id="7396604582897633444">
       <segment>
         <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>
+      </segment>
+    </unit>
+    <unit id="9010413891924313175">
+      <segment>
+        <source>open</source>
       </segment>
     </unit>
     <unit id="906364785081741148">
