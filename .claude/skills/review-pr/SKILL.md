@@ -10,7 +10,8 @@ comments there need the user's go-ahead.
 
 ## 1. Pick the lanes
 
-Run `gh pr diff $ARGUMENTS --name-only` and choose:
+`$ARGUMENTS` is a pull request number or URL; take the number `<number>` from it and use that
+everywhere below. Run `gh pr diff <number> --name-only` and choose:
 
 | Lane | Runs when |
 |------|-----------|
@@ -42,6 +43,9 @@ records, a broken flow), **medium** (a user hits it in a plausible case), **low*
 or maintenance).
 
 ## 4. Fix the valid ones
+
+Work on the pull request's branch: `gh pr checkout <number>` first, so fixes never land on `main`
+or another pull request. Uncommitted local changes stay out of the commits.
 
 - One concern per commit; production code, tests and config in separate commits (CLAUDE.md).
 - For every fix, a test that fails without it: break the fix on purpose, see the test fail,
