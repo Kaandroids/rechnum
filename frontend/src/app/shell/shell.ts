@@ -7,56 +7,98 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { UiAlert, UiButton, UiLogo } from '../ui';
+import { FOCUS_OUTLINE } from '../ui/focus';
+import { Sidebar } from './sidebar';
+
+const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
 
 /**
- * Frame of the pages after sign-in. They work in an organization, so they are shown only once one
- * is selected; a user without one creates it first.
+ * Frame of the pages after sign-in: the header and the sidebar on the ground color, the page in a
+ * white panel. The pages work in an organization, so they are shown only once one is selected; a
+ * user without one creates it first.
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterOutlet, UiAlert, UiButton, UiLogo],
+  imports: [RouterLink, RouterOutlet, Sidebar, UiAlert, UiButton, UiLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'flex h-dvh flex-col bg-ground text-ink',
+    '(document:keydown)': 'onKeydown($event)',
+  },
   template: `
-    <header class="mx-auto flex max-w-7xl items-center justify-between gap-4 p-6">
-      <div class="flex items-center gap-6">
-        <a routerLink="/"><ui-logo /></a>
-        @if (organizations.current(); as organization) {
-          <span class="font-semibold">{{ organization.name }}</span>
-        }
-      </div>
-      <button uiButton="secondary" type="button" [disabled]="signingOut()" (click)="logout()" i18n>
+    <a
+      href="#main"
+      class="sr-only rounded-md border border-line bg-surface font-bold shadow-card focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-10 focus:px-4 focus:py-2"
+      [class]="focusOutline"
+      (click)="skipToMain($event)"
+      i18n
+      >Skip to content</a
+    >
+    <header class="flex h-16 shrink-0 items-center gap-3 pr-3 pl-5">
+      <!-- As wide as the sidebar below it, so the page path starts where the panel starts. -->
+      <a
+        routerLink="/"
+        aria-label="rechnum"
+        class="shrink-0 overflow-hidden transition-[width] duration-200 motion-reduce:transition-none"
+        [class]="focusOutline"
+        [class.w-50]="!collapsed()"
+        [class.w-10]="collapsed()"
+        ><ui-logo
+      /></a>
+      @if (organizations.current(); as organization) {
+        <span class="truncate font-bold">{{ organization.name }}</span>
+      }
+      <button
+        uiButton="secondary"
+        size="small"
+        type="button"
+        class="ml-auto"
+        [disabled]="signingOut()"
+        (click)="logout()"
+        i18n
+      >
         Sign out
       </button>
     </header>
-    <main class="mx-auto flex max-w-7xl flex-col gap-6 p-6">
-      @if (signOutFailed()) {
-        <ui-alert class="max-w-xl" i18n>We could not sign you out. Please try again.</ui-alert>
-      }
-      @if (organizations.current()) {
-        <router-outlet />
-      } @else if (selectionFailed()) {
-        <ui-alert class="max-w-xl" i18n
-          >We could not load your organizations. Please try again in a few minutes.</ui-alert
-        >
-        <div>
-          <button uiButton="secondary" type="button" (click)="select()" i18n>Try again</button>
-        </div>
-      }
-    </main>
+    <div class="flex min-h-0 flex-1">
+      <app-sidebar [collapsed]="collapsed()" (toggled)="toggleSidebar()" />
+      <div class="mr-2 mb-2 min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-surface">
+        <main id="main" tabindex="-1" class="flex max-w-270 flex-col gap-6 p-10 outline-none">
+          @if (signOutFailed()) {
+            <ui-alert class="max-w-xl" i18n>We could not sign you out. Please try again.</ui-alert>
+          }
+          @if (organizations.current()) {
+            <router-outlet />
+          } @else if (selectionFailed()) {
+            <ui-alert class="max-w-xl" i18n
+              >We could not load your organizations. Please try again in a few minutes.</ui-alert
+            >
+            <div>
+              <button uiButton="secondary" type="button" (click)="select()" i18n>Try again</button>
+            </div>
+          }
+        </main>
+      </div>
+    </div>
   `,
 })
 export class Shell {
   protected readonly organizations = inject(Organizations);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly signingOut = signal(false);
   protected readonly signOutFailed = signal(false);
   protected readonly selectionFailed = signal(false);
+  /** Remembered per browser: people who like the room keep it on every page and visit. */
+  protected readonly collapsed = signal(readCollapsed());
+  protected readonly focusOutline = FOCUS_OUTLINE;
   private selecting = false;
   private destroyed = false;
 
@@ -68,6 +110,24 @@ export class Shell {
         untracked(() => this.select());
       }
     });
+  }
+
+  protected toggleSidebar() {
+    this.collapsed.update((collapsed) => !collapsed);
+    writeCollapsed(this.collapsed());
+  }
+
+  protected onKeydown(event: KeyboardEvent) {
+    if (event.key === '\\' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      this.toggleSidebar();
+    }
+  }
+
+  // An in-page link would go through the router and lose the page; focus moves to the page instead.
+  protected skipToMain(event: Event) {
+    event.preventDefault();
+    this.document.getElementById('main')?.focus();
   }
 
   protected async select() {
@@ -99,5 +159,22 @@ export class Shell {
     } finally {
       this.signingOut.set(false);
     }
+  }
+}
+
+// Storage can be unavailable (private browsing, blocked site data); then the sidebar starts open.
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function writeCollapsed(collapsed: boolean) {
+  try {
+    localStorage.setItem(COLLAPSED_KEY, String(collapsed));
+  } catch {
+    // The choice then lasts until the page is reloaded.
   }
 }
