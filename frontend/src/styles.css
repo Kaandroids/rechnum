@@ -28,7 +28,10 @@
   --color-subtle: #e6ebf2;
   --color-line: #ced9e6;
 
-  /* Borders of fields and buttons; 3.3:1 on ground, enough for UI components (WCAG 1.4.11) */
+  /*
+   * Borders of fields and buttons: 3.5:1 on surface and 3.3:1 on ground, enough for UI components
+   * (WCAG 1.4.11). On subtle it drops below 3:1, so fields do not sit on subtle areas.
+   */
   --color-line-strong: #7b899e;
 
   /* Dark panel of the welcome screens */
@@ -43,7 +46,10 @@
   /* Highlights what needs attention, like a highlighter pen on paper */
   --color-marker: #fdba74;
 
-  /* Remove buttons and error text */
+  /*
+   * Danger on its own: the fill of destructive buttons and error text on surface or ground (6.6:1).
+   * Inside a danger-surface area use danger-mark for icons and danger-ink for text instead.
+   */
   --color-danger: #b42318;
 
   /*
