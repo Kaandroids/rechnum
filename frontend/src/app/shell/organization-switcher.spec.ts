@@ -83,5 +83,6 @@ describe('OrganizationSwitcher', () => {
     expect(initials('1. FC Köln e. V.')).toBe('FK');
     expect(initials('rechnum')).toBe('R');
     expect(initials('42')).toBe('4');
+    expect(initials('🚀')).toBe('🚀');
   });
 });
