@@ -77,13 +77,13 @@ const WIDE = '(min-width: 80rem)';
       </button>
       <!--
         As wide as the sidebar below it, so the page path starts where the panel starts:
-        pl-5 + w-50 + gap-3 = w-58 and pl-5 + w-10 + gap-3 = w-18 (sidebar.ts). Without the sidebar,
-        only the mark, and on phones nothing: the drawer shows the logo.
+        pl-5 + w-50 + gap-3 = w-58 and pl-5 + w-10 + gap-3 = w-18 (sidebar.ts). With the menu button
+        instead of the sidebar there is no logo: the drawer shows it.
       -->
       <a
         routerLink="/"
         aria-label="rechnum"
-        class="w-10 shrink-0 max-sm:hidden overflow-hidden transition-[width] duration-200 motion-reduce:transition-none"
+        class="w-10 shrink-0 max-lg:hidden overflow-hidden transition-[width] duration-200 motion-reduce:transition-none"
         [class]="focusOutline"
         [class.lg:w-50]="!collapsed()"
         ><ui-logo
@@ -131,16 +131,7 @@ const WIDE = '(min-width: 80rem)';
     <ng-template #drawer>
       <!-- Every link in it leads somewhere, so the drawer closes and the page shows. -->
       <div class="flex h-full w-72 max-w-[calc(100vw-3rem)] flex-col bg-ground">
-        <div class="flex h-16 shrink-0 items-center gap-3 px-3">
-          <button
-            type="button"
-            [class]="menuButtonClasses"
-            aria-label="Close menu"
-            i18n-aria-label
-            (click)="drawerRef()?.close()"
-          >
-            <ui-icon path="M4 4l8 8M12 4l-8 8" />
-          </button>
+        <div class="flex h-16 shrink-0 items-center gap-3 pr-3 pl-5">
           <a
             routerLink="/"
             aria-label="rechnum"
@@ -148,6 +139,17 @@ const WIDE = '(min-width: 80rem)';
             (click)="drawerRef()?.close()"
             ><ui-logo
           /></a>
+          <button
+            type="button"
+            class="ml-auto"
+            [class]="menuButtonClasses"
+            aria-label="Close menu"
+            i18n-aria-label
+            data-drawer-close
+            (click)="drawerRef()?.close()"
+          >
+            <ui-icon path="M4 4l8 8M12 4l-8 8" />
+          </button>
         </div>
         <app-sidebar
           class="min-h-0 flex-1"
@@ -252,7 +254,8 @@ export class Shell {
     const ref = this.dialog.open(this.drawer(), {
       ariaLabel: $localize`Menu`,
       ariaModal: true,
-      autoFocus: 'first-tabbable',
+      // On the close button rather than the logo, which would lead away from the page.
+      autoFocus: '[data-drawer-close]',
       restoreFocus: true,
       backdropClass: 'bg-ink/45',
       positionStrategy: createGlobalPositionStrategy(this.injector).left('0').top('0'),
