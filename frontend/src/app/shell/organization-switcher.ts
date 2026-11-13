@@ -121,7 +121,8 @@ let nextId = 0;
                 <div
                   role="option"
                   [id]="optionId(organization)"
-                  [attr.aria-selected]="organization.id === current.id"
+                  [attr.aria-selected]="active() === optionId(organization)"
+                  [attr.aria-current]="organization.id === current.id ? 'true' : null"
                   [class]="optionClasses"
                   [class.bg-ground]="active() === optionId(organization)"
                   (pointermove)="active.set(optionId(organization))"
@@ -138,6 +139,8 @@ let nextId = 0;
                   </span>
                   @if (organization.id === current.id) {
                     <ui-icon class="text-accent" path="M3 8.5l3 3 7-7" />
+                    <!-- Not every screen reader reads aria-current on an option. -->
+                    <span class="sr-only" i18n>(current)</span>
                   }
                 </div>
               }

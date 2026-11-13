@@ -132,6 +132,12 @@
         <target>Übersicht</target>
       </segment>
     </unit>
+    <unit id="2634265024545519524">
+      <segment state="translated">
+        <source>(current)</source>
+        <target>(aktuell)</target>
+      </segment>
+    </unit>
     <unit id="2765910622808231161">
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose your password.</source>
