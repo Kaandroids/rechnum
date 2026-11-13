@@ -9,6 +9,9 @@ import { FIELD_CLASSES, UiFieldControl } from './field';
 @Directive({
   selector: 'select[uiSelect]',
   hostDirectives: [{ directive: UiFieldControl, inputs: ['id'] }],
-  host: { class: `${FIELD_CLASSES} cursor-pointer` },
+  // With `multiple` or `size` it is a list box: as tall as its rows, not one field high.
+  host: {
+    class: `${FIELD_CLASSES} cursor-pointer [&[multiple]]:h-auto [&[multiple]]:py-2 [&[size]]:h-auto [&[size]]:py-2`,
+  },
 })
 export class UiSelect {}
