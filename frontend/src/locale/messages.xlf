@@ -3,7 +3,7 @@
   <file id="ngi18n" original="ng.template">
     <unit id="1019280764224026121">
       <segment>
-        <source><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="item.count"/> open</source>
+        <source><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="count"/> open</source>
       </segment>
     </unit>
     <unit id="1144722711335201698">

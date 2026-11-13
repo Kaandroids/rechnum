@@ -5,10 +5,12 @@ export interface NavItem {
   label: string;
   /** Path data of a 16×16 outline icon. */
   icon: string;
-  /** Only users with this permission see the item, such as the audit log with VIEW_AUDIT_LOG. */
+  /** Only users with this permission see the item, such as the members with MANAGE_MEMBERS. */
   permission?: UserOrganization.PermissionsEnum;
   /** Things waiting for the user, such as unchecked invoices; shown next to the label. */
   count?: number;
+  /** Current only on its own path, not on the pages below it, like the overview on `/`. */
+  exact?: boolean;
 }
 
 export interface NavGroup {
@@ -18,12 +20,14 @@ export interface NavGroup {
 }
 
 /**
- * The areas of an organization: Übersicht, then Buchhaltung and Organisation. An area joins the list
+ * The areas of an organization: the overview, then accounting and the organization. An area joins the list
  * with its first page, so the sidebar never leads to a page that does not exist yet.
  */
 export const NAVIGATION: NavGroup[] = [
   {
-    items: [{ path: '/', label: $localize`Overview`, icon: 'M2.5 7.5L8 3l5.5 4.5V13h-11z' }],
+    items: [
+      { path: '/', label: $localize`Overview`, icon: 'M2.5 7.5L8 3l5.5 4.5V13h-11z', exact: true },
+    ],
   },
 ];
 

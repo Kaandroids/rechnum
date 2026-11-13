@@ -1,12 +1,34 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
-import { UiTooltip } from '../ui';
+import { formatNumber } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  LOCALE_ID,
+  output,
+} from '@angular/core';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
+import { UiIcon, UiTooltip } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
-import { NavGroup, NavItem } from './navigation';
+import { NavGroup } from './navigation';
 import { SIDEBAR_SHORTCUT } from './shortcut';
 
 /** Shared by the links and the fold button, so the column reads as one list. */
-const ITEM = `relative flex h-9.5 items-center gap-3 rounded-sm text-sm font-bold hover:bg-subtle ${FOCUS_OUTLINE}`;
+const ITEM = `relative flex h-9.5 shrink-0 items-center gap-3 rounded-sm text-sm hover:bg-subtle ${FOCUS_OUTLINE}`;
+
+/** Above these, the badge shows "99+", or "9+" on the icon's corner in the folded sidebar. */
+const MAX_COUNT = 99;
+const MAX_COUNT_FOLDED = 9;
+
+// Only the path decides; a query such as ?tab=recent keeps the page current.
+const SUBTREE: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored',
+};
+const EXACT: IsActiveMatchOptions = { ...SUBTREE, paths: 'exact' };
 
 /**
  * The column left of the page: the areas of the organization in groups, and a button that folds it
@@ -15,7 +37,7 @@ const ITEM = `relative flex h-9.5 items-center gap-3 rounded-sm text-sm font-bol
  */
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, UiTooltip],
+  imports: [RouterLink, RouterLinkActive, UiIcon, UiTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
@@ -24,8 +46,13 @@ const ITEM = `relative flex h-9.5 items-center gap-3 rounded-sm text-sm font-bol
     '[class.w-18]': 'collapsed()',
   },
   template: `
-    <nav class="flex flex-col gap-4.5" aria-label="Areas of the organization" i18n-aria-label>
-      @for (group of groups(); track $index) {
+    <!-- Scrolls on its own when the areas outgrow a short screen; the margin keeps focus outlines. -->
+    <nav
+      class="-mx-3 flex min-h-0 flex-col gap-4.5 overflow-y-auto px-3 py-1"
+      aria-label="Areas of the organization"
+      i18n-aria-label
+    >
+      @for (group of entries(); track $index) {
         <div class="flex flex-col gap-0.5">
           @if (group.label) {
             @if (collapsed()) {
@@ -36,42 +63,29 @@ const ITEM = `relative flex h-9.5 items-center gap-3 rounded-sm text-sm font-bol
               </span>
             }
           }
-          @for (item of group.items; track item.path) {
+          @for (entry of group.items; track entry.item.path) {
             <a
-              [routerLink]="item.path"
-              routerLinkActive="bg-subtle font-extrabold shadow-[inset_3px_0_0_var(--color-ink)]"
-              [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+              [routerLink]="entry.item.path"
+              routerLinkActive
+              [routerLinkActiveOptions]="entry.item.exact ? EXACT : SUBTREE"
               ariaCurrentWhenActive="page"
               [class]="linkClasses"
               [class.px-3]="!collapsed()"
               [class.justify-center]="collapsed()"
-              [attr.aria-label]="collapsed() || item.count ? name(item) : null"
-              [uiTooltip]="collapsed() ? item.label : ''"
+              [attr.aria-label]="entry.name"
+              [uiTooltip]="collapsed() ? entry.item.label : ''"
               tooltipSide="end"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                class="shrink-0"
-              >
-                <path [attr.d]="item.icon" />
-              </svg>
+              <ui-icon [path]="entry.item.icon" />
               @if (!collapsed()) {
-                <span class="flex-1">{{ item.label }}</span>
+                <span class="flex-1">{{ entry.item.label }}</span>
               }
-              @if (item.count) {
+              @if (entry.count) {
                 <!-- Marker orange: the only color for what waits for the user. -->
                 <span
                   class="flex items-center justify-center rounded-full bg-marker font-extrabold text-ink"
                   [class]="collapsed() ? countFolded : countOpen"
-                  >{{ item.count }}</span
+                  >{{ entry.count }}</span
                 >
               }
             </a>
@@ -90,20 +104,7 @@ const ITEM = `relative flex h-9.5 items-center gap-3 rounded-sm text-sm font-bol
       tooltipSide="end"
       (click)="toggled.emit()"
     >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.75"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        class="shrink-0"
-      >
-        <path [attr.d]="icon()" />
-      </svg>
+      <ui-icon [path]="icon()" />
       @if (!collapsed()) {
         <span i18n>Collapse</span>
       }
@@ -115,8 +116,12 @@ export class Sidebar {
   readonly collapsed = input.required<boolean>();
   readonly toggled = output();
 
-  protected readonly linkClasses = `${ITEM} text-ink`;
-  protected readonly buttonClasses = `${ITEM} mt-auto text-muted hover:text-ink`;
+  protected readonly EXACT = EXACT;
+  protected readonly SUBTREE = SUBTREE;
+  // Styled from aria-current, so the look follows what screen readers hear. Variants come after
+  // plain utilities in Tailwind's output, so the heavier weight always wins.
+  protected readonly linkClasses = `${ITEM} font-bold text-ink aria-[current=page]:bg-subtle aria-[current=page]:font-extrabold aria-[current=page]:shadow-[inset_3px_0_0_var(--color-ink)]`;
+  protected readonly buttonClasses = `${ITEM} mt-auto font-bold text-muted hover:text-ink`;
   protected readonly countOpen = 'h-5 min-w-5.5 px-1.5 text-xs';
   // On the icon's corner, cut out of the background by a ring in the ground color.
   protected readonly countFolded =
@@ -132,14 +137,34 @@ export class Sidebar {
   protected readonly label = computed(() =>
     this.collapsed() ? $localize`Expand sidebar` : $localize`Collapse sidebar`,
   );
-  /** The count gets words in the name: "Inbox, 4 open" instead of "Inbox4"; folded, the label too. */
-  protected name(item: NavItem): string {
-    return item.count ? $localize`${item.label}:label:, ${item.count}:count: open` : item.label;
-  }
+  private readonly locale = inject(LOCALE_ID);
+
+  /**
+   * The items with what the template shows of them. The count gets words in the name, "Inbox, 4
+   * open" instead of "Inbox4", and its exact number; folded, the name also carries the label.
+   */
+  protected readonly entries = computed(() =>
+    this.groups().map((group) => ({
+      label: group.label,
+      items: group.items.map((item) => {
+        const count = item.count ? formatNumber(item.count, this.locale) : null;
+        const named = count ? $localize`${item.label}:label:, ${count}:count: open` : null;
+        return {
+          item,
+          count: capped(item.count, count, this.collapsed() ? MAX_COUNT_FOLDED : MAX_COUNT),
+          name: named ?? (this.collapsed() ? item.label : null),
+        };
+      }),
+    })),
+  );
 
   protected readonly hint = computed(() =>
     this.collapsed()
       ? $localize`Expand (${this.keyHint}:shortcut:)`
       : $localize`Collapse (${this.keyHint}:shortcut:)`,
   );
+}
+
+function capped(count: number | undefined, formatted: string | null, max: number): string | null {
+  return count && count > max ? `${max}+` : formatted;
 }
