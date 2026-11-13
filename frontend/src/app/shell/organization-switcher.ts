@@ -123,8 +123,9 @@ let nextId = 0;
                   [id]="optionId(organization)"
                   [attr.aria-selected]="active() === optionId(organization)"
                   [attr.aria-current]="organization.id === current.id ? 'true' : null"
-                  [class]="optionClasses"
-                  [class.bg-ground]="active() === optionId(organization)"
+                  [class]="
+                    active() === optionId(organization) ? activeOptionClasses : optionClasses
+                  "
                   (pointermove)="active.set(optionId(organization))"
                   (click)="choose(organization)"
                 >
@@ -228,6 +229,8 @@ export class OrganizationSwitcher {
     'flex shrink-0 items-center justify-center rounded-sm bg-subtle font-display text-xs font-extrabold text-ink';
   protected readonly optionClasses =
     'flex cursor-pointer items-center gap-3 rounded-sm px-2.5 py-2 text-sm font-bold text-ink hover:bg-ground';
+  // The arrow keys' position must stand out like focus (3:1); the background alone is the hover.
+  protected readonly activeOptionClasses = `${this.optionClasses} bg-ground outline-2 -outline-offset-2 outline-accent`;
   protected readonly createClasses = `flex items-center gap-2 rounded-sm px-2.5 py-2 text-sm font-bold text-accent hover:bg-ground hover:text-accent-strong ${FOCUS_OUTLINE_INSET}`;
 
   constructor() {
