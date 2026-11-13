@@ -63,11 +63,13 @@ describe('OrganizationSwitcher', () => {
     // The open panel sits in an overlay, outside the component.
     const search = () => document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
     const names = () =>
-      Array.from(document.querySelectorAll('[role="option"] .truncate')).map((n) => n.textContent);
+      Array.from(document.querySelectorAll('[role="option"] .break-words')).map(
+        (n) => n.textContent,
+      );
     const activeName = () =>
       document
         .getElementById(search().getAttribute('aria-activedescendant')!)
-        ?.querySelector('.truncate')?.textContent;
+        ?.querySelector('.break-words')?.textContent;
     const open = async () => {
       card.click();
       await settle(fixture);
@@ -112,9 +114,11 @@ describe('OrganizationSwitcher', () => {
     ]);
     expect(document.activeElement).toBe(search());
     expect(activeName()).toBe('Zeta AG');
-    expect(scrolled.at(-1)?.querySelector('.truncate')?.textContent).toBe('Zeta AG');
+    expect(scrolled.at(-1)?.querySelector('.break-words')?.textContent).toBe('Zeta AG');
     // Selected is where Enter goes; current is where the user works.
-    expect(document.querySelector('[aria-selected="true"] .truncate')?.textContent).toBe('Zeta AG');
+    expect(document.querySelector('[aria-selected="true"] .break-words')?.textContent).toBe(
+      'Zeta AG',
+    );
     expect(document.querySelector('[aria-current="true"]')?.textContent).toContain('(current)');
   });
 
@@ -168,11 +172,11 @@ describe('OrganizationSwitcher', () => {
     expect(
       document.getElementById(search().getAttribute('aria-activedescendant')!)?.classList,
     ).toContain('outline-accent');
-    expect(document.querySelector('[aria-selected="true"] .truncate')?.textContent).toBe(
+    expect(document.querySelector('[aria-selected="true"] .break-words')?.textContent).toBe(
       'Muster GmbH',
     );
     // Kept in view in a long list.
-    expect(scrolled.at(-1)?.querySelector('.truncate')?.textContent).toBe('Muster GmbH');
+    expect(scrolled.at(-1)?.querySelector('.break-words')?.textContent).toBe('Muster GmbH');
     press('Enter');
 
     expect(fixture.componentInstance.picked?.id).toBe('org-1');
