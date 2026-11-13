@@ -8,13 +8,30 @@ import {
   UiHeading,
   UiInput,
   UiMarker,
+  UiMenu,
+  UiMenuItem,
+  UiMenuSeparator,
+  UiMenuTrigger,
   UiStatus,
 } from '..';
 
 /** Shows every ui component in each state, for checking them in the browser while developing. */
 @Component({
   selector: 'app-ui-preview',
-  imports: [UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker, UiStatus],
+  imports: [
+    UiAlert,
+    UiButton,
+    UiCard,
+    UiFormField,
+    UiHeading,
+    UiInput,
+    UiMarker,
+    UiMenu,
+    UiMenuItem,
+    UiMenuSeparator,
+    UiMenuTrigger,
+    UiStatus,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-14">
@@ -75,6 +92,30 @@ import {
       </section>
 
       <section class="flex flex-col gap-4">
+        <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Menu</h2>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <button uiButton="secondary" size="small" type="button" [uiMenuTrigger]="rowMenu">
+            Actions
+          </button>
+          <ui-menu #rowMenu="ngMenu" (itemSelected)="picked.set($event)">
+            <button uiMenuItem type="button" value="Resend">Resend invitation</button>
+            <button uiMenuItem type="button" value="Copy">Copy link</button>
+            <button uiMenuItem type="button" value="Disabled" [disabled]="true">Change role</button>
+          </ui-menu>
+          <span class="text-sm text-muted">Last pick: {{ picked() }}</span>
+          <button uiButton="secondary" size="small" type="button" [uiMenuTrigger]="accountMenu">
+            Account
+          </button>
+          <ui-menu #accountMenu="ngMenu" align="end" (itemSelected)="picked.set($event)">
+            <button uiMenuItem type="button" value="Account">My account</button>
+            <button uiMenuItem type="button" value="Security">Password and security</button>
+            <hr uiMenuSeparator />
+            <button uiMenuItem type="button" value="Sign out">Sign out</button>
+          </ui-menu>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-4">
         <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Status</h2>
         <div class="flex flex-wrap gap-2">
           <ui-status shape="ring">Received</ui-status>
@@ -113,6 +154,7 @@ import {
 export class UiPreview {
   private readonly dialogs = inject(UiDialogs);
   protected readonly answer = signal('none');
+  protected readonly picked = signal<string | undefined>('none');
 
   protected async confirmRemove(): Promise<void> {
     const removed = await this.dialogs.confirm({
