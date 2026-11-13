@@ -71,6 +71,12 @@ describe('Members', () => {
 
     expect(region.getAttribute('tabindex')).toBe('0');
     expect(region.getAttribute('aria-labelledby')).toBe('members-heading');
+    // One landmark with that name, not the section around it as well.
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll(
+        '[aria-labelledby="members-heading"]',
+      ),
+    ).toHaveLength(1);
   });
 
   it('offers to try again when the members could not be loaded', async () => {
