@@ -64,11 +64,12 @@ let nextId = 0;
         </span>
         <ui-icon class="text-muted" [size]="14" path="M5 6l3-3 3 3M5 10l3 3 3-3" />
       </button>
+      <!-- Never taller than the screen: the list shrinks and scrolls; search and link stay. -->
       <ui-popover
         #panel="uiPopover"
         label="Switch organization"
         i18n-label
-        class="w-110 max-w-[calc(100vw-2rem)] gap-1.5 p-3"
+        class="max-h-[calc(100dvh-2rem)] w-110 max-w-[calc(100vw-2rem)] gap-1.5 p-3"
         (closed)="query.set('')"
       >
         <div class="relative">
@@ -103,7 +104,7 @@ let nextId = 0;
           [id]="listId"
           aria-label="Organizations"
           i18n-aria-label
-          class="flex max-h-96 flex-col gap-1 overflow-y-auto"
+          class="flex max-h-96 min-h-0 flex-col gap-1 overflow-y-auto"
         >
           @for (section of sections(); track section.id) {
             <div role="group" [attr.aria-labelledby]="section.id" class="flex flex-col gap-0.5">
