@@ -146,15 +146,8 @@ export class Sidebar {
   );
   private readonly locale = inject(LOCALE_ID);
 
-  // A click with a modifier or the middle button opens a new tab; this page stays where it is.
   protected followed(event: MouseEvent) {
-    if (
-      event.button === 0 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.shiftKey &&
-      !event.altKey
-    ) {
+    if (opensInPlace(event)) {
       this.linkFollowed.emit();
     }
   }
@@ -183,6 +176,11 @@ export class Sidebar {
       ? $localize`Expand (${this.keyHint}:shortcut:)`
       : $localize`Collapse (${this.keyHint}:shortcut:)`,
   );
+}
+
+/** A click with a modifier or the middle button opens a new tab; this page stays where it is. */
+export function opensInPlace(event: MouseEvent): boolean {
+  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 }
 
 function capped(count: number | undefined, formatted: string | null, max: number): string | null {

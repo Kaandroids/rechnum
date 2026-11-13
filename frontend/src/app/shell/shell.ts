@@ -26,7 +26,7 @@ import { NAVIGATION, visibleGroups } from './navigation';
 import { pagePath } from './page-path';
 import { SIDEBAR_SHORTCUT } from './shortcut';
 import { AccountMenu } from './account-menu';
-import { Sidebar } from './sidebar';
+import { opensInPlace, Sidebar } from './sidebar';
 
 const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
 
@@ -136,7 +136,7 @@ const WIDE = '(min-width: 80rem)';
             routerLink="/"
             aria-label="rechnum"
             [class]="focusOutline"
-            (click)="drawerRef()?.close()"
+            (click)="closeDrawerOnLink($event)"
             ><ui-logo
           /></a>
           <button
@@ -264,6 +264,12 @@ export class Shell {
     });
     this.drawerRef.set(ref);
     ref.closed.subscribe(() => this.drawerRef.set(null));
+  }
+
+  protected closeDrawerOnLink(event: MouseEvent) {
+    if (opensInPlace(event)) {
+      this.drawerRef()?.close();
+    }
   }
 
   private onKeydown(event: KeyboardEvent) {
