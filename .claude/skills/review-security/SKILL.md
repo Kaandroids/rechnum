@@ -79,13 +79,20 @@ patterns (Semgrep). Do not repeat those; look for what only knowledge of this pr
 
 ## Report
 
-Return the findings, most severe first. For each:
+Return the findings as a JSON list in a fenced block, most harmful first, in the same shape as
+`/code-review`, so review-pr reads all lanes alike:
 
-- **Severity:** high (another tenant's or user's data, a lost or forged record, an account taken
-  over), medium (needs an unusual but possible step), or low.
-- **Where:** `path:line`.
-- **What:** one sentence.
-- **Scenario:** who does what, and what they get or break.
-- **Fix:** what to change.
+```json
+[
+  {
+    "file": "<repo-relative path>",
+    "line": <line>,
+    "summary": "<one sentence>",
+    "failure_scenario": "<who does what, and what they get or break>",
+    "fix": "<what to change>"
+  }
+]
+```
 
-No findings: say so in one line. Do not change any files.
+Give no severity: review-pr rates every lane's findings on one scale. No findings: an empty list
+and one line saying so. Do not change any files.
