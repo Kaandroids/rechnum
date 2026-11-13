@@ -28,6 +28,12 @@
   --color-subtle: #e6ebf2;
   --color-line: #ced9e6;
 
+  /*
+   * Borders of fields and buttons: 3.5:1 on surface and 3.3:1 on ground, enough for UI components
+   * (WCAG 1.4.11). On subtle it drops below 3:1, so fields do not sit on subtle areas.
+   */
+  --color-line-strong: #7b899e;
+
   /* Dark panel of the welcome screens */
   --color-night: #0f1b2d;
   --color-night-raised: #1f2e47;
@@ -40,9 +46,37 @@
   /* Highlights what needs attention, like a highlighter pen on paper */
   --color-marker: #fdba74;
 
-  --color-danger: #c2410c;
-  --color-danger-surface: #fff1e7;
-  --color-danger-ink: #7c2d12;
+  /*
+   * Danger on its own: the fill of destructive buttons and error text on surface or ground (6.6:1).
+   * Inside a danger-surface area use danger-mark for icons and danger-ink for text instead.
+   */
+  --color-danger: #b42318;
+
+  /*
+   * Four tones for alerts, status tags and AI confidence, each with the same four roles: surface (fill),
+   * line (border), mark (icon, at least 3:1) and ink (text, at least 4.5:1 on its surface). Red and
+   * green look alike with deuteranopia, so a tone never carries meaning alone: an icon or text always
+   * says it too.
+   */
+  --color-info-surface: #eef6ff;
+  --color-info-line: #ccdeff;
+  --color-info-mark: #466fcb;
+  --color-info-ink: #284482;
+
+  --color-attention-surface: #fff4e5;
+  --color-attention-line: #f5d9b7;
+  --color-attention-mark: #a96100;
+  --color-attention-ink: #6b3b00;
+
+  --color-danger-surface: #fff0ed;
+  --color-danger-line: #ffd1cb;
+  --color-danger-mark: #bc4a41;
+  --color-danger-ink: #782a25;
+
+  --color-success-surface: #ebfbee;
+  --color-success-line: #c4e9cc;
+  --color-success-mark: #008c45;
+  --color-success-ink: #005827;
 
   --font-*: initial;
   --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
