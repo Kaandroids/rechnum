@@ -10,6 +10,14 @@ export class Organizations {
   private readonly session = inject(Session);
 
   private readonly mine = signal<UserOrganization[]>([]);
+  /** All organizations the user belongs to, with the user's role in each. */
+  readonly all = this.mine.asReadonly();
+  private readonly listed = signal(false);
+  /**
+   * Whether `all` holds the full list from the server, not only an organization just created,
+   * e.g. after a reload on the page that creates one.
+   */
+  readonly loaded = this.listed.asReadonly();
 
   /** The organization this tab works in, with the user's role and permissions there. */
   readonly current = computed(
@@ -22,6 +30,7 @@ export class Organizations {
     effect(() => {
       if (!this.session.authenticated()) {
         this.mine.set([]);
+        this.listed.set(false);
       }
     });
   }
@@ -33,6 +42,7 @@ export class Organizations {
   async selectAny(): Promise<boolean> {
     const organizations = await firstValueFrom(this.api.listOrganizations());
     this.mine.set(organizations);
+    this.listed.set(true);
     const selected = this.session.organizationId();
     if (organizations.some((organization) => organization.id === selected)) {
       return true;
