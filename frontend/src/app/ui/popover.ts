@@ -31,8 +31,13 @@ import { AttachedPanel, attachNextTo, PanelAlign } from './overlay';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'dialog',
+    // A click on a part that is not a control (padding, a heading) focuses the panel itself, so
+    // focus neither falls to the page nor to a dialog around it, which would close the panel
+    // before the click lands, e.g. on an option in the drawer.
+    tabindex: '-1',
     '[attr.aria-label]': 'label()',
-    class: 'flex flex-col rounded-md border border-line bg-surface text-ink shadow-card',
+    class:
+      'flex flex-col rounded-md border border-line bg-surface text-ink shadow-card outline-none',
     '[class.hidden]': '!opened()',
     '(focusout)': 'onFocusout($event)',
   },
