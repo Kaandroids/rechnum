@@ -16,6 +16,7 @@ import { Organizations } from '../organization/organizations';
 import { roleLabel } from '../organization/roles';
 import { UiIcon, UiInput, UiPopover } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
+import { opensInPlace } from './sidebar';
 
 /** Most people switch between two or three organizations; the rest stays findable A–Z. */
 const RECENT_SHOWN = 3;
@@ -156,7 +157,7 @@ let nextId = 0;
         </p>
         <hr class="mx-1 border-subtle" />
         <div class="flex items-center justify-between gap-2">
-          <a routerLink="/organizations/new" [class]="createClasses" (click)="panel.close()">
+          <a routerLink="/organizations/new" [class]="createClasses" (click)="followCreate($event)">
             <ui-icon [size]="16" path="M8 3v10M3 8h10" />
             <span i18n>Create organization</span>
           </a>
@@ -177,6 +178,8 @@ let nextId = 0;
 export class OrganizationSwitcher {
   /** Another organization than the current one was picked. */
   readonly picked = output<UserOrganization>();
+  /** The link to create an organization was followed, so the drawer can close. */
+  readonly linkFollowed = output();
 
   private readonly organizations = inject(Organizations);
   private readonly panel = viewChild<UiPopover>('panel');
@@ -272,6 +275,14 @@ export class OrganizationSwitcher {
           this.choose(options[index]);
         }
         break;
+    }
+  }
+
+  protected followCreate(event: MouseEvent): void {
+    if (opensInPlace(event)) {
+      // Back to the card, which stays on screen, rather than to the link the panel hides.
+      this.panel()?.close(true);
+      this.linkFollowed.emit();
     }
   }
 
