@@ -46,7 +46,7 @@ down when it needs the victim's help or a rare condition:
 
 | Severity | Meaning | For example |
 |----------|---------|-------------|
-| **High** | Harm to data or people in normal use, or by an attacker on their own | another tenant's or user's data reachable; a record lost, wrong or forged; an account taken over; a flow broken; a task that cannot be done with the keyboard or a screen reader |
+| **High** | Harm to data or people in normal use, or by an attacker on their own | another tenant's or user's data reachable; a record lost, wrong or forged; an account taken over; a flow broken; a task that cannot be done with the keyboard, a screen reader or zoom |
 | **Medium** | Harm in a plausible case | a user hits it with an unusual but ordinary step; misuse needs the victim's help, such as clicking a crafted link; a task needs real effort with assistive technology |
 | **Low** | Rare, cosmetic or maintenance | an edge case few meet; a misleading comment; a rule that will drift |
 
