@@ -48,8 +48,12 @@ export function attachNextTo(
   });
   overlay.attach(new DomPortal(panel));
   // Follows scrolling of the page and of any container around the button: scroll events do not
-  // bubble, so they are caught on the way down.
-  const reposition = () => overlay.updatePosition();
+  // bubble, so they are caught on the way down. Scrolling inside the panel moves nothing.
+  const reposition = (event: Event) => {
+    if (!panel.contains(event.target as Node)) {
+      overlay.updatePosition();
+    }
+  };
   document.addEventListener('scroll', reposition, { capture: true, passive: true });
   return {
     overlay,
