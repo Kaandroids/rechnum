@@ -360,6 +360,12 @@
         <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Wenn Sie damit gerade Ihr Passwort festgelegt haben, ist Ihr Konto bereit und Sie können sich anmelden. Andernfalls registrieren Sie sich erneut.</target>
       </segment>
     </unit>
+    <unit id="4908932208058171785">
+      <segment state="translated">
+        <source>We could not load the members. Please try again.</source>
+        <target>Wir konnten die Mitglieder nicht laden. Bitte versuchen Sie es erneut.</target>
+      </segment>
+    </unit>
     <unit id="4929778113156900100">
       <segment state="translated">
         <source>Collapse</source>
@@ -424,12 +430,6 @@
       <segment state="translated">
         <source>Choose a new password</source>
         <target>Wählen Sie ein neues Passwort</target>
-      </segment>
-    </unit>
-    <unit id="4250146967123810337">
-      <segment state="translated">
-        <source>We could not load the members. Please try again in a few minutes.</source>
-        <target>Wir konnten die Mitglieder nicht laden. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
       </segment>
     </unit>
     <unit id="5644928329933618033">

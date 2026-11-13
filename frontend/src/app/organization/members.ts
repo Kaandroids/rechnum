@@ -37,9 +37,7 @@ import { compareRoles, roleLabel } from './roles';
       </p>
     </div>
     @if (failed()) {
-      <ui-alert class="max-w-xl" i18n
-        >We could not load the members. Please try again in a few minutes.</ui-alert
-      >
+      <ui-alert class="max-w-xl" i18n>We could not load the members. Please try again.</ui-alert>
       <div>
         <!-- Stays while it retries, so focus is not lost with it. -->
         <button

@@ -301,6 +301,11 @@
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
       </segment>
     </unit>
+    <unit id="4908932208058171785">
+      <segment>
+        <source>We could not load the members. Please try again.</source>
+      </segment>
+    </unit>
     <unit id="4929778113156900100">
       <segment>
         <source>Collapse</source>
@@ -354,11 +359,6 @@
     <unit id="4200328509857455180">
       <segment>
         <source>Choose a new password</source>
-      </segment>
-    </unit>
-    <unit id="4250146967123810337">
-      <segment>
-        <source>We could not load the members. Please try again in a few minutes.</source>
       </segment>
     </unit>
     <unit id="5644928329933618033">
