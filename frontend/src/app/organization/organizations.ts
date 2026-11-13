@@ -83,8 +83,13 @@ export class Organizations {
     if (organizations.length === 0) {
       return false;
     }
-    // A new tab, or one that lost its organization, starts where the user worked last (ADR 0019).
-    const last = this.recent()[0] ?? organizations[0];
+    // A new tab, or one that lost its organization, starts where the user worked last (ADR 0019),
+    // as stored: another tab may have switched since this one read it.
+    const user = this.session.userId();
+    const last =
+      (user ? readRecent(user) : [])
+        .map((id) => organizations.find((organization) => organization.id === id))
+        .find((organization) => organization !== undefined) ?? organizations[0];
     await this.selectAndRemember(last.id);
     return true;
   }
