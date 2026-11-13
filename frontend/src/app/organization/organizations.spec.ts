@@ -72,4 +72,46 @@ describe('Organizations', () => {
     TestBed.tick();
     expect(organizations.loaded()).toBe(false);
   });
+
+  it('remembers the organizations worked in, last first, as far as the user is a member', async () => {
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify(['org-gone', 'org-1', 'o3', 'o4', 'o5']),
+    );
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn();
+    const http = TestBed.inject(HttpTestingController);
+    const organizations = TestBed.inject(Organizations);
+
+    const selected = organizations.selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await Promise.resolve();
+    answerSelection('org-1');
+    await selected;
+    TestBed.tick();
+    const switched = organizations.select(organization('org-2', 'Zeta AG'));
+    answerSelection('org-2');
+    await switched;
+    TestBed.tick();
+
+    expect(organizations.recent().map((o) => o.id)).toEqual(['org-2', 'org-1']);
+    // Five at most; a reload starts from what is stored.
+    expect(JSON.parse(localStorage.getItem('rechnum.recent-organizations')!)).toEqual([
+      'org-2',
+      'org-1',
+      'org-gone',
+      'o3',
+      'o4',
+    ]);
+  });
+
+  it('starts with no recent organizations when storage holds something else', async () => {
+    localStorage.setItem('rechnum.recent-organizations', '{"not": "a list"}');
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn();
+
+    expect(TestBed.inject(Organizations).recent()).toEqual([]);
+  });
 });
