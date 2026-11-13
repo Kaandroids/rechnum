@@ -8,7 +8,6 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
 @TestConfiguration(proxyBeanMethods = false)
@@ -18,7 +17,7 @@ public class TestcontainersConfiguration {
     // container's superuser, which bypasses row-level security.
     @Bean
     PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer(DockerImageName.parse("postgres:18.6-alpine"))
+        return new PostgreSQLContainer(ComposeImages.of("postgres"))
                 .withCopyFileToContainer(
                         MountableFile.forHostPath("../infra/postgres/create-roles.sql"),
                         "/docker-entrypoint-initdb.d/create-roles.sql");
@@ -45,12 +44,12 @@ public class TestcontainersConfiguration {
     @Bean
     @ServiceConnection(name = "redis")
     GenericContainer<?> redisContainer() {
-        return new GenericContainer<>(DockerImageName.parse("redis:8.10.2-alpine")).withExposedPorts(6379);
+        return new GenericContainer<>(ComposeImages.of("redis")).withExposedPorts(6379);
     }
 
     @Bean
     GenericContainer<?> mailpitContainer() {
-        return new GenericContainer<>(DockerImageName.parse("axllent/mailpit:v1.31.6"))
+        return new GenericContainer<>(ComposeImages.of("mailpit"))
                 .withExposedPorts(Mailpit.SMTP_PORT, Mailpit.API_PORT);
     }
 
