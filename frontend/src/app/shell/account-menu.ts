@@ -16,7 +16,8 @@ import { FOCUS_OUTLINE } from '../ui/focus';
   template: `
     <button type="button" [class]="triggerClasses" [uiMenuTrigger]="menu">
       <span [class]="avatarClasses" class="size-8 text-xs" aria-hidden="true">{{ initial() }}</span>
-      <span class="truncate text-sm font-bold">{{ email() ?? fallbackLabel }}</span>
+      <!-- On phones only the avatar shows, leaving the room to the organization; the name stays. -->
+      <span class="truncate text-sm font-bold max-sm:sr-only">{{ email() ?? fallbackLabel }}</span>
       <ui-icon class="text-muted" [size]="16" path="M4 6l4 4 4-4" />
     </button>
     <ui-menu #menu="ngMenu" align="end" class="w-70" (itemSelected)="choose($event)">
