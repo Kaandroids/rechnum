@@ -1,12 +1,15 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { authPageProviders, signIn } from '../auth/testing';
+import { accessToken, authPageProviders, signIn } from '../auth/testing';
 import { Session } from '../auth/session';
 import { Organizations } from './organizations';
 import { answerSelection, organization } from './testing';
 
 describe('Organizations', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   it('keeps the selected organization while the user is a member there', async () => {
     TestBed.configureTestingModule({ providers: authPageProviders });
@@ -155,5 +158,85 @@ describe('Organizations', () => {
     await signIn();
 
     expect(TestBed.inject(Organizations).recent()).toEqual([]);
+  });
+
+  it('starts a new tab in the organization the user worked in last', async () => {
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-2'] }),
+    );
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn('user-1');
+    const organizations = TestBed.inject(Organizations);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+
+    const selected = organizations.selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await Promise.resolve();
+    answerSelection('org-2');
+
+    expect(await selected).toBe(true);
+    expect(TestBed.inject(Session).organizationId()).toBe('org-2');
+  });
+
+  it('starts where the user worked last in any tab', async () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn('user-1');
+    const organizations = TestBed.inject(Organizations);
+    TestBed.tick();
+    // Another tab switched to org-2 after this one read the list.
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-2'] }),
+    );
+    const http = TestBed.inject(HttpTestingController);
+
+    const selected = organizations.selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await Promise.resolve();
+    answerSelection('org-2');
+    await selected;
+
+    expect(TestBed.inject(Session).organizationId()).toBe('org-2');
+  });
+
+  it('does not count a reload of an old tab as working there', async () => {
+    localStorage.setItem('rechnum.had-session', '1');
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-2', 'org-1'] }),
+    );
+    sessionStorage.setItem(
+      'rechnum.organization',
+      JSON.stringify({ user: 'user-1', organizationId: 'org-1' }),
+    );
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    const http = TestBed.inject(HttpTestingController);
+    const organizations = TestBed.inject(Organizations);
+    const restore = TestBed.inject(Session).restore();
+    await Promise.resolve();
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 });
+    await restore;
+    TestBed.tick();
+
+    const selected = organizations.selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await selected;
+    TestBed.tick();
+
+    expect(organizations.current()?.id).toBe('org-1');
+    expect(JSON.parse(localStorage.getItem('rechnum.recent-organizations')!).ids).toEqual([
+      'org-2',
+      'org-1',
+    ]);
   });
 });

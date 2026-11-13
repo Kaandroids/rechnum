@@ -7,7 +7,10 @@ import { CreateOrganization } from './create-organization';
 import { answerSelection, organization } from './testing';
 
 describe('CreateOrganization', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   async function render() {
     TestBed.configureTestingModule({ providers: authPageProviders });

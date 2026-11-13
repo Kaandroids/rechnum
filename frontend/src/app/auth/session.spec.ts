@@ -2,10 +2,13 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Session } from './session';
-import { authPageProviders, signIn } from './testing';
+import { accessToken, authPageProviders, signIn } from './testing';
 
 describe('Session', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   function setUp() {
     TestBed.configureTestingModule({ providers: authPageProviders });
@@ -81,6 +84,25 @@ describe('Session', () => {
     await restore;
 
     expect(session.authenticated()).toBe(true);
+  });
+
+  it('restores the session in the organization this tab worked in', async () => {
+    localStorage.setItem('rechnum.had-session', '1');
+    sessionStorage.setItem(
+      'rechnum.organization',
+      JSON.stringify({ user: 'user-1', organizationId: 'org-1' }),
+    );
+    const { session, http } = setUp();
+
+    const restore = session.restore();
+    await Promise.resolve();
+    const request = http.expectOne('/api/auth/refresh');
+    request.flush({ accessToken: 'access-1', expiresIn: 900 });
+    await restore;
+
+    expect(request.request.body).toEqual({ organizationId: 'org-1' });
+    expect(session.organizationId()).toBe('org-1');
+    expect(session.organizationLost()).toBe(false);
   });
 
   it('shares one refresh request between concurrent callers', async () => {
@@ -190,6 +212,11 @@ describe('Session', () => {
 
     expect(session.organizationId()).toBe('org-1');
     expect(session.accessToken()).toBe('access-org-1');
+    // For this tab only, so a reload keeps it; with who selected it.
+    expect(JSON.parse(sessionStorage.getItem('rechnum.organization')!)).toEqual({
+      user: 'user-1',
+      organizationId: 'org-1',
+    });
   });
 
   it('keeps the selected organization when it refreshes', async () => {
@@ -218,12 +245,56 @@ describe('Session', () => {
     await Promise.resolve();
     await Promise.resolve();
     const retry = http.expectOne('/api/auth/refresh');
-    retry.flush({ accessToken: 'access-2', expiresIn: 900 });
+    retry.flush({ accessToken: accessToken('user-1'), expiresIn: 900 });
 
     expect(await refresh).toBe(true);
     expect(retry.request.body).toEqual({ organizationId: null });
     expect(session.organizationId()).toBeNull();
-    expect(session.accessToken()).toBe('access-2');
+    expect(session.accessToken()).toBe(accessToken('user-1'));
+    expect(session.organizationLost()).toBe(true);
+    expect(sessionStorage.getItem('rechnum.organization')).toBeNull();
+
+    // Until the user has seen it: the replacement selection is what it tells them about.
+    await select(session, http, 'org-2');
+    expect(session.organizationLost()).toBe(true);
+    session.acknowledgeOrganizationLost();
+    expect(session.organizationLost()).toBe(false);
+  });
+
+  it('does not report a lost organization to another account that signed in since', async () => {
+    // The tab worked in org-1 for user-1; user-2 signed in in another tab, so the cookie is theirs.
+    localStorage.setItem('rechnum.had-session', '1');
+    sessionStorage.setItem(
+      'rechnum.organization',
+      JSON.stringify({ user: 'user-1', organizationId: 'org-1' }),
+    );
+    const { session, http } = setUp();
+
+    const restore = session.restore();
+    await Promise.resolve();
+    http.expectOne('/api/auth/refresh').flush(null, { status: 403, statusText: 'Forbidden' });
+    await Promise.resolve();
+    await Promise.resolve();
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-2'), expiresIn: 900 });
+    await restore;
+
+    expect(session.organizationId()).toBeNull();
+    expect(session.organizationLost()).toBe(false);
+  });
+
+  it('signs in without the organization the tab remembers', async () => {
+    sessionStorage.setItem(
+      'rechnum.organization',
+      JSON.stringify({ user: 'user-1', organizationId: 'org-1' }),
+    );
+    const { session } = setUp();
+
+    await signIn('user-2');
+
+    expect(session.organizationId()).toBeNull();
+    expect(sessionStorage.getItem('rechnum.organization')).toBeNull();
   });
 
   it('keeps the token of an organization selected while a refresh was under way', async () => {
@@ -279,6 +350,7 @@ describe('Session', () => {
     session.end();
 
     expect(session.organizationId()).toBeNull();
+    expect(sessionStorage.getItem('rechnum.organization')).toBeNull();
   });
 
   it('keeps the session when the server could not end it', async () => {

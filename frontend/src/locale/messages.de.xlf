@@ -534,6 +534,12 @@
         <target>Mit dem falschen Konto angemeldet? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Abmelden</pc></target>
       </segment>
     </unit>
+    <unit id="764951444943161748">
+      <segment state="translated">
+        <source>You no longer have access to the organization this tab worked in. You are now working in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</source>
+        <target>Sie haben keinen Zugriff mehr auf die Organisation, in der Sie in diesem Tab gearbeitet haben. Sie arbeiten jetzt in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</target>
+      </segment>
+    </unit>
     <unit id="7705349971775587079">
       <segment state="translated">
         <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>

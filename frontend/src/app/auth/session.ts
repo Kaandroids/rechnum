@@ -18,6 +18,9 @@ const REFRESH_TIMEOUT_MS = 10_000;
 // would only fail, delay the first page and count against the per-IP refresh limit (ADR 0013).
 // A flag only; tokens never go to storage (ADR 0006).
 const SESSION_HINT_KEY = 'rechnum.had-session';
+// Per tab, like the selection itself: a reload keeps it and other tabs do not see it. A new tab
+// starts without it, except a duplicated one, which browsers give a copy.
+const ORGANIZATION_KEY = 'rechnum.organization';
 
 // After a failure that says nothing about the session (network, 5xx), the next attempt.
 const RETRY_AFTER_TRANSIENT_FAILURE_MS = 15_000;
@@ -36,10 +39,21 @@ export class Session {
   /** The signed-in user's id (the token's subject), for what the browser keeps per user. */
   readonly userId = computed(() => subject(this.token()));
 
-  // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019).
-  private readonly organization = signal<string | null>(null);
+  // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019). A reload asks
+  // the restored session for the same one.
+  private readonly stored = readOrganization();
+  private readonly organization = signal<string | null>(this.stored?.organizationId ?? null);
+  // Who selected it: a refusal means a lost membership only for that user, not for another
+  // account that signed in since, e.g. in another tab.
+  private organizationOwner = this.stored?.user ?? null;
   /** The organization the access token acts in, if one is selected. */
   readonly organizationId = this.organization.asReadonly();
+  private readonly lost = signal(false);
+  /**
+   * The selected organization was refused because the user is no longer a member there, e.g. on a
+   * reload after being removed. The session goes on without one until another is selected.
+   */
+  readonly organizationLost = this.lost.asReadonly();
 
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private refreshing: Promise<boolean> | null = null;
@@ -60,6 +74,8 @@ export class Session {
     if (response.status !== LoginResponse.StatusEnum.Authenticated) {
       throw new Error(`Unsupported login status ${response.status}`);
     }
+    // A sign-in starts without an organization; one the tab remembers may be another account's.
+    this.setOrganization(null);
     this.start(response.accessToken, response.expiresIn);
   }
 
@@ -70,7 +86,7 @@ export class Session {
     if (this.ended !== endedBefore) {
       return;
     }
-    this.organization.set(organizationId);
+    this.setOrganization(organizationId);
     this.start(response.accessToken, response.expiresIn);
   }
 
@@ -122,7 +138,8 @@ export class Session {
     this.ended++;
     clearTimeout(this.refreshTimer);
     this.token.set(null);
-    this.organization.set(null);
+    this.setOrganization(null);
+    this.lost.set(false);
     writeHint(false);
   }
 
@@ -162,8 +179,13 @@ export class Session {
         // rejects the organization before it uses up the refresh token, so the cookie still works.
         // TODO(#39): tell this apart from a rejected origin by its error code; until then, that
         // costs one more refresh before the session ends.
-        this.organization.set(null);
-        return this.refreshOnce();
+        const owner = this.organizationOwner;
+        this.setOrganization(null);
+        const restored = await this.refreshOnce();
+        if (restored && owner === this.userId()) {
+          this.lost.set(true);
+        }
+        return restored;
       }
       if (failure.kind === 'rejected') {
         // The refresh cookie is missing, expired or revoked: the session is over.
@@ -183,6 +205,20 @@ export class Session {
       }
       return false;
     }
+  }
+
+  /**
+   * Called once the user has moved on from the notice that the organization was refused. Selecting
+   * the replacement does not count: the notice says which one it is.
+   */
+  acknowledgeOrganizationLost(): void {
+    this.lost.set(false);
+  }
+
+  private setOrganization(organizationId: string | null) {
+    this.organization.set(organizationId);
+    this.organizationOwner = organizationId ? this.userId() : null;
+    writeOrganization(organizationId ? { user: this.organizationOwner, organizationId } : null);
   }
 
   private start(accessToken: string, expiresInSeconds: number) {
@@ -233,5 +269,38 @@ function writeHint(hadSession: boolean) {
     }
   } catch {
     // Without storage, every start refreshes; see readHint.
+  }
+}
+
+interface StoredOrganization {
+  user: string | null;
+  organizationId: string;
+}
+
+// Storage can be unavailable (private browsing, blocked site data); then a reload selects anew.
+function readOrganization(): StoredOrganization | null {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(ORGANIZATION_KEY) ?? 'null') as unknown;
+    const candidate = stored as Partial<StoredOrganization> | null;
+    return typeof candidate?.organizationId === 'string'
+      ? {
+          user: typeof candidate.user === 'string' ? candidate.user : null,
+          organizationId: candidate.organizationId,
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeOrganization(stored: StoredOrganization | null) {
+  try {
+    if (stored) {
+      sessionStorage.setItem(ORGANIZATION_KEY, JSON.stringify(stored));
+    } else {
+      sessionStorage.removeItem(ORGANIZATION_KEY);
+    }
+  } catch {
+    // The selection then lasts until the page is reloaded.
   }
 }
