@@ -8,6 +8,25 @@ function member(userId: string, email: string, role: Member.RoleEnum, joinedAt: 
   return { userId, email, role, joinedAt };
 }
 
+// jsdom does no layout: the tests say when the table region changed size.
+let observers: (() => void)[];
+beforeEach(() => {
+  observers = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly notify: () => void) {}
+      observe() {
+        observers.push(this.notify);
+      }
+      disconnect() {
+        observers = observers.filter((notify) => notify !== this.notify);
+      }
+    },
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
 describe('Members', () => {
   async function render() {
     TestBed.configureTestingModule({ providers: authPageProviders });
@@ -62,13 +81,24 @@ describe('Members', () => {
     );
   });
 
-  it('lets the keyboard scroll the table on narrow screens', async () => {
+  it('lets the keyboard scroll the table when it is too wide, and skips it otherwise', async () => {
     const { fixture, http } = await render();
-
     http.expectOne('/api/organizations/current/members').flush([]);
     await settle(fixture);
-    const region = (fixture.nativeElement as HTMLElement).querySelector('[role="region"]')!;
+    const region = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[role="region"]',
+    )!;
+    const resize = (scrollWidth: number, clientWidth: number) => {
+      Object.defineProperty(region, 'scrollWidth', { value: scrollWidth, configurable: true });
+      Object.defineProperty(region, 'clientWidth', { value: clientWidth, configurable: true });
+      observers.forEach((notify) => notify());
+      fixture.detectChanges();
+    };
 
+    resize(1000, 1000);
+    expect(region.hasAttribute('tabindex')).toBe(false);
+
+    resize(720, 340);
     expect(region.getAttribute('tabindex')).toBe('0');
     expect(region.getAttribute('aria-labelledby')).toBe('members-heading');
     // One landmark with that name, not the section around it as well.
