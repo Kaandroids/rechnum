@@ -9,8 +9,8 @@ import { UiPagePath } from './page-path';
 })
 class Host {
   readonly parts = [
-    { label: 'Invoices', url: '/invoices' },
-    { label: 'RE-2026-0142', url: '/invoices/42' },
+    { label: 'Invoices', link: ['/', 'invoices'], current: false },
+    { label: 'RE-2026-0142', link: ['/', 'invoices', '42'], current: true },
   ];
 }
 
