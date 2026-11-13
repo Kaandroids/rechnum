@@ -50,11 +50,14 @@ or another pull request. Uncommitted local changes stay out of the commits.
 - One concern per commit; production code, tests and config in separate commits (CLAUDE.md).
 - For every fix, a test that fails without it: break the fix on purpose, see the test fail,
   restore it.
-- Run the checks of the parts that changed, judged by exit code:
+- Run the same checks as CI (`.github/workflows/ci.yml`) for the parts that changed, judged by
+  exit code:
   - backend: `./mvnw verify` (JDK 25);
-  - frontend: `npm run format:check`, `npm run lint`, `npm run i18n:check`,
-    `npx ng test --watch=false`, `npx ng build`. Not `npm test` or `npm run build` while the user's
-    dev server runs: they regenerate the API client under it.
+  - frontend: `npm run format:check`, `npm run lint`, `npx ng test --watch=false`,
+    `npx ng build`, then `npm run i18n:extract` with `git diff --exit-code -- src/locale` and
+    `npm run i18n:check`. If `backend/openapi.yaml` changed, run `npm run generate:api` first: the
+    `npx` commands use the client as it is. Avoid `npm test` and `npm run build` while the user's
+    dev server runs; they regenerate the client under it.
 - Push to the same branch. Look at UI changes in a browser when the change is visible.
 
 ## 5. Report in the chat
