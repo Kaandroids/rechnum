@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Every new pull request gets a code review right after it is opened (the user's rule).
-input=$(cat)
-cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
-if printf '%s' "$cmd" | grep -Eq 'gh[[:space:]]+pr[[:space:]]+create'; then
-  pr=$(printf '%s' "$input" | jq -r '.tool_response.stdout // empty' | grep -Eo 'https://github.com/[^ ]+/pull/[0-9]+' | tail -1)
-  jq -n --arg pr "${pr:-the pull request just opened}" '{hookSpecificOutput: {hookEventName: "PostToolUse",
-    additionalContext: ("A pull request was opened: " + $pr + ". Run /code-review high on it now, fix the valid findings, push the fixes to the same pull request, and report the findings with what was fixed or declined.")}}'
+# Every pull request Claude opens gets a code review right away (Git workflow in CLAUDE.md).
+# Only a `gh pr create` (or its alias `gh pr new`) that printed the new pull request's URL counts:
+# the text in a commit message, --help, --dry-run or --web opens nothing.
+pr=$(jq -r '
+  select(.tool_input.command // "" | test("(^|[;&|(]|\\s)gh(\\s+-\\S+(\\s+[^-\\s]\\S*)?)*\\s+pr\\s+(create|new)\\b"))
+  | .tool_response.stdout // ""' |
+  grep -Eo 'https://github\.com/[^/[:space:]]+/[^/[:space:]]+/pull/[0-9]+' | tail -1)
+if [ -n "$pr" ]; then
+  jq -n --arg pr "$pr" '{hookSpecificOutput: {hookEventName: "PostToolUse",
+    additionalContext: ("A pull request was opened: " + $pr + ". Run /code-review high on it now. Fix the valid findings in small commits, run the same checks as CI locally, push to the same pull request, and report the findings with what was fixed or declined.")}}'
 fi
 exit 0
