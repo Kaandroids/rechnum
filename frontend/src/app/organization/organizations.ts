@@ -49,7 +49,8 @@ export class Organizations {
       const user = this.session.userId();
       if (id && user) {
         untracked(() => {
-          const ids = [id, ...this.recentIds().filter((other) => other !== id)].slice(
+          // From storage, not memory: another tab may have switched since this one read it.
+          const ids = [id, ...readRecent(user).filter((other) => other !== id)].slice(
             0,
             RECENT_KEPT,
           );
