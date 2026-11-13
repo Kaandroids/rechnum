@@ -8,7 +8,9 @@ import { UiButton } from './button';
     <button uiButton type="submit" class="w-full">Save</button>
     <button uiButton="text" type="button" disabled>Cancel</button>
     <button uiButton="danger" type="button">Remove</button>
-    <button uiButton="secondary" size="small" type="button" [busy]="true">Resend</button>
+    <button uiButton="secondary" size="small" type="button">Resend</button>
+    <button uiButton="danger-text" size="small" type="button">Revoke</button>
+    <button uiButton size type="button">Bare size</button>
   `,
 })
 class Host {}
@@ -44,12 +46,20 @@ describe('UiButton', () => {
     expect(resend.classList).not.toContain('border-line');
   });
 
-  it('shrinks the small size and marks a busy button for assistive technology', () => {
-    const [save, , , resend] = buttons();
+  it('shrinks the small size and falls back to the default for a bare size', () => {
+    const [save, , , resend, , bare] = buttons();
 
     expect(save.classList).toContain('h-12');
     expect(resend.classList).toContain('h-10');
-    expect(resend.getAttribute('aria-busy')).toBe('true');
-    expect(save.hasAttribute('aria-busy')).toBe(false);
+    expect(bare.classList).toContain('h-12');
+  });
+
+  it('gives text-only buttons less padding than filled ones', () => {
+    const [, , remove, , revoke] = buttons();
+
+    expect(revoke.classList).toContain('text-danger');
+    expect(revoke.classList).toContain('px-2');
+    expect(revoke.classList).not.toContain('px-3.5');
+    expect(remove.classList).toContain('px-5');
   });
 });
