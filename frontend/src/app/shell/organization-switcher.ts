@@ -306,11 +306,14 @@ function firstCharacter(text: string): string {
   return Array.from(text)[0] ?? '';
 }
 
-/** "Müller" is found by "muller" and "MÜLLER": case and accents do not matter. */
+/**
+ * "Müller" is found by "muller" and "MÜLLER": case and accents do not matter. Not lowercased by the
+ * browser's locale: in Turkish, "I" would become a dotless "ı" that "i" does not match.
+ */
 function searchable(text: string): string {
   return text
     .trim()
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
-    .toLocaleLowerCase();
+    .toLowerCase();
 }
