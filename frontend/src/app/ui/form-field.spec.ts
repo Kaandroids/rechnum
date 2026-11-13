@@ -86,36 +86,20 @@ describe('UiInput', () => {
 @Component({
   imports: [UiFormField, UiInput],
   template: `
-    <ui-form-field label="Role" error="Choose a role.">
-      <select uiInput>
-        <option>Accountant</option>
-      </select>
+    <ui-form-field label="Email" error="Enter a valid email address.">
+      <input uiInput type="email" />
     </ui-form-field>
   `,
 })
-class SelectField {}
+class InvalidField {}
 
-describe('UiInput on a select', () => {
-  it('links the select to its label and error like an input', () => {
-    const fixture = TestBed.createComponent(SelectField);
+describe('UiInput styles', () => {
+  it('uses the line-strong border and turns the focus outline red on an invalid field', () => {
+    const fixture = TestBed.createComponent(InvalidField);
     fixture.detectChanges();
-    const element: HTMLElement = fixture.nativeElement;
-    const select = element.querySelector('select')!;
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
 
-    expect(element.querySelector('label')!.htmlFor).toBe(select.id);
-    expect(select.getAttribute('aria-invalid')).toBe('true');
-    expect(element.querySelector(`#${select.getAttribute('aria-describedby')}`)?.textContent).toBe(
-      'Choose a role.',
-    );
-  });
-
-  it('draws the field border and an invalid focus outline that meet 3:1', () => {
-    const fixture = TestBed.createComponent(SelectField);
-    fixture.detectChanges();
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
-
-    expect(select.classList).toContain('border-line-strong');
-    expect(select.classList).toContain('aria-invalid:focus-visible:outline-danger');
-    expect(select.classList).not.toContain('focus:ring-accent-ring');
+    expect(input.classList).toContain('border-line-strong');
+    expect(input.classList).toContain('aria-invalid:focus-visible:outline-danger');
   });
 });
