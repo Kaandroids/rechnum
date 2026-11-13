@@ -19,6 +19,9 @@ import { UiSelect } from './select';
     <select uiSelect id="standalone">
       <option>Owner</option>
     </select>
+    <select uiSelect multiple size="4">
+      <option>Owner</option>
+    </select>
   `,
 })
 class Host {}
@@ -60,5 +63,12 @@ describe('UiSelect', () => {
     expect(standalone.id).toBe('standalone');
     expect(standalone.classList).toContain('border-line-strong');
     expect(standalone.classList).toContain('focus-visible:outline-offset-0');
+  });
+
+  it('grows to its rows as a list box', () => {
+    const { selects } = render();
+
+    expect(selects[3].classList).toContain('[&[multiple]]:h-auto');
+    expect(selects[3].classList).toContain('[&[size]]:h-auto');
   });
 });
