@@ -309,6 +309,19 @@ describe('Shell', () => {
       expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('false');
     });
 
+    it('names the organization, which phones leave out of the header', async () => {
+      const { fixture, http } = await render(390);
+      http.expectOne('/api/organizations').flush([organization('org-1', 'Muster GmbH')]);
+      await settle(fixture);
+      answerSelection('org-1');
+      await settle(fixture);
+
+      menuButton(fixture).click();
+      fixture.detectChanges();
+
+      expect(drawer()?.textContent).toContain('Muster GmbH');
+    });
+
     it('stays open when the logo opens in a new tab', async () => {
       const { fixture } = await open();
       const logo = drawer()!.querySelector<HTMLAnchorElement>('a[aria-label="rechnum"]')!;
