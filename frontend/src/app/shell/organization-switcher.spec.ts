@@ -27,7 +27,10 @@ describe('OrganizationSwitcher', () => {
     localStorage.clear();
     scrolled = [];
     Element.prototype.scrollIntoView = function (this: HTMLElement) {
-      scrolled.push(this);
+      // Only a list on screen scrolls.
+      if (!this.closest('ui-popover.hidden')) {
+        scrolled.push(this);
+      }
     };
   });
 
@@ -109,6 +112,7 @@ describe('OrganizationSwitcher', () => {
     ]);
     expect(document.activeElement).toBe(search());
     expect(activeName()).toBe('Zeta AG');
+    expect(scrolled.at(-1)?.querySelector('.truncate')?.textContent).toBe('Zeta AG');
     expect(document.querySelector('[aria-selected="true"] .truncate')?.textContent).toBe('Zeta AG');
   });
 
