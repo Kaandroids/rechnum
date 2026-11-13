@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   effect,
   inject,
   Injector,
@@ -13,7 +14,7 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { filter, map } from 'rxjs';
@@ -107,6 +108,7 @@ const WIDE = '(min-width: 80rem)';
         class="min-w-0 flex-1 self-stretch border-t border-line bg-surface lg:mr-2 lg:mb-2 lg:rounded-lg lg:border"
       >
         <main
+          #main
           id="main"
           tabindex="-1"
           class="flex max-w-270 flex-col gap-6 p-5 outline-none sm:p-8 lg:p-10"
@@ -169,6 +171,7 @@ export class Shell {
   private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
   private readonly drawer = viewChild.required<TemplateRef<unknown>>('drawer');
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
   private readonly breakpoints = inject(BreakpointObserver);
   // The observer answers synchronously first, so these hold the width from the start.
   private readonly large = toSignal(
@@ -218,20 +221,12 @@ export class Shell {
       this.drawerRef()?.close();
     });
     // Grown past the drawer, e.g. by turning a tablet: the sidebar shows the same links. The menu
-    // button is hidden then, so focus goes to the page instead of getting lost.
-    this.breakpoints
-      .observe(LARGE)
-      .pipe(
-        filter((state) => state.matches),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => {
-        const ref = this.drawerRef();
-        if (ref) {
-          ref.config.restoreFocus = '#main';
-          ref.close();
-        }
-      });
+    // button the CDK would return focus to is hidden then, so focus goes to the page instead.
+    effect(() => {
+      if (this.large()) {
+        untracked(() => this.closeDrawerTo(this.main()));
+      }
+    });
     // Also when the organization goes away, e.g. because the user was removed from it.
     effect(() => {
       if (this.session.authenticated() && !this.organizations.current()) {
@@ -264,6 +259,14 @@ export class Shell {
     });
     this.drawerRef.set(ref);
     ref.closed.subscribe(() => this.drawerRef.set(null));
+  }
+
+  private closeDrawerTo(main: ElementRef<HTMLElement>) {
+    const ref = this.drawerRef();
+    if (ref) {
+      ref.close();
+      main.nativeElement.focus();
+    }
   }
 
   protected closeDrawerOnLink(event: MouseEvent) {
