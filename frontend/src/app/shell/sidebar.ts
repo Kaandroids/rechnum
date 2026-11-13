@@ -75,7 +75,7 @@ const EXACT: IsActiveMatchOptions = { ...SUBTREE, paths: 'exact' };
               [attr.aria-label]="entry.name"
               [uiTooltip]="collapsed() ? entry.item.label : ''"
               tooltipSide="end"
-              (click)="linkFollowed.emit()"
+              (click)="followed($event)"
             >
               <ui-icon [path]="entry.item.icon" />
               @if (!collapsed()) {
@@ -145,6 +145,19 @@ export class Sidebar {
     this.collapsed() ? $localize`Expand sidebar` : $localize`Collapse sidebar`,
   );
   private readonly locale = inject(LOCALE_ID);
+
+  // A click with a modifier or the middle button opens a new tab; this page stays where it is.
+  protected followed(event: MouseEvent) {
+    if (
+      event.button === 0 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
+      this.linkFollowed.emit();
+    }
+  }
 
   /**
    * The items with what the template shows of them. The count gets words in the name, "Inbox, 4
