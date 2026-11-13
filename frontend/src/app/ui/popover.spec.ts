@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
+import { Component, TemplateRef, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { UiPopover } from './popover';
 
@@ -90,4 +91,41 @@ describe('UiPopover', () => {
 
     expect(isOpen(panel())).toBe(false);
   });
+
+  it('closes alone with Esc inside a dialog', async () => {
+    const dialog = TestBed.inject(Dialog);
+    const fixture = TestBed.createComponent(InDialog);
+    fixture.detectChanges();
+    const ref = dialog.open(fixture.componentInstance.content());
+    fixture.detectChanges();
+    const button = document.querySelector<HTMLButtonElement>('#in-dialog')!;
+    button.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    document
+      .querySelector('#in-dialog-search')!
+      // keyCode as well: the CDK dialog recognizes Esc by it.
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+    fixture.detectChanges();
+
+    expect(document.querySelector('#in-dialog-panel')?.classList).toContain('hidden');
+    expect(dialog.openDialogs).toContain(ref);
+    ref.close();
+  });
 });
+
+@Component({
+  imports: [UiPopover],
+  template: `
+    <ng-template #content>
+      <button #button id="in-dialog" type="button" (click)="panel.toggle(button)">Open</button>
+      <ui-popover #panel="uiPopover" id="in-dialog-panel" label="Panel">
+        <input id="in-dialog-search" aria-label="Search" />
+      </ui-popover>
+    </ng-template>
+  `,
+})
+class InDialog {
+  readonly content = viewChild.required<TemplateRef<unknown>>('content');
+}
