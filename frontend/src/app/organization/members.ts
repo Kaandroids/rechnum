@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Member, MembersService } from '../api';
 import { Session } from '../auth/session';
@@ -38,13 +47,14 @@ import { compareRoles, roleLabel } from './roles';
           {members.length, plural, =1 {1 member} other {{{ members.length }} members}}
         </h2>
         <!--
-          Scrolls sideways on narrow screens rather than squeezing the columns; focusable, so the
-          keyboard can scroll it too.
+          Scrolls sideways on narrow screens rather than squeezing the columns; focusable then, so
+          the keyboard can scroll it too, and no extra tab stop when everything fits.
         -->
         <div
+          #scroller
           class="overflow-x-auto"
           [class]="focusOutline"
-          tabindex="0"
+          [attr.tabindex]="scrollable() ? 0 : null"
           role="region"
           aria-labelledby="members-heading"
         >
@@ -120,8 +130,22 @@ export class Members {
   protected readonly role = roleLabel;
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
 
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  protected readonly scrollable = signal(false);
+
   constructor() {
     void this.load();
+    effect((onCleanup) => {
+      const element = this.scroller()?.nativeElement;
+      if (!element) {
+        return;
+      }
+      const observer = new ResizeObserver(() =>
+        this.scrollable.set(element.scrollWidth > element.clientWidth),
+      );
+      observer.observe(element);
+      onCleanup(() => observer.disconnect());
+    });
   }
 
   protected async load(): Promise<void> {
