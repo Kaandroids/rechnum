@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TONE_CLASSES } from './tone';
 
 export type StatusTone = 'neutral' | 'quiet' | 'info' | 'attention' | 'danger' | 'success';
 
@@ -8,16 +9,13 @@ export type StatusShape = 'dot' | 'ring' | 'diamond' | 'cross';
 const TONES: Record<StatusTone, string> = {
   neutral: 'border-line bg-ground text-ink [&>svg]:text-muted',
   quiet: 'border-line bg-surface text-muted [&>svg]:text-line-strong',
-  info: 'border-info-line bg-info-surface text-info-ink [&>svg]:text-info-mark',
-  attention:
-    'border-attention-line bg-attention-surface text-attention-ink [&>svg]:text-attention-mark',
-  danger: 'border-danger-line bg-danger-surface text-danger-ink [&>svg]:text-danger-mark',
-  success: 'border-success-line bg-success-surface text-success-ink [&>svg]:text-success-mark',
+  ...TONE_CLASSES,
 };
 
 const DEFAULT_SHAPES: Record<StatusTone, StatusShape> = {
   neutral: 'dot',
-  quiet: 'ring',
+  // Quiet records are finished but out of play (discarded); a ring would read as open.
+  quiet: 'dot',
   info: 'dot',
   attention: 'diamond',
   danger: 'cross',

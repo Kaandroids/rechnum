@@ -1,15 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Tone, TONE_CLASSES } from './tone';
 
-export type AlertTone = 'info' | 'attention' | 'danger' | 'success';
-
-// Each tone uses its four roles: surface as fill, line as border, mark for the icon, ink for the text.
-const TONES: Record<AlertTone, string> = {
-  info: 'border-info-line bg-info-surface text-info-ink [&>svg]:text-info-mark',
-  attention:
-    'border-attention-line bg-attention-surface text-attention-ink [&>svg]:text-attention-mark',
-  danger: 'border-danger-line bg-danger-surface text-danger-ink [&>svg]:text-danger-mark',
-  success: 'border-success-line bg-success-surface text-success-ink [&>svg]:text-success-mark',
-};
+export type AlertTone = Tone;
 
 /**
  * A message about the page, such as a failed login. Errors interrupt the screen reader (`alert`),
@@ -32,6 +24,7 @@ const TONES: Record<AlertTone, string> = {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      stroke-linejoin="round"
       aria-hidden="true"
     >
       @switch (tone()) {
@@ -60,6 +53,6 @@ export class UiAlert {
   readonly tone = input<AlertTone>('danger');
 
   protected readonly classes = computed(
-    () => `flex gap-3 rounded-lg border p-4 text-sm font-semibold ${TONES[this.tone()]}`,
+    () => `flex gap-3 rounded-lg border p-4 text-sm font-semibold ${TONE_CLASSES[this.tone()]}`,
   );
 }
