@@ -20,7 +20,7 @@ import { UiInput } from './input';
     <ng-content />
     <button
       type="button"
-      class="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-md text-muted hover:text-ink focus-visible:ring-4 focus-visible:ring-accent-ring focus-visible:outline-none"
+      class="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-md text-muted hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       [attr.aria-label]="label"
       [attr.aria-pressed]="visible()"
       (click)="visible.set(!visible())"
