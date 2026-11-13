@@ -162,7 +162,26 @@ describe('Shell', () => {
     expect(navigate).toHaveBeenCalledWith('/login');
   });
 
+  it('forgets the recently opened organizations when the user signs out', async () => {
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-1'] }),
+    );
+    const { fixture } = await render();
+    vi.spyOn(TestBed.inject(Session), 'logout').mockResolvedValue();
+
+    signOutFromMenu(fixture);
+    await settle(fixture);
+
+    expect(localStorage.getItem('rechnum.recent-organizations')).toBeNull();
+    expect(TestBed.inject(Organizations).recent()).toEqual([]);
+  });
+
   it('stays and says so when signing out failed', async () => {
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-1'] }),
+    );
     const { fixture, navigate } = await render();
     vi.spyOn(TestBed.inject(Session), 'logout').mockRejectedValue(new Error('offline'));
 
@@ -170,6 +189,8 @@ describe('Shell', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('We could not sign you out.');
+    // Still signed in, so the user keeps their recently opened organizations.
+    expect(localStorage.getItem('rechnum.recent-organizations')).not.toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
 
