@@ -53,7 +53,7 @@ export const routes: Routes = [
   {
     path: '',
     canMatch: [signedIn],
-    loadComponent: () => import('./shell').then((m) => m.Shell),
+    loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     children: [
       {
         path: '',

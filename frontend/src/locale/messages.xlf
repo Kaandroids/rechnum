@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
   <file id="ngi18n" original="ng.template">
+    <unit id="1144722711335201698">
+      <segment>
+        <source>Collapse sidebar</source>
+      </segment>
+    </unit>
     <unit id="1214672368671071012">
       <segment>
         <source>Forgot password · rechnum</source>
@@ -24,6 +29,11 @@
     <unit id="1701067091138811265">
       <segment>
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
+    <unit id="1830957187252915640">
+      <segment>
+        <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
       </segment>
     </unit>
     <unit id="189231548076976720">
@@ -94,6 +104,11 @@
     <unit id="7966731029127048782">
       <segment>
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
+      </segment>
+    </unit>
+    <unit id="3411805131914952915">
+      <segment>
+        <source>Skip to content</source>
       </segment>
     </unit>
     <unit id="3448462145758383019">
@@ -174,6 +189,11 @@
     <unit id="4829933933499010534">
       <segment>
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
+      </segment>
+    </unit>
+    <unit id="4929778113156900100">
+      <segment>
+        <source>Collapse</source>
       </segment>
     </unit>
     <unit id="495011974381627717">
@@ -351,6 +371,11 @@
         <source>You are working in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></source>
       </segment>
     </unit>
+    <unit id="3852555822014475933">
+      <segment>
+        <source>Expand (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
+      </segment>
+    </unit>
     <unit id="3857850709452280822">
       <segment>
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
@@ -359,6 +384,11 @@
     <unit id="8222944238757802324">
       <segment>
         <source>Create organization</source>
+      </segment>
+    </unit>
+    <unit id="827200100431249089">
+      <segment>
+        <source>Expand sidebar</source>
       </segment>
     </unit>
     <unit id="8350876957095042871">

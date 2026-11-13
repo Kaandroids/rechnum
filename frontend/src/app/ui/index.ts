@@ -10,5 +10,6 @@ export * from './logo';
 export * from './marker';
 export * from './menu';
 export * from './password-input';
+export * from './skip-link';
 export * from './status';
 export * from './tooltip';

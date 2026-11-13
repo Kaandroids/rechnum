@@ -1,9 +1,9 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { authPageProviders, clickButton, text, settle, signIn } from './auth/testing';
-import { Session } from './auth/session';
-import { answerSelection, organization } from './organization/testing';
+import { authPageProviders, clickButton, text, settle, signIn } from '../auth/testing';
+import { Session } from '../auth/session';
+import { answerSelection, organization } from '../organization/testing';
 import { Shell } from './shell';
 
 describe('Shell', () => {
@@ -111,5 +111,91 @@ describe('Shell', () => {
 
     expect(text(fixture)).toContain('We could not sign you out.');
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  describe('sidebar', () => {
+    const railButton = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector<HTMLButtonElement>('app-sidebar button')!;
+    const sidebar = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector('app-sidebar')!;
+
+    it('collapses with its button and remembers the choice', async () => {
+      const { fixture } = await render();
+      expect(railButton(fixture).getAttribute('aria-label')).toBe('Collapse sidebar');
+
+      railButton(fixture).click();
+      fixture.detectChanges();
+
+      expect(sidebar(fixture).classList).toContain('w-18');
+      expect(railButton(fixture).getAttribute('aria-label')).toBe('Expand sidebar');
+      expect(localStorage.getItem('rechnum.sidebar-collapsed')).toBe('true');
+    });
+
+    it('starts collapsed when it was collapsed before', async () => {
+      localStorage.setItem('rechnum.sidebar-collapsed', 'true');
+      const { fixture } = await render();
+
+      expect(sidebar(fixture).classList).toContain('w-18');
+    });
+
+    it('collapses and expands with the keyboard shortcut', async () => {
+      const { fixture } = await render();
+      const press = (keys: KeyboardEventInit = {}) => {
+        const event = new KeyboardEvent('keydown', {
+          key: '\\',
+          ctrlKey: true,
+          cancelable: true,
+          ...keys,
+        });
+        document.dispatchEvent(event);
+        fixture.detectChanges();
+        return event;
+      };
+
+      expect(press().defaultPrevented).toBe(true);
+      expect(sidebar(fixture).classList).toContain('w-18');
+      press();
+      expect(sidebar(fixture).classList).toContain('w-58');
+    });
+
+    it('leaves AltGr alone, which types a backslash on German keyboards', async () => {
+      const { fixture } = await render();
+      const altGr = new KeyboardEvent('keydown', {
+        key: '\\',
+        ctrlKey: true,
+        altKey: true,
+        cancelable: true,
+      });
+
+      document.dispatchEvent(altGr);
+      fixture.detectChanges();
+
+      expect(altGr.defaultPrevented).toBe(false);
+      expect(sidebar(fixture).classList).toContain('w-58');
+    });
+
+    it('ignores the shortcut while a key repeats or a page handled it', async () => {
+      const { fixture } = await render();
+      const repeated = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, repeat: true });
+      const handled = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, cancelable: true });
+      handled.preventDefault();
+
+      document.dispatchEvent(repeated);
+      document.dispatchEvent(handled);
+      fixture.detectChanges();
+
+      expect(sidebar(fixture).classList).toContain('w-58');
+    });
+  });
+
+  it('lets keyboard users skip to the page from the first stop', async () => {
+    const { fixture } = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    const first = root.querySelector('a, button')!;
+
+    expect(first.textContent?.trim()).toBe('Skip to content');
+    clickButton(fixture, 'Skip to content');
+
+    expect(document.activeElement).toBe(root.querySelector('main'));
   });
 });

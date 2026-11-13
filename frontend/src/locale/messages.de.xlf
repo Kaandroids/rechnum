@@ -1,5 +1,11 @@
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en" trgLang="de">
   <file id="ngi18n" original="ng.template">
+    <unit id="1144722711335201698">
+      <segment state="translated">
+        <source>Collapse sidebar</source>
+        <target>Seitenleiste einklappen</target>
+      </segment>
+    </unit>
     <unit id="1214672368671071012">
       <segment state="translated">
         <source>Forgot password · rechnum</source>
@@ -28,6 +34,12 @@
       <segment state="translated">
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
         <target>Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="1830957187252915640">
+      <segment state="translated">
+        <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
+        <target>Einklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
       </segment>
     </unit>
     <unit id="189231548076976720">
@@ -112,6 +124,12 @@
       <segment state="translated">
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
         <target>Wir haben einen Link an <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> gesendet. Öffnen Sie ihn innerhalb von 24 Stunden, um Ihr Passwort festzulegen.</target>
+      </segment>
+    </unit>
+    <unit id="3411805131914952915">
+      <segment state="translated">
+        <source>Skip to content</source>
+        <target>Zum Inhalt springen</target>
       </segment>
     </unit>
     <unit id="3448462145758383019">
@@ -208,6 +226,12 @@
       <segment state="translated">
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
         <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Wenn Sie damit gerade Ihr Passwort festgelegt haben, ist Ihr Konto bereit und Sie können sich anmelden. Andernfalls registrieren Sie sich erneut.</target>
+      </segment>
+    </unit>
+    <unit id="4929778113156900100">
+      <segment state="translated">
+        <source>Collapse</source>
+        <target>Einklappen</target>
       </segment>
     </unit>
     <unit id="495011974381627717">
@@ -420,6 +444,12 @@
         <target>Sie arbeiten in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></target>
       </segment>
     </unit>
+    <unit id="3852555822014475933">
+      <segment state="translated">
+        <source>Expand (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
+        <target>Ausklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
+      </segment>
+    </unit>
     <unit id="3857850709452280822">
       <segment state="translated">
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
@@ -430,6 +460,12 @@
       <segment state="translated">
         <source>Create organization</source>
         <target>Organisation anlegen</target>
+      </segment>
+    </unit>
+    <unit id="827200100431249089">
+      <segment state="translated">
+        <source>Expand sidebar</source>
+        <target>Seitenleiste ausklappen</target>
       </segment>
     </unit>
     <unit id="8350876957095042871">
