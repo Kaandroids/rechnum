@@ -606,6 +606,10 @@ describe('Shell', () => {
     expect(text(fixture)).toContain(
       'You no longer have access to the organization this tab worked in. You are now working in Zeta AG.',
     );
+    // At the top of the page, next to the notice, rather than lost with the old page.
+    expect(document.activeElement).toBe(
+      (fixture.nativeElement as HTMLElement).querySelector('main'),
+    );
 
     navigate.mockRestore();
     await TestBed.inject(Router)
