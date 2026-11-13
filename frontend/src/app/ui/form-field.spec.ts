@@ -82,3 +82,24 @@ describe('UiInput', () => {
     expect(fixture.nativeElement.querySelector('input').id).toBe('search');
   });
 });
+
+@Component({
+  imports: [UiFormField, UiInput],
+  template: `
+    <ui-form-field label="Email" error="Enter a valid email address.">
+      <input uiInput type="email" />
+    </ui-form-field>
+  `,
+})
+class InvalidField {}
+
+describe('UiInput styles', () => {
+  it('uses the line-strong border and turns the focus outline red on an invalid field', () => {
+    const fixture = TestBed.createComponent(InvalidField);
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+    expect(input.classList).toContain('border-line-strong');
+    expect(input.classList).toContain('aria-invalid:focus-visible:outline-danger');
+  });
+});
