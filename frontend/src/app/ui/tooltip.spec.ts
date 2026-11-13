@@ -1,4 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { createOverlayRef } from '@angular/cdk/overlay';
+import { DomPortal } from '@angular/cdk/portal';
+import { Component, Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { UiTooltip } from './tooltip';
 
@@ -38,7 +40,7 @@ describe('UiTooltip', () => {
     expect(panel()).toBeNull();
     wait(100);
 
-    expect(panel()?.textContent).toBe('Members');
+    expect(panel()?.textContent?.trim()).toBe('Members');
     expect(panel()?.getAttribute('aria-hidden')).toBe('true');
   });
 
@@ -68,22 +70,32 @@ describe('UiTooltip', () => {
     expect(panel()).toBeNull();
   });
 
-  it('hides on Escape', () => {
+  it('hides on Escape and leaves an overlay below it, such as a dialog, open', () => {
     const { link, panel, fire, wait } = setup();
+    const dialog = createOverlayRef(TestBed.inject(Injector));
+    dialog.attach(new DomPortal(document.body.appendChild(document.createElement('div'))));
+    const dialogKeys = vi.fn();
+    dialog.keydownEvents().subscribe(dialogKeys);
 
     fire(link, 'mouseenter');
     wait(300);
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
     expect(panel()).toBeNull();
+    expect(dialogKeys).not.toHaveBeenCalled();
+    dialog.dispose();
   });
 
-  it('shows at once on keyboard focus but not after a click', () => {
+  it('shows at once on keyboard focus and keeps it while focused, but not after a click', () => {
     const { link, panel, fire, wait } = setup();
     const focusVisible = vi.spyOn(link, 'matches').mockReturnValue(true);
 
     fire(link, 'focusin');
     wait(0);
+    expect(panel()).not.toBeNull();
+    fire(link, 'mouseenter');
+    fire(link, 'mouseleave');
+    wait(500);
     expect(panel()).not.toBeNull();
     fire(link, 'focusout');
     expect(panel()).toBeNull();
@@ -101,7 +113,7 @@ describe('UiTooltip', () => {
     wait(300);
     fixture.componentInstance.text.set('Team');
     fixture.detectChanges();
-    expect(panel()?.textContent).toBe('Team');
+    expect(panel()?.textContent?.trim()).toBe('Team');
 
     fixture.componentInstance.text.set('');
     fixture.detectChanges();
