@@ -16,7 +16,19 @@ class Host {
 }
 
 describe('OrganizationSwitcher', () => {
+  // jsdom does no layout, so it has no scrollIntoView.
+  let scrolled: HTMLElement[];
+  beforeEach(() => {
+    localStorage.clear();
+    scrolled = [];
+    Element.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this);
+    };
+  });
+
+  /** Works in Zeta AG, with Muster GmbH opened before it. */
   async function render() {
+    localStorage.setItem('rechnum.recent-organizations', JSON.stringify(['org-1']));
     TestBed.configureTestingModule({ providers: authPageProviders });
     await signIn();
     const selected = TestBed.inject(Organizations).selectAny();
@@ -25,6 +37,9 @@ describe('OrganizationSwitcher', () => {
       .flush([
         { ...organization('org-2', 'Zeta AG'), role: 'VIEWER' },
         organization('org-1', 'Muster GmbH'),
+        organization('org-3', 'Müller Bau GmbH'),
+        organization('org-4', 'Bäckerei Schmidt'),
+        organization('org-5', 'Neumann Holding UG'),
       ]);
     await Promise.resolve();
     answerSelection('org-2');
@@ -32,15 +47,32 @@ describe('OrganizationSwitcher', () => {
     const fixture = TestBed.createComponent(Host);
     await settle(fixture);
     const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-      'button[aria-haspopup]',
+      'button[aria-haspopup="dialog"]',
     )!;
-    // The open menu sits in an overlay, outside the component.
-    const items = () => Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'));
-    const open = () => {
+    // The open panel sits in an overlay, outside the component.
+    const search = () => document.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+    const names = () =>
+      Array.from(document.querySelectorAll('[role="option"] .truncate')).map((n) => n.textContent);
+    const activeName = () =>
+      document
+        .getElementById(search().getAttribute('aria-activedescendant')!)
+        ?.querySelector('.truncate')?.textContent;
+    const open = async () => {
       card.click();
+      await settle(fixture);
+    };
+    const type = (text: string) => {
+      search().value = text;
+      search().dispatchEvent(new Event('input'));
       fixture.detectChanges();
     };
-    return { fixture, card, items, open };
+    const press = (key: string) => {
+      search().dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+      fixture.detectChanges();
+    };
+    return { fixture, card, search, names, activeName, open, type, press };
   }
 
   it("shows the current organization with its initials and the user's role", async () => {
@@ -51,31 +83,82 @@ describe('OrganizationSwitcher', () => {
     expect(card.textContent).toContain('Read-only');
   });
 
-  it('lists the organizations A–Z with the role and marks the current one', async () => {
-    const { items, open } = await render();
+  it('lists the recently opened organizations first, then the others A–Z', async () => {
+    const { names, activeName, search, open } = await render();
 
-    open();
+    await open();
 
-    // Initials, name and role, each in its own element.
-    expect(items().map((item) => item.textContent?.replace(/\s+/g, ''))).toEqual([
-      'MGMusterGmbHOwner',
-      'ZAZetaAGRead-only',
+    const groups = Array.from(document.querySelectorAll('[role="group"]')).map((group) =>
+      document.getElementById(group.getAttribute('aria-labelledby')!)?.textContent?.trim(),
+    );
+    expect(groups).toEqual(['Recently opened', 'More organizations']);
+    expect(names()).toEqual([
+      'Zeta AG',
+      'Muster GmbH',
+      'Bäckerei Schmidt',
+      'Müller Bau GmbH',
+      'Neumann Holding UG',
     ]);
-    expect(items()[0].getAttribute('aria-current')).toBeNull();
-    expect(items()[1].getAttribute('aria-current')).toBe('true');
-    expect(items()[1].querySelector('ui-icon')).not.toBeNull();
+    expect(document.activeElement).toBe(search());
+    expect(activeName()).toBe('Zeta AG');
+    expect(document.querySelector('[aria-selected="true"] .truncate')?.textContent).toBe('Zeta AG');
   });
 
-  it('reports another organization picked, but not the current one', async () => {
-    const { fixture, items, open } = await render();
+  it('finds organizations regardless of case and accents', async () => {
+    const { names, activeName, open, type } = await render();
+    await open();
 
-    open();
-    items()[1].click();
-    expect(fixture.componentInstance.picked).toBeNull();
+    type('MULLER');
 
-    open();
-    items()[0].click();
+    expect(names()).toEqual(['Müller Bau GmbH']);
+    expect(activeName()).toBe('Müller Bau GmbH');
+    expect(document.querySelector('[role="status"]')?.textContent?.trim()).toBe(
+      '1 organization found',
+    );
+  });
+
+  it('says so when nothing matches', async () => {
+    const { names, open, type } = await render();
+    await open();
+
+    type('zzz');
+
+    expect(names()).toEqual([]);
+    expect(document.querySelector('[role="status"]')?.textContent?.trim()).toBe('Nothing found.');
+  });
+
+  it('moves with the arrow keys and picks with Enter', async () => {
+    const { fixture, activeName, open, press } = await render();
+    await open();
+
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowUp');
+    expect(activeName()).toBe('Muster GmbH');
+    // Kept in view in a long list.
+    expect(scrolled.at(-1)?.querySelector('.truncate')?.textContent).toBe('Muster GmbH');
+    press('Enter');
+
     expect(fixture.componentInstance.picked?.id).toBe('org-1');
+    expect(document.querySelector<HTMLElement>('ui-popover')?.classList).toContain('hidden');
+  });
+
+  it('closes without a switch when the current organization is picked', async () => {
+    const { fixture, open } = await render();
+    await open();
+
+    document.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')!.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.picked).toBeNull();
+    expect(document.querySelector<HTMLElement>('ui-popover')?.classList).toContain('hidden');
+  });
+
+  it('offers to create an organization', async () => {
+    const { open } = await render();
+    await open();
+
+    expect(document.querySelector('ui-popover a')?.getAttribute('href')).toBe('/organizations/new');
   });
 
   it('shortens names to two initials, skipping numbers and small words', () => {
