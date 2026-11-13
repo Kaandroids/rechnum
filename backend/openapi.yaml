@@ -9,7 +9,7 @@ security:
 paths:
   /api/account:
     get:
-      operationId: account
+      operationId: currentAccount
       responses:
         "200":
           content:
