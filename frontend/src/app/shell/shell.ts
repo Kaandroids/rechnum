@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -268,6 +269,13 @@ export class Shell {
     effect(() => {
       if (this.large()) {
         untracked(() => this.closeDrawerTo(this.main()));
+      }
+    });
+    // The page was rebuilt in another organization, which may have taken focus with it: start
+    // again at the top of the page, where the notice says what happened.
+    effect(() => {
+      if (this.lostAccess() && this.organizations.current()) {
+        afterNextRender(() => this.main().nativeElement.focus(), { injector: this.injector });
       }
     });
     // Until the user moves on; the navigation that showed the shell started before it existed.
