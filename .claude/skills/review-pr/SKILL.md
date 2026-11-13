@@ -29,8 +29,9 @@ own view of the change: the lanes must not lean on each other or on you. Wait fo
 
 Read the code behind each finding before acting on it:
 
-- Only the pull request's diff counts. Uncommitted changes in the working tree, such as the
-  user's local `frontend/angular.json`, are not part of it; drop findings about them.
+- Only the pull request's diff counts. Uncommitted changes in the working tree are the user's own
+  and not part of it; drop findings about them, but not about the same files where the pull
+  request changes them.
 - Drop findings the code already handles, findings about code the pull request neither changes
   nor affects, and repeats; merge two lanes' findings about the same thing.
 - Judge each against the ADRs and CLAUDE.md files. A finding that asks for something an ADR or the
