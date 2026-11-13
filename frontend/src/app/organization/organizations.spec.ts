@@ -182,6 +182,29 @@ describe('Organizations', () => {
     expect(TestBed.inject(Session).organizationId()).toBe('org-2');
   });
 
+  it('starts where the user worked last in any tab', async () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn('user-1');
+    const organizations = TestBed.inject(Organizations);
+    TestBed.tick();
+    // Another tab switched to org-2 after this one read the list.
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-2'] }),
+    );
+    const http = TestBed.inject(HttpTestingController);
+
+    const selected = organizations.selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await Promise.resolve();
+    answerSelection('org-2');
+    await selected;
+
+    expect(TestBed.inject(Session).organizationId()).toBe('org-2');
+  });
+
   it('does not count a reload of an old tab as working there', async () => {
     localStorage.setItem('rechnum.had-session', '1');
     localStorage.setItem(
