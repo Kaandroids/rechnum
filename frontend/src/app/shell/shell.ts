@@ -136,7 +136,8 @@ const WIDE = '(min-width: 80rem)';
           @for (organization of currentOnly(); track organization.id) {
             <router-outlet />
           }
-          @if (!organizations.current() && selectionFailed()) {
+          <!-- Also with an organization, when only a newly created one is known. -->
+          @if (selectionFailed()) {
             <ui-alert class="max-w-xl" i18n
               >We could not load your organizations. Please try again in a few minutes.</ui-alert
             >
