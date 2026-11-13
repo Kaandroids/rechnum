@@ -1,0 +1,169 @@
+import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Member } from '../api';
+import { authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
+import { Members } from './members';
+
+function member(userId: string, email: string, role: Member.RoleEnum, joinedAt: string): Member {
+  return { userId, email, role, joinedAt };
+}
+
+// jsdom does no layout: the tests say when the table region changed size.
+let observers: (() => void)[];
+beforeEach(() => {
+  observers = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly notify: () => void) {}
+      observe() {
+        observers.push(this.notify);
+      }
+      disconnect() {
+        observers = observers.filter((notify) => notify !== this.notify);
+      }
+    },
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('Members', () => {
+  async function render() {
+    TestBed.configureTestingModule({
+      // The dates below are UTC; without this they would shift with the machine's time zone.
+      providers: [
+        ...authPageProviders,
+        { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { timezone: 'UTC' } },
+      ],
+    });
+    await signIn('user-2');
+    const fixture = TestBed.createComponent(Members);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const rows = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')).map((row) =>
+        Array.from(row.querySelectorAll('td')).map((cell) =>
+          cell.textContent?.replace(/\s+/g, ' ').trim(),
+        ),
+      );
+    return { fixture, http, rows };
+  }
+
+  it('lists the members owners first, with role and the date they joined', async () => {
+    const { fixture, http, rows } = await render();
+
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush([
+        member('user-1', 'anna@muster.de', 'OWNER', '2026-10-03T09:00:00Z'),
+        member('user-3', 'tobias@muster.de', 'VIEWER', '2026-10-05T09:00:00Z'),
+        member('user-2', 'lea@muster.de', 'ADMIN', '2026-10-12T09:00:00Z'),
+        member('user-4', 'jonas@muster.de', 'OWNER', '2026-10-20T09:00:00Z'),
+      ]);
+    await settle(fixture);
+
+    // Avatar initial, email and the badge on the user's own row, each in its own element.
+    expect(rows()).toEqual([
+      ['Aanna@muster.de', 'Owner', 'Oct 3, 2026'],
+      ['Jjonas@muster.de', 'Owner', 'Oct 20, 2026'],
+      ['Llea@muster.deYou', 'Administrator', 'Oct 12, 2026'],
+      ['Ttobias@muster.de', 'Read-only', 'Oct 5, 2026'],
+    ]);
+    expect(text(fixture)).toContain('4 members');
+    expect(text(fixture)).toContain('The organization always needs at least one owner.');
+  });
+
+  it('explains that the last owner has to name another before leaving', async () => {
+    const { fixture, http } = await render();
+
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush([member('user-2', 'lea@muster.de', 'OWNER', '2026-10-12T09:00:00Z')]);
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('1 member');
+    expect(text(fixture)).toContain(
+      'The organization needs at least one owner: make another member an owner before the last one leaves.',
+    );
+  });
+
+  it('lets the keyboard scroll the table when it is too wide, and skips it otherwise', async () => {
+    const { fixture, http } = await render();
+    http.expectOne('/api/organizations/current/members').flush([]);
+    await settle(fixture);
+    const region = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[role="region"]',
+    )!;
+    const resize = (scrollWidth: number, clientWidth: number) => {
+      Object.defineProperty(region, 'scrollWidth', { value: scrollWidth, configurable: true });
+      Object.defineProperty(region, 'clientWidth', { value: clientWidth, configurable: true });
+      observers.forEach((notify) => notify());
+      fixture.detectChanges();
+    };
+
+    resize(1000, 1000);
+    expect(region.hasAttribute('tabindex')).toBe(false);
+
+    resize(720, 340);
+    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(region.getAttribute('aria-labelledby')).toBe('members-heading');
+    // One landmark with that name, not the section around it as well.
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll(
+        '[aria-labelledby="members-heading"]',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('says it is loading until the members arrive', async () => {
+    const { fixture, http } = await render();
+
+    expect(text(fixture)).toContain('Loading members…');
+
+    http.expectOne('/api/organizations/current/members').flush([]);
+    await settle(fixture);
+    expect(text(fixture)).not.toContain('Loading members…');
+  });
+
+  it('offers to try again, keeps the button while it retries and then moves focus to the list', async () => {
+    const { fixture, http, rows } = await render();
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    expect(text(fixture)).toContain('We could not load the members.');
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button',
+    )!;
+    button.focus();
+
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+    expect(button.isConnected).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    clickButton(fixture, 'Try again');
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush([member('user-2', 'lea@muster.de', 'OWNER', '2026-10-12T12:00:00Z')]);
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(text(fixture)).not.toContain('We could not load the members.');
+    expect(rows()).toHaveLength(1);
+    expect(document.activeElement?.id).toBe('members-heading');
+  });
+
+  it('lets a fresh token find out when the user was removed, instead of offering to try again', async () => {
+    const { fixture, http } = await render();
+
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle();
+
+    http.expectOne('/api/auth/refresh');
+    fixture.detectChanges();
+    expect(text(fixture)).not.toContain('We could not load the members.');
+  });
+});
