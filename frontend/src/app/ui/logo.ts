@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight' },
   template: `
-    <span class="flex size-8 items-center justify-center rounded-md bg-ink text-marker">
+    <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-ink text-marker">
       <svg
         width="16"
         height="16"
