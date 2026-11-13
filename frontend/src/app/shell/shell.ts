@@ -156,6 +156,10 @@ const WIDE = '(min-width: 80rem)';
             <ui-icon path="M4 4l8 8M12 4l-8 8" />
           </button>
         </div>
+        @if (organizations.current(); as organization) {
+          <!-- Phones leave it out of the header; here the user still sees where they work. -->
+          <p class="truncate px-6 pt-1 pb-3 font-extrabold">{{ organization.name }}</p>
+        }
         <app-sidebar
           class="min-h-0 flex-1"
           [groups]="navigation()"
