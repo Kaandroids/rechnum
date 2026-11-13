@@ -45,21 +45,6 @@ export class Organizations {
       const user = this.session.userId();
       untracked(() => this.recentIds.set(user ? readRecent(user) : []));
     });
-    effect(() => {
-      const id = this.current()?.id;
-      const user = this.session.userId();
-      if (id && user) {
-        untracked(() => {
-          // From storage, not memory: another tab may have switched since this one read it.
-          const ids = [id, ...readRecent(user).filter((other) => other !== id)].slice(
-            0,
-            RECENT_KEPT,
-          );
-          this.recentIds.set(ids);
-          writeRecent(user, ids);
-        });
-      }
-    });
     // Names, roles and permissions of one account do not stay in memory for the next one.
     effect(() => {
       if (!this.session.authenticated()) {
@@ -100,7 +85,7 @@ export class Organizations {
     }
     // A new tab, or one that lost its organization, starts where the user worked last (ADR 0019).
     const last = this.recent()[0] ?? organizations[0];
-    await this.session.selectOrganization(last.id);
+    await this.selectAndRemember(last.id);
     return true;
   }
 
@@ -112,7 +97,22 @@ export class Organizations {
   }
 
   select(organization: UserOrganization): Promise<void> {
-    return this.session.selectOrganization(organization.id);
+    return this.selectAndRemember(organization.id);
+  }
+
+  /**
+   * Only a selection counts as worked in, not a reload that restores a tab's organization: an old
+   * tab reloaded would otherwise push its organization ahead of the one the user works in.
+   */
+  private async selectAndRemember(organizationId: string): Promise<void> {
+    await this.session.selectOrganization(organizationId);
+    const user = this.session.userId();
+    if (user && this.session.organizationId() === organizationId) {
+      // From storage, not memory: another tab may have switched since this one read it.
+      const ids = [organizationId, ...readRecent(user).filter((id) => id !== organizationId)];
+      this.recentIds.set(ids.slice(0, RECENT_KEPT));
+      writeRecent(user, this.recentIds());
+    }
   }
 }
 
