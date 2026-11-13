@@ -32,10 +32,8 @@ import { compareRoles, roleLabel } from './roles';
         <button uiButton="secondary" type="button" (click)="load()" i18n>Try again</button>
       </div>
     } @else if (members(); as members) {
-      <section
-        aria-labelledby="members-heading"
-        class="overflow-hidden rounded-lg border border-subtle bg-surface"
-      >
+      <!-- Not named itself: the table region inside carries the heading, once. -->
+      <section class="overflow-hidden rounded-lg border border-subtle bg-surface">
         <h2 id="members-heading" class="px-8 pt-6 pb-2 font-display text-xl font-extrabold" i18n>
           {members.length, plural, =1 {1 member} other {{{ members.length }} members}}
         </h2>
