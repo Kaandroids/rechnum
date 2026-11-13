@@ -40,7 +40,11 @@ export class Session {
 
   // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019). A reload asks
   // the restored session for the same one.
-  private readonly organization = signal<string | null>(readOrganization());
+  private readonly stored = readOrganization();
+  private readonly organization = signal<string | null>(this.stored?.organizationId ?? null);
+  // Who selected it: a refusal means a lost membership only for that user, not for another
+  // account that signed in since, e.g. in another tab.
+  private organizationOwner = this.stored?.user ?? null;
   /** The organization the access token acts in, if one is selected. */
   readonly organizationId = this.organization.asReadonly();
   private readonly lost = signal(false);
@@ -175,9 +179,13 @@ export class Session {
         // rejects the organization before it uses up the refresh token, so the cookie still works.
         // TODO(#39): tell this apart from a rejected origin by its error code; until then, that
         // costs one more refresh before the session ends.
+        const owner = this.organizationOwner;
         this.setOrganization(null);
-        this.lost.set(true);
-        return this.refreshOnce();
+        const restored = await this.refreshOnce();
+        if (restored && owner === this.userId()) {
+          this.lost.set(true);
+        }
+        return restored;
       }
       if (failure.kind === 'rejected') {
         // The refresh cookie is missing, expired or revoked: the session is over.
@@ -206,7 +214,8 @@ export class Session {
 
   private setOrganization(organizationId: string | null) {
     this.organization.set(organizationId);
-    writeOrganization(organizationId);
+    this.organizationOwner = organizationId ? this.userId() : null;
+    writeOrganization(organizationId ? { user: this.organizationOwner, organizationId } : null);
   }
 
   private start(accessToken: string, expiresInSeconds: number) {
@@ -260,19 +269,31 @@ function writeHint(hadSession: boolean) {
   }
 }
 
+interface StoredOrganization {
+  user: string | null;
+  organizationId: string;
+}
+
 // Storage can be unavailable (private browsing, blocked site data); then a reload selects anew.
-function readOrganization(): string | null {
+function readOrganization(): StoredOrganization | null {
   try {
-    return sessionStorage.getItem(ORGANIZATION_KEY);
+    const stored = JSON.parse(sessionStorage.getItem(ORGANIZATION_KEY) ?? 'null') as unknown;
+    const candidate = stored as Partial<StoredOrganization> | null;
+    return typeof candidate?.organizationId === 'string'
+      ? {
+          user: typeof candidate.user === 'string' ? candidate.user : null,
+          organizationId: candidate.organizationId,
+        }
+      : null;
   } catch {
     return null;
   }
 }
 
-function writeOrganization(organizationId: string | null) {
+function writeOrganization(stored: StoredOrganization | null) {
   try {
-    if (organizationId) {
-      sessionStorage.setItem(ORGANIZATION_KEY, organizationId);
+    if (stored) {
+      sessionStorage.setItem(ORGANIZATION_KEY, JSON.stringify(stored));
     } else {
       sessionStorage.removeItem(ORGANIZATION_KEY);
     }
