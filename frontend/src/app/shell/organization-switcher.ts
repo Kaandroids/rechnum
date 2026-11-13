@@ -263,6 +263,10 @@ export class OrganizationSwitcher {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    // Keys that pick a character in an input method (Japanese, Chinese) are not for the list.
+    if (event.isComposing) {
+      return;
+    }
     const options = this.options();
     const index = options.findIndex((o) => this.optionId(o) === this.active());
     const move = (to: number) => {
