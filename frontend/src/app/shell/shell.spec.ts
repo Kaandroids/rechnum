@@ -112,4 +112,56 @@ describe('Shell', () => {
     expect(text(fixture)).toContain('We could not sign you out.');
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  describe('sidebar', () => {
+    const railButton = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector<HTMLButtonElement>('app-sidebar button')!;
+    const sidebar = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector('app-sidebar')!;
+
+    it('collapses with its button and remembers the choice', async () => {
+      const { fixture } = await render();
+      expect(railButton(fixture).getAttribute('aria-label')).toBe('Collapse sidebar');
+
+      railButton(fixture).click();
+      fixture.detectChanges();
+
+      expect(sidebar(fixture).classList).toContain('w-18');
+      expect(railButton(fixture).getAttribute('aria-label')).toBe('Expand sidebar');
+      expect(localStorage.getItem('rechnum.sidebar-collapsed')).toBe('true');
+    });
+
+    it('starts collapsed when it was collapsed before', async () => {
+      localStorage.setItem('rechnum.sidebar-collapsed', 'true');
+      const { fixture } = await render();
+
+      expect(sidebar(fixture).classList).toContain('w-18');
+    });
+
+    it('collapses and expands with the keyboard shortcut', async () => {
+      const { fixture } = await render();
+      const press = () => {
+        const event = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, cancelable: true });
+        document.dispatchEvent(event);
+        fixture.detectChanges();
+        return event;
+      };
+
+      expect(press().defaultPrevented).toBe(true);
+      expect(sidebar(fixture).classList).toContain('w-18');
+      press();
+      expect(sidebar(fixture).classList).toContain('w-58');
+    });
+  });
+
+  it('lets keyboard users skip to the page with the first link', async () => {
+    const { fixture } = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    const skip = root.querySelector('a')!;
+
+    expect(skip.textContent?.trim()).toBe('Skip to content');
+    skip.click();
+
+    expect(document.activeElement).toBe(root.querySelector('main'));
+  });
 });
