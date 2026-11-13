@@ -530,8 +530,8 @@
     </unit>
     <unit id="8006455418882168081">
       <segment state="translated">
-        <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/>. Please try again.</source>
-        <target>Wir konnten nicht zu <ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/> wechseln. Bitte versuchen Sie es erneut.</target>
+        <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
+        <target>Wir konnten nicht zu <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/> wechseln. Bitte versuchen Sie es erneut.</target>
       </segment>
     </unit>
     <unit id="8222944238757802324">
@@ -550,6 +550,12 @@
       <segment state="translated">
         <source>Email or password is wrong.</source>
         <target>E-Mail-Adresse oder Passwort ist falsch.</target>
+      </segment>
+    </unit>
+    <unit id="8466238379639790588">
+      <segment state="translated">
+        <source>You no longer have access to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</source>
+        <target>Sie haben keinen Zugriff mehr auf <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</target>
       </segment>
     </unit>
     <unit id="8630152424781323339">

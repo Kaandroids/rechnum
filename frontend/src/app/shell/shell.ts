@@ -19,6 +19,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { filter, map } from 'rxjs';
 import { Session } from '../auth/session';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { UserOrganization } from '../api';
 import { Organizations } from '../organization/organizations';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
@@ -96,7 +97,7 @@ const WIDE = '(min-width: 80rem)';
       /></a>
       @if (organizations.current()) {
         <ui-page-path [parts]="path()">
-          <app-organization-switcher [switching]="switching()" (picked)="switchTo($event)" />
+          <app-organization-switcher (picked)="switchTo($event)" />
         </ui-page-path>
       }
       <app-account-menu class="ml-auto max-w-80" [signingOut]="signingOut()" (signOut)="logout()" />
@@ -117,10 +118,16 @@ const WIDE = '(min-width: 80rem)';
           tabindex="-1"
           class="flex max-w-270 flex-col gap-6 p-5 outline-none sm:p-8 lg:p-10"
         >
-          @if (switchFailed(); as name) {
-            <ui-alert class="max-w-xl" i18n
-              >We could not switch to {{ name }}. Please try again.</ui-alert
-            >
+          @if (switchFailed(); as failure) {
+            @if (failure.lostAccess) {
+              <ui-alert class="max-w-xl" i18n
+                >You no longer have access to {{ failure.name }}.</ui-alert
+              >
+            } @else {
+              <ui-alert class="max-w-xl" i18n
+                >We could not switch to {{ failure.name }}. Please try again.</ui-alert
+              >
+            }
           }
           @if (signOutFailed()) {
             <ui-alert class="max-w-xl" i18n>We could not sign you out. Please try again.</ui-alert>
@@ -166,11 +173,7 @@ const WIDE = '(min-width: 80rem)';
           </button>
         </div>
         <!-- Phones leave it out of the header; here the user still sees and switches it. -->
-        <app-organization-switcher
-          class="px-3 pt-1 pb-3"
-          [switching]="switching()"
-          (picked)="switchTo($event)"
-        />
+        <app-organization-switcher class="px-3 pt-1 pb-3" (picked)="switchTo($event)" />
         <app-sidebar
           class="min-h-0 flex-1"
           [groups]="navigation()"
@@ -203,9 +206,9 @@ export class Shell {
 
   protected readonly signingOut = signal(false);
   protected readonly signOutFailed = signal(false);
-  protected readonly switching = signal(false);
-  /** The name of the organization a switch to failed. */
-  protected readonly switchFailed = signal<string | null>(null);
+  private switching = false;
+  /** The organization a switch to failed, until the user moves on. */
+  protected readonly switchFailed = signal<{ name: string; lostAccess: boolean } | null>(null);
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
   private readonly chosenCollapsed = signal(readCollapsed());
@@ -337,15 +340,26 @@ export class Shell {
   }
 
   protected async switchTo(organization: UserOrganization) {
-    this.switching.set(true);
+    // A second pick does not overtake the first; the card stays enabled, so focus can return to it.
+    if (this.switching) {
+      return;
+    }
+    this.switching = true;
     this.switchFailed.set(null);
     try {
       await this.organizations.select(organization);
-      this.drawerRef()?.close();
-    } catch {
-      this.switchFailed.set(organization.name);
+    } catch (error) {
+      const lostAccess =
+        error instanceof HttpErrorResponse && error.status === HttpStatusCode.Forbidden;
+      this.switchFailed.set({ name: organization.name, lostAccess });
+      if (lostAccess) {
+        // Removed meanwhile: the list no longer offers it.
+        await this.select();
+      }
     } finally {
-      this.switching.set(false);
+      this.switching = false;
+      // Also after a failure: the alert shows on the page, not behind the drawer.
+      this.drawerRef()?.close();
     }
   }
 

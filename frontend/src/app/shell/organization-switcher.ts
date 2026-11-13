@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { UserOrganization } from '../api';
 import { Organizations } from '../organization/organizations';
 import { roleLabel } from '../organization/roles';
@@ -17,7 +17,7 @@ import { FOCUS_OUTLINE } from '../ui/focus';
   host: { class: 'flex min-w-0' },
   template: `
     @if (current(); as current) {
-      <button type="button" [class]="cardClasses" [uiMenuTrigger]="menu" [disabled]="switching()">
+      <button type="button" [class]="cardClasses" [uiMenuTrigger]="menu">
         <span [class]="chipClasses" class="size-9" aria-hidden="true">{{
           initials(current.name)
         }}</span>
@@ -59,8 +59,6 @@ import { FOCUS_OUTLINE } from '../ui/focus';
   `,
 })
 export class OrganizationSwitcher {
-  /** While a switch is under way, the card is disabled so a second one cannot overtake it. */
-  readonly switching = input(false);
   /** Another organization than the current one was picked. */
   readonly picked = output<UserOrganization>();
 
@@ -72,7 +70,7 @@ export class OrganizationSwitcher {
   );
   protected readonly initials = initials;
   protected readonly role = roleLabel;
-  protected readonly cardClasses = `flex h-13 min-w-0 cursor-pointer items-center gap-2.5 rounded-md border border-line-strong bg-surface pr-3 pl-2 text-left hover:bg-ground aria-expanded:border-ink disabled:cursor-wait ${FOCUS_OUTLINE}`;
+  protected readonly cardClasses = `flex h-13 min-w-0 cursor-pointer items-center gap-2.5 rounded-md border border-line-strong bg-surface pr-3 pl-2 text-left hover:bg-ground aria-expanded:border-ink ${FOCUS_OUTLINE}`;
   protected readonly chipClasses =
     'flex shrink-0 items-center justify-center rounded-sm bg-subtle font-display text-xs font-extrabold text-ink';
 

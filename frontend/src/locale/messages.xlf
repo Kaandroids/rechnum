@@ -443,7 +443,7 @@
     </unit>
     <unit id="8006455418882168081">
       <segment>
-        <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/>. Please try again.</source>
+        <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
       </segment>
     </unit>
     <unit id="8222944238757802324">
@@ -459,6 +459,11 @@
     <unit id="8350876957095042871">
       <segment>
         <source>Email or password is wrong.</source>
+      </segment>
+    </unit>
+    <unit id="8466238379639790588">
+      <segment>
+        <source>You no longer have access to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</source>
       </segment>
     </unit>
     <unit id="8630152424781323339">
