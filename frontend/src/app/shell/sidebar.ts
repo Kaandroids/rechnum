@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { UiTooltip } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
-
-/** The shortcut as people know it on their system: ⌘ on Apple devices, Ctrl elsewhere. */
-const IS_APPLE = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
+import { SIDEBAR_SHORTCUT } from './shortcut';
 
 /**
  * The column left of the page. It holds the areas of the organization (#170) and folds to its icons
@@ -56,8 +54,8 @@ export class Sidebar {
   readonly toggled = output();
 
   protected readonly buttonClasses = `mt-auto flex h-9.5 items-center gap-3 rounded-sm text-sm font-bold text-muted hover:bg-subtle hover:text-ink ${FOCUS_OUTLINE}`;
-  protected readonly keyShortcut = IS_APPLE ? 'Meta+\\' : 'Control+\\';
-  private readonly keyHint = IS_APPLE ? '⌘\\' : 'Ctrl+\\';
+  protected readonly keyShortcut = SIDEBAR_SHORTCUT.aria;
+  private readonly keyHint = SIDEBAR_SHORTCUT.hint;
 
   protected readonly icon = computed(() =>
     this.collapsed()

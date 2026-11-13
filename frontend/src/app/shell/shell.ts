@@ -11,8 +11,10 @@ import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
-import { UiAlert, UiButton, UiLogo } from '../ui';
+import { Dialog } from '@angular/cdk/dialog';
+import { UiAlert, UiButton, UiLogo, UiSkipLink } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
+import { SIDEBAR_SHORTCUT } from './shortcut';
 import { Sidebar } from './sidebar';
 
 const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
@@ -24,23 +26,18 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterOutlet, Sidebar, UiAlert, UiButton, UiLogo],
+  imports: [RouterLink, RouterOutlet, Sidebar, UiAlert, UiButton, UiLogo, UiSkipLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'flex h-dvh flex-col bg-ground text-ink',
-    '(document:keydown)': 'onKeydown($event)',
-  },
+  // The document scrolls, not the panel, so printing, the back button and find-in-page see the
+  // whole page; the header and the sidebar stay in place.
+  host: { class: 'flex min-h-dvh flex-col bg-ground text-ink' },
   template: `
-    <a
-      href="#main"
-      class="sr-only rounded-md border border-line bg-surface font-bold shadow-card focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-10 focus:px-4 focus:py-2"
-      [class]="focusOutline"
-      (click)="skipToMain($event)"
-      i18n
-      >Skip to content</a
-    >
-    <header class="flex h-16 shrink-0 items-center gap-3 pr-3 pl-5">
-      <!-- As wide as the sidebar below it, so the page path starts where the panel starts. -->
+    <ui-skip-link target="main" i18n>Skip to content</ui-skip-link>
+    <header class="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 bg-ground pr-3 pl-5">
+      <!--
+        As wide as the sidebar below it, so the page path starts where the panel starts:
+        pl-5 + w-50 + gap-3 = w-58 and pl-5 + w-10 + gap-3 = w-18 (sidebar.ts).
+      -->
       <a
         routerLink="/"
         aria-label="rechnum"
@@ -65,9 +62,13 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
         Sign out
       </button>
     </header>
-    <div class="flex min-h-0 flex-1">
-      <app-sidebar [collapsed]="collapsed()" (toggled)="toggleSidebar()" />
-      <div class="mr-2 mb-2 min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-surface">
+    <div class="flex flex-1 items-start">
+      <app-sidebar
+        class="sticky top-16 h-[calc(100dvh-var(--spacing)*16)]"
+        [collapsed]="collapsed()"
+        (toggled)="toggleSidebar()"
+      />
+      <div class="mr-2 mb-2 min-w-0 flex-1 self-stretch rounded-lg border border-line bg-surface">
         <main id="main" tabindex="-1" class="flex max-w-270 flex-col gap-6 p-10 outline-none">
           @if (signOutFailed()) {
             <ui-alert class="max-w-xl" i18n>We could not sign you out. Please try again.</ui-alert>
@@ -91,7 +92,7 @@ export class Shell {
   protected readonly organizations = inject(Organizations);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
-  private readonly document = inject(DOCUMENT);
+  private readonly dialog = inject(Dialog);
 
   protected readonly signingOut = signal(false);
   protected readonly signOutFailed = signal(false);
@@ -103,7 +104,15 @@ export class Shell {
   private destroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    // A plain listener rather than a host binding: that would check the whole shell after every key
+    // typed on any page.
+    const document = inject(DOCUMENT);
+    const onKeydown = (event: KeyboardEvent) => this.onKeydown(event);
+    document.addEventListener('keydown', onKeydown);
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      document.removeEventListener('keydown', onKeydown);
+    });
     // Also when the organization goes away, e.g. because the user was removed from it.
     effect(() => {
       if (this.session.authenticated() && !this.organizations.current()) {
@@ -117,17 +126,18 @@ export class Shell {
     writeCollapsed(this.collapsed());
   }
 
-  protected onKeydown(event: KeyboardEvent) {
-    if (event.key === '\\' && (event.metaKey || event.ctrlKey)) {
+  private onKeydown(event: KeyboardEvent) {
+    // Not for a page that used the keys itself, not while a held key repeats, and not behind a
+    // dialog, where the change would go unseen.
+    if (
+      SIDEBAR_SHORTCUT.matches(event) &&
+      !event.defaultPrevented &&
+      !event.repeat &&
+      this.dialog.openDialogs.length === 0
+    ) {
       event.preventDefault();
       this.toggleSidebar();
     }
-  }
-
-  // An in-page link would go through the router and lose the page; focus moves to the page instead.
-  protected skipToMain(event: Event) {
-    event.preventDefault();
-    this.document.getElementById('main')?.focus();
   }
 
   protected async select() {
