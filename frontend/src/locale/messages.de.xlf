@@ -498,6 +498,12 @@
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
       </segment>
     </unit>
+    <unit id="8911059720204770105">
+      <segment state="translated">
+        <source>Path</source>
+        <target>Pfad</target>
+      </segment>
+    </unit>
     <unit id="7396604582897633444">
       <segment state="translated">
         <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>

@@ -10,6 +10,7 @@ export * from './link';
 export * from './logo';
 export * from './marker';
 export * from './menu';
+export * from './page-path';
 export * from './password-input';
 export * from './skip-link';
 export * from './status';

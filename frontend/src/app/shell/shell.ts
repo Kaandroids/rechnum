@@ -9,13 +9,16 @@ import {
   untracked,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { Dialog } from '@angular/cdk/dialog';
-import { UiAlert, UiButton, UiLogo, UiSkipLink } from '../ui';
+import { UiAlert, UiButton, UiLogo, UiPagePath, UiSkipLink } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
 import { NAVIGATION, visibleGroups } from './navigation';
+import { pagePath } from './page-path';
 import { SIDEBAR_SHORTCUT } from './shortcut';
 import { Sidebar } from './sidebar';
 
@@ -28,7 +31,7 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterOutlet, Sidebar, UiAlert, UiButton, UiLogo, UiSkipLink],
+  imports: [RouterLink, RouterOutlet, Sidebar, UiAlert, UiButton, UiLogo, UiPagePath, UiSkipLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // The document scrolls, not the panel, so printing, the back button and find-in-page see the
   // whole page; the header and the sidebar stay in place.
@@ -50,13 +53,16 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
         ><ui-logo
       /></a>
       @if (organizations.current(); as organization) {
-        <span class="truncate font-bold">{{ organization.name }}</span>
+        <!-- The organization switcher takes this place (#174). -->
+        <ui-page-path [parts]="path()">
+          <span class="truncate font-extrabold">{{ organization.name }}</span>
+        </ui-page-path>
       }
       <button
         uiButton="secondary"
         size="small"
         type="button"
-        class="ml-auto"
+        class="ml-auto shrink-0"
         [disabled]="signingOut()"
         (click)="logout()"
         i18n
@@ -102,6 +108,13 @@ export class Shell {
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
   protected readonly collapsed = signal(readCollapsed());
+  protected readonly path = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => pagePath(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: pagePath(this.router.routerState.snapshot.root) },
+  );
   protected readonly navigation = computed(() =>
     visibleGroups(NAVIGATION, this.organizations.current()?.permissions ?? []),
   );
