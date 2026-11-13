@@ -125,6 +125,22 @@ describe('OrganizationSwitcher', () => {
     );
   });
 
+  it("finds organizations whatever the browser's language", async () => {
+    const { names, open, type } = await render();
+    // A Turkish browser lowercases "I" to a dotless "ı".
+    const turkish = vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(function (
+      this: string,
+    ) {
+      return this.replace(/I/g, 'ı').toLowerCase();
+    });
+    await open();
+
+    type('BÄCKEREI');
+
+    expect(names()).toEqual(['Bäckerei Schmidt']);
+    turkish.mockRestore();
+  });
+
   it('says so when nothing matches', async () => {
     const { names, open, type } = await render();
     await open();
