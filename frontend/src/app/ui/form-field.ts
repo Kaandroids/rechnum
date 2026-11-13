@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 let nextId = 0;
 
 /**
- * Label, hint and error around one `uiInput`. The field links them to the input (`for`,
+ * Label, hint and error around one `uiInput` or `uiSelect`. The field links them to it (`for`,
  * `aria-describedby`, `aria-invalid`), so screen readers announce the label and the error with it.
  */
 @Component({
