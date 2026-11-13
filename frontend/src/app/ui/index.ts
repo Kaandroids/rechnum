@@ -1,6 +1,7 @@
 export * from './alert';
 export * from './button';
 export * from './card';
+export * from './dialog';
 export * from './form-field';
 export * from './heading';
 export * from './input';
