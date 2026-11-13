@@ -39,9 +39,16 @@ Read the code behind each finding before acting on it:
 - Decline, with a reason, what would need rewriting pushed commits (no force-push) or belongs in
   another issue; name the issue.
 
-Give each kept finding a severity: **high** (data of another tenant or user, lost or wrong
-records, a broken flow), **medium** (a user hits it in a plausible case), **low** (rare, cosmetic
-or maintenance).
+All lanes return findings in the same shape (`file`, `line`, `summary`, `failure_scenario`, and
+`fix` from the project lanes) and none of them rates them. Rate every finding you fix or decline
+here (dropped ones are not reported), on one scale for every lane. Rate by the harm, then go one row
+down when it needs the victim's help or a rare condition:
+
+| Severity | Meaning | For example |
+|----------|---------|-------------|
+| **High** | Harm to data or people in normal use, or by an attacker on their own | another tenant's or user's data reachable; a record lost, wrong or forged; an account taken over; a flow broken; a task that cannot be done with the keyboard, a screen reader or zoom |
+| **Medium** | Harm in a plausible case | a user hits it with an unusual but ordinary step; misuse needs the victim's help, such as clicking a crafted link; a task needs real effort with assistive technology |
+| **Low** | Rare, cosmetic or maintenance | an edge case few meet; a misleading comment; a rule that will drift |
 
 ## 4. Fix the valid ones
 
@@ -62,7 +69,23 @@ or another pull request. Uncommitted local changes stay out of the commits.
     dev server runs; they regenerate the client under it.
 - Push to the same branch. Look at UI changes in a browser when the change is visible.
 
-## 5. Report in the chat
+## 5. Wait for CI
+
+The local checks do not run everything CI does (the secret, dependency and Semgrep scans, the API
+compatibility check). After the last push, wait for CI on that commit:
+`gh pr checks <number> --watch`, in the background while you do other work.
+
+When a job fails, read why: `gh run view <run id> --log-failed`.
+
+- Caused by the pull request: fix it like a finding (step 4), push and wait again. After three
+  failed rounds, stop and report what is still failing.
+- Not caused by it, such as a runner or network failure: rerun the failed jobs once with
+  `gh run rerun <run id> --failed`. An advisory published for a dependency the pull request did
+  not touch goes into the report, not into a fix.
+- Never make CI pass by weakening it: no skipped or deleted tests, no new exceptions in
+  `.gitleaks.toml` or `osv-scanner.toml`, no lowered Semgrep rules, unless the user agrees.
+
+## 6. Report in the chat
 
 In the user's language, short:
 
@@ -72,8 +95,10 @@ PR #<n> review: <lanes run>, <k> findings → <f> fixed, <d> declined
 |---|------|----------|---------|---------|
 | 1 | Security | High | <one line> | Fixed (<short sha>) |
 | 2 | Accessibility | Medium | <one line> | Declined: <reason> |
-Checks: <which ran, with results> · <link to the pull request>
+Checks: <which ran locally, with results> · CI: <result> · <link to the pull request>
 ```
+
+Call the pull request ready to merge only when `CI OK` passed.
 
 Name the mutation checks that caught each fix, and anything not verified. Do not review again
 after the fixes unless the user asks.

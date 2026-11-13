@@ -59,13 +59,22 @@ could not confirm from the code.
 
 ## Report
 
-Return the findings, most severe first. For each:
+Return the findings as a JSON list in a fenced block, in the same shape as `/code-review`, so
+review-pr reads all lanes alike; it rates and orders them:
 
-- **Severity:** high (a task cannot be done with keyboard or screen reader), medium (it can, with
-  real effort), or low.
-- **Where:** `path:line`.
-- **What:** one sentence, with the WCAG criterion.
-- **Scenario:** who meets it and how.
-- **Fix:** what to change.
+```json
+[
+  {
+    "file": "<repo-relative path>",
+    "line": <line>,
+    "summary": "<one sentence, with the WCAG criterion>",
+    "failure_scenario": "<who meets it and how>",
+    "fix": "<what to change>"
+  }
+]
+```
 
-No findings: say so in one line. Do not change any files.
+`line` is null when the finding is about something missing, such as a policy no migration
+defines; then `file` is where it belongs and `summary` says what is missing. Give no severity:
+review-pr rates every lane's findings on one scale. No findings: an empty list
+and one line saying so. Do not change any files.
