@@ -1,0 +1,79 @@
+---
+name: review-pr
+description: Reviews a pull request in up to three independent lanes (correctness with /code-review, rechnum security, accessibility), fixes the valid findings on the same pull request and reports to the user in the chat. Runs after every new pull request through .claude/hooks/review-new-pr.sh, or when asked to review a pull request. Takes the pull request number or URL.
+---
+
+# Review a pull request
+
+Review pull request `$ARGUMENTS`, fix what is valid and report in the chat. Never post on GitHub:
+comments there need the user's go-ahead.
+
+## 1. Pick the lanes
+
+`$ARGUMENTS` is a pull request number or URL; take the number `<number>` from it and use that
+everywhere below. Run `gh pr diff <number> --name-only` and choose:
+
+| Lane | Runs when |
+|------|-----------|
+| Correctness: `/code-review high <number>` | always: skills and CLAUDE.md files are Markdown that steers behaviour |
+| Security: the `review-security` skill | anything under `backend/` or `.github/`; frontend code under `frontend/src/app/` (it calls the API and holds account and organization state), `frontend/package.json` or the proxy config; `compose.yaml`; Claude's guardrails in `.claude/` (hooks, settings, skills); `.gitleaks.toml` |
+| Accessibility: the `review-accessibility` skill | components, templates and styles under `frontend/src/`, everything in `frontend/src/app/ui/` (focus, tones and button styles live in files without a template), and `frontend/src/locale/` |
+
+## 2. Start them in parallel
+
+In one message: invoke the `code-review` skill with `high <number>`, and start one subagent per
+other lane whose prompt only says to run its skill on the pull request number. Do not pass your
+own view of the change: the lanes must not lean on each other or on you. Wait for all of them.
+
+## 3. Check every finding
+
+Read the code behind each finding before acting on it:
+
+- Only the pull request's diff counts. Uncommitted changes in the working tree are the user's own
+  and not part of it; drop findings about them, but not about the same files where the pull
+  request changes them.
+- Drop findings the code already handles, findings about code the pull request neither changes
+  nor affects, and repeats; merge two lanes' findings about the same thing.
+- Judge each against the ADRs and CLAUDE.md files. A finding that asks for something an ADR or the
+  user decided against is declined with that reason.
+- Decline, with a reason, what would need rewriting pushed commits (no force-push) or belongs in
+  another issue; name the issue.
+
+Give each kept finding a severity: **high** (data of another tenant or user, lost or wrong
+records, a broken flow), **medium** (a user hits it in a plausible case), **low** (rare, cosmetic
+or maintenance).
+
+## 4. Fix the valid ones
+
+Work on the pull request's branch: `gh pr checkout <number>` first, so fixes never land on `main`
+or another pull request. Uncommitted local changes stay out of the commits.
+
+- One concern per commit; production code, tests and config in separate commits (CLAUDE.md).
+- For every fix in code, a test that fails without it: break the fix on purpose, see the test
+  fail, restore it. A fix to a hook, workflow or config is checked by running it on a sample
+  input; a fix to Markdown needs no test. Say in the report how each fix was verified.
+- Run the same checks as CI (`.github/workflows/ci.yml`) for the parts that changed, judged by
+  exit code:
+  - backend: `./mvnw verify` (JDK 25);
+  - frontend: `npm run format:check`, `npm run lint`, `npx ng test --watch=false`,
+    `npx ng build`, then `npm run i18n:extract` with `git diff --exit-code -- src/locale` and
+    `npm run i18n:check`. If `backend/openapi.yaml` changed, run `npm run generate:api` first: the
+    `npx` commands use the client as it is. Avoid `npm test` and `npm run build` while the user's
+    dev server runs; they regenerate the client under it.
+- Push to the same branch. Look at UI changes in a browser when the change is visible.
+
+## 5. Report in the chat
+
+In the user's language, short:
+
+```
+PR #<n> review: <lanes run>, <k> findings → <f> fixed, <d> declined
+| # | Lane | Severity | Finding | Outcome |
+|---|------|----------|---------|---------|
+| 1 | Security | High | <one line> | Fixed (<short sha>) |
+| 2 | Accessibility | Medium | <one line> | Declined: <reason> |
+Checks: <which ran, with results> · <link to the pull request>
+```
+
+Name the mutation checks that caught each fix, and anything not verified. Do not review again
+after the fixes unless the user asks.
