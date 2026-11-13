@@ -28,7 +28,7 @@ export class Organizations {
       this.mine().find((organization) => organization.id === this.session.organizationId()) ?? null,
   );
 
-  private readonly recentIds = signal(readRecent());
+  private readonly recentIds = signal<string[]>([]);
   /** The user's organizations, the one worked in last first. */
   readonly recent = computed(() =>
     this.recentIds()
@@ -37,18 +37,24 @@ export class Organizations {
   );
 
   constructor() {
-    // Remembered per browser, so the organizations a user switches between stay at hand after a
-    // reload. Only ids: another account in this browser sees none of them unless it is a member.
+    // Remembered per browser for the user who signed in last, so the organizations they switch
+    // between stay at hand after a reload. Another account signing in on a shared computer starts
+    // empty and replaces it: it never sees which clients the previous user worked on.
+    effect(() => {
+      const user = this.session.userId();
+      untracked(() => this.recentIds.set(user ? readRecent(user) : []));
+    });
     effect(() => {
       const id = this.current()?.id;
-      if (id) {
+      const user = this.session.userId();
+      if (id && user) {
         untracked(() => {
           const ids = [id, ...this.recentIds().filter((other) => other !== id)].slice(
             0,
             RECENT_KEPT,
           );
           this.recentIds.set(ids);
-          writeRecent(ids);
+          writeRecent(user, ids);
         });
       }
     });
@@ -92,19 +98,27 @@ export class Organizations {
   }
 }
 
+interface StoredRecent {
+  user: string;
+  ids: string[];
+}
+
 // Storage can be unavailable (private browsing, blocked site data); then the list starts empty.
-function readRecent(): string[] {
+function readRecent(user: string): string[] {
   try {
-    const ids: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
-    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
+    const stored = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null') as StoredRecent | null;
+    if (stored?.user !== user || !Array.isArray(stored.ids)) {
+      return [];
+    }
+    return stored.ids.filter((id) => typeof id === 'string');
   } catch {
     return [];
   }
 }
 
-function writeRecent(ids: string[]) {
+function writeRecent(user: string, ids: string[]) {
   try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
+    localStorage.setItem(RECENT_KEY, JSON.stringify({ user, ids } satisfies StoredRecent));
   } catch {
     // The order then lasts until the page is reloaded.
   }
