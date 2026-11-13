@@ -69,7 +69,23 @@ or another pull request. Uncommitted local changes stay out of the commits.
     dev server runs; they regenerate the client under it.
 - Push to the same branch. Look at UI changes in a browser when the change is visible.
 
-## 5. Report in the chat
+## 5. Wait for CI
+
+The local checks do not run everything CI does (the secret, dependency and Semgrep scans, the API
+compatibility check). After the last push, wait for CI on that commit:
+`gh pr checks <number> --watch`, in the background while you do other work.
+
+When a job fails, read why: `gh run view <run id> --log-failed`.
+
+- Caused by the pull request: fix it like a finding (step 4), push and wait again. After three
+  failed rounds, stop and report what is still failing.
+- Not caused by it, such as a runner or network failure: rerun the failed jobs once with
+  `gh run rerun <run id> --failed`. An advisory published for a dependency the pull request did
+  not touch goes into the report, not into a fix.
+- Never make CI pass by weakening it: no skipped or deleted tests, no new exceptions in
+  `.gitleaks.toml` or `osv-scanner.toml`, no lowered Semgrep rules, unless the user agrees.
+
+## 6. Report in the chat
 
 In the user's language, short:
 
@@ -79,8 +95,10 @@ PR #<n> review: <lanes run>, <k> findings → <f> fixed, <d> declined
 |---|------|----------|---------|---------|
 | 1 | Security | High | <one line> | Fixed (<short sha>) |
 | 2 | Accessibility | Medium | <one line> | Declined: <reason> |
-Checks: <which ran, with results> · <link to the pull request>
+Checks: <which ran locally, with results> · CI: <result> · <link to the pull request>
 ```
+
+Call the pull request ready to merge only when `CI OK` passed.
 
 Name the mutation checks that caught each fix, and anything not verified. Do not review again
 after the fixes unless the user asks.
