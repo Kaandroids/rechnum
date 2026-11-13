@@ -104,10 +104,10 @@ describe('Organizations', () => {
     const organizations = await workIn('user-1', 'org-2');
 
     expect(organizations.recent().map((o) => o.id)).toEqual(['org-2', 'org-1']);
-    // Five at most; a reload starts from what is stored.
+    // Three at most; a reload starts from what is stored.
     expect(JSON.parse(localStorage.getItem('rechnum.recent-organizations')!)).toEqual({
       user: 'user-1',
-      ids: ['org-2', 'org-1', 'org-gone', 'o3', 'o4'],
+      ids: ['org-2', 'org-1', 'org-gone'],
     });
   });
 
