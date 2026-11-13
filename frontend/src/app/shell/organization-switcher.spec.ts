@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { UserOrganization } from '../api';
 import { authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
@@ -9,10 +10,14 @@ import { initials, OrganizationSwitcher } from './organization-switcher';
 
 @Component({
   imports: [OrganizationSwitcher],
-  template: `<app-organization-switcher (picked)="picked = $event" />`,
+  template: `<app-organization-switcher
+    (picked)="picked = $event"
+    (linkFollowed)="followed = followed + 1"
+  />`,
 })
 class Host {
   picked: UserOrganization | null = null;
+  followed = 0;
 }
 
 describe('OrganizationSwitcher', () => {
@@ -157,11 +162,20 @@ describe('OrganizationSwitcher', () => {
     expect(document.querySelector<HTMLElement>('ui-popover')?.classList).toContain('hidden');
   });
 
-  it('offers to create an organization', async () => {
-    const { open } = await render();
+  it('offers to create an organization and returns focus to the card', async () => {
+    const { fixture, card, open } = await render();
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     await open();
+    const create = document.querySelector<HTMLAnchorElement>('ui-popover a')!;
+    expect(create.getAttribute('href')).toBe('/organizations/new');
 
-    expect(document.querySelector('ui-popover a')?.getAttribute('href')).toBe('/organizations/new');
+    create.dispatchEvent(new MouseEvent('click', { metaKey: true, cancelable: true }));
+    expect(fixture.componentInstance.followed).toBe(0);
+
+    create.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.followed).toBe(1);
+    expect(document.activeElement).toBe(card);
   });
 
   it('shortens names to two initials, skipping numbers and small words', () => {

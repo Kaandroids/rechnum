@@ -479,6 +479,27 @@ describe('Shell', () => {
       expect(text(fixture)).toContain('We could not switch to Zeta AG.');
     });
 
+    it('closes the drawer when the user goes to create an organization', async () => {
+      const { fixture } = await inMuster(390);
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('header button[aria-haspopup="dialog"]')!
+        .click();
+      fixture.detectChanges();
+      document
+        .querySelector<HTMLButtonElement>(
+          '[role="dialog"][aria-label="Menu"] app-organization-switcher button',
+        )!
+        .click();
+      await settle(fixture);
+
+      Array.from(document.querySelectorAll<HTMLAnchorElement>('ui-popover a'))
+        .find((link) => !link.closest('ui-popover.hidden'))!
+        .click();
+      fixture.detectChanges();
+
+      expect(document.querySelector('[role="dialog"][aria-label="Menu"]')).toBeNull();
+    });
+
     it('lists all organizations when only a new one is known, e.g. after a reload', async () => {
       TestBed.configureTestingModule({
         providers: [
