@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -153,7 +154,13 @@ export class Members {
     try {
       // The page is created anew for each organization (shell.ts), so it never shows another's.
       this.loaded.set(await firstValueFrom(this.api.listMembers()));
-    } catch {
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Forbidden) {
+        // Removed from the organization meanwhile: a fresh token finds out, and the shell moves
+        // the user to another organization and says why. Trying again here could never work.
+        await this.session.refresh();
+        return;
+      }
       this.failed.set(true);
     }
   }
