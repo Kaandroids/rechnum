@@ -39,9 +39,15 @@ Read the code behind each finding before acting on it:
 - Decline, with a reason, what would need rewriting pushed commits (no force-push) or belongs in
   another issue; name the issue.
 
-Give each kept finding a severity: **high** (data of another tenant or user, lost or wrong
-records, a broken flow), **medium** (a user hits it in a plausible case), **low** (rare, cosmetic
-or maintenance).
+All lanes return findings in the same shape (`file`, `line`, `summary`, `failure_scenario`, and
+`fix` from the project lanes) and none of them rates them. Rate each kept finding here, on one
+scale for every lane:
+
+| Severity | Meaning | For example |
+|----------|---------|-------------|
+| **High** | Harm to data or people in normal use | another tenant's or user's data reachable; a record lost, wrong or forged; an account taken over; a flow broken; a task that cannot be done with the keyboard or a screen reader |
+| **Medium** | Harm in a plausible case | a user hits it with an unusual but ordinary step; misuse needs an extra step an attacker can take; a task needs real effort with assistive technology |
+| **Low** | Rare, cosmetic or maintenance | an edge case few meet; a misleading comment; a rule that will drift |
 
 ## 4. Fix the valid ones
 
