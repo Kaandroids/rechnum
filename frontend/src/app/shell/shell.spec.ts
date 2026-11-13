@@ -293,6 +293,7 @@ describe('Shell', () => {
 
       expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('true');
       expect(drawer()?.getAttribute('aria-label')).toBe('Menu');
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Close menu');
       expect(drawer()?.querySelector('app-sidebar a')?.textContent?.trim()).toBe('Overview');
       // Always open in the drawer: no fold button.
       expect(drawer()?.querySelector('[aria-keyshortcuts]')).toBeNull();
