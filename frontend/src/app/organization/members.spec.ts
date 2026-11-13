@@ -1,3 +1,4 @@
+import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Member } from '../api';
@@ -29,7 +30,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('Members', () => {
   async function render() {
-    TestBed.configureTestingModule({ providers: authPageProviders });
+    TestBed.configureTestingModule({
+      // The dates below are UTC; without this they would shift with the machine's time zone.
+      providers: [
+        ...authPageProviders,
+        { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { timezone: 'UTC' } },
+      ],
+    });
     await signIn('user-2');
     const fixture = TestBed.createComponent(Members);
     fixture.detectChanges();
