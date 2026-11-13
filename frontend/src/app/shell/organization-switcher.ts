@@ -133,7 +133,8 @@ let nextId = 0;
                     initials(organization.name)
                   }}</span>
                   <span class="flex min-w-0 flex-1 flex-col leading-snug">
-                    <span class="truncate">{{ organization.name }}</span>
+                    <!-- Wrapped, not cut: long names of one group often differ only at the end. -->
+                    <span class="break-words">{{ organization.name }}</span>
                     <span class="text-xs font-semibold text-muted">{{
                       role(organization.role)
                     }}</span>
