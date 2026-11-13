@@ -85,7 +85,7 @@ export class Organizations {
 
   /**
    * Works in one of the user's organizations, keeping the selected one if the user is still a
-   * member there. False if the user has none yet.
+   * member there, else the one worked in last. False if the user has none yet.
    */
   async selectAny(): Promise<boolean> {
     const organizations = await firstValueFrom(this.api.listOrganizations());
@@ -98,7 +98,9 @@ export class Organizations {
     if (organizations.length === 0) {
       return false;
     }
-    await this.session.selectOrganization(organizations[0].id);
+    // A new tab, or one that lost its organization, starts where the user worked last (ADR 0019).
+    const last = this.recent()[0] ?? organizations[0];
+    await this.session.selectOrganization(last.id);
     return true;
   }
 
