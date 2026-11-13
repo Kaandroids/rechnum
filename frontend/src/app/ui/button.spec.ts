@@ -7,20 +7,59 @@ import { UiButton } from './button';
   template: `
     <button uiButton type="submit" class="w-full">Save</button>
     <button uiButton="text" type="button" disabled>Cancel</button>
+    <button uiButton="danger" type="button">Remove</button>
+    <button uiButton="secondary" size="small" type="button">Resend</button>
+    <button uiButton="danger-text" size="small" type="button">Revoke</button>
+    <button uiButton size type="button">Bare size</button>
   `,
 })
 class Host {}
 
 describe('UiButton', () => {
-  it('keeps the native button semantics and classes set by the page', () => {
+  function buttons(): HTMLButtonElement[] {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
-    const [save, cancel] = fixture.nativeElement.querySelectorAll('button');
+    return Array.from(fixture.nativeElement.querySelectorAll('button'));
+  }
+
+  it('keeps the native button semantics and classes set by the page', () => {
+    const [save, cancel] = buttons();
 
     expect(save.type).toBe('submit');
     expect(save.classList).toContain('w-full');
     expect(save.classList).toContain('bg-ink');
     expect(cancel.disabled).toBe(true);
     expect(cancel.classList).toContain('text-accent');
+  });
+
+  it('styles destructive actions in danger red', () => {
+    const remove = buttons()[2];
+
+    expect(remove.classList).toContain('bg-danger');
+    expect(remove.classList).toContain('text-white');
+  });
+
+  it('gives the secondary button a border that meets 3:1 contrast', () => {
+    const resend = buttons()[3];
+
+    expect(resend.classList).toContain('border-line-strong');
+    expect(resend.classList).not.toContain('border-line');
+  });
+
+  it('shrinks the small size and falls back to the default for a bare size', () => {
+    const [save, , , resend, , bare] = buttons();
+
+    expect(save.classList).toContain('h-12');
+    expect(resend.classList).toContain('h-10');
+    expect(bare.classList).toContain('h-12');
+  });
+
+  it('gives text-only buttons less padding than filled ones', () => {
+    const [, , remove, , revoke] = buttons();
+
+    expect(revoke.classList).toContain('text-danger');
+    expect(revoke.classList).toContain('px-2');
+    expect(revoke.classList).not.toContain('px-3.5');
+    expect(remove.classList).toContain('px-5');
   });
 });
