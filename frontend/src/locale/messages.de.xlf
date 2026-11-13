@@ -288,6 +288,12 @@
         <target>Passwort vergessen?</target>
       </segment>
     </unit>
+    <unit id="4086606389696938932">
+      <segment state="translated">
+        <source>Account</source>
+        <target>Konto</target>
+      </segment>
+    </unit>
     <unit id="4200328509857455180">
       <segment state="translated">
         <source>Choose a new password</source>

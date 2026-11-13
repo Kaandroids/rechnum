@@ -20,6 +20,7 @@ import { FOCUS_OUTLINE } from '../ui/focus';
 import { NAVIGATION, visibleGroups } from './navigation';
 import { pagePath } from './page-path';
 import { SIDEBAR_SHORTCUT } from './shortcut';
+import { AccountMenu } from './account-menu';
 import { Sidebar } from './sidebar';
 
 const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
@@ -31,7 +32,17 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterOutlet, Sidebar, UiAlert, UiButton, UiLogo, UiPagePath, UiSkipLink],
+  imports: [
+    AccountMenu,
+    RouterLink,
+    RouterOutlet,
+    Sidebar,
+    UiAlert,
+    UiButton,
+    UiLogo,
+    UiPagePath,
+    UiSkipLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // The document scrolls, not the panel, so printing, the back button and find-in-page see the
   // whole page; the header and the sidebar stay in place.
@@ -58,17 +69,7 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
           <span class="truncate font-extrabold">{{ organization.name }}</span>
         </ui-page-path>
       }
-      <button
-        uiButton="secondary"
-        size="small"
-        type="button"
-        class="ml-auto shrink-0"
-        [disabled]="signingOut()"
-        (click)="logout()"
-        i18n
-      >
-        Sign out
-      </button>
+      <app-account-menu class="ml-auto max-w-80" [signingOut]="signingOut()" (signOut)="logout()" />
     </header>
     <div class="flex flex-1 items-start">
       <app-sidebar
