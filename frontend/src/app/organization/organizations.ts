@@ -70,6 +70,20 @@ export class Organizations {
   }
 
   /**
+   * Forgets the recently opened organizations in this browser, when the user signs out: the ids
+   * point to the user and their clients (GDPR), and nothing needs them once the user has left. A
+   * session that only expires keeps them for the next sign-in.
+   */
+  forgetRecent(): void {
+    this.recentIds.set([]);
+    try {
+      localStorage.removeItem(RECENT_KEY);
+    } catch {
+      // Storage was unavailable, so nothing was written either.
+    }
+  }
+
+  /**
    * Works in one of the user's organizations, keeping the selected one if the user is still a
    * member there. False if the user has none yet.
    */

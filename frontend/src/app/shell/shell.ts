@@ -378,6 +378,7 @@ export class Shell {
     this.signOutFailed.set(false);
     try {
       await this.session.logout();
+      this.organizations.forgetRecent();
       await this.router.navigateByUrl('/login');
     } catch {
       this.signOutFailed.set(true);
