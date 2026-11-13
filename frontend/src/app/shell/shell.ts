@@ -67,7 +67,9 @@ const WIDE = '(min-width: 80rem)';
     >
       <button
         type="button"
-        [class]="menuButtonClasses"
+        uiButton="icon"
+        size="small"
+        class="lg:hidden"
         aria-label="Open menu"
         i18n-aria-label
         aria-haspopup="dialog"
@@ -143,8 +145,9 @@ const WIDE = '(min-width: 80rem)';
           /></a>
           <button
             type="button"
+            uiButton="icon"
+            size="small"
             class="ml-auto"
-            [class]="menuButtonClasses"
             aria-label="Close menu"
             i18n-aria-label
             data-drawer-close
@@ -203,7 +206,6 @@ export class Shell {
     visibleGroups(NAVIGATION, this.organizations.current()?.permissions ?? []),
   );
   protected readonly focusOutline = FOCUS_OUTLINE;
-  protected readonly menuButtonClasses = `flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-subtle hover:text-ink lg:hidden ${FOCUS_OUTLINE}`;
   private selecting = false;
   private destroyed = false;
 

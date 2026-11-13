@@ -135,12 +135,7 @@ import {
               </a>
             }
           </nav>
-          <button
-            type="button"
-            aria-label="Help"
-            uiTooltip="Help"
-            class="flex size-10 items-center justify-center rounded-md text-muted hover:bg-subtle"
-          >
+          <button uiButton="icon" size="small" type="button" aria-label="Help" uiTooltip="Help">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" />
             </svg>
