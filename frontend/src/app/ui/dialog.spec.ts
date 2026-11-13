@@ -41,12 +41,15 @@ describe('UiDialogs.confirm', () => {
     });
   });
 
-  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => c.remove()));
+  afterEach(() =>
+    document.querySelectorAll('.cdk-overlay-container, body > main').forEach((c) => c.remove()),
+  );
 
   it('names the dialog by its question and describes it by the consequence', async () => {
     void open();
     await settle();
 
+    expect(dialog().getAttribute('aria-modal')).toBe('true');
     expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe(
       'Remove Lea Koch?',
     );
@@ -82,7 +85,14 @@ describe('UiDialogs.confirm', () => {
     await settle();
 
     expect(page.getAttribute('aria-hidden')).toBe('true');
-    page.remove();
+  });
+
+  it('resolves false on a click outside', async () => {
+    const result = open();
+    await settle();
+
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    expect(await result).toBe(false);
   });
 
   it('uses the primary button for consequential actions', async () => {
