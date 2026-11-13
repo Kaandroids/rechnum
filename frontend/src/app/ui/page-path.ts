@@ -4,12 +4,15 @@ import { FOCUS_OUTLINE } from './focus';
 
 export interface PathPart {
   label: string;
-  url: string;
+  /** Router link commands, such as `['/', 'invoices', '42']`. */
+  link: string[];
+  /** The page itself: shown as text, not as a link. */
+  current: boolean;
 }
 
 /**
  * Where the page sits, such as "Muster GmbH / Invoices / RE-2026-0142": the projected content
- * first (the organization), then the parts. Earlier parts link back up; the last one is the page.
+ * first (the organization), then the parts. Parts link back up, except the current page.
  */
 @Component({
   selector: 'ui-page-path',
@@ -19,16 +22,17 @@ export interface PathPart {
   template: `
     <nav class="min-w-0" aria-label="Path" i18n-aria-label>
       <ol class="flex min-w-0 items-center gap-1">
-        <li class="flex shrink-0 items-center"><ng-content /></li>
-        @for (part of parts(); track part.url; let last = $last) {
-          <li class="flex min-w-0 items-center gap-1">
+        <li class="flex min-w-0 items-center"><ng-content /></li>
+        @for (part of parts(); track $index) {
+          <!-- The organization gives way first; a long object name is cut at 240px. -->
+          <li class="flex max-w-60 shrink-0 items-center gap-1">
             <span aria-hidden="true" class="px-0.5 text-xl font-light text-line-strong">/</span>
-            @if (last) {
+            @if (part.current) {
               <span aria-current="page" class="truncate px-2 py-1.5 font-extrabold">{{
                 part.label
               }}</span>
             } @else {
-              <a [routerLink]="part.url" [class]="linkClasses">{{ part.label }}</a>
+              <a [routerLink]="part.link" [class]="linkClasses">{{ part.label }}</a>
             }
           </li>
         }

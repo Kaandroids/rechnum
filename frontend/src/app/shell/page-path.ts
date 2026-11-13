@@ -13,14 +13,31 @@ export function pagePath(root: ActivatedRouteSnapshot): PathPart[] {
   const segments: string[] = [];
   for (let route: ActivatedRouteSnapshot | null = root; route; route = route.firstChild) {
     segments.push(...route.url.map((segment) => segment.path));
-    // Only the route's own label: `data` also holds what child routes inherit from their parent.
-    const config = route.routeConfig;
-    const label: unknown = config?.resolve?.[PATH_LABEL]
-      ? route.data[PATH_LABEL]
-      : config?.data?.[PATH_LABEL];
-    if (typeof label === 'string' && label) {
-      parts.push({ label, url: '/' + segments.join('/') });
+    const label = ownLabel(route);
+    if (!label) {
+      continue;
     }
+    // Segments as link commands, not a joined string: a segment may contain an encoded slash.
+    const part: PathPart = { label, link: ['/', ...segments], current: false };
+    // An empty child path with its own label names the same page more precisely.
+    if (parts.at(-1)?.link.length === part.link.length) {
+      parts.pop();
+    }
+    parts.push(part);
+  }
+  // The page itself only when no unlabelled route lies below the last part, such as an edit form.
+  const last = parts.at(-1);
+  if (last && last.link.length === segments.length + 1) {
+    last.current = true;
   }
   return parts;
+}
+
+// Only the route's own label: `data` also holds what child routes inherit from their parent. A
+// resolver that yields no text falls back to the label in `data`.
+function ownLabel(route: ActivatedRouteSnapshot): string | null {
+  const config = route.routeConfig;
+  const resolved: unknown = config?.resolve?.[PATH_LABEL] ? route.data[PATH_LABEL] : null;
+  const label: unknown = typeof resolved === 'string' ? resolved : config?.data?.[PATH_LABEL];
+  return typeof label === 'string' && label ? label : null;
 }

@@ -62,7 +62,7 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
         uiButton="secondary"
         size="small"
         type="button"
-        class="ml-auto"
+        class="ml-auto shrink-0"
         [disabled]="signingOut()"
         (click)="logout()"
         i18n
