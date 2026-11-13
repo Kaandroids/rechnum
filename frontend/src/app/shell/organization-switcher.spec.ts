@@ -171,6 +171,21 @@ describe('OrganizationSwitcher', () => {
     expect(document.querySelector<HTMLElement>('ui-popover')?.classList).toContain('hidden');
   });
 
+  it('leaves Enter to an input method while it composes', async () => {
+    const { fixture, open, press, search } = await render();
+    await open();
+    press('ArrowDown');
+
+    search().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
+    );
+    fixture.detectChanges();
+    expect(fixture.componentInstance.picked).toBeNull();
+
+    press('Enter');
+    expect(fixture.componentInstance.picked?.id).toBe('org-1');
+  });
+
   it('closes without a switch when the current organization is picked', async () => {
     const { fixture, open } = await render();
     await open();
