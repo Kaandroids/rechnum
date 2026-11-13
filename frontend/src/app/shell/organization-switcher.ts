@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  LOCALE_ID,
+  output,
+} from '@angular/core';
 import { UserOrganization } from '../api';
 import { Organizations } from '../organization/organizations';
 import { roleLabel } from '../organization/roles';
@@ -65,8 +72,10 @@ export class OrganizationSwitcher {
   private readonly organizations = inject(Organizations);
 
   protected readonly current = this.organizations.current;
+  // In the app's language, so the German build sorts umlauts as German readers expect.
+  private readonly collator = new Intl.Collator(inject(LOCALE_ID));
   protected readonly sorted = computed(() =>
-    [...this.organizations.all()].sort((a, b) => a.name.localeCompare(b.name)),
+    [...this.organizations.all()].sort((a, b) => this.collator.compare(a.name, b.name)),
   );
   protected readonly initials = initials;
   protected readonly role = roleLabel;
