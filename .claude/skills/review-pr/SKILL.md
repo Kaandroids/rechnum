@@ -40,13 +40,14 @@ Read the code behind each finding before acting on it:
   another issue; name the issue.
 
 All lanes return findings in the same shape (`file`, `line`, `summary`, `failure_scenario`, and
-`fix` from the project lanes) and none of them rates them. Rate each kept finding here, on one
-scale for every lane:
+`fix` from the project lanes) and none of them rates them. Rate each kept finding here, on one scale
+for every lane. Rate by the harm, then go one row down when it needs the victim's help or a rare
+condition:
 
 | Severity | Meaning | For example |
 |----------|---------|-------------|
-| **High** | Harm to data or people in normal use | another tenant's or user's data reachable; a record lost, wrong or forged; an account taken over; a flow broken; a task that cannot be done with the keyboard or a screen reader |
-| **Medium** | Harm in a plausible case | a user hits it with an unusual but ordinary step; misuse needs an extra step an attacker can take; a task needs real effort with assistive technology |
+| **High** | Harm to data or people in normal use, or by an attacker on their own | another tenant's or user's data reachable; a record lost, wrong or forged; an account taken over; a flow broken; a task that cannot be done with the keyboard or a screen reader |
+| **Medium** | Harm in a plausible case | a user hits it with an unusual but ordinary step; misuse needs the victim's help, such as clicking a crafted link; a task needs real effort with assistive technology |
 | **Low** | Rare, cosmetic or maintenance | an edge case few meet; a misleading comment; a rule that will drift |
 
 ## 4. Fix the valid ones
