@@ -82,3 +82,40 @@ describe('UiInput', () => {
     expect(fixture.nativeElement.querySelector('input').id).toBe('search');
   });
 });
+
+@Component({
+  imports: [UiFormField, UiInput],
+  template: `
+    <ui-form-field label="Role" error="Choose a role.">
+      <select uiInput>
+        <option>Accountant</option>
+      </select>
+    </ui-form-field>
+  `,
+})
+class SelectField {}
+
+describe('UiInput on a select', () => {
+  it('links the select to its label and error like an input', () => {
+    const fixture = TestBed.createComponent(SelectField);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const select = element.querySelector('select')!;
+
+    expect(element.querySelector('label')!.htmlFor).toBe(select.id);
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    expect(element.querySelector(`#${select.getAttribute('aria-describedby')}`)?.textContent).toBe(
+      'Choose a role.',
+    );
+  });
+
+  it('draws the field border and an invalid focus outline that meet 3:1', () => {
+    const fixture = TestBed.createComponent(SelectField);
+    fixture.detectChanges();
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+
+    expect(select.classList).toContain('border-line-strong');
+    expect(select.classList).toContain('aria-invalid:focus-visible:outline-danger');
+    expect(select.classList).not.toContain('focus:ring-accent-ring');
+  });
+});
