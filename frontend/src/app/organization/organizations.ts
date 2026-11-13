@@ -4,7 +4,8 @@ import { OrganizationsService, UserOrganization } from '../api';
 import { Session } from '../auth/session';
 
 const RECENT_KEY = 'rechnum.recent-organizations';
-const RECENT_KEPT = 5;
+/** Most people switch between two or three organizations; the rest stays findable A–Z. */
+const RECENT_KEPT = 3;
 
 /** The user's organizations and the one this tab works in. */
 @Injectable({ providedIn: 'root' })

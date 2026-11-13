@@ -20,9 +20,6 @@ import { UiIcon, UiInput, UiPopover } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { opensInPlace } from './sidebar';
 
-/** Most people switch between two or three organizations; the rest stays findable A–Z. */
-const RECENT_SHOWN = 3;
-
 interface Section {
   id: string;
   label: string;
@@ -214,7 +211,7 @@ export class OrganizationSwitcher {
         ? [{ id: `${this.prefix}-found`, label: $localize`Results`, organizations: found }]
         : [];
     }
-    const recent = this.organizations.recent().slice(0, RECENT_SHOWN);
+    const recent = this.organizations.recent();
     const rest = this.sorted().filter((o) => !recent.includes(o));
     return [
       { id: `${this.prefix}-recent`, label: $localize`Recently opened`, organizations: recent },
