@@ -309,6 +309,19 @@ describe('Shell', () => {
       expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('false');
     });
 
+    it('stays open when the logo opens in a new tab', async () => {
+      const { fixture } = await open();
+      const logo = drawer()!.querySelector<HTMLAnchorElement>('a[aria-label="rechnum"]')!;
+
+      logo.dispatchEvent(new MouseEvent('click', { metaKey: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(drawer()).not.toBeNull();
+
+      logo.click();
+      fixture.detectChanges();
+      expect(drawer()).toBeNull();
+    });
+
     it('closes with its close button', async () => {
       const { fixture } = await open();
 
