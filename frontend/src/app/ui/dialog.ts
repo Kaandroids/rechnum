@@ -26,7 +26,13 @@ let nextId = 0;
   selector: 'ui-confirm-dialog',
   imports: [UiButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-3.5 rounded-lg bg-surface p-7 shadow-card' },
+  // 440px wide as designed; on small or zoomed screens it keeps a 16px gutter and scrolls, so the
+  // buttons stay reachable.
+  host: {
+    class:
+      'flex w-110 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] flex-col gap-3.5 overflow-y-auto ' +
+      'rounded-lg bg-surface p-7 shadow-card',
+  },
   template: `
     <h2 [id]="data.id + '-title'" class="font-display text-xl font-extrabold">{{ data.title }}</h2>
     <p [id]="data.id + '-text'" class="text-muted">{{ data.text }}</p>
@@ -60,16 +66,18 @@ export class UiDialogs {
   confirm(options: ConfirmOptions): Promise<boolean> {
     const id = `ui-dialog-${nextId++}`;
     const ref = this.dialog.open<boolean, ConfirmData, UiConfirmDialog>(UiConfirmDialog, {
-      data: { tone: 'danger', ...options, id },
+      data: { ...options, tone: options.tone ?? 'danger', id },
       role: 'alertdialog',
+      // The CDK also hides the page behind with aria-hidden; aria-modal is what the alertdialog
+      // pattern expects, and some screen readers rely on it alone.
+      ariaModal: true,
       ariaLabelledBy: `${id}-title`,
       ariaDescribedBy: `${id}-text`,
       autoFocus: 'first-tabbable',
       restoreFocus: true,
       backdropClass: 'bg-ink/45',
-      // 440px as in the design, never wider than the screen minus its 16px gutters.
-      width: '27.5rem',
-      maxWidth: 'calc(100vw - 2rem)',
+      // The component sizes itself; the CDK would otherwise cap the pane at 80vw.
+      maxWidth: 'none',
     });
     return firstValueFrom(ref.closed).then((result) => result === true);
   }
