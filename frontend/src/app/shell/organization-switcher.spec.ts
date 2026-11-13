@@ -39,7 +39,7 @@ describe('OrganizationSwitcher', () => {
   async function render() {
     localStorage.setItem(
       'rechnum.recent-organizations',
-      JSON.stringify({ user: 'user-1', ids: ['org-1'] }),
+      JSON.stringify({ user: 'user-1', ids: ['org-2', 'org-1'] }),
     );
     TestBed.configureTestingModule({ providers: authPageProviders });
     await signIn();
