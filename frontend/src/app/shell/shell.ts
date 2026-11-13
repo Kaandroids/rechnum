@@ -78,12 +78,12 @@ const WIDE = '(min-width: 80rem)';
       <!--
         As wide as the sidebar below it, so the page path starts where the panel starts:
         pl-5 + w-50 + gap-3 = w-58 and pl-5 + w-10 + gap-3 = w-18 (sidebar.ts). Without the sidebar,
-        only the mark.
+        only the mark, and on phones nothing: the drawer shows the logo.
       -->
       <a
         routerLink="/"
         aria-label="rechnum"
-        class="w-10 shrink-0 overflow-hidden transition-[width] duration-200 motion-reduce:transition-none"
+        class="w-10 shrink-0 max-sm:hidden overflow-hidden transition-[width] duration-200 motion-reduce:transition-none"
         [class]="focusOutline"
         [class.lg:w-50]="!collapsed()"
         ><ui-logo
