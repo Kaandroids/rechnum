@@ -255,6 +255,11 @@ export class Shell {
         untracked(() => this.closeDrawerTo(this.main()));
       }
     });
+    // A failed switch is old news on the next page.
+    effect(() => {
+      this.path();
+      untracked(() => this.switchFailed.set(null));
+    });
     // Also when the organization goes away, e.g. because the user was removed from it, and when
     // only a new one is known, so the switcher lists them all.
     effect(() => {
