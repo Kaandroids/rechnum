@@ -5,6 +5,8 @@
 - Format: `npm run format` / check: `npm run format:check` (Prettier).
 - Standalone components and signals; no NgModules.
 - UI components live in `src/app/ui` (`ui-*`, `uiButton`, `uiInput`); feature code uses them instead of styling native elements itself. Preview: `localhost:4200/ui-preview` (development builds only).
+- Dependencies point inward: `ui/` never imports feature code, and features use each other only through their services, not their components' internals.
+- Accessibility: WCAG 2.2 AA. Every control works with the keyboard and has a name; focus never falls back to `<body>`; overlays trap focus and return it.
 - Styling: Tailwind utilities with the design tokens in `src/styles.css` only; no raw colors, sizes or fonts (ADR 0014). Tailwind's default palette is disabled.
 - Fonts and other assets are bundled, never loaded from third-party CDNs such as Google Fonts (GDPR).
 - Call the backend only through relative `/api` URLs; no environment-specific config (ADR 0005).
