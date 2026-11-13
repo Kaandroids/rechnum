@@ -6,10 +6,7 @@ import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiHeading } from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from './organizations';
-import { roleLabel } from './roles';
-
-/** Owners first, as the ones who answer for the organization; the newest member last. */
-const ROLE_ORDER: Member.RoleEnum[] = ['OWNER', 'ADMIN', 'ACCOUNTANT', 'VIEWER'];
+import { compareRoles, roleLabel } from './roles';
 
 /**
  * Who works in the organization and with which role. Until users have names (#159), the email
@@ -115,7 +112,8 @@ export class Members {
   protected readonly members = computed(() => {
     const members = this.loaded();
     return members
-      ? [...members].sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role))
+      ? // Stable: within a role, the server's order, which is who joined first.
+        [...members].sort((a, b) => compareRoles(a.role, b.role))
       : null;
   });
   protected readonly owners = computed(
