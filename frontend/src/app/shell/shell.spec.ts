@@ -1,5 +1,5 @@
 import { HttpTestingController } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { authPageProviders, clickButton, text, settle, signIn } from '../auth/testing';
 import { Session } from '../auth/session';
@@ -7,6 +7,15 @@ import { answerSelection, organization } from '../organization/testing';
 import { Shell } from './shell';
 
 describe('Shell', () => {
+  // Through the account menu as users do: open it, then choose the item in its overlay.
+  function signOutFromMenu(fixture: ComponentFixture<Shell>) {
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('app-account-menu button[aria-haspopup]')!
+      .click();
+    fixture.detectChanges();
+    document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+  }
+
   beforeEach(() => localStorage.clear());
 
   async function render() {
@@ -96,7 +105,7 @@ describe('Shell', () => {
     const { fixture, navigate } = await render();
     vi.spyOn(TestBed.inject(Session), 'logout').mockResolvedValue();
 
-    clickButton(fixture, 'Sign out');
+    signOutFromMenu(fixture);
     await settle(fixture);
 
     expect(navigate).toHaveBeenCalledWith('/login');
@@ -106,7 +115,7 @@ describe('Shell', () => {
     const { fixture, navigate } = await render();
     vi.spyOn(TestBed.inject(Session), 'logout').mockRejectedValue(new Error('offline'));
 
-    clickButton(fixture, 'Sign out');
+    signOutFromMenu(fixture);
     await settle(fixture);
 
     expect(text(fixture)).toContain('We could not sign you out.');
