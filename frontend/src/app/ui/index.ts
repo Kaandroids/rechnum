@@ -4,6 +4,7 @@ export * from './card';
 export * from './dialog';
 export * from './form-field';
 export * from './heading';
+export * from './icon';
 export * from './input';
 export * from './link';
 export * from './logo';

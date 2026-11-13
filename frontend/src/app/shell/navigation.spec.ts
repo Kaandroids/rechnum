@@ -1,0 +1,33 @@
+import { NavGroup, visibleGroups } from './navigation';
+
+describe('visibleGroups', () => {
+  const groups: NavGroup[] = [
+    { items: [{ path: '/', label: 'Overview', icon: '' }] },
+    {
+      label: 'Organisation',
+      items: [
+        { path: '/members', label: 'Members', icon: '' },
+        { path: '/log', label: 'Audit log', icon: '', permission: 'MANAGE_OWNERS' },
+      ],
+    },
+    {
+      label: 'Owners',
+      items: [{ path: '/owners', label: 'Owners', icon: '', permission: 'MANAGE_OWNERS' }],
+    },
+  ];
+
+  it('shows items that need a permission only to users who have it', () => {
+    const labels = (permissions: Parameters<typeof visibleGroups>[1]) =>
+      visibleGroups(groups, permissions).flatMap((group) => group.items.map((item) => item.label));
+
+    expect(labels(['MANAGE_OWNERS'])).toEqual(['Overview', 'Members', 'Audit log', 'Owners']);
+    expect(labels([])).toEqual(['Overview', 'Members']);
+  });
+
+  it('drops a group with nothing left to show', () => {
+    expect(visibleGroups(groups, []).map((group) => group.label)).toEqual([
+      undefined,
+      'Organisation',
+    ]);
+  });
+});
