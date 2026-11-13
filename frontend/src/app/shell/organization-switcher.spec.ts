@@ -113,7 +113,9 @@ describe('OrganizationSwitcher', () => {
     expect(document.activeElement).toBe(search());
     expect(activeName()).toBe('Zeta AG');
     expect(scrolled.at(-1)?.querySelector('.truncate')?.textContent).toBe('Zeta AG');
+    // Selected is where Enter goes; current is where the user works.
     expect(document.querySelector('[aria-selected="true"] .truncate')?.textContent).toBe('Zeta AG');
+    expect(document.querySelector('[aria-current="true"]')?.textContent).toContain('(current)');
   });
 
   it('finds organizations regardless of case and accents', async () => {
@@ -163,6 +165,9 @@ describe('OrganizationSwitcher', () => {
     press('ArrowDown');
     press('ArrowUp');
     expect(activeName()).toBe('Muster GmbH');
+    expect(document.querySelector('[aria-selected="true"] .truncate')?.textContent).toBe(
+      'Muster GmbH',
+    );
     // Kept in view in a long list.
     expect(scrolled.at(-1)?.querySelector('.truncate')?.textContent).toBe('Muster GmbH');
     press('Enter');
@@ -190,7 +195,7 @@ describe('OrganizationSwitcher', () => {
     const { fixture, open } = await render();
     await open();
 
-    document.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')!.click();
+    document.querySelector<HTMLElement>('[role="option"][aria-current="true"]')!.click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.picked).toBeNull();
