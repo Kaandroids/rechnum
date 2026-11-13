@@ -1,7 +1,10 @@
-import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { OrganizationsService, UserOrganization } from '../api';
 import { Session } from '../auth/session';
+
+const RECENT_KEY = 'rechnum.recent-organizations';
+const RECENT_KEPT = 5;
 
 /** The user's organizations and the one this tab works in. */
 @Injectable({ providedIn: 'root' })
@@ -25,7 +28,30 @@ export class Organizations {
       this.mine().find((organization) => organization.id === this.session.organizationId()) ?? null,
   );
 
+  private readonly recentIds = signal(readRecent());
+  /** The user's organizations, the one worked in last first. */
+  readonly recent = computed(() =>
+    this.recentIds()
+      .map((id) => this.mine().find((organization) => organization.id === id))
+      .filter((organization) => organization !== undefined),
+  );
+
   constructor() {
+    // Remembered per browser, so the organizations a user switches between stay at hand after a
+    // reload. Only ids: another account in this browser sees none of them unless it is a member.
+    effect(() => {
+      const id = this.current()?.id;
+      if (id) {
+        untracked(() => {
+          const ids = [id, ...this.recentIds().filter((other) => other !== id)].slice(
+            0,
+            RECENT_KEPT,
+          );
+          this.recentIds.set(ids);
+          writeRecent(ids);
+        });
+      }
+    });
     // Names, roles and permissions of one account do not stay in memory for the next one.
     effect(() => {
       if (!this.session.authenticated()) {
@@ -63,5 +89,23 @@ export class Organizations {
 
   select(organization: UserOrganization): Promise<void> {
     return this.session.selectOrganization(organization.id);
+  }
+}
+
+// Storage can be unavailable (private browsing, blocked site data); then the list starts empty.
+function readRecent(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRecent(ids: string[]) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
+  } catch {
+    // The order then lasts until the page is reloaded.
   }
 }
