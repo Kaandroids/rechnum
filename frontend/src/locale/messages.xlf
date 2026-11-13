@@ -116,6 +116,11 @@
         <source>(current)</source>
       </segment>
     </unit>
+    <unit id="2655432586386509438">
+      <segment>
+        <source>Member since</source>
+      </segment>
+    </unit>
     <unit id="2765910622808231161">
       <segment>
         <source>Enter your email. We will send you a link to choose your password.</source>
@@ -126,9 +131,19 @@
         <source>Choose your password · rechnum</source>
       </segment>
     </unit>
+    <unit id="3076687427621376223">
+      <segment>
+        <source>Organization</source>
+      </segment>
+    </unit>
     <unit id="3209433866980480523">
       <segment>
         <source>Sign out</source>
+      </segment>
+    </unit>
+    <unit id="3221703638828955024">
+      <segment>
+        <source>{VAR_PLURAL, plural, =1 {1 member} other {<ph id="0" equiv="INTERPOLATION"/> members}}</source>
       </segment>
     </unit>
     <unit id="3241059716010165113">
@@ -251,6 +266,11 @@
         <source>Search organizations</source>
       </segment>
     </unit>
+    <unit id="4691887509600985309">
+      <segment>
+        <source>Members</source>
+      </segment>
+    </unit>
     <unit id="4713642194937656576">
       <segment>
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
@@ -259,6 +279,11 @@
     <unit id="4768749765465246664">
       <segment>
         <source>Email</source>
+      </segment>
+    </unit>
+    <unit id="4794895193593843195">
+      <segment>
+        <source>The organization needs at least one owner: make another member an owner before the last one leaves.</source>
       </segment>
     </unit>
     <unit id="4829933933499010534">
@@ -311,9 +336,19 @@
         <source>Account</source>
       </segment>
     </unit>
+    <unit id="4145496584631696119">
+      <segment>
+        <source>Role</source>
+      </segment>
+    </unit>
     <unit id="4200328509857455180">
       <segment>
         <source>Choose a new password</source>
+      </segment>
+    </unit>
+    <unit id="4250146967123810337">
+      <segment>
+        <source>We could not load the members. Please try again in a few minutes.</source>
       </segment>
     </unit>
     <unit id="5644928329933618033">
@@ -351,6 +386,11 @@
         <source>Servers in the EU</source>
       </segment>
     </unit>
+    <unit id="6297950127540572260">
+      <segment>
+        <source>Member</source>
+      </segment>
+    </unit>
     <unit id="6306138344256927663">
       <segment>
         <source>Read-only</source>
@@ -364,6 +404,11 @@
     <unit id="6381854368068329499">
       <segment>
         <source>Too many attempts. Please try again in a minute.</source>
+      </segment>
+    </unit>
+    <unit id="6398208736739483730">
+      <segment>
+        <source>The organization always needs at least one owner.</source>
       </segment>
     </unit>
     <unit id="6494213865687834581">
@@ -404,6 +449,16 @@
     <unit id="2947118955932863508">
       <segment>
         <source>This name is too long.</source>
+      </segment>
+    </unit>
+    <unit id="7029149153333026398">
+      <segment>
+        <source>Members · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="720557322859638078">
+      <segment>
+        <source>You</source>
       </segment>
     </unit>
     <unit id="7206690825838385338">
@@ -481,6 +536,11 @@
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
       </segment>
     </unit>
+    <unit id="3917190407918493911">
+      <segment>
+        <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
+      </segment>
+    </unit>
     <unit id="8006455418882168081">
       <segment>
         <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
@@ -519,6 +579,11 @@
     <unit id="8630152424781323339">
       <segment>
         <source>Enter your email. We will send you a link to choose a new password.</source>
+      </segment>
+    </unit>
+    <unit id="8856905278208146821">
+      <segment>
+        <source><ph id="0" equiv="ICU" disp="{members.length, plural, =1 {1 member} other {{{ members.length }} members}}" subFlows="1966636891262262878"/></source>
       </segment>
     </unit>
     <unit id="8911059720204770105">

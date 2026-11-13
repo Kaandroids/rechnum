@@ -63,6 +63,12 @@ export const routes: Routes = [
         data: { [PATH_LABEL]: $localize`Overview` },
         loadComponent: () => import('./home').then((m) => m.Home),
       },
+      {
+        path: 'members',
+        title: $localize`Members · rechnum`,
+        data: { [PATH_LABEL]: $localize`Members` },
+        loadComponent: () => import('./organization/members').then((m) => m.Members),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

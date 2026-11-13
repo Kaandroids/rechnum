@@ -29,6 +29,16 @@ export const NAVIGATION: NavGroup[] = [
       { path: '/', label: $localize`Overview`, icon: 'M2.5 7.5L8 3l5.5 4.5V13h-11z', exact: true },
     ],
   },
+  {
+    label: $localize`Organization`,
+    items: [
+      {
+        path: '/members',
+        label: $localize`Members`,
+        icon: 'M6 7.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM1.5 13.5c.5-2.5 2.3-4 4.5-4s4 1.5 4.5 4M11 2.8a2.5 2.5 0 010 4.5M12.5 9.8c1 .6 1.8 1.9 2 3.7',
+      },
+    ],
+  },
 ];
 
 /** The groups as the user may see them; a group without visible items goes away. */
