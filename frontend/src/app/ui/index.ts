@@ -8,3 +8,4 @@ export * from './link';
 export * from './logo';
 export * from './marker';
 export * from './password-input';
+export * from './status';
