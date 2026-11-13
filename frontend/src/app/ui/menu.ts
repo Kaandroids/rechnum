@@ -25,7 +25,7 @@ import { FOCUS_OUTLINE_INSET } from './focus';
 export type MenuAlign = 'start' | 'end';
 
 /** Below the button, or above it when there is no room below; the other edge when there is no room beside. */
-function positions(align: MenuAlign): ConnectedPosition[] {
+export function belowOrAbove(align: MenuAlign): ConnectedPosition[] {
   const other: MenuAlign = align === 'start' ? 'end' : 'start';
   return [align, other].flatMap((x) => [
     { originX: x, originY: 'bottom', overlayX: x, overlayY: 'top', offsetY: 8 },
@@ -99,7 +99,7 @@ export class UiMenu {
     if (!this.overlay) {
       this.overlay = createOverlayRef(this.injector, {
         positionStrategy: createFlexibleConnectedPositionStrategy(this.injector, origin)
-          .withPositions(positions(this.align()))
+          .withPositions(belowOrAbove(this.align()))
           .withViewportMargin(16)
           .withPush(false)
           .withPopoverLocation('inline'),
