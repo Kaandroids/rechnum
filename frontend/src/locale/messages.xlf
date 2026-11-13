@@ -91,6 +91,11 @@
         <source>Areas of the organization</source>
       </segment>
     </unit>
+    <unit id="2199445424284781535">
+      <segment>
+        <source>Loading members…</source>
+      </segment>
+    </unit>
     <unit id="2204996388494028748">
       <segment>
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
@@ -224,6 +229,11 @@
     <unit id="6577620308005685178">
       <segment>
         <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
+      </segment>
+    </unit>
+    <unit id="5717355661357017349">
+      <segment>
+        <source>Try again</source>
       </segment>
     </unit>
     <unit id="5725365996591994374">

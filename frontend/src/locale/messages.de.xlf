@@ -108,6 +108,12 @@
         <target>Bereiche der Organisation</target>
       </segment>
     </unit>
+    <unit id="2199445424284781535">
+      <segment state="translated">
+        <source>Loading members…</source>
+        <target>Mitglieder werden geladen …</target>
+      </segment>
+    </unit>
     <unit id="2204996388494028748">
       <segment state="translated">
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
@@ -268,6 +274,12 @@
       <segment state="translated">
         <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
         <target>Ihre Organisation wurde angelegt, aber wir konnten sie nicht öffnen. <ph id="0" equiv="message" disp="message"/></target>
+      </segment>
+    </unit>
+    <unit id="5717355661357017349">
+      <segment state="translated">
+        <source>Try again</source>
+        <target>Erneut versuchen</target>
       </segment>
     </unit>
     <unit id="5725365996591994374">

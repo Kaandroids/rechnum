@@ -1,12 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   ElementRef,
   inject,
+  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -39,12 +41,27 @@ import { compareRoles, roleLabel } from './roles';
         >We could not load the members. Please try again in a few minutes.</ui-alert
       >
       <div>
-        <button uiButton="secondary" type="button" (click)="load()" i18n>Try again</button>
+        <!-- Stays while it retries, so focus is not lost with it. -->
+        <button
+          uiButton="secondary"
+          type="button"
+          [attr.aria-disabled]="loading() || null"
+          (click)="retry()"
+          i18n
+        >
+          Try again
+        </button>
       </div>
     } @else if (members(); as members) {
       <!-- Not named itself: the table region inside carries the heading, once. -->
       <section class="overflow-hidden rounded-lg border border-subtle bg-surface">
-        <h2 id="members-heading" class="px-8 pt-6 pb-2 font-display text-xl font-extrabold" i18n>
+        <h2
+          #heading
+          id="members-heading"
+          tabindex="-1"
+          class="px-8 pt-6 pb-2 font-display text-xl font-extrabold outline-none"
+          i18n
+        >
           {members.length, plural, =1 {1 member} other {{{ members.length }} members}}
         </h2>
         <!--
@@ -108,6 +125,8 @@ import { compareRoles, roleLabel } from './roles';
           }
         </p>
       </section>
+    } @else {
+      <p role="status" class="text-muted" i18n>Loading members…</p>
     }
   `,
 })
@@ -132,6 +151,9 @@ export class Members {
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly injector = inject(Injector);
+  protected readonly loading = signal(false);
   protected readonly scrollable = signal(false);
 
   constructor() {
@@ -149,11 +171,23 @@ export class Members {
     });
   }
 
+  /** After a failure: the list takes the place of the button, so focus moves on to it. */
+  protected async retry(): Promise<void> {
+    if (this.loading()) {
+      return;
+    }
+    await this.load();
+    if (this.loaded()) {
+      afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
+    }
+  }
+
   protected async load(): Promise<void> {
-    this.failed.set(false);
+    this.loading.set(true);
     try {
       // The page is created anew for each organization (shell.ts), so it never shows another's.
       this.loaded.set(await firstValueFrom(this.api.listMembers()));
+      this.failed.set(false);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Forbidden) {
         // Removed from the organization meanwhile: a fresh token finds out, and the shell moves
@@ -162,6 +196,8 @@ export class Members {
         return;
       }
       this.failed.set(true);
+    } finally {
+      this.loading.set(false);
     }
   }
 }
