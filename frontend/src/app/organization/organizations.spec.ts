@@ -46,4 +46,30 @@ describe('Organizations', () => {
 
     expect(organizations.current()).toBeNull();
   });
+
+  it('counts the list as loaded only once it came from the server', async () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn();
+    const http = TestBed.inject(HttpTestingController);
+    const organizations = TestBed.inject(Organizations);
+
+    const created = organizations.create('Zeta AG');
+    http.expectOne('/api/organizations').flush(organization('org-2', 'Zeta AG'));
+    await created;
+    expect(organizations.loaded()).toBe(false);
+
+    const selected = organizations.selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await Promise.resolve();
+    answerSelection('org-1');
+    await selected;
+    expect(organizations.loaded()).toBe(true);
+    expect(organizations.all().map((o) => o.name)).toEqual(['Muster GmbH', 'Zeta AG']);
+
+    TestBed.inject(Session).end();
+    TestBed.tick();
+    expect(organizations.loaded()).toBe(false);
+  });
 });
