@@ -40,6 +40,7 @@ describe('UiStatus', () => {
     const ring = mark();
 
     expect(new Set([cross, diamond, ring]).size).toBe(3);
+    expect(status.querySelector('circle[fill="none"]')).not.toBeNull();
     expect(status.classList).toContain('bg-ground');
   });
 });

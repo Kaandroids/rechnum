@@ -31,15 +31,18 @@ describe('UiAlert', () => {
     expect(alert.textContent).toContain('Message');
   });
 
-  it('draws each tone with its own surface, border and icon color', () => {
+  it('draws each tone with its own surface, border, icon and text color', () => {
     const { fixture, alert } = render();
 
-    fixture.componentInstance.tone.set('info');
-    fixture.detectChanges();
+    for (const tone of ['info', 'attention', 'danger', 'success'] as const) {
+      fixture.componentInstance.tone.set(tone);
+      fixture.detectChanges();
 
-    expect(alert.classList).toContain('bg-info-surface');
-    expect(alert.classList).toContain('border-info-line');
-    expect(alert.classList).toContain('[&>svg]:text-info-mark');
+      expect(alert.classList).toContain(`bg-${tone}-surface`);
+      expect(alert.classList).toContain(`border-${tone}-line`);
+      expect(alert.classList).toContain(`[&>svg]:text-${tone}-mark`);
+      expect(alert.classList).toContain(`text-${tone}-ink`);
+    }
   });
 
   it('gives every tone a different icon shape, so the meaning does not rest on color', () => {
