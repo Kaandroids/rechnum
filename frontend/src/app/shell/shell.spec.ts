@@ -577,7 +577,10 @@ describe('Shell', () => {
   it('says so when a reload finds the organization of the tab refused, until the user moves on', async () => {
     // A reload in a tab that worked in org-1, from which the user was removed meanwhile.
     localStorage.setItem('rechnum.had-session', '1');
-    sessionStorage.setItem('rechnum.organization', 'org-1');
+    sessionStorage.setItem(
+      'rechnum.organization',
+      JSON.stringify({ user: 'user-1', organizationId: 'org-1' }),
+    );
     TestBed.configureTestingModule({
       providers: [...authPageProviders, { provide: MediaMatcher, useValue: new FakeScreen(1440) }],
     });
