@@ -1,0 +1,93 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Member } from '../api';
+import { authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
+import { Members } from './members';
+
+function member(userId: string, email: string, role: Member.RoleEnum, joinedAt: string): Member {
+  return { userId, email, role, joinedAt };
+}
+
+describe('Members', () => {
+  async function render() {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn('user-2');
+    const fixture = TestBed.createComponent(Members);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const rows = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')).map((row) =>
+        Array.from(row.querySelectorAll('td')).map((cell) =>
+          cell.textContent?.replace(/\s+/g, ' ').trim(),
+        ),
+      );
+    return { fixture, http, rows };
+  }
+
+  it('lists the members owners first, with role and the date they joined', async () => {
+    const { fixture, http, rows } = await render();
+
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush([
+        member('user-1', 'anna@muster.de', 'OWNER', '2026-10-03T09:00:00Z'),
+        member('user-3', 'tobias@muster.de', 'VIEWER', '2026-10-05T09:00:00Z'),
+        member('user-2', 'lea@muster.de', 'ADMIN', '2026-10-12T09:00:00Z'),
+        member('user-4', 'jonas@muster.de', 'OWNER', '2026-10-20T09:00:00Z'),
+      ]);
+    await settle(fixture);
+
+    // Avatar initial, email and the badge on the user's own row, each in its own element.
+    expect(rows()).toEqual([
+      ['Aanna@muster.de', 'Owner', 'Oct 3, 2026'],
+      ['Jjonas@muster.de', 'Owner', 'Oct 20, 2026'],
+      ['Llea@muster.deYou', 'Administrator', 'Oct 12, 2026'],
+      ['Ttobias@muster.de', 'Read-only', 'Oct 5, 2026'],
+    ]);
+    expect(text(fixture)).toContain('4 members');
+    expect(text(fixture)).toContain('The organization always needs at least one owner.');
+  });
+
+  it('explains that the last owner has to name another before leaving', async () => {
+    const { fixture, http } = await render();
+
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush([member('user-2', 'lea@muster.de', 'OWNER', '2026-10-12T09:00:00Z')]);
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('1 member');
+    expect(text(fixture)).toContain(
+      'The organization needs at least one owner: make another member an owner before the last one leaves.',
+    );
+  });
+
+  it('lets the keyboard scroll the table on narrow screens', async () => {
+    const { fixture, http } = await render();
+
+    http.expectOne('/api/organizations/current/members').flush([]);
+    await settle(fixture);
+    const region = (fixture.nativeElement as HTMLElement).querySelector('[role="region"]')!;
+
+    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(region.getAttribute('aria-labelledby')).toBe('members-heading');
+  });
+
+  it('offers to try again when the members could not be loaded', async () => {
+    const { fixture, http, rows } = await render();
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    expect(text(fixture)).toContain('We could not load the members.');
+
+    clickButton(fixture, 'Try again');
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush([member('user-2', 'lea@muster.de', 'OWNER', '2026-10-12T09:00:00Z')]);
+    await settle(fixture);
+
+    expect(text(fixture)).not.toContain('We could not load the members.');
+    expect(rows()).toHaveLength(1);
+  });
+});
