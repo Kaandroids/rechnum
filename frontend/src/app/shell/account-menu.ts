@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Account } from '../auth/account';
 import { UiIcon, UiMenu, UiMenuItem, UiMenuSeparator, UiMenuTrigger } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
@@ -28,11 +28,15 @@ import { FOCUS_OUTLINE } from '../ui/focus';
         </div>
         <hr uiMenuSeparator />
       }
-      <button uiMenuItem type="button" value="sign-out" i18n>Sign out</button>
+      <button uiMenuItem type="button" value="sign-out" [disabled]="signingOut()" i18n>
+        Sign out
+      </button>
     </ui-menu>
   `,
 })
 export class AccountMenu {
+  /** While a sign-out is under way, the item is disabled so it is not sent twice. */
+  readonly signingOut = input(false);
   readonly signOut = output();
 
   private readonly account = inject(Account);

@@ -12,7 +12,6 @@ import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
-import { Account } from '../auth/account';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { Dialog } from '@angular/cdk/dialog';
@@ -70,7 +69,7 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
           <span class="truncate font-extrabold">{{ organization.name }}</span>
         </ui-page-path>
       }
-      <app-account-menu class="ml-auto max-w-80 shrink-0" (signOut)="logout()" />
+      <app-account-menu class="ml-auto max-w-80" [signingOut]="signingOut()" (signOut)="logout()" />
     </header>
     <div class="flex flex-1 items-start">
       <app-sidebar
@@ -105,7 +104,7 @@ export class Shell {
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
 
-  private signingOut = false;
+  protected readonly signingOut = signal(false);
   protected readonly signOutFailed = signal(false);
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
@@ -125,10 +124,6 @@ export class Shell {
   private destroyed = false;
 
   constructor() {
-    // Without it the header shows "Account" instead of the email address; the pages still work.
-    inject(Account)
-      .load()
-      .catch(() => undefined);
     // A plain listener rather than a host binding: that would check the whole shell after every key
     // typed on any page.
     const document = inject(DOCUMENT);
@@ -184,10 +179,7 @@ export class Shell {
   }
 
   protected async logout() {
-    if (this.signingOut) {
-      return;
-    }
-    this.signingOut = true;
+    this.signingOut.set(true);
     this.signOutFailed.set(false);
     try {
       await this.session.logout();
@@ -195,7 +187,7 @@ export class Shell {
     } catch {
       this.signOutFailed.set(true);
     } finally {
-      this.signingOut = false;
+      this.signingOut.set(false);
     }
   }
 }
