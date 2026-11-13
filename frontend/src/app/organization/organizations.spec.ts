@@ -128,6 +128,27 @@ describe('Organizations', () => {
     });
   });
 
+  it('keeps what another tab opened meanwhile', async () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn('user-1');
+    const organizations = await workIn('user-1');
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-other-tab', 'org-1'] }),
+    );
+
+    const switched = organizations.select(organization('org-2', 'Zeta AG'));
+    answerSelection('org-2', 'user-1');
+    await switched;
+    TestBed.tick();
+
+    expect(JSON.parse(localStorage.getItem('rechnum.recent-organizations')!).ids).toEqual([
+      'org-2',
+      'org-other-tab',
+      'org-1',
+    ]);
+  });
+
   it('starts with no recent organizations when storage holds something else', async () => {
     localStorage.setItem('rechnum.recent-organizations', '{"not": "a list"}');
     TestBed.configureTestingModule({ providers: authPageProviders });
