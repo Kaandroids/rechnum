@@ -48,8 +48,9 @@ Work on the pull request's branch: `gh pr checkout <number>` first, so fixes nev
 or another pull request. Uncommitted local changes stay out of the commits.
 
 - One concern per commit; production code, tests and config in separate commits (CLAUDE.md).
-- For every fix, a test that fails without it: break the fix on purpose, see the test fail,
-  restore it.
+- For every fix in code, a test that fails without it: break the fix on purpose, see the test
+  fail, restore it. A fix to a hook, workflow or config is checked by running it on a sample
+  input; a fix to Markdown needs no test. Say in the report how each fix was verified.
 - Run the same checks as CI (`.github/workflows/ci.yml`) for the parts that changed, judged by
   exit code:
   - backend: `./mvnw verify` (JDK 25);
