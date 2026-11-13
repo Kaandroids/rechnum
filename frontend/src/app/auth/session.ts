@@ -18,7 +18,8 @@ const REFRESH_TIMEOUT_MS = 10_000;
 // would only fail, delay the first page and count against the per-IP refresh limit (ADR 0013).
 // A flag only; tokens never go to storage (ADR 0006).
 const SESSION_HINT_KEY = 'rechnum.had-session';
-// Per tab, like the selection itself: a reload keeps it, other tabs and new ones do not see it.
+// Per tab, like the selection itself: a reload keeps it and other tabs do not see it. A new tab
+// starts without it, except a duplicated one, which browsers give a copy.
 const ORGANIZATION_KEY = 'rechnum.organization';
 
 // After a failure that says nothing about the session (network, 5xx), the next attempt.
