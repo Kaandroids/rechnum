@@ -59,8 +59,8 @@ could not confirm from the code.
 
 ## Report
 
-Return the findings as a JSON list in a fenced block, most harmful first, in the same shape as
-`/code-review`, so review-pr reads all lanes alike:
+Return the findings as a JSON list in a fenced block, in the same shape as `/code-review`, so
+review-pr reads all lanes alike; it rates and orders them:
 
 ```json
 [
