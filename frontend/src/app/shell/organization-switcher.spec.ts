@@ -112,6 +112,9 @@ describe('OrganizationSwitcher', () => {
       'Müller Bau GmbH',
       'Neumann Holding UG',
     ]);
+    // At 400 % zoom the screen is short; the panel fits it and its list scrolls.
+    expect(document.querySelector('ui-popover')?.classList).toContain('max-h-[calc(100dvh-2rem)]');
+    expect(document.querySelector('[role="listbox"]')?.classList).toContain('min-h-0');
     expect(document.activeElement).toBe(search());
     expect(activeName()).toBe('Zeta AG');
     expect(scrolled.at(-1)?.querySelector('.break-words')?.textContent).toBe('Zeta AG');
