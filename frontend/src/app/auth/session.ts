@@ -69,6 +69,8 @@ export class Session {
     if (response.status !== LoginResponse.StatusEnum.Authenticated) {
       throw new Error(`Unsupported login status ${response.status}`);
     }
+    // A sign-in starts without an organization; one the tab remembers may be another account's.
+    this.setOrganization(null);
     this.start(response.accessToken, response.expiresIn);
   }
 
