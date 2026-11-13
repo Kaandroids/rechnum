@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './auth/guards';
+import { PATH_LABEL } from './shell/page-path';
 
 export const routes: Routes = [
   {
@@ -59,6 +60,7 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         title: 'rechnum',
+        data: { [PATH_LABEL]: $localize`Overview` },
         loadComponent: () => import('./home').then((m) => m.Home),
       },
     ],
