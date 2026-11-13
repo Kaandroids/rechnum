@@ -36,6 +36,12 @@
         <target>Passwort</target>
       </segment>
     </unit>
+    <unit id="1556270137829928334">
+      <segment state="translated">
+        <source>Close menu</source>
+        <target>Menü schließen</target>
+      </segment>
+    </unit>
     <unit id="1701067091138811265">
       <segment state="translated">
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
@@ -58,6 +64,12 @@
       <segment state="translated">
         <source>For your security, we have signed you out on all devices. Sign in with your new password.</source>
         <target>Zu Ihrer Sicherheit haben wir Sie auf allen Geräten abgemeldet. Melden Sie sich mit Ihrem neuen Passwort an.</target>
+      </segment>
+    </unit>
+    <unit id="2102825898069375693">
+      <segment state="translated">
+        <source>Menu</source>
+        <target>Menü</target>
       </segment>
     </unit>
     <unit id="2112768397949905814">
@@ -280,6 +292,12 @@
       <segment state="translated">
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
         <target>Zu viele Versuche. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="2005818722469409502">
+      <segment state="translated">
+        <source>Open menu</source>
+        <target>Menü öffnen</target>
       </segment>
     </unit>
     <unit id="2012659005494284050">

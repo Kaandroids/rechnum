@@ -5,17 +5,22 @@ import {
   DestroyRef,
   effect,
   inject,
+  Injector,
   signal,
+  TemplateRef,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { BreakpointObserver, MediaMatcher } from '@angular/cdk/layout';
+import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { filter, map } from 'rxjs';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
-import { Dialog } from '@angular/cdk/dialog';
-import { UiAlert, UiButton, UiLogo, UiPagePath, UiSkipLink } from '../ui';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
+import { UiAlert, UiButton, UiIcon, UiLogo, UiPagePath, UiSkipLink } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
 import { NAVIGATION, visibleGroups } from './navigation';
 import { pagePath } from './page-path';
@@ -25,9 +30,15 @@ import { Sidebar } from './sidebar';
 
 const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
 
+// Tailwind's lg and xl, which the template uses for the same switches. Below LARGE the sidebar
+// moves into a drawer; below WIDE it starts folded to leave the page room.
+const LARGE = '(min-width: 64rem)';
+const WIDE = '(min-width: 80rem)';
+
 /**
  * Frame of the pages after sign-in: the header and the sidebar on the ground color, the page in a
- * white panel. The pages work in an organization, so they are shown only once one is selected; a
+ * white panel. On small screens a menu button opens the sidebar as a drawer and the panel fills the
+ * screen. The pages work in an organization, so they are shown only once one is selected; a
  * user without one creates it first.
  */
 @Component({
@@ -39,6 +50,7 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
     Sidebar,
     UiAlert,
     UiButton,
+    UiIcon,
     UiLogo,
     UiPagePath,
     UiSkipLink,
@@ -49,18 +61,31 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
   host: { class: 'flex min-h-dvh flex-col bg-ground text-ink' },
   template: `
     <ui-skip-link target="main" i18n>Skip to content</ui-skip-link>
-    <header class="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 bg-ground pr-3 pl-5">
+    <header
+      class="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 bg-ground pr-3 pl-3 lg:pl-5"
+    >
+      <button
+        type="button"
+        [class]="menuButtonClasses"
+        aria-label="Open menu"
+        i18n-aria-label
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="drawerOpen()"
+        (click)="openDrawer()"
+      >
+        <ui-icon path="M2.5 4h11M2.5 8h11M2.5 12h11" />
+      </button>
       <!--
         As wide as the sidebar below it, so the page path starts where the panel starts:
-        pl-5 + w-50 + gap-3 = w-58 and pl-5 + w-10 + gap-3 = w-18 (sidebar.ts).
+        pl-5 + w-50 + gap-3 = w-58 and pl-5 + w-10 + gap-3 = w-18 (sidebar.ts). Without the sidebar,
+        only the mark.
       -->
       <a
         routerLink="/"
         aria-label="rechnum"
-        class="shrink-0 overflow-hidden transition-[width] duration-200 motion-reduce:transition-none"
+        class="w-10 shrink-0 overflow-hidden transition-[width] duration-200 motion-reduce:transition-none"
         [class]="focusOutline"
-        [class.w-50]="!collapsed()"
-        [class.w-10]="collapsed()"
+        [class.lg:w-50]="!collapsed()"
         ><ui-logo
       /></a>
       @if (organizations.current(); as organization) {
@@ -73,13 +98,19 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
     </header>
     <div class="flex flex-1 items-start">
       <app-sidebar
-        class="sticky top-16 h-[calc(100dvh-var(--spacing)*16)]"
+        class="sticky top-16 h-[calc(100dvh-var(--spacing)*16)] max-lg:hidden"
         [groups]="navigation()"
         [collapsed]="collapsed()"
         (toggled)="toggleSidebar()"
       />
-      <div class="mr-2 mb-2 min-w-0 flex-1 self-stretch rounded-lg border border-line bg-surface">
-        <main id="main" tabindex="-1" class="flex max-w-270 flex-col gap-6 p-10 outline-none">
+      <div
+        class="min-w-0 flex-1 self-stretch border-t border-line bg-surface lg:mr-2 lg:mb-2 lg:rounded-lg lg:border"
+      >
+        <main
+          id="main"
+          tabindex="-1"
+          class="flex max-w-270 flex-col gap-6 p-5 outline-none sm:p-8 lg:p-10"
+        >
           @if (signOutFailed()) {
             <ui-alert class="max-w-xl" i18n>We could not sign you out. Please try again.</ui-alert>
           }
@@ -96,6 +127,33 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
         </main>
       </div>
     </div>
+
+    <ng-template #drawer>
+      <!-- Every link in it leads somewhere, so the drawer closes and the page shows. -->
+      <div class="flex h-full w-72 max-w-[calc(100vw-3rem)] flex-col bg-ground">
+        <div class="flex h-16 shrink-0 items-center gap-3 px-3">
+          <button
+            type="button"
+            [class]="menuButtonClasses"
+            aria-label="Close menu"
+            i18n-aria-label
+            (click)="drawerRef?.close()"
+          >
+            <ui-icon path="M4 4l8 8M12 4l-8 8" />
+          </button>
+          <a routerLink="/" aria-label="rechnum" [class]="focusOutline" (click)="drawerRef?.close()"
+            ><ui-logo
+          /></a>
+        </div>
+        <app-sidebar
+          class="min-h-0 flex-1"
+          [groups]="navigation()"
+          [collapsed]="false"
+          [foldable]="false"
+          (linkFollowed)="drawerRef?.close()"
+        />
+      </div>
+    </ng-template>
   `,
 })
 export class Shell {
@@ -103,12 +161,18 @@ export class Shell {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
+  private readonly injector = inject(Injector);
+  private readonly drawer = viewChild.required<TemplateRef<unknown>>('drawer');
 
   protected readonly signingOut = signal(false);
   protected readonly signOutFailed = signal(false);
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
-  protected readonly collapsed = signal(readCollapsed());
+  protected readonly collapsed = signal(
+    readCollapsed() ?? !inject(MediaMatcher).matchMedia(WIDE).matches,
+  );
+  protected readonly drawerOpen = signal(false);
+  protected drawerRef: DialogRef<unknown> | null = null;
   protected readonly path = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -120,6 +184,7 @@ export class Shell {
     visibleGroups(NAVIGATION, this.organizations.current()?.permissions ?? []),
   );
   protected readonly focusOutline = FOCUS_OUTLINE;
+  protected readonly menuButtonClasses = `flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-subtle hover:text-ink lg:hidden ${FOCUS_OUTLINE}`;
   private selecting = false;
   private destroyed = false;
 
@@ -133,6 +198,14 @@ export class Shell {
       this.destroyed = true;
       document.removeEventListener('keydown', onKeydown);
     });
+    // Grown past the drawer, e.g. by turning a tablet: the sidebar shows the same links.
+    inject(BreakpointObserver)
+      .observe(LARGE)
+      .pipe(
+        filter((state) => state.matches),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.drawerRef?.close());
     // Also when the organization goes away, e.g. because the user was removed from it.
     effect(() => {
       if (this.session.authenticated() && !this.organizations.current()) {
@@ -144,6 +217,30 @@ export class Shell {
   protected toggleSidebar() {
     this.collapsed.update((collapsed) => !collapsed);
     writeCollapsed(this.collapsed());
+  }
+
+  protected openDrawer() {
+    if (this.drawerRef) {
+      return;
+    }
+    // Modal like a dialog: the CDK traps focus, closes on Esc, on a click outside and on the back
+    // button, and returns focus to the menu button.
+    const ref = this.dialog.open(this.drawer(), {
+      ariaLabel: $localize`Menu`,
+      ariaModal: true,
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+      backdropClass: 'bg-ink/45',
+      positionStrategy: createGlobalPositionStrategy(this.injector).left('0').top('0'),
+      height: '100%',
+      maxWidth: 'none',
+    });
+    this.drawerRef = ref;
+    this.drawerOpen.set(true);
+    ref.closed.subscribe(() => {
+      this.drawerRef = null;
+      this.drawerOpen.set(false);
+    });
   }
 
   private onKeydown(event: KeyboardEvent) {
@@ -192,12 +289,14 @@ export class Shell {
   }
 }
 
-// Storage can be unavailable (private browsing, blocked site data); then the sidebar starts open.
-function readCollapsed(): boolean {
+// Null before the user chose, and when storage is unavailable (private browsing, blocked site
+// data); then the screen width decides.
+function readCollapsed(): boolean | null {
   try {
-    return localStorage.getItem(COLLAPSED_KEY) === 'true';
+    const stored = localStorage.getItem(COLLAPSED_KEY);
+    return stored === null ? null : stored === 'true';
   } catch {
-    return false;
+    return null;
   }
 }
 
