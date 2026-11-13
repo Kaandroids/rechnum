@@ -109,22 +109,42 @@ describe('Members', () => {
     ).toHaveLength(1);
   });
 
-  it('offers to try again when the members could not be loaded', async () => {
+  it('says it is loading until the members arrive', async () => {
+    const { fixture, http } = await render();
+
+    expect(text(fixture)).toContain('Loading members…');
+
+    http.expectOne('/api/organizations/current/members').flush([]);
+    await settle(fixture);
+    expect(text(fixture)).not.toContain('Loading members…');
+  });
+
+  it('offers to try again, keeps the button while it retries and then moves focus to the list', async () => {
     const { fixture, http, rows } = await render();
     http
       .expectOne('/api/organizations/current/members')
       .flush(null, { status: 503, statusText: 'Unavailable' });
     await settle(fixture);
     expect(text(fixture)).toContain('We could not load the members.');
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button',
+    )!;
+    button.focus();
 
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+    expect(button.isConnected).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
     clickButton(fixture, 'Try again');
     http
       .expectOne('/api/organizations/current/members')
-      .flush([member('user-2', 'lea@muster.de', 'OWNER', '2026-10-12T09:00:00Z')]);
+      .flush([member('user-2', 'lea@muster.de', 'OWNER', '2026-10-12T12:00:00Z')]);
+    await settle(fixture);
     await settle(fixture);
 
     expect(text(fixture)).not.toContain('We could not load the members.');
     expect(rows()).toHaveLength(1);
+    expect(document.activeElement?.id).toBe('members-heading');
   });
 
   it('lets a fresh token find out when the user was removed, instead of offering to try again', async () => {
