@@ -74,5 +74,7 @@ review-pr reads all lanes alike; it rates and orders them:
 ]
 ```
 
-Give no severity: review-pr rates every lane's findings on one scale. No findings: an empty list
+`line` is null when the finding is about something missing, such as a policy no migration
+defines; then `file` is where it belongs and `summary` says what is missing. Give no severity:
+review-pr rates every lane's findings on one scale. No findings: an empty list
 and one line saying so. Do not change any files.
