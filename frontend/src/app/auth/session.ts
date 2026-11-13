@@ -86,7 +86,6 @@ export class Session {
       return;
     }
     this.setOrganization(organizationId);
-    this.lost.set(false);
     this.start(response.accessToken, response.expiresIn);
   }
 
@@ -207,7 +206,10 @@ export class Session {
     }
   }
 
-  /** Called once the user has been told that the selected organization was refused. */
+  /**
+   * Called once the user has moved on from the notice that the organization was refused. Selecting
+   * the replacement does not count: the notice says which one it is.
+   */
   acknowledgeOrganizationLost(): void {
     this.lost.set(false);
   }

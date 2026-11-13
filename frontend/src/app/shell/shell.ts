@@ -220,8 +220,11 @@ export class Shell {
   private switching = false;
   /** The organization a switch to failed, until the user moves on. */
   protected readonly switchFailed = signal<{ name: string; lostAccess: boolean } | null>(null);
-  /** The organization this tab worked in was refused, e.g. on a reload after a removal. */
-  protected readonly lostAccess = signal(false);
+  /**
+   * The organization this tab worked in was refused, e.g. on a reload after a removal. The session
+   * may have found out before the shell existed: a reload restores it first.
+   */
+  protected readonly lostAccess = computed(() => this.session.organizationLost());
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
   private readonly chosenCollapsed = signal(readCollapsed());
@@ -267,23 +270,13 @@ export class Shell {
         untracked(() => this.closeDrawerTo(this.main()));
       }
     });
-    // Taken over from the session, which may have found out before the shell existed: on a reload,
-    // the restored session asks for the organization the tab worked in.
-    effect(() => {
-      if (this.session.organizationLost()) {
-        untracked(() => {
-          this.lostAccess.set(true);
-          this.session.acknowledgeOrganizationLost();
-        });
-      }
-    });
     // Until the user moves on; the navigation that showed the shell started before it existed.
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationStart),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.lostAccess.set(false));
+      .subscribe(() => this.session.acknowledgeOrganizationLost());
     // A failed switch is old news on the next page.
     effect(() => {
       this.path();
@@ -381,7 +374,7 @@ export class Shell {
     }
     this.switching = true;
     this.switchFailed.set(null);
-    this.lostAccess.set(false);
+    this.session.acknowledgeOrganizationLost();
     try {
       await this.organizations.select(organization);
     } catch (error) {
