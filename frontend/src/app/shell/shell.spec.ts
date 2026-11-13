@@ -140,8 +140,13 @@ describe('Shell', () => {
 
     it('collapses and expands with the keyboard shortcut', async () => {
       const { fixture } = await render();
-      const press = () => {
-        const event = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, cancelable: true });
+      const press = (keys: KeyboardEventInit = {}) => {
+        const event = new KeyboardEvent('keydown', {
+          key: '\\',
+          ctrlKey: true,
+          cancelable: true,
+          ...keys,
+        });
         document.dispatchEvent(event);
         fixture.detectChanges();
         return event;
@@ -152,15 +157,44 @@ describe('Shell', () => {
       press();
       expect(sidebar(fixture).classList).toContain('w-58');
     });
+
+    it('leaves AltGr alone, which types a backslash on German keyboards', async () => {
+      const { fixture } = await render();
+      const altGr = new KeyboardEvent('keydown', {
+        key: '\\',
+        ctrlKey: true,
+        altKey: true,
+        cancelable: true,
+      });
+
+      document.dispatchEvent(altGr);
+      fixture.detectChanges();
+
+      expect(altGr.defaultPrevented).toBe(false);
+      expect(sidebar(fixture).classList).toContain('w-58');
+    });
+
+    it('ignores the shortcut while a key repeats or a page handled it', async () => {
+      const { fixture } = await render();
+      const repeated = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, repeat: true });
+      const handled = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, cancelable: true });
+      handled.preventDefault();
+
+      document.dispatchEvent(repeated);
+      document.dispatchEvent(handled);
+      fixture.detectChanges();
+
+      expect(sidebar(fixture).classList).toContain('w-58');
+    });
   });
 
-  it('lets keyboard users skip to the page with the first link', async () => {
+  it('lets keyboard users skip to the page from the first stop', async () => {
     const { fixture } = await render();
     const root: HTMLElement = fixture.nativeElement;
-    const skip = root.querySelector('a')!;
+    const first = root.querySelector('a, button')!;
 
-    expect(skip.textContent?.trim()).toBe('Skip to content');
-    skip.click();
+    expect(first.textContent?.trim()).toBe('Skip to content');
+    clickButton(fixture, 'Skip to content');
 
     expect(document.activeElement).toBe(root.querySelector('main'));
   });
