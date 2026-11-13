@@ -11,6 +11,7 @@ import { UiButton } from './button';
     <button uiButton="secondary" size="small" type="button">Resend</button>
     <button uiButton="danger-text" size="small" type="button">Revoke</button>
     <button uiButton size type="button">Bare size</button>
+    <button uiButton="icon" size="small" type="button" aria-label="Open menu">≡</button>
   `,
 })
 class Host {}
@@ -61,5 +62,14 @@ describe('UiButton', () => {
     expect(revoke.classList).toContain('px-2');
     expect(revoke.classList).not.toContain('px-3.5');
     expect(remove.classList).toContain('px-5');
+  });
+
+  it('makes icon buttons square without padding', () => {
+    const icon = buttons()[6];
+
+    expect(icon.classList).toContain('size-10');
+    expect(icon.classList).toContain('text-muted');
+    expect(icon.classList).not.toContain('h-10');
+    expect(icon.classList).not.toContain('px-3.5');
   });
 });

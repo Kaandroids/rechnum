@@ -31,6 +31,11 @@
         <source>Password</source>
       </segment>
     </unit>
+    <unit id="1556270137829928334">
+      <segment>
+        <source>Close menu</source>
+      </segment>
+    </unit>
     <unit id="1701067091138811265">
       <segment>
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
@@ -49,6 +54,11 @@
     <unit id="2055707355125564600">
       <segment>
         <source>For your security, we have signed you out on all devices. Sign in with your new password.</source>
+      </segment>
+    </unit>
+    <unit id="2102825898069375693">
+      <segment>
+        <source>Menu</source>
       </segment>
     </unit>
     <unit id="2112768397949905814">
@@ -234,6 +244,11 @@
     <unit id="5253352473623357119">
       <segment>
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
+      </segment>
+    </unit>
+    <unit id="2005818722469409502">
+      <segment>
+        <source>Open menu</source>
       </segment>
     </unit>
     <unit id="2012659005494284050">

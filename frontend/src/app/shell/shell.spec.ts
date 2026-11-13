@@ -1,3 +1,4 @@
+import { MediaMatcher } from '@angular/cdk/layout';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -5,6 +6,48 @@ import { authPageProviders, clickButton, text, settle, signIn } from '../auth/te
 import { Session } from '../auth/session';
 import { answerSelection, organization } from '../organization/testing';
 import { Shell } from './shell';
+
+/** A screen of a given width, answering min-width queries in rem as the browser would. */
+class FakeScreen {
+  private readonly lists: {
+    query: string;
+    matches: boolean;
+    listeners: ((list: unknown) => void)[];
+  }[] = [];
+
+  constructor(private width: number) {}
+
+  matchMedia(query: string) {
+    const list = { query, matches: this.fits(query), listeners: [] as ((l: unknown) => void)[] };
+    this.lists.push(list);
+    return {
+      get matches() {
+        return list.matches;
+      },
+      media: query,
+      addListener: (listener: (l: unknown) => void) => list.listeners.push(listener),
+      removeListener: (listener: (l: unknown) => void) => {
+        const index = list.listeners.indexOf(listener);
+        if (index >= 0) {
+          list.listeners.splice(index, 1);
+        }
+      },
+    };
+  }
+
+  resize(width: number) {
+    this.width = width;
+    for (const list of this.lists) {
+      list.matches = this.fits(list.query);
+      list.listeners.forEach((listener) => listener(list));
+    }
+  }
+
+  private fits(query: string) {
+    const rem = Number(/min-width: ([\d.]+)rem/.exec(query)?.[1]);
+    return this.width >= rem * 16;
+  }
+}
 
 describe('Shell', () => {
   // Through the account menu as users do: open it, then choose the item in its overlay.
@@ -18,13 +61,16 @@ describe('Shell', () => {
 
   beforeEach(() => localStorage.clear());
 
-  async function render() {
-    TestBed.configureTestingModule({ providers: authPageProviders });
+  async function render(width = 1440) {
+    const screen = new FakeScreen(width);
+    TestBed.configureTestingModule({
+      providers: [...authPageProviders, { provide: MediaMatcher, useValue: screen }],
+    });
     await signIn();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Shell);
     fixture.detectChanges();
-    return { fixture, navigate, http: TestBed.inject(HttpTestingController) };
+    return { fixture, navigate, screen, http: TestBed.inject(HttpTestingController) };
   }
 
   it('works in the first organization of the user', async () => {
@@ -183,6 +229,37 @@ describe('Shell', () => {
       expect(sidebar(fixture).classList).toContain('w-58');
     });
 
+    it('starts collapsed on a medium screen until the user chooses', async () => {
+      const medium = await render(1100);
+      expect(sidebar(medium.fixture).classList).toContain('w-18');
+      TestBed.resetTestingModule();
+
+      localStorage.setItem('rechnum.sidebar-collapsed', 'false');
+      const chosen = await render(1100);
+      expect(sidebar(chosen.fixture).classList).toContain('w-58');
+    });
+
+    it('follows the width until the user chooses', async () => {
+      const { fixture, screen } = await render(1100);
+
+      screen.resize(1440);
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+
+      expect(sidebar(fixture).classList).toContain('w-58');
+    });
+
+    it('ignores the shortcut where the sidebar is hidden', async () => {
+      const { fixture } = await render(390);
+      const event = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, cancelable: true });
+
+      document.dispatchEvent(event);
+      fixture.detectChanges();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(localStorage.getItem('rechnum.sidebar-collapsed')).toBeNull();
+    });
+
     it('ignores the shortcut while a key repeats or a page handled it', async () => {
       const { fixture } = await render();
       const repeated = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, repeat: true });
@@ -194,6 +271,97 @@ describe('Shell', () => {
       fixture.detectChanges();
 
       expect(sidebar(fixture).classList).toContain('w-58');
+    });
+  });
+
+  describe('drawer', () => {
+    const menuButton = (fixture: ComponentFixture<Shell>) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'header button[aria-haspopup="dialog"]',
+      )!;
+    const drawer = () => document.querySelector<HTMLElement>('[role="dialog"]');
+
+    async function open(width = 390) {
+      const rendered = await render(width);
+      menuButton(rendered.fixture).click();
+      rendered.fixture.detectChanges();
+      return rendered;
+    }
+
+    it('opens the areas from the menu button', async () => {
+      const { fixture } = await open();
+
+      expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('true');
+      expect(drawer()?.getAttribute('aria-label')).toBe('Menu');
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Close menu');
+      expect(drawer()?.querySelector('app-sidebar a')?.textContent?.trim()).toBe('Overview');
+      // Always open in the drawer: no fold button.
+      expect(drawer()?.querySelector('[aria-keyshortcuts]')).toBeNull();
+    });
+
+    it('closes when the user follows a link', async () => {
+      const { fixture } = await open();
+
+      drawer()!.querySelector<HTMLAnchorElement>('app-sidebar a')!.click();
+      fixture.detectChanges();
+
+      expect(drawer()).toBeNull();
+      expect(menuButton(fixture).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('names the organization, which phones leave out of the header', async () => {
+      const { fixture, http } = await render(390);
+      http.expectOne('/api/organizations').flush([organization('org-1', 'Muster GmbH')]);
+      await settle(fixture);
+      answerSelection('org-1');
+      await settle(fixture);
+
+      menuButton(fixture).click();
+      fixture.detectChanges();
+
+      expect(drawer()?.textContent).toContain('Muster GmbH');
+    });
+
+    it('stays open when the logo opens in a new tab', async () => {
+      const { fixture } = await open();
+      const logo = drawer()!.querySelector<HTMLAnchorElement>('a[aria-label="rechnum"]')!;
+
+      logo.dispatchEvent(new MouseEvent('click', { metaKey: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(drawer()).not.toBeNull();
+
+      logo.click();
+      fixture.detectChanges();
+      expect(drawer()).toBeNull();
+    });
+
+    it('closes with its close button', async () => {
+      const { fixture } = await open();
+
+      drawer()!.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]')!.click();
+      fixture.detectChanges();
+
+      expect(drawer()).toBeNull();
+    });
+
+    it('closes when the screen grows to show the sidebar', async () => {
+      const { fixture, screen } = await open();
+
+      screen.resize(1440);
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+
+      expect(drawer()).toBeNull();
+      // The menu button is hidden on a large screen.
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('main'));
+    });
+
+    it('closes when the shell goes, e.g. when the session ends', async () => {
+      const { fixture } = await open();
+
+      fixture.destroy();
+
+      expect(drawer()).toBeNull();
     });
   });
 

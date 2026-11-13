@@ -22,11 +22,19 @@ export interface PathPart {
   template: `
     <nav class="min-w-0" aria-label="Path" i18n-aria-label>
       <ol class="flex min-w-0 items-center gap-1">
-        <li class="flex min-w-0 items-center"><ng-content /></li>
-        @for (part of parts(); track $index) {
+        <!-- Phones have no room for it: the path starts at the page. -->
+        <li class="flex min-w-0 items-center" [class.max-sm:hidden]="parts().length > 0">
+          <ng-content />
+        </li>
+        @for (part of parts(); track $index; let first = $first) {
           <!-- The organization gives way first; a long object name is cut at 240px. -->
-          <li class="flex max-w-60 shrink-0 items-center gap-1">
-            <span aria-hidden="true" class="px-0.5 text-xl font-light text-line-strong">/</span>
+          <li class="flex max-w-60 shrink-0 items-center gap-1 max-sm:min-w-0 max-sm:shrink">
+            <span
+              aria-hidden="true"
+              class="px-0.5 text-xl font-light text-line-strong"
+              [class.max-sm:hidden]="first"
+              >/</span
+            >
             @if (part.current) {
               <span aria-current="page" class="truncate px-2 py-1.5 font-extrabold">{{
                 part.label

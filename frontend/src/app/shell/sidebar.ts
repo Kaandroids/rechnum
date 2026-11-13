@@ -42,8 +42,8 @@ const EXACT: IsActiveMatchOptions = { ...SUBTREE, paths: 'exact' };
   host: {
     class:
       'flex shrink-0 flex-col gap-4 px-3 pt-2 pb-4 transition-[width] duration-200 motion-reduce:transition-none',
-    '[class.w-58]': '!collapsed()',
-    '[class.w-18]': 'collapsed()',
+    '[class.w-58]': 'foldable() && !collapsed()',
+    '[class.w-18]': 'foldable() && collapsed()',
   },
   template: `
     <!-- Scrolls on its own when the areas outgrow a short screen; the margin keeps focus outlines. -->
@@ -75,6 +75,7 @@ const EXACT: IsActiveMatchOptions = { ...SUBTREE, paths: 'exact' };
               [attr.aria-label]="entry.name"
               [uiTooltip]="collapsed() ? entry.item.label : ''"
               tooltipSide="end"
+              (click)="followed($event)"
             >
               <ui-icon [path]="entry.item.icon" />
               @if (!collapsed()) {
@@ -93,28 +94,34 @@ const EXACT: IsActiveMatchOptions = { ...SUBTREE, paths: 'exact' };
         </div>
       }
     </nav>
-    <button
-      type="button"
-      [class]="buttonClasses"
-      [class.px-3]="!collapsed()"
-      [class.justify-center]="collapsed()"
-      [attr.aria-label]="label()"
-      [attr.aria-keyshortcuts]="keyShortcut"
-      [uiTooltip]="hint()"
-      tooltipSide="end"
-      (click)="toggled.emit()"
-    >
-      <ui-icon [path]="icon()" />
-      @if (!collapsed()) {
-        <span i18n>Collapse</span>
-      }
-    </button>
+    @if (foldable()) {
+      <button
+        type="button"
+        [class]="buttonClasses"
+        [class.px-3]="!collapsed()"
+        [class.justify-center]="collapsed()"
+        [attr.aria-label]="label()"
+        [attr.aria-keyshortcuts]="keyShortcut"
+        [uiTooltip]="hint()"
+        tooltipSide="end"
+        (click)="toggled.emit()"
+      >
+        <ui-icon [path]="icon()" />
+        @if (!collapsed()) {
+          <span i18n>Collapse</span>
+        }
+      </button>
+    }
   `,
 })
 export class Sidebar {
   readonly groups = input.required<NavGroup[]>();
   readonly collapsed = input.required<boolean>();
+  /** In the drawer of small screens the sidebar is always open and has no fold button. */
+  readonly foldable = input(true);
   readonly toggled = output();
+  /** Also for the current page, which the router does not navigate to again. */
+  readonly linkFollowed = output();
 
   protected readonly EXACT = EXACT;
   protected readonly SUBTREE = SUBTREE;
@@ -138,6 +145,12 @@ export class Sidebar {
     this.collapsed() ? $localize`Expand sidebar` : $localize`Collapse sidebar`,
   );
   private readonly locale = inject(LOCALE_ID);
+
+  protected followed(event: MouseEvent) {
+    if (opensInPlace(event)) {
+      this.linkFollowed.emit();
+    }
+  }
 
   /**
    * The items with what the template shows of them. The count gets words in the name, "Inbox, 4
@@ -163,6 +176,11 @@ export class Sidebar {
       ? $localize`Expand (${this.keyHint}:shortcut:)`
       : $localize`Collapse (${this.keyHint}:shortcut:)`,
   );
+}
+
+/** A click with a modifier or the middle button opens a new tab; this page stays where it is. */
+export function opensInPlace(event: MouseEvent): boolean {
+  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 }
 
 function capped(count: number | undefined, formatted: string | null, max: number): string | null {
