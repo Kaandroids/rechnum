@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
   <file id="ngi18n" original="ng.template">
+    <unit id="1019280764224026121">
+      <segment>
+        <source><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="item.count"/> open</source>
+      </segment>
+    </unit>
     <unit id="1144722711335201698">
       <segment>
         <source>Collapse sidebar</source>
@@ -56,6 +61,11 @@
         <source>Cancel</source>
       </segment>
     </unit>
+    <unit id="2179066101660111613">
+      <segment>
+        <source>Areas of the organization</source>
+      </segment>
+    </unit>
     <unit id="2204996388494028748">
       <segment>
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
@@ -69,6 +79,11 @@
     <unit id="8610901124282440513">
       <segment>
         <source>Choose your password</source>
+      </segment>
+    </unit>
+    <unit id="2614607010577950577">
+      <segment>
+        <source>Overview</source>
       </segment>
     </unit>
     <unit id="2765910622808231161">

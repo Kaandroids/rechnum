@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
   inject,
@@ -14,6 +15,7 @@ import { Organizations } from '../organization/organizations';
 import { Dialog } from '@angular/cdk/dialog';
 import { UiAlert, UiButton, UiLogo, UiSkipLink } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
+import { NAVIGATION, visibleGroups } from './navigation';
 import { SIDEBAR_SHORTCUT } from './shortcut';
 import { Sidebar } from './sidebar';
 
@@ -65,6 +67,7 @@ const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
     <div class="flex flex-1 items-start">
       <app-sidebar
         class="sticky top-16 h-[calc(100dvh-var(--spacing)*16)]"
+        [groups]="navigation()"
         [collapsed]="collapsed()"
         (toggled)="toggleSidebar()"
       />
@@ -99,6 +102,9 @@ export class Shell {
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
   protected readonly collapsed = signal(readCollapsed());
+  protected readonly navigation = computed(() =>
+    visibleGroups(NAVIGATION, this.organizations.current()?.permissions ?? []),
+  );
   protected readonly focusOutline = FOCUS_OUTLINE;
   private selecting = false;
   private destroyed = false;
