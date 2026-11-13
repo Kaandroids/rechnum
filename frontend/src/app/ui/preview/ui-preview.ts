@@ -20,6 +20,12 @@ import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker } 
           <button uiButton type="button" disabled>Disabled</button>
           <a uiButton="secondary" href="#">Link</a>
         </div>
+        <div class="flex flex-wrap items-center gap-4">
+          <button uiButton="danger" type="button">Remove</button>
+          <button uiButton="secondary" size="small" type="button">Resend</button>
+          <button uiButton="danger-text" size="small" type="button">Revoke</button>
+          <button uiButton size="small" type="button" disabled [busy]="true">Saving</button>
+        </div>
       </section>
 
       <section class="flex flex-col gap-4">
