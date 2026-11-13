@@ -8,5 +8,6 @@ export * from './input';
 export * from './link';
 export * from './logo';
 export * from './marker';
+export * from './menu';
 export * from './password-input';
 export * from './status';

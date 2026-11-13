@@ -4,3 +4,7 @@
  */
 export const FOCUS_OUTLINE =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+
+/** The same outline drawn inside the element, for items packed tightly in a list such as a menu. */
+export const FOCUS_OUTLINE_INSET =
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
