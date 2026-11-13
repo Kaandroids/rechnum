@@ -28,7 +28,10 @@ describe('OrganizationSwitcher', () => {
 
   /** Works in Zeta AG, with Muster GmbH opened before it. */
   async function render() {
-    localStorage.setItem('rechnum.recent-organizations', JSON.stringify(['org-1']));
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-1'] }),
+    );
     TestBed.configureTestingModule({ providers: authPageProviders });
     await signIn();
     const selected = TestBed.inject(Organizations).selectAny();
