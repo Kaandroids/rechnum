@@ -1,10 +1,12 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   ElementRef,
   inject,
+  Injector,
   LOCALE_ID,
   output,
   signal,
@@ -182,6 +184,7 @@ export class OrganizationSwitcher {
   readonly linkFollowed = output();
 
   private readonly organizations = inject(Organizations);
+  private readonly injector = inject(Injector);
   private readonly panel = viewChild<UiPopover>('panel');
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
 
@@ -235,11 +238,18 @@ export class OrganizationSwitcher {
       const first = this.query().trim() ? options[0] : (current ?? options[0]);
       this.active.set(first ? this.optionId(first) : null);
     });
-    // Keeps the option the arrow keys reached in view in a long list.
+    // Keeps the option the arrow keys reached in view in a long list. After rendering: on opening,
+    // the panel is still hidden when the option is chosen, and a hidden list does not scroll.
     effect(() => {
       const id = this.active();
       if (id) {
-        this.list()?.nativeElement.querySelector(`#${id}`)?.scrollIntoView({ block: 'nearest' });
+        afterNextRender(
+          () =>
+            this.list()
+              ?.nativeElement.querySelector(`#${id}`)
+              ?.scrollIntoView({ block: 'nearest' }),
+          { injector: this.injector },
+        );
       }
     });
   }
