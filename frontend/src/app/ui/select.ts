@@ -1,6 +1,5 @@
-import { Directive, inject, input } from '@angular/core';
-import { UiFormField } from './form-field';
-import { FIELD_CLASSES } from './input';
+import { Directive } from '@angular/core';
+import { FIELD_CLASSES, UiFieldControl } from './field';
 
 /**
  * Styles a native `<select>` like a `uiInput`; inside a `ui-form-field` it takes the field's id and
@@ -9,16 +8,7 @@ import { FIELD_CLASSES } from './input';
  */
 @Directive({
   selector: 'select[uiSelect]',
-  host: {
-    class: `${FIELD_CLASSES} cursor-pointer`,
-    '[attr.id]': 'field?.inputId ?? id()',
-    '[attr.aria-describedby]': 'field?.describedBy()',
-    '[attr.aria-invalid]': 'field?.invalid() || null',
-  },
+  hostDirectives: [{ directive: UiFieldControl, inputs: ['id'] }],
+  host: { class: `${FIELD_CLASSES} cursor-pointer` },
 })
-export class UiSelect {
-  protected readonly field = inject(UiFormField, { optional: true });
-
-  // Taken as an input so that the host binding keeps an id set outside a form field.
-  readonly id = input<string>();
-}
+export class UiSelect {}
