@@ -25,6 +25,7 @@ describe('OrganizationSwitcher', () => {
   let scrolled: HTMLElement[];
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     scrolled = [];
     Element.prototype.scrollIntoView = function (this: HTMLElement) {
       // Only a list on screen scrolls.
