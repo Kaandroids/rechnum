@@ -1,15 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Tone, TONE_CLASSES } from './tone';
 
-export type AlertTone = 'danger' | 'info';
-
-const TONES: Record<AlertTone, string> = {
-  danger: 'bg-danger-surface text-danger-ink',
-  info: 'bg-accent-ring text-accent-strong',
-};
+export type AlertTone = Tone;
 
 /**
  * A message about the page, such as a failed login. Errors interrupt the screen reader (`alert`),
- * information waits until it is idle (`status`).
+ * everything else waits until it is idle (`status`). The icon shape differs per tone, so the meaning
+ * does not depend on color: red and green look alike with deuteranopia.
  */
 @Component({
   selector: 'ui-alert',
@@ -21,19 +18,32 @@ const TONES: Record<AlertTone, string> = {
   template: `
     <svg
       class="mt-px shrink-0"
-      width="20"
-      height="20"
-      viewBox="0 0 20 20"
+      width="18"
+      height="18"
+      viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.75"
+      stroke-width="2"
+      stroke-linejoin="round"
       aria-hidden="true"
     >
-      <circle cx="10" cy="10" r="7.5" />
-      @if (tone() === 'danger') {
-        <path d="M10 6v4.5M10 13.5v.5" />
-      } @else {
-        <path d="M10 9v4.5M10 6.5v.5" />
+      @switch (tone()) {
+        @case ('attention') {
+          <path d="M8 1.8l6.6 11.7H1.4z" />
+          <path d="M8 6.2v3.3M8 11.4v.4" />
+        }
+        @case ('danger') {
+          <circle cx="8" cy="8" r="6.5" />
+          <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" />
+        }
+        @case ('success') {
+          <circle cx="8" cy="8" r="6.5" />
+          <path d="M5 8.3l2 2 4-4.3" />
+        }
+        @default {
+          <circle cx="8" cy="8" r="6.5" />
+          <path d="M8 7.5v4M8 4.5V5" />
+        }
       }
     </svg>
     <div><ng-content /></div>
@@ -43,6 +53,6 @@ export class UiAlert {
   readonly tone = input<AlertTone>('danger');
 
   protected readonly classes = computed(
-    () => `flex gap-3 rounded-lg px-4 py-4 text-sm font-semibold ${TONES[this.tone()]}`,
+    () => `flex gap-3 rounded-lg border p-4 text-sm font-semibold ${TONE_CLASSES[this.tone()]}`,
   );
 }

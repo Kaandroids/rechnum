@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker } from '..';
+import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker, UiStatus } from '..';
 
 /** Shows every ui component in each state, for checking them in the browser while developing. */
 @Component({
   selector: 'app-ui-preview',
-  imports: [UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker],
+  imports: [UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker, UiStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-14">
@@ -49,8 +49,28 @@ import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker } 
 
       <section class="flex flex-col gap-4">
         <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Alert</h2>
-        <ui-alert>Email or password is wrong.</ui-alert>
         <ui-alert tone="info">We have sent you an email with a link.</ui-alert>
+        <ui-alert tone="attention">Three invoices need a check.</ui-alert>
+        <ui-alert>Email or password is wrong.</ui-alert>
+        <ui-alert tone="success">The invitation is on its way.</ui-alert>
+      </section>
+
+      <section class="flex flex-col gap-4">
+        <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Status</h2>
+        <div class="flex flex-wrap gap-2">
+          <ui-status shape="ring">Received</ui-status>
+          <ui-status tone="attention">Check</ui-status>
+          <ui-status tone="info">Checked</ui-status>
+          <ui-status tone="success">Released</ui-status>
+          <ui-status>Exported</ui-status>
+          <ui-status tone="quiet">Discarded</ui-status>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <ui-status shape="ring">Open</ui-status>
+          <ui-status tone="attention">Partly paid</ui-status>
+          <ui-status tone="success">Paid</ui-status>
+          <ui-status tone="danger">Paid twice</ui-status>
+        </div>
       </section>
 
       <section class="flex flex-col gap-4">

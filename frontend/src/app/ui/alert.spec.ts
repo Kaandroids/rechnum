@@ -10,18 +10,51 @@ class Host {
   readonly tone = signal<AlertTone>('danger');
 }
 
+function render() {
+  const fixture = TestBed.createComponent(Host);
+  fixture.detectChanges();
+  const alert: HTMLElement = fixture.nativeElement.querySelector('ui-alert');
+  return { fixture, alert };
+}
+
 describe('UiAlert', () => {
-  it('announces errors immediately and information politely', () => {
-    const fixture = TestBed.createComponent(Host);
-    fixture.detectChanges();
-    const alert: HTMLElement = fixture.nativeElement.querySelector('ui-alert');
+  it('announces errors immediately and everything else politely', () => {
+    const { fixture, alert } = render();
 
     expect(alert.getAttribute('role')).toBe('alert');
 
-    fixture.componentInstance.tone.set('info');
-    fixture.detectChanges();
-
-    expect(alert.getAttribute('role')).toBe('status');
+    for (const tone of ['info', 'attention', 'success'] as const) {
+      fixture.componentInstance.tone.set(tone);
+      fixture.detectChanges();
+      expect(alert.getAttribute('role')).toBe('status');
+    }
     expect(alert.textContent).toContain('Message');
+  });
+
+  it('draws each tone with its own surface, border, icon and text color', () => {
+    const { fixture, alert } = render();
+
+    for (const tone of ['info', 'attention', 'danger', 'success'] as const) {
+      fixture.componentInstance.tone.set(tone);
+      fixture.detectChanges();
+
+      expect(alert.classList).toContain(`bg-${tone}-surface`);
+      expect(alert.classList).toContain(`border-${tone}-line`);
+      expect(alert.classList).toContain(`[&>svg]:text-${tone}-mark`);
+      expect(alert.classList).toContain(`text-${tone}-ink`);
+    }
+  });
+
+  it('gives every tone a different icon shape, so the meaning does not rest on color', () => {
+    const { fixture, alert } = render();
+    const shapes = new Set<string>();
+
+    for (const tone of ['info', 'attention', 'danger', 'success'] as const) {
+      fixture.componentInstance.tone.set(tone);
+      fixture.detectChanges();
+      shapes.add(alert.querySelector('svg')!.innerHTML);
+    }
+
+    expect(shapes.size).toBe(4);
   });
 });
