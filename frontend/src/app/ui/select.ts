@@ -9,9 +9,12 @@ import { FIELD_CLASSES, UiFieldControl } from './field';
 @Directive({
   selector: 'select[uiSelect]',
   hostDirectives: [{ directive: UiFieldControl, inputs: ['id'] }],
-  // With `multiple` or `size` it is a list box: as tall as its rows, not one field high.
+  // With `multiple` or `size` it is a list box: as tall as its rows, not one field high. An empty
+  // first option ("Choose…") looks like an input's placeholder, so it does not pass for a choice.
   host: {
-    class: `${FIELD_CLASSES} cursor-pointer [&[multiple]]:h-auto [&[multiple]]:py-2 [&[size]]:h-auto [&[size]]:py-2`,
+    class:
+      `${FIELD_CLASSES} cursor-pointer [&[multiple]]:h-auto [&[multiple]]:py-2 [&[size]]:h-auto [&[size]]:py-2 ` +
+      "has-[option[value='']:checked]:text-muted",
   },
 })
 export class UiSelect {}
