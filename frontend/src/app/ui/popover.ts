@@ -34,7 +34,6 @@ import { AttachedPanel, attachNextTo, PanelAlign } from './overlay';
     '[attr.aria-label]': 'label()',
     class: 'flex flex-col rounded-md border border-line bg-surface text-ink shadow-card',
     '[class.hidden]': '!opened()',
-    '(keydown.escape)': 'close(true)',
     '(focusout)': 'onFocusout($event)',
   },
   template: '<ng-content />',
@@ -76,6 +75,14 @@ export class UiPopover {
     this.attached.overlay.outsidePointerEvents().subscribe((event) => {
       if (!origin.contains(event.target as Node)) {
         this.close(false);
+      }
+    });
+    // Through the overlay, which hands Esc to the topmost one only: inside the drawer, Esc closes
+    // this panel, not the drawer as well.
+    this.attached.overlay.keydownEvents().subscribe((event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.close(true);
       }
     });
     this.opened.set(true);
