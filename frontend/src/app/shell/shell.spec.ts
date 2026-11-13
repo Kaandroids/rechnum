@@ -26,8 +26,12 @@ class FakeScreen {
       },
       media: query,
       addListener: (listener: (l: unknown) => void) => list.listeners.push(listener),
-      removeListener: (listener: (l: unknown) => void) =>
-        list.listeners.splice(list.listeners.indexOf(listener), 1),
+      removeListener: (listener: (l: unknown) => void) => {
+        const index = list.listeners.indexOf(listener);
+        if (index >= 0) {
+          list.listeners.splice(index, 1);
+        }
+      },
     };
   }
 
@@ -235,6 +239,27 @@ describe('Shell', () => {
       expect(sidebar(chosen.fixture).classList).toContain('w-58');
     });
 
+    it('follows the width until the user chooses', async () => {
+      const { fixture, screen } = await render(1100);
+
+      screen.resize(1440);
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+
+      expect(sidebar(fixture).classList).toContain('w-58');
+    });
+
+    it('ignores the shortcut where the sidebar is hidden', async () => {
+      const { fixture } = await render(390);
+      const event = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, cancelable: true });
+
+      document.dispatchEvent(event);
+      fixture.detectChanges();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(localStorage.getItem('rechnum.sidebar-collapsed')).toBeNull();
+    });
+
     it('ignores the shortcut while a key repeats or a page handled it', async () => {
       const { fixture } = await render();
       const repeated = new KeyboardEvent('keydown', { key: '\\', ctrlKey: true, repeat: true });
@@ -298,6 +323,16 @@ describe('Shell', () => {
       screen.resize(1440);
       await new Promise((resolve) => setTimeout(resolve));
       fixture.detectChanges();
+
+      expect(drawer()).toBeNull();
+      // The menu button is hidden on a large screen.
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('main'));
+    });
+
+    it('closes when the shell goes, e.g. when the session ends', async () => {
+      const { fixture } = await open();
+
+      fixture.destroy();
 
       expect(drawer()).toBeNull();
     });

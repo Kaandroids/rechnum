@@ -9,10 +9,15 @@ class Page {}
 
 @Component({
   imports: [Sidebar],
-  template: `<app-sidebar [groups]="groups" [collapsed]="collapsed()" />`,
+  template: `<app-sidebar
+    [groups]="groups"
+    [collapsed]="collapsed()"
+    (linkFollowed)="followed = followed + 1"
+  />`,
 })
 class Host {
   readonly collapsed = signal(false);
+  followed = 0;
   readonly groups: NavGroup[] = [
     { items: [{ path: '/', label: 'Overview', icon: '', exact: true }] },
     {
@@ -83,5 +88,16 @@ describe('Sidebar', () => {
     expect(link('/inbox').textContent?.trim()).toBe('4');
     expect(link('/documents').textContent?.trim()).toBe('9+');
     expect(link('/bank').getAttribute('aria-label')).toBe('Bank');
+  });
+
+  it('reports a followed link, but not one opened in a new tab', async () => {
+    const { fixture, link } = await render();
+
+    link('/bank').dispatchEvent(new MouseEvent('click', { metaKey: true, cancelable: true }));
+    link('/bank').dispatchEvent(new MouseEvent('click', { button: 1, cancelable: true }));
+    expect(fixture.componentInstance.followed).toBe(0);
+
+    link('/bank').click();
+    expect(fixture.componentInstance.followed).toBe(1);
   });
 });
