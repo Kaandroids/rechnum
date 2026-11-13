@@ -82,6 +82,18 @@ describe('UiPopover', () => {
     expect(isOpen(panel())).toBe(false);
   });
 
+  it('keeps focus inside when a part that is not a control is clicked', async () => {
+    const { fixture, panel, open } = render();
+    await open();
+
+    // Browsers focus the nearest focusable ancestor of what was clicked: the panel itself.
+    panel().focus();
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(panel());
+    expect(isOpen(panel())).toBe(true);
+  });
+
   it('toggles from its button', async () => {
     const { fixture, button, panel, open } = render();
     await open();
