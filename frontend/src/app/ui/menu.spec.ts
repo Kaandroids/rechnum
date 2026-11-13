@@ -5,30 +5,31 @@ import { UiMenu, UiMenuItem, UiMenuTrigger } from './menu';
 @Component({
   imports: [UiMenu, UiMenuItem, UiMenuTrigger],
   template: `
-    <button type="button" [uiMenuTrigger]="actions">Actions</button>
-    <ui-menu #actions="ngMenu" (itemSelected)="picked.set($event)">
-      <button uiMenuItem type="button" value="resend">Resend</button>
-      <button uiMenuItem type="button" value="copy">Copy link</button>
-      <button uiMenuItem type="button" value="role" [disabled]="true">Change role</button>
-    </ui-menu>
+    @if (shown()) {
+      <button type="button" [uiMenuTrigger]="actions">Actions</button>
+      <ui-menu #actions="ngMenu" (itemSelected)="picked.set($event)">
+        <button uiMenuItem type="button" value="resend">Resend</button>
+        <button uiMenuItem type="button" value="copy">Copy link</button>
+        <button uiMenuItem type="button" value="role" [disabled]="true">Change role</button>
+      </ui-menu>
+    }
     <button type="button">Elsewhere</button>
   `,
 })
 class Host {
   readonly picked = signal<string | undefined>(undefined);
+  readonly shown = signal(true);
 }
 
 describe('UiMenu', () => {
-  afterEach(() => document.querySelector('.cdk-overlay-container')?.remove());
-
   function setup() {
     const fixture = TestBed.createComponent(Host);
-    document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
-    const [trigger, elsewhere] = Array.from<HTMLButtonElement>(
-      fixture.nativeElement.querySelectorAll('button:not([uiMenuItem])'),
+    const root: HTMLElement = fixture.nativeElement;
+    const [trigger, elsewhere] = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('button:not([uiMenuItem])'),
     );
-    const menu = document.querySelector<HTMLElement>('ui-menu')!;
+    const menu = root.querySelector<HTMLElement>('ui-menu')!;
     const items = Array.from(menu.querySelectorAll<HTMLElement>('[uiMenuItem]'));
     const press = (key: string) => {
       document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
@@ -38,7 +39,7 @@ describe('UiMenu', () => {
       trigger.click();
       fixture.detectChanges();
     };
-    return { fixture, trigger, elsewhere, menu, items, press, open };
+    return { fixture, root, trigger, elsewhere, menu, items, press, open };
   }
 
   it('links the button to a closed menu', () => {
@@ -51,15 +52,25 @@ describe('UiMenu', () => {
     expect(menu.dataset['visible']).toBe('false');
   });
 
+  // Its place right after the button needs the popover API, which jsdom lacks; checked in Chrome.
   it('opens in an overlay with focus on the first item', () => {
     const { trigger, menu, items, open } = setup();
 
     open();
 
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(menu.dataset['visible']).toBe('true');
+    expect(menu.classList).not.toContain('hidden');
     expect(menu.closest('.cdk-overlay-pane')).not.toBeNull();
     expect(document.activeElement).toBe(items[0]);
+  });
+
+  it('jumps to the item that starts with a typed letter', () => {
+    const { items, press, open } = setup();
+
+    open();
+    press('c');
+
+    expect(document.activeElement).toBe(items[1]);
   });
 
   it('moves with the arrow keys and closes on Escape, back on the button', () => {
@@ -74,6 +85,7 @@ describe('UiMenu', () => {
 
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(menu.closest('.cdk-overlay-pane')).toBeNull();
+    expect(menu.classList).toContain('hidden');
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -113,5 +125,16 @@ describe('UiMenu', () => {
     fixture.detectChanges();
 
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  // Like a member row that goes away after "Remove" was chosen in its menu.
+  it('leaves nothing behind when removed while open', () => {
+    const { fixture, root, open } = setup();
+
+    open();
+    fixture.componentInstance.shown.set(false);
+    fixture.detectChanges();
+
+    expect(root.querySelector('ui-menu')).toBeNull();
   });
 });
