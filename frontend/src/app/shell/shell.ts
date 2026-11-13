@@ -13,8 +13,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { filter, map } from 'rxjs';
@@ -118,6 +118,12 @@ const WIDE = '(min-width: 80rem)';
           tabindex="-1"
           class="flex max-w-270 flex-col gap-6 p-5 outline-none sm:p-8 lg:p-10"
         >
+          @if (lostAccess() && organizations.current(); as current) {
+            <ui-alert class="max-w-xl" tone="attention" i18n
+              >You no longer have access to the organization this tab worked in. You are now working
+              in {{ current.name }}.</ui-alert
+            >
+          }
           @if (switchFailed(); as failure) {
             @if (failure.lostAccess) {
               <ui-alert class="max-w-xl" i18n
@@ -214,6 +220,8 @@ export class Shell {
   private switching = false;
   /** The organization a switch to failed, until the user moves on. */
   protected readonly switchFailed = signal<{ name: string; lostAccess: boolean } | null>(null);
+  /** The organization this tab worked in was refused, e.g. on a reload after a removal. */
+  protected readonly lostAccess = signal(false);
   protected readonly selectionFailed = signal(false);
   /** Remembered per browser: people who like the room keep it on every page and visit. */
   private readonly chosenCollapsed = signal(readCollapsed());
@@ -259,6 +267,23 @@ export class Shell {
         untracked(() => this.closeDrawerTo(this.main()));
       }
     });
+    // Taken over from the session, which may have found out before the shell existed: on a reload,
+    // the restored session asks for the organization the tab worked in.
+    effect(() => {
+      if (this.session.organizationLost()) {
+        untracked(() => {
+          this.lostAccess.set(true);
+          this.session.acknowledgeOrganizationLost();
+        });
+      }
+    });
+    // Until the user moves on; the navigation that showed the shell started before it existed.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationStart),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.lostAccess.set(false));
     // A failed switch is old news on the next page.
     effect(() => {
       this.path();
@@ -356,6 +381,7 @@ export class Shell {
     }
     this.switching = true;
     this.switchFailed.set(null);
+    this.lostAccess.set(false);
     try {
       await this.organizations.select(organization);
     } catch (error) {

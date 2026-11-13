@@ -43,6 +43,12 @@ export class Session {
   private readonly organization = signal<string | null>(readOrganization());
   /** The organization the access token acts in, if one is selected. */
   readonly organizationId = this.organization.asReadonly();
+  private readonly lost = signal(false);
+  /**
+   * The selected organization was refused because the user is no longer a member there, e.g. on a
+   * reload after being removed. The session goes on without one until another is selected.
+   */
+  readonly organizationLost = this.lost.asReadonly();
 
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private refreshing: Promise<boolean> | null = null;
@@ -74,6 +80,7 @@ export class Session {
       return;
     }
     this.setOrganization(organizationId);
+    this.lost.set(false);
     this.start(response.accessToken, response.expiresIn);
   }
 
@@ -126,6 +133,7 @@ export class Session {
     clearTimeout(this.refreshTimer);
     this.token.set(null);
     this.setOrganization(null);
+    this.lost.set(false);
     writeHint(false);
   }
 
@@ -166,6 +174,7 @@ export class Session {
         // TODO(#39): tell this apart from a rejected origin by its error code; until then, that
         // costs one more refresh before the session ends.
         this.setOrganization(null);
+        this.lost.set(true);
         return this.refreshOnce();
       }
       if (failure.kind === 'rejected') {
@@ -186,6 +195,11 @@ export class Session {
       }
       return false;
     }
+  }
+
+  /** Called once the user has been told that the selected organization was refused. */
+  acknowledgeOrganizationLost(): void {
+    this.lost.set(false);
   }
 
   private setOrganization(organizationId: string | null) {
