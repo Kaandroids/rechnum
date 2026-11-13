@@ -6,7 +6,10 @@ import { Organizations } from './organizations';
 import { answerSelection, organization } from './testing';
 
 describe('Organizations', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   it('keeps the selected organization while the user is a member there', async () => {
     TestBed.configureTestingModule({ providers: authPageProviders });
@@ -155,5 +158,27 @@ describe('Organizations', () => {
     await signIn();
 
     expect(TestBed.inject(Organizations).recent()).toEqual([]);
+  });
+
+  it('starts a new tab in the organization the user worked in last', async () => {
+    localStorage.setItem(
+      'rechnum.recent-organizations',
+      JSON.stringify({ user: 'user-1', ids: ['org-2'] }),
+    );
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn('user-1');
+    const organizations = TestBed.inject(Organizations);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+
+    const selected = organizations.selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await Promise.resolve();
+    answerSelection('org-2');
+
+    expect(await selected).toBe(true);
+    expect(TestBed.inject(Session).organizationId()).toBe('org-2');
   });
 });

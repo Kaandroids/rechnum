@@ -5,7 +5,10 @@ import { Session } from './session';
 import { authPageProviders, signIn } from './testing';
 
 describe('Session', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
 
   function setUp() {
     TestBed.configureTestingModule({ providers: authPageProviders });
@@ -81,6 +84,22 @@ describe('Session', () => {
     await restore;
 
     expect(session.authenticated()).toBe(true);
+  });
+
+  it('restores the session in the organization this tab worked in', async () => {
+    localStorage.setItem('rechnum.had-session', '1');
+    sessionStorage.setItem('rechnum.organization', 'org-1');
+    const { session, http } = setUp();
+
+    const restore = session.restore();
+    await Promise.resolve();
+    const request = http.expectOne('/api/auth/refresh');
+    request.flush({ accessToken: 'access-1', expiresIn: 900 });
+    await restore;
+
+    expect(request.request.body).toEqual({ organizationId: 'org-1' });
+    expect(session.organizationId()).toBe('org-1');
+    expect(session.organizationLost()).toBe(false);
   });
 
   it('shares one refresh request between concurrent callers', async () => {
@@ -190,6 +209,8 @@ describe('Session', () => {
 
     expect(session.organizationId()).toBe('org-1');
     expect(session.accessToken()).toBe('access-org-1');
+    // For this tab only, so a reload keeps it.
+    expect(sessionStorage.getItem('rechnum.organization')).toBe('org-1');
   });
 
   it('keeps the selected organization when it refreshes', async () => {
@@ -224,6 +245,11 @@ describe('Session', () => {
     expect(retry.request.body).toEqual({ organizationId: null });
     expect(session.organizationId()).toBeNull();
     expect(session.accessToken()).toBe('access-2');
+    expect(session.organizationLost()).toBe(true);
+    expect(sessionStorage.getItem('rechnum.organization')).toBeNull();
+
+    await select(session, http, 'org-2');
+    expect(session.organizationLost()).toBe(false);
   });
 
   it('keeps the token of an organization selected while a refresh was under way', async () => {
@@ -279,6 +305,7 @@ describe('Session', () => {
     session.end();
 
     expect(session.organizationId()).toBeNull();
+    expect(sessionStorage.getItem('rechnum.organization')).toBeNull();
   });
 
   it('keeps the session when the server could not end it', async () => {

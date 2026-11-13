@@ -2,7 +2,7 @@ import { MediaMatcher } from '@angular/cdk/layout';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { authPageProviders, clickButton, text, settle, signIn } from '../auth/testing';
+import { accessToken, authPageProviders, clickButton, text, settle, signIn } from '../auth/testing';
 import { Session } from '../auth/session';
 import { answerSelection, organization } from '../organization/testing';
 import { Organizations } from '../organization/organizations';
@@ -62,6 +62,7 @@ describe('Shell', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     // jsdom does no layout, so it has no scrollIntoView; the organization switcher calls it.
     Element.prototype.scrollIntoView = () => undefined;
   });
@@ -571,6 +572,44 @@ describe('Shell', () => {
 
       expect(text(fixture)).toContain('We could not load your organizations.');
     });
+  });
+
+  it('says so when a reload finds the organization of the tab refused, until the user moves on', async () => {
+    // A reload in a tab that worked in org-1, from which the user was removed meanwhile.
+    localStorage.setItem('rechnum.had-session', '1');
+    sessionStorage.setItem('rechnum.organization', 'org-1');
+    TestBed.configureTestingModule({
+      providers: [...authPageProviders, { provide: MediaMatcher, useValue: new FakeScreen(1440) }],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const restore = TestBed.inject(Session).restore();
+    await Promise.resolve();
+    http.expectOne('/api/auth/refresh').flush(null, { status: 403, statusText: 'Forbidden' });
+    await Promise.resolve();
+    await Promise.resolve();
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-1'), expiresIn: 900 });
+    await restore;
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    http.expectOne('/api/organizations').flush([organization('org-2', 'Zeta AG')]);
+    await settle(fixture);
+    answerSelection('org-2');
+    await settle(fixture);
+
+    expect(text(fixture)).toContain(
+      'You no longer have access to the organization this tab worked in. You are now working in Zeta AG.',
+    );
+
+    navigate.mockRestore();
+    await TestBed.inject(Router)
+      .navigateByUrl('/elsewhere')
+      .catch(() => undefined);
+    await settle(fixture);
+    expect(text(fixture)).not.toContain('You no longer have access');
   });
 
   it('lets keyboard users skip to the page from the first stop', async () => {
