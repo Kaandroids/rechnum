@@ -14,9 +14,9 @@ Run `gh pr diff $ARGUMENTS --name-only` and choose:
 
 | Lane | Runs when |
 |------|-----------|
-| Correctness: `/code-review high $ARGUMENTS` | always, unless only Markdown changed |
-| Security: the `review-security` skill | anything under `backend/`, a migration, `frontend/src/app/auth/`, an interceptor, `compose.yaml`, `.github/` or `.claude/hooks/` |
-| Accessibility: the `review-accessibility` skill | any `.ts` file with a template, `.html` or `.css` under `frontend/src/` |
+| Correctness: `/code-review high <number>` | always: skills and CLAUDE.md files are Markdown that steers behaviour |
+| Security: the `review-security` skill | anything under `backend/` or `.github/`; frontend code under `frontend/src/app/` (it calls the API and holds account and organization state), `frontend/package.json` or the proxy config; `compose.yaml`; Claude's guardrails in `.claude/` (hooks, settings, skills); `.gitleaks.toml` |
+| Accessibility: the `review-accessibility` skill | components, templates and styles under `frontend/src/`, everything in `frontend/src/app/ui/` (focus, tones and button styles live in files without a template), and `frontend/src/locale/` |
 
 ## 2. Start them in parallel
 
