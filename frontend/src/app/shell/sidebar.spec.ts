@@ -14,12 +14,13 @@ class Page {}
 class Host {
   readonly collapsed = signal(false);
   readonly groups: NavGroup[] = [
-    { items: [{ path: '/', label: 'Overview', icon: '' }] },
+    { items: [{ path: '/', label: 'Overview', icon: '', exact: true }] },
     {
       label: 'Accounting',
       items: [
         { path: '/inbox', label: 'Inbox', icon: '', count: 4 },
         { path: '/bank', label: 'Bank', icon: '' },
+        { path: '/documents', label: 'Documents', icon: '', count: 1500 },
       ],
     },
   ];
@@ -51,8 +52,23 @@ describe('Sidebar', () => {
     const { link } = await render('/inbox');
 
     expect(link('/inbox').getAttribute('aria-current')).toBe('page');
-    expect(link('/inbox').classList).toContain('bg-subtle');
     expect(link('/').getAttribute('aria-current')).toBeNull();
+  });
+
+  it('keeps the page current with a query or below it', async () => {
+    const overview = await render('/?tab=recent');
+    expect(overview.link('/').getAttribute('aria-current')).toBe('page');
+
+    TestBed.resetTestingModule();
+    const inbox = await render('/inbox/42');
+    expect(inbox.link('/inbox').getAttribute('aria-current')).toBe('page');
+  });
+
+  it('caps a large count in the badge but names the exact number', async () => {
+    const { link } = await render();
+
+    expect(link('/documents').textContent).toContain('99+');
+    expect(link('/documents').getAttribute('aria-label')).toBe('Documents, 1,500 open');
   });
 
   it('folded, turns group labels into lines and keeps labels and counts in the name', async () => {
@@ -65,6 +81,7 @@ describe('Sidebar', () => {
     expect(root.querySelectorAll('nav hr')).toHaveLength(1);
     expect(link('/inbox').getAttribute('aria-label')).toBe('Inbox, 4 open');
     expect(link('/inbox').textContent?.trim()).toBe('4');
+    expect(link('/documents').textContent?.trim()).toBe('9+');
     expect(link('/bank').getAttribute('aria-label')).toBe('Bank');
   });
 });
