@@ -44,6 +44,19 @@ import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker } 
           <ui-form-field label="Disabled">
             <input uiInput value="Read only" disabled />
           </ui-form-field>
+          <ui-form-field label="Role" hint="Accountants work with invoices.">
+            <select uiInput>
+              <option>Accountant</option>
+              <option>Admin</option>
+              <option>Viewer</option>
+            </select>
+          </ui-form-field>
+          <ui-form-field label="Role" error="Choose a role.">
+            <select uiInput>
+              <option></option>
+              <option>Accountant</option>
+            </select>
+          </ui-form-field>
         </div>
       </section>
 
