@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { authPageProviders, clickButton, text, settle, signIn } from '../auth/testing';
 import { Session } from '../auth/session';
 import { answerSelection, organization } from '../organization/testing';
+import { Organizations } from '../organization/organizations';
 import { Shell } from './shell';
 
 /** A screen of a given width, answering min-width queries in rem as the browser would. */
@@ -362,6 +363,86 @@ describe('Shell', () => {
       fixture.destroy();
 
       expect(drawer()).toBeNull();
+    });
+  });
+
+  describe('switching organizations', () => {
+    async function inMuster() {
+      const rendered = await render();
+      rendered.http
+        .expectOne('/api/organizations')
+        .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+      await settle(rendered.fixture);
+      answerSelection('org-1');
+      await settle(rendered.fixture);
+      return rendered;
+    }
+
+    function pick(fixture: ComponentFixture<Shell>, name: string) {
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('header app-organization-switcher button')!
+        .click();
+      fixture.detectChanges();
+      Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+        .find((item) => item.textContent?.includes(name))!
+        .click();
+      fixture.detectChanges();
+    }
+
+    const outlet = (fixture: ComponentFixture<Shell>) =>
+      (fixture.nativeElement as HTMLElement).querySelector('main router-outlet');
+
+    it('works in the picked organization and starts the page anew', async () => {
+      const { fixture } = await inMuster();
+      const before = outlet(fixture);
+
+      pick(fixture, 'Zeta AG');
+      answerSelection('org-2');
+      await settle(fixture);
+
+      expect(TestBed.inject(Session).organizationId()).toBe('org-2');
+      expect(outlet(fixture)).not.toBeNull();
+      expect(outlet(fixture)).not.toBe(before);
+    });
+
+    it('stays and says so when the switch failed', async () => {
+      const { fixture, http } = await inMuster();
+
+      pick(fixture, 'Zeta AG');
+      http
+        .expectOne('/api/auth/organization')
+        .flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle(fixture);
+
+      expect(text(fixture)).toContain('We could not switch to Zeta AG. Please try again.');
+      expect(TestBed.inject(Session).organizationId()).toBe('org-1');
+    });
+
+    it('lists all organizations when only a new one is known, e.g. after a reload', async () => {
+      TestBed.configureTestingModule({
+        providers: [
+          ...authPageProviders,
+          { provide: MediaMatcher, useValue: new FakeScreen(1440) },
+        ],
+      });
+      await signIn();
+      const http = TestBed.inject(HttpTestingController);
+      const created = TestBed.inject(Organizations).create('Zeta AG');
+      http.expectOne('/api/organizations').flush(organization('org-2', 'Zeta AG'));
+      await created;
+      const selection = TestBed.inject(Session).selectOrganization('org-2');
+      answerSelection('org-2');
+      await selection;
+
+      const fixture = TestBed.createComponent(Shell);
+      fixture.detectChanges();
+      http
+        .expectOne('/api/organizations')
+        .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+      await settle(fixture);
+
+      expect(TestBed.inject(Organizations).all()).toHaveLength(2);
+      expect(TestBed.inject(Session).organizationId()).toBe('org-2');
     });
   });
 
