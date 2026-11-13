@@ -114,7 +114,7 @@
         <target>Passwort festlegen · rechnum</target>
       </segment>
     </unit>
-    <unit id="3209433866980480523">
+    <unit id="2949848596707725099">
       <segment state="translated">
         <source>Sign out</source>
         <target>Abmelden</target>
@@ -286,6 +286,12 @@
       <segment state="translated">
         <source>Forgot your password?</source>
         <target>Passwort vergessen?</target>
+      </segment>
+    </unit>
+    <unit id="4086606389696938932">
+      <segment state="translated">
+        <source>Account</source>
+        <target>Konto</target>
       </segment>
     </unit>
     <unit id="4200328509857455180">

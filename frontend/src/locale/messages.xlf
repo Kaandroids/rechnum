@@ -96,7 +96,7 @@
         <source>Choose your password · rechnum</source>
       </segment>
     </unit>
-    <unit id="3209433866980480523">
+    <unit id="2949848596707725099">
       <segment>
         <source>Sign out</source>
       </segment>
@@ -239,6 +239,11 @@
     <unit id="2012659005494284050">
       <segment>
         <source>Forgot your password?</source>
+      </segment>
+    </unit>
+    <unit id="4086606389696938932">
+      <segment>
+        <source>Account</source>
       </segment>
     </unit>
     <unit id="4200328509857455180">
