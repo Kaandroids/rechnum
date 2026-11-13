@@ -22,6 +22,7 @@
   "private": true,
   "packageManager": "npm@11.19.1",
   "dependencies": {
+    "@angular/aria": "^22.2.7",
     "@angular/cdk": "^22.2.7",
     "@angular/common": "^22.2.5",
     "@angular/compiler": "^22.2.5",
