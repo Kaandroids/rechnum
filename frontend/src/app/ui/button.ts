@@ -1,7 +1,9 @@
 import { computed, Directive, input } from '@angular/core';
 import { FOCUS_OUTLINE } from './focus';
 
-export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'text' | 'danger' | 'danger-text';
+/** `icon`: a square button with only an icon, such as the menu button; it needs an aria-label. */
+export type ButtonVariant =
+  'primary' | 'accent' | 'secondary' | 'text' | 'danger' | 'danger-text' | 'icon';
 export type ButtonSize = 'default' | 'small';
 
 const BASE =
@@ -15,11 +17,15 @@ const VARIANTS: Record<ButtonVariant, string> = {
   text: 'bg-transparent text-accent hover:text-accent-strong',
   danger: 'bg-danger text-white hover:bg-danger-ink',
   'danger-text': 'bg-transparent text-danger hover:text-danger-ink',
+  icon: 'shrink-0 bg-transparent text-muted hover:bg-subtle hover:text-ink',
 };
 
-const SIZES: Record<ButtonSize, { height: string; padding: string; textPadding: string }> = {
-  default: { height: 'h-12 text-base', padding: 'px-5', textPadding: 'px-3' },
-  small: { height: 'h-10 text-sm', padding: 'px-3.5', textPadding: 'px-2' },
+const SIZES: Record<
+  ButtonSize,
+  { height: string; padding: string; textPadding: string; square: string }
+> = {
+  default: { height: 'h-12 text-base', padding: 'px-5', textPadding: 'px-3', square: 'size-12' },
+  small: { height: 'h-10 text-sm', padding: 'px-3.5', textPadding: 'px-2', square: 'size-10' },
 };
 
 /**
@@ -39,6 +45,9 @@ export class UiButton {
   protected readonly classes = computed(() => {
     const variant = this.variant() || 'primary';
     const size = SIZES[this.size() || 'default'] ?? SIZES.default;
+    if (variant === 'icon') {
+      return `${BASE} ${size.square} ${VARIANTS.icon}`;
+    }
     const textOnly = variant === 'text' || variant === 'danger-text';
     return `${BASE} ${size.height} ${textOnly ? size.textPadding : size.padding} ${VARIANTS[variant]}`;
   });
