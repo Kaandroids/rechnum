@@ -1,0 +1,115 @@
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { TestBed } from '@angular/core/testing';
+import { ConfirmTone, UiDialogs } from './dialog';
+
+function open(tone?: ConfirmTone): Promise<boolean> {
+  return TestBed.inject(UiDialogs).confirm({
+    title: 'Remove Lea Koch?',
+    text: 'Lea Koch loses access to Muster GmbH at once.',
+    action: 'Remove',
+    tone,
+  });
+}
+
+// The CDK attaches the dialog and moves focus after the current task.
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+function dialog(): HTMLElement {
+  return document.querySelector('[role="alertdialog"]')!;
+}
+
+function buttons(): HTMLButtonElement[] {
+  return Array.from(dialog().querySelectorAll('button'));
+}
+
+describe('UiDialogs.confirm', () => {
+  // jsdom has no layout, so the CDK would see every button as invisible; treat buttons as tabbable.
+  beforeEach(() => {
+    const isButton = (element: Element) => element instanceof HTMLButtonElement;
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: isButton,
+            isTabbable: isButton,
+            isVisible: () => true,
+            isDisabled: () => false,
+          },
+        },
+      ],
+    });
+  });
+
+  afterEach(() =>
+    document.querySelectorAll('.cdk-overlay-container, body > main').forEach((c) => c.remove()),
+  );
+
+  it('names the dialog by its question and describes it by the consequence', async () => {
+    void open();
+    await settle();
+
+    expect(dialog().getAttribute('aria-modal')).toBe('true');
+    expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe(
+      'Remove Lea Koch?',
+    );
+    expect(document.getElementById(dialog().getAttribute('aria-describedby')!)?.textContent).toBe(
+      'Lea Koch loses access to Muster GmbH at once.',
+    );
+  });
+
+  it('starts on Cancel and resolves false when cancelled', async () => {
+    const result = open();
+    await settle();
+    const [cancel] = buttons();
+
+    expect(document.activeElement).toBe(cancel);
+    cancel.click();
+    expect(await result).toBe(false);
+  });
+
+  it('resolves true only for the action, styled as danger by default', async () => {
+    const result = open();
+    await settle();
+    const [, action] = buttons();
+
+    expect(action.textContent?.trim()).toBe('Remove');
+    expect(action.classList).toContain('bg-danger');
+    action.click();
+    expect(await result).toBe(true);
+  });
+
+  it('hides the page behind the dialog from screen readers', async () => {
+    const page = document.body.appendChild(document.createElement('main'));
+    void open();
+    await settle();
+
+    expect(page.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('resolves false on a click outside', async () => {
+    const result = open();
+    await settle();
+
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    expect(await result).toBe(false);
+  });
+
+  it('uses the primary button for consequential actions', async () => {
+    void open('consequential');
+    await settle();
+
+    expect(buttons()[1].classList).toContain('bg-ink');
+  });
+
+  it('resolves false on Escape', async () => {
+    const result = open();
+    await settle();
+
+    // The CDK reads keyCode, not key.
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+    );
+    expect(await result).toBe(false);
+  });
+});

@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker, UiStatus } from '..';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  UiAlert,
+  UiButton,
+  UiCard,
+  UiDialogs,
+  UiFormField,
+  UiHeading,
+  UiInput,
+  UiMarker,
+  UiStatus,
+} from '..';
 
 /** Shows every ui component in each state, for checking them in the browser while developing. */
 @Component({
@@ -56,6 +66,15 @@ import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker, U
       </section>
 
       <section class="flex flex-col gap-4">
+        <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Dialog</h2>
+        <div class="flex flex-wrap items-center gap-4">
+          <button uiButton="danger" type="button" (click)="confirmRemove()">Remove</button>
+          <button uiButton type="button" (click)="confirmRelease()">Release</button>
+          <span class="text-sm text-muted">Last answer: {{ answer() }}</span>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-4">
         <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Status</h2>
         <div class="flex flex-wrap gap-2">
           <ui-status shape="ring">Received</ui-status>
@@ -91,4 +110,26 @@ import { UiAlert, UiButton, UiCard, UiFormField, UiHeading, UiInput, UiMarker, U
     </main>
   `,
 })
-export class UiPreview {}
+export class UiPreview {
+  private readonly dialogs = inject(UiDialogs);
+  protected readonly answer = signal('none');
+
+  protected async confirmRemove(): Promise<void> {
+    const removed = await this.dialogs.confirm({
+      title: 'Remove Lea Koch?',
+      text: 'Lea Koch loses access to Muster GmbH at once.',
+      action: 'Remove',
+    });
+    this.answer.set(removed ? 'Remove' : 'Cancel');
+  }
+
+  protected async confirmRelease(): Promise<void> {
+    const released = await this.dialogs.confirm({
+      title: 'Release 12 invoices?',
+      text: 'Released invoices go to DATEV with the next export and cannot be changed afterwards.',
+      action: 'Release',
+      tone: 'consequential',
+    });
+    this.answer.set(released ? 'Release' : 'Cancel');
+  }
+}

@@ -41,6 +41,11 @@
         <source>Enter a valid email address.</source>
       </segment>
     </unit>
+    <unit id="2159130950882492111">
+      <segment>
+        <source>Cancel</source>
+      </segment>
+    </unit>
     <unit id="2204996388494028748">
       <segment>
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>

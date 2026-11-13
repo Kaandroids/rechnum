@@ -10,6 +10,9 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 
+/* Positions overlays such as dialogs (Angular CDK, ADR 0014). */
+@import '@angular/cdk/overlay-prebuilt.css';
+
 /*
  * Design tokens (ADR 0014), visual direction "Kobalt-Nacht · Mandarine". Tailwind's default palette,
  * fonts, radii and shadows are removed, so components can only use these.
