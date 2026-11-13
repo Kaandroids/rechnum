@@ -1,6 +1,6 @@
 import { UserOrganization } from '../api';
 
-/** The role as the user reads it, here and in the members list. */
+/** The role as the user reads it, such as in the organization switcher. */
 export function roleLabel(role: UserOrganization.RoleEnum): string {
   switch (role) {
     case 'OWNER':
