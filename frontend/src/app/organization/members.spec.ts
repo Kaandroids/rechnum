@@ -126,4 +126,17 @@ describe('Members', () => {
     expect(text(fixture)).not.toContain('We could not load the members.');
     expect(rows()).toHaveLength(1);
   });
+
+  it('lets a fresh token find out when the user was removed, instead of offering to try again', async () => {
+    const { fixture, http } = await render();
+
+    http
+      .expectOne('/api/organizations/current/members')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle();
+
+    http.expectOne('/api/auth/refresh');
+    fixture.detectChanges();
+    expect(text(fixture)).not.toContain('We could not load the members.');
+  });
 });
