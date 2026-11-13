@@ -1,0 +1,70 @@
+---
+name: review-pr
+description: Reviews a pull request in up to three independent lanes (correctness with /code-review, rechnum security, accessibility), fixes the valid findings on the same pull request and reports to the user in the chat. Runs after every new pull request through .claude/hooks/review-new-pr.sh, or when asked to review a pull request. Takes the pull request number or URL.
+---
+
+# Review a pull request
+
+Review pull request `$ARGUMENTS`, fix what is valid and report in the chat. Never post on GitHub:
+comments there need the user's go-ahead.
+
+## 1. Pick the lanes
+
+Run `gh pr diff $ARGUMENTS --name-only` and choose:
+
+| Lane | Runs when |
+|------|-----------|
+| Correctness: `/code-review high $ARGUMENTS` | always, unless only Markdown changed |
+| Security: the `review-security` skill | anything under `backend/`, a migration, `frontend/src/app/auth/`, an interceptor, `compose.yaml`, `.github/` or `.claude/hooks/` |
+| Accessibility: the `review-accessibility` skill | any `.ts` file with a template, `.html` or `.css` under `frontend/src/` |
+
+## 2. Start them in parallel
+
+In one message: invoke the `code-review` skill with `high <number>`, and start one subagent per
+other lane whose prompt only says to run its skill on the pull request number. Do not pass your
+own view of the change: the lanes must not lean on each other or on you. Wait for all of them.
+
+## 3. Check every finding
+
+Read the code behind each finding before acting on it:
+
+- Only the pull request's diff counts. Uncommitted changes in the working tree, such as the
+  user's local `frontend/angular.json`, are not part of it; drop findings about them.
+- Drop findings the code already handles, findings about code the pull request neither changes
+  nor affects, and repeats; merge two lanes' findings about the same thing.
+- Judge each against the ADRs and CLAUDE.md files. A finding that asks for something an ADR or the
+  user decided against is declined with that reason.
+- Decline, with a reason, what would need rewriting pushed commits (no force-push) or belongs in
+  another issue; name the issue.
+
+Give each kept finding a severity: **high** (data of another tenant or user, lost or wrong
+records, a broken flow), **medium** (a user hits it in a plausible case), **low** (rare, cosmetic
+or maintenance).
+
+## 4. Fix the valid ones
+
+- One concern per commit; production code, tests and config in separate commits (CLAUDE.md).
+- For every fix, a test that fails without it: break the fix on purpose, see the test fail,
+  restore it.
+- Run the checks of the parts that changed, judged by exit code:
+  - backend: `./mvnw verify` (JDK 25);
+  - frontend: `npm run format:check`, `npm run lint`, `npm run i18n:check`,
+    `npx ng test --watch=false`, `npx ng build`. Not `npm test` or `npm run build` while the user's
+    dev server runs: they regenerate the API client under it.
+- Push to the same branch. Look at UI changes in a browser when the change is visible.
+
+## 5. Report in the chat
+
+In the user's language, short:
+
+```
+PR #<n> review: <lanes run>, <k> findings → <f> fixed, <d> declined
+| # | Lane | Severity | Finding | Outcome |
+|---|------|----------|---------|---------|
+| 1 | Security | High | <one line> | Fixed (<short sha>) |
+| 2 | Accessibility | Medium | <one line> | Declined: <reason> |
+Checks: <which ran, with results> · <link to the pull request>
+```
+
+Name the mutation checks that caught each fix, and anything not verified. Do not review again
+after the fixes unless the user asks.
