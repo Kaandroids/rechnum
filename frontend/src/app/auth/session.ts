@@ -18,6 +18,8 @@ const REFRESH_TIMEOUT_MS = 10_000;
 // would only fail, delay the first page and count against the per-IP refresh limit (ADR 0013).
 // A flag only; tokens never go to storage (ADR 0006).
 const SESSION_HINT_KEY = 'rechnum.had-session';
+// Per tab, like the selection itself: a reload keeps it, other tabs and new ones do not see it.
+const ORGANIZATION_KEY = 'rechnum.organization';
 
 // After a failure that says nothing about the session (network, 5xx), the next attempt.
 const RETRY_AFTER_TRANSIENT_FAILURE_MS = 15_000;
@@ -36,8 +38,9 @@ export class Session {
   /** The signed-in user's id (the token's subject), for what the browser keeps per user. */
   readonly userId = computed(() => subject(this.token()));
 
-  // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019).
-  private readonly organization = signal<string | null>(null);
+  // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019). A reload asks
+  // the restored session for the same one.
+  private readonly organization = signal<string | null>(readOrganization());
   /** The organization the access token acts in, if one is selected. */
   readonly organizationId = this.organization.asReadonly();
 
@@ -70,7 +73,7 @@ export class Session {
     if (this.ended !== endedBefore) {
       return;
     }
-    this.organization.set(organizationId);
+    this.setOrganization(organizationId);
     this.start(response.accessToken, response.expiresIn);
   }
 
@@ -122,7 +125,7 @@ export class Session {
     this.ended++;
     clearTimeout(this.refreshTimer);
     this.token.set(null);
-    this.organization.set(null);
+    this.setOrganization(null);
     writeHint(false);
   }
 
@@ -162,7 +165,7 @@ export class Session {
         // rejects the organization before it uses up the refresh token, so the cookie still works.
         // TODO(#39): tell this apart from a rejected origin by its error code; until then, that
         // costs one more refresh before the session ends.
-        this.organization.set(null);
+        this.setOrganization(null);
         return this.refreshOnce();
       }
       if (failure.kind === 'rejected') {
@@ -183,6 +186,11 @@ export class Session {
       }
       return false;
     }
+  }
+
+  private setOrganization(organizationId: string | null) {
+    this.organization.set(organizationId);
+    writeOrganization(organizationId);
   }
 
   private start(accessToken: string, expiresInSeconds: number) {
@@ -233,5 +241,26 @@ function writeHint(hadSession: boolean) {
     }
   } catch {
     // Without storage, every start refreshes; see readHint.
+  }
+}
+
+// Storage can be unavailable (private browsing, blocked site data); then a reload selects anew.
+function readOrganization(): string | null {
+  try {
+    return sessionStorage.getItem(ORGANIZATION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeOrganization(organizationId: string | null) {
+  try {
+    if (organizationId) {
+      sessionStorage.setItem(ORGANIZATION_KEY, organizationId);
+    } else {
+      sessionStorage.removeItem(ORGANIZATION_KEY);
+    }
+  } catch {
+    // The selection then lasts until the page is reloaded.
   }
 }
