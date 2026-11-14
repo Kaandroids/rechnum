@@ -91,6 +91,11 @@
         <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
       </segment>
     </unit>
+    <unit id="1891099440805315549">
+      <segment>
+        <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
+      </segment>
+    </unit>
     <unit id="189231548076976720">
       <segment>
         <source>Create an organization · rechnum</source>

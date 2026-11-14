@@ -167,6 +167,18 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                     </div>
                   </div>
                 }
+              } @else if (invitation.hasAccount) {
+                <div class="flex flex-col gap-5">
+                  <p i18n>
+                    This address already has an account. Sign in, and you come back here to accept
+                    the invitation.
+                  </p>
+                  <div>
+                    <a uiButton routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }" i18n
+                      >Sign in</a
+                    >
+                  </div>
+                </div>
               }
             </div>
           }
@@ -270,6 +282,11 @@ export class Invitation {
     }
   }
 
+  /** Where the sign-in comes back to (#186): this invitation. */
+  protected returnUrl(): string {
+    return this.router.url;
+  }
+
   /** Joins the organization and opens it (#184). */
   protected async accept(): Promise<void> {
     const token = this.token();
@@ -328,7 +345,7 @@ export class Invitation {
     // Like every sign-out: the opened organizations point to the user and their clients (GDPR).
     this.organizations.forgetRecent();
     // The invited account signs in and comes back here to accept.
-    await this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+    await this.router.navigate(['/login'], { queryParams: { returnUrl: this.returnUrl() } });
     this.busy.set(false);
   }
 
