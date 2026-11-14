@@ -186,6 +186,11 @@
         <source>Enter your email. We will send you a link to choose your password.</source>
       </segment>
     </unit>
+    <unit id="3000432470224935270">
+      <segment>
+        <source>This address has no account yet. Create it now, and you join straight away.</source>
+      </segment>
+    </unit>
     <unit id="3076687427621376223">
       <segment>
         <source>Organization</source>
@@ -324,6 +329,11 @@
     <unit id="434713590835818068">
       <segment>
         <source>More organizations</source>
+      </segment>
+    </unit>
+    <unit id="4358455225948940524">
+      <segment>
+        <source>You are a member of <ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/>. Sign in to open it.</source>
       </segment>
     </unit>
     <unit id="4365227028908342999">
@@ -759,6 +769,11 @@
     <unit id="8239835773036836567">
       <segment>
         <source>Your role: <ph id="0" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></source>
+      </segment>
+    </unit>
+    <unit id="824247795922045716">
+      <segment>
+        <source>Create account and join</source>
       </segment>
     </unit>
     <unit id="827200100431249089">

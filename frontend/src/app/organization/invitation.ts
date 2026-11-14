@@ -19,15 +19,22 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { InvitationPreview, InvitationsService, UserOrganization } from '../api';
 import { Account } from '../auth/account';
+import { form, submit } from '@angular/forms/signals';
 import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { AuthLayout, AuthSample } from '../auth/auth-layout';
+import {
+  NewAccount,
+  NewAccountFields,
+  newAccountRequest,
+  newAccountRules,
+} from '../auth/new-account';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiDialogs, UiHeading, UiMarker } from '../ui';
 import { initials } from './initials';
 import { Organizations } from './organizations';
 import { roleHint, roleLabel } from './roles';
 
-type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
+type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined' | 'registered';
 
 /**
  * The page the emailed invitation link opens (`/invitations?token=…`, OrganizationMailer in the
@@ -40,6 +47,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
     AuthLayout,
     AuthSample,
     DatePipe,
+    NewAccountFields,
     NgTemplateOutlet,
     RouterLink,
     UiAlert,
@@ -83,11 +91,25 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
               <div>
                 <a uiButton="secondary" routerLink="/" i18n>Go to rechnum</a>
               </div>
-            } @else if (preview()?.hasAccount) {
+            } @else if (hasAccount()) {
               <div>
                 <a uiButton="secondary" routerLink="/login" i18n>Go to sign in</a>
               </div>
             }
+          </div>
+        }
+        @case ('registered') {
+          <!-- Only when the new session could not be taken up: account and membership exist. -->
+          <div class="flex flex-col gap-5">
+            <h1 #heading uiHeading tabindex="-1" class="outline-none" i18n>
+              Your account is <mark uiMarker>ready.</mark>
+            </h1>
+            <p class="text-muted" i18n>
+              You are a member of {{ preview()?.organizationName }}. Sign in to open it.
+            </p>
+            <div>
+              <a uiButton routerLink="/login" i18n>Sign in</a>
+            </div>
           </div>
         }
         @case ('failed') {
@@ -206,40 +228,60 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
                     </div>
                   </div>
                 }
-              } @else if (invitation.hasAccount) {
+              } @else if (hasAccount()) {
                 <div class="flex flex-col gap-5">
                   <p i18n>
                     This address already has an account. Sign in, and you come back here to accept
                     the invitation.
                   </p>
+                  @if (answerFailure(); as message) {
+                    <ui-alert>{{ message }}</ui-alert>
+                  }
                   <div>
-                    <a uiButton routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }" i18n
+                    <a
+                      #signInLink
+                      uiButton
+                      routerLink="/login"
+                      [queryParams]="{ returnUrl: returnUrl() }"
+                      i18n
                       >Sign in</a
                     >
                   </div>
                   <ng-container [ngTemplateOutlet]="declineAsLink" />
                 </div>
               } @else {
-                <!-- The form to create the account joins here (#185). -->
-                <ng-container [ngTemplateOutlet]="declineAsLink" />
-              }
-              <!-- Declining needs no account: someone who does not want to join need not sign up. -->
-              <ng-template #declineAsLink>
-                <div class="flex flex-col gap-3">
+                <form class="flex flex-col gap-6" novalidate (submit)="onRegister($event)">
+                  <p i18n>
+                    This address has no account yet. Create it now, and you join straight away.
+                  </p>
                   @if (answerFailure(); as message) {
                     <ui-alert>{{ message }}</ui-alert>
                   }
+                  <app-new-account-fields [account]="accountForm" />
                   <div>
-                    <button
-                      uiButton="text"
-                      type="button"
-                      [attr.aria-disabled]="busy() || null"
-                      (click)="decline()"
-                      i18n
-                    >
-                      Decline invitation
+                    <!-- Not disabled natively: that would take focus from the pressed button. -->
+                    <button uiButton type="submit" [attr.aria-disabled]="busy() || null" i18n>
+                      Create account and join
                     </button>
                   </div>
+                </form>
+                <ng-container [ngTemplateOutlet]="declineAsLink" />
+              }
+              <!--
+                Declining needs no account: someone who does not want to join need not sign up. Its
+                failures show where the branch shows its own.
+              -->
+              <ng-template #declineAsLink>
+                <div>
+                  <button
+                    uiButton="text"
+                    type="button"
+                    [attr.aria-disabled]="busy() || null"
+                    (click)="decline()"
+                    i18n
+                  >
+                    Decline invitation
+                  </button>
                 </div>
               </ng-template>
             </div>
@@ -298,7 +340,7 @@ export class Invitation {
   readonly token = input<string>();
 
   protected readonly preview = signal<InvitationPreview | null>(null);
-  private readonly ended = signal<'invalid' | 'failed' | 'declined' | null>(null);
+  private readonly ended = signal<'invalid' | 'failed' | 'declined' | 'registered' | null>(null);
   protected readonly loading = signal(false);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly injector = inject(Injector);
@@ -346,6 +388,82 @@ export class Invitation {
     if (!this.loading()) {
       await this.load(this.token(), true);
     }
+  }
+
+  private readonly model = signal<NewAccount>({ firstName: '', lastName: '', password: '' });
+  protected readonly accountForm = form(this.model, newAccountRules);
+  /** The address got an account since the page loaded: signing in is what is left. */
+  private readonly accountExists = signal(false);
+  protected readonly hasAccount = computed(
+    () => !!this.preview()?.hasAccount || this.accountExists(),
+  );
+  private readonly signInLink = viewChild<ElementRef<HTMLElement>>('signInLink');
+
+  protected async onRegister(event: Event): Promise<void> {
+    event.preventDefault();
+    await submit(this.accountForm, async () => {
+      await this.register();
+      return undefined;
+    });
+  }
+
+  /** Creates the account, joins and opens the organization (#185): the backend signs in (ADR 0023). */
+  private async register(): Promise<void> {
+    const token = this.token();
+    if (this.busy() || !token) {
+      return;
+    }
+    this.busy.set(true);
+    this.answerFailure.set(null);
+    // Drops what the tab remembers of an earlier session, e.g. its organization, and answers still
+    // on their way for it: the new member's session replaces it.
+    await this.session.endForAnotherAccount();
+    try {
+      await firstValueFrom(
+        this.api.registerThroughInvitation({ token, ...newAccountRequest(this.model()) }),
+      );
+    } catch (error) {
+      if (!this.outdated(token)) {
+        this.busy.set(false);
+        const failure = apiFailure(error);
+        if (this.endIfGone(failure)) {
+          return;
+        }
+        if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
+          // The page now says the address has an account; focus goes to signing in.
+          this.accountExists.set(true);
+          afterNextRender(() => this.signInLink()?.nativeElement.focus(), {
+            injector: this.injector,
+          });
+        } else {
+          this.answerFailure.set(apiFailureMessage(failure));
+        }
+      }
+      return;
+    }
+    // Signed in by the backend (ADR 0023), also when the user has left the page meanwhile; the
+    // only organization of the new account is what the shell opens.
+    const signedIn = await this.session.refresh();
+    if (this.outdated(token)) {
+      return;
+    }
+    this.busy.set(false);
+    if (signedIn) {
+      await this.router.navigateByUrl('/');
+    } else {
+      this.ended.set('registered');
+      this.focusHeading();
+    }
+  }
+
+  /** A 404 from answering: used, withdrawn or expired since the page loaded. */
+  private endIfGone(failure: ApiFailure): boolean {
+    if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
+      this.ended.set('invalid');
+      this.focusHeading();
+      return true;
+    }
+    return false;
   }
 
   /** Where the sign-in comes back to (#186): this invitation. */
@@ -424,11 +542,7 @@ export class Invitation {
       if (!this.outdated(token)) {
         this.busy.set(false);
         const failure = apiFailure(error);
-        if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
-          // Answered, withdrawn or expired since the page loaded.
-          this.ended.set('invalid');
-          this.focusHeading();
-        } else {
+        if (!this.endIfGone(failure)) {
           this.answerFailure.set(apiFailureMessage(failure));
         }
       }
@@ -465,11 +579,10 @@ export class Invitation {
   }
 
   private refuse(failure: ApiFailure): void {
-    if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
-      // Used, withdrawn or expired since the page loaded.
-      this.ended.set('invalid');
-      this.focusHeading();
-    } else if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
+    if (this.endIfGone(failure)) {
+      return;
+    }
+    if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
       this.refused.set(true);
       // The focused Accept button gives way to the sign-out: focus follows, and the notice above it
       // is read on the way.
@@ -497,6 +610,9 @@ export class Invitation {
     this.joined.set(null);
     this.refused.set(false);
     this.alreadyMember.set(false);
+    this.accountExists.set(false);
+    // Another link may be for another address: nothing typed for the one before carries over.
+    this.accountForm().reset({ firstName: '', lastName: '', password: '' });
     this.answerFailure.set(null);
     // An answer for the link before is dropped, so it does not end what it started.
     this.busy.set(false);
