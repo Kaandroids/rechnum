@@ -53,6 +53,7 @@ const ROLE_HINTS: Record<Role, string> = {
         <h2 id="invite-heading" class="font-display text-xl font-extrabold" i18n>
           Invite a member
         </h2>
+        <!-- 7 days: InvitationService.VALIDITY in the backend; change both together. -->
         <p class="text-muted" i18n>
           We send a link that is valid for 7 days. Without an account, one is created when the
           invitation is accepted.
