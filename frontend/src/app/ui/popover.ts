@@ -45,8 +45,11 @@ import { AttachedPanel, attachNextTo, PanelAlign } from './overlay';
 })
 export class UiPopover {
   readonly label = input.required<string>();
-  /** The edge of the button the panel lines up with; `end` for buttons on the right of the page. */
-  readonly align = input<PanelAlign>('start');
+  /**
+   * The edge of the button the panel lines up with; `end` for buttons on the right of the page.
+   * Not `align`: that HTML attribute would stay on the element and right-align its text.
+   */
+  readonly edge = input<PanelAlign>('start');
   readonly closed = output();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -75,7 +78,7 @@ export class UiPopover {
       return;
     }
     this.origin = origin;
-    this.attached = attachNextTo(this.injector, this.host.nativeElement, origin, this.align());
+    this.attached = attachNextTo(this.injector, this.host.nativeElement, origin, this.edge());
     // A click on the button itself toggles; anywhere else closes.
     this.attached.overlay.outsidePointerEvents().subscribe((event) => {
       if (!origin.contains(event.target as Node)) {

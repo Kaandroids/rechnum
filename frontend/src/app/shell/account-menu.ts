@@ -20,7 +20,7 @@ import { FOCUS_OUTLINE } from '../ui/focus';
       <span class="truncate text-sm font-bold max-sm:sr-only">{{ email() ?? fallbackLabel }}</span>
       <ui-icon class="text-muted" [size]="16" path="M4 6l4 4 4-4" />
     </button>
-    <ui-menu #menu="ngMenu" align="end" class="w-70" (itemSelected)="choose($event)">
+    <ui-menu #menu="ngMenu" edge="end" class="w-70" (itemSelected)="choose($event)">
       @if (email(); as email) {
         <!-- Repeats the button's text, which screen readers have already heard. -->
         <div class="flex min-w-0 items-center gap-3 px-2.5 pt-1.5 pb-2" aria-hidden="true">

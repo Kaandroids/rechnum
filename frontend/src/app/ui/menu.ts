@@ -47,8 +47,11 @@ export type MenuAlign = PanelAlign;
   template: '<ng-content />',
 })
 export class UiMenu {
-  /** The edge of the button the menu lines up with; `end` for buttons on the right of the page. */
-  readonly align = input<MenuAlign>('start');
+  /**
+   * The edge of the button the menu lines up with; `end` for buttons on the right of the page.
+   * Not `align`: that HTML attribute would stay on the element and right-align its text.
+   */
+  readonly edge = input<MenuAlign>('start');
 
   private readonly menu = inject(Menu);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -74,7 +77,7 @@ export class UiMenu {
   }
 
   private open(origin: HTMLElement): void {
-    this.attached ??= attachNextTo(this.injector, this.host.nativeElement, origin, this.align());
+    this.attached ??= attachNextTo(this.injector, this.host.nativeElement, origin, this.edge());
     this.opened.set(true);
   }
 
