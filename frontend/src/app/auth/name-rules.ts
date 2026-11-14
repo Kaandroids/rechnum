@@ -10,6 +10,8 @@ import {
 /** The longest part of a name, counted as the backend counts it (`PersonName.MAX_LENGTH`). */
 const MAX_LENGTH = 100;
 const CONTROL = /\p{Cc}/u;
+// Zero-width spaces and the like: the backend keeps no name made only of them.
+const INVISIBLE = /\p{Cf}/gu;
 
 /**
  * Rules for a first or last name being given (#159), as the backend's `PersonNamePart` judges it:
@@ -21,7 +23,7 @@ export function nameRules(part: SchemaPath<string>, missing: string) {
   required(part, { message: missing });
   validate(part, ({ value }) => {
     const name = value().trim();
-    if (!name) {
+    if (!name.replace(INVISIBLE, '')) {
       return requiredError({ message: missing });
     }
     // Characters as the backend counts them: an emoji is one, not two UTF-16 units.
