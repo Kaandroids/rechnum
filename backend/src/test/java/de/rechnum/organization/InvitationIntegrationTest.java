@@ -11,6 +11,7 @@ import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
 import java.sql.DriverManager;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -68,6 +69,15 @@ class InvitationIntegrationTest {
         assertThat(preview).bodyJson().extractingPath("$.email").isEqualTo(email);
         assertThat(preview).bodyJson().extractingPath("$.role").isEqualTo("ACCOUNTANT");
         assertThat(preview).bodyJson().extractingPath("$.hasAccount").isEqualTo(false);
+        // Seven days from now: the link's validity (InvitationService.VALIDITY).
+        assertThat(preview)
+                .bodyJson()
+                .extractingPath("$.expiresAt")
+                .asString()
+                .satisfies(expiresAt -> assertThat(Instant.parse(expiresAt))
+                        .isBetween(
+                                Instant.now().plus(Duration.ofDays(7)).minus(Duration.ofMinutes(5)),
+                                Instant.now().plus(Duration.ofDays(7))));
     }
 
     @Test
