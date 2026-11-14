@@ -3,11 +3,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
@@ -127,6 +129,14 @@ export class InviteMember {
 
   constructor() {
     afterNextRender(() => this.email().nativeElement.focus());
+    // A role no longer offered, e.g. after losing the owner's rights, is not sent behind the
+    // user's back.
+    effect(() => {
+      const roles = this.roles();
+      if (!roles.includes(this.model().role)) {
+        untracked(() => this.model.update((model) => ({ ...model, role: 'ACCOUNTANT' })));
+      }
+    });
   }
 
   protected async onSubmit(event: Event) {
