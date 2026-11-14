@@ -56,7 +56,7 @@ describe('Invitation', () => {
   });
 
   it('says the link no longer works when the backend does not know it', async () => {
-    const { harness, http, main, root } = await open('/invitations?token=used');
+    const { harness, http, main, root, aside } = await open('/invitations?token=used');
 
     http
       .expectOne('/api/invitations/preview')
@@ -66,6 +66,8 @@ describe('Invitation', () => {
 
     expect(main()).toContain('This link no longer works');
     expect(root.querySelector('a[href="/login"]')?.textContent?.trim()).toBe('Go to sign in');
+    // Without an invitation to show, the right side keeps the sample invoice, not an empty panel.
+    expect(aside()).toContain('Beispiel GmbH');
   });
 
   it('says the same for a link without a token, without asking the backend', async () => {
