@@ -427,6 +427,7 @@ describe('Invitation', () => {
     await settle();
     harness.detectChanges();
 
+    expect(main()).toContain('Muster GmbH invites you.');
     expect(main()).not.toContain('Sign in');
   });
 });

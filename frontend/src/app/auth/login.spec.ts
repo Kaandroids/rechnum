@@ -32,6 +32,18 @@ describe('Login', () => {
     expect(navigate).toHaveBeenCalledWith('/invoices');
   });
 
+  it('comes back to an invitation with its link intact after signing in', async () => {
+    const { fixture, http, navigate } = render('/invitations?token=abc');
+
+    await signIn(fixture);
+    http
+      .expectOne('/api/auth/login')
+      .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith('/invitations?token=abc');
+  });
+
   it('does not redirect to other sites after signing in', async () => {
     const { fixture, http, navigate } = render('//evil.example');
 
