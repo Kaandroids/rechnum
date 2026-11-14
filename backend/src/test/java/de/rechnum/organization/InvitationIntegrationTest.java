@@ -381,7 +381,18 @@ class InvitationIntegrationTest {
                 .param(email)
                 .query(UUID.class)
                 .single();
-        assertThat(jwtDecoder.decode(accessToken).getSubject()).isEqualTo(userId.toString());
+        var claims = jwtDecoder.decode(accessToken);
+        assertThat(claims.getSubject()).isEqualTo(userId.toString());
+        assertThat(claims.getClaimAsString("org"))
+                .isEqualTo(owner.organizationId().toString());
+    }
+
+    @Test
+    void anUnknownLinkSignsNobodyIn() {
+        var refused = register("unknown-token", PASSWORD);
+
+        assertThat(refused).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(refused.getResponse().getHeader(HttpHeaders.SET_COOKIE)).isNull();
     }
 
     @Test
