@@ -40,6 +40,17 @@ describe('AccountMenu', () => {
     expect(trigger.textContent).toContain('anna@muster-gmbh.de');
   });
 
+  it('starts the name and the address at the same place in the menu', async () => {
+    const { open } = await render((request) =>
+      request.flush({ email: 'a@b.de', firstName: 'Anna', lastName: 'Neumann' }),
+    );
+
+    open();
+
+    // The HTML attribute "align" right-aligns text in the browser; jsdom does not lay out.
+    expect(document.querySelector('ui-menu')?.hasAttribute('align')).toBe(false);
+  });
+
   it('still offers to sign out when the account could not be loaded', async () => {
     const { trigger, signOutItem, open } = await render((request) =>
       request.flush(null, { status: 503, statusText: 'Unavailable' }),
