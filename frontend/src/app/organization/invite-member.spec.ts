@@ -120,6 +120,25 @@ describe('InviteMember', () => {
     expect(fixture.componentInstance.sent).toBe('lea@muster.de');
   });
 
+  it('keeps the button focusable while it sends, and sends once', async () => {
+    const { fixture, http, type } = await render();
+    type('lea@muster.de');
+    const button = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.includes('Send invitation'))!;
+    button.focus();
+
+    button.click();
+    await settle(fixture);
+    button.click();
+    await settle(fixture);
+
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(button);
+    http.expectOne('/api/organizations/current/invitations');
+  });
+
   it('says so at the field when the person is a member already, until the address changes', async () => {
     const { fixture, http, type, send } = await render();
     type('anna@muster.de');
