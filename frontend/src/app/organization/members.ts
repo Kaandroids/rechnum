@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Member, MembersService } from '../api';
+import { avatarLetters, displayName, hasName } from '../auth/person';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiHeading, UiIcon } from '../ui';
 import { InviteMember } from './invite-member';
@@ -22,8 +23,8 @@ import { Organizations } from './organizations';
 import { compareRoles, roleLabel } from './roles';
 
 /**
- * Who works in the organization and with which role. Until users have names (#159), the email
- * address is how a member is shown.
+ * Who works in the organization and with which role. A member is shown by name with the email
+ * address below; accounts from before names were asked for (#159) are shown by their address.
  */
 @Component({
   selector: 'app-members',
@@ -114,9 +115,14 @@ import { compareRoles, roleLabel } from './roles';
                       <span
                         class="flex size-9 shrink-0 items-center justify-center rounded-full bg-subtle text-sm font-extrabold"
                         aria-hidden="true"
-                        >{{ member.email.charAt(0).toUpperCase() }}</span
+                        >{{ avatarLetters(member) }}</span
                       >
-                      <span class="min-w-0 font-bold break-all">{{ member.email }}</span>
+                      <span class="flex min-w-0 flex-col">
+                        <span class="font-bold break-words">{{ displayName(member) }}</span>
+                        @if (hasName(member)) {
+                          <span class="text-sm text-muted break-all">{{ member.email }}</span>
+                        }
+                      </span>
                       @if (member.userId === session.userId()) {
                         <span
                           class="shrink-0 rounded-full bg-marker px-2 py-0.5 text-xs font-bold"
@@ -170,6 +176,9 @@ export class Members {
     () => this.loaded()?.filter((member) => member.role === 'OWNER').length ?? 0,
   );
   protected readonly role = roleLabel;
+  protected readonly displayName = displayName;
+  protected readonly hasName = hasName;
+  protected readonly avatarLetters = avatarLetters;
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');

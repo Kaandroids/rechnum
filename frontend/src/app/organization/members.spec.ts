@@ -7,8 +7,14 @@ import { Members } from './members';
 import { Organizations } from './organizations';
 import { answerSelection, organization } from './testing';
 
-function member(userId: string, email: string, role: Member.RoleEnum, joinedAt: string): Member {
-  return { userId, email, role, joinedAt };
+function member(
+  userId: string,
+  email: string,
+  role: Member.RoleEnum,
+  joinedAt: string,
+  name: Pick<Member, 'firstName' | 'lastName'> = {},
+): Member {
+  return { userId, email, role, joinedAt, ...name };
 }
 
 // jsdom does no layout: the tests say when the table region changed size.
@@ -62,22 +68,23 @@ describe('Members', () => {
   it('lists the members owners first, with role and the date they joined', async () => {
     const { fixture, http, rows } = await render();
 
-    http
-      .expectOne('/api/organizations/current/members')
-      .flush([
-        member('user-1', 'anna@muster.de', 'OWNER', '2026-10-03T09:00:00Z'),
-        member('user-3', 'tobias@muster.de', 'VIEWER', '2026-10-05T09:00:00Z'),
-        member('user-2', 'lea@muster.de', 'ADMIN', '2026-10-12T09:00:00Z'),
-        member('user-4', 'jonas@muster.de', 'OWNER', '2026-10-20T09:00:00Z'),
-      ]);
+    http.expectOne('/api/organizations/current/members').flush([
+      member('user-1', 'anna@muster.de', 'OWNER', '2026-10-03T09:00:00Z'),
+      member('user-3', 'tobias@muster.de', 'VIEWER', '2026-10-05T09:00:00Z', {
+        firstName: 'Tobias',
+        lastName: 'Weber',
+      }),
+      member('user-2', 'lea@muster.de', 'ADMIN', '2026-10-12T09:00:00Z'),
+      member('user-4', 'jonas@muster.de', 'OWNER', '2026-10-20T09:00:00Z'),
+    ]);
     await settle(fixture);
 
-    // Avatar initial, email and the badge on the user's own row, each in its own element.
+    // Avatar letters, name or else email, the email below a name, and the user's own badge.
     expect(rows()).toEqual([
       ['Aanna@muster.de', 'Owner', 'Oct 3, 2026'],
       ['Jjonas@muster.de', 'Owner', 'Oct 20, 2026'],
       ['Llea@muster.deYou', 'Administrator', 'Oct 12, 2026'],
-      ['Ttobias@muster.de', 'Read-only', 'Oct 5, 2026'],
+      ['TWTobias Webertobias@muster.de', 'Read-only', 'Oct 5, 2026'],
     ]);
     expect(text(fixture)).toContain('4 members');
     expect(text(fixture)).toContain('The organization always needs at least one owner.');

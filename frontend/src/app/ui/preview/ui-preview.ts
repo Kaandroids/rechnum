@@ -123,7 +123,7 @@ import {
           <button uiButton="secondary" size="small" type="button" [uiMenuTrigger]="accountMenu">
             Account
           </button>
-          <ui-menu #accountMenu="ngMenu" align="end" (itemSelected)="picked.set($event)">
+          <ui-menu #accountMenu="ngMenu" edge="end" (itemSelected)="picked.set($event)">
             <button uiMenuItem type="button" value="Account">My account</button>
             <button uiMenuItem type="button" value="Security">Password and security</button>
             <hr uiMenuSeparator />
