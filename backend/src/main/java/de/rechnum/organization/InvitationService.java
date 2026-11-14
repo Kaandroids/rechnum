@@ -127,7 +127,8 @@ class InvitationService {
                     organizationName(invitation),
                     invitation.getEmail(),
                     invitation.getRole(),
-                    accounts.findByEmail(invitation.getEmail()).isPresent());
+                    accounts.findByEmail(invitation.getEmail()).isPresent(),
+                    invitation.getExpiresAt());
         });
     }
 
@@ -274,5 +275,6 @@ class InvitationService {
         }
     }
 
-    record InvitationPreview(String organizationName, String email, Role role, boolean hasAccount) {}
+    /** `expiresAt` tells the invitee how long the link works, so they can answer in time. */
+    record InvitationPreview(String organizationName, String email, Role role, boolean hasAccount, Instant expiresAt) {}
 }

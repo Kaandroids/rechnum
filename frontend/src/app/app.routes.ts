@@ -34,6 +34,13 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/complete-registration').then((m) => m.CompleteRegistration),
   },
   {
+    // The path is part of the emailed link (OrganizationMailer in the backend). Open to everyone: the
+    // invitee may be signed in, signed out or have no account yet.
+    path: 'invitations',
+    title: $localize`Invitation · rechnum`,
+    loadComponent: () => import('./organization/invitation').then((m) => m.Invitation),
+  },
+  {
     path: 'organizations/new',
     title: $localize`Create an organization · rechnum`,
     canMatch: [signedIn],
