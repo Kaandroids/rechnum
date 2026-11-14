@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { Account } from '../auth/account';
-import { avatarLetters, displayName, hasName } from '../auth/person';
+import { avatarLetters, hasName } from '../auth/person';
 import { UiIcon, UiMenu, UiMenuItem, UiMenuSeparator, UiMenuTrigger } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
 
@@ -58,11 +58,7 @@ export class AccountMenu {
 
   private readonly account = inject(Account);
 
-  /** The name, or the email address for an account without one (#159). */
-  protected readonly name = computed(() => {
-    const current = this.account.current();
-    return current ? displayName(current) : null;
-  });
+  protected readonly name = this.account.name;
   /** Only beside a name; an account without one already shows it as the name. */
   protected readonly email = computed(() => {
     const current = this.account.current();

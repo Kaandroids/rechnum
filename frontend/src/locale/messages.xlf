@@ -316,6 +316,11 @@
         <source>Organization:</source>
       </segment>
     </unit>
+    <unit id="4393907152675838900">
+      <segment>
+        <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
+      </segment>
+    </unit>
     <unit id="446782022838720193">
       <segment>
         <source>Sign in · rechnum</source>
@@ -324,6 +329,11 @@
     <unit id="4552436772220984124">
       <segment>
         <source>Sign up again</source>
+      </segment>
+    </unit>
+    <unit id="4627138648210714018">
+      <segment>
+        <source>You have joined <ph id="0" equiv="organization" disp="organization.name"/>, but we could not open it. <ph id="1" equiv="message" disp="message"/></source>
       </segment>
     </unit>
     <unit id="4641819873625084705">
@@ -441,6 +451,11 @@
         <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
       </segment>
     </unit>
+    <unit id="6118970704315403213">
+      <segment>
+        <source>Accept invitation</source>
+      </segment>
+    </unit>
     <unit id="6125881209478382240">
       <segment>
         <source>Checking for duplicates …</source>
@@ -516,6 +531,11 @@
         <source>Try again</source>
       </segment>
     </unit>
+    <unit id="6679123668590192351">
+      <segment>
+        <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
+      </segment>
+    </unit>
     <unit id="6715427768585686995">
       <segment>
         <source>Enter the name of the organization.</source>
@@ -524,6 +544,11 @@
     <unit id="6734036723802992545">
       <segment>
         <source>Send again</source>
+      </segment>
+    </unit>
+    <unit id="6790221365411285055">
+      <segment>
+        <source>Sign out and continue with the right address</source>
       </segment>
     </unit>
     <unit id="6796249520972944862">
@@ -549,6 +574,11 @@
     <unit id="2947118955932863508">
       <segment>
         <source>This name is too long.</source>
+      </segment>
+    </unit>
+    <unit id="2993960130100275851">
+      <segment>
+        <source>This invitation is for <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ invitation.email }}"/></pc>. You are signed in as <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ current.email }}"/></pc>.</source>
       </segment>
     </unit>
     <unit id="7029149153333026398">
@@ -679,6 +709,11 @@
     <unit id="8085747430628860478">
       <segment>
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> invites <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">you.</pc></source>
+      </segment>
+    </unit>
+    <unit id="8177023686037789423">
+      <segment>
+        <source>This invitation is for another email address than the one you are signed in with.</source>
       </segment>
     </unit>
     <unit id="8222944238757802324">
