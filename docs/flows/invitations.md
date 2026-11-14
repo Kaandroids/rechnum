@@ -42,10 +42,10 @@ flowchart TD
     preview -- "usable" --> page["Organization, role, what it may do, valid until"]
     page --> account{"Address has an account?"}
     account -- "no" --> register["Register: name and password (#185)"]
-    account -- "yes, signed in to it" --> accept["Accept (#184)"]
+    account -- "yes, signed in to it" --> accept["Accept: the organization opens"]
     account -- "yes, not signed in" --> signin["Sign in and come back (#186)"]
-    account -- "yes, signed in to another" --> switch["Sign out and continue (#184)"]
+    account -- "yes, signed in to another" --> switch["Sign out and continue with the right address"]
     page --> decline["Decline with confirmation (#187)"]
 ```
 
-The page shows the invitation today; answering it from the page is still to come (#184–#187). Registering through the link will sign the user in as completing a registration does (ADR 0023).
+Accepting while signed in works today; the backend checks once more that the invitation is for the signed-in account. Signing in and coming back (#186), declining (#187) and registering (#185) from the page are still to come. Registering through the link will sign the user in as completing a registration does (ADR 0023).
