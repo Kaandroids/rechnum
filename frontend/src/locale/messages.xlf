@@ -46,11 +46,6 @@
         <source>Close menu</source>
       </segment>
     </unit>
-    <unit id="159953951512764942">
-      <segment>
-        <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>.</source>
-      </segment>
-    </unit>
     <unit id="1637533236337283397">
       <segment>
         <source>Work with invoices.</source>
@@ -471,14 +466,14 @@
         <source>The organization always needs at least one owner.</source>
       </segment>
     </unit>
-    <unit id="6489353560391868238">
-      <segment>
-        <source>Link valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
-      </segment>
-    </unit>
     <unit id="6494213865687834581">
       <segment>
         <source>Request a new link</source>
+      </segment>
+    </unit>
+    <unit id="6498684443012619159">
+      <segment>
+        <source>Link valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/></source>
       </segment>
     </unit>
     <unit id="6602287840278117941">
@@ -659,6 +654,11 @@
     <unit id="827200100431249089">
       <segment>
         <source>Expand sidebar</source>
+      </segment>
+    </unit>
+    <unit id="8286132465275124807">
+      <segment>
+        <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</source>
       </segment>
     </unit>
     <unit id="8350876957095042871">

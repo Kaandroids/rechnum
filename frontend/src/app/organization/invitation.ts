@@ -93,7 +93,8 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
               <!-- Also on the right, but that side is decoration and missing on small screens. -->
               <p class="text-muted">{{ hint(invitation.role) }}</p>
               <p class="text-muted" i18n>
-                The link works until {{ invitation.expiresAt | date: 'mediumDate' }}.
+                The link works until {{ invitation.expiresAt | date: 'mediumDate' }},
+                {{ invitation.expiresAt | date: 'shortTime' }}.
               </p>
             </div>
           }
@@ -125,7 +126,11 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
               class="ml-8 flex items-center gap-2.5 rounded-md bg-night-raised px-4 py-3 text-sm font-semibold text-white"
             >
               <span class="size-2.5 shrink-0 rounded-full bg-marker"></span>
-              <span i18n>Link valid until {{ invitation.expiresAt | date: 'mediumDate' }}</span>
+              <!-- With the time: the link ends seven days after it was sent, not at the end of a day. -->
+              <span i18n
+                >Link valid until {{ invitation.expiresAt | date: 'mediumDate' }},
+                {{ invitation.expiresAt | date: 'shortTime' }}</span
+              >
             </div>
           </div>
         } @else {

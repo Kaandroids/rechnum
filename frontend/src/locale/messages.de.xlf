@@ -54,12 +54,6 @@
         <target>Menü schließen</target>
       </segment>
     </unit>
-    <unit id="159953951512764942">
-      <segment state="translated">
-        <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>.</source>
-        <target>Der Link funktioniert bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>.</target>
-      </segment>
-    </unit>
     <unit id="1637533236337283397">
       <segment state="translated">
         <source>Work with invoices.</source>
@@ -564,16 +558,16 @@
         <target>Die Organisation braucht immer mindestens einen Inhaber.</target>
       </segment>
     </unit>
-    <unit id="6489353560391868238">
-      <segment state="translated">
-        <source>Link valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
-        <target>Link gültig bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></target>
-      </segment>
-    </unit>
     <unit id="6494213865687834581">
       <segment state="translated">
         <source>Request a new link</source>
         <target>Neuen Link anfordern</target>
+      </segment>
+    </unit>
+    <unit id="6498684443012619159">
+      <segment state="translated">
+        <source>Link valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/></source>
+        <target>Link gültig bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/></target>
       </segment>
     </unit>
     <unit id="6602287840278117941">
@@ -790,6 +784,12 @@
       <segment state="translated">
         <source>Expand sidebar</source>
         <target>Seitenleiste ausklappen</target>
+      </segment>
+    </unit>
+    <unit id="8286132465275124807">
+      <segment state="translated">
+        <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</source>
+        <target>Der Link funktioniert bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</target>
       </segment>
     </unit>
     <unit id="8350876957095042871">
