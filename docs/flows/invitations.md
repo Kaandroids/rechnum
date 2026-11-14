@@ -12,10 +12,11 @@ stateDiagram-v2
     Open --> Declined: decline through the link
     Open --> Revoked: withdraw
     Open --> Expired: after 7 days
+    Expired --> Open: invite again or resend
+    Expired --> Revoked: withdraw
     Accepted --> [*]
     Declined --> [*]
     Revoked --> [*]
-    Expired --> [*]
 ```
 
 | Step | Who | Endpoint | Audit entry |
@@ -27,7 +28,8 @@ stateDiagram-v2
 | Register | Anyone with the link, if the address has no account | `POST /api/invitations/register` | `member.joined` |
 | Decline | Anyone with the link, no account needed | `POST /api/invitations/decline` | `invitation.declined` |
 
-- Inviting an address that is already a member fails; inviting one with an open invitation renews it with the new role.
+- An expired invitation can no longer be answered, but the inviter still sees it among the open ones: inviting the address again or resending renews it with a new link, and it can be withdrawn.
+- Inviting an address that is already a member fails; inviting one with an open or expired invitation renews it with the new role.
 - Whether the address has an account does not change the answer to the inviter, so inviting cannot find out who has one.
 - The link holder reads the invitation before belonging to the organization: the invitation has no `@TenantId`, and row-level security admits it through the link's token (`RowLevelSecurity.asLinkHolder`, ADR 0020).
 

@@ -10,7 +10,7 @@ flowchart LR
     rechnum["rechnum"]
     mail["Mail server (SMTP)<br/>Mailpit locally"]
     user -- "browser, HTTPS" --> rechnum
-    rechnum -- "registration, reset and invitation links" --> mail
+    rechnum -- "links (registration, reset, invitation)<br/>and notices" --> mail
     mail -- "email" --> user
 ```
 
@@ -33,6 +33,6 @@ flowchart LR
 
 - **Frontend:** a single-page app without server rendering. It calls the backend only through relative `/api` URLs (ADR 0005) with a client generated from the API spec (ADR 0002). It keeps the access token in memory only (ADR 0006).
 - **Backend:** one deployable unit made of modules (`identity`, `organization`, `audit`, `tenancy`, `ratelimit`, `mail`) that use each other only through their public API (ADR 0001).
-- **PostgreSQL:** one shared schema. Each organization is a tenant; its rows carry `tenant_id` and row-level security admits only the tenant in the access token (ADR 0003, 0019, 0020). Every change to an organization's data writes a chained audit entry in the same transaction (ADR 0016, 0018).
-- **Redis:** counters of the rate limits on the public endpoints (ADR 0013, 0015) and the list of revoked sessions that every authenticated request checks (ADR 0012). Its availability is the API's availability.
+- **PostgreSQL:** one shared schema. Each organization is a tenant; its rows carry `tenant_id` and row-level security admits only the tenant in the access token (ADR 0003, 0019, 0020). Every change to an organization's data writes a hash-chained audit entry in the same transaction (ADR 0004, 0016, 0018).
+- **Redis:** counters of the rate limits on the public endpoints and on sending invitations (ADR 0013, 0015), and the list of revoked sessions that every authenticated request checks (ADR 0012). Its availability is the API's availability.
 - **Secrets** come from Secret Manager as environment variables, never from the repository (ADR 0005).

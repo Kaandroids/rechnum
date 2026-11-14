@@ -36,9 +36,11 @@ sequenceDiagram
     participant B as Backend
     participant R as Redis
 
-    Note over F: A minute before the access token expires, on a 401, and on every page load
+    Note over F: A minute before the access token expires, on a 401, and on a page load if this browser had a session
     F->>B: POST /api/auth/refresh with cookie, Origin and the tab's organization
-    B->>B: Origin must be the frontend's (ADR 0009)
+    break Origin is not the frontend's (ADR 0009)
+        B-->>F: 403 before the cookie is read
+    end
     B->>R: Rate limit per IP
     alt token unused, session active, still a member
         B-->>F: New access token + new refresh cookie (rotation)
@@ -47,12 +49,14 @@ sequenceDiagram
     else token used earlier (copied)
         B->>R: Session revoked
         B-->>F: 401
+    else token expired or session ended (idle 14 days, 30 days, sign-out, password reset)
+        B-->>F: 401: the frontend ends the session and opens the sign-in
     else no longer a member of the organization
         B-->>F: 403, cookie still valid: the frontend goes on without an organization
     end
 ```
 
-Tabs refresh one after another (Web Locks), so they do not use the same token at once.
+Tabs refresh one after another (Web Locks), so they do not use the same token at once. A rejected origin and a lost membership both answer `403`; the frontend cannot tell them apart yet and takes it for a lost membership (#39). Without the hint that this browser had a session, a page load sends no refresh, which would only fail and count against the limit (ADR 0013).
 
 ## Sign-out and revocation
 
