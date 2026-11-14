@@ -47,8 +47,8 @@ public class Accounts {
      * fails with a {@link org.springframework.dao.DataIntegrityViolationException} on commit.
      */
     @Transactional
-    public UUID createVerified(String email, String password) {
-        return users.save(new User(EmailAddresses.normalize(email), passwordEncoder.encode(password)))
+    public UUID createVerified(String email, String password, PersonName name) {
+        return users.save(new User(EmailAddresses.normalize(email), passwordEncoder.encode(password), name))
                 .getId();
     }
 }

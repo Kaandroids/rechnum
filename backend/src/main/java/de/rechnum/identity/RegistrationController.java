@@ -2,12 +2,14 @@ package de.rechnum.identity;
 
 import de.rechnum.ratelimit.ClientAddresses;
 import de.rechnum.ratelimit.RateLimiter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,7 +46,8 @@ class RegistrationController {
     void completeRegistration(@Valid @RequestBody CompleteRegistrationRequest request, HttpServletRequest httpRequest) {
         rateLimiter.consume(AuthRateLimits.COMPLETE_REGISTRATION_PER_IP, ClientAddresses.of(httpRequest));
         try {
-            registration.completeRegistration(request.token(), request.password());
+            registration.completeRegistration(
+                    request.token(), request.password(), PersonName.of(request.firstName(), request.lastName()));
         } catch (DataIntegrityViolationException e) {
             // A concurrent request completed a registration for the same email first. Caught here,
             // not in the service: the unique constraint only fails when the service's transaction
@@ -57,5 +60,12 @@ class RegistrationController {
 
     record CompleteRegistrationRequest(
             @NotBlank @Size(max = 64) String token,
-            @NewPassword String password) {}
+            @NewPassword String password,
+            // Optional in the API: accounts made before names were asked have none (#159), and the
+            // client that does not send them yet keeps working.
+            @Schema(types = {"string", "null"}) @Nullable @Size(max = 100)
+            String firstName,
+
+            @Schema(types = {"string", "null"}) @Nullable @Size(max = 100)
+            String lastName) {}
 }

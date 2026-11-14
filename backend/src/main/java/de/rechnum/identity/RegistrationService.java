@@ -53,7 +53,7 @@ class RegistrationService {
     }
 
     @Transactional
-    void completeRegistration(String token, String password) {
+    void completeRegistration(String token, String password, PersonName name) {
         var now = clock.instant();
         var registrationToken = tokens.findByTokenHash(SecureTokens.hash(token))
                 .filter(candidate -> candidate.isUsable(now))
@@ -63,7 +63,7 @@ class RegistrationService {
             throw new InvalidTokenException();
         }
 
-        users.save(new User(email, passwordEncoder.encode(password)));
+        users.save(new User(email, passwordEncoder.encode(password), name));
         invalidateOpenTokens(email, now);
     }
 

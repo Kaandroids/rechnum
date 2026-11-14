@@ -4,6 +4,7 @@ import de.rechnum.audit.AuditEvent;
 import de.rechnum.audit.AuditEvent.Target;
 import de.rechnum.identity.Accounts;
 import de.rechnum.identity.EmailAddresses;
+import de.rechnum.identity.PersonName;
 import de.rechnum.identity.SecureTokens;
 import de.rechnum.organization.OrganizationMailEvents.InvitationMailRequested;
 import de.rechnum.tenancy.RowLevelSecurity;
@@ -149,14 +150,14 @@ class InvitationService {
      * so it proves its owner just like a registration link does (ADR 0008).
      */
     @Transactional
-    void register(String token, String password) {
+    void register(String token, String password, PersonName name) {
         var tokenHash = SecureTokens.hash(token);
         rowLevelSecurity.asLinkHolder(tokenHash, () -> {
             var invitation = usableInvitation(tokenHash);
             if (accounts.findByEmail(invitation.getEmail()).isPresent()) {
                 throw new AccountExistsException();
             }
-            return join(invitation, accounts.createVerified(invitation.getEmail(), password));
+            return join(invitation, accounts.createVerified(invitation.getEmail(), password, name));
         });
     }
 
