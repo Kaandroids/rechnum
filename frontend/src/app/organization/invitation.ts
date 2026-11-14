@@ -283,9 +283,9 @@ export class Invitation {
   }
 
   /** Where the sign-in comes back to (#186): this invitation. */
-  protected returnUrl(): string {
-    return this.router.url;
-  }
+  protected readonly returnUrl = computed(
+    () => `/invitations?token=${encodeURIComponent(this.token() ?? '')}`,
+  );
 
   /** Joins the organization and opens it (#184). */
   protected async accept(): Promise<void> {
