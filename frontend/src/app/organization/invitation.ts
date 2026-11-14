@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { InvitationPreview, InvitationsService } from '../api';
-import { AuthLayout } from '../auth/auth-layout';
+import { AuthLayout, AuthSample } from '../auth/auth-layout';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
 import { initials } from './initials';
@@ -19,7 +19,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
  */
 @Component({
   selector: 'app-invitation',
-  imports: [AuthLayout, DatePipe, RouterLink, UiAlert, UiButton, UiHeading, UiMarker],
+  imports: [AuthLayout, AuthSample, DatePipe, RouterLink, UiAlert, UiButton, UiHeading, UiMarker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -74,32 +74,39 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
           }
         }
       }
-      @if (preview(); as invitation) {
-        <div authAside class="flex w-full max-w-sm flex-col gap-4">
-          <div class="flex -rotate-2 flex-col gap-5 rounded-lg bg-surface p-7 shadow-card">
-            <div class="flex items-center gap-3.5">
-              <span
-                class="flex size-12 shrink-0 items-center justify-center rounded-md bg-subtle font-display text-lg font-extrabold"
-                >{{ initials(invitation.organizationName) }}</span
-              >
-              <span class="flex min-w-0 flex-col gap-0.5">
-                <span class="font-display text-xl font-extrabold break-words">{{
-                  invitation.organizationName
-                }}</span>
-                <span class="text-sm text-muted" i18n>Your role: {{ role(invitation.role) }}</span>
-              </span>
+      <!-- Always filled: a slot decides once whether it shows the layout's own picture. -->
+      <div authAside class="flex w-full max-w-md justify-center">
+        @if (preview(); as invitation) {
+          <div class="flex w-full max-w-sm flex-col gap-4">
+            <div class="flex -rotate-2 flex-col gap-5 rounded-lg bg-surface p-7 shadow-card">
+              <div class="flex items-center gap-3.5">
+                <span
+                  class="flex size-12 shrink-0 items-center justify-center rounded-md bg-subtle font-display text-lg font-extrabold"
+                  >{{ initials(invitation.organizationName) }}</span
+                >
+                <span class="flex min-w-0 flex-col gap-0.5">
+                  <span class="font-display text-xl font-extrabold break-words">{{
+                    invitation.organizationName
+                  }}</span>
+                  <span class="text-sm text-muted" i18n
+                    >Your role: {{ role(invitation.role) }}</span
+                  >
+                </span>
+              </div>
+              <div class="h-px bg-line"></div>
+              <p class="text-sm">{{ hint(invitation.role) }}</p>
             </div>
-            <div class="h-px bg-line"></div>
-            <p class="text-sm">{{ hint(invitation.role) }}</p>
+            <div
+              class="ml-8 flex items-center gap-2.5 rounded-md bg-night-raised px-4 py-3 text-sm font-semibold text-white"
+            >
+              <span class="size-2.5 shrink-0 rounded-full bg-marker"></span>
+              <span i18n>Link valid until {{ invitation.expiresAt | date: 'mediumDate' }}</span>
+            </div>
           </div>
-          <div
-            class="ml-8 flex items-center gap-2.5 rounded-md bg-night-raised px-4 py-3 text-sm font-semibold text-white"
-          >
-            <span class="size-2.5 shrink-0 rounded-full bg-marker"></span>
-            <span i18n>Link valid until {{ invitation.expiresAt | date: 'mediumDate' }}</span>
-          </div>
-        </div>
-      }
+        } @else {
+          <app-auth-sample />
+        }
+      </div>
     </app-auth-layout>
   `,
 })
