@@ -83,6 +83,24 @@ class RegistrationIntegrationTest {
     }
 
     @Test
+    void theLinkShowsWhichAddressTheAccountIsFor() throws Exception {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        var preview = post("/api/auth/registration-preview", """
+                {"token": "%s"}""".formatted(token));
+
+        assertThat(preview).hasStatus(HttpStatus.OK);
+        assertThat((String) JsonPath.read(preview.getResponse().getContentAsString(), "$.email"))
+                .isEqualTo(email);
+        // Looking does not use the link up.
+        assertThat(complete(token, PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(post("/api/auth/registration-preview", """
+                {"token": "%s"}""".formatted(token))).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void aRejectedLinkSignsNobodyIn() {
         var result = complete("unknown-token", PASSWORD);
 
