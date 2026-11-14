@@ -122,8 +122,8 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                   >
                 </span>
               </div>
-              <div class="h-px bg-line"></div>
               @if (hint(invitation.role); as hint) {
+                <div class="h-px bg-line"></div>
                 <p class="text-sm">{{ hint }}</p>
               }
             </div>
