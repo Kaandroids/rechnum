@@ -150,6 +150,19 @@ class RegistrationIntegrationTest {
     }
 
     @Test
+    void aNameWithAControlCharacterIsRejectedAsSuchNotAsAnInvalidLink() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        var result = complete(token, PASSWORD, "\"An\\u0000na\"", "null");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyText().doesNotContain("Invalid or expired token");
+        assertThat(userCount(email)).isZero();
+    }
+
+    @Test
     void passwordsShorterThanTwelveCharactersAreRejected() {
         var email = uniqueEmail();
         register(email);
