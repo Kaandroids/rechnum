@@ -117,7 +117,7 @@ export class InviteMember {
   );
   // Only while the refused address is still in the field: editing it makes the error go away.
   protected readonly emailError = computed(() =>
-    this.alreadyMember() !== null && this.model().email === this.alreadyMember()
+    this.alreadyMember() !== null && this.model().email.toLowerCase() === this.alreadyMember()
       ? $localize`This person is already a member of the organization.`
       : fieldError(this.inviteForm.email()),
   );
@@ -161,7 +161,8 @@ export class InviteMember {
       this.sent.emit(email);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Conflict) {
-        this.alreadyMember.set(email);
+        // Compared as the backend compares addresses: case does not make another person.
+        this.alreadyMember.set(email.toLowerCase());
       } else if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Forbidden) {
         // The user's rights may have changed meanwhile: with the list reloaded, the page closes the
         // form if they may no longer invite, and the role choice follows what they may grant. The
