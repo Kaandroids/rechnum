@@ -46,6 +46,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
             <h1 #heading uiHeading tabindex="-1" class="outline-none" i18n>
               This link no longer works
             </h1>
+            <!-- 7 days: InvitationService.VALIDITY in the backend; change both together. -->
             <p class="text-muted" i18n>
               An invitation is valid for 7 days and can be used once. It may have been withdrawn or
               accepted already. Ask the person who invited you for a new invitation.
