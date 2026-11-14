@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -156,6 +157,7 @@ export class CompleteRegistration {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   /** From the `token` query parameter of the emailed link. */
@@ -216,19 +218,14 @@ export class CompleteRegistration {
       return;
     }
     this.loading.set(true);
+    let email: string;
     try {
-      const preview = await firstValueFrom(this.auth.previewRegistration({ token }));
-      // Another link opened on the page meanwhile has its own answer coming.
-      if (token !== this.token()) {
-        return;
-      }
-      this.email.set(preview.email);
-      this.ended.set(null);
-      this.focusHeading();
+      email = (await firstValueFrom(this.auth.previewRegistration({ token }))).email;
     } catch (error) {
-      if (token !== this.token()) {
+      if (this.outdated(token)) {
         return;
       }
+      this.loading.set(false);
       const failure = apiFailure(error);
       if (failure.kind === 'rejected' && failure.status === HttpStatusCode.BadRequest) {
         this.end('invalid');
@@ -237,12 +234,19 @@ export class CompleteRegistration {
         this.loadFailure.set(apiFailureMessage(failure));
         this.ended.set('failed');
       }
-    } finally {
-      this.loading.set(false);
+      return;
     }
+    if (this.outdated(token)) {
+      return;
+    }
+    this.loading.set(false);
+    this.email.set(email);
+    this.ended.set(null);
+    this.focusHeading();
   }
 
   private async complete() {
+    const token = this.token();
     this.failure.set(null);
     // Before, not after: completing replaces the refresh cookie, and logging out would clear it.
     // A browser signed in to another account is signed out even if the link then turns out used.
@@ -250,13 +254,16 @@ export class CompleteRegistration {
     try {
       await firstValueFrom(
         this.auth.completeRegistration({
-          token: this.token() ?? '',
+          token: token ?? '',
           password: this.model().password,
           firstName: this.model().firstName.trim(),
           lastName: this.model().lastName.trim(),
         }),
       );
     } catch (error) {
+      if (this.outdated(token)) {
+        return;
+      }
       const failure = apiFailure(error);
       // Name and password are validated above, so a rejection means the token: unknown, used or
       // expired.
@@ -267,13 +274,22 @@ export class CompleteRegistration {
       }
       return;
     }
-    // Signed in by the backend (ADR 0023); the shell takes a user without an organization to
-    // setting one up.
-    if (await this.session.refresh()) {
+    // Signed in by the backend (ADR 0023), also when the user has left the page meanwhile.
+    const signedIn = await this.session.refresh();
+    if (this.outdated(token)) {
+      return;
+    }
+    if (signedIn) {
+      // The shell takes a user without an organization to setting one up.
       await this.router.navigateByUrl('/');
     } else {
       this.end('completed');
     }
+  }
+
+  /** Left, or another link opened on the page: an answer for this one no longer applies. */
+  private outdated(token: string | undefined): boolean {
+    return this.destroyRef.destroyed || token !== this.token();
   }
 
   /** The new content replaces the old, which screen readers do not announce: its heading is read. */
