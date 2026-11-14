@@ -112,6 +112,25 @@ paths:
       security: []
       tags:
       - auth
+  /api/auth/registration-preview:
+    post:
+      operationId: previewRegistration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationTokenRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistrationPreview"
+          description: OK
+      security: []
+      tags:
+      - auth
   /api/auth/request-password-reset:
     post:
       operationId: requestReset
@@ -626,6 +645,22 @@ components:
           minLength: 0
       required:
       - email
+    RegistrationPreview:
+      type: object
+      properties:
+        email:
+          type: string
+      required:
+      - email
+    RegistrationTokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - token
     RequestPasswordResetRequest:
       type: object
       properties:

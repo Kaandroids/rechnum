@@ -38,6 +38,7 @@ class SecurityConfiguration {
 
     static final String[] PUBLIC_ENDPOINTS = {
         "/api/auth/register",
+        "/api/auth/registration-preview",
         "/api/auth/complete-registration",
         "/api/auth/login",
         "/api/auth/refresh",

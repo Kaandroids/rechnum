@@ -5,12 +5,14 @@ import de.rechnum.ratelimit.RateLimiter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,23 +42,43 @@ class RegistrationController {
         registration.register(request.email());
     }
 
+    @PostMapping("/registration-preview")
+    @WithoutOrganization
+    RegistrationPreview previewRegistration(
+            @Valid @RequestBody RegistrationTokenRequest request, HttpServletRequest httpRequest) {
+        rateLimiter.consume(AuthRateLimits.COMPLETE_REGISTRATION_PER_IP, ClientAddresses.of(httpRequest));
+        return new RegistrationPreview(registration.emailFor(request.token()));
+    }
+
+    /**
+     * Creates the account and signs the user in (#219). The session comes as the refresh cookie only, with no body, so
+     * clients that do not use it yet keep working; the client gets its access token with a refresh.
+     */
     @PostMapping("/complete-registration")
     @WithoutOrganization
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void completeRegistration(@Valid @RequestBody CompleteRegistrationRequest request, HttpServletRequest httpRequest) {
+    void completeRegistration(
+            @Valid @RequestBody CompleteRegistrationRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         rateLimiter.consume(AuthRateLimits.COMPLETE_REGISTRATION_PER_IP, ClientAddresses.of(httpRequest));
         try {
-            registration.completeRegistration(
+            var tokens = registration.completeRegistration(
                     request.token(), request.password(), new PersonName(request.firstName(), request.lastName()));
+            httpResponse.addHeader(
+                    HttpHeaders.SET_COOKIE, RefreshCookie.of(tokens).toString());
         } catch (DataIntegrityViolationException e) {
-            // A concurrent request completed a registration for the same email first. Caught here,
-            // not in the service: the unique constraint only fails when the service's transaction
-            // commits, after the method has returned.
+            // A concurrent request completed a registration for the same email first.
             throw new InvalidTokenException();
         }
     }
 
     record RegisterRequest(@NotBlank @Email @Size(max = 254) String email) {}
+
+    record RegistrationTokenRequest(
+            @NotBlank @Size(max = 64) String token) {}
+
+    record RegistrationPreview(String email) {}
 
     record CompleteRegistrationRequest(
             @NotBlank @Size(max = 64) String token,

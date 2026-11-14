@@ -13,6 +13,7 @@ import { SKIP_REFRESH } from './skip-refresh';
 // get no token, and their 401 (e.g. a wrong password at login) must not start a refresh and retry.
 export const PUBLIC_ENDPOINTS = new Set([
   '/api/auth/register',
+  '/api/auth/registration-preview',
   '/api/auth/complete-registration',
   '/api/auth/login',
   '/api/auth/refresh',

@@ -10,6 +10,7 @@ import de.rechnum.ratelimit.RateLimiter;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 class RegistrationControllerTest {
 
@@ -23,7 +24,8 @@ class RegistrationControllerTest {
         var request = new RegistrationController.CompleteRegistrationRequest(
                 "token", "correct horse battery", "Anna", "Neumann");
 
-        assertThatThrownBy(() -> controller.completeRegistration(request, new MockHttpServletRequest()))
+        assertThatThrownBy(() -> controller.completeRegistration(
+                        request, new MockHttpServletRequest(), new MockHttpServletResponse()))
                 .isInstanceOf(InvalidTokenException.class);
     }
 }

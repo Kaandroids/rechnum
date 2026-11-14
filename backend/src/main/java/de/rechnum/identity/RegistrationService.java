@@ -2,6 +2,7 @@ package de.rechnum.identity;
 
 import de.rechnum.identity.IdentityMailEvents.AlreadyRegisteredMailRequested;
 import de.rechnum.identity.IdentityMailEvents.RegistrationLinkRequested;
+import de.rechnum.identity.SessionService.IssuedTokens;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +23,7 @@ class RegistrationService {
 
     private final UserRepository users;
     private final RegistrationTokenRepository tokens;
+    private final SessionService sessions;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -29,11 +31,13 @@ class RegistrationService {
     RegistrationService(
             UserRepository users,
             RegistrationTokenRepository tokens,
+            SessionService sessions,
             PasswordEncoder passwordEncoder,
             ApplicationEventPublisher events,
             Clock clock) {
         this.users = users;
         this.tokens = tokens;
+        this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
         this.events = events;
         this.clock = clock;
@@ -52,19 +56,36 @@ class RegistrationService {
                         () -> sendRegistrationLink(normalizedEmail));
     }
 
+    /**
+     * The address a link creates the account for. Shown before the password is chosen, because completing signs the
+     * user in: someone sent a link to another person's mailbox would otherwise work in that person's account unawares.
+     */
+    // Not read-only: the token lookup locks the row against a concurrent completion.
     @Transactional
-    void completeRegistration(String token, String password, PersonName name) {
+    String emailFor(String token) {
+        return usableToken(token, clock.instant()).getEmail();
+    }
+
+    /** Signs the new user in as well (#219): the password was chosen just now, so asking for it again adds nothing. */
+    @Transactional
+    IssuedTokens completeRegistration(String token, String password, PersonName name) {
         var now = clock.instant();
-        var registrationToken = tokens.findByTokenHash(SecureTokens.hash(token))
-                .filter(candidate -> candidate.isUsable(now))
-                .orElseThrow(InvalidTokenException::new);
-        var email = registrationToken.getEmail();
+        var email = usableToken(token, now).getEmail();
         if (users.findByEmail(email).isPresent()) {
             throw new InvalidTokenException();
         }
 
-        users.save(new User(email, passwordEncoder.encode(password), name));
+        // Flushed now, not at commit: an account a concurrent request created first fails here,
+        // before a session is started, and the account and its session are kept or lost together.
+        var user = users.saveAndFlush(new User(email, passwordEncoder.encode(password), name));
         invalidateOpenTokens(email, now);
+        return sessions.start(user.getId());
+    }
+
+    private RegistrationToken usableToken(String token, Instant now) {
+        return tokens.findByTokenHash(SecureTokens.hash(token))
+                .filter(candidate -> candidate.isUsable(now))
+                .orElseThrow(InvalidTokenException::new);
     }
 
     private void sendRegistrationLink(String email) {
