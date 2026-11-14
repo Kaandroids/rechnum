@@ -1,6 +1,6 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { OrganizationsService, UserOrganization } from '../api';
+import { InvitationsService, OrganizationsService, UserOrganization } from '../api';
 import { Session } from '../auth/session';
 
 const RECENT_KEY = 'rechnum.recent-organizations';
@@ -11,6 +11,7 @@ const RECENT_KEPT = 3;
 @Injectable({ providedIn: 'root' })
 export class Organizations {
   private readonly api = inject(OrganizationsService);
+  private readonly invitations = inject(InvitationsService);
   private readonly session = inject(Session);
 
   private readonly mine = signal<UserOrganization[]>([]);
@@ -97,6 +98,13 @@ export class Organizations {
   /** Creates an organization with the user as its owner. */
   async create(name: string): Promise<UserOrganization> {
     const organization = await firstValueFrom(this.api.createOrganization({ name }));
+    this.mine.update((organizations) => [...organizations, organization]);
+    return organization;
+  }
+
+  /** Accepts an invitation (#184): the backend checks that it is for the signed-in account. */
+  async join(token: string): Promise<UserOrganization> {
+    const organization = await firstValueFrom(this.invitations.acceptInvitation({ token }));
     this.mine.update((organizations) => [...organizations, organization]);
     return organization;
   }

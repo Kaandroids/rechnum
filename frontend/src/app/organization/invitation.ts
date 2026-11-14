@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -14,14 +15,17 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { InvitationPreview, InvitationsService } from '../api';
-import { apiFailure, apiFailureMessage } from '../auth/api-failure';
+import { InvitationPreview, InvitationsService, UserOrganization } from '../api';
+import { Account } from '../auth/account';
+import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { AuthLayout, AuthSample } from '../auth/auth-layout';
+import { displayName } from '../auth/person';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
 import { initials } from './initials';
+import { Organizations } from './organizations';
 import { roleHint, roleLabel } from './roles';
 
 type State = 'loading' | 'ready' | 'invalid' | 'failed';
@@ -79,26 +83,76 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
         }
         @case ('ready') {
           @if (preview(); as invitation) {
-            <div class="flex flex-col gap-3">
-              <span class="font-mono text-xs tracking-widest text-muted uppercase" i18n
-                >Invitation</span
-              >
-              <h1 #heading uiHeading tabindex="-1" class="break-words outline-none" i18n>
-                {{ invitation.organizationName }} invites <mark uiMarker>you.</mark>
-              </h1>
-              <p class="text-muted" i18n>
-                As <strong class="text-ink">{{ role(invitation.role) }}</strong
-                >, for <strong class="break-all text-ink">{{ invitation.email }}</strong
-                >.
-              </p>
-              <!-- Also on the right, but that side is decoration and missing on small screens. -->
-              @if (hint(invitation.role); as hint) {
-                <p class="text-muted">{{ hint }}</p>
+            <div class="flex flex-col gap-8">
+              <div class="flex flex-col gap-3">
+                <span class="font-mono text-xs tracking-widest text-muted uppercase" i18n
+                  >Invitation</span
+                >
+                <h1 #heading uiHeading tabindex="-1" class="break-words outline-none" i18n>
+                  {{ invitation.organizationName }} invites <mark uiMarker>you.</mark>
+                </h1>
+                <p class="text-muted" i18n>
+                  As <strong class="text-ink">{{ role(invitation.role) }}</strong
+                  >, for <strong class="break-all text-ink">{{ invitation.email }}</strong
+                  >.
+                </p>
+                <!-- Also on the right, but that side is decoration and missing on small screens. -->
+                @if (hint(invitation.role); as hint) {
+                  <p class="text-muted">{{ hint }}</p>
+                }
+                <p class="text-muted" i18n>
+                  The link works until {{ invitation.expiresAt | date: 'mediumDate' }},
+                  {{ invitation.expiresAt | date: 'shortTime' }}.
+                </p>
+              </div>
+              @if (session.authenticated()) {
+                @if (signedInElsewhere(); as email) {
+                  <div class="flex flex-col gap-5">
+                    <ui-alert tone="attention" i18n
+                      >This invitation is for {{ invitation.email }}. You are signed in as
+                      {{ email }}.</ui-alert
+                    >
+                    @if (answerFailure(); as message) {
+                      <ui-alert>{{ message }}</ui-alert>
+                    }
+                    <div>
+                      <button
+                        uiButton
+                        type="button"
+                        [attr.aria-disabled]="busy() || null"
+                        (click)="switchAccount()"
+                        i18n
+                      >
+                        Sign out and continue with the right address
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="flex flex-col gap-5">
+                    @if (signedInName(); as name) {
+                      <p i18n>
+                        You are signed in as <strong>{{ name }}</strong
+                        >. Once you accept, you work in {{ invitation.organizationName }} straight
+                        away.
+                      </p>
+                    }
+                    @if (answerFailure(); as message) {
+                      <ui-alert>{{ message }}</ui-alert>
+                    }
+                    <div>
+                      <button
+                        uiButton
+                        type="button"
+                        [attr.aria-disabled]="busy() || null"
+                        (click)="accept()"
+                        i18n
+                      >
+                        Accept invitation
+                      </button>
+                    </div>
+                  </div>
+                }
               }
-              <p class="text-muted" i18n>
-                The link works until {{ invitation.expiresAt | date: 'mediumDate' }},
-                {{ invitation.expiresAt | date: 'shortTime' }}.
-              </p>
             </div>
           }
         }
@@ -165,6 +219,33 @@ export class Invitation {
   protected readonly hint = roleHint;
   protected readonly initials = initials;
 
+  private readonly account = inject(Account);
+  private readonly organizations = inject(Organizations);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  /** While accepting or signing out, so neither is sent twice. */
+  protected readonly busy = signal(false);
+  /** Why answering failed, shown above the button. */
+  protected readonly answerFailure = signal<string | null>(null);
+  /** Joined, but not opened yet: trying again only opens it. */
+  private readonly joined = signal<UserOrganization | null>(null);
+  /** The backend said the invitation is for another account than the signed-in one. */
+  private readonly refused = signal(false);
+  /** The signed-in address when it is not the invited one (#184). */
+  protected readonly signedInElsewhere = computed(() => {
+    const invitation = this.preview();
+    const current = this.account.current();
+    if (!invitation || !current) {
+      return null;
+    }
+    // Both come from the backend, which stores addresses in lower case.
+    return current.email !== invitation.email || this.refused() ? current.email : null;
+  });
+  protected readonly signedInName = computed(() => {
+    const current = this.account.current();
+    return current ? displayName(current) : null;
+  });
+
   constructor() {
     effect(() => {
       const token = this.token();
@@ -178,9 +259,97 @@ export class Invitation {
     }
   }
 
+  /** Joins the organization and opens it (#184). */
+  protected async accept(): Promise<void> {
+    const token = this.token();
+    if (this.busy() || !token) {
+      return;
+    }
+    this.busy.set(true);
+    this.answerFailure.set(null);
+    let organization = this.joined();
+    try {
+      organization ??= await this.organizations.join(token);
+    } catch (error) {
+      if (!this.outdated(token)) {
+        this.busy.set(false);
+        this.refuse(apiFailure(error));
+      }
+      return;
+    }
+    if (this.outdated(token)) {
+      return;
+    }
+    this.joined.set(organization);
+    try {
+      await this.organizations.select(organization);
+    } catch (error) {
+      if (!this.outdated(token)) {
+        this.busy.set(false);
+        const message = apiFailureMessage(apiFailure(error));
+        this.answerFailure.set(
+          $localize`You have joined ${organization.name}:organization:, but we could not open it. ${message}:message:`,
+        );
+      }
+      return;
+    }
+    if (!this.outdated(token)) {
+      await this.router.navigateByUrl('/');
+    }
+  }
+
+  /** Signs out of the other account, so the invited one can sign in and accept. */
+  protected async switchAccount(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.answerFailure.set(null);
+    try {
+      await this.session.logout();
+      this.refused.set(false);
+    } catch (error) {
+      this.answerFailure.set(apiFailureMessage(apiFailure(error)));
+    } finally {
+      this.busy.set(false);
+    }
+    // The button goes with the signed-in view: the heading takes focus and is read out.
+    this.focusHeading();
+  }
+
+  private refuse(failure: ApiFailure): void {
+    if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
+      // Used, withdrawn or expired since the page loaded.
+      this.failure.set('invalid');
+      this.focusHeading();
+    } else if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
+      this.refused.set(true);
+      // Without the signed-in address the page cannot say which one it is.
+      if (!this.account.current()) {
+        this.answerFailure.set(
+          $localize`This invitation is for another email address than the one you are signed in with.`,
+        );
+      }
+    } else if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
+      this.answerFailure.set(
+        $localize`You are already a member of ${this.preview()?.organizationName}:organization:.`,
+      );
+    } else {
+      this.answerFailure.set(apiFailureMessage(failure));
+    }
+  }
+
+  /** Left, or another link opened on the page: an answer for this one no longer applies. */
+  private outdated(token: string): boolean {
+    return this.destroyRef.destroyed || token !== this.token();
+  }
+
   /** With `retrying`, the failure and its button stay until the answer is there. */
   private async load(token: string | undefined, retrying = false): Promise<void> {
     this.preview.set(null);
+    this.joined.set(null);
+    this.refused.set(false);
+    this.answerFailure.set(null);
     if (!retrying) {
       this.failure.set(null);
     }
