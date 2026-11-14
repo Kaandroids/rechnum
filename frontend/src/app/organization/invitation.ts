@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { HttpStatusCode } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,6 +13,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { InvitationPreview, InvitationsService } from '../api';
+import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { AuthLayout, AuthSample } from '../auth/auth-layout';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
@@ -54,7 +55,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
         }
         @case ('failed') {
           <div class="flex flex-col gap-5">
-            <ui-alert i18n>We could not load the invitation. Please try again.</ui-alert>
+            <ui-alert>{{ failureMessage() }}</ui-alert>
             <div>
               <button uiButton="secondary" type="button" (click)="load()" i18n>Try again</button>
             </div>
@@ -127,6 +128,8 @@ export class Invitation {
 
   protected readonly preview = signal<InvitationPreview | null>(null);
   private readonly failure = signal<'invalid' | 'failed' | null>(null);
+  /** Why loading failed, e.g. how long to wait after too many attempts. */
+  protected readonly failureMessage = signal<string | null>(null);
   protected readonly state = computed<State>(
     () => this.failure() ?? (this.preview() ? 'ready' : 'loading'),
   );
@@ -151,10 +154,13 @@ export class Invitation {
     try {
       this.preview.set(await firstValueFrom(this.api.previewInvitation({ token })));
     } catch (error) {
+      const failure = apiFailure(error);
       // Not found covers expired, withdrawn and used links too: the backend does not say which.
       const gone =
-        error instanceof HttpErrorResponse &&
-        (error.status === HttpStatusCode.NotFound || error.status === HttpStatusCode.BadRequest);
+        failure.kind === 'rejected' &&
+        (failure.status === HttpStatusCode.NotFound ||
+          failure.status === HttpStatusCode.BadRequest);
+      this.failureMessage.set(gone ? null : apiFailureMessage(failure));
       this.failure.set(gone ? 'invalid' : 'failed');
     }
   }

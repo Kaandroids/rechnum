@@ -822,12 +822,6 @@
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
       </segment>
     </unit>
-    <unit id="8664812741061188683">
-      <segment state="translated">
-        <source>We could not load the invitation. Please try again.</source>
-        <target>Wir konnten die Einladung nicht laden. Bitte versuchen Sie es erneut.</target>
-      </segment>
-    </unit>
     <unit id="8856905278208146821">
       <segment state="translated">
         <source><ph id="0" equiv="ICU" disp="{members.length, plural, =1 {1 member} other {{{ members.length }} members}}" subFlows="1966636891262262878"/></source>

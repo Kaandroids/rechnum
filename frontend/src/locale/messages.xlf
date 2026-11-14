@@ -686,11 +686,6 @@
         <source>Enter your email. We will send you a link to choose a new password.</source>
       </segment>
     </unit>
-    <unit id="8664812741061188683">
-      <segment>
-        <source>We could not load the invitation. Please try again.</source>
-      </segment>
-    </unit>
     <unit id="8856905278208146821">
       <segment>
         <source><ph id="0" equiv="ICU" disp="{members.length, plural, =1 {1 member} other {{{ members.length }} members}}" subFlows="1966636891262262878"/></source>
