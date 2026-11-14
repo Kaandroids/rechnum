@@ -6,7 +6,6 @@ import de.rechnum.identity.Accounts;
 import de.rechnum.identity.EmailAddresses;
 import de.rechnum.identity.PersonName;
 import de.rechnum.identity.SecureTokens;
-import de.rechnum.identity.Sessions;
 import de.rechnum.organization.OrganizationMailEvents.InvitationMailRequested;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.time.Clock;
@@ -34,7 +33,6 @@ class InvitationService {
     private final MembershipRepository memberships;
     private final OrganizationRepository organizations;
     private final Accounts accounts;
-    private final Sessions sessions;
     private final RowLevelSecurity rowLevelSecurity;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -44,7 +42,6 @@ class InvitationService {
             MembershipRepository memberships,
             OrganizationRepository organizations,
             Accounts accounts,
-            Sessions sessions,
             RowLevelSecurity rowLevelSecurity,
             ApplicationEventPublisher events,
             Clock clock) {
@@ -52,7 +49,6 @@ class InvitationService {
         this.memberships = memberships;
         this.organizations = organizations;
         this.accounts = accounts;
-        this.sessions = sessions;
         this.rowLevelSecurity = rowLevelSecurity;
         this.events = events;
         this.clock = clock;
@@ -158,17 +154,16 @@ class InvitationService {
     @Transactional
     String register(String token, String password, PersonName name) {
         var tokenHash = SecureTokens.hash(token);
-        var userId = rowLevelSecurity.asLinkHolder(tokenHash, () -> {
+        return rowLevelSecurity.asLinkHolder(tokenHash, () -> {
             var invitation = usableInvitation(tokenHash);
             if (accounts.findByEmail(invitation.getEmail()).isPresent()) {
                 throw new AccountExistsException();
             }
-            var created = accounts.createVerified(invitation.getEmail(), password, name);
-            join(invitation, created);
-            return created;
+            // In this transaction: an account a concurrent registration beat leaves no session behind.
+            var signedIn = accounts.createVerifiedAndSignIn(invitation.getEmail(), password, name);
+            join(invitation, signedIn.userId());
+            return signedIn.refreshCookie();
         });
-        // In the same transaction: an account a concurrent registration beat leaves no session behind.
-        return sessions.start(userId);
     }
 
     // No account needed: someone who does not want to join should not have to sign up to say so.
