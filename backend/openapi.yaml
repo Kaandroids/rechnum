@@ -408,13 +408,11 @@ components:
           - string
           - "null"
           maxLength: 100
-          minLength: 0
         lastName:
           type:
           - string
           - "null"
           maxLength: 100
-          minLength: 0
         password:
           type: string
           maxLength: 128
@@ -464,13 +462,11 @@ components:
           - string
           - "null"
           maxLength: 100
-          minLength: 0
         lastName:
           type:
           - string
           - "null"
           maxLength: 100
-          minLength: 0
         password:
           type: string
           maxLength: 128

@@ -92,9 +92,17 @@ class InvitationLinkController {
             @NewPassword String password,
             // Optional in the API: accounts made before names were asked have none (#159), and the
             // client that does not send them yet keeps working.
-            @Schema(types = {"string", "null"}) @Nullable @PersonNamePart
+            @Schema(
+                    types = {"string", "null"},
+                    maxLength = PersonName.MAX_LENGTH)
+            @Nullable
+            @PersonNamePart
             String firstName,
 
-            @Schema(types = {"string", "null"}) @Nullable @PersonNamePart
+            @Schema(
+                    types = {"string", "null"},
+                    maxLength = PersonName.MAX_LENGTH)
+            @Nullable
+            @PersonNamePart
             String lastName) {}
 }
