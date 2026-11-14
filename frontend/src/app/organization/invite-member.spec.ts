@@ -110,7 +110,7 @@ describe('InviteMember', () => {
 
   it('sends the address and the role and reports it', async () => {
     const { fixture, http, type, choose, send } = await render();
-    type('  lea@muster.de ');
+    type('lea@muster.de');
     choose('VIEWER');
 
     await send();

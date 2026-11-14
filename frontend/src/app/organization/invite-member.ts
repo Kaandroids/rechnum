@@ -117,7 +117,7 @@ export class InviteMember {
   );
   // Only while the refused address is still in the field: editing it makes the error go away.
   protected readonly emailError = computed(() =>
-    this.alreadyMember() !== null && this.model().email.trim() === this.alreadyMember()
+    this.alreadyMember() !== null && this.model().email === this.alreadyMember()
       ? $localize`This person is already a member of the organization.`
       : fieldError(this.inviteForm.email()),
   );
@@ -154,13 +154,14 @@ export class InviteMember {
 
   private async invite() {
     this.failure.set(null);
+    // An email field's value has no surrounding spaces: the browser strips them (HTML standard).
     const { email, role } = this.model();
     try {
-      await firstValueFrom(this.api.invite({ email: email.trim(), role }));
-      this.sent.emit(email.trim());
+      await firstValueFrom(this.api.invite({ email, role }));
+      this.sent.emit(email);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Conflict) {
-        this.alreadyMember.set(email.trim());
+        this.alreadyMember.set(email);
       } else if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Forbidden) {
         // The user's rights may have changed meanwhile: with the list reloaded, the page closes the
         // form if they may no longer invite, and the role choice follows what they may grant. The
