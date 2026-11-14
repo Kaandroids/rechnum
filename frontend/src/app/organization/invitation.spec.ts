@@ -164,4 +164,18 @@ describe('Invitation', () => {
     expect(paragraphs.some((p) => p.textContent?.trim() === '')).toBe(false);
     expect(root.querySelector('aside .h-px')).toBeNull();
   });
+
+  it('wraps a long name or address on a narrow screen instead of cutting it', async () => {
+    const { harness, http, root } = await open('/invitations?token=abc');
+
+    http.expectOne('/api/invitations/preview').flush(preview);
+    await settle();
+    harness.detectChanges();
+
+    expect(root.querySelector('main h1')?.classList).toContain('break-words');
+    expect(
+      Array.from(root.querySelectorAll('main strong')).find((s) => s.textContent?.includes('@'))
+        ?.classList,
+    ).toContain('break-all');
+  });
 });
