@@ -1,0 +1,38 @@
+import {
+  maxLengthError,
+  patternError,
+  requiredError,
+  SchemaPath,
+  validate,
+} from '@angular/forms/signals';
+
+/** The longest part of a name, counted as the backend counts it (`PersonName.MAX_LENGTH`). */
+const MAX_LENGTH = 100;
+const CONTROL = /\p{Cc}/u;
+
+/**
+ * Rules for a first or last name being given (#159), as the backend's `PersonNamePart` judges it:
+ * trimmed, at most 100 characters, without control characters. The forms ask for both parts; the
+ * API leaves them optional only for accounts made before names were asked.
+ */
+export function nameRules(part: SchemaPath<string>, missing: string) {
+  validate(part, ({ value }) => {
+    const name = value().trim();
+    if (!name) {
+      return requiredError({ message: missing });
+    }
+    // Characters as the backend counts them: an emoji is one, not two UTF-16 units.
+    if (Array.from(name).length > MAX_LENGTH) {
+      return maxLengthError(MAX_LENGTH, {
+        message: $localize`Use at most ${MAX_LENGTH}:max: characters.`,
+      });
+    }
+    // Line breaks and the like, which a name never holds; mostly pasted by accident.
+    if (CONTROL.test(name)) {
+      return patternError(CONTROL, {
+        message: $localize`Use only letters, spaces and punctuation.`,
+      });
+    }
+    return null;
+  });
+}

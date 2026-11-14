@@ -36,6 +36,12 @@
         <target>Andere E-Mail-Adresse verwenden</target>
       </segment>
     </unit>
+    <unit id="1405463563837173046">
+      <segment state="translated">
+        <source>Set up your account</source>
+        <target>Konto einrichten</target>
+      </segment>
+    </unit>
     <unit id="1431416938026210429">
       <segment state="translated">
         <source>Password</source>
@@ -108,6 +114,12 @@
         <target>Zu Ihrer Sicherheit haben wir Sie auf allen Geräten abgemeldet. Melden Sie sich mit Ihrem neuen Passwort an.</target>
       </segment>
     </unit>
+    <unit id="2071356912567579304">
+      <segment state="translated">
+        <source>Your name is how your team sees you in rechnum.</source>
+        <target>Unter Ihrem Namen sieht Ihr Team Sie in rechnum.</target>
+      </segment>
+    </unit>
     <unit id="2102825898069375693">
       <segment state="translated">
         <source>Menu</source>
@@ -154,12 +166,6 @@
       <segment state="translated">
         <source>Forgot it?</source>
         <target>Vergessen?</target>
-      </segment>
-    </unit>
-    <unit id="8610901124282440513">
-      <segment state="translated">
-        <source>Choose your password</source>
-        <target>Wählen Sie Ihr Passwort</target>
       </segment>
     </unit>
     <unit id="2614607010577950577">
@@ -286,6 +292,12 @@
       <segment state="translated">
         <source>VAT ID</source>
         <target>USt-IdNr.</target>
+      </segment>
+    </unit>
+    <unit id="3586674587150281199">
+      <segment state="translated">
+        <source>Last name</source>
+        <target>Nachname</target>
       </segment>
     </unit>
     <unit id="3588415639242079458">
@@ -426,6 +438,12 @@
         <target>Keine E-Mail erhalten? Sehen Sie im Spam-Ordner nach oder senden Sie sie erneut.</target>
       </segment>
     </unit>
+    <unit id="5029244883907487277">
+      <segment state="translated">
+        <source>Enter your first name.</source>
+        <target>Geben Sie Ihren Vornamen ein.</target>
+      </segment>
+    </unit>
     <unit id="5158191891313872673">
       <segment state="translated">
         <source>This email address is too long.</source>
@@ -448,6 +466,12 @@
       <segment state="translated">
         <source>Change the organization&apos;s details, invite and manage members.</source>
         <target>Daten der Organisation ändern, Mitglieder einladen und verwalten.</target>
+      </segment>
+    </unit>
+    <unit id="5342432350421167093">
+      <segment state="translated">
+        <source>First name</source>
+        <target>Vorname</target>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -762,6 +786,12 @@
         <target>Wir konnten nicht zu <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/> wechseln. Bitte versuchen Sie es erneut.</target>
       </segment>
     </unit>
+    <unit id="8041665575492452486">
+      <segment state="translated">
+        <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
+        <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
+      </segment>
+    </unit>
     <unit id="8085747430628860478">
       <segment state="translated">
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> invites <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">you.</pc></source>
@@ -810,6 +840,12 @@
         <target>Sie haben keinen Zugriff mehr auf <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</target>
       </segment>
     </unit>
+    <unit id="847079468168754186">
+      <segment state="translated">
+        <source>Use only letters, spaces and punctuation.</source>
+        <target>Verwenden Sie nur Buchstaben, Leerzeichen und Satzzeichen.</target>
+      </segment>
+    </unit>
     <unit id="8539325943407755549">
       <segment state="translated">
         <source>Organizations</source>
@@ -840,6 +876,12 @@
         <target>Sie dürfen nicht mit dieser Rolle einladen, oder für diese Adresse gibt es eine offene Einladung mit einer Rolle, die Sie nicht ändern dürfen.</target>
       </segment>
     </unit>
+    <unit id="8885348617516198844">
+      <segment state="translated">
+        <source>Use at most <ph id="0" equiv="max" disp="MAX_LENGTH"/> characters.</source>
+        <target>Verwenden Sie höchstens <ph id="0" equiv="max" disp="MAX_LENGTH"/> Zeichen.</target>
+      </segment>
+    </unit>
     <unit id="8911059720204770105">
       <segment state="translated">
         <source>Path</source>
@@ -868,6 +910,12 @@
       <segment state="translated">
         <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>
         <target>Richten Sie Ihre <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Organisation ein.</pc></target>
+      </segment>
+    </unit>
+    <unit id="9007256541292982583">
+      <segment state="translated">
+        <source>Enter your last name.</source>
+        <target>Geben Sie Ihren Nachnamen ein.</target>
       </segment>
     </unit>
     <unit id="9010413891924313175">

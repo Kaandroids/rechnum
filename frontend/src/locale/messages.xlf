@@ -31,6 +31,11 @@
         <source>Use a different email</source>
       </segment>
     </unit>
+    <unit id="1405463563837173046">
+      <segment>
+        <source>Set up your account</source>
+      </segment>
+    </unit>
     <unit id="1431416938026210429">
       <segment>
         <source>Password</source>
@@ -91,6 +96,11 @@
         <source>For your security, we have signed you out on all devices. Sign in with your new password.</source>
       </segment>
     </unit>
+    <unit id="2071356912567579304">
+      <segment>
+        <source>Your name is how your team sees you in rechnum.</source>
+      </segment>
+    </unit>
     <unit id="2102825898069375693">
       <segment>
         <source>Menu</source>
@@ -129,11 +139,6 @@
     <unit id="2488802128673382183">
       <segment>
         <source>Forgot it?</source>
-      </segment>
-    </unit>
-    <unit id="8610901124282440513">
-      <segment>
-        <source>Choose your password</source>
       </segment>
     </unit>
     <unit id="2614607010577950577">
@@ -239,6 +244,11 @@
     <unit id="3561870444388042041">
       <segment>
         <source>VAT ID</source>
+      </segment>
+    </unit>
+    <unit id="3586674587150281199">
+      <segment>
+        <source>Last name</source>
       </segment>
     </unit>
     <unit id="3588415639242079458">
@@ -356,6 +366,11 @@
         <source>No email? Check your spam folder or send it again.</source>
       </segment>
     </unit>
+    <unit id="5029244883907487277">
+      <segment>
+        <source>Enter your first name.</source>
+      </segment>
+    </unit>
     <unit id="5158191891313872673">
       <segment>
         <source>This email address is too long.</source>
@@ -374,6 +389,11 @@
     <unit id="5328956594846283441">
       <segment>
         <source>Change the organization&apos;s details, invite and manage members.</source>
+      </segment>
+    </unit>
+    <unit id="5342432350421167093">
+      <segment>
+        <source>First name</source>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -636,6 +656,11 @@
         <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
       </segment>
     </unit>
+    <unit id="8041665575492452486">
+      <segment>
+        <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
+      </segment>
+    </unit>
     <unit id="8085747430628860478">
       <segment>
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> invites <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">you.</pc></source>
@@ -676,6 +701,11 @@
         <source>You no longer have access to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</source>
       </segment>
     </unit>
+    <unit id="847079468168754186">
+      <segment>
+        <source>Use only letters, spaces and punctuation.</source>
+      </segment>
+    </unit>
     <unit id="8539325943407755549">
       <segment>
         <source>Organizations</source>
@@ -701,6 +731,11 @@
         <source>You may not invite with this role, or this address has an open invitation with a role you may not change.</source>
       </segment>
     </unit>
+    <unit id="8885348617516198844">
+      <segment>
+        <source>Use at most <ph id="0" equiv="max" disp="MAX_LENGTH"/> characters.</source>
+      </segment>
+    </unit>
     <unit id="8911059720204770105">
       <segment>
         <source>Path</source>
@@ -724,6 +759,11 @@
     <unit id="7396604582897633444">
       <segment>
         <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>
+      </segment>
+    </unit>
+    <unit id="9007256541292982583">
+      <segment>
+        <source>Enter your last name.</source>
       </segment>
     </unit>
     <unit id="9010413891924313175">

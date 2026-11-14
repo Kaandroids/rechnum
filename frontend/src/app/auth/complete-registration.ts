@@ -16,6 +16,7 @@ import {
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
 import { fieldError } from './field-error';
+import { nameRules } from './name-rules';
 import { newPasswordRules } from './password-rules';
 
 /** Opened from the emailed link (ADR 0008): the account is created when the password is chosen. */
@@ -58,20 +59,32 @@ import { newPasswordRules } from './password-rules';
       } @else {
         <form class="flex flex-col gap-6" novalidate (submit)="onSubmit($event)">
           <div class="flex flex-col gap-3">
-            <h1 uiHeading i18n>Choose your password</h1>
-            <p class="text-muted" i18n>
-              Use at least 12 characters. A short sentence is easy to remember and hard to guess.
-            </p>
+            <h1 uiHeading i18n>Set up your account</h1>
+            <p class="text-muted" i18n>Your name is how your team sees you in rechnum.</p>
           </div>
           @if (failure(); as message) {
             <ui-alert>{{ message }}</ui-alert>
           }
-          <ui-form-field label="Password" i18n-label [error]="passwordError()">
+          <div class="grid items-start gap-4 sm:grid-cols-2">
+            <ui-form-field label="First name" i18n-label [error]="firstNameError()">
+              <input uiInput autocomplete="given-name" [formField]="accountForm.firstName" />
+            </ui-form-field>
+            <ui-form-field label="Last name" i18n-label [error]="lastNameError()">
+              <input uiInput autocomplete="family-name" [formField]="accountForm.lastName" />
+            </ui-form-field>
+          </div>
+          <ui-form-field
+            label="Password"
+            i18n-label
+            hint="Use at least 12 characters. A short sentence is easy to remember and hard to guess."
+            i18n-hint
+            [error]="passwordError()"
+          >
             <ui-password-input>
-              <input uiInput autocomplete="new-password" [formField]="passwordForm.password" />
+              <input uiInput autocomplete="new-password" [formField]="accountForm.password" />
             </ui-password-input>
           </ui-form-field>
-          <button uiButton type="submit" [disabled]="passwordForm().submitting()" i18n>
+          <button uiButton type="submit" [disabled]="accountForm().submitting()" i18n>
             Create account
           </button>
         </form>
@@ -85,10 +98,16 @@ export class CompleteRegistration {
   /** From the `token` query parameter of the emailed link. */
   readonly token = input<string>();
 
-  private readonly model = signal({ password: '' });
-  protected readonly passwordForm = form(this.model, (path) => newPasswordRules(path.password));
+  private readonly model = signal({ firstName: '', lastName: '', password: '' });
+  protected readonly accountForm = form(this.model, (path) => {
+    nameRules(path.firstName, $localize`Enter your first name.`);
+    nameRules(path.lastName, $localize`Enter your last name.`);
+    newPasswordRules(path.password);
+  });
 
-  protected readonly passwordError = computed(() => fieldError(this.passwordForm.password()));
+  protected readonly firstNameError = computed(() => fieldError(this.accountForm.firstName()));
+  protected readonly lastNameError = computed(() => fieldError(this.accountForm.lastName()));
+  protected readonly passwordError = computed(() => fieldError(this.accountForm.password()));
 
   protected readonly completed = signal(false);
   protected readonly failure = signal<string | null>(null);
@@ -97,7 +116,7 @@ export class CompleteRegistration {
 
   protected async onSubmit(event: Event) {
     event.preventDefault();
-    await submit(this.passwordForm, async () => {
+    await submit(this.accountForm, async () => {
       await this.complete();
       return undefined;
     });
@@ -110,12 +129,15 @@ export class CompleteRegistration {
         this.auth.completeRegistration({
           token: this.token() ?? '',
           password: this.model().password,
+          firstName: this.model().firstName.trim(),
+          lastName: this.model().lastName.trim(),
         }),
       );
       this.completed.set(true);
     } catch (error) {
       const failure = apiFailure(error);
-      // The password is validated above, so a rejection means the token: unknown, used or expired.
+      // Name and password are validated above, so a rejection means the token: unknown, used or
+      // expired.
       if (failure.kind === 'rejected' && failure.status === HttpStatusCode.BadRequest) {
         this.rejected.set(true);
       } else {
