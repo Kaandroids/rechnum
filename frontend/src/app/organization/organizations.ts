@@ -104,7 +104,12 @@ export class Organizations {
 
   /** Accepts an invitation (#184): the backend checks that it is for the signed-in account. */
   async join(token: string): Promise<UserOrganization> {
+    const user = this.session.userId();
     const organization = await firstValueFrom(this.invitations.acceptInvitation({ token }));
+    // Signed out or in as someone else meanwhile: the list belongs to that session now.
+    if (this.session.userId() !== user) {
+      throw new Error('The session changed while joining');
+    }
     this.mine.update((organizations) => [...organizations, organization]);
     return organization;
   }
