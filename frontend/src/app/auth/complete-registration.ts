@@ -14,24 +14,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { form, FormField, submit } from '@angular/forms/signals';
+import { form, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../api';
-import {
-  UiAlert,
-  UiButton,
-  UiFormField,
-  UiHeading,
-  UiInput,
-  UiMarker,
-  UiPasswordInput,
-} from '../ui';
+import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
 import { apiFailure, apiFailureMessage } from './api-failure';
 import { AuthLayout } from './auth-layout';
-import { fieldError } from './field-error';
-import { nameRules } from './name-rules';
-import { newPasswordRules } from './password-rules';
+import { NewAccount, NewAccountFields, newAccountRequest, newAccountRules } from './new-account';
 import { Session } from './session';
 
 type State = 'loading' | 'ready' | 'completed' | 'invalid' | 'failed';
@@ -42,18 +32,7 @@ type State = 'loading' | 'ready' | 'completed' | 'invalid' | 'failed';
  */
 @Component({
   selector: 'app-complete-registration',
-  imports: [
-    AuthLayout,
-    FormField,
-    RouterLink,
-    UiAlert,
-    UiButton,
-    UiFormField,
-    UiHeading,
-    UiInput,
-    UiMarker,
-    UiPasswordInput,
-  ],
+  imports: [AuthLayout, NewAccountFields, RouterLink, UiAlert, UiButton, UiHeading, UiMarker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -128,25 +107,7 @@ type State = 'loading' | 'ready' | 'completed' | 'invalid' | 'failed';
             @if (failure(); as message) {
               <ui-alert>{{ message }}</ui-alert>
             }
-            <div class="grid items-start gap-4 sm:grid-cols-2">
-              <ui-form-field label="First name" i18n-label [error]="firstNameError()">
-                <input uiInput autocomplete="given-name" [formField]="accountForm.firstName" />
-              </ui-form-field>
-              <ui-form-field label="Last name" i18n-label [error]="lastNameError()">
-                <input uiInput autocomplete="family-name" [formField]="accountForm.lastName" />
-              </ui-form-field>
-            </div>
-            <ui-form-field
-              label="Password"
-              i18n-label
-              hint="Use at least 12 characters. A short sentence is easy to remember and hard to guess."
-              i18n-hint
-              [error]="passwordError()"
-            >
-              <ui-password-input>
-                <input uiInput autocomplete="new-password" [formField]="accountForm.password" />
-              </ui-password-input>
-            </ui-form-field>
+            <app-new-account-fields [account]="accountForm" />
             <button uiButton type="submit" [disabled]="accountForm().submitting()" i18n>
               Create account
             </button>
@@ -167,16 +128,8 @@ export class CompleteRegistration {
   /** From the `token` query parameter of the emailed link. */
   readonly token = input<string>();
 
-  private readonly model = signal({ firstName: '', lastName: '', password: '' });
-  protected readonly accountForm = form(this.model, (path) => {
-    nameRules(path.firstName, $localize`Enter your first name.`);
-    nameRules(path.lastName, $localize`Enter your last name.`);
-    newPasswordRules(path.password);
-  });
-
-  protected readonly firstNameError = computed(() => fieldError(this.accountForm.firstName()));
-  protected readonly lastNameError = computed(() => fieldError(this.accountForm.lastName()));
-  protected readonly passwordError = computed(() => fieldError(this.accountForm.password()));
+  private readonly model = signal<NewAccount>({ firstName: '', lastName: '', password: '' });
+  protected readonly accountForm = form(this.model, newAccountRules);
 
   /** The address the link creates the account for. */
   protected readonly email = signal<string | null>(null);
@@ -258,12 +211,7 @@ export class CompleteRegistration {
     await this.session.endForAnotherAccount();
     try {
       await firstValueFrom(
-        this.auth.completeRegistration({
-          token: token ?? '',
-          password: this.model().password,
-          firstName: this.model().firstName.trim(),
-          lastName: this.model().lastName.trim(),
-        }),
+        this.auth.completeRegistration({ token: token ?? '', ...newAccountRequest(this.model()) }),
       );
     } catch (error) {
       if (this.outdated(token)) {
