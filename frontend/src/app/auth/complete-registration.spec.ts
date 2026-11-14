@@ -64,6 +64,17 @@ describe('CompleteRegistration', () => {
     expect(text(fixture)).toContain('Use at most 100 characters.');
   });
 
+  it('takes a name of only invisible characters as empty, as the backend does', async () => {
+    const { fixture, http } = render('link-token');
+
+    fill(fixture, 'correct horse battery', '\u200B\u2060', 'Neumann');
+    clickButton(fixture, 'Create account');
+    await fixture.whenStable();
+
+    http.expectNone('/api/auth/complete-registration');
+    expect(text(fixture)).toContain('Enter your first name.');
+  });
+
   it('tells assistive technology that both names are required', () => {
     const { fixture } = render('link-token');
     const root = fixture.nativeElement as HTMLElement;
