@@ -64,6 +64,17 @@ describe('CompleteRegistration', () => {
     expect(text(fixture)).toContain('Use at most 100 characters.');
   });
 
+  it('tells assistive technology that both names are required', () => {
+    const { fixture } = render('link-token');
+    const root = fixture.nativeElement as HTMLElement;
+
+    for (const name of ['given-name', 'family-name']) {
+      expect(root.querySelector(`input[autocomplete="${name}"]`)?.hasAttribute('required')).toBe(
+        true,
+      );
+    }
+  });
+
   it('counts characters, not code units, so a name with emoji or rare letters fits', async () => {
     const { fixture, http } = render('link-token');
 
