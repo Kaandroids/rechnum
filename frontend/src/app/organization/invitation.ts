@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -22,12 +22,12 @@ import { Account } from '../auth/account';
 import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { AuthLayout, AuthSample } from '../auth/auth-layout';
 import { Session } from '../auth/session';
-import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
+import { UiAlert, UiButton, UiDialogs, UiHeading, UiMarker } from '../ui';
 import { initials } from './initials';
 import { Organizations } from './organizations';
 import { roleHint, roleLabel } from './roles';
 
-type State = 'loading' | 'ready' | 'invalid' | 'failed';
+type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
 
 /**
  * The page the emailed invitation link opens (`/invitations?token=…`, OrganizationMailer in the
@@ -36,7 +36,17 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
  */
 @Component({
   selector: 'app-invitation',
-  imports: [AuthLayout, AuthSample, DatePipe, RouterLink, UiAlert, UiButton, UiHeading, UiMarker],
+  imports: [
+    AuthLayout,
+    AuthSample,
+    DatePipe,
+    NgTemplateOutlet,
+    RouterLink,
+    UiAlert,
+    UiButton,
+    UiHeading,
+    UiMarker,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -61,6 +71,19 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                 <a uiButton="secondary" routerLink="/login" i18n>Go to sign in</a>
               }
             </div>
+          </div>
+        }
+        @case ('declined') {
+          <div class="flex flex-col gap-5">
+            <h1 #heading uiHeading tabindex="-1" class="outline-none" i18n>Invitation declined</h1>
+            <p class="text-muted" i18n>
+              {{ preview()?.organizationName }} sees that you declined. The link no longer works.
+            </p>
+            @if (session.authenticated()) {
+              <div>
+                <a uiButton="secondary" routerLink="/" i18n>Go to rechnum</a>
+              </div>
+            }
           </div>
         }
         @case ('failed') {
@@ -150,7 +173,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                     @if (answerFailure(); as message) {
                       <ui-alert>{{ message }}</ui-alert>
                     }
-                    <div>
+                    <div class="flex flex-wrap gap-3">
                       @if (alreadyMember()) {
                         <a uiButton="secondary" routerLink="/" i18n>Go to rechnum</a>
                       } @else {
@@ -162,6 +185,15 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                           i18n
                         >
                           Accept invitation
+                        </button>
+                        <button
+                          uiButton="secondary"
+                          type="button"
+                          [attr.aria-disabled]="busy() || null"
+                          (click)="decline()"
+                          i18n
+                        >
+                          Decline
                         </button>
                       }
                     </div>
@@ -178,8 +210,31 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                       >Sign in</a
                     >
                   </div>
+                  <ng-container [ngTemplateOutlet]="declineAsLink" />
                 </div>
+              } @else {
+                <!-- The form to create the account joins here (#185). -->
+                <ng-container [ngTemplateOutlet]="declineAsLink" />
               }
+              <!-- Declining needs no account: someone who does not want to join need not sign up. -->
+              <ng-template #declineAsLink>
+                <div class="flex flex-col gap-3">
+                  @if (answerFailure(); as message) {
+                    <ui-alert>{{ message }}</ui-alert>
+                  }
+                  <div>
+                    <button
+                      uiButton="text"
+                      type="button"
+                      [attr.aria-disabled]="busy() || null"
+                      (click)="decline()"
+                      i18n
+                    >
+                      Decline invitation
+                    </button>
+                  </div>
+                </div>
+              </ng-template>
             </div>
           }
         }
@@ -233,7 +288,8 @@ export class Invitation {
   readonly token = input<string>();
 
   protected readonly preview = signal<InvitationPreview | null>(null);
-  private readonly failure = signal<'invalid' | 'failed' | null>(null);
+  /** How the page ended instead of showing the invitation. */
+  private readonly failure = signal<'invalid' | 'failed' | 'declined' | null>(null);
   protected readonly loading = signal(false);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly injector = inject(Injector);
@@ -248,6 +304,7 @@ export class Invitation {
 
   protected readonly account = inject(Account);
   private readonly organizations = inject(Organizations);
+  private readonly dialogs = inject(UiDialogs);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   /** While accepting or signing out, so neither is sent twice. */
@@ -324,6 +381,43 @@ export class Invitation {
     if (!this.outdated(token)) {
       await this.router.navigateByUrl('/');
       this.busy.set(false);
+    }
+  }
+
+  /**
+   * Declines after asking (#187): the organization sees it and the link stops working, which cannot
+   * be undone.
+   */
+  protected async decline(): Promise<void> {
+    const token = this.token();
+    const invitation = this.preview();
+    if (this.busy() || !token || !invitation) {
+      return;
+    }
+    const confirmed = await this.dialogs.confirm({
+      title: $localize`Decline the invitation?`,
+      text: $localize`${invitation.organizationName}:organization: sees that you declined. The link stops working; to join later, you need a new invitation.`,
+      action: $localize`Decline`,
+    });
+    if (!confirmed || this.busy() || this.outdated(token)) {
+      return;
+    }
+    this.busy.set(true);
+    this.answerFailure.set(null);
+    try {
+      await firstValueFrom(this.api.declineInvitation({ token }));
+    } catch (error) {
+      if (!this.outdated(token)) {
+        this.busy.set(false);
+        this.refuse(apiFailure(error));
+      }
+      return;
+    }
+    if (!this.outdated(token)) {
+      this.busy.set(false);
+      this.failure.set('declined');
+      // The page's content changes for good: its new heading is read out.
+      this.focusHeading();
     }
   }
 
