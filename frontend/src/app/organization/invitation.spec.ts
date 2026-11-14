@@ -1,7 +1,7 @@
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { authPageProviders, clickButton, settle, signIn } from '../auth/testing';
 import { Invitation } from './invitation';
@@ -11,7 +11,10 @@ describe('Invitation', () => {
     TestBed.configureTestingModule({
       providers: [
         ...authPageProviders,
-        provideRouter([{ path: 'invitations', component: Invitation }]),
+        provideRouter(
+          [{ path: 'invitations', component: Invitation }],
+          withComponentInputBinding(),
+        ),
         // The expiry below is UTC; without this it would shift with the machine's time zone.
         { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { timezone: 'UTC' } },
       ],
@@ -107,5 +110,21 @@ describe('Invitation', () => {
     harness.detectChanges();
 
     expect(main()).toContain('Muster GmbH invites you.');
+  });
+
+  it('loads another invitation when its link is opened on the page', async () => {
+    const { harness, http, main } = await open('/invitations?token=a');
+    http.expectOne('/api/invitations/preview').flush(preview);
+    await settle();
+    harness.detectChanges();
+
+    await harness.navigateByUrl('/invitations?token=b');
+    const request = http.expectOne('/api/invitations/preview');
+    request.flush({ ...preview, organizationName: 'Zeta AG' });
+    await settle();
+    harness.detectChanges();
+
+    expect(request.request.body).toEqual({ token: 'b' });
+    expect(main()).toContain('Zeta AG invites you.');
   });
 });
