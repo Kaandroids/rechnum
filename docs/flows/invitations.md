@@ -41,7 +41,7 @@ flowchart TD
     preview -- "unknown, used, withdrawn or expired" --> gone["This link no longer works"]
     preview -- "usable" --> page["Organization, role, what it may do, valid until"]
     page --> account{"Address has an account?"}
-    account -- "no" --> register["Register: name and password (#185)"]
+    account -- "no" --> register["Register: name and password"]
     register -- "signed in with the refresh cookie" --> opened["The organization opens"]
     register -- "the address got an account meanwhile" --> signin
     register -- "used, withdrawn or expired meanwhile" --> gone
@@ -57,4 +57,4 @@ flowchart TD
     decline -- "used, withdrawn or expired meanwhile" --> gone
 ```
 
-Accepting while signed in works today; the backend checks once more that the invitation is for the signed-in account. Signing out of another account opens the sign-in, which returns to the invitation, and forgets the recently opened organizations as every sign-out does. A signed-out invitee whose address has an account signs in and comes back to the invitation. Declining needs no account and asks first, since it cannot be undone. The backend signs a member who registers through the link in, as completing a registration does (ADR 0023); the form on the page (#185) is still to come.
+Accepting while signed in works today; the backend checks once more that the invitation is for the signed-in account. Signing out of another account opens the sign-in, which returns to the invitation, and forgets the recently opened organizations as every sign-out does. A signed-out invitee whose address has an account signs in and comes back to the invitation. Declining needs no account and asks first, since it cannot be undone. A new invitee registers on the page with name and password; the backend signs the new member in, as completing a registration does (ADR 0023), and the organization opens.
