@@ -72,4 +72,11 @@ describe('UiButton', () => {
     expect(icon.classList).not.toContain('h-10');
     expect(icon.classList).not.toContain('px-3.5');
   });
+
+  it('looks disabled when it only says so, keeping focus while it waits', () => {
+    const [save] = buttons();
+
+    expect(save.classList).toContain('aria-disabled:bg-subtle');
+    expect(save.classList).toContain('aria-disabled:cursor-not-allowed');
+  });
 });
