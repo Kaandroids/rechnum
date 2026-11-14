@@ -51,6 +51,11 @@
         <source>Work with invoices.</source>
       </segment>
     </unit>
+    <unit id="1671447972875761969">
+      <segment>
+        <source>Invitation</source>
+      </segment>
+    </unit>
     <unit id="1701067091138811265">
       <segment>
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
@@ -179,6 +184,11 @@
     <unit id="3271632370618157002">
       <segment>
         <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
+      </segment>
+    </unit>
+    <unit id="3323226814267271798">
+      <segment>
+        <source>Go to sign in</source>
       </segment>
     </unit>
     <unit id="3382840356266395775">
@@ -461,6 +471,11 @@
         <source>Request a new link</source>
       </segment>
     </unit>
+    <unit id="6498684443012619159">
+      <segment>
+        <source>Link valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/></source>
+      </segment>
+    </unit>
     <unit id="6602287840278117941">
       <segment>
         <source>Use at least 12 characters.</source>
@@ -484,6 +499,11 @@
     <unit id="6796249520972944862">
       <segment>
         <source>This person is already a member of the organization.</source>
+      </segment>
+    </unit>
+    <unit id="6822700569885031032">
+      <segment>
+        <source>Go to rechnum</source>
       </segment>
     </unit>
     <unit id="6940667349875532018">
@@ -536,6 +556,11 @@
         <source>Create account</source>
       </segment>
     </unit>
+    <unit id="7515942697881738784">
+      <segment>
+        <source>Loading the invitation…</source>
+      </segment>
+    </unit>
     <unit id="7527775083182744035">
       <segment>
         <source>Start in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">two minutes.</pc></source>
@@ -566,6 +591,11 @@
         <source>Show password</source>
       </segment>
     </unit>
+    <unit id="5576304735275207740">
+      <segment>
+        <source>Invitation · rechnum</source>
+      </segment>
+    </unit>
     <unit id="7915117690791247786">
       <segment>
         <source>VAT 19 %</source>
@@ -586,9 +616,19 @@
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
       </segment>
     </unit>
+    <unit id="3906677828948089587">
+      <segment>
+        <source>This link no longer works</source>
+      </segment>
+    </unit>
     <unit id="3917190407918493911">
       <segment>
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
+      </segment>
+    </unit>
+    <unit id="4771341509224119461">
+      <segment>
+        <source>As <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, for <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</source>
       </segment>
     </unit>
     <unit id="8006455418882168081">
@@ -596,14 +636,29 @@
         <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
       </segment>
     </unit>
+    <unit id="8085747430628860478">
+      <segment>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> invites <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">you.</pc></source>
+      </segment>
+    </unit>
     <unit id="8222944238757802324">
       <segment>
         <source>Create organization</source>
       </segment>
     </unit>
+    <unit id="8239835773036836567">
+      <segment>
+        <source>Your role: <ph id="0" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></source>
+      </segment>
+    </unit>
     <unit id="827200100431249089">
       <segment>
         <source>Expand sidebar</source>
+      </segment>
+    </unit>
+    <unit id="8286132465275124807">
+      <segment>
+        <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</source>
       </segment>
     </unit>
     <unit id="8350876957095042871">
@@ -624,6 +679,11 @@
     <unit id="8539325943407755549">
       <segment>
         <source>Organizations</source>
+      </segment>
+    </unit>
+    <unit id="8582436636671362639">
+      <segment>
+        <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
       </segment>
     </unit>
     <unit id="8630152424781323339">

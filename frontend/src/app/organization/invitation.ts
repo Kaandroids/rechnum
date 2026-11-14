@@ -1,0 +1,221 @@
+import { DatePipe } from '@angular/common';
+import { HttpStatusCode } from '@angular/common/http';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { InvitationPreview, InvitationsService } from '../api';
+import { apiFailure, apiFailureMessage } from '../auth/api-failure';
+import { AuthLayout, AuthSample } from '../auth/auth-layout';
+import { Session } from '../auth/session';
+import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
+import { initials } from './initials';
+import { roleHint, roleLabel } from './roles';
+
+type State = 'loading' | 'ready' | 'invalid' | 'failed';
+
+/**
+ * The page the emailed invitation link opens (`/invitations?token=…`, OrganizationMailer in the
+ * backend): which organization invites whom with which role, and until when. Invalid, expired,
+ * withdrawn and used links all look the same to the backend, so they share one page.
+ */
+@Component({
+  selector: 'app-invitation',
+  imports: [AuthLayout, AuthSample, DatePipe, RouterLink, UiAlert, UiButton, UiHeading, UiMarker],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-auth-layout>
+      @switch (state()) {
+        @case ('loading') {
+          <p role="status" class="text-muted" i18n>Loading the invitation…</p>
+        }
+        @case ('invalid') {
+          <div class="flex flex-col gap-5">
+            <h1 #heading uiHeading tabindex="-1" class="outline-none" i18n>
+              This link no longer works
+            </h1>
+            <!-- 7 days: InvitationService.VALIDITY in the backend; change both together. -->
+            <p class="text-muted" i18n>
+              An invitation is valid for 7 days and can be used once. It may have been withdrawn or
+              accepted already. Ask the person who invited you for a new invitation.
+            </p>
+            <div>
+              @if (session.authenticated()) {
+                <a uiButton="secondary" routerLink="/" i18n>Go to rechnum</a>
+              } @else {
+                <a uiButton="secondary" routerLink="/login" i18n>Go to sign in</a>
+              }
+            </div>
+          </div>
+        }
+        @case ('failed') {
+          <div class="flex flex-col gap-5">
+            <ui-alert>{{ failureMessage() }}</ui-alert>
+            <div>
+              <!-- Stays while it retries, so focus is not lost with it. -->
+              <button
+                uiButton="secondary"
+                type="button"
+                [attr.aria-disabled]="loading() || null"
+                (click)="retry()"
+                i18n
+              >
+                Try again
+              </button>
+            </div>
+          </div>
+        }
+        @case ('ready') {
+          @if (preview(); as invitation) {
+            <div class="flex flex-col gap-3">
+              <span class="font-mono text-xs tracking-widest text-muted uppercase" i18n
+                >Invitation</span
+              >
+              <h1 #heading uiHeading tabindex="-1" class="break-words outline-none" i18n>
+                {{ invitation.organizationName }} invites <mark uiMarker>you.</mark>
+              </h1>
+              <p class="text-muted" i18n>
+                As <strong class="text-ink">{{ role(invitation.role) }}</strong
+                >, for <strong class="break-all text-ink">{{ invitation.email }}</strong
+                >.
+              </p>
+              <!-- Also on the right, but that side is decoration and missing on small screens. -->
+              @if (hint(invitation.role); as hint) {
+                <p class="text-muted">{{ hint }}</p>
+              }
+              <p class="text-muted" i18n>
+                The link works until {{ invitation.expiresAt | date: 'mediumDate' }},
+                {{ invitation.expiresAt | date: 'shortTime' }}.
+              </p>
+            </div>
+          }
+        }
+      }
+      <!-- Always filled: a slot decides once whether it shows the layout's own picture. -->
+      <div authAside class="flex w-full max-w-md justify-center">
+        @if (preview(); as invitation) {
+          <div class="flex w-full max-w-sm flex-col gap-4">
+            <div class="flex -rotate-2 flex-col gap-5 rounded-lg bg-surface p-7 shadow-card">
+              <div class="flex items-center gap-3.5">
+                <span
+                  class="flex size-12 shrink-0 items-center justify-center rounded-md bg-subtle font-display text-lg font-extrabold"
+                  >{{ initials(invitation.organizationName) }}</span
+                >
+                <span class="flex min-w-0 flex-col gap-0.5">
+                  <span class="font-display text-xl font-extrabold break-words">{{
+                    invitation.organizationName
+                  }}</span>
+                  <span class="text-sm text-muted" i18n
+                    >Your role: {{ role(invitation.role) }}</span
+                  >
+                </span>
+              </div>
+              @if (hint(invitation.role); as hint) {
+                <div class="h-px bg-line"></div>
+                <p class="text-sm">{{ hint }}</p>
+              }
+            </div>
+            <div
+              class="ml-8 flex items-center gap-2.5 rounded-md bg-night-raised px-4 py-3 text-sm font-semibold text-white"
+            >
+              <span class="size-2.5 shrink-0 rounded-full bg-marker"></span>
+              <!-- With the time: the link ends seven days after it was sent, not at the end of a day. -->
+              <span i18n
+                >Link valid until {{ invitation.expiresAt | date: 'mediumDate' }},
+                {{ invitation.expiresAt | date: 'shortTime' }}</span
+              >
+            </div>
+          </div>
+        } @else {
+          <app-auth-sample />
+        }
+      </div>
+    </app-auth-layout>
+  `,
+})
+export class Invitation {
+  protected readonly session = inject(Session);
+  private readonly api = inject(InvitationsService);
+  /** From the link's query; the page loads anew when another invitation link is opened on it. */
+  readonly token = input<string>();
+
+  protected readonly preview = signal<InvitationPreview | null>(null);
+  private readonly failure = signal<'invalid' | 'failed' | null>(null);
+  protected readonly loading = signal(false);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly injector = inject(Injector);
+  /** Why loading failed, e.g. how long to wait after too many attempts. */
+  protected readonly failureMessage = signal<string | null>(null);
+  protected readonly state = computed<State>(
+    () => this.failure() ?? (this.preview() ? 'ready' : 'loading'),
+  );
+  protected readonly role = roleLabel;
+  protected readonly hint = roleHint;
+  protected readonly initials = initials;
+
+  constructor() {
+    effect(() => {
+      const token = this.token();
+      untracked(() => void this.load(token));
+    });
+  }
+
+  protected async retry(): Promise<void> {
+    if (!this.loading()) {
+      await this.load(this.token(), true);
+    }
+  }
+
+  /** With `retrying`, the failure and its button stay until the answer is there. */
+  private async load(token: string | undefined, retrying = false): Promise<void> {
+    this.preview.set(null);
+    if (!retrying) {
+      this.failure.set(null);
+    }
+    if (!token) {
+      this.failure.set('invalid');
+      this.focusHeading();
+      return;
+    }
+    this.loading.set(true);
+    try {
+      this.preview.set(await firstValueFrom(this.api.previewInvitation({ token })));
+      this.failure.set(null);
+    } catch (error) {
+      const failure = apiFailure(error);
+      // Not found covers expired, withdrawn and used links too: the backend does not say which.
+      const gone =
+        failure.kind === 'rejected' &&
+        (failure.status === HttpStatusCode.NotFound ||
+          failure.status === HttpStatusCode.BadRequest);
+      this.failureMessage.set(gone ? null : apiFailureMessage(failure));
+      this.failure.set(gone ? 'invalid' : 'failed');
+    } finally {
+      this.loading.set(false);
+    }
+    // A failure keeps focus on the button to try again.
+    if (this.failure() !== 'failed') {
+      this.focusHeading();
+    }
+  }
+
+  /**
+   * The answer replaces what the page said, which screen readers do not announce: its heading takes
+   * focus and is read out.
+   */
+  private focusHeading(): void {
+    afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
+  }
+}

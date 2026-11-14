@@ -21,17 +21,9 @@ import { emailRules } from '../auth/email-rules';
 import { fieldError } from '../auth/field-error';
 import { UiAlert, UiButton, UiFormField, UiInput, UiSelect } from '../ui';
 import { Organizations } from './organizations';
-import { compareRoles, roleLabel } from './roles';
+import { roleHint, roleLabel, ROLES } from './roles';
 
 type Role = InviteRequest.RoleEnum;
-
-/** What a role may do, said where it is chosen. */
-const ROLE_HINTS: Record<Role, string> = {
-  OWNER: $localize`Everything, including making and removing owners.`,
-  ADMIN: $localize`Change the organization's details, invite and manage members.`,
-  ACCOUNTANT: $localize`Work with invoices.`,
-  VIEWER: $localize`See the organization and its members.`,
-};
 
 /**
  * Invites a person by email with a role. Only owners may make someone an owner, so others are not
@@ -101,12 +93,11 @@ export class InviteMember {
 
   /** Owners may grant every role; anyone else every role but owner. */
   protected readonly roles = computed(() =>
-    (Object.keys(ROLE_HINTS) as Role[])
-      .filter(
-        (role) =>
-          role !== 'OWNER' || this.organizations.current()?.permissions.includes('MANAGE_OWNERS'),
-      )
-      .sort(compareRoles),
+    // In the order of ROLES, owners first.
+    ROLES.filter(
+      (role) =>
+        role !== 'OWNER' || this.organizations.current()?.permissions.includes('MANAGE_OWNERS'),
+    ),
   );
 
   private readonly model = signal<{ email: string; role: Role }>({
@@ -122,7 +113,7 @@ export class InviteMember {
       ? $localize`This person is already a member of the organization.`
       : fieldError(this.inviteForm.email()),
   );
-  protected readonly hint = computed(() => ROLE_HINTS[this.model().role]);
+  protected readonly hint = computed(() => roleHint(this.model().role));
   protected readonly label = roleLabel;
   protected readonly failure = signal<string | null>(null);
   /** The address the backend found to be a member already. */

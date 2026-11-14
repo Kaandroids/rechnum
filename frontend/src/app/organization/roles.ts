@@ -17,8 +17,29 @@ export function roleLabel(role: UserOrganization.RoleEnum): string {
   }
 }
 
-/** Owners first, as the ones who answer for the organization; then by what a role may do. */
-const ROLE_ORDER: UserOrganization.RoleEnum[] = ['OWNER', 'ADMIN', 'ACCOUNTANT', 'VIEWER'];
+/** Every role, owners first, as the ones who answer for the organization; then by what it may do. */
+export const ROLES: readonly UserOrganization.RoleEnum[] = [
+  'OWNER',
+  'ADMIN',
+  'ACCOUNTANT',
+  'VIEWER',
+];
+
+/** What a role may do, said wherever it is chosen or offered. */
+export function roleHint(role: UserOrganization.RoleEnum): string {
+  switch (role) {
+    case 'OWNER':
+      return $localize`Everything, including making and removing owners.`;
+    case 'ADMIN':
+      return $localize`Change the organization's details, invite and manage members.`;
+    case 'ACCOUNTANT':
+      return $localize`Work with invoices.`;
+    case 'VIEWER':
+      return $localize`See the organization and its members.`;
+    default:
+      return '';
+  }
+}
 
 /** Sorts by role in that order; a role this client does not know yet goes last. */
 export function compareRoles(a: UserOrganization.RoleEnum, b: UserOrganization.RoleEnum): number {
@@ -26,6 +47,6 @@ export function compareRoles(a: UserOrganization.RoleEnum, b: UserOrganization.R
 }
 
 function rank(role: UserOrganization.RoleEnum): number {
-  const index = ROLE_ORDER.indexOf(role);
-  return index === -1 ? ROLE_ORDER.length : index;
+  const index = ROLES.indexOf(role);
+  return index === -1 ? ROLES.length : index;
 }
