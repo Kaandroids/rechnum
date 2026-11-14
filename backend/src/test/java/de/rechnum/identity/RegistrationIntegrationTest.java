@@ -2,9 +2,11 @@ package de.rechnum.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.jayway.jsonpath.JsonPath;
 import de.rechnum.Mailpit;
 import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
+import jakarta.servlet.http.Cookie;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -14,9 +16,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -40,6 +44,9 @@ class RegistrationIntegrationTest {
     @Autowired
     private JdbcClient jdbc;
 
+    @Autowired
+    private JwtDecoder jwtDecoder;
+
     @Test
     void registrationLinkCreatesUserWithChosenPassword() {
         var email = uniqueEmail();
@@ -50,6 +57,37 @@ class RegistrationIntegrationTest {
 
         assertThat(complete(tokenFrom(mail), PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(passwordHashOf(email)).startsWith("{argon2}").doesNotContain(PASSWORD);
+    }
+
+    @Test
+    void completingTheRegistrationSignsTheNewUserIn() throws Exception {
+        var email = uniqueEmail();
+        register(email);
+
+        var completed = complete(tokenFrom(mailpit.awaitLatestEmail(email, 1)), PASSWORD);
+
+        var cookie = completed.getResponse().getHeader(HttpHeaders.SET_COOKIE);
+        assertThat(cookie)
+                .startsWith(RefreshCookie.NAME + "=")
+                .contains("Path=" + RefreshCookie.PATH, "HttpOnly", "Secure", "SameSite=Strict");
+        // The client gets its access token the way it does on every page load.
+        var refreshed = mvc.post()
+                .uri(RefreshCookie.PATH)
+                .header(HttpHeaders.ORIGIN, "http://localhost:4200")
+                .cookie(new Cookie(RefreshCookie.NAME, cookie.substring(cookie.indexOf('=') + 1, cookie.indexOf(';'))))
+                .exchange();
+        assertThat(refreshed).hasStatus(HttpStatus.OK);
+        String accessToken = JsonPath.read(refreshed.getResponse().getContentAsString(), "$.accessToken");
+        assertThat(jwtDecoder.decode(accessToken).getSubject())
+                .isEqualTo(userIdOf(email).toString());
+    }
+
+    @Test
+    void aRejectedLinkSignsNobodyIn() {
+        var result = complete("unknown-token", PASSWORD);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result.getResponse().getHeader(HttpHeaders.SET_COOKIE)).isNull();
     }
 
     @Test
@@ -225,6 +263,13 @@ class RegistrationIntegrationTest {
         return jdbc.sql("select first_name, last_name from users where email = ?")
                 .param(email)
                 .query((rs, row) -> Arrays.asList(rs.getString("first_name"), rs.getString("last_name")))
+                .single();
+    }
+
+    private UUID userIdOf(String email) {
+        return jdbc.sql("select id from users where email = ?")
+                .param(email)
+                .query(UUID.class)
                 .single();
     }
 

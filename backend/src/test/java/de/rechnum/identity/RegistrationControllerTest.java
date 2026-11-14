@@ -19,7 +19,7 @@ class RegistrationControllerTest {
         willThrow(new DataIntegrityViolationException("users_email_unique"))
                 .given(registration)
                 .completeRegistration(anyString(), anyString(), any(PersonName.class));
-        var controller = new RegistrationController(registration, mock(RateLimiter.class));
+        var controller = new RegistrationController(registration, mock(SessionService.class), mock(RateLimiter.class));
         var request = new RegistrationController.CompleteRegistrationRequest(
                 "token", "correct horse battery", "Anna", "Neumann");
 
