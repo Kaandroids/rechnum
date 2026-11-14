@@ -26,12 +26,17 @@
         <source>Send invitation</source>
       </segment>
     </unit>
+    <unit id="1391323338965402443">
+      <segment>
+        <source>Set up your account · rechnum</source>
+      </segment>
+    </unit>
     <unit id="1402579729059041118">
       <segment>
         <source>Use a different email</source>
       </segment>
     </unit>
-    <unit id="1405463563837173046">
+    <unit id="8961580588277174911">
       <segment>
         <source>Set up your account</source>
       </segment>
@@ -136,6 +141,11 @@
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
       </segment>
     </unit>
+    <unit id="2369742814572661392">
+      <segment>
+        <source>Loading…</source>
+      </segment>
+    </unit>
     <unit id="2488802128673382183">
       <segment>
         <source>Forgot it?</source>
@@ -161,11 +171,6 @@
         <source>Enter your email. We will send you a link to choose your password.</source>
       </segment>
     </unit>
-    <unit id="281370967323254738">
-      <segment>
-        <source>Choose your password · rechnum</source>
-      </segment>
-    </unit>
     <unit id="3076687427621376223">
       <segment>
         <source>Organization</source>
@@ -181,7 +186,7 @@
         <source>{VAR_PLURAL, plural, =1 {1 member} other {<ph id="0" equiv="INTERPOLATION"/> members}}</source>
       </segment>
     </unit>
-    <unit id="3241059716010165113">
+    <unit id="5580238460815346397">
       <segment>
         <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
       </segment>
@@ -644,6 +649,11 @@
     <unit id="3917190407918493911">
       <segment>
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
+      </segment>
+    </unit>
+    <unit id="396032496260454050">
+      <segment>
+        <source>For <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ email() }}"/></pc>. If this is not your address, do not continue: the account belongs to whoever reads that mailbox.</source>
       </segment>
     </unit>
     <unit id="4771341509224119461">

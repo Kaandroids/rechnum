@@ -30,7 +30,7 @@ export const routes: Routes = [
   {
     // The path is part of the emailed link (IdentityMailer in the backend).
     path: 'complete-registration',
-    title: $localize`Choose your password · rechnum`,
+    title: $localize`Set up your account · rechnum`,
     loadComponent: () => import('./auth/complete-registration').then((m) => m.CompleteRegistration),
   },
   {

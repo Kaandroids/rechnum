@@ -79,6 +79,16 @@ export class Session {
     this.start(response.accessToken, response.expiresIn);
   }
 
+  /**
+   * Takes up the session that completing a registration started (ADR 0023): the backend set its
+   * refresh cookie, and the access token comes with a refresh, as after a reload.
+   */
+  async continueAfterRegistration(): Promise<boolean> {
+    // The new account starts without an organization; one the tab remembers is another account's.
+    this.setOrganization(null);
+    return this.refresh();
+  }
+
   /** Gets an access token that acts in the given organization (ADR 0019). */
   async selectOrganization(organizationId: string): Promise<void> {
     const endedBefore = this.ended;
