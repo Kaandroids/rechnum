@@ -15,7 +15,8 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { Member, MembersService } from '../api';
 import { Session } from '../auth/session';
-import { UiAlert, UiButton, UiHeading } from '../ui';
+import { UiAlert, UiButton, UiHeading, UiIcon } from '../ui';
+import { InviteMember } from './invite-member';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from './organizations';
 import { compareRoles, roleLabel } from './roles';
@@ -26,16 +27,32 @@ import { compareRoles, roleLabel } from './roles';
  */
 @Component({
   selector: 'app-members',
-  imports: [DatePipe, UiAlert, UiButton, UiHeading],
+  imports: [DatePipe, InviteMember, UiAlert, UiButton, UiHeading, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-8' },
   template: `
-    <div class="flex flex-col gap-2">
-      <h1 uiHeading i18n>Members</h1>
-      <p class="text-muted" i18n>
-        Who works in {{ organizations.current()?.name }} and with which role.
-      </p>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-col gap-2">
+        <h1 uiHeading i18n>Members</h1>
+        <p class="text-muted" i18n>
+          Who works in {{ organizations.current()?.name }} and with which role.
+        </p>
+      </div>
+      @if (canInvite() && !inviting()) {
+        <button #inviteButton uiButton="accent" type="button" (click)="openInvite()">
+          <ui-icon [size]="16" path="M8 3v10M3 8h10" />
+          <span i18n>Invite member</span>
+        </button>
+      }
     </div>
+    @if (invitedTo(); as email) {
+      <ui-alert class="max-w-xl" tone="success" i18n
+        >We have sent an invitation to {{ email }}.</ui-alert
+      >
+    }
+    @if (inviting()) {
+      <app-invite-member (sent)="invited($event)" (cancelled)="closeInvite()" />
+    }
     @if (failed()) {
       <ui-alert class="max-w-xl" i18n>We could not load the members. Please try again.</ui-alert>
       <div>
@@ -152,6 +169,12 @@ export class Members {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly injector = inject(Injector);
   protected readonly loading = signal(false);
+  private readonly inviteButton = viewChild<ElementRef<HTMLButtonElement>>('inviteButton');
+  protected readonly canInvite = computed(
+    () => this.organizations.current()?.permissions.includes('MANAGE_MEMBERS') ?? false,
+  );
+  protected readonly inviting = signal(false);
+  protected readonly invitedTo = signal<string | null>(null);
   protected readonly scrollable = signal(false);
 
   constructor() {
@@ -167,6 +190,22 @@ export class Members {
       observer.observe(element);
       onCleanup(() => observer.disconnect());
     });
+  }
+
+  protected openInvite(): void {
+    this.invitedTo.set(null);
+    this.inviting.set(true);
+  }
+
+  protected invited(email: string): void {
+    this.invitedTo.set(email);
+    this.closeInvite();
+  }
+
+  /** The form goes away, so focus returns to the button that opened it. */
+  protected closeInvite(): void {
+    this.inviting.set(false);
+    afterNextRender(() => this.inviteButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
   /** After a failure: the list takes the place of the button, so focus moves on to it. */

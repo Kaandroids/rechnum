@@ -24,6 +24,12 @@
         <target>Name der Organisation</target>
       </segment>
     </unit>
+    <unit id="1354488011534618902">
+      <segment state="translated">
+        <source>Send invitation</source>
+        <target>Einladung senden</target>
+      </segment>
+    </unit>
     <unit id="1402579729059041118">
       <segment state="translated">
         <source>Use a different email</source>
@@ -48,10 +54,28 @@
         <target>Menü schließen</target>
       </segment>
     </unit>
+    <unit id="1637533236337283397">
+      <segment state="translated">
+        <source>Work with invoices.</source>
+        <target>Mit Rechnungen arbeiten.</target>
+      </segment>
+    </unit>
     <unit id="1701067091138811265">
       <segment state="translated">
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
         <target>Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="1803469420663288678">
+      <segment state="translated">
+        <source>We send a link that is valid for 7 days. Without an account, one is created when the invitation is accepted.</source>
+        <target>Wir senden einen Link, der 7 Tage gültig ist. Ohne Konto wird es beim Annehmen angelegt.</target>
+      </segment>
+    </unit>
+    <unit id="1830060481833151980">
+      <segment state="translated">
+        <source>See the organization and its members.</source>
+        <target>Organisation und Mitglieder ansehen.</target>
       </segment>
     </unit>
     <unit id="1830957187252915640">
@@ -214,6 +238,12 @@
       <segment state="translated">
         <source>Skip to content</source>
         <target>Zum Inhalt springen</target>
+      </segment>
+    </unit>
+    <unit id="3437865020727336465">
+      <segment state="translated">
+        <source>Invite member</source>
+        <target>Mitglied einladen</target>
       </segment>
     </unit>
     <unit id="3448462145758383019">
@@ -402,6 +432,12 @@
         <target>Zu viele Versuche. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="5328956594846283441">
+      <segment state="translated">
+        <source>Change the organization&apos;s details, invite and manage members.</source>
+        <target>Daten der Organisation ändern, Mitglieder einladen und verwalten.</target>
+      </segment>
+    </unit>
     <unit id="2005818722469409502">
       <segment state="translated">
         <source>Open menu</source>
@@ -480,6 +516,12 @@
         <target>Mitglied</target>
       </segment>
     </unit>
+    <unit id="6301160005164965039">
+      <segment state="translated">
+        <source>We have sent an invitation to <ph id="0" equiv="INTERPOLATION" disp="{{ email }}"/>.</source>
+        <target>Wir haben eine Einladung an <ph id="0" equiv="INTERPOLATION" disp="{{ email }}"/> gesendet.</target>
+      </segment>
+    </unit>
     <unit id="6306138344256927663">
       <segment state="translated">
         <source>Read-only</source>
@@ -534,6 +576,12 @@
         <target>Erneut senden</target>
       </segment>
     </unit>
+    <unit id="6796249520972944862">
+      <segment state="translated">
+        <source>This person is already a member of the organization.</source>
+        <target>Diese Person ist bereits Mitglied der Organisation.</target>
+      </segment>
+    </unit>
     <unit id="6940667349875532018">
       <segment state="translated">
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -556,6 +604,12 @@
       <segment state="translated">
         <source>Members · rechnum</source>
         <target>Mitglieder · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="7035651738634887199">
+      <segment state="translated">
+        <source>You may not invite someone with this role.</source>
+        <target>Sie dürfen niemanden mit dieser Rolle einladen.</target>
       </segment>
     </unit>
     <unit id="720557322859638078">
@@ -726,6 +780,12 @@
         <target>Nichts gefunden.</target>
       </segment>
     </unit>
+    <unit id="8934026499465717193">
+      <segment state="translated">
+        <source>Everything, including making and removing owners.</source>
+        <target>Alles, auch Inhaber ernennen und entfernen.</target>
+      </segment>
+    </unit>
     <unit id="7374671888521665415">
       <segment state="translated">
         <source>Create organization</source>
@@ -744,10 +804,22 @@
         <target>öffnen</target>
       </segment>
     </unit>
+    <unit id="9016035237137996023">
+      <segment state="translated">
+        <source>Enter the email address of the person to invite.</source>
+        <target>Geben Sie die E-Mail-Adresse der Person ein, die Sie einladen möchten.</target>
+      </segment>
+    </unit>
     <unit id="906364785081741148">
       <segment state="translated">
         <source>Your password is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">changed.</pc></source>
         <target>Ihr Passwort ist <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">geändert.</pc></target>
+      </segment>
+    </unit>
+    <unit id="9093313975676151461">
+      <segment state="translated">
+        <source>Invite a member</source>
+        <target>Mitglied einladen</target>
       </segment>
     </unit>
     <unit id="97386998223718992">

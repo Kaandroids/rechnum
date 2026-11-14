@@ -21,6 +21,11 @@
         <source>Name of the organization</source>
       </segment>
     </unit>
+    <unit id="1354488011534618902">
+      <segment>
+        <source>Send invitation</source>
+      </segment>
+    </unit>
     <unit id="1402579729059041118">
       <segment>
         <source>Use a different email</source>
@@ -41,9 +46,24 @@
         <source>Close menu</source>
       </segment>
     </unit>
+    <unit id="1637533236337283397">
+      <segment>
+        <source>Work with invoices.</source>
+      </segment>
+    </unit>
     <unit id="1701067091138811265">
       <segment>
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
+    <unit id="1803469420663288678">
+      <segment>
+        <source>We send a link that is valid for 7 days. Without an account, one is created when the invitation is accepted.</source>
+      </segment>
+    </unit>
+    <unit id="1830060481833151980">
+      <segment>
+        <source>See the organization and its members.</source>
       </segment>
     </unit>
     <unit id="1830957187252915640">
@@ -179,6 +199,11 @@
     <unit id="3411805131914952915">
       <segment>
         <source>Skip to content</source>
+      </segment>
+    </unit>
+    <unit id="3437865020727336465">
+      <segment>
+        <source>Invite member</source>
       </segment>
     </unit>
     <unit id="3448462145758383019">
@@ -336,6 +361,11 @@
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
       </segment>
     </unit>
+    <unit id="5328956594846283441">
+      <segment>
+        <source>Change the organization&apos;s details, invite and manage members.</source>
+      </segment>
+    </unit>
     <unit id="2005818722469409502">
       <segment>
         <source>Open menu</source>
@@ -401,6 +431,11 @@
         <source>Member</source>
       </segment>
     </unit>
+    <unit id="6301160005164965039">
+      <segment>
+        <source>We have sent an invitation to <ph id="0" equiv="INTERPOLATION" disp="{{ email }}"/>.</source>
+      </segment>
+    </unit>
     <unit id="6306138344256927663">
       <segment>
         <source>Read-only</source>
@@ -446,6 +481,11 @@
         <source>Send again</source>
       </segment>
     </unit>
+    <unit id="6796249520972944862">
+      <segment>
+        <source>This person is already a member of the organization.</source>
+      </segment>
+    </unit>
     <unit id="6940667349875532018">
       <segment>
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -464,6 +504,11 @@
     <unit id="7029149153333026398">
       <segment>
         <source>Members · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="7035651738634887199">
+      <segment>
+        <source>You may not invite someone with this role.</source>
       </segment>
     </unit>
     <unit id="720557322859638078">
@@ -606,6 +651,11 @@
         <source>Nothing found.</source>
       </segment>
     </unit>
+    <unit id="8934026499465717193">
+      <segment>
+        <source>Everything, including making and removing owners.</source>
+      </segment>
+    </unit>
     <unit id="7374671888521665415">
       <segment>
         <source>Create organization</source>
@@ -621,9 +671,19 @@
         <source>open</source>
       </segment>
     </unit>
+    <unit id="9016035237137996023">
+      <segment>
+        <source>Enter the email address of the person to invite.</source>
+      </segment>
+    </unit>
     <unit id="906364785081741148">
       <segment>
         <source>Your password is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">changed.</pc></source>
+      </segment>
+    </unit>
+    <unit id="9093313975676151461">
+      <segment>
+        <source>Invite a member</source>
       </segment>
     </unit>
     <unit id="97386998223718992">
