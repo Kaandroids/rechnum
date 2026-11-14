@@ -3,25 +3,33 @@ package de.rechnum.identity;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A user's first and last name as they gave them (#159). Either part is null for accounts made before names were asked,
- * which are shown by their email address instead.
+ * A user's first and last name as they gave them (#159), trimmed; a blank part counts as not given. Either part is null
+ * for accounts made before names were asked, which are shown by their email address instead.
  */
 public record PersonName(
         @Nullable String firstName, @Nullable String lastName) {
 
+    /** The longest part, in characters as the database counts them (V10). */
+    public static final int MAX_LENGTH = 100;
+
     /** Accounts without a name, as all accounts were before #159. */
     public static final PersonName NONE = new PersonName(null, null);
 
-    /** The name as typed: surrounding spaces go, and a blank part counts as not given. */
-    public static PersonName of(@Nullable String firstName, @Nullable String lastName) {
-        return new PersonName(clean(firstName), clean(lastName));
+    // In the constructor, so no caller can store a name that was not cleaned.
+    public PersonName {
+        firstName = clean(firstName);
+        lastName = clean(lastName);
     }
 
-    private static @Nullable String clean(@Nullable String part) {
+    static @Nullable String clean(@Nullable String part) {
         if (part == null) {
             return null;
         }
         var stripped = part.strip();
-        return stripped.isEmpty() ? null : stripped;
+        // A part made only of invisible characters, such as a zero-width space, is as good as blank.
+        return stripped.codePoints()
+                        .allMatch(c -> Character.isWhitespace(c) || Character.getType(c) == Character.FORMAT)
+                ? null
+                : stripped;
     }
 }

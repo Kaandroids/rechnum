@@ -3,6 +3,7 @@ package de.rechnum.organization;
 import de.rechnum.identity.AccessTokenClaims;
 import de.rechnum.identity.NewPassword;
 import de.rechnum.identity.PersonName;
+import de.rechnum.identity.PersonNamePart;
 import de.rechnum.identity.WithoutOrganization;
 import de.rechnum.organization.InvitationService.InvitationPreview;
 import de.rechnum.ratelimit.ClientAddresses;
@@ -65,7 +66,7 @@ class InvitationLinkController {
         limit(httpRequest);
         try {
             invitations.register(
-                    request.token(), request.password(), PersonName.of(request.firstName(), request.lastName()));
+                    request.token(), request.password(), new PersonName(request.firstName(), request.lastName()));
         } catch (DataIntegrityViolationException e) {
             // A concurrent registration created the account first.
             throw new AccountExistsException();
@@ -91,9 +92,9 @@ class InvitationLinkController {
             @NewPassword String password,
             // Optional in the API: accounts made before names were asked have none (#159), and the
             // client that does not send them yet keeps working.
-            @Schema(types = {"string", "null"}) @Nullable @Size(max = 100)
+            @Schema(types = {"string", "null"}) @Nullable @PersonNamePart
             String firstName,
 
-            @Schema(types = {"string", "null"}) @Nullable @Size(max = 100)
+            @Schema(types = {"string", "null"}) @Nullable @PersonNamePart
             String lastName) {}
 }

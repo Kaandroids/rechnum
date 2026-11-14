@@ -47,7 +47,7 @@ class RegistrationController {
         rateLimiter.consume(AuthRateLimits.COMPLETE_REGISTRATION_PER_IP, ClientAddresses.of(httpRequest));
         try {
             registration.completeRegistration(
-                    request.token(), request.password(), PersonName.of(request.firstName(), request.lastName()));
+                    request.token(), request.password(), new PersonName(request.firstName(), request.lastName()));
         } catch (DataIntegrityViolationException e) {
             // A concurrent request completed a registration for the same email first. Caught here,
             // not in the service: the unique constraint only fails when the service's transaction
@@ -63,9 +63,9 @@ class RegistrationController {
             @NewPassword String password,
             // Optional in the API: accounts made before names were asked have none (#159), and the
             // client that does not send them yet keeps working.
-            @Schema(types = {"string", "null"}) @Nullable @Size(max = 100)
+            @Schema(types = {"string", "null"}) @Nullable @PersonNamePart
             String firstName,
 
-            @Schema(types = {"string", "null"}) @Nullable @Size(max = 100)
+            @Schema(types = {"string", "null"}) @Nullable @PersonNamePart
             String lastName) {}
 }
