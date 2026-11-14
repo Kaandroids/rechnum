@@ -37,6 +37,17 @@ import { compareRoles, roleLabel } from './roles';
         <p class="text-muted" i18n>
           Who works in {{ organizations.current()?.name }} and with which role.
         </p>
+        <!--
+          There from the start: screen readers read what appears in a live region, but often not
+          a new region that arrives with its text.
+        -->
+        <div id="invite-notice" aria-live="polite">
+          @if (invitedTo(); as email) {
+            <ui-alert class="max-w-xl" tone="success" i18n
+              >We have sent an invitation to {{ email }}.</ui-alert
+            >
+          }
+        </div>
       </div>
       @if (canInvite() && !inviting()) {
         <button #inviteButton uiButton="accent" type="button" (click)="openInvite()">
@@ -45,11 +56,6 @@ import { compareRoles, roleLabel } from './roles';
         </button>
       }
     </div>
-    @if (invitedTo(); as email) {
-      <ui-alert class="max-w-xl" tone="success" i18n
-        >We have sent an invitation to {{ email }}.</ui-alert
-      >
-    }
     @if (inviting()) {
       <app-invite-member (sent)="invited($event)" (cancelled)="closeInvite()" />
     }
