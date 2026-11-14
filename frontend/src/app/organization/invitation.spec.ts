@@ -152,4 +152,16 @@ describe('Invitation', () => {
 
     expect(main()).toContain('Too many attempts. Please try again in 10 minutes.');
   });
+
+  it('leaves out what a role may do when this client does not know the role', async () => {
+    const { harness, http, root } = await open('/invitations?token=abc');
+
+    http.expectOne('/api/invitations/preview').flush({ ...preview, role: 'AUDITOR' });
+    await settle();
+    harness.detectChanges();
+
+    const paragraphs = Array.from(root.querySelectorAll('main p'));
+    expect(paragraphs.some((p) => p.textContent?.trim() === '')).toBe(false);
+    expect(root.querySelector('aside .h-px')).toBeNull();
+  });
 });
