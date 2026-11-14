@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -22,12 +22,12 @@ import { Account } from '../auth/account';
 import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { AuthLayout, AuthSample } from '../auth/auth-layout';
 import { Session } from '../auth/session';
-import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
+import { UiAlert, UiButton, UiDialogs, UiHeading, UiMarker } from '../ui';
 import { initials } from './initials';
 import { Organizations } from './organizations';
 import { roleHint, roleLabel } from './roles';
 
-type State = 'loading' | 'ready' | 'invalid' | 'failed';
+type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
 
 /**
  * The page the emailed invitation link opens (`/invitations?token=…`, OrganizationMailer in the
@@ -36,7 +36,17 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
  */
 @Component({
   selector: 'app-invitation',
-  imports: [AuthLayout, AuthSample, DatePipe, RouterLink, UiAlert, UiButton, UiHeading, UiMarker],
+  imports: [
+    AuthLayout,
+    AuthSample,
+    DatePipe,
+    NgTemplateOutlet,
+    RouterLink,
+    UiAlert,
+    UiButton,
+    UiHeading,
+    UiMarker,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-auth-layout>
@@ -61,6 +71,23 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                 <a uiButton="secondary" routerLink="/login" i18n>Go to sign in</a>
               }
             </div>
+          </div>
+        }
+        @case ('declined') {
+          <div class="flex flex-col gap-5">
+            <h1 #heading uiHeading tabindex="-1" class="outline-none" i18n>Invitation declined</h1>
+            <p class="text-muted" i18n>
+              {{ preview()?.organizationName }} sees that you declined. The link no longer works.
+            </p>
+            @if (session.authenticated()) {
+              <div>
+                <a uiButton="secondary" routerLink="/" i18n>Go to rechnum</a>
+              </div>
+            } @else if (preview()?.hasAccount) {
+              <div>
+                <a uiButton="secondary" routerLink="/login" i18n>Go to sign in</a>
+              </div>
+            }
           </div>
         }
         @case ('failed') {
@@ -150,7 +177,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                     @if (answerFailure(); as message) {
                       <ui-alert>{{ message }}</ui-alert>
                     }
-                    <div>
+                    <div class="flex flex-wrap gap-3">
                       @if (alreadyMember()) {
                         <a uiButton="secondary" routerLink="/" i18n>Go to rechnum</a>
                       } @else {
@@ -163,6 +190,18 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                         >
                           Accept invitation
                         </button>
+                        <!-- A member already after a half-finished accept: only opening it is left. -->
+                        @if (!joined()) {
+                          <button
+                            uiButton="secondary"
+                            type="button"
+                            [attr.aria-disabled]="busy() || null"
+                            (click)="decline()"
+                            i18n
+                          >
+                            Decline
+                          </button>
+                        }
                       }
                     </div>
                   </div>
@@ -178,15 +217,41 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                       >Sign in</a
                     >
                   </div>
+                  <ng-container [ngTemplateOutlet]="declineAsLink" />
                 </div>
+              } @else {
+                <!-- The form to create the account joins here (#185). -->
+                <ng-container [ngTemplateOutlet]="declineAsLink" />
               }
+              <!-- Declining needs no account: someone who does not want to join need not sign up. -->
+              <ng-template #declineAsLink>
+                <div class="flex flex-col gap-3">
+                  @if (answerFailure(); as message) {
+                    <ui-alert>{{ message }}</ui-alert>
+                  }
+                  <div>
+                    <button
+                      uiButton="text"
+                      type="button"
+                      [attr.aria-disabled]="busy() || null"
+                      (click)="decline()"
+                      i18n
+                    >
+                      Decline invitation
+                    </button>
+                  </div>
+                </div>
+              </ng-template>
             </div>
           }
         }
       }
-      <!-- Always filled: a slot decides once whether it shows the layout's own picture. -->
+      <!--
+        Always filled: a slot decides once whether it shows the layout's own picture. The invitation
+        only while it can be answered; a declined or dead link would contradict its "valid until".
+      -->
       <div authAside class="flex w-full max-w-md justify-center">
-        @if (preview(); as invitation) {
+        @if (state() === 'ready' ? preview() : null; as invitation) {
           <div class="flex w-full max-w-sm flex-col gap-4">
             <div class="flex -rotate-2 flex-col gap-5 rounded-lg bg-surface p-7 shadow-card">
               <div class="flex items-center gap-3.5">
@@ -233,14 +298,14 @@ export class Invitation {
   readonly token = input<string>();
 
   protected readonly preview = signal<InvitationPreview | null>(null);
-  private readonly failure = signal<'invalid' | 'failed' | null>(null);
+  private readonly ended = signal<'invalid' | 'failed' | 'declined' | null>(null);
   protected readonly loading = signal(false);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly injector = inject(Injector);
   /** Why loading failed, e.g. how long to wait after too many attempts. */
   protected readonly failureMessage = signal<string | null>(null);
   protected readonly state = computed<State>(
-    () => this.failure() ?? (this.preview() ? 'ready' : 'loading'),
+    () => this.ended() ?? (this.preview() ? 'ready' : 'loading'),
   );
   protected readonly role = roleLabel;
   protected readonly hint = roleHint;
@@ -248,14 +313,15 @@ export class Invitation {
 
   protected readonly account = inject(Account);
   private readonly organizations = inject(Organizations);
+  private readonly dialogs = inject(UiDialogs);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  /** While accepting or signing out, so neither is sent twice. */
+  /** While accepting, declining or signing out, so none of them is sent twice. */
   protected readonly busy = signal(false);
   /** Why answering failed, shown above the button. */
   protected readonly answerFailure = signal<string | null>(null);
   /** Joined, but not opened yet: trying again only opens it. */
-  private readonly joined = signal<UserOrganization | null>(null);
+  protected readonly joined = signal<UserOrganization | null>(null);
   /** The backend said the invitation is for another account than the signed-in one. */
   private readonly refused = signal(false);
   /** The account is a member already, so there is nothing left to accept. */
@@ -327,6 +393,55 @@ export class Invitation {
     }
   }
 
+  /**
+   * Declines after asking (#187): the organization sees it and the link stops working, which cannot
+   * be undone.
+   */
+  protected async decline(): Promise<void> {
+    const token = this.token();
+    const invitation = this.preview();
+    if (this.busy() || !token || !invitation) {
+      return;
+    }
+    // Busy while asking too: a second press must not open a second dialog that declines again.
+    this.busy.set(true);
+    const confirmed = await this.dialogs.confirm({
+      title: $localize`Decline the invitation?`,
+      text: $localize`${invitation.organizationName}:organization: sees that you declined. The link stops working; to join later, you need a new invitation.`,
+      action: $localize`Decline`,
+    });
+    if (this.outdated(token)) {
+      return;
+    }
+    if (!confirmed) {
+      this.busy.set(false);
+      return;
+    }
+    this.answerFailure.set(null);
+    try {
+      await firstValueFrom(this.api.declineInvitation({ token }));
+    } catch (error) {
+      if (!this.outdated(token)) {
+        this.busy.set(false);
+        const failure = apiFailure(error);
+        if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
+          // Answered, withdrawn or expired since the page loaded.
+          this.ended.set('invalid');
+          this.focusHeading();
+        } else {
+          this.answerFailure.set(apiFailureMessage(failure));
+        }
+      }
+      return;
+    }
+    if (!this.outdated(token)) {
+      this.busy.set(false);
+      this.ended.set('declined');
+      // The page's content changes for good: its new heading is read out.
+      this.focusHeading();
+    }
+  }
+
   /** Signs out of the other account, so the invited one can sign in and accept. */
   protected async switchAccount(): Promise<void> {
     if (this.busy()) {
@@ -352,7 +467,7 @@ export class Invitation {
   private refuse(failure: ApiFailure): void {
     if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
       // Used, withdrawn or expired since the page loaded.
-      this.failure.set('invalid');
+      this.ended.set('invalid');
       this.focusHeading();
     } else if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
       this.refused.set(true);
@@ -386,17 +501,17 @@ export class Invitation {
     // An answer for the link before is dropped, so it does not end what it started.
     this.busy.set(false);
     if (!retrying) {
-      this.failure.set(null);
+      this.ended.set(null);
     }
     if (!token) {
-      this.failure.set('invalid');
+      this.ended.set('invalid');
       this.focusHeading();
       return;
     }
     this.loading.set(true);
     try {
       this.preview.set(await firstValueFrom(this.api.previewInvitation({ token })));
-      this.failure.set(null);
+      this.ended.set(null);
     } catch (error) {
       const failure = apiFailure(error);
       // Not found covers expired, withdrawn and used links too: the backend does not say which.
@@ -405,12 +520,12 @@ export class Invitation {
         (failure.status === HttpStatusCode.NotFound ||
           failure.status === HttpStatusCode.BadRequest);
       this.failureMessage.set(gone ? null : apiFailureMessage(failure));
-      this.failure.set(gone ? 'invalid' : 'failed');
+      this.ended.set(gone ? 'invalid' : 'failed');
     } finally {
       this.loading.set(false);
     }
     // A failure keeps focus on the button to try again.
-    if (this.failure() !== 'failed') {
+    if (this.ended() !== 'failed') {
       this.focusHeading();
     }
   }

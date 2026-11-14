@@ -121,6 +121,11 @@
         <source>Menu</source>
       </segment>
     </unit>
+    <unit id="2109396374280139163">
+      <segment>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/> sees that you declined. The link no longer works.</source>
+      </segment>
+    </unit>
     <unit id="2112768397949905814">
       <segment>
         <source>Enter a valid email address.</source>
@@ -276,6 +281,11 @@
         <source>Owner</source>
       </segment>
     </unit>
+    <unit id="3733054067539595982">
+      <segment>
+        <source>Decline invitation</source>
+      </segment>
+    </unit>
     <unit id="3733151859935709368">
       <segment>
         <source>Choose a new password · rechnum</source>
@@ -299,6 +309,11 @@
     <unit id="5725365996591994374">
       <segment>
         <source>Send link</source>
+      </segment>
+    </unit>
+    <unit id="5911537720211374958">
+      <segment>
+        <source>Decline the invitation?</source>
       </segment>
     </unit>
     <unit id="5968132631442328843">
@@ -369,6 +384,11 @@
     <unit id="4829933933499010534">
       <segment>
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
+      </segment>
+    </unit>
+    <unit id="4842227223972418506">
+      <segment>
+        <source><ph id="0" equiv="organization" disp="invitation.organizationName"/> sees that you declined. The link stops working; to join later, you need a new invitation.</source>
       </segment>
     </unit>
     <unit id="4908932208058171785">
@@ -591,6 +611,11 @@
         <source>Members · rechnum</source>
       </segment>
     </unit>
+    <unit id="7105490533744744390">
+      <segment>
+        <source>Invitation declined</source>
+      </segment>
+    </unit>
     <unit id="720557322859638078">
       <segment>
         <source>You</source>
@@ -716,6 +741,11 @@
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> invites <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">you.</pc></source>
       </segment>
     </unit>
+    <unit id="8116175184239166510">
+      <segment>
+        <source>Decline</source>
+      </segment>
+    </unit>
     <unit id="8177023686037789423">
       <segment>
         <source>This invitation is for another email address than the one you are signed in with.</source>
@@ -769,6 +799,11 @@
     <unit id="8582436636671362639">
       <segment>
         <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
+      </segment>
+    </unit>
+    <unit id="8618224804651366925">
+      <segment>
+        <source>Decline</source>
       </segment>
     </unit>
     <unit id="8630152424781323339">

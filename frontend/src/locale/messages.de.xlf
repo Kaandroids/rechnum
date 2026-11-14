@@ -144,6 +144,12 @@
         <target>Menü</target>
       </segment>
     </unit>
+    <unit id="2109396374280139163">
+      <segment state="translated">
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/> sees that you declined. The link no longer works.</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/> sieht, dass Sie abgelehnt haben. Der Link funktioniert nicht mehr.</target>
+      </segment>
+    </unit>
     <unit id="2112768397949905814">
       <segment state="translated">
         <source>Enter a valid email address.</source>
@@ -330,6 +336,12 @@
         <target>Inhaber</target>
       </segment>
     </unit>
+    <unit id="3733054067539595982">
+      <segment state="translated">
+        <source>Decline invitation</source>
+        <target>Einladung ablehnen</target>
+      </segment>
+    </unit>
     <unit id="3733151859935709368">
       <segment state="translated">
         <source>Choose a new password · rechnum</source>
@@ -358,6 +370,12 @@
       <segment state="translated">
         <source>Send link</source>
         <target>Link senden</target>
+      </segment>
+    </unit>
+    <unit id="5911537720211374958">
+      <segment state="translated">
+        <source>Decline the invitation?</source>
+        <target>Einladung ablehnen?</target>
       </segment>
     </unit>
     <unit id="5968132631442328843">
@@ -442,6 +460,12 @@
       <segment state="translated">
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
         <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Wenn Sie damit gerade Ihr Passwort festgelegt haben, ist Ihr Konto bereit und Sie können sich anmelden. Andernfalls registrieren Sie sich erneut.</target>
+      </segment>
+    </unit>
+    <unit id="4842227223972418506">
+      <segment state="translated">
+        <source><ph id="0" equiv="organization" disp="invitation.organizationName"/> sees that you declined. The link stops working; to join later, you need a new invitation.</source>
+        <target><ph id="0" equiv="organization" disp="invitation.organizationName"/> erfährt, dass Sie abgelehnt haben. Der Link funktioniert danach nicht mehr; für einen späteren Beitritt brauchen Sie eine neue Einladung.</target>
       </segment>
     </unit>
     <unit id="4908932208058171785">
@@ -708,6 +732,12 @@
         <target>Mitglieder · rechnum</target>
       </segment>
     </unit>
+    <unit id="7105490533744744390">
+      <segment state="translated">
+        <source>Invitation declined</source>
+        <target>Einladung abgelehnt</target>
+      </segment>
+    </unit>
     <unit id="720557322859638078">
       <segment state="translated">
         <source>You</source>
@@ -858,6 +888,12 @@
         <target><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> lädt <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Sie ein.</pc></target>
       </segment>
     </unit>
+    <unit id="8116175184239166510">
+      <segment state="translated">
+        <source>Decline</source>
+        <target>Ablehnen</target>
+      </segment>
+    </unit>
     <unit id="8177023686037789423">
       <segment state="translated">
         <source>This invitation is for another email address than the one you are signed in with.</source>
@@ -922,6 +958,12 @@
       <segment state="translated">
         <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
         <target>Eine Einladung ist 7 Tage gültig und lässt sich einmal verwenden. Vielleicht wurde sie zurückgezogen oder schon angenommen. Bitten Sie die Person, die Sie eingeladen hat, um eine neue Einladung.</target>
+      </segment>
+    </unit>
+    <unit id="8618224804651366925">
+      <segment state="translated">
+        <source>Decline</source>
+        <target>Ablehnen</target>
       </segment>
     </unit>
     <unit id="8630152424781323339">
