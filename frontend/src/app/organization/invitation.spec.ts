@@ -1,9 +1,12 @@
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Session } from '../auth/session';
 import { authPageProviders, clickButton, findButton, settle, signIn } from '../auth/testing';
+import { Organizations } from './organizations';
+import { answerSelection, organization } from './testing';
 import { Invitation } from './invitation';
 
 describe('Invitation', () => {
@@ -177,5 +180,159 @@ describe('Invitation', () => {
       Array.from(root.querySelectorAll('main strong')).find((s) => s.textContent?.includes('@'))
         ?.classList,
     ).toContain('break-all');
+  });
+
+  /** Signed in, with the invitation for moritz@muster.de loaded. */
+  async function signedInAs(email: string | null) {
+    const page = await open('/invitations?token=abc', true);
+    // Only the way into the app is held back: these tests have no route for it.
+    const router = TestBed.inject(Router);
+    const navigateByUrl = router.navigateByUrl.bind(router);
+    const navigate = vi
+      .spyOn(router, 'navigateByUrl')
+      .mockImplementation((url, extras) =>
+        url === '/' ? Promise.resolve(true) : navigateByUrl(url, extras),
+      );
+    page.http.expectOne('/api/invitations/preview').flush({ ...preview, hasAccount: true });
+    const account = page.http.expectOne('/api/account');
+    if (email) {
+      account.flush({ email, firstName: 'Moritz', lastName: 'Schulz' });
+    } else {
+      account.flush(null, { status: 503, statusText: 'Unavailable' });
+    }
+    await settle();
+    page.harness.detectChanges();
+    const click = async (text: string) => {
+      clickButton(page.harness.fixture, text);
+      page.harness.detectChanges();
+      await settle();
+      page.harness.detectChanges();
+    };
+    return { ...page, navigate, click };
+  }
+
+  it('lets the invited account accept and opens the organization', async () => {
+    const { http, main, navigate, click } = await signedInAs('moritz@muster.de');
+    expect(main()).toContain(
+      'You are signed in as Moritz Schulz. Once you accept, you work in Muster GmbH straight away.',
+    );
+
+    await click('Accept invitation');
+    const accept = http.expectOne('/api/invitations/accept');
+    expect(accept.request.body).toEqual({ token: 'abc' });
+    accept.flush(organization('org-7', 'Muster GmbH'));
+    await settle();
+    answerSelection('org-7');
+    await settle();
+
+    expect(
+      TestBed.inject(Organizations)
+        .all()
+        .map((o) => o.id),
+    ).toContain('org-7');
+    expect(TestBed.inject(Session).organizationId()).toBe('org-7');
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('accepts once, however often the button is pressed', async () => {
+    const { harness, http } = await signedInAs('moritz@muster.de');
+
+    clickButton(harness.fixture, 'Accept invitation');
+    clickButton(harness.fixture, 'Accept invitation');
+    await settle();
+
+    expect(http.match('/api/invitations/accept')).toHaveLength(1);
+  });
+
+  it('tells another signed-in account so and offers to sign out', async () => {
+    const { harness, http, main, click } = await signedInAs('anna@muster.de');
+
+    expect(main()).toContain(
+      'This invitation is for moritz@muster.de. You are signed in as anna@muster.de.',
+    );
+    expect(findButton(harness.fixture, 'Accept invitation')).toBeUndefined();
+    // Where the keyboard leaves it when pressing the button.
+    findButton(harness.fixture, 'Sign out and continue with the right address')!.focus();
+    await click('Sign out and continue with the right address');
+    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    harness.detectChanges();
+    await settle();
+
+    expect(TestBed.inject(Session).authenticated()).toBe(false);
+    expect(
+      findButton(harness.fixture, 'Sign out and continue with the right address'),
+    ).toBeUndefined();
+    // The button went with the signed-in view.
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+
+  it('says the link no longer works when the invitation was used meanwhile', async () => {
+    const { harness, http, main, click } = await signedInAs('moritz@muster.de');
+
+    await click('Accept invitation');
+    http.expectOne('/api/invitations/accept').flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('This link no longer works');
+  });
+
+  it('takes the backend at its word when it says the invitation is for another account', async () => {
+    const { harness, http, main, click } = await signedInAs(null);
+
+    await click('Accept invitation');
+    http.expectOne('/api/invitations/accept').flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain(
+      'This invitation is for another email address than the one you are signed in with.',
+    );
+  });
+
+  it('says so when the account is already a member', async () => {
+    const { harness, http, main, click } = await signedInAs('moritz@muster.de');
+
+    await click('Accept invitation');
+    http.expectOne('/api/invitations/accept').flush(null, { status: 409, statusText: 'Conflict' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('You are already a member of Muster GmbH.');
+  });
+
+  it('opens the organization on a second try without joining twice', async () => {
+    const { harness, http, main, navigate, click } = await signedInAs('moritz@muster.de');
+    await click('Accept invitation');
+    http.expectOne('/api/invitations/accept').flush(organization('org-7', 'Muster GmbH'));
+    await settle();
+    http
+      .expectOne('/api/auth/organization')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    harness.detectChanges();
+    expect(main()).toContain('You have joined Muster GmbH, but we could not open it.');
+
+    await click('Accept invitation');
+    http.expectNone('/api/invitations/accept');
+    answerSelection('org-7');
+    await settle();
+
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('does not open the organization when another invitation was opened meanwhile', async () => {
+    const { harness, http, navigate, click } = await signedInAs('moritz@muster.de');
+    await click('Accept invitation');
+    const accept = http.expectOne('/api/invitations/accept');
+
+    await harness.navigateByUrl('/invitations?token=other');
+    http.expectOne('/api/invitations/preview');
+    accept.flush(organization('org-7', 'Muster GmbH'));
+    await settle();
+
+    http.expectNone('/api/auth/organization');
+    expect(navigate).not.toHaveBeenCalledWith('/');
   });
 });
