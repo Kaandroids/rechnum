@@ -54,10 +54,22 @@
         <target>Menü schließen</target>
       </segment>
     </unit>
+    <unit id="159953951512764942">
+      <segment state="translated">
+        <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>.</source>
+        <target>Der Link funktioniert bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>.</target>
+      </segment>
+    </unit>
     <unit id="1637533236337283397">
       <segment state="translated">
         <source>Work with invoices.</source>
         <target>Mit Rechnungen arbeiten.</target>
+      </segment>
+    </unit>
+    <unit id="1671447972875761969">
+      <segment state="translated">
+        <source>Invitation</source>
+        <target>Einladung</target>
       </segment>
     </unit>
     <unit id="1701067091138811265">
@@ -214,6 +226,12 @@
       <segment state="translated">
         <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
         <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Konto erstellen</pc></target>
+      </segment>
+    </unit>
+    <unit id="3323226814267271798">
+      <segment state="translated">
+        <source>Go to sign in</source>
+        <target>Zur Anmeldung</target>
       </segment>
     </unit>
     <unit id="3382840356266395775">
@@ -546,6 +564,12 @@
         <target>Die Organisation braucht immer mindestens einen Inhaber.</target>
       </segment>
     </unit>
+    <unit id="6489353560391868238">
+      <segment state="translated">
+        <source>Link valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
+        <target>Link gültig bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></target>
+      </segment>
+    </unit>
     <unit id="6494213865687834581">
       <segment state="translated">
         <source>Request a new link</source>
@@ -580,6 +604,12 @@
       <segment state="translated">
         <source>This person is already a member of the organization.</source>
         <target>Diese Person ist bereits Mitglied der Organisation.</target>
+      </segment>
+    </unit>
+    <unit id="6822700569885031032">
+      <segment state="translated">
+        <source>Go to rechnum</source>
+        <target>Zu rechnum</target>
       </segment>
     </unit>
     <unit id="6940667349875532018">
@@ -642,6 +672,12 @@
         <target>Konto erstellen</target>
       </segment>
     </unit>
+    <unit id="7515942697881738784">
+      <segment state="translated">
+        <source>Loading the invitation…</source>
+        <target>Einladung wird geladen …</target>
+      </segment>
+    </unit>
     <unit id="7527775083182744035">
       <segment state="translated">
         <source>Start in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">two minutes.</pc></source>
@@ -678,6 +714,12 @@
         <target>Passwort anzeigen</target>
       </segment>
     </unit>
+    <unit id="5576304735275207740">
+      <segment state="translated">
+        <source>Invitation · rechnum</source>
+        <target>Einladung · rechnum</target>
+      </segment>
+    </unit>
     <unit id="7915117690791247786">
       <segment state="translated">
         <source>VAT 19 %</source>
@@ -708,16 +750,34 @@
         <target>Wer in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> mitarbeitet und mit welcher Rolle.</target>
       </segment>
     </unit>
+    <unit id="3992052466543735859">
+      <segment state="translated">
+        <source>As <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, for <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</source>
+        <target>Als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, für <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</target>
+      </segment>
+    </unit>
     <unit id="8006455418882168081">
       <segment state="translated">
         <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
         <target>Wir konnten nicht zu <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/> wechseln. Bitte versuchen Sie es erneut.</target>
       </segment>
     </unit>
+    <unit id="8085747430628860478">
+      <segment state="translated">
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> invites <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">you.</pc></source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> lädt <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Sie ein.</pc></target>
+      </segment>
+    </unit>
     <unit id="8222944238757802324">
       <segment state="translated">
         <source>Create organization</source>
         <target>Organisation anlegen</target>
+      </segment>
+    </unit>
+    <unit id="8239835773036836567">
+      <segment state="translated">
+        <source>Your role: <ph id="0" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></source>
+        <target>Ihre Rolle: <ph id="0" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></target>
       </segment>
     </unit>
     <unit id="827200100431249089">
@@ -750,10 +810,22 @@
         <target>Organisationen</target>
       </segment>
     </unit>
+    <unit id="8582436636671362639">
+      <segment state="translated">
+        <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
+        <target>Eine Einladung ist 7 Tage gültig und lässt sich einmal verwenden. Vielleicht wurde sie zurückgezogen oder schon angenommen. Bitten Sie die Person, die Sie eingeladen hat, um eine neue Einladung.</target>
+      </segment>
+    </unit>
     <unit id="8630152424781323339">
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose a new password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="8664812741061188683">
+      <segment state="translated">
+        <source>We could not load the invitation. Please try again.</source>
+        <target>Wir konnten die Einladung nicht laden. Bitte versuchen Sie es erneut.</target>
       </segment>
     </unit>
     <unit id="8856905278208146821">

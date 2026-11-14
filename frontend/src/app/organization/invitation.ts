@@ -1,0 +1,140 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { InvitationPreview, InvitationsService } from '../api';
+import { AuthLayout } from '../auth/auth-layout';
+import { Session } from '../auth/session';
+import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
+import { initials } from './initials';
+import { roleHint, roleLabel } from './roles';
+
+type State = 'loading' | 'ready' | 'invalid' | 'failed';
+
+/**
+ * The page the emailed invitation link opens (`/invitations?token=…`, OrganizationMailer in the
+ * backend): which organization invites whom with which role, and until when. Invalid, expired,
+ * withdrawn and used links all look the same to the backend, so they share one page.
+ */
+@Component({
+  selector: 'app-invitation',
+  imports: [AuthLayout, DatePipe, RouterLink, UiAlert, UiButton, UiHeading, UiMarker],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-auth-layout>
+      @switch (state()) {
+        @case ('loading') {
+          <p role="status" class="text-muted" i18n>Loading the invitation…</p>
+        }
+        @case ('invalid') {
+          <div class="flex flex-col gap-5">
+            <h1 uiHeading i18n>This link no longer works</h1>
+            <p class="text-muted" i18n>
+              An invitation is valid for 7 days and can be used once. It may have been withdrawn or
+              accepted already. Ask the person who invited you for a new invitation.
+            </p>
+            <div>
+              @if (session.authenticated()) {
+                <a uiButton="secondary" routerLink="/" i18n>Go to rechnum</a>
+              } @else {
+                <a uiButton="secondary" routerLink="/login" i18n>Go to sign in</a>
+              }
+            </div>
+          </div>
+        }
+        @case ('failed') {
+          <div class="flex flex-col gap-5">
+            <ui-alert i18n>We could not load the invitation. Please try again.</ui-alert>
+            <div>
+              <button uiButton="secondary" type="button" (click)="load()" i18n>Try again</button>
+            </div>
+          </div>
+        }
+        @case ('ready') {
+          @if (preview(); as invitation) {
+            <div class="flex flex-col gap-3">
+              <span class="font-mono text-xs tracking-widest text-muted uppercase" i18n
+                >Invitation</span
+              >
+              <h1 uiHeading i18n>
+                {{ invitation.organizationName }} invites <mark uiMarker>you.</mark>
+              </h1>
+              <p class="text-muted" i18n>
+                As <strong class="text-ink">{{ role(invitation.role) }}</strong
+                >, for <strong class="text-ink">{{ invitation.email }}</strong
+                >.
+              </p>
+              <!-- Also on the right, but that side is decoration and missing on small screens. -->
+              <p class="text-muted">{{ hint(invitation.role) }}</p>
+              <p class="text-muted" i18n>
+                The link works until {{ invitation.expiresAt | date: 'mediumDate' }}.
+              </p>
+            </div>
+          }
+        }
+      }
+      @if (preview(); as invitation) {
+        <div authAside class="flex w-full max-w-sm flex-col gap-4">
+          <div class="flex -rotate-2 flex-col gap-5 rounded-lg bg-surface p-7 shadow-card">
+            <div class="flex items-center gap-3.5">
+              <span
+                class="flex size-12 shrink-0 items-center justify-center rounded-md bg-subtle font-display text-lg font-extrabold"
+                >{{ initials(invitation.organizationName) }}</span
+              >
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span class="font-display text-xl font-extrabold break-words">{{
+                  invitation.organizationName
+                }}</span>
+                <span class="text-sm text-muted" i18n>Your role: {{ role(invitation.role) }}</span>
+              </span>
+            </div>
+            <div class="h-px bg-line"></div>
+            <p class="text-sm">{{ hint(invitation.role) }}</p>
+          </div>
+          <div
+            class="ml-8 flex items-center gap-2.5 rounded-md bg-night-raised px-4 py-3 text-sm font-semibold text-white"
+          >
+            <span class="size-2.5 shrink-0 rounded-full bg-marker"></span>
+            <span i18n>Link valid until {{ invitation.expiresAt | date: 'mediumDate' }}</span>
+          </div>
+        </div>
+      }
+    </app-auth-layout>
+  `,
+})
+export class Invitation {
+  protected readonly session = inject(Session);
+  private readonly api = inject(InvitationsService);
+  private readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('token');
+
+  protected readonly preview = signal<InvitationPreview | null>(null);
+  private readonly failure = signal<'invalid' | 'failed' | null>(null);
+  protected readonly state = computed<State>(
+    () => this.failure() ?? (this.preview() ? 'ready' : 'loading'),
+  );
+  protected readonly role = roleLabel;
+  protected readonly hint = roleHint;
+  protected readonly initials = initials;
+
+  constructor() {
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    if (!this.token) {
+      this.failure.set('invalid');
+      return;
+    }
+    this.failure.set(null);
+    try {
+      this.preview.set(await firstValueFrom(this.api.previewInvitation({ token: this.token })));
+    } catch (error) {
+      // Not found covers expired, withdrawn and used links too: the backend does not say which.
+      const gone =
+        error instanceof HttpErrorResponse &&
+        (error.status === HttpStatusCode.NotFound || error.status === HttpStatusCode.BadRequest);
+      this.failure.set(gone ? 'invalid' : 'failed');
+    }
+  }
+}
