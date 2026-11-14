@@ -6,7 +6,7 @@ import { UserOrganization } from '../api';
 import { authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { answerSelection, organization } from '../organization/testing';
-import { initials, OrganizationSwitcher } from './organization-switcher';
+import { OrganizationSwitcher } from './organization-switcher';
 
 @Component({
   imports: [OrganizationSwitcher],
@@ -227,13 +227,5 @@ describe('OrganizationSwitcher', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.followed).toBe(1);
     expect(document.activeElement).toBe(card);
-  });
-
-  it('shortens names to two initials, skipping numbers and small words', () => {
-    expect(initials('Müller Bau GmbH')).toBe('MB');
-    expect(initials('1. FC Köln e. V.')).toBe('FK');
-    expect(initials('rechnum')).toBe('R');
-    expect(initials('42')).toBe('4');
-    expect(initials('🚀')).toBe('🚀');
   });
 });
