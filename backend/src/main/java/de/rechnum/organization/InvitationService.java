@@ -6,6 +6,7 @@ import de.rechnum.identity.Accounts;
 import de.rechnum.identity.EmailAddresses;
 import de.rechnum.identity.PersonName;
 import de.rechnum.identity.SecureTokens;
+import de.rechnum.identity.Sessions;
 import de.rechnum.organization.OrganizationMailEvents.InvitationMailRequested;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.time.Clock;
@@ -33,6 +34,7 @@ class InvitationService {
     private final MembershipRepository memberships;
     private final OrganizationRepository organizations;
     private final Accounts accounts;
+    private final Sessions sessions;
     private final RowLevelSecurity rowLevelSecurity;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -42,6 +44,7 @@ class InvitationService {
             MembershipRepository memberships,
             OrganizationRepository organizations,
             Accounts accounts,
+            Sessions sessions,
             RowLevelSecurity rowLevelSecurity,
             ApplicationEventPublisher events,
             Clock clock) {
@@ -49,6 +52,7 @@ class InvitationService {
         this.memberships = memberships;
         this.organizations = organizations;
         this.accounts = accounts;
+        this.sessions = sessions;
         this.rowLevelSecurity = rowLevelSecurity;
         this.events = events;
         this.clock = clock;
@@ -147,19 +151,24 @@ class InvitationService {
     }
 
     /**
-     * Creates the invitee's account and joins the organization in one step. The link was sent to the invited address,
-     * so it proves its owner just like a registration link does (ADR 0008).
+     * Creates the invitee's account, joins the organization and signs the invitee in, in one step. The link was sent to
+     * the invited address, so it proves its owner just like a registration link does (ADR 0008, 0023). Returns the
+     * refresh cookie for the response.
      */
     @Transactional
-    void register(String token, String password, PersonName name) {
+    String register(String token, String password, PersonName name) {
         var tokenHash = SecureTokens.hash(token);
-        rowLevelSecurity.asLinkHolder(tokenHash, () -> {
+        var userId = rowLevelSecurity.asLinkHolder(tokenHash, () -> {
             var invitation = usableInvitation(tokenHash);
             if (accounts.findByEmail(invitation.getEmail()).isPresent()) {
                 throw new AccountExistsException();
             }
-            return join(invitation, accounts.createVerified(invitation.getEmail(), password, name));
+            var created = accounts.createVerified(invitation.getEmail(), password, name);
+            join(invitation, created);
+            return created;
         });
+        // In the same transaction: an account a concurrent registration beat leaves no session behind.
+        return sessions.start(userId);
     }
 
     // No account needed: someone who does not want to join should not have to sign up to say so.

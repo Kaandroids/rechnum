@@ -11,11 +11,13 @@ import de.rechnum.ratelimit.RateLimiter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -58,15 +60,22 @@ class InvitationLinkController {
         return invitations.accept(request.token(), AccessTokenClaims.userId(accessToken));
     }
 
+    /**
+     * Creates the account, joins the organization and signs the invitee in (ADR 0023). The session comes as the refresh
+     * cookie only, with no body, so clients that do not use it yet keep working.
+     */
     @PostMapping("/register")
     @WithoutOrganization
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void registerThroughInvitation(
-            @Valid @RequestBody InvitationRegisterRequest request, HttpServletRequest httpRequest) {
+            @Valid @RequestBody InvitationRegisterRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         limit(httpRequest);
         try {
-            invitations.register(
+            var refreshCookie = invitations.register(
                     request.token(), request.password(), new PersonName(request.firstName(), request.lastName()));
+            httpResponse.addHeader(HttpHeaders.SET_COOKIE, refreshCookie);
         } catch (DataIntegrityViolationException e) {
             // A concurrent registration created the account first.
             throw new AccountExistsException();
