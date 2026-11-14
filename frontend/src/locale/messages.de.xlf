@@ -750,10 +750,10 @@
         <target>Wer in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> mitarbeitet und mit welcher Rolle.</target>
       </segment>
     </unit>
-    <unit id="3992052466543735859">
+    <unit id="4771341509224119461">
       <segment state="translated">
-        <source>As <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, for <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</source>
-        <target>Als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, für <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</target>
+        <source>As <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, for <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</source>
+        <target>Als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, für <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</target>
       </segment>
     </unit>
     <unit id="8006455418882168081">

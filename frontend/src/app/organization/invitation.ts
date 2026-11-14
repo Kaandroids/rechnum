@@ -83,12 +83,12 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
               <span class="font-mono text-xs tracking-widest text-muted uppercase" i18n
                 >Invitation</span
               >
-              <h1 #heading uiHeading tabindex="-1" class="outline-none" i18n>
+              <h1 #heading uiHeading tabindex="-1" class="break-words outline-none" i18n>
                 {{ invitation.organizationName }} invites <mark uiMarker>you.</mark>
               </h1>
               <p class="text-muted" i18n>
                 As <strong class="text-ink">{{ role(invitation.role) }}</strong
-                >, for <strong class="text-ink">{{ invitation.email }}</strong
+                >, for <strong class="break-all text-ink">{{ invitation.email }}</strong
                 >.
               </p>
               <!-- Also on the right, but that side is decoration and missing on small screens. -->
