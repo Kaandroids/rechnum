@@ -1,9 +1,11 @@
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { Member } from '../api';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Member, UserOrganization } from '../api';
 import { authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
 import { Members } from './members';
+import { Organizations } from './organizations';
+import { answerSelection, organization } from './testing';
 
 function member(userId: string, email: string, role: Member.RoleEnum, joinedAt: string): Member {
   return { userId, email, role, joinedAt };
@@ -29,7 +31,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Members', () => {
-  async function render() {
+  async function render(permissions: UserOrganization.PermissionsEnum[] = ['VIEW_ORGANIZATION']) {
     TestBed.configureTestingModule({
       // The dates below are UTC; without this they would shift with the machine's time zone.
       providers: [
@@ -38,9 +40,16 @@ describe('Members', () => {
       ],
     });
     await signIn('user-2');
+    const http = TestBed.inject(HttpTestingController);
+    const selected = TestBed.inject(Organizations).selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions }]);
+    await Promise.resolve();
+    answerSelection('org-1', 'user-2');
+    await selected;
     const fixture = TestBed.createComponent(Members);
     fixture.detectChanges();
-    const http = TestBed.inject(HttpTestingController);
     const rows = () =>
       Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')).map((row) =>
         Array.from(row.querySelectorAll('td')).map((cell) =>
@@ -165,5 +174,59 @@ describe('Members', () => {
     http.expectOne('/api/auth/refresh');
     fixture.detectChanges();
     expect(text(fixture)).not.toContain('We could not load the members.');
+  });
+
+  describe('inviting', () => {
+    const inviteButton = (fixture: ComponentFixture<Members>) =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Invite member'),
+      );
+
+    it('is offered only to those who may manage members', async () => {
+      const viewer = await render(['VIEW_ORGANIZATION']);
+      expect(inviteButton(viewer.fixture)).toBeUndefined();
+      TestBed.resetTestingModule();
+
+      const admin = await render(['VIEW_ORGANIZATION', 'MANAGE_MEMBERS']);
+      expect(inviteButton(admin.fixture)).toBeDefined();
+    });
+
+    it('says the invitation went out and returns focus to the button', async () => {
+      const { fixture, http } = await render(['VIEW_ORGANIZATION', 'MANAGE_MEMBERS']);
+      http.expectOne('/api/organizations/current/members').flush([]);
+      await settle(fixture);
+      inviteButton(fixture)!.click();
+      await settle(fixture);
+      const email = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        'app-invite-member input',
+      )!;
+      email.value = 'lea@muster.de';
+      email.dispatchEvent(new Event('input'));
+
+      clickButton(fixture, 'Send invitation');
+      await settle(fixture);
+      http
+        .expectOne('/api/organizations/current/invitations')
+        .flush(null, { status: 202, statusText: 'Accepted' });
+      await settle(fixture);
+      await settle(fixture);
+
+      expect(text(fixture)).toContain('We have sent an invitation to lea@muster.de.');
+      expect((fixture.nativeElement as HTMLElement).querySelector('app-invite-member')).toBeNull();
+      expect(document.activeElement).toBe(inviteButton(fixture));
+    });
+
+    it('returns focus to the button when the form is cancelled', async () => {
+      const { fixture } = await render(['VIEW_ORGANIZATION', 'MANAGE_MEMBERS']);
+      inviteButton(fixture)!.click();
+      await settle(fixture);
+
+      clickButton(fixture, 'Cancel');
+      await settle(fixture);
+      await settle(fixture);
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('app-invite-member')).toBeNull();
+      expect(document.activeElement).toBe(inviteButton(fixture));
+    });
   });
 });
