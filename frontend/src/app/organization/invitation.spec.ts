@@ -4,7 +4,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Session } from '../auth/session';
-import { authPageProviders, clickButton, findButton, settle, signIn } from '../auth/testing';
+import {
+  accessToken,
+  authPageProviders,
+  clickButton,
+  findButton,
+  settle,
+  signIn,
+  type,
+} from '../auth/testing';
 import { Organizations } from './organizations';
 import { answerSelection, organization } from './testing';
 import { Invitation } from './invitation';
@@ -614,5 +622,124 @@ describe('Invitation', () => {
     ).toBe('/login');
     // The invitation card would say the link is still valid.
     expect(aside()).not.toContain('Link valid until');
+  });
+
+  /** Signed out, with the invitation for an address that has no account yet. */
+  async function newInvitee() {
+    const page = await open('/invitations?token=abc');
+    const router = TestBed.inject(Router);
+    const navigateByUrl = router.navigateByUrl.bind(router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockImplementation((url, extras) => {
+      const path = typeof url === 'string' ? url : router.serializeUrl(url);
+      return path === '/' || path.startsWith('/login')
+        ? Promise.resolve(true)
+        : navigateByUrl(url, extras);
+    });
+    page.http.expectOne('/api/invitations/preview').flush(preview);
+    await settle();
+    page.harness.detectChanges();
+    const fixture = page.harness.fixture;
+    const createAccount = async (first: string, last: string, password: string) => {
+      type(fixture, 'input[autocomplete="given-name"]', first);
+      type(fixture, 'input[autocomplete="family-name"]', last);
+      type(fixture, 'input[autocomplete="new-password"]', password);
+      clickButton(fixture, 'Create account and join');
+      await settle();
+      page.harness.detectChanges();
+    };
+    return { ...page, navigate, createAccount };
+  }
+
+  it('lets a new invitee create the account, signs them in and opens the organization', async () => {
+    const { http, main, navigate, createAccount } = await newInvitee();
+    expect(main()).toContain(
+      'This address has no account yet. Create it now, and you join straight away.',
+    );
+
+    await createAccount('  Moritz ', ' Schulz ', 'correct horse battery');
+    const register = http.expectOne('/api/invitations/register');
+    expect(register.request.body).toEqual({
+      token: 'abc',
+      firstName: 'Moritz',
+      lastName: 'Schulz',
+      password: 'correct horse battery',
+    });
+    register.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    // The backend set the refresh cookie; the access token comes with a refresh.
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-9'), expiresIn: 900 });
+    await settle();
+
+    expect(TestBed.inject(Session).userId()).toBe('user-9');
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
+  it('asks for the names and a long enough password before creating the account', async () => {
+    const { http, main, createAccount } = await newInvitee();
+
+    await createAccount(' ', 'Schulz', 'too short');
+
+    http.expectNone('/api/invitations/register');
+    expect(main()).toContain('Enter your first name.');
+    expect(main()).toContain('Use at least 12 characters.');
+  });
+
+  it('offers to sign in when the address got an account meanwhile', async () => {
+    const { harness, http, main, createAccount } = await newInvitee();
+
+    await createAccount('Moritz', 'Schulz', 'correct horse battery');
+    http
+      .expectOne('/api/invitations/register')
+      .flush(null, { status: 409, statusText: 'Conflict' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('This address has an account now. Sign in to accept the invitation.');
+    const links = Array.from(harness.routeNativeElement!.querySelectorAll('main a'));
+    expect(links.some((link) => link.textContent?.trim() === 'Sign in')).toBe(true);
+    expect(findButton(harness.fixture, 'Create account and join')).toBeUndefined();
+  });
+
+  it('says the link no longer works when the invitation was answered meanwhile', async () => {
+    const { harness, http, main, createAccount } = await newInvitee();
+
+    await createAccount('Moritz', 'Schulz', 'correct horse battery');
+    http
+      .expectOne('/api/invitations/register')
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('This link no longer works');
+  });
+
+  it('shows a failure once, above the form', async () => {
+    const { harness, http, main, createAccount } = await newInvitee();
+
+    await createAccount('Moritz', 'Schulz', 'correct horse battery');
+    http
+      .expectOne('/api/invitations/register')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('Something went wrong on our side.');
+    expect(harness.routeNativeElement!.querySelectorAll('ui-alert')).toHaveLength(1);
+  });
+
+  it('sends the new member to sign in when the session cannot be taken up', async () => {
+    const { http, navigate, createAccount } = await newInvitee();
+
+    await createAccount('Moritz', 'Schulz', 'correct horse battery');
+    http
+      .expectOne('/api/invitations/register')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    http.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    expect(navigate).toHaveBeenCalledWith('/login');
   });
 });
