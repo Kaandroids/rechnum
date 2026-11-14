@@ -21,7 +21,6 @@ import { InvitationPreview, InvitationsService, UserOrganization } from '../api'
 import { Account } from '../auth/account';
 import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { AuthLayout, AuthSample } from '../auth/auth-layout';
-import { displayName } from '../auth/person';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiHeading, UiMarker } from '../ui';
 import { initials } from './initials';
@@ -106,17 +105,29 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                 </p>
               </div>
               @if (session.authenticated()) {
-                @if (signedInElsewhere(); as email) {
+                @if (wrongAccount()) {
                   <div class="flex flex-col gap-5">
-                    <ui-alert tone="attention" i18n
-                      >This invitation is for {{ invitation.email }}. You are signed in as
-                      {{ email }}.</ui-alert
-                    >
+                    @if (account.current(); as current) {
+                      <ui-alert tone="attention" i18n
+                        >This invitation is for
+                        <strong class="break-all">{{ invitation.email }}</strong
+                        >. You are signed in as
+                        <strong class="break-all">{{ current.email }}</strong
+                        >.</ui-alert
+                      >
+                    } @else {
+                      <!-- The page could not load the account; the backend said it is another. -->
+                      <ui-alert tone="attention" i18n
+                        >This invitation is for another email address than the one you are signed in
+                        with.</ui-alert
+                      >
+                    }
                     @if (answerFailure(); as message) {
                       <ui-alert>{{ message }}</ui-alert>
                     }
                     <div>
                       <button
+                        #switchButton
                         uiButton
                         type="button"
                         [attr.aria-disabled]="busy() || null"
@@ -129,9 +140,9 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                   </div>
                 } @else {
                   <div class="flex flex-col gap-5">
-                    @if (signedInName(); as name) {
+                    @if (account.name(); as name) {
                       <p i18n>
-                        You are signed in as <strong>{{ name }}</strong
+                        You are signed in as <strong class="break-words">{{ name }}</strong
                         >. Once you accept, you work in {{ invitation.organizationName }} straight
                         away.
                       </p>
@@ -140,15 +151,19 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                       <ui-alert>{{ message }}</ui-alert>
                     }
                     <div>
-                      <button
-                        uiButton
-                        type="button"
-                        [attr.aria-disabled]="busy() || null"
-                        (click)="accept()"
-                        i18n
-                      >
-                        Accept invitation
-                      </button>
+                      @if (alreadyMember()) {
+                        <a uiButton="secondary" routerLink="/" i18n>Go to rechnum</a>
+                      } @else {
+                        <button
+                          uiButton
+                          type="button"
+                          [attr.aria-disabled]="busy() || null"
+                          (click)="accept()"
+                          i18n
+                        >
+                          Accept invitation
+                        </button>
+                      }
                     </div>
                   </div>
                 }
@@ -219,7 +234,7 @@ export class Invitation {
   protected readonly hint = roleHint;
   protected readonly initials = initials;
 
-  private readonly account = inject(Account);
+  protected readonly account = inject(Account);
   private readonly organizations = inject(Organizations);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -231,19 +246,15 @@ export class Invitation {
   private readonly joined = signal<UserOrganization | null>(null);
   /** The backend said the invitation is for another account than the signed-in one. */
   private readonly refused = signal(false);
-  /** The signed-in address when it is not the invited one (#184). */
-  protected readonly signedInElsewhere = computed(() => {
+  /** The account is a member already, so there is nothing left to accept. */
+  protected readonly alreadyMember = signal(false);
+  private readonly switchButton = viewChild<ElementRef<HTMLElement>>('switchButton');
+  /** Signed in with another address than the invited one (#184). */
+  protected readonly wrongAccount = computed(() => {
     const invitation = this.preview();
     const current = this.account.current();
-    if (!invitation || !current) {
-      return null;
-    }
     // Both come from the backend, which stores addresses in lower case.
-    return current.email !== invitation.email || this.refused() ? current.email : null;
-  });
-  protected readonly signedInName = computed(() => {
-    const current = this.account.current();
-    return current ? displayName(current) : null;
+    return this.refused() || (!!invitation && !!current && current.email !== invitation.email);
   });
 
   constructor() {
@@ -295,6 +306,7 @@ export class Invitation {
     }
     if (!this.outdated(token)) {
       await this.router.navigateByUrl('/');
+      this.busy.set(false);
     }
   }
 
@@ -307,14 +319,17 @@ export class Invitation {
     this.answerFailure.set(null);
     try {
       await this.session.logout();
-      this.refused.set(false);
     } catch (error) {
+      // Focus stays on the button to try again.
       this.answerFailure.set(apiFailureMessage(apiFailure(error)));
-    } finally {
       this.busy.set(false);
+      return;
     }
-    // The button goes with the signed-in view: the heading takes focus and is read out.
-    this.focusHeading();
+    // Like every sign-out: the opened organizations point to the user and their clients (GDPR).
+    this.organizations.forgetRecent();
+    // The invited account signs in and comes back here to accept.
+    await this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+    this.busy.set(false);
   }
 
   private refuse(failure: ApiFailure): void {
@@ -324,13 +339,13 @@ export class Invitation {
       this.focusHeading();
     } else if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
       this.refused.set(true);
-      // Without the signed-in address the page cannot say which one it is.
-      if (!this.account.current()) {
-        this.answerFailure.set(
-          $localize`This invitation is for another email address than the one you are signed in with.`,
-        );
-      }
+      // The focused Accept button gives way to the sign-out: focus follows, and the notice above it
+      // is read on the way.
+      afterNextRender(() => this.switchButton()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
     } else if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
+      this.alreadyMember.set(true);
       this.answerFailure.set(
         $localize`You are already a member of ${this.preview()?.organizationName}:organization:.`,
       );
@@ -349,7 +364,10 @@ export class Invitation {
     this.preview.set(null);
     this.joined.set(null);
     this.refused.set(false);
+    this.alreadyMember.set(false);
     this.answerFailure.set(null);
+    // An answer for the link before is dropped, so it does not end what it started.
+    this.busy.set(false);
     if (!retrying) {
       this.failure.set(null);
     }

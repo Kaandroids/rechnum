@@ -296,11 +296,6 @@
         <source>Send link</source>
       </segment>
     </unit>
-    <unit id="589781165997663019">
-      <segment>
-        <source>This invitation is for <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.email }}"/>. You are signed in as <ph id="1" equiv="INTERPOLATION_1" disp="{{ email }}"/>.</source>
-      </segment>
-    </unit>
     <unit id="5968132631442328843">
       <segment>
         <source>Results</source>
@@ -538,7 +533,7 @@
     </unit>
     <unit id="6679123668590192351">
       <segment>
-        <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
+        <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
       </segment>
     </unit>
     <unit id="6715427768585686995">
@@ -579,6 +574,11 @@
     <unit id="2947118955932863508">
       <segment>
         <source>This name is too long.</source>
+      </segment>
+    </unit>
+    <unit id="2993960130100275851">
+      <segment>
+        <source>This invitation is for <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ invitation.email }}"/></pc>. You are signed in as <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ current.email }}"/></pc>.</source>
       </segment>
     </unit>
     <unit id="7029149153333026398">

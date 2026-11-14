@@ -354,12 +354,6 @@
         <target>Link senden</target>
       </segment>
     </unit>
-    <unit id="589781165997663019">
-      <segment state="translated">
-        <source>This invitation is for <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.email }}"/>. You are signed in as <ph id="1" equiv="INTERPOLATION_1" disp="{{ email }}"/>.</source>
-        <target>Diese Einladung gilt für <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.email }}"/>. Sie sind als <ph id="1" equiv="INTERPOLATION_1" disp="{{ email }}"/> angemeldet.</target>
-      </segment>
-    </unit>
     <unit id="5968132631442328843">
       <segment state="translated">
         <source>Results</source>
@@ -644,8 +638,8 @@
     </unit>
     <unit id="6679123668590192351">
       <segment state="translated">
-        <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
-        <target>Sie sind als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc> angemeldet. Nach dem Annehmen arbeiten Sie direkt in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/>.</target>
+        <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
+        <target>Sie sind als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc> angemeldet. Nach dem Annehmen arbeiten Sie direkt in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/>.</target>
       </segment>
     </unit>
     <unit id="6715427768585686995">
@@ -694,6 +688,12 @@
       <segment state="translated">
         <source>This name is too long.</source>
         <target>Dieser Name ist zu lang.</target>
+      </segment>
+    </unit>
+    <unit id="2993960130100275851">
+      <segment state="translated">
+        <source>This invitation is for <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ invitation.email }}"/></pc>. You are signed in as <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ current.email }}"/></pc>.</source>
+        <target>Diese Einladung gilt für <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ invitation.email }}"/></pc>. Sie sind als <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ current.email }}"/></pc> angemeldet.</target>
       </segment>
     </unit>
     <unit id="7029149153333026398">
