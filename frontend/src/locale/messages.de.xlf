@@ -396,6 +396,12 @@
         <target>Weitere Organisationen</target>
       </segment>
     </unit>
+    <unit id="4358455225948940524">
+      <segment state="translated">
+        <source>You are a member of <ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/>. Sign in to open it.</source>
+        <target>Sie sind jetzt Mitglied von <ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/>. Melden Sie sich an, um die Organisation zu öffnen.</target>
+      </segment>
+    </unit>
     <unit id="4365227028908342999">
       <segment state="translated">
         <source>Check your inbox</source>
@@ -508,12 +514,6 @@
       <segment state="translated">
         <source>This email address is too long.</source>
         <target>Diese E-Mail-Adresse ist zu lang.</target>
-      </segment>
-    </unit>
-    <unit id="520381630950774080">
-      <segment state="translated">
-        <source>This address has an account now. Sign in to accept the invitation.</source>
-        <target>Mit dieser Adresse gibt es jetzt ein Konto. Melden Sie sich an, um die Einladung anzunehmen.</target>
       </segment>
     </unit>
     <unit id="5207635742003539443">
