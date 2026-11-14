@@ -2,10 +2,10 @@ package de.rechnum.identity;
 
 import de.rechnum.identity.IdentityMailEvents.AlreadyRegisteredMailRequested;
 import de.rechnum.identity.IdentityMailEvents.RegistrationLinkRequested;
+import de.rechnum.identity.SessionService.IssuedTokens;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -23,6 +23,7 @@ class RegistrationService {
 
     private final UserRepository users;
     private final RegistrationTokenRepository tokens;
+    private final SessionService sessions;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -30,11 +31,13 @@ class RegistrationService {
     RegistrationService(
             UserRepository users,
             RegistrationTokenRepository tokens,
+            SessionService sessions,
             PasswordEncoder passwordEncoder,
             ApplicationEventPublisher events,
             Clock clock) {
         this.users = users;
         this.tokens = tokens;
+        this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
         this.events = events;
         this.clock = clock;
@@ -53,21 +56,26 @@ class RegistrationService {
                         () -> sendRegistrationLink(normalizedEmail));
     }
 
-    /** Creates the account and returns its id. */
+    /** Signs the new user in as well (#219): the password was chosen just now, so asking for it again adds nothing. */
     @Transactional
-    UUID completeRegistration(String token, String password, PersonName name) {
+    IssuedTokens completeRegistration(String token, String password, PersonName name) {
         var now = clock.instant();
-        var registrationToken = tokens.findByTokenHash(SecureTokens.hash(token))
-                .filter(candidate -> candidate.isUsable(now))
-                .orElseThrow(InvalidTokenException::new);
-        var email = registrationToken.getEmail();
+        var email = usableToken(token, now).getEmail();
         if (users.findByEmail(email).isPresent()) {
             throw new InvalidTokenException();
         }
 
-        var user = users.save(new User(email, passwordEncoder.encode(password), name));
+        // Flushed now, not at commit: an account a concurrent request created first fails here,
+        // before a session is started, and the account and its session are kept or lost together.
+        var user = users.saveAndFlush(new User(email, passwordEncoder.encode(password), name));
         invalidateOpenTokens(email, now);
-        return user.getId();
+        return sessions.start(user.getId());
+    }
+
+    private RegistrationToken usableToken(String token, Instant now) {
+        return tokens.findByTokenHash(SecureTokens.hash(token))
+                .filter(candidate -> candidate.isUsable(now))
+                .orElseThrow(InvalidTokenException::new);
     }
 
     private void sendRegistrationLink(String email) {
