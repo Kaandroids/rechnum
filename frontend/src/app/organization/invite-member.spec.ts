@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { UserOrganization } from '../api';
-import { authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
+import { authPageProviders, clickButton, findButton, settle, signIn, text } from '../auth/testing';
 import { InviteMember } from './invite-member';
 import { Organizations } from './organizations';
 import { answerSelection } from './testing';
@@ -125,9 +125,7 @@ describe('InviteMember', () => {
   it('keeps the button focusable while it sends, and sends once', async () => {
     const { fixture, http, type } = await render();
     type('lea@muster.de');
-    const button = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-    ).find((b) => b.textContent?.includes('Send invitation'))!;
+    const button = findButton(fixture, 'Send invitation')!;
     button.focus();
 
     button.click();

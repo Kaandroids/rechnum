@@ -2,7 +2,7 @@ import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Member, UserOrganization } from '../api';
-import { authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
+import { authPageProviders, clickButton, findButton, settle, signIn, text } from '../auth/testing';
 import { Members } from './members';
 import { Organizations } from './organizations';
 import { answerSelection, organization } from './testing';
@@ -178,9 +178,7 @@ describe('Members', () => {
 
   describe('inviting', () => {
     const inviteButton = (fixture: ComponentFixture<Members>) =>
-      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) =>
-        b.textContent?.includes('Invite member'),
-      );
+      findButton(fixture, 'Invite member');
 
     it('is offered only to those who may manage members', async () => {
       const viewer = await render(['VIEW_ORGANIZATION']);

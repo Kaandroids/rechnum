@@ -19,9 +19,17 @@ export function type(fixture: ComponentFixture<unknown>, selector: string, value
   input.dispatchEvent(new Event('blur'));
 }
 
-export function clickButton(fixture: ComponentFixture<unknown>, text: string) {
+/** The button the user reads as `text`, or undefined when there is none. */
+export function findButton(
+  fixture: ComponentFixture<unknown>,
+  text: string,
+): HTMLButtonElement | undefined {
   const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
-  const button = buttons.find((b) => b.textContent?.trim() === text);
+  return buttons.find((b) => b.textContent?.replace(/\s+/g, ' ').trim() === text);
+}
+
+export function clickButton(fixture: ComponentFixture<unknown>, text: string) {
+  const button = findButton(fixture, text);
   if (!button) {
     throw new Error(`No button "${text}"`);
   }
