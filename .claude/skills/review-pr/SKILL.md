@@ -39,6 +39,12 @@ Read the code behind each finding before acting on it:
 - Decline, with a reason, what would need rewriting pushed commits (no force-push) or belongs in
   another issue; name the issue.
 
+Then check the diagrams yourself, as one more source of findings (lane "Docs"): `docs/README.md`
+lists the architecture and flow documents. When the pull request changes what one of them shows
+(an endpoint, a step, a status, a state, a rule or a part of the architecture) and does not update
+it, that is a finding. When it changes a diagram, render it once with Mermaid to catch syntax
+errors that GitHub would show instead of the diagram.
+
 All lanes return findings in the same shape (`file`, `line`, `summary`, `failure_scenario`, and
 `fix` from the project lanes) and none of them rates them. Rate every finding you fix or decline
 here (dropped ones are not reported), on one scale for every lane. Rate by the harm, then go one row
