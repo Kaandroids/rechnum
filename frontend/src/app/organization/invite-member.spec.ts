@@ -160,7 +160,7 @@ describe('InviteMember', () => {
     expect(text(fixture)).not.toContain('already a member');
   });
 
-  it('says so when the role may not be granted', async () => {
+  it('reloads the rights when refused and says what may have caused it', async () => {
     const { fixture, http, type, send } = await render();
     type('lea@muster.de');
 
@@ -168,9 +168,40 @@ describe('InviteMember', () => {
     http
       .expectOne('/api/organizations/current/invitations')
       .flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle();
+    http.expectOne('/api/organizations').flush([
+      {
+        id: 'org-1',
+        name: 'Muster GmbH',
+        role: 'OWNER',
+        permissions: ['VIEW_ORGANIZATION', 'MANAGE_MEMBERS', 'MANAGE_OWNERS'],
+      },
+    ]);
     await settle(fixture);
 
-    expect(text(fixture)).toContain('You may not invite someone with this role.');
+    expect(text(fixture)).toContain(
+      'You may not invite with this role, or this address has an open invitation with a role you may not change.',
+    );
+  });
+
+  it('falls back to the accountant role when the chosen one is no longer offered', async () => {
+    const { fixture, http, select, choose } = await render();
+    choose('OWNER');
+
+    const reload = TestBed.inject(Organizations).selectAny();
+    http.expectOne('/api/organizations').flush([
+      {
+        id: 'org-1',
+        name: 'Muster GmbH',
+        role: 'ADMIN',
+        permissions: ['VIEW_ORGANIZATION', 'MANAGE_MEMBERS'],
+      },
+    ]);
+    await reload;
+    await settle(fixture);
+
+    expect(Array.from(select.options).map((o) => o.value)).not.toContain('OWNER');
+    expect(select.value).toBe('ACCOUNTANT');
   });
 
   it('can be cancelled', async () => {

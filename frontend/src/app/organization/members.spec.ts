@@ -232,5 +232,20 @@ describe('Members', () => {
       expect((fixture.nativeElement as HTMLElement).querySelector('app-invite-member')).toBeNull();
       expect(document.activeElement).toBe(inviteButton(fixture));
     });
+
+    it('closes the form when the user may no longer invite', async () => {
+      const { fixture, http } = await render(['VIEW_ORGANIZATION', 'MANAGE_MEMBERS']);
+      inviteButton(fixture)!.click();
+      await settle(fixture);
+
+      const reload = TestBed.inject(Organizations).selectAny();
+      http
+        .expectOne('/api/organizations')
+        .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: ['VIEW_ORGANIZATION'] }]);
+      await reload;
+      await settle(fixture);
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('app-invite-member')).toBeNull();
+    });
   });
 });
