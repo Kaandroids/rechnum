@@ -1,7 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { InvitationPreview, InvitationsService } from '../api';
 import { AuthLayout, AuthSample } from '../auth/auth-layout';
@@ -113,7 +122,8 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
 export class Invitation {
   protected readonly session = inject(Session);
   private readonly api = inject(InvitationsService);
-  private readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('token');
+  /** From the link's query; the page loads anew when another invitation link is opened on it. */
+  readonly token = input<string>();
 
   protected readonly preview = signal<InvitationPreview | null>(null);
   private readonly failure = signal<'invalid' | 'failed' | null>(null);
@@ -125,17 +135,21 @@ export class Invitation {
   protected readonly initials = initials;
 
   constructor() {
-    void this.load();
+    effect(() => {
+      const token = this.token();
+      untracked(() => void this.load(token));
+    });
   }
 
-  protected async load(): Promise<void> {
-    if (!this.token) {
+  protected async load(token = this.token()): Promise<void> {
+    this.preview.set(null);
+    if (!token) {
       this.failure.set('invalid');
       return;
     }
     this.failure.set(null);
     try {
-      this.preview.set(await firstValueFrom(this.api.previewInvitation({ token: this.token })));
+      this.preview.set(await firstValueFrom(this.api.previewInvitation({ token })));
     } catch (error) {
       // Not found covers expired, withdrawn and used links too: the backend does not say which.
       const gone =
