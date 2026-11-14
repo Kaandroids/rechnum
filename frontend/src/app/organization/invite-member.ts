@@ -5,6 +5,7 @@ import {
   computed,
   ElementRef,
   inject,
+  Injector,
   output,
   signal,
   viewChild,
@@ -93,6 +94,7 @@ export class InviteMember {
   private readonly api = inject(InvitationsService);
   private readonly organizations = inject(Organizations);
   private readonly email = viewChild.required<ElementRef<HTMLInputElement>>('email');
+  private readonly injector = inject(Injector);
 
   /** Owners may grant every role; anyone else every role but owner. */
   protected readonly roles = computed(() =>
@@ -134,6 +136,10 @@ export class InviteMember {
       await this.invite();
       return undefined;
     });
+    // An error at the field is read out with it once focus is there; otherwise it appears silently.
+    if (this.emailError()) {
+      afterNextRender(() => this.email().nativeElement.focus(), { injector: this.injector });
+    }
   }
 
   private async invite() {
