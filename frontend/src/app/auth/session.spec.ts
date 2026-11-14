@@ -59,7 +59,7 @@ describe('Session', () => {
       .flush({ accessToken: 'access-1', expiresIn: 900, status: 'AUTHENTICATED' });
     await login;
 
-    const end = session.endAfterPasswordReset();
+    const end = session.endForAnotherAccount();
     http.expectOne('/api/auth/logout').flush(null, { status: 401, statusText: 'Unauthorized' });
     await end;
 

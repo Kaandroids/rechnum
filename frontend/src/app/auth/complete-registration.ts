@@ -244,6 +244,9 @@ export class CompleteRegistration {
 
   private async complete() {
     this.failure.set(null);
+    // Before, not after: completing replaces the refresh cookie, and logging out would clear it.
+    // A browser signed in to another account is signed out even if the link then turns out used.
+    await this.session.endForAnotherAccount();
     try {
       await firstValueFrom(
         this.auth.completeRegistration({
@@ -266,7 +269,7 @@ export class CompleteRegistration {
     }
     // Signed in by the backend (ADR 0023); the shell takes a user without an organization to
     // setting one up.
-    if (await this.session.continueAfterRegistration()) {
+    if (await this.session.refresh()) {
       await this.router.navigateByUrl('/');
     } else {
       this.end('completed');
