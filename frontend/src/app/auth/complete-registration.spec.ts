@@ -9,6 +9,7 @@ import {
   clickButton,
   findButton,
   settle,
+  signIn,
   text,
   type,
 } from './testing';
@@ -70,6 +71,7 @@ describe('CompleteRegistration', () => {
 
     fill(fixture, 'correct horse battery', '  Anna ', ' Neumann  ');
     clickButton(fixture, 'Create account');
+    await settle(fixture);
     const request = http.expectOne('/api/auth/complete-registration');
     expect(request.request.body).toEqual({
       token: 'link-token',
@@ -90,11 +92,35 @@ describe('CompleteRegistration', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
+  it('signs out another account this browser is signed in to before creating the new one', async () => {
+    const { fixture, http } = await ready();
+    await signIn('user-1');
+
+    fill(fixture, 'correct horse battery');
+    clickButton(fixture, 'Create account');
+    // Ended on the server, so its refresh cookie, replaced next, does not stay valid unseen.
+    const logout = http.expectOne('/api/auth/logout');
+    http.expectNone('/api/auth/complete-registration');
+    logout.flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    http
+      .expectOne('/api/auth/complete-registration')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-9'), expiresIn: 900 });
+    await settle(fixture);
+
+    expect(TestBed.inject(Session).userId()).toBe('user-9');
+  });
+
   it('offers to sign in when the new session cannot be taken up', async () => {
     const { fixture, http, navigate } = await ready();
 
     fill(fixture, 'correct horse battery');
     clickButton(fixture, 'Create account');
+    await settle(fixture);
     http
       .expectOne('/api/auth/complete-registration')
       .flush(null, { status: 204, statusText: 'No Content' });
@@ -113,6 +139,7 @@ describe('CompleteRegistration', () => {
 
     fill(fixture, 'too short');
     clickButton(fixture, 'Create account');
+    await settle(fixture);
     await fixture.whenStable();
 
     http.expectNone('/api/auth/complete-registration');
@@ -124,6 +151,7 @@ describe('CompleteRegistration', () => {
 
     fill(fixture, 'correct horse battery', '   ', 'x'.repeat(101));
     clickButton(fixture, 'Create account');
+    await settle(fixture);
     await fixture.whenStable();
 
     http.expectNone('/api/auth/complete-registration');
@@ -136,6 +164,7 @@ describe('CompleteRegistration', () => {
 
     fill(fixture, 'correct horse battery', '​⁠', 'Neumann');
     clickButton(fixture, 'Create account');
+    await settle(fixture);
     await fixture.whenStable();
 
     http.expectNone('/api/auth/complete-registration');
@@ -159,6 +188,7 @@ describe('CompleteRegistration', () => {
     // 100 characters, 200 UTF-16 code units: the backend counts code points as well.
     fill(fixture, 'correct horse battery', 'Anna', '𝔄'.repeat(100));
     clickButton(fixture, 'Create account');
+    await settle(fixture);
 
     http.expectOne('/api/auth/complete-registration');
   });
@@ -168,6 +198,7 @@ describe('CompleteRegistration', () => {
 
     fill(fixture, 'correct horse battery', 'Anna\u0007', 'Neumann');
     clickButton(fixture, 'Create account');
+    await settle(fixture);
     await fixture.whenStable();
 
     http.expectNone('/api/auth/complete-registration');
@@ -192,6 +223,7 @@ describe('CompleteRegistration', () => {
 
     fill(fixture, 'correct horse battery');
     clickButton(fixture, 'Create account');
+    await settle(fixture);
     http
       .expectOne('/api/auth/complete-registration')
       .flush(null, { status: 400, statusText: 'Bad Request' });
@@ -239,5 +271,115 @@ describe('CompleteRegistration', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('For lea@muster.de.');
+  });
+
+  it('does not open rechnum when the user left the page before the session was taken up', async () => {
+    const { fixture, http, navigate } = await ready();
+
+    fill(fixture, 'correct horse battery');
+    clickButton(fixture, 'Create account');
+    await settle(fixture);
+    http
+      .expectOne('/api/auth/complete-registration')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    fixture.destroy();
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-9'), expiresIn: 900 });
+    await settle();
+
+    // Signed in all the same, but where the user went stays.
+    expect(TestBed.inject(Session).userId()).toBe('user-9');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('ignores the address when it arrives after the page is gone', async () => {
+    const { fixture, http } = render('link-token');
+    const request = http.expectOne('/api/auth/registration-preview');
+
+    fixture.destroy();
+    request.flush({ email: 'anna@muster.de' });
+    // A focus scheduled on the destroyed page would throw here.
+    await settle();
+  });
+
+  it('keeps the page of a link opened meanwhile when the answer for the earlier one fails', async () => {
+    const { fixture, http } = await ready('first-token');
+    fill(fixture, 'correct horse battery');
+    clickButton(fixture, 'Create account');
+    await settle(fixture);
+    const completion = http.expectOne('/api/auth/complete-registration');
+
+    fixture.componentRef.setInput('token', 'second-token');
+    fixture.detectChanges();
+    http.expectOne('/api/auth/registration-preview').flush({ email: 'lea@muster.de' });
+    await settle(fixture);
+    completion.flush(null, { status: 400, statusText: 'Bad Request' });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('For lea@muster.de.');
+    expect(text(fixture)).not.toContain('This link no longer works');
+  });
+
+  it('keeps the retry busy while it runs, even when an answer for an earlier link arrives', async () => {
+    const { fixture, http } = render('first-token');
+    const first = http.expectOne('/api/auth/registration-preview');
+    fixture.componentRef.setInput('token', 'second-token');
+    fixture.detectChanges();
+    http
+      .expectOne('/api/auth/registration-preview')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+
+    first.flush({ email: 'anna@muster.de' });
+    await settle(fixture);
+
+    expect(findButton(fixture, 'Try again')?.getAttribute('aria-disabled')).toBe('true');
+    http.expectOne('/api/auth/registration-preview');
+  });
+
+  it('keeps the retry busy while it runs, even when a failure for an earlier link arrives', async () => {
+    const { fixture, http } = render('first-token');
+    const first = http.expectOne('/api/auth/registration-preview');
+    fixture.componentRef.setInput('token', 'second-token');
+    fixture.detectChanges();
+    http
+      .expectOne('/api/auth/registration-preview')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+
+    first.flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+
+    expect(findButton(fixture, 'Try again')?.getAttribute('aria-disabled')).toBe('true');
+    http.expectOne('/api/auth/registration-preview');
+  });
+
+  it('names the page and reads the message out again when a retry fails the same way', async () => {
+    const { fixture, http } = render('link-token');
+    http
+      .expectOne('/api/auth/registration-preview')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Set up your account');
+
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+    // Gone while it retries, so the alert that comes back is announced.
+    expect(root.querySelector('ui-alert')).toBeNull();
+    http
+      .expectOne('/api/auth/registration-preview')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+
+    expect(root.querySelector('ui-alert')?.textContent).toContain(
+      'Something went wrong on our side.',
+    );
   });
 });
