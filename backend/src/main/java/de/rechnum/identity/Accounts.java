@@ -9,7 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** User accounts as other modules see them: by id and email, never with their password. */
+/** User accounts as other modules see them: by id, email and name, never with their password. */
 @Service
 public class Accounts {
 
@@ -35,10 +35,11 @@ public class Accounts {
                 .orElseThrow(() -> new IllegalArgumentException("No account " + userId));
     }
 
-    /** The normalized email addresses of existing accounts, by account. */
+    /** How existing accounts are shown, by account: the normalized email address and the name. */
     @Transactional(readOnly = true)
-    public Map<UUID, String> emailsOf(Collection<UUID> userIds) {
-        return users.findAllById(userIds).stream().collect(Collectors.toMap(User::getId, User::getEmail));
+    public Map<UUID, Profile> profilesOf(Collection<UUID> userIds) {
+        return users.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, user -> new Profile(user.getEmail(), user.getName())));
     }
 
     /**
@@ -51,4 +52,7 @@ public class Accounts {
         return users.save(new User(EmailAddresses.normalize(email), passwordEncoder.encode(password), name))
                 .getId();
     }
+
+    /** An account as other modules show it. */
+    public record Profile(String email, PersonName name) {}
 }
