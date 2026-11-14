@@ -49,6 +49,7 @@ flowchart TD
     accept -- "backend: for another account" --> switch
     accept -- "already a member" --> member["Already a member: go to rechnum"]
     switch --> signin
+    signin --> page
     page --> decline["Decline with confirmation (#187)"]
 ```
 
