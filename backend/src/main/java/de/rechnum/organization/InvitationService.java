@@ -147,18 +147,22 @@ class InvitationService {
     }
 
     /**
-     * Creates the invitee's account and joins the organization in one step. The link was sent to the invited address,
-     * so it proves its owner just like a registration link does (ADR 0008).
+     * Creates the invitee's account, joins the organization and signs the invitee in, in one step. The link was sent to
+     * the invited address, so it proves its owner just like a registration link does (ADR 0008, 0023). Returns the
+     * refresh cookie for the response.
      */
     @Transactional
-    void register(String token, String password, PersonName name) {
+    String register(String token, String password, PersonName name) {
         var tokenHash = SecureTokens.hash(token);
-        rowLevelSecurity.asLinkHolder(tokenHash, () -> {
+        return rowLevelSecurity.asLinkHolder(tokenHash, () -> {
             var invitation = usableInvitation(tokenHash);
             if (accounts.findByEmail(invitation.getEmail()).isPresent()) {
                 throw new AccountExistsException();
             }
-            return join(invitation, accounts.createVerified(invitation.getEmail(), password, name));
+            // In this transaction: an account a concurrent registration beat leaves no session behind.
+            var signedIn = accounts.createVerifiedAndSignIn(invitation.getEmail(), password, name);
+            join(invitation, signedIn.userId());
+            return signedIn.refreshCookie();
         });
     }
 

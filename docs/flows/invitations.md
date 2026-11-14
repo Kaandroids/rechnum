@@ -25,7 +25,7 @@ stateDiagram-v2
 | Resend | Same | `POST …/invitations/{id}/resend` | `invitation.resent` |
 | Withdraw | Same | `DELETE …/invitations/{id}` | `invitation.revoked` |
 | Accept | The signed-in account of the invited address | `POST /api/invitations/accept` | `member.joined` |
-| Register | Anyone with the link, if the address has no account | `POST /api/invitations/register` | `member.joined` |
+| Register | Anyone with the link, if the address has no account; signs the new member in (ADR 0023) | `POST /api/invitations/register` | `member.joined` |
 | Decline | Anyone with the link, no account needed | `POST /api/invitations/decline` | `invitation.declined` |
 
 - An expired invitation can no longer be answered, but the inviter still sees it among the open ones: inviting the address again or resending renews it with a new link, and it can be withdrawn.
@@ -42,6 +42,9 @@ flowchart TD
     preview -- "usable" --> page["Organization, role, what it may do, valid until"]
     page --> account{"Address has an account?"}
     account -- "no" --> register["Register: name and password (#185)"]
+    register -- "signed in with the refresh cookie" --> opened["The organization opens"]
+    register -- "the address got an account meanwhile" --> signin
+    register -- "used, withdrawn or expired meanwhile" --> gone
     account -- "yes, signed in to it" --> accept["Accept: the organization opens"]
     account -- "yes, not signed in" --> signin["Sign in, then back to the invitation"]
     account -- "yes, signed in to another" --> switch["Sign out and continue with the right address"]
@@ -54,4 +57,4 @@ flowchart TD
     decline -- "used, withdrawn or expired meanwhile" --> gone
 ```
 
-Accepting while signed in works today; the backend checks once more that the invitation is for the signed-in account. Signing out of another account opens the sign-in, which returns to the invitation, and forgets the recently opened organizations as every sign-out does. A signed-out invitee whose address has an account signs in and comes back to the invitation. Declining needs no account and asks first, since it cannot be undone. Registering from the page (#185) is still to come. Registering through the link will sign the user in as completing a registration does (ADR 0023).
+Accepting while signed in works today; the backend checks once more that the invitation is for the signed-in account. Signing out of another account opens the sign-in, which returns to the invitation, and forgets the recently opened organizations as every sign-out does. A signed-out invitee whose address has an account signs in and comes back to the invitation. Declining needs no account and asks first, since it cannot be undone. The backend signs a member who registers through the link in, as completing a registration does (ADR 0023); the form on the page (#185) is still to come.
