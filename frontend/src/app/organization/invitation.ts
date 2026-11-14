@@ -19,8 +19,15 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { InvitationPreview, InvitationsService, UserOrganization } from '../api';
 import { Account } from '../auth/account';
+import { form, submit } from '@angular/forms/signals';
 import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { AuthLayout, AuthSample } from '../auth/auth-layout';
+import {
+  NewAccount,
+  NewAccountFields,
+  newAccountRequest,
+  newAccountRules,
+} from '../auth/new-account';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiDialogs, UiHeading, UiMarker } from '../ui';
 import { initials } from './initials';
@@ -40,6 +47,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
     AuthLayout,
     AuthSample,
     DatePipe,
+    NewAccountFields,
     NgTemplateOutlet,
     RouterLink,
     UiAlert,
@@ -206,7 +214,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
                     </div>
                   </div>
                 }
-              } @else if (invitation.hasAccount) {
+              } @else if (invitation.hasAccount || accountExists()) {
                 <div class="flex flex-col gap-5">
                   <p i18n>
                     This address already has an account. Sign in, and you come back here to accept
@@ -220,13 +228,36 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined';
                   <ng-container [ngTemplateOutlet]="declineAsLink" />
                 </div>
               } @else {
-                <!-- The form to create the account joins here (#185). -->
-                <ng-container [ngTemplateOutlet]="declineAsLink" />
+                <form class="flex flex-col gap-6" novalidate (submit)="onRegister($event)">
+                  <p i18n>
+                    This address has no account yet. Create it now, and you join straight away.
+                  </p>
+                  @if (answerFailure(); as message) {
+                    <ui-alert>{{ message }}</ui-alert>
+                  }
+                  <app-new-account-fields [account]="accountForm" />
+                  <div>
+                    <button
+                      uiButton
+                      type="submit"
+                      [attr.aria-disabled]="busy() || null"
+                      [disabled]="accountForm().submitting()"
+                      i18n
+                    >
+                      Create account and join
+                    </button>
+                  </div>
+                </form>
+                <ng-container
+                  [ngTemplateOutlet]="declineAsLink"
+                  [ngTemplateOutletContext]="{ showFailure: false }"
+                />
               }
               <!-- Declining needs no account: someone who does not want to join need not sign up. -->
-              <ng-template #declineAsLink>
+              <!-- Where a form shows failures itself, they are not repeated here. -->
+              <ng-template #declineAsLink let-showFailure="showFailure">
                 <div class="flex flex-col gap-3">
-                  @if (answerFailure(); as message) {
+                  @if (showFailure !== false && answerFailure(); as message) {
                     <ui-alert>{{ message }}</ui-alert>
                   }
                   <div>
@@ -345,6 +376,61 @@ export class Invitation {
   protected async retry(): Promise<void> {
     if (!this.loading()) {
       await this.load(this.token(), true);
+    }
+  }
+
+  private readonly model = signal<NewAccount>({ firstName: '', lastName: '', password: '' });
+  protected readonly accountForm = form(this.model, newAccountRules);
+  /** The address got an account since the page loaded: signing in is what is left. */
+  protected readonly accountExists = signal(false);
+
+  protected async onRegister(event: Event): Promise<void> {
+    event.preventDefault();
+    await submit(this.accountForm, async () => {
+      await this.register();
+      return undefined;
+    });
+  }
+
+  /** Creates the account, joins and opens the organization (#185): the backend signs in (ADR 0023). */
+  private async register(): Promise<void> {
+    const token = this.token();
+    if (this.busy() || !token) {
+      return;
+    }
+    this.busy.set(true);
+    this.answerFailure.set(null);
+    try {
+      await firstValueFrom(
+        this.api.registerThroughInvitation({ token, ...newAccountRequest(this.model()) }),
+      );
+    } catch (error) {
+      if (!this.outdated(token)) {
+        this.busy.set(false);
+        const failure = apiFailure(error);
+        if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
+          this.ended.set('invalid');
+          this.focusHeading();
+        } else if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
+          this.accountExists.set(true);
+          this.answerFailure.set(
+            $localize`This address has an account now. Sign in to accept the invitation.`,
+          );
+        } else {
+          this.answerFailure.set(apiFailureMessage(failure));
+        }
+      }
+      return;
+    }
+    if (this.outdated(token)) {
+      return;
+    }
+    // The only organization of the new account: the shell opens it.
+    const signedIn = await this.session.refresh();
+    if (!this.outdated(token)) {
+      // Without the session the account still exists and is a member: signing in opens it.
+      await this.router.navigateByUrl(signedIn ? '/' : '/login');
+      this.busy.set(false);
     }
   }
 
@@ -497,6 +583,7 @@ export class Invitation {
     this.joined.set(null);
     this.refused.set(false);
     this.alreadyMember.set(false);
+    this.accountExists.set(false);
     this.answerFailure.set(null);
     // An answer for the link before is dropped, so it does not end what it started.
     this.busy.set(false);

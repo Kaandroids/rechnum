@@ -222,6 +222,12 @@
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie Ihr Passwort festlegen.</target>
       </segment>
     </unit>
+    <unit id="3000432470224935270">
+      <segment state="translated">
+        <source>This address has no account yet. Create it now, and you join straight away.</source>
+        <target>Mit dieser Adresse gibt es noch kein Konto. Legen Sie es jetzt an, dann sind Sie sofort dabei.</target>
+      </segment>
+    </unit>
     <unit id="3076687427621376223">
       <segment state="translated">
         <source>Organization</source>
@@ -502,6 +508,12 @@
       <segment state="translated">
         <source>This email address is too long.</source>
         <target>Diese E-Mail-Adresse ist zu lang.</target>
+      </segment>
+    </unit>
+    <unit id="520381630950774080">
+      <segment state="translated">
+        <source>This address has an account now. Sign in to accept the invitation.</source>
+        <target>Mit dieser Adresse gibt es jetzt ein Konto. Melden Sie sich an, um die Einladung anzunehmen.</target>
       </segment>
     </unit>
     <unit id="5207635742003539443">
@@ -910,6 +922,12 @@
       <segment state="translated">
         <source>Your role: <ph id="0" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></source>
         <target>Ihre Rolle: <ph id="0" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></target>
+      </segment>
+    </unit>
+    <unit id="824247795922045716">
+      <segment state="translated">
+        <source>Create account and join</source>
+        <target>Konto anlegen und beitreten</target>
       </segment>
     </unit>
     <unit id="827200100431249089">
