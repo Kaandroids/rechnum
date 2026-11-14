@@ -114,7 +114,7 @@ export class ResetPassword {
       await firstValueFrom(
         this.auth.resetPassword({ token: this.token() ?? '', password: this.model().password }),
       );
-      await this.session.endAfterPasswordReset();
+      await this.session.endForAnotherAccount();
       this.completed.set(true);
     } catch (error) {
       const failure = apiFailure(error);

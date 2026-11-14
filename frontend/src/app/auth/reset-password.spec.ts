@@ -7,7 +7,7 @@ import { authPageProviders, clickButton, text, type } from './testing';
 describe('ResetPassword', () => {
   function render(token?: string) {
     TestBed.configureTestingModule({ providers: authPageProviders });
-    const end = vi.spyOn(TestBed.inject(Session), 'endAfterPasswordReset').mockResolvedValue();
+    const end = vi.spyOn(TestBed.inject(Session), 'endForAnotherAccount').mockResolvedValue();
     const fixture = TestBed.createComponent(ResetPassword);
     fixture.componentRef.setInput('token', token);
     fixture.detectChanges();

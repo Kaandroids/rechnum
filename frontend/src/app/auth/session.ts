@@ -116,18 +116,19 @@ export class Session {
   }
 
   /**
-   * Ends this browser's session after a password reset. The reset has ended the sessions of the
-   * reset account; if this browser is signed in to another account, that one ends on the server too,
-   * so its refresh cookie cannot sign it back in.
+   * Ends this browser's session before another account takes over: after a password reset, which
+   * has ended the reset account's sessions, or before completing a registration, which signs the
+   * new account in (ADR 0023). A session of any account ends on the server too, so its refresh
+   * cookie cannot sign it back in, and answers still on their way for it are dropped.
    */
-  async endAfterPasswordReset(): Promise<void> {
+  async endForAnotherAccount(): Promise<void> {
     if (this.token()) {
       try {
         await firstValueFrom(
           this.auth.logout('body', false, { context: new HttpContext().set(SKIP_REFRESH, true) }),
         );
       } catch {
-        // Rejected because the reset has already ended this session.
+        // Rejected when the session has already ended, e.g. by the password reset.
       }
     }
     this.end();
