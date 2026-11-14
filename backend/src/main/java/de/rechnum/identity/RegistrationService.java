@@ -5,6 +5,7 @@ import de.rechnum.identity.IdentityMailEvents.RegistrationLinkRequested;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -52,8 +53,9 @@ class RegistrationService {
                         () -> sendRegistrationLink(normalizedEmail));
     }
 
+    /** Creates the account and returns its id. */
     @Transactional
-    void completeRegistration(String token, String password, PersonName name) {
+    UUID completeRegistration(String token, String password, PersonName name) {
         var now = clock.instant();
         var registrationToken = tokens.findByTokenHash(SecureTokens.hash(token))
                 .filter(candidate -> candidate.isUsable(now))
@@ -63,8 +65,9 @@ class RegistrationService {
             throw new InvalidTokenException();
         }
 
-        users.save(new User(email, passwordEncoder.encode(password), name));
+        var user = users.save(new User(email, passwordEncoder.encode(password), name));
         invalidateOpenTokens(email, now);
+        return user.getId();
     }
 
     private void sendRegistrationLink(String email) {
