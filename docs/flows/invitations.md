@@ -1,0 +1,51 @@
+# Invitations
+
+Members with the permission to manage members invite an email address with a role (ADR 0022). The link is valid for 7 days.
+
+## Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open: invite
+    Open --> Open: invite again or resend<br/>(new link, the old one stops working)
+    Open --> Accepted: accept, or register through the link
+    Open --> Declined: decline through the link
+    Open --> Revoked: withdraw
+    Open --> Expired: after 7 days
+    Expired --> Open: invite again or resend
+    Expired --> Revoked: withdraw
+    Accepted --> [*]
+    Declined --> [*]
+    Revoked --> [*]
+```
+
+| Step | Who | Endpoint | Audit entry |
+|---|---|---|---|
+| Invite | Member with `MANAGE_MEMBERS`, only for roles they may grant | `POST /api/organizations/current/invitations` | `invitation.created` or `invitation.renewed` |
+| Resend | Same | `POST …/invitations/{id}/resend` | `invitation.resent` |
+| Withdraw | Same | `DELETE …/invitations/{id}` | `invitation.revoked` |
+| Accept | The signed-in account of the invited address | `POST /api/invitations/accept` | `member.joined` |
+| Register | Anyone with the link, if the address has no account | `POST /api/invitations/register` | `member.joined` |
+| Decline | Anyone with the link, no account needed | `POST /api/invitations/decline` | `invitation.declined` |
+
+- An expired invitation can no longer be answered, but the inviter still sees it among the open ones: inviting the address again or resending renews it with a new link, and it can be withdrawn.
+- Inviting an address that is already a member fails; inviting one with an open or expired invitation renews it with the new role.
+- Whether the address has an account does not change the answer to the inviter, so inviting cannot find out who has one.
+- The link holder reads the invitation before belonging to the organization: the invitation has no `@TenantId`, and row-level security admits it through the link's token (`RowLevelSecurity.asLinkHolder`, ADR 0020).
+
+## What the invitee sees
+
+```mermaid
+flowchart TD
+    link["Opens /invitations?token=…"] --> preview{"POST /api/invitations/preview"}
+    preview -- "unknown, used, withdrawn or expired" --> gone["This link no longer works"]
+    preview -- "usable" --> page["Organization, role, what it may do, valid until"]
+    page --> account{"Address has an account?"}
+    account -- "no" --> register["Register: name and password (#185)"]
+    account -- "yes, signed in to it" --> accept["Accept (#184)"]
+    account -- "yes, not signed in" --> signin["Sign in and come back (#186)"]
+    account -- "yes, signed in to another" --> switch["Sign out and continue (#184)"]
+    page --> decline["Decline with confirmation (#187)"]
+```
+
+The page shows the invitation today; answering it from the page is still to come (#184–#187). Registering through the link will sign the user in as completing a registration does (ADR 0023).
