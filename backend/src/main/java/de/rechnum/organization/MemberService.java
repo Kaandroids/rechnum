@@ -44,6 +44,8 @@ class MemberService {
         var profiles =
                 accounts.profilesOf(members.stream().map(Membership::getUserId).toList());
         return members.stream()
+                // An account deleted after the memberships were read is no longer a member (ADR 0017).
+                .filter(member -> profiles.containsKey(member.getUserId()))
                 .map(member -> Member.of(
                         member.getUserId(), profiles.get(member.getUserId()), member.getRole(), member.getCreatedAt()))
                 .toList();
