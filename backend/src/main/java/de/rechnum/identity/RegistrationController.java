@@ -42,6 +42,14 @@ class RegistrationController {
         registration.register(request.email());
     }
 
+    @PostMapping("/registration-preview")
+    @WithoutOrganization
+    RegistrationPreview previewRegistration(
+            @Valid @RequestBody RegistrationTokenRequest request, HttpServletRequest httpRequest) {
+        rateLimiter.consume(AuthRateLimits.COMPLETE_REGISTRATION_PER_IP, ClientAddresses.of(httpRequest));
+        return new RegistrationPreview(registration.emailFor(request.token()));
+    }
+
     /**
      * Creates the account and signs the user in (#219). The session comes as the refresh cookie only, with no body, so
      * clients that do not use it yet keep working; the client gets its access token with a refresh.
@@ -66,6 +74,11 @@ class RegistrationController {
     }
 
     record RegisterRequest(@NotBlank @Email @Size(max = 254) String email) {}
+
+    record RegistrationTokenRequest(
+            @NotBlank @Size(max = 64) String token) {}
+
+    record RegistrationPreview(String email) {}
 
     record CompleteRegistrationRequest(
             @NotBlank @Size(max = 64) String token,

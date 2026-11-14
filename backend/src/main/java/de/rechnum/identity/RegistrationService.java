@@ -56,6 +56,16 @@ class RegistrationService {
                         () -> sendRegistrationLink(normalizedEmail));
     }
 
+    /**
+     * The address a link creates the account for. Shown before the password is chosen, because completing signs the
+     * user in: someone sent a link to another person's mailbox would otherwise work in that person's account unawares.
+     */
+    // Not read-only: the token lookup locks the row against a concurrent completion.
+    @Transactional
+    String emailFor(String token) {
+        return usableToken(token, clock.instant()).getEmail();
+    }
+
     /** Signs the new user in as well (#219): the password was chosen just now, so asking for it again adds nothing. */
     @Transactional
     IssuedTokens completeRegistration(String token, String password, PersonName name) {
