@@ -9,7 +9,8 @@ import {
 
 /** The longest part of a name, counted as the backend counts it (`PersonName.MAX_LENGTH`). */
 const MAX_LENGTH = 100;
-const CONTROL = /\p{Cc}/u;
+// What a name must match: no control characters anywhere.
+const NO_CONTROL = /^\P{Cc}*$/u;
 // Zero-width spaces and the like: the backend keeps no name made only of them.
 const INVISIBLE = /\p{Cf}/gu;
 
@@ -33,8 +34,8 @@ export function nameRules(part: SchemaPath<string>, missing: string) {
       });
     }
     // Line breaks and the like, which a name never holds; mostly pasted by accident.
-    if (CONTROL.test(name)) {
-      return patternError(CONTROL, {
+    if (!NO_CONTROL.test(name)) {
+      return patternError(NO_CONTROL, {
         message: $localize`Use only letters, spaces and punctuation.`,
       });
     }
