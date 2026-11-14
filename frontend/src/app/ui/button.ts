@@ -8,7 +8,9 @@ export type ButtonSize = 'default' | 'small';
 
 const BASE =
   `inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-bold transition-colors ${FOCUS_OUTLINE} ` +
-  'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-subtle disabled:text-muted';
+  'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-subtle disabled:text-muted ' +
+  // The same look for a button that must keep focus while it waits, e.g. after a click on it.
+  'aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:bg-subtle aria-disabled:text-muted';
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-ink text-white hover:bg-night-raised',
