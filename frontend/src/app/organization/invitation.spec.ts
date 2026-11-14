@@ -540,4 +540,79 @@ describe('Invitation', () => {
     expect(main()).toContain('Something went wrong on our side.');
     expect(findButton(harness.fixture, 'Decline')?.getAttribute('aria-disabled')).toBeNull();
   });
+
+  it('opens one confirmation however often Decline is pressed', async () => {
+    const { harness } = await signedInAs('moritz@muster.de');
+
+    clickButton(harness.fixture, 'Decline');
+    harness.detectChanges();
+    clickButton(harness.fixture, 'Decline');
+    await settle();
+
+    expect(document.querySelectorAll('ui-confirm-dialog')).toHaveLength(1);
+    dialog().press('Cancel');
+    await settle();
+    harness.detectChanges();
+    // Usable again once the question is answered.
+    expect(findButton(harness.fixture, 'Decline')?.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('offers no decline once the account has joined but the organization did not open', async () => {
+    const { harness, http, click } = await signedInAs('moritz@muster.de');
+    await click('Accept invitation');
+    http.expectOne('/api/invitations/accept').flush(organization('org-7', 'Muster GmbH'));
+    await settle();
+    http
+      .expectOne('/api/auth/organization')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    harness.detectChanges();
+
+    expect(findButton(harness.fixture, 'Accept invitation')).toBeDefined();
+    expect(findButton(harness.fixture, 'Decline')).toBeUndefined();
+  });
+
+  it('says what went wrong when declining fails for another reason', async () => {
+    const { harness, http, main } = await open('/invitations?token=abc');
+    http.expectOne('/api/invitations/preview').flush(preview);
+    await settle();
+    harness.detectChanges();
+
+    clickButton(harness.fixture, 'Decline invitation');
+    await settle();
+    dialog().press('Decline');
+    await settle();
+    http.expectOne('/api/invitations/decline').flush(null, { status: 409, statusText: 'Conflict' });
+    await settle();
+    harness.detectChanges();
+
+    // Not the messages that belong to accepting.
+    expect(main()).not.toContain('already a member');
+    expect(main()).toContain('Decline invitation');
+    expect(harness.routeNativeElement!.querySelector('ui-alert')).not.toBeNull();
+  });
+
+  it('leaves a signed-out invitee with an account the way to sign in after declining', async () => {
+    const { harness, http, aside } = await open('/invitations?token=abc');
+    http.expectOne('/api/invitations/preview').flush({ ...preview, hasAccount: true });
+    await settle();
+    harness.detectChanges();
+
+    clickButton(harness.fixture, 'Decline invitation');
+    await settle();
+    dialog().press('Decline');
+    await settle();
+    http
+      .expectOne('/api/invitations/decline')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    harness.detectChanges();
+
+    const links = Array.from(harness.routeNativeElement!.querySelectorAll('main a'));
+    expect(
+      links.find((link) => link.textContent?.trim() === 'Go to sign in')?.getAttribute('href'),
+    ).toBe('/login');
+    // The invitation card would say the link is still valid.
+    expect(aside()).not.toContain('Link valid until');
+  });
 });
