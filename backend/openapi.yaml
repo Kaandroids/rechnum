@@ -378,6 +378,14 @@ components:
       properties:
         email:
           type: string
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
       required:
       - email
     ChangeRoleRequest:
@@ -395,6 +403,16 @@ components:
     CompleteRegistrationRequest:
       type: object
       properties:
+        firstName:
+          type:
+          - string
+          - "null"
+          maxLength: 100
+        lastName:
+          type:
+          - string
+          - "null"
+          maxLength: 100
         password:
           type: string
           maxLength: 128
@@ -443,6 +461,16 @@ components:
     InvitationRegisterRequest:
       type: object
       properties:
+        firstName:
+          type:
+          - string
+          - "null"
+          maxLength: 100
+        lastName:
+          type:
+          - string
+          - "null"
+          maxLength: 100
         password:
           type: string
           maxLength: 128
@@ -516,9 +544,17 @@ components:
       properties:
         email:
           type: string
+        firstName:
+          type:
+          - string
+          - "null"
         joinedAt:
           type: string
           format: date-time
+        lastName:
+          type:
+          - string
+          - "null"
         role:
           type: string
           enum:

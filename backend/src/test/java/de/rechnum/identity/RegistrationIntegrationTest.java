@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.rechnum.Mailpit;
 import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -115,6 +117,52 @@ class RegistrationIntegrationTest {
     }
 
     @Test
+    void theNameGivenWithThePasswordIsStoredTrimmed() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        assertThat(complete(token, PASSWORD, "\"  Anna \"", "\"Neumann\"")).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(nameOf(email)).containsExactly("Anna", "Neumann");
+    }
+
+    @Test
+    void aNameIsOptionalAndABlankPartCountsAsNotGiven() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        assertThat(complete(token, PASSWORD, "\"   \"", "null")).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(nameOf(email)).containsExactly(null, null);
+    }
+
+    @Test
+    void namesLongerThanAHundredCharactersAreRejected() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        assertThat(complete(token, PASSWORD, "\"" + "A".repeat(101) + "\"", "\"Neumann\""))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(userCount(email)).isZero();
+    }
+
+    @Test
+    void aNameWithAControlCharacterIsRejectedAsSuchNotAsAnInvalidLink() {
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        var result = complete(token, PASSWORD, "\"An\\u0000na\"", "null");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyText().doesNotContain("Invalid or expired token");
+        assertThat(userCount(email)).isZero();
+    }
+
+    @Test
     void passwordsShorterThanTwelveCharactersAreRejected() {
         var email = uniqueEmail();
         register(email);
@@ -146,6 +194,12 @@ class RegistrationIntegrationTest {
                 {"token": "%s", "password": "%s"}""".formatted(token, password));
     }
 
+    // The names as JSON values, such as "\"Anna\"" or "null".
+    private MvcTestResult complete(String token, String password, String firstName, String lastName) {
+        return post("/api/auth/complete-registration", """
+                {"token": "%s", "password": "%s", "firstName": %s, "lastName": %s}""".formatted(token, password, firstName, lastName));
+    }
+
     private MvcTestResult post(String uri, String json) {
         return mvc.post()
                 .uri(uri)
@@ -164,6 +218,13 @@ class RegistrationIntegrationTest {
         return jdbc.sql("select password_hash from users where email = ?")
                 .param(email)
                 .query(String.class)
+                .single();
+    }
+
+    private List<String> nameOf(String email) {
+        return jdbc.sql("select first_name, last_name from users where email = ?")
+                .param(email)
+                .query((rs, row) -> Arrays.asList(rs.getString("first_name"), rs.getString("last_name")))
                 .single();
     }
 

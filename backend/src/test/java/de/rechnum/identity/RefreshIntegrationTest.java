@@ -154,7 +154,7 @@ class RefreshIntegrationTest {
     private record Login(String refreshToken, UUID sessionId) {}
 
     private Login login() {
-        var user = users.save(new User(uniqueEmail(), passwordEncoder.encode(PASSWORD)));
+        var user = users.save(new User(uniqueEmail(), passwordEncoder.encode(PASSWORD), PersonName.NONE));
         var result = mvc.post()
                 .uri("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)

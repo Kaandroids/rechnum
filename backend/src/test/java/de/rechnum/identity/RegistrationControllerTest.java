@@ -1,6 +1,7 @@
 package de.rechnum.identity;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
@@ -17,9 +18,10 @@ class RegistrationControllerTest {
         var registration = mock(RegistrationService.class);
         willThrow(new DataIntegrityViolationException("users_email_unique"))
                 .given(registration)
-                .completeRegistration(anyString(), anyString());
+                .completeRegistration(anyString(), anyString(), any(PersonName.class));
         var controller = new RegistrationController(registration, mock(RateLimiter.class));
-        var request = new RegistrationController.CompleteRegistrationRequest("token", "correct horse battery");
+        var request = new RegistrationController.CompleteRegistrationRequest(
+                "token", "correct horse battery", "Anna", "Neumann");
 
         assertThatThrownBy(() -> controller.completeRegistration(request, new MockHttpServletRequest()))
                 .isInstanceOf(InvalidTokenException.class);

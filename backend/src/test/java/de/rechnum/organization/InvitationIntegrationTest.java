@@ -490,6 +490,37 @@ class InvitationIntegrationTest {
                 .exchange();
     }
 
+    @Test
+    void aNewInviteeGivesTheirNameWithThePassword() {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        var result = mvc.post()
+                .uri("/api/invitations/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"token": "%s", "password": "%s", "firstName": " Moritz ", "lastName": "Schulz"}""".formatted(token, PASSWORD))
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.NO_CONTENT);
+        var members = mvc.get()
+                .uri("/api/organizations/current/members")
+                .with(owner.accessToken())
+                .exchange();
+        assertThat(members)
+                .bodyJson()
+                .extractingPath("$[?(@.email == '%s')].firstName".formatted(email))
+                .asArray()
+                .containsExactly("Moritz");
+        assertThat(members)
+                .bodyJson()
+                .extractingPath("$[?(@.email == '%s')].lastName".formatted(email))
+                .asArray()
+                .containsExactly("Schulz");
+    }
+
     private MvcTestResult register(String token, String password) {
         return mvc.post()
                 .uri("/api/invitations/register")

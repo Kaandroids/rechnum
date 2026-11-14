@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "users")
@@ -25,6 +26,10 @@ class User {
     @Column(nullable = false)
     private String passwordHash;
 
+    private @Nullable String firstName;
+
+    private @Nullable String lastName;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -38,9 +43,11 @@ class User {
 
     protected User() {}
 
-    User(String email, String passwordHash) {
+    User(String email, String passwordHash, PersonName name) {
         this.email = email;
         this.passwordHash = passwordHash;
+        this.firstName = name.firstName();
+        this.lastName = name.lastName();
     }
 
     UUID getId() {
@@ -49,6 +56,10 @@ class User {
 
     String getEmail() {
         return email;
+    }
+
+    PersonName getName() {
+        return new PersonName(firstName, lastName);
     }
 
     String getPasswordHash() {

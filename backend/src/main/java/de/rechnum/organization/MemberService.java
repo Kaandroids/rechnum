@@ -5,6 +5,7 @@ import de.rechnum.audit.AuditEvent.Target;
 import de.rechnum.identity.Accounts;
 import de.rechnum.organization.OrganizationMailEvents.OwnerDemotedMailRequested;
 import de.rechnum.organization.OrganizationMailEvents.OwnerRemovedMailRequested;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -40,11 +41,13 @@ class MemberService {
     @Transactional(readOnly = true)
     List<Member> members(UUID organizationId) {
         var members = memberships.findAllByTenantIdOrderByCreatedAtAscIdAsc(organizationId);
-        var emails =
-                accounts.emailsOf(members.stream().map(Membership::getUserId).toList());
+        var profiles =
+                accounts.profilesOf(members.stream().map(Membership::getUserId).toList());
         return members.stream()
-                .map(member -> new Member(
-                        member.getUserId(), emails.get(member.getUserId()), member.getRole(), member.getCreatedAt()))
+                // An account deleted after the memberships were read is no longer a member (ADR 0017).
+                .filter(member -> profiles.containsKey(member.getUserId()))
+                .map(member -> Member.of(
+                        member.getUserId(), profiles.get(member.getUserId()), member.getRole(), member.getCreatedAt()))
                 .toList();
     }
 
@@ -55,10 +58,10 @@ class MemberService {
         actor.requireGrantable(member.getRole());
         actor.requireGrantable(role);
         var oldRole = member.getRole();
-        var emails = accounts.emailsOf(List.of(userId, actorId));
+        var profiles = accounts.profilesOf(List.of(userId, actorId));
         // Nothing changes, so nothing is recorded, for example when a client repeats the request.
         if (oldRole == role) {
-            return new Member(userId, emails.get(userId), role, member.getCreatedAt());
+            return Member.of(userId, profiles.get(userId), role, member.getCreatedAt());
         }
         if (oldRole == Role.OWNER) {
             requireAnotherOwner(organization.id());
@@ -75,9 +78,13 @@ class MemberService {
         // An owner who loses the role through someone else hears about it, so a takeover does not go unnoticed.
         if (oldRole == Role.OWNER && !actorId.equals(userId)) {
             events.publishEvent(new OwnerDemotedMailRequested(
-                    member.getId(), emails.get(userId), organization.name(), role, emails.get(actorId)));
+                    member.getId(),
+                    profiles.get(userId).email(),
+                    organization.name(),
+                    role,
+                    profiles.get(actorId).email()));
         }
-        return new Member(userId, emails.get(userId), role, member.getCreatedAt());
+        return Member.of(userId, profiles.get(userId), role, member.getCreatedAt());
     }
 
     @Transactional
@@ -95,9 +102,12 @@ class MemberService {
                 Map.of("role", member.getRole()),
                 null);
         if (member.getRole() == Role.OWNER && !actorId.equals(userId)) {
-            var emails = accounts.emailsOf(List.of(userId, actorId));
+            var profiles = accounts.profilesOf(List.of(userId, actorId));
             events.publishEvent(new OwnerRemovedMailRequested(
-                    member.getId(), emails.get(userId), organization.name(), emails.get(actorId)));
+                    member.getId(),
+                    profiles.get(userId).email(),
+                    organization.name(),
+                    profiles.get(actorId).email()));
         }
     }
 
@@ -161,5 +171,23 @@ class MemberService {
         }
     }
 
-    record Member(UUID userId, String email, Role role, Instant joinedAt) {}
+    // Members who joined before names were asked have none (#159); they are shown by their email address.
+    record Member(
+            UUID userId,
+            String email,
+            @Schema(types = {"string", "null"}) @Nullable String firstName,
+            @Schema(types = {"string", "null"}) @Nullable String lastName,
+            Role role,
+            Instant joinedAt) {
+
+        static Member of(UUID userId, Accounts.Profile profile, Role role, Instant joinedAt) {
+            return new Member(
+                    userId,
+                    profile.email(),
+                    profile.name().firstName(),
+                    profile.name().lastName(),
+                    role,
+                    joinedAt);
+        }
+    }
 }

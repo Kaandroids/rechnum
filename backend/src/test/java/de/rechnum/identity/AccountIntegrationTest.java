@@ -46,6 +46,20 @@ class AccountIntegrationTest {
 
         assertThat(result).hasStatus(HttpStatus.OK);
         assertThat(result).bodyJson().extractingPath("$.email").isEqualTo(email);
+        // Made without a name, like every account before names were asked (#159).
+        assertThat(result).bodyJson().extractingPath("$.firstName").isNull();
+        assertThat(result).bodyJson().extractingPath("$.lastName").isNull();
+    }
+
+    @Test
+    void returnsTheNameOfTheSignedInUser() throws Exception {
+        var email = "user-" + UUID.randomUUID() + "@example.com";
+        users.save(new User(email, passwordEncoder.encode(PASSWORD), new PersonName("Anna", "Neumann")));
+
+        var result = account(accessToken(email));
+
+        assertThat(result).bodyJson().extractingPath("$.firstName").isEqualTo("Anna");
+        assertThat(result).bodyJson().extractingPath("$.lastName").isEqualTo("Neumann");
     }
 
     @Test
@@ -74,7 +88,7 @@ class AccountIntegrationTest {
 
     private String createUser() {
         var email = "user-" + UUID.randomUUID() + "@example.com";
-        users.save(new User(email, passwordEncoder.encode(PASSWORD)));
+        users.save(new User(email, passwordEncoder.encode(PASSWORD), PersonName.NONE));
         return email;
     }
 

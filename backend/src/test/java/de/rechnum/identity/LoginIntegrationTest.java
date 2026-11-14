@@ -138,7 +138,7 @@ class LoginIntegrationTest {
     }
 
     private User createUser() {
-        return users.save(new User(uniqueEmail(), passwordEncoder.encode(PASSWORD)));
+        return users.save(new User(uniqueEmail(), passwordEncoder.encode(PASSWORD), PersonName.NONE));
     }
 
     private MvcTestResult login(String email, String password) {
