@@ -15,7 +15,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0005](0005-configuration-profiles.md) | Configuration profiles and environments | Accepted |
 | [0006](0006-authentication.md) | Authentication: own JWT with in-memory access token and refresh cookie | Accepted, registration superseded by 0008, refresh CSRF protection extended by 0009, sessions and logout specified by 0010, token blacklist superseded by 0012 |
 | [0007](0007-customer-roles-and-platform-staff.md) | Customer roles and platform staff access | Accepted |
-| [0008](0008-email-first-registration.md) | Email-first registration | Accepted |
+| [0008](0008-email-first-registration.md) | Email-first registration | Accepted, sign-in on completion added by 0023 |
 | [0009](0009-origin-check-on-refresh-cookie.md) | Origin check on endpoints that use the refresh cookie | Accepted |
 | [0010](0010-sessions-and-logout.md) | Sessions, session lifetime and logout | Accepted, reuse detection refined by 0011, token blacklist superseded by 0012 |
 | [0011](0011-refresh-token-reuse-interval.md) | Reuse interval for refresh tokens | Accepted |
@@ -30,3 +30,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0020](0020-database-roles-and-row-level-security.md) | Database roles and row-level security | Accepted |
 | [0021](0021-advisor-firms-and-mandate-setup.md) | Advisor firms and mandate setup | Accepted, scope permissions specified by 0022 |
 | [0022](0022-permissions-by-organization-role.md) | Permissions by organization role | Accepted |
+| [0023](0023-sign-in-after-completing-registration.md) | Sign in after completing the registration | Accepted |

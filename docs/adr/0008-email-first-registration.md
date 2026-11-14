@@ -1,6 +1,6 @@
 # 0008. Email-first registration
 
-- Status: Accepted
+- Status: Accepted (sign-in on completion added by [0023](0023-sign-in-after-completing-registration.md))
 - Date: 2026-10-19
 
 ## Context
