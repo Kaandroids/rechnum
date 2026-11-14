@@ -1,14 +1,18 @@
 import { DatePipe } from '@angular/common';
 import { HttpStatusCode } from '@angular/common/http';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
+  Injector,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -39,7 +43,9 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
         }
         @case ('invalid') {
           <div class="flex flex-col gap-5">
-            <h1 uiHeading i18n>This link no longer works</h1>
+            <h1 #heading uiHeading tabindex="-1" class="outline-none" i18n>
+              This link no longer works
+            </h1>
             <p class="text-muted" i18n>
               An invitation is valid for 7 days and can be used once. It may have been withdrawn or
               accepted already. Ask the person who invited you for a new invitation.
@@ -57,7 +63,16 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
           <div class="flex flex-col gap-5">
             <ui-alert>{{ failureMessage() }}</ui-alert>
             <div>
-              <button uiButton="secondary" type="button" (click)="load()" i18n>Try again</button>
+              <!-- Stays while it retries, so focus is not lost with it. -->
+              <button
+                uiButton="secondary"
+                type="button"
+                [attr.aria-disabled]="loading() || null"
+                (click)="retry()"
+                i18n
+              >
+                Try again
+              </button>
             </div>
           </div>
         }
@@ -67,7 +82,7 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
               <span class="font-mono text-xs tracking-widest text-muted uppercase" i18n
                 >Invitation</span
               >
-              <h1 uiHeading i18n>
+              <h1 #heading uiHeading tabindex="-1" class="outline-none" i18n>
                 {{ invitation.organizationName }} invites <mark uiMarker>you.</mark>
               </h1>
               <p class="text-muted" i18n>
@@ -128,6 +143,9 @@ export class Invitation {
 
   protected readonly preview = signal<InvitationPreview | null>(null);
   private readonly failure = signal<'invalid' | 'failed' | null>(null);
+  protected readonly loading = signal(false);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly injector = inject(Injector);
   /** Why loading failed, e.g. how long to wait after too many attempts. */
   protected readonly failureMessage = signal<string | null>(null);
   protected readonly state = computed<State>(
@@ -144,15 +162,27 @@ export class Invitation {
     });
   }
 
-  protected async load(token = this.token()): Promise<void> {
+  protected async retry(): Promise<void> {
+    if (!this.loading()) {
+      await this.load(this.token(), true);
+    }
+  }
+
+  /** With `retrying`, the failure and its button stay until the answer is there. */
+  private async load(token: string | undefined, retrying = false): Promise<void> {
     this.preview.set(null);
+    if (!retrying) {
+      this.failure.set(null);
+    }
     if (!token) {
       this.failure.set('invalid');
+      this.focusHeading();
       return;
     }
-    this.failure.set(null);
+    this.loading.set(true);
     try {
       this.preview.set(await firstValueFrom(this.api.previewInvitation({ token })));
+      this.failure.set(null);
     } catch (error) {
       const failure = apiFailure(error);
       // Not found covers expired, withdrawn and used links too: the backend does not say which.
@@ -162,6 +192,20 @@ export class Invitation {
           failure.status === HttpStatusCode.BadRequest);
       this.failureMessage.set(gone ? null : apiFailureMessage(failure));
       this.failure.set(gone ? 'invalid' : 'failed');
+    } finally {
+      this.loading.set(false);
     }
+    // A failure keeps focus on the button to try again.
+    if (this.failure() !== 'failed') {
+      this.focusHeading();
+    }
+  }
+
+  /**
+   * The answer replaces what the page said, which screen readers do not announce: its heading takes
+   * focus and is read out.
+   */
+  private focusHeading(): void {
+    afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
   }
 }

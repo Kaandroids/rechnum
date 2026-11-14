@@ -621,6 +621,11 @@
         <source>If <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> has an account, we have sent a link to it. Open it within 30 minutes to choose a new password.</source>
       </segment>
     </unit>
+    <unit id="3906677828948089587">
+      <segment>
+        <source>This link no longer works</source>
+      </segment>
+    </unit>
     <unit id="3917190407918493911">
       <segment>
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>

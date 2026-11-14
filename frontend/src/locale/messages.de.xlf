@@ -744,6 +744,12 @@
         <target>Falls zu <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> ein Konto existiert, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um ein neues Passwort festzulegen.</target>
       </segment>
     </unit>
+    <unit id="3906677828948089587">
+      <segment state="translated">
+        <source>This link no longer works</source>
+        <target>Dieser Link funktioniert nicht mehr</target>
+      </segment>
+    </unit>
     <unit id="3917190407918493911">
       <segment state="translated">
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
