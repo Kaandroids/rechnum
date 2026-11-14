@@ -140,7 +140,7 @@ class PasswordResetIntegrationTest {
     }
 
     private String createUser() {
-        return users.save(new User(uniqueEmail(), passwordEncoder.encode(OLD_PASSWORD)))
+        return users.save(new User(uniqueEmail(), passwordEncoder.encode(OLD_PASSWORD), PersonName.NONE))
                 .getEmail();
     }
 

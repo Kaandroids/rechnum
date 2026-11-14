@@ -91,7 +91,7 @@ class OrganizationSelectionIntegrationTest {
         var login = login();
         var organizationId = createOrganizationWithMember(login.userId());
         // Another owner, so that the organization keeps one.
-        var otherOwner = users.save(new User("owner-" + UUID.randomUUID() + "@example.com", "unused"));
+        var otherOwner = users.save(new User("owner-" + UUID.randomUUID() + "@example.com", "unused", PersonName.NONE));
         superuser
                 .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, 'OWNER')")
                 .params(organizationId, otherOwner.getId())
@@ -228,7 +228,8 @@ class OrganizationSelectionIntegrationTest {
     private record Login(UUID userId, String accessToken, String refreshToken) {}
 
     private Login login() {
-        var user = users.save(new User("user-" + UUID.randomUUID() + "@example.com", passwordEncoder.encode(PASSWORD)));
+        var user = users.save(new User(
+                "user-" + UUID.randomUUID() + "@example.com", passwordEncoder.encode(PASSWORD), PersonName.NONE));
         var result = mvc.post()
                 .uri("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)

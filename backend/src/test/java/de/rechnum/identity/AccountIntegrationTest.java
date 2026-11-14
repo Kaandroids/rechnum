@@ -54,7 +54,7 @@ class AccountIntegrationTest {
     @Test
     void returnsTheNameOfTheSignedInUser() throws Exception {
         var email = "user-" + UUID.randomUUID() + "@example.com";
-        users.save(new User(email, passwordEncoder.encode(PASSWORD), PersonName.of("Anna", "Neumann")));
+        users.save(new User(email, passwordEncoder.encode(PASSWORD), new PersonName("Anna", "Neumann")));
 
         var result = account(accessToken(email));
 
@@ -88,7 +88,7 @@ class AccountIntegrationTest {
 
     private String createUser() {
         var email = "user-" + UUID.randomUUID() + "@example.com";
-        users.save(new User(email, passwordEncoder.encode(PASSWORD)));
+        users.save(new User(email, passwordEncoder.encode(PASSWORD), PersonName.NONE));
         return email;
     }
 

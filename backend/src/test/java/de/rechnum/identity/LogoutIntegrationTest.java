@@ -101,7 +101,7 @@ class LogoutIntegrationTest {
     private record Tokens(String accessToken, String refreshToken) {}
 
     private MvcTestResult login() {
-        var user = users.save(new User(uniqueEmail(), passwordEncoder.encode(PASSWORD)));
+        var user = users.save(new User(uniqueEmail(), passwordEncoder.encode(PASSWORD), PersonName.NONE));
         return mvc.post()
                 .uri("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)

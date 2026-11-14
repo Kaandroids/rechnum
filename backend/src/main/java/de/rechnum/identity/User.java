@@ -43,10 +43,6 @@ class User {
 
     protected User() {}
 
-    User(String email, String passwordHash) {
-        this(email, passwordHash, PersonName.NONE);
-    }
-
     User(String email, String passwordHash, PersonName name) {
         this.email = email;
         this.passwordHash = passwordHash;
