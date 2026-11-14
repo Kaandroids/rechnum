@@ -12,6 +12,7 @@ import {
   UiMenuItem,
   UiMenuSeparator,
   UiMenuTrigger,
+  UiSelect,
   UiStatus,
   UiTooltip,
 } from '..';
@@ -31,6 +32,7 @@ import {
     UiMenuItem,
     UiMenuSeparator,
     UiMenuTrigger,
+    UiSelect,
     UiStatus,
     UiTooltip,
   ],
@@ -72,6 +74,19 @@ import {
           </ui-form-field>
           <ui-form-field label="Disabled">
             <input uiInput value="Read only" disabled />
+          </ui-form-field>
+          <ui-form-field label="Role" hint="May invite and remove members.">
+            <select uiSelect>
+              <option>Owner</option>
+              <option selected>Administrator</option>
+              <option>Accountant</option>
+              <option>Read-only</option>
+            </select>
+          </ui-form-field>
+          <ui-form-field label="Role" error="Choose a role.">
+            <select uiSelect>
+              <option value="">Choose…</option>
+            </select>
           </ui-form-field>
         </div>
       </section>
