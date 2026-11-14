@@ -203,6 +203,9 @@ describe('Members', () => {
       email.value = 'lea@muster.de';
       email.dispatchEvent(new Event('input'));
 
+      // The live region is there before the notice, so its text is read out.
+      const notice = (fixture.nativeElement as HTMLElement).querySelector('#invite-notice')!;
+      expect(notice.getAttribute('aria-live')).toBe('polite');
       clickButton(fixture, 'Send invitation');
       await settle(fixture);
       http
@@ -211,7 +214,8 @@ describe('Members', () => {
       await settle(fixture);
       await settle(fixture);
 
-      expect(text(fixture)).toContain('We have sent an invitation to lea@muster.de.');
+      expect(notice.isConnected).toBe(true);
+      expect(notice.textContent).toContain('We have sent an invitation to lea@muster.de.');
       expect((fixture.nativeElement as HTMLElement).querySelector('app-invite-member')).toBeNull();
       expect(document.activeElement).toBe(inviteButton(fixture));
     });
