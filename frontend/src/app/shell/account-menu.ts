@@ -28,16 +28,19 @@ import { FOCUS_OUTLINE } from '../ui/focus';
       <ui-icon class="text-muted" [size]="16" path="M4 6l4 4 4-4" />
     </button>
     <ui-menu #menu="ngMenu" edge="end" class="w-70" (itemSelected)="choose($event)">
-      @if (account.current(); as current) {
+      @if (name(); as name) {
         <!-- Repeats the button's text, which screen readers have already heard. -->
         <div class="flex min-w-0 items-center gap-3 px-2.5 pt-1.5 pb-2" aria-hidden="true">
           <span [class]="avatarClasses" class="size-10 text-sm">{{ letters() }}</span>
           <span class="flex min-w-0 flex-col">
             <!-- Wrapped, not cut: the whole address is shown nowhere else to the eye. -->
-            @if (hasName(current)) {
-              <span class="text-sm font-extrabold break-words">{{ name() }}</span>
+            @if (email(); as email) {
+              <span class="text-sm font-extrabold break-words">{{ name }}</span>
+              <span class="text-sm break-all text-muted">{{ email }}</span>
+            } @else {
+              <!-- An account without a name, shown by its address. -->
+              <span class="text-sm break-all text-muted">{{ name }}</span>
             }
-            <span class="text-sm break-all text-muted">{{ current.email }}</span>
           </span>
         </div>
         <hr uiMenuSeparator />
@@ -53,7 +56,7 @@ export class AccountMenu {
   readonly signingOut = input(false);
   readonly signOut = output();
 
-  protected readonly account = inject(Account);
+  private readonly account = inject(Account);
 
   /** The name, or the email address for an account without one (#159). */
   protected readonly name = computed(() => {
@@ -69,7 +72,6 @@ export class AccountMenu {
     const current = this.account.current();
     return current ? avatarLetters(current) : '';
   });
-  protected readonly hasName = hasName;
   protected readonly fallbackLabel = $localize`Account`;
   protected readonly triggerClasses = `flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md py-1 pr-2 pl-1 hover:bg-subtle aria-expanded:bg-subtle ${FOCUS_OUTLINE}`;
   protected readonly avatarClasses =
