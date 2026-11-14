@@ -71,7 +71,13 @@ const ROLE_HINTS: Record<Role, string> = {
         </ui-form-field>
       </div>
       <div class="flex flex-wrap gap-3">
-        <button uiButton type="submit" [disabled]="inviteForm().submitting()" i18n>
+        <!-- Not disabled: focus would fall to the page, and stay lost if the invitation fails. -->
+        <button
+          uiButton
+          type="submit"
+          [attr.aria-disabled]="inviteForm().submitting() || null"
+          i18n
+        >
           Send invitation
         </button>
         <button uiButton="secondary" type="button" (click)="cancelled.emit()" i18n>Cancel</button>
