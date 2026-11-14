@@ -12,6 +12,7 @@ This is a greenfield project: always use the latest stable versions of framework
 - `frontend/`: Angular 22, Tailwind CSS, no SSR. See `frontend/CLAUDE.md`.
 - `compose.yaml`: local PostgreSQL 18, Redis 8 and Mailpit (catches outgoing email, UI at `localhost:8025`).
 - `docs/adr/`: architecture decisions.
+- Diagrams of the architecture and the main flows: listed in `docs/README.md`, which also says when they change.
 
 Run locally (Docker must be running):
 - Backend: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` (starts compose services automatically)

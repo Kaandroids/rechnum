@@ -9,4 +9,4 @@
   - [Password reset](flows/password-reset.md)
   - [Invitations](flows/invitations.md)
 
-The diagrams are [Mermaid](https://mermaid.js.org) in Markdown: GitHub draws them, and a pull request shows their changes as text. A pull request that changes a documented flow updates its diagram. Simple pages without a flow or states of their own get no diagram.
+The diagrams are [Mermaid](https://mermaid.js.org) in Markdown: GitHub draws them, and a pull request shows their changes as text. A pull request that changes the architecture or a documented flow updates its diagram in the same pull request, and a new flow with several steps or parties, or new states, gets one; simple pages without a flow or states of their own get none. Check that a diagram renders with `node .claude/skills/review-pr/render-diagrams.mjs <files>`.
