@@ -156,6 +156,8 @@ describe('InviteMember', () => {
     expect(fixture.componentInstance.sent).toBeNull();
     expect(document.activeElement).toBe(email);
 
+    type('ANNA@muster.de');
+    expect(text(fixture)).toContain('already a member');
     type('lea@muster.de');
     expect(text(fixture)).not.toContain('already a member');
   });
