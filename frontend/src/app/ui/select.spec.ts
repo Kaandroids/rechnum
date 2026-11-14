@@ -65,9 +65,18 @@ describe('UiSelect', () => {
     expect(standalone.classList).toContain('focus-visible:outline-offset-0');
   });
 
-  it('grows to its rows as a list box', () => {
+  it('draws its arrow inside the padding, as far from the edge as the text', () => {
     const { selects } = render();
 
+    expect(selects[0].classList).toContain('appearance-none');
+    expect(selects[0].classList).toContain('bg-(image:--select-arrow)');
+    expect(selects[0].classList).toContain('bg-position-[right_1rem_center]');
+  });
+
+  it('grows to its rows as a list box, without an arrow', () => {
+    const { selects } = render();
+
+    expect(selects[3].classList).toContain('[&[multiple]]:bg-none');
     expect(selects[3].classList).toContain('[&[multiple]]:h-auto');
     expect(selects[3].classList).toContain('[&[size]]:h-auto');
   });
