@@ -42,6 +42,12 @@
         <target>Andere E-Mail-Adresse verwenden</target>
       </segment>
     </unit>
+    <unit id="1405463563837173046">
+      <segment state="translated">
+        <source>Set up your account</source>
+        <target>Konto einrichten</target>
+      </segment>
+    </unit>
     <unit id="8961580588277174911">
       <segment state="translated">
         <source>Set up your account</source>

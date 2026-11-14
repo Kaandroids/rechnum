@@ -89,7 +89,11 @@ type State = 'loading' | 'ready' | 'completed' | 'invalid' | 'failed';
         }
         @case ('failed') {
           <div class="flex flex-col gap-5">
-            <ui-alert>{{ loadFailure() }}</ui-alert>
+            <h1 uiHeading i18n>Set up your account</h1>
+            <!-- Emptied while it retries, so the same message is read out again if it fails again. -->
+            @if (loadFailure(); as message) {
+              <ui-alert>{{ message }}</ui-alert>
+            }
             <div>
               <!-- Stays while it retries, so focus is not lost with it. -->
               <button
@@ -210,6 +214,7 @@ export class CompleteRegistration {
   /** With `retrying`, the failure and its button stay until the answer is there. */
   private async load(token: string | undefined, retrying = false): Promise<void> {
     this.email.set(null);
+    this.loadFailure.set(null);
     if (!retrying) {
       this.ended.set(null);
     }
