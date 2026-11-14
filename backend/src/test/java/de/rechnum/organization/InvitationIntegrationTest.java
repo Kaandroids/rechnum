@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.jayway.jsonpath.JsonPath;
 import de.rechnum.AuditTrail;
 import de.rechnum.Mailpit;
 import de.rechnum.Superuser;
 import de.rechnum.TestClientAddresses;
 import de.rechnum.TestcontainersConfiguration;
+import jakarta.servlet.http.Cookie;
 import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,9 +23,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -52,6 +56,9 @@ class InvitationIntegrationTest {
 
     @Autowired
     private PostgreSQLContainer postgres;
+
+    @Autowired
+    private JwtDecoder jwtDecoder;
 
     @Test
     void theInviteeGetsALinkToTheOrganization() {
@@ -347,13 +354,47 @@ class InvitationIntegrationTest {
     }
 
     @Test
+    void registeringThroughAnInvitationSignsTheNewMemberIn() throws Exception {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        invite(owner, email, Role.ACCOUNTANT);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+
+        var registered = register(token, PASSWORD);
+
+        var cookie = registered.getResponse().getHeader(HttpHeaders.SET_COOKIE);
+        assertThat(cookie).startsWith("__Secure-refresh_token=").contains("HttpOnly", "SameSite=Strict");
+        // The client gets its access token with a refresh, already for the organization it joined.
+        var refreshed = mvc.post()
+                .uri("/api/auth/refresh")
+                .header(HttpHeaders.ORIGIN, "http://localhost:4200")
+                .cookie(new Cookie(
+                        "__Secure-refresh_token", cookie.substring(cookie.indexOf('=') + 1, cookie.indexOf(';'))))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"organizationId": "%s"}""".formatted(owner.organizationId()))
+                .exchange();
+        assertThat(refreshed).hasStatus(HttpStatus.OK);
+        String accessToken = JsonPath.read(refreshed.getResponse().getContentAsString(), "$.accessToken");
+        var userId = superuser
+                .sql("select id from users where email = ?")
+                .param(email)
+                .query(UUID.class)
+                .single();
+        assertThat(jwtDecoder.decode(accessToken).getSubject()).isEqualTo(userId.toString());
+    }
+
+    @Test
     void anExistingAccountSignsInInsteadOfRegistering() {
         var owner = member(Role.OWNER);
         var invitee = userWithPassword(newEmail());
         invite(owner, invitee.email(), Role.VIEWER);
         var token = tokenFrom(mailpit.awaitLatestEmail(invitee.email(), 1));
 
-        assertThat(register(token, PASSWORD)).hasStatus(HttpStatus.CONFLICT);
+        var refused = register(token, PASSWORD);
+
+        assertThat(refused).hasStatus(HttpStatus.CONFLICT);
+        assertThat(refused.getResponse().getHeader(HttpHeaders.SET_COOKIE)).isNull();
         assertThat(memberCount(owner.organizationId())).isOne();
     }
 
