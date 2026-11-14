@@ -3,7 +3,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { authPageProviders, clickButton, settle, signIn } from '../auth/testing';
+import { authPageProviders, clickButton, findButton, settle, signIn } from '../auth/testing';
 import { Invitation } from './invitation';
 
 describe('Invitation', () => {
@@ -49,6 +49,8 @@ describe('Invitation', () => {
 
     expect(request.request.body).toEqual({ token: 'abc' });
     expect(main()).toContain('Muster GmbH invites you.');
+    // Read out once it replaces the loading text.
+    expect(document.activeElement?.tagName).toBe('H1');
     expect(main()).toContain('As Accountant, for moritz@muster.de.');
     expect(main()).toContain('Work with invoices.');
     expect(main()).toContain('The link works until Nov 21, 2026.');
@@ -68,6 +70,7 @@ describe('Invitation', () => {
     harness.detectChanges();
 
     expect(main()).toContain('This link no longer works');
+    expect(document.activeElement?.textContent?.trim()).toBe('This link no longer works');
     expect(root.querySelector('a[href="/login"]')?.textContent?.trim()).toBe('Go to sign in');
     // Without an invitation to show, the right side keeps the sample invoice, not an empty panel.
     expect(aside()).toContain('Beispiel GmbH');
@@ -95,7 +98,7 @@ describe('Invitation', () => {
     ).toBe('/');
   });
 
-  it('offers to try again when the invitation could not be loaded', async () => {
+  it('offers to try again, keeps the button while it retries and then moves focus to the invitation', async () => {
     const { harness, http, main } = await open('/invitations?token=abc');
     http
       .expectOne('/api/invitations/preview')
@@ -103,13 +106,21 @@ describe('Invitation', () => {
     await settle();
     harness.detectChanges();
     expect(main()).toContain('Something went wrong on our side.');
+    const button = findButton(harness.fixture, 'Try again')!;
+    button.focus();
 
+    clickButton(harness.fixture, 'Try again');
+    harness.detectChanges();
+    expect(button.isConnected).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
     clickButton(harness.fixture, 'Try again');
     http.expectOne('/api/invitations/preview').flush(preview);
     await settle();
     harness.detectChanges();
+    await settle();
 
     expect(main()).toContain('Muster GmbH invites you.');
+    expect(document.activeElement?.tagName).toBe('H1');
   });
 
   it('loads another invitation when its link is opened on the page', async () => {
