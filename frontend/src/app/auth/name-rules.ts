@@ -1,6 +1,7 @@
 import {
   maxLengthError,
   patternError,
+  required,
   requiredError,
   SchemaPath,
   validate,
@@ -16,6 +17,8 @@ const CONTROL = /\p{Cc}/u;
  * API leaves them optional only for accounts made before names were asked.
  */
 export function nameRules(part: SchemaPath<string>, missing: string) {
+  // Marks the input as required for assistive technology; it takes only spaces as filled in.
+  required(part, { message: missing });
   validate(part, ({ value }) => {
     const name = value().trim();
     if (!name) {
