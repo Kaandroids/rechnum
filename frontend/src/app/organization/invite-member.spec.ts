@@ -97,12 +97,14 @@ describe('InviteMember', () => {
     ]);
   });
 
-  it('asks for the address before sending', async () => {
-    const { fixture, http, send } = await render();
+  it('asks for the address before sending, at the field', async () => {
+    const { fixture, http, email, send } = await render();
+    (fixture.nativeElement as HTMLElement).querySelector('button')!.focus();
 
     await send();
 
     expect(text(fixture)).toContain('Enter the email address of the person to invite.');
+    expect(document.activeElement).toBe(email);
     http.expectNone('/api/organizations/current/invitations');
   });
 
@@ -140,9 +142,11 @@ describe('InviteMember', () => {
   });
 
   it('says so at the field when the person is a member already, until the address changes', async () => {
-    const { fixture, http, type, send } = await render();
+    const { fixture, http, email, type, send } = await render();
     type('anna@muster.de');
 
+    // As after a click on the button.
+    (fixture.nativeElement as HTMLElement).querySelector('button')!.focus();
     await send();
     http
       .expectOne('/api/organizations/current/invitations')
@@ -150,6 +154,7 @@ describe('InviteMember', () => {
     await settle(fixture);
     expect(text(fixture)).toContain('This person is already a member of the organization.');
     expect(fixture.componentInstance.sent).toBeNull();
+    expect(document.activeElement).toBe(email);
 
     type('lea@muster.de');
     expect(text(fixture)).not.toContain('already a member');
