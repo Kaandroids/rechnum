@@ -430,4 +430,114 @@ describe('Invitation', () => {
     expect(main()).toContain('Muster GmbH invites you.');
     expect(main()).not.toContain('Sign in');
   });
+
+  /** The open confirmation: its text, and a press on one of its buttons. */
+  function dialog() {
+    const element = document.querySelector<HTMLElement>('ui-confirm-dialog');
+    return {
+      text: element?.textContent?.replace(/\s+/g, ' ').trim(),
+      press: (label: string) =>
+        Array.from(element!.querySelectorAll('button'))
+          .find((button) => button.textContent?.trim() === label)!
+          .click(),
+    };
+  }
+
+  it('declines after asking, says so and leaves the way into rechnum', async () => {
+    const { harness, http, main, click } = await signedInAs('moritz@muster.de');
+
+    await click('Decline');
+    expect(dialog().text).toContain('Decline the invitation?');
+    expect(dialog().text).toContain(
+      'Muster GmbH sees that you declined. The link stops working; to join later, you need a new invitation.',
+    );
+    http.expectNone('/api/invitations/decline');
+    dialog().press('Decline');
+    await settle();
+    const request = http.expectOne('/api/invitations/decline');
+    expect(request.request.body).toEqual({ token: 'abc' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    harness.detectChanges();
+    await settle();
+
+    expect(main()).toContain('Invitation declined');
+    expect(main()).toContain('Muster GmbH sees that you declined. The link no longer works.');
+    expect(document.activeElement?.textContent?.trim()).toBe('Invitation declined');
+    const links = Array.from(harness.routeNativeElement!.querySelectorAll('main a'));
+    expect(links.some((link) => link.textContent?.trim() === 'Go to rechnum')).toBe(true);
+  });
+
+  it('keeps the invitation when declining is cancelled', async () => {
+    const { harness, http, main, click } = await signedInAs('moritz@muster.de');
+
+    await click('Decline');
+    dialog().press('Cancel');
+    await settle();
+    harness.detectChanges();
+
+    http.expectNone('/api/invitations/decline');
+    expect(main()).toContain('Accept invitation');
+  });
+
+  it('lets a signed-out invitee decline without an account', async () => {
+    const { harness, http, main } = await open('/invitations?token=abc');
+    http.expectOne('/api/invitations/preview').flush(preview);
+    await settle();
+    harness.detectChanges();
+
+    clickButton(harness.fixture, 'Decline invitation');
+    await settle();
+    dialog().press('Decline');
+    await settle();
+    http
+      .expectOne('/api/invitations/decline')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('Invitation declined');
+    // Nowhere to go without an account.
+    expect(harness.routeNativeElement!.querySelectorAll('main a')).toHaveLength(1);
+  });
+
+  it('offers a signed-out invitee with an account to decline as well', async () => {
+    const { harness, http } = await open('/invitations?token=abc');
+    http.expectOne('/api/invitations/preview').flush({ ...preview, hasAccount: true });
+    await settle();
+    harness.detectChanges();
+
+    expect(findButton(harness.fixture, 'Decline invitation')).toBeDefined();
+  });
+
+  it('says the link no longer works when the invitation was answered meanwhile', async () => {
+    const { harness, http, main, click } = await signedInAs('moritz@muster.de');
+
+    await click('Decline');
+    dialog().press('Decline');
+    await settle();
+    http
+      .expectOne('/api/invitations/decline')
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('This link no longer works');
+  });
+
+  it('keeps the invitation and says why when declining fails', async () => {
+    const { harness, http, main, click } = await signedInAs('moritz@muster.de');
+
+    await click('Decline');
+    dialog().press('Decline');
+    await settle();
+    http
+      .expectOne('/api/invitations/decline')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('Something went wrong on our side.');
+    expect(findButton(harness.fixture, 'Decline')?.getAttribute('aria-disabled')).toBeNull();
+  });
 });
