@@ -56,7 +56,8 @@ import { compareRoles, roleLabel } from './roles';
         </button>
       }
     </div>
-    @if (inviting()) {
+    <!-- Closed as well when the user may no longer invite, e.g. after a change of role. -->
+    @if (inviting() && canInvite()) {
       <app-invite-member (sent)="invited($event)" (cancelled)="closeInvite()" />
     }
     @if (failed()) {
