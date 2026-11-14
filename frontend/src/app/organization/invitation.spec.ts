@@ -102,7 +102,7 @@ describe('Invitation', () => {
       .flush(null, { status: 503, statusText: 'Unavailable' });
     await settle();
     harness.detectChanges();
-    expect(main()).toContain('We could not load the invitation.');
+    expect(main()).toContain('Something went wrong on our side.');
 
     clickButton(harness.fixture, 'Try again');
     http.expectOne('/api/invitations/preview').flush(preview);
@@ -126,5 +126,19 @@ describe('Invitation', () => {
 
     expect(request.request.body).toEqual({ token: 'b' });
     expect(main()).toContain('Zeta AG invites you.');
+  });
+
+  it('says how long to wait after too many attempts', async () => {
+    const { harness, http, main } = await open('/invitations?token=abc');
+
+    http.expectOne('/api/invitations/preview').flush(null, {
+      status: 429,
+      statusText: 'Too Many Requests',
+      headers: { 'Retry-After': '600' },
+    });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('Too many attempts. Please try again in 10 minutes.');
   });
 });
