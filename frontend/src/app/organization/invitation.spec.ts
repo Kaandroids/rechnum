@@ -403,4 +403,31 @@ describe('Invitation', () => {
     await click('Accept invitation');
     expect(http.expectOne('/api/invitations/accept').request.body).toEqual({ token: 'other' });
   });
+
+  it('offers a signed-out invitee with an account to sign in and come back', async () => {
+    const { harness, http, main } = await open('/invitations?token=abc');
+
+    http.expectOne('/api/invitations/preview').flush({ ...preview, hasAccount: true });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain(
+      'This address already has an account. Sign in, and you come back here to accept the invitation.',
+    );
+    const links = Array.from(harness.routeNativeElement!.querySelectorAll('main a'));
+    expect(links.find((link) => link.textContent?.trim() === 'Sign in')?.getAttribute('href')).toBe(
+      '/login?returnUrl=%2Finvitations%3Ftoken%3Dabc',
+    );
+  });
+
+  it('offers no sign-in when the address has no account yet', async () => {
+    const { harness, http, main } = await open('/invitations?token=abc');
+
+    http.expectOne('/api/invitations/preview').flush(preview);
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('Muster GmbH invites you.');
+    expect(main()).not.toContain('Sign in');
+  });
 });

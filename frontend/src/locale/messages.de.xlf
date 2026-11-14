@@ -108,6 +108,12 @@
         <target>Einklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
       </segment>
     </unit>
+    <unit id="1891099440805315549">
+      <segment state="translated">
+        <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
+        <target>Mit dieser Adresse gibt es schon ein Konto. Melden Sie sich an, danach kommen Sie hierher zurück und nehmen die Einladung an.</target>
+      </segment>
+    </unit>
     <unit id="189231548076976720">
       <segment state="translated">
         <source>Create an organization · rechnum</source>
