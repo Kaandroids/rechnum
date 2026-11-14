@@ -53,10 +53,10 @@ describe('Invitation', () => {
     expect(document.activeElement?.tagName).toBe('H1');
     expect(main()).toContain('As Accountant, for moritz@muster.de.');
     expect(main()).toContain('Work with invoices.');
-    expect(main()).toContain('The link works until Nov 21, 2026.');
+    expect(main()).toContain('The link works until Nov 21, 2026, 12:00 PM.');
     // The picture on the right shows the invitation instead of the sample invoice.
     expect(aside()).toContain('Your role: Accountant');
-    expect(aside()).toContain('Link valid until Nov 21, 2026');
+    expect(aside()).toContain('Link valid until Nov 21, 2026, 12:00 PM');
     expect(aside()).not.toContain('Beispiel GmbH');
   });
 
