@@ -42,6 +42,9 @@ flowchart TD
     preview -- "usable" --> page["Organization, role, what it may do, valid until"]
     page --> account{"Address has an account?"}
     account -- "no" --> register["Register: name and password (#185)"]
+    register -- "signed in with the refresh cookie" --> opened["The organization opens"]
+    register -- "the address got an account meanwhile" --> signin
+    register -- "used, withdrawn or expired meanwhile" --> gone
     account -- "yes, signed in to it" --> accept["Accept: the organization opens"]
     account -- "yes, not signed in" --> signin["Sign in, then back to the invitation"]
     account -- "yes, signed in to another" --> switch["Sign out and continue with the right address"]
