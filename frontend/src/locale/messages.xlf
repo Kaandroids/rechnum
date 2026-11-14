@@ -506,11 +506,6 @@
         <source>Members · rechnum</source>
       </segment>
     </unit>
-    <unit id="7035651738634887199">
-      <segment>
-        <source>You may not invite someone with this role.</source>
-      </segment>
-    </unit>
     <unit id="720557322859638078">
       <segment>
         <source>You</source>
@@ -639,6 +634,11 @@
     <unit id="8856905278208146821">
       <segment>
         <source><ph id="0" equiv="ICU" disp="{members.length, plural, =1 {1 member} other {{{ members.length }} members}}" subFlows="1966636891262262878"/></source>
+      </segment>
+    </unit>
+    <unit id="886682034279832903">
+      <segment>
+        <source>You may not invite with this role, or this address has an open invitation with a role you may not change.</source>
       </segment>
     </unit>
     <unit id="8911059720204770105">

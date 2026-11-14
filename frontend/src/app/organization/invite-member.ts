@@ -152,7 +152,13 @@ export class InviteMember {
       if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Conflict) {
         this.alreadyMember.set(email.trim());
       } else if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Forbidden) {
-        this.failure.set($localize`You may not invite someone with this role.`);
+        // The user's rights may have changed meanwhile: with the list reloaded, the page closes the
+        // form if they may no longer invite, and the role choice follows what they may grant. The
+        // backend also refuses to change an open invitation whose role the user may not grant.
+        await this.organizations.selectAny().catch(() => undefined);
+        this.failure.set(
+          $localize`You may not invite with this role, or this address has an open invitation with a role you may not change.`,
+        );
       } else {
         this.failure.set(apiFailureMessage(apiFailure(error)));
       }
