@@ -1,6 +1,6 @@
 # 0010. Sessions, session lifetime and logout
 
-- Status: Accepted (reuse detection refined by [0011](0011-refresh-token-reuse-interval.md), token blacklist superseded by [0012](0012-session-revocation-list.md))
+- Status: Accepted (reuse detection refined by [0011](0011-refresh-token-reuse-interval.md), token blacklist superseded by [0012](0012-session-revocation-list.md), completing a registration starts a session too by [0023](0023-sign-in-after-completing-registration.md))
 - Date: 2026-10-20
 
 ## Context
