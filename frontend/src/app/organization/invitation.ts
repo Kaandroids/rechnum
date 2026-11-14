@@ -92,7 +92,9 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                 >.
               </p>
               <!-- Also on the right, but that side is decoration and missing on small screens. -->
-              <p class="text-muted">{{ hint(invitation.role) }}</p>
+              @if (hint(invitation.role); as hint) {
+                <p class="text-muted">{{ hint }}</p>
+              }
               <p class="text-muted" i18n>
                 The link works until {{ invitation.expiresAt | date: 'mediumDate' }},
                 {{ invitation.expiresAt | date: 'shortTime' }}.
@@ -121,7 +123,9 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed';
                 </span>
               </div>
               <div class="h-px bg-line"></div>
-              <p class="text-sm">{{ hint(invitation.role) }}</p>
+              @if (hint(invitation.role); as hint) {
+                <p class="text-sm">{{ hint }}</p>
+              }
             </div>
             <div
               class="ml-8 flex items-center gap-2.5 rounded-md bg-night-raised px-4 py-3 text-sm font-semibold text-white"
