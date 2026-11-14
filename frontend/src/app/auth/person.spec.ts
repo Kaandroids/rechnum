@@ -16,6 +16,16 @@ describe('person', () => {
     expect(avatarLetters(noName)).toBe('A');
   });
 
+  it('takes the first letters of first and last name, whatever their number of words', () => {
+    expect(
+      avatarLetters({ email: 'x@muster.de', firstName: 'Anna Maria', lastName: 'Neumann' }),
+    ).toBe('AN');
+    expect(
+      avatarLetters({ email: 'x@muster.de', firstName: 'Tobias', lastName: 'von Weber' }),
+    ).toBe('TV');
+    expect(avatarLetters({ email: '𝔞nna@muster.de' })).toBe('𝔞');
+  });
+
   it('shows the one part of a name that is there', () => {
     expect(displayName({ email: 'x@muster.de', lastName: 'Neumann' })).toBe('Neumann');
     expect(hasName({ email: 'x@muster.de', firstName: 'Anna' })).toBe(true);
