@@ -41,8 +41,10 @@ flowchart TD
     preview -- "unknown, used, withdrawn or expired" --> gone["This link no longer works"]
     preview -- "usable" --> page["Organization, role, what it may do, valid until"]
     page --> account{"Address has an account?"}
-    account -- "no" --> register["Register: name and password"]
+    account -- "no, signed out" --> register["Register: name and password"]
+    account -- "no, signed in to another" --> switch
     register -- "signed in with the refresh cookie" --> opened["The organization opens"]
+    register -- "account created, session not taken up" --> ready["Your account is ready: sign in to open it"]
     register -- "the address got an account meanwhile" --> signin
     register -- "used, withdrawn or expired meanwhile" --> gone
     account -- "yes, signed in to it" --> accept["Accept: the organization opens"]
