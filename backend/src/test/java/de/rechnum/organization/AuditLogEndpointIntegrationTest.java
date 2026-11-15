@@ -133,7 +133,38 @@ class AuditLogEndpointIntegrationTest {
         assertThat(entries.get(1).get("actor")).isEqualTo(withNulls(deleted));
         assertThat(entries.get(1).get("actorRole")).isEqualTo("OWNER");
         assertThat(entries.get(1).get("subject")).isEqualTo(withNulls(deleted));
-        assertThat(body(read(owner, ""))).doesNotContain("Jonas", "Tobias", formerOwner.email(), tobias.email());
+        assertThat(entries).extracting(entry -> entry.get("targetId")).containsOnlyNulls();
+        assertThat(body(read(owner, "")))
+                .doesNotContain(
+                        "Jonas",
+                        "Tobias",
+                        formerOwner.email(),
+                        tobias.email(),
+                        formerOwner.userId().toString(),
+                        tobias.userId().toString());
+        // Not even by its id may a deleted account be followed through the log.
+        assertThat(actions(read(owner, "?actor=" + formerOwner.userId()))).isEmpty();
+    }
+
+    // A former member is shown as they were then: the log does not follow them to a later name or address.
+    @Test
+    void showsAFormerMemberAsTheyWereThen() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var tobias = member(organization, Role.VIEWER, "Tobias", "Weber");
+        remove(owner, tobias);
+        superuser
+                .sql("update users set email = ?, first_name = 'Tom', last_name = 'Klein' where id = ?")
+                .params("later-" + UUID.randomUUID() + "@example.com", tobias.userId())
+                .update();
+
+        Map<String, Object> subject = JsonPath.read(body(read(owner, "")), "$.entries[0].subject");
+
+        assertThat(subject)
+                .containsEntry("userId", tobias.userId().toString())
+                .containsEntry("email", tobias.email())
+                .containsEntry("firstName", "Tobias")
+                .containsEntry("lastName", "Weber");
     }
 
     @Test
