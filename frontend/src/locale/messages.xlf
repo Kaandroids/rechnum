@@ -46,6 +46,11 @@
         <source>Valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
       </segment>
     </unit>
+    <unit id="1285771752470723104">
+      <segment>
+        <source>Older entries loaded: <ph id="0" equiv="count" disp="page.entries.length"/>.</source>
+      </segment>
+    </unit>
     <unit id="2999853110929821899">
       <segment>
         <source>Send again: invitation to <ph id="0" equiv="email" disp="invitation.email"/></source>
@@ -466,6 +471,11 @@
         <source>Try again</source>
       </segment>
     </unit>
+    <unit id="5719190754205604037">
+      <segment>
+        <source>Exporting…</source>
+      </segment>
+    </unit>
     <unit id="5725365996591994374">
       <segment>
         <source>Send link</source>
@@ -659,6 +669,11 @@
     <unit id="5163168762358038394">
       <segment>
         <source>Open invitations</source>
+      </segment>
+    </unit>
+    <unit id="5164032987035709283">
+      <segment>
+        <source>Checking the entries…</source>
       </segment>
     </unit>
     <unit id="5207635742003539443">
@@ -879,6 +894,11 @@
     <unit id="6734036723802992545">
       <segment>
         <source>Send again</source>
+      </segment>
+    </unit>
+    <unit id="6786081264513699795">
+      <segment>
+        <source>No entries for this selection.</source>
       </segment>
     </unit>
     <unit id="6790221365411285055">
@@ -1146,6 +1166,11 @@
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
       </segment>
     </unit>
+    <unit id="805801549273129200">
+      <segment>
+        <source>Entries shown: <ph id="0" equiv="count" disp="page.entries.length"/>.</source>
+      </segment>
+    </unit>
     <unit id="8085747430628860478">
       <segment>
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> invites <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">you.</pc></source>
@@ -1209,11 +1234,6 @@
     <unit id="8350876957095042871">
       <segment>
         <source>Email or password is wrong.</source>
-      </segment>
-    </unit>
-    <unit id="8386976308507652568">
-      <segment>
-        <source>All</source>
       </segment>
     </unit>
     <unit id="8422997027677061157">

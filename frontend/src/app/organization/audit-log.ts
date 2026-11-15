@@ -6,12 +6,10 @@ import {
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
   Injector,
   LOCALE_ID,
   signal,
-  viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -24,8 +22,8 @@ import {
 } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { avatarLetters, displayName } from '../auth/person';
-import { Session } from '../auth/session';
-import { UiAlert, UiButton, UiHeading, UiSelect } from '../ui';
+import { UiAlert, UiButton, UiHeading, UiSegment, UiSegmented, UiSelect } from '../ui';
+import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from './organizations';
 import { roleLabel } from './roles';
 
@@ -34,6 +32,7 @@ type Period = 'last-30-days' | 'this-year' | 'all';
 
 const AREAS: readonly Area[] = ['member', 'invitation', 'organization', 'audit_log'];
 const PAGE_SIZE = 50;
+const DOWNLOAD_KEPT_MS = 60_000;
 
 /** A day of entries, as the list shows them. */
 interface Day {
@@ -48,261 +47,268 @@ interface Day {
  */
 @Component({
   selector: 'app-audit-log',
-  imports: [DatePipe, UiAlert, UiButton, UiHeading, UiSelect],
+  imports: [DatePipe, UiAlert, UiButton, UiHeading, UiSegment, UiSegmented, UiSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-7' },
   template: `
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div class="flex max-w-2xl min-w-0 flex-1 basis-80 flex-col gap-2">
+    @if (!allowed()) {
+      <div class="flex max-w-2xl flex-col gap-2">
         <h1 uiHeading i18n>Audit log</h1>
-        <p class="text-muted" i18n>
-          Every change to {{ organizations.current()?.name }}, who made it and when. Entries cannot
-          be changed or deleted.
-        </p>
+        <p class="text-muted" i18n>Only owners and administrators read the audit log.</p>
       </div>
-      <div class="flex w-56 shrink-0 flex-col items-start gap-1 sm:items-end">
-        <button
-          uiButton="secondary"
-          type="button"
-          [attr.aria-disabled]="exporting() || null"
-          aria-describedby="export-hint"
-          (click)="export()"
-          i18n
-        >
-          Export
-        </button>
-        <!-- Values are written as they are, so that their checksums still match (ADR 0028). -->
-        <p id="export-hint" class="text-xs text-muted sm:text-right" i18n>
-          The entries shown, as a CSV file for audit tools. Import it rather than opening it by
-          double-click.
-        </p>
-      </div>
-    </div>
-    <!-- There from the start, so what appears in it is read out. -->
-    <div aria-live="polite">
-      @if (exportFailure(); as message) {
-        <ui-alert>{{ message }}</ui-alert>
-      }
-    </div>
-
-    <div aria-live="polite">
-      <div
-        class="flex flex-wrap items-center gap-3 rounded-lg border p-4 text-sm"
-        [class]="checkClasses()"
-      >
-        <p class="min-w-60 flex-1">
-          @switch (checkState()) {
-            @case ('consistent') {
-              <ng-container i18n
-                >Consistent: every entry up to no. {{ check()?.checkedUpTo }} matches its checksum
-                and the entry before it. Checked on
-                {{ check()?.checkedAt | date: 'medium' }}.</ng-container
-              >
-            }
-            @case ('empty') {
-              <ng-container i18n>No entries to check yet.</ng-container>
-            }
-            @case ('broken') {
-              <span class="font-extrabold" i18n
-                >Entry no. {{ check()?.firstBroken }} does not match its checksum or the entry
-                before it.</span
-              >
-              <ng-container i18n>
-                An entry was changed or removed outside rechnum. Checked on
-                {{ check()?.checkedAt | date: 'medium' }}.</ng-container
-              >
-            }
-            @case ('failed') {
-              {{ checkFailure() }}
-            }
-            @default {
-              <ng-container i18n
-                >Check whether every entry still matches its checksum and the entry before
-                it.</ng-container
-              >
-            }
-          }
-        </p>
-        <button
-          uiButton="secondary"
-          size="small"
-          type="button"
-          [attr.aria-disabled]="checking() || null"
-          (click)="runCheck()"
-          i18n
-        >
-          Check now
-        </button>
-      </div>
-    </div>
-
-    <div class="flex flex-wrap items-end gap-4">
-      <div
-        role="group"
-        aria-label="Area"
-        i18n-aria-label
-        class="flex flex-wrap gap-1 rounded-md bg-subtle p-1"
-      >
-        <button
-          type="button"
-          [class]="areaClasses(null)"
-          [attr.aria-pressed]="area() === null"
-          (click)="pickArea(null)"
-          i18n
-        >
-          All
-        </button>
-        @for (each of areas; track each) {
+    } @else {
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex max-w-2xl min-w-0 flex-1 basis-80 flex-col gap-2">
+          <h1 uiHeading i18n>Audit log</h1>
+          <p class="text-muted" i18n>
+            Every change to {{ organizations.current()?.name }}, who made it and when. Entries
+            cannot be changed or deleted.
+          </p>
+        </div>
+        <div class="flex w-56 shrink-0 flex-col items-start gap-1 sm:items-end">
           <button
+            uiButton="secondary"
             type="button"
-            [class]="areaClasses(each)"
-            [attr.aria-pressed]="area() === each"
-            (click)="pickArea(each)"
+            [attr.aria-disabled]="exporting() || null"
+            aria-describedby="export-hint"
+            (click)="export()"
+            i18n
           >
-            {{ areaLabel(each) }}
+            Export
           </button>
+          <!-- Values are written as they are, so that their checksums still match (ADR 0028). -->
+          <p id="export-hint" class="text-xs text-muted sm:text-right" i18n>
+            The entries shown, as a CSV file for audit tools. Import it rather than opening it by
+            double-click.
+          </p>
+        </div>
+      </div>
+      <!-- There from the start, so what appears in it is read out. -->
+      <div aria-live="polite">
+        @if (exporting()) {
+          <p class="text-sm text-muted" i18n>Exporting…</p>
+        } @else if (exportFailure(); as message) {
+          <ui-alert>{{ message }}</ui-alert>
         }
       </div>
-      <div class="flex flex-col gap-1.5">
-        <label for="log-person" class="text-sm font-semibold" i18n>Person</label>
-        <select
-          id="log-person"
-          uiSelect
-          [value]="actor() ?? ''"
-          (change)="pickActor($any($event.target).value)"
-        >
-          <option value="" i18n>All people</option>
-          @for (member of people(); track member.userId) {
-            <option [value]="member.userId">{{ name(member) }}</option>
-          }
-        </select>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <label for="log-period" class="text-sm font-semibold" i18n>Period</label>
-        <select
-          id="log-period"
-          uiSelect
-          [value]="period()"
-          (change)="pickPeriod($any($event.target).value)"
-        >
-          <option value="last-30-days" i18n>Last 30 days</option>
-          <option value="this-year" i18n>This year</option>
-          <option value="all" i18n>All</option>
-        </select>
-      </div>
-    </div>
 
-    <section
-      aria-labelledby="entries-heading"
-      class="overflow-hidden rounded-lg border border-subtle bg-surface"
-    >
-      <h2 #heading id="entries-heading" tabindex="-1" class="sr-only" i18n>Entries</h2>
-      @if (failed()) {
-        <div class="flex flex-col items-start gap-3 p-8">
-          <ui-alert class="self-stretch">{{ failureMessage() }}</ui-alert>
+      <div aria-live="polite">
+        <div
+          class="flex flex-wrap items-center gap-3 rounded-lg border p-4 text-sm"
+          [class]="checkClasses()"
+        >
+          <p class="min-w-60 flex-1">
+            @switch (checking() ? 'checking' : checkState()) {
+              @case ('checking') {
+                <ng-container i18n>Checking the entries…</ng-container>
+              }
+              @case ('consistent') {
+                <ng-container i18n
+                  >Consistent: every entry up to no. {{ check()?.checkedUpTo }} matches its checksum
+                  and the entry before it. Checked on
+                  {{ check()?.checkedAt | date: 'medium' }}.</ng-container
+                >
+              }
+              @case ('empty') {
+                <ng-container i18n>No entries to check yet.</ng-container>
+              }
+              @case ('broken') {
+                <span class="font-extrabold" i18n
+                  >Entry no. {{ check()?.firstBroken }} does not match its checksum or the entry
+                  before it.</span
+                >
+                <ng-container i18n>
+                  An entry was changed or removed outside rechnum. Checked on
+                  {{ check()?.checkedAt | date: 'medium' }}.</ng-container
+                >
+              }
+              @case ('failed') {
+                {{ checkFailure() }}
+              }
+              @default {
+                <ng-container i18n
+                  >Check whether every entry still matches its checksum and the entry before
+                  it.</ng-container
+                >
+              }
+            }
+          </p>
           <button
-            #retryButton
             uiButton="secondary"
             size="small"
             type="button"
-            [attr.aria-disabled]="loading() || null"
-            (click)="retry()"
+            [attr.aria-disabled]="checking() || null"
+            (click)="runCheck()"
             i18n
           >
-            Try again
+            Check now
           </button>
         </div>
-      } @else if (days(); as days) {
-        @if (days.length === 0) {
-          <p class="p-8 text-muted" i18n>No entries for this selection.</p>
-        }
-        @for (day of days; track day.label) {
-          <div>
-            <h3
-              class="border-t border-subtle bg-ground px-4 py-3.5 sm:px-8 font-mono text-xs tracking-widest text-muted uppercase first:border-t-0"
-            >
-              {{ day.label }}
-            </h3>
-            <ol>
-              @for (entry of day.entries; track entry.position) {
-                <li
-                  [id]="'entry-' + entry.position"
-                  tabindex="-1"
-                  class="flex flex-wrap items-start gap-4 border-t border-subtle px-4 py-4 outline-none sm:px-8"
-                >
-                  <span class="w-13 shrink-0 pt-2 font-mono text-sm text-muted">{{
-                    entry.occurredAt | date: 'shortTime'
-                  }}</span>
-                  <span
-                    aria-hidden="true"
-                    class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold"
-                    [class]="
-                      hasAccount(entry)
-                        ? 'bg-subtle'
-                        : 'border border-dashed border-line-strong bg-surface text-muted'
-                    "
-                    >{{ letters(entry) }}</span
-                  >
-                  <div class="flex min-w-64 flex-1 flex-col gap-1">
-                    <span class="leading-snug"
-                      ><span class="font-extrabold">{{ actorName(entry) }}</span>
-                      {{ sentence(entry) }}</span
-                    >
-                    <span class="text-sm text-muted">{{ actorNote(entry) }}</span>
-                  </div>
-                  <span
-                    class="mt-1 inline-flex h-7 items-center rounded-full border border-line bg-ground px-3 text-sm font-bold"
-                    >{{ areaOf(entry) }}</span
-                  >
-                </li>
-              }
-            </ol>
-          </div>
-        }
-        @if (next() !== null) {
-          <div class="flex justify-center border-t border-subtle px-8 py-5">
+      </div>
+
+      <div class="flex flex-wrap items-end gap-4">
+        <ui-segmented label="Area" i18n-label>
+          <button [uiSegment]="area() === null" (click)="pickArea(null)" i18n>All</button>
+          @for (each of areas; track each) {
+            <button [uiSegment]="area() === each" (click)="pickArea(each)">
+              {{ areaLabel(each) }}
+            </button>
+          }
+        </ui-segmented>
+        <div class="flex flex-col gap-1.5">
+          <label for="log-person" class="text-sm font-semibold" i18n>Person</label>
+          <select
+            id="log-person"
+            uiSelect
+            [value]="actor() ?? ''"
+            (change)="pickActor($any($event.target).value)"
+          >
+            <option value="" i18n>All people</option>
+            @for (member of people(); track member.userId) {
+              <option [value]="member.userId">{{ name(member) }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="log-period" class="text-sm font-semibold" i18n>Period</label>
+          <select
+            id="log-period"
+            uiSelect
+            [value]="period()"
+            (change)="pickPeriod($any($event.target).value)"
+          >
+            <option value="last-30-days" i18n>Last 30 days</option>
+            <option value="this-year" i18n>This year</option>
+            <option value="all" i18n>All</option>
+          </select>
+        </div>
+      </div>
+
+      <section
+        aria-labelledby="entries-heading"
+        class="overflow-hidden rounded-lg border border-subtle bg-surface"
+      >
+        <h2 id="entries-heading" class="sr-only" i18n>Entries</h2>
+        <!-- What a filter or a further page brought, for those who cannot see the list change. -->
+        <p role="status" class="sr-only">{{ listStatus() }}</p>
+        @if (failed()) {
+          <div class="flex flex-col items-start gap-3 p-8">
+            <ui-alert class="self-stretch">{{ failureMessage() }}</ui-alert>
             <button
               uiButton="secondary"
               size="small"
               type="button"
               [attr.aria-disabled]="loading() || null"
-              (click)="loadOlder()"
+              (click)="retry()"
               i18n
             >
-              Load older entries
+              Try again
             </button>
           </div>
+        } @else if (days(); as days) {
+          @if (days.length === 0) {
+            <p id="entries-empty" tabindex="-1" class="p-8 text-muted outline-none" i18n>
+              No entries for this selection.
+            </p>
+          }
+          @for (day of days; track day.label) {
+            <div>
+              <h3
+                class="border-t border-subtle bg-ground px-4 py-3.5 sm:px-8 font-mono text-xs tracking-widest text-muted uppercase first:border-t-0"
+              >
+                {{ day.label }}
+              </h3>
+              <ol>
+                @for (entry of day.entries; track entry.position) {
+                  <li
+                    [id]="'entry-' + entry.position"
+                    tabindex="-1"
+                    class="flex flex-wrap items-start gap-4 border-t border-subtle px-4 py-4 sm:px-8"
+                    [class]="focusOutline"
+                  >
+                    <span class="w-13 shrink-0 pt-2 font-mono text-sm text-muted">{{
+                      entry.occurredAt | date: 'shortTime'
+                    }}</span>
+                    <span
+                      aria-hidden="true"
+                      class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold"
+                      [class]="
+                        hasAccount(entry)
+                          ? 'bg-subtle'
+                          : 'border border-dashed border-line-strong bg-surface text-muted'
+                      "
+                      >{{ letters(entry) }}</span
+                    >
+                    <div class="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+                      <span class="leading-snug"
+                        ><span class="font-extrabold">{{ actorName(entry) }}</span>
+                        {{ sentence(entry) }}</span
+                      >
+                      <span class="text-sm text-muted">{{ actorNote(entry) }}</span>
+                    </div>
+                    <span
+                      class="mt-1 inline-flex h-7 items-center rounded-full border border-line bg-ground px-3 text-sm font-bold"
+                      >{{ areaOf(entry) }}</span
+                    >
+                  </li>
+                }
+              </ol>
+            </div>
+          }
+          @if (next() !== null) {
+            <div class="flex flex-col items-center gap-3 border-t border-subtle px-4 py-5 sm:px-8">
+              @if (olderFailure(); as message) {
+                <ui-alert class="self-stretch">{{ message }}</ui-alert>
+              }
+              <!-- Stays when loading fails, so focus stays on it to try again. -->
+              <button
+                uiButton="secondary"
+                size="small"
+                type="button"
+                [attr.aria-disabled]="loadingOlder() || null"
+                (click)="loadOlder()"
+                i18n
+              >
+                Load older entries
+              </button>
+            </div>
+          }
+        } @else {
+          <p class="p-8 text-muted" i18n>Loading entries…</p>
         }
-      } @else {
-        <p class="p-8 text-muted" i18n>Loading entries…</p>
-      }
-    </section>
+      </section>
+    }
   `,
 })
 export class AuditLog {
   protected readonly organizations = inject(Organizations);
   private readonly api = inject(AuditLogService);
   private readonly membersApi = inject(MembersService);
-  private readonly session = inject(Session);
   private readonly locale = inject(LOCALE_ID);
   // The day of an entry in the same time zone as its time, which the date pipe shows.
   private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
-  private readonly retryButton = viewChild<ElementRef<HTMLElement>>('retryButton');
+
+  /** The page asks nothing of those who may not read the log; the backend would refuse it anyway. */
+  protected readonly allowed = computed(() => this.organizations.can('VIEW_AUDIT_LOG'));
 
   protected readonly areas = AREAS;
   protected readonly area = signal<Area | null>(null);
   protected readonly actor = signal<string | null>(null);
   protected readonly period = signal<Period>('last-30-days');
+  // Fixed when the period is chosen, so that later pages and midnight do not move it.
+  private since = periodStart('last-30-days', new Date())?.toISOString();
 
   private readonly entries = signal<AuditLogEntry[] | null>(null);
   protected readonly next = signal<number | null>(null);
   protected readonly loading = signal(false);
+  protected readonly loadingOlder = signal(false);
   protected readonly failed = signal(false);
   protected readonly failureMessage = signal('');
+  protected readonly olderFailure = signal<string | null>(null);
+  protected readonly listStatus = signal('');
   /** The current members, to filter by; former and deleted ones are not offered. */
   protected readonly people = signal<Member[]>([]);
 
@@ -357,15 +363,17 @@ export class AuditLog {
     }
   });
 
-  // Counts loads, so an older answer that arrives late does not replace the list of a newer filter.
-  private loads = 0;
-  private checks = 0;
+  // Counts the filters chosen: an answer for an earlier one is not shown under a later one.
+  private version = 0;
 
   protected readonly name = displayName;
+  protected readonly focusOutline = FOCUS_OUTLINE_INSET;
 
   constructor() {
-    void this.load();
-    void this.loadPeople();
+    if (this.allowed()) {
+      void this.reload();
+      void this.loadPeople();
+    }
   }
 
   protected areaLabel(area: Area): string {
@@ -386,26 +394,20 @@ export class AuditLog {
     return (AREAS as readonly string[]).includes(area) ? this.areaLabel(area as Area) : area;
   }
 
-  protected areaClasses(area: Area | null): string {
-    const base = 'h-9 rounded-sm px-3.5 text-sm font-bold';
-    return this.area() === area
-      ? `${base} bg-surface text-ink`
-      : `${base} text-muted hover:text-ink`;
-  }
-
   protected pickArea(area: Area | null): void {
     this.area.set(area);
-    void this.load();
+    void this.reload();
   }
 
   protected pickActor(actor: string): void {
     this.actor.set(actor || null);
-    void this.load();
+    void this.reload();
   }
 
   protected pickPeriod(period: Period): void {
     this.period.set(period);
-    void this.load();
+    this.since = periodStart(period, new Date())?.toISOString();
+    void this.reload();
   }
 
   /** Whether the entry names an account that still exists. */
@@ -469,17 +471,42 @@ export class AuditLog {
     }
   }
 
+  /**
+   * Adds the next page below the shown ones. Should it fail, the list stays and so does the button,
+   * with focus on it to try again.
+   */
   protected async loadOlder(): Promise<void> {
     const before = this.next();
-    if (this.loading() || before === null) {
+    const shown = this.entries()?.length ?? 0;
+    if (this.loadingOlder() || before === null) {
       return;
     }
-    const shown = this.entries()?.length ?? 0;
-    await this.load(before);
-    // The button goes once the last page is shown: focus moves on to the first entry it brought.
-    const first = this.entries()?.[shown];
-    if (first && this.next() === null) {
-      this.focus(`entry-${first.position}`);
+    const version = this.version;
+    this.loadingOlder.set(true);
+    this.olderFailure.set(null);
+    try {
+      const page = await firstValueFrom(this.list(before));
+      if (this.outdated(version)) {
+        return;
+      }
+      this.entries.set([...(this.entries() ?? []), ...page.entries]);
+      this.next.set(page.next ?? null);
+      this.listStatus.set($localize`Older entries loaded: ${page.entries.length}:count:.`);
+      // The button goes with the last page: focus moves on to the first entry it brought, or to the
+      // last one shown when it brought none.
+      if (this.next() === null) {
+        const entries = this.entries() ?? [];
+        const target = entries[shown] ?? entries.at(-1);
+        this.focus(target ? `entry-${target.position}` : 'entries-empty');
+      }
+    } catch (error) {
+      if (!this.outdated(version)) {
+        this.olderFailure.set(apiFailureMessage(apiFailure(error)));
+      }
+    } finally {
+      if (!this.outdated(version)) {
+        this.loadingOlder.set(false);
+      }
     }
   }
 
@@ -487,9 +514,10 @@ export class AuditLog {
     if (this.loading()) {
       return;
     }
-    await this.load();
-    if (!this.failed()) {
-      afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
+    await this.reload();
+    if (!this.failed() && !this.destroyRef.destroyed) {
+      const first = this.entries()?.[0];
+      this.focus(first ? `entry-${first.position}` : 'entries-empty');
     }
   }
 
@@ -498,21 +526,20 @@ export class AuditLog {
     if (this.checking()) {
       return;
     }
-    const check = ++this.checks;
     this.checking.set(true);
     this.checkFailure.set(null);
     try {
       const result = await firstValueFrom(this.api.checkAuditLog());
-      if (!this.destroyRef.destroyed && check === this.checks) {
+      if (!this.destroyRef.destroyed) {
         this.check.set(result);
       }
     } catch (error) {
-      if (!this.destroyRef.destroyed && check === this.checks) {
+      if (!this.destroyRef.destroyed) {
         this.check.set(null);
         this.checkFailure.set(apiFailureMessage(apiFailure(error)));
       }
     } finally {
-      if (!this.destroyRef.destroyed && check === this.checks) {
+      if (!this.destroyRef.destroyed) {
         this.checking.set(false);
       }
     }
@@ -525,17 +552,22 @@ export class AuditLog {
     }
     this.exporting.set(true);
     this.exportFailure.set(null);
-    const { area, actor, from } = this.filter();
     try {
       const response: HttpResponse<Blob> = await firstValueFrom(
-        this.api.exportAuditLog(area, actor, from, undefined, 'response'),
+        this.api.exportAuditLog(
+          this.area() ?? undefined,
+          this.actor() ?? undefined,
+          this.since,
+          undefined,
+          'response',
+        ),
       );
       if (this.destroyRef.destroyed) {
         return;
       }
       this.download(response);
-      // The export's own entry is the newest now.
-      void this.load();
+      // The export's own entry is the newest now; the pages loaded below stay.
+      void this.addNewest();
     } catch (error) {
       if (!this.destroyRef.destroyed) {
         this.exportFailure.set(exportFailureMessage(error));
@@ -556,49 +588,78 @@ export class AuditLog {
     link.href = url;
     link.download = name;
     link.click();
-    URL.revokeObjectURL(url);
+    // Not at once: some browsers read the file only after the click has returned.
+    setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_KEPT_MS);
   }
 
-  private async load(before?: number): Promise<void> {
-    const load = ++this.loads;
+  /** The newest page for the filters chosen, from the start. */
+  private async reload(): Promise<void> {
+    const version = ++this.version;
     this.loading.set(true);
-    if (before === undefined) {
-      // A new filter starts from the newest entry.
-      this.entries.set(null);
-      this.next.set(null);
-    }
-    const { area, actor, from } = this.filter();
+    this.entries.set(null);
+    this.next.set(null);
+    this.olderFailure.set(null);
+    this.loadingOlder.set(false);
     try {
-      const page = await firstValueFrom(
-        this.api.listAuditLog(area, actor, from, undefined, before, PAGE_SIZE),
-      );
-      if (this.outdated(load)) {
+      const page = await firstValueFrom(this.list());
+      if (this.outdated(version)) {
         return;
       }
-      this.entries.set(
-        before === undefined ? page.entries : [...(this.entries() ?? []), ...page.entries],
-      );
+      this.entries.set(page.entries);
       this.next.set(page.next ?? null);
       this.failed.set(false);
+      this.listStatus.set(
+        page.entries.length === 0
+          ? $localize`No entries for this selection.`
+          : $localize`Entries shown: ${page.entries.length}:count:.`,
+      );
     } catch (error) {
-      if (this.outdated(load)) {
+      if (this.outdated(version)) {
         return;
       }
       const failure = apiFailure(error);
       if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
-        // No longer allowed to read the log, e.g. after a change of role: a fresh token tells the
-        // shell, which hides the page from the navigation.
-        await this.session.refresh();
-        this.failureMessage.set($localize`Only owners and administrators read the audit log.`);
-      } else {
-        this.failureMessage.set(apiFailureMessage(failure));
+        // No longer allowed, e.g. after a change of role: the permissions reloaded, the page says so
+        // and the navigation leaves the page out.
+        await this.organizations.selectAny().catch(() => undefined);
+        if (this.outdated(version)) {
+          return;
+        }
       }
+      this.failureMessage.set(apiFailureMessage(failure));
       this.failed.set(true);
     } finally {
-      if (!this.outdated(load)) {
+      if (!this.outdated(version)) {
         this.loading.set(false);
       }
     }
+  }
+
+  /** Puts entries written since the first page above the shown ones. */
+  private async addNewest(): Promise<void> {
+    const version = this.version;
+    try {
+      const page = await firstValueFrom(this.list());
+      const shown = this.entries();
+      if (this.outdated(version) || !shown) {
+        return;
+      }
+      const newest = shown[0]?.position ?? 0;
+      this.entries.set([...page.entries.filter((entry) => entry.position > newest), ...shown]);
+    } catch {
+      // The export itself worked; its entry appears with the next load of the list.
+    }
+  }
+
+  private list(before?: number) {
+    return this.api.listAuditLog(
+      this.area() ?? undefined,
+      this.actor() ?? undefined,
+      this.since,
+      undefined,
+      before,
+      PAGE_SIZE,
+    );
   }
 
   private async loadPeople(): Promise<void> {
@@ -610,14 +671,6 @@ export class AuditLog {
     } catch {
       // The filter then offers all people only; the list shows its own failure if the API is down.
     }
-  }
-
-  private filter(): { area?: string; actor?: string; from?: string } {
-    return {
-      area: this.area() ?? undefined,
-      actor: this.actor() ?? undefined,
-      from: periodStart(this.period(), new Date())?.toISOString(),
-    };
   }
 
   private personName(person: Person): string {
@@ -641,8 +694,8 @@ export class AuditLog {
     afterNextRender(() => this.document.getElementById(id)?.focus(), { injector: this.injector });
   }
 
-  private outdated(load: number): boolean {
-    return this.destroyRef.destroyed || load !== this.loads;
+  private outdated(version: number): boolean {
+    return this.destroyRef.destroyed || version !== this.version;
   }
 }
 
@@ -650,7 +703,8 @@ export class AuditLog {
 export function periodStart(period: Period, now: Date): Date | undefined {
   switch (period) {
     case 'last-30-days':
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+      // Today and the 29 days before it.
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
     case 'this-year':
       return new Date(now.getFullYear(), 0, 1);
     case 'all':

@@ -54,6 +54,12 @@
         <target>Gültig bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></target>
       </segment>
     </unit>
+    <unit id="1285771752470723104">
+      <segment state="translated">
+        <source>Older entries loaded: <ph id="0" equiv="count" disp="page.entries.length"/>.</source>
+        <target>Ältere Einträge geladen: <ph id="0" equiv="count" disp="page.entries.length"/>.</target>
+      </segment>
+    </unit>
     <unit id="2999853110929821899">
       <segment state="translated">
         <source>Send again: invitation to <ph id="0" equiv="email" disp="invitation.email"/></source>
@@ -558,6 +564,12 @@
         <target>Erneut versuchen</target>
       </segment>
     </unit>
+    <unit id="5719190754205604037">
+      <segment state="translated">
+        <source>Exporting…</source>
+        <target>Wird exportiert …</target>
+      </segment>
+    </unit>
     <unit id="5725365996591994374">
       <segment state="translated">
         <source>Send link</source>
@@ -790,6 +802,12 @@
       <segment state="translated">
         <source>Open invitations</source>
         <target>Offene Einladungen</target>
+      </segment>
+    </unit>
+    <unit id="5164032987035709283">
+      <segment state="translated">
+        <source>Checking the entries…</source>
+        <target>Die Einträge werden geprüft …</target>
       </segment>
     </unit>
     <unit id="5207635742003539443">
@@ -1054,6 +1072,12 @@
       <segment state="translated">
         <source>Send again</source>
         <target>Erneut senden</target>
+      </segment>
+    </unit>
+    <unit id="6786081264513699795">
+      <segment state="translated">
+        <source>No entries for this selection.</source>
+        <target>Keine Einträge für diese Auswahl.</target>
       </segment>
     </unit>
     <unit id="6790221365411285055">
@@ -1374,6 +1398,12 @@
         <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
       </segment>
     </unit>
+    <unit id="805801549273129200">
+      <segment state="translated">
+        <source>Entries shown: <ph id="0" equiv="count" disp="page.entries.length"/>.</source>
+        <target>Angezeigte Einträge: <ph id="0" equiv="count" disp="page.entries.length"/>.</target>
+      </segment>
+    </unit>
     <unit id="8085747430628860478">
       <segment state="translated">
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ invitation.organizationName }}"/> invites <pc id="1" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">you.</pc></source>
@@ -1450,12 +1480,6 @@
       <segment state="translated">
         <source>Email or password is wrong.</source>
         <target>E-Mail-Adresse oder Passwort ist falsch.</target>
-      </segment>
-    </unit>
-    <unit id="8386976308507652568">
-      <segment state="translated">
-        <source>All</source>
-        <target>Alle</target>
       </segment>
     </unit>
     <unit id="8422997027677061157">
