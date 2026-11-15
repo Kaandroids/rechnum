@@ -25,7 +25,7 @@ flowchart LR
         redis[("Redis<br/>rate limits, revoked sessions")]
     end
     mail["Mail server (SMTP)"]
-    browser -- "/api, JSON<br/>access token in the header,<br/>refresh token in a cookie" --> api
+    browser -- "/api, JSON (audit log export: CSV)<br/>access token in the header,<br/>refresh token in a cookie" --> api
     api -- "JDBC as rechnum_app,<br/>row-level security per tenant" --> db
     api --> redis
     api --> mail
