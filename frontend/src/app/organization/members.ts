@@ -255,9 +255,6 @@ export class Members {
   protected readonly busy = signal(false);
   private readonly dialogs = inject(UiDialogs);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly mayManageOwners = computed(
-    () => this.organizations.current()?.permissions.includes('MANAGE_OWNERS') ?? false,
-  );
   protected readonly scrollable = signal(false);
 
   constructor() {
@@ -284,7 +281,7 @@ export class Members {
   protected mayRemove(member: Member): boolean {
     return (
       this.canInvite() &&
-      (member.role !== 'OWNER' || this.mayManageOwners()) &&
+      this.organizations.grantableRoles().includes(member.role) &&
       !this.lastOwner(member)
     );
   }

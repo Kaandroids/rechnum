@@ -21,7 +21,7 @@ import { emailRules } from '../auth/email-rules';
 import { fieldError } from '../auth/field-error';
 import { UiAlert, UiButton, UiFormField, UiInput, UiSelect } from '../ui';
 import { Organizations } from './organizations';
-import { roleHint, roleLabel, ROLES } from './roles';
+import { roleHint, roleLabel } from './roles';
 
 type Role = InviteRequest.RoleEnum;
 
@@ -99,13 +99,8 @@ export class InviteMember {
   private readonly injector = inject(Injector);
 
   /** Owners may grant every role; anyone else every role but owner. */
-  protected readonly roles = computed(() =>
-    // In the order of ROLES, owners first.
-    ROLES.filter(
-      (role) =>
-        role !== 'OWNER' || this.organizations.current()?.permissions.includes('MANAGE_OWNERS'),
-    ),
-  );
+  // In the order of ROLES, owners first.
+  protected readonly roles = this.organizations.grantableRoles;
 
   private readonly model = signal<{ email: string; role: Role }>({
     email: '',
