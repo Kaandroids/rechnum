@@ -85,7 +85,7 @@ public class AuditEntries {
     }
 
     /**
-     * Recomputes the organization's chain (ADR 0024). The answers and the time of the check come from one statement, so
+     * Recomputes the organization's chain (ADR 0027). The answers and the time of the check come from one statement, so
      * they see the same entries.
      */
     @Transactional(readOnly = true)

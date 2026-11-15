@@ -83,11 +83,11 @@ class AuditLogController {
     }
 
     /**
-     * Recomputes the chain and names the first entry that does not match its hash or its predecessor, if any (ADR
-     * 0024). That shows an entry changed or removed in the middle. It does not show entries removed from the end, nor a
-     * change by someone with full access to the database who also recomputed every later hash: the daily signed head of
-     * the chain will show those (ADR 0018). So a chain without a broken entry is consistent, not proven unchanged or
-     * complete.
+     * Recomputes the chain and names the first entry that does not match its hash, its predecessor or the next
+     * position, if any. That shows an entry changed or removed by someone who left the rest of the chain as it was. It
+     * does not show what someone with full access to the database covered by recomputing the hashes after it, nor
+     * entries removed from the end: the daily signed head of the chain will show those (ADR 0018). So a chain without a
+     * broken entry is consistent, not proven unchanged or complete (ADR 0027).
      */
     @GetMapping("/audit-log/check")
     @RequiresPermission(Permission.VIEW_AUDIT_LOG)
