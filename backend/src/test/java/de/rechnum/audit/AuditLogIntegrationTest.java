@@ -8,6 +8,7 @@ import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.audit.AuditEvent.Target;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
@@ -81,6 +82,67 @@ class AuditLogIntegrationTest {
                 })
                 .single();
         assertThat(entry).containsExactly(actor, "copied@example.com", "ADMIN", organization, "{\"role\": \"VIEWER\"}");
+    }
+
+    @Test
+    void anEntryKeepsTheNameOfWhoActed() {
+        var organization = organization();
+        var actor = user("named-" + UUID.randomUUID() + "@example.com");
+        superuser
+                .sql("update users set first_name = 'Anna', last_name = 'Neumann' where id = ?")
+                .param(actor)
+                .update();
+
+        record(organization, actor, "member.joined", null);
+
+        var name = superuser
+                .sql("select actor_first_name || ' ' || actor_last_name from audit_log where tenant_id = ?")
+                .param(organization)
+                .query(String.class)
+                .single();
+        assertThat(name).isEqualTo("Anna Neumann");
+        assertThat(firstBrokenEntry(organization)).isNull();
+    }
+
+    // Entries written before names were kept must verify as they did, or every chain would break (ADR 0024).
+    @Test
+    void anEntryWithoutANameKeepsTheHashItHadBefore() {
+        var organization = organization();
+        record(organization, user("unnamed-" + UUID.randomUUID() + "@example.com"), "member.joined", null);
+
+        var hashes = superuser
+                .sql("""
+                        select hash, encode(sha256(convert_to(entry.prev_hash || jsonb_build_object(
+                            'id', entry.id, 'tenant_id', entry.tenant_id, 'seq', entry.seq,
+                            'occurred_at', to_char(entry.occurred_at at time zone 'UTC',
+                                                   'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+                            'actor_user_id', entry.actor_user_id, 'actor_email', entry.actor_email,
+                            'actor_role', entry.actor_role, 'actor_org_id', entry.actor_org_id,
+                            'mandate_id', entry.mandate_id, 'action', entry.action,
+                            'target_type', entry.target_type, 'target_id', entry.target_id,
+                            'old_value', entry.old_value, 'new_value', entry.new_value)::text, 'UTF8')), 'hex')
+                        from audit_log entry where tenant_id = ?""")
+                .param(organization)
+                .query((rs, row) -> List.of(rs.getString(1), rs.getString(2)))
+                .single();
+
+        // The hash as the V9 migration computed it, before names were kept.
+        assertThat(hashes.get(0)).isEqualTo(hashes.get(1));
+    }
+
+    @Test
+    void aChangedNameBreaksTheChain() {
+        var organization = organization();
+        var actor = user("renamed-" + UUID.randomUUID() + "@example.com");
+        superuser
+                .sql("update users set first_name = 'Anna' where id = ?")
+                .param(actor)
+                .update();
+        record(organization, actor, "member.joined", null);
+
+        tamper("update audit_log set actor_first_name = 'Eva' where tenant_id = ?", organization);
+
+        assertThat(firstBrokenEntry(organization)).isEqualTo(1L);
     }
 
     @Test
