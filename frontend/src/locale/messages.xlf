@@ -116,6 +116,11 @@
         <source>Create an organization · rechnum</source>
       </segment>
     </unit>
+    <unit id="204331462017240645">
+      <segment>
+        <source>Owners and administrators can manage members.</source>
+      </segment>
+    </unit>
     <unit id="2047711072972209539">
       <segment>
         <source>Accountant</source>
@@ -176,9 +181,19 @@
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
       </segment>
     </unit>
+    <unit id="2273088133016853024">
+      <segment>
+        <source>Leave</source>
+      </segment>
+    </unit>
     <unit id="2291677025101730688">
       <segment>
         <source>We have sent the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again.</source>
+      </segment>
+    </unit>
+    <unit id="2346281038556869714">
+      <segment>
+        <source>You may no longer remove members of this organization.</source>
       </segment>
     </unit>
     <unit id="2369742814572661392">
@@ -226,6 +241,16 @@
         <source>Organization</source>
       </segment>
     </unit>
+    <unit id="3114000254867286725">
+      <segment>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/> no longer has access to <ph id="1" equiv="INTERPOLATION_1" disp="{{ organizations.current()?.name }}"/>.</source>
+      </segment>
+    </unit>
+    <unit id="3193976279273491157">
+      <segment>
+        <source>Actions</source>
+      </segment>
+    </unit>
     <unit id="3209433866980480523">
       <segment>
         <source>Sign out</source>
@@ -244,6 +269,11 @@
     <unit id="3271632370618157002">
       <segment>
         <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
+      </segment>
+    </unit>
+    <unit id="3302103006859407247">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
       </segment>
     </unit>
     <unit id="3323226814267271798">
@@ -386,6 +416,11 @@
         <source>Sign in · rechnum</source>
       </segment>
     </unit>
+    <unit id="4527014578217524707">
+      <segment>
+        <source>Remove <ph id="0" equiv="name" disp="name"/>?</source>
+      </segment>
+    </unit>
     <unit id="4552436772220984124">
       <segment>
         <source>Sign up again</source>
@@ -426,6 +461,11 @@
         <source>The organization needs at least one owner: make another member an owner before the last one leaves.</source>
       </segment>
     </unit>
+    <unit id="4814285799071780083">
+      <segment>
+        <source>Remove</source>
+      </segment>
+    </unit>
     <unit id="4829933933499010534">
       <segment>
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
@@ -461,6 +501,11 @@
         <source>No email? Check your spam folder or send it again.</source>
       </segment>
     </unit>
+    <unit id="5000299558269025849">
+      <segment>
+        <source>Leave <ph id="0" equiv="organization" disp="this.organizations.current()?.name"/></source>
+      </segment>
+    </unit>
     <unit id="5029244883907487277">
       <segment>
         <source>Enter your first name.</source>
@@ -494,6 +539,11 @@
     <unit id="5342432350421167093">
       <segment>
         <source>First name</source>
+      </segment>
+    </unit>
+    <unit id="5392455880983989413">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -551,6 +601,11 @@
         <source>Checking for duplicates …</source>
       </segment>
     </unit>
+    <unit id="6195145639963313026">
+      <segment>
+        <source>Remove <ph id="0" equiv="name" disp="displayName(member)"/></source>
+      </segment>
+    </unit>
     <unit id="6212651133573771658">
       <segment>
         <source>Remembered it? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -596,6 +651,11 @@
         <source>We could not sign you out. Please try again.</source>
       </segment>
     </unit>
+    <unit id="6357242292683473076">
+      <segment>
+        <source>Leave <ph id="0" equiv="organization" disp="organization"/>?</source>
+      </segment>
+    </unit>
     <unit id="6381854368068329499">
       <segment>
         <source>Too many attempts. Please try again in a minute.</source>
@@ -609,6 +669,11 @@
     <unit id="6494213865687834581">
       <segment>
         <source>Request a new link</source>
+      </segment>
+    </unit>
+    <unit id="6498013496352516472">
+      <segment>
+        <source>You lose access to <ph id="0" equiv="organization" disp="organization"/> at once. You can only come back with a new invitation.</source>
       </segment>
     </unit>
     <unit id="6498684443012619159">
@@ -751,6 +816,11 @@
         <source>VAT ID is valid</source>
       </segment>
     </unit>
+    <unit id="758782614059773492">
+      <segment>
+        <source>The organization needs another owner first: make another member an owner.</source>
+      </segment>
+    </unit>
     <unit id="7621607360661246459">
       <segment>
         <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Sign out</pc></source>
@@ -851,6 +921,11 @@
         <source>This invitation is for another email address than the one you are signed in with.</source>
       </segment>
     </unit>
+    <unit id="8212177249756365917">
+      <segment>
+        <source>Remove</source>
+      </segment>
+    </unit>
     <unit id="8222944238757802324">
       <segment>
         <source>Create organization</source>
@@ -901,6 +976,11 @@
         <source>Organizations</source>
       </segment>
     </unit>
+    <unit id="8555249280807936920">
+      <segment>
+        <source>Leave</source>
+      </segment>
+    </unit>
     <unit id="8582436636671362639">
       <segment>
         <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
@@ -914,6 +994,11 @@
     <unit id="8630152424781323339">
       <segment>
         <source>Enter your email. We will send you a link to choose a new password.</source>
+      </segment>
+    </unit>
+    <unit id="880335016726668701">
+      <segment>
+        <source>This member has left meanwhile.</source>
       </segment>
     </unit>
     <unit id="8856905278208146821">

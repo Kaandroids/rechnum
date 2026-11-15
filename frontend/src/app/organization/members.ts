@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -12,11 +13,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Member, MembersService } from '../api';
+import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { avatarLetters, displayName, hasName } from '../auth/person';
 import { Session } from '../auth/session';
-import { UiAlert, UiButton, UiHeading, UiIcon } from '../ui';
+import { UiAlert, UiButton, UiDialogs, UiHeading, UiIcon } from '../ui';
 import { InviteMember } from './invite-member';
 import { OpenInvitations } from './open-invitations';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
@@ -49,7 +52,15 @@ import { compareRoles, roleLabel } from './roles';
               >We have sent an invitation to {{ email }}.</ui-alert
             >
           }
+          @if (removed(); as name) {
+            <ui-alert class="max-w-xl" tone="success" i18n
+              >{{ name }} no longer has access to {{ organizations.current()?.name }}.</ui-alert
+            >
+          }
         </div>
+        @if (actionFailure(); as message) {
+          <ui-alert class="max-w-xl">{{ message }}</ui-alert>
+        }
       </div>
       @if (canInvite() && !inviting()) {
         <button #inviteButton uiButton="accent" type="button" (click)="openInvite()">
@@ -88,6 +99,12 @@ import { compareRoles, roleLabel } from './roles';
         >
           {members.length, plural, =1 {1 member} other {{{ members.length }} members}}
         </h2>
+        @if (!canInvite()) {
+          <!-- Why the page offers nothing to change (#182). -->
+          <p class="px-8 pb-2 text-sm text-muted" i18n>
+            Owners and administrators can manage members.
+          </p>
+        }
         <!--
           Scrolls sideways on narrow screens rather than squeezing the columns; focusable then, so
           the keyboard can scroll it too, and no extra tab stop when everything fits.
@@ -106,6 +123,7 @@ import { compareRoles, roleLabel } from './roles';
                 <th scope="col" class="px-8 py-3 font-medium" i18n>Member</th>
                 <th scope="col" class="px-4 py-3 font-medium" i18n>Role</th>
                 <th scope="col" class="px-4 py-3 font-medium" i18n>Member since</th>
+                <th scope="col" class="px-8 py-3"><span class="sr-only" i18n>Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -136,6 +154,35 @@ import { compareRoles, roleLabel } from './roles';
                   <td class="px-4 py-4 text-sm font-semibold">{{ role(member.role) }}</td>
                   <td class="px-4 py-4 text-sm text-muted">
                     {{ member.joinedAt | date: 'mediumDate' }}
+                  </td>
+                  <td class="px-8 py-4 text-right">
+                    @if (member.userId === session.userId()) {
+                      @if (!lastOwner(member)) {
+                        <button
+                          uiButton="danger-text"
+                          size="small"
+                          type="button"
+                          [attr.aria-disabled]="busy() || null"
+                          [attr.aria-label]="leaveLabel()"
+                          (click)="leave()"
+                          i18n
+                        >
+                          Leave
+                        </button>
+                      }
+                    } @else if (mayRemove(member)) {
+                      <button
+                        uiButton="danger-text"
+                        size="small"
+                        type="button"
+                        [attr.aria-disabled]="busy() || null"
+                        [attr.aria-label]="removeLabel(member)"
+                        (click)="remove(member)"
+                        i18n
+                      >
+                        Remove
+                      </button>
+                    }
                   </td>
                 </tr>
               }
@@ -196,6 +243,17 @@ export class Members {
   );
   protected readonly inviting = signal(false);
   protected readonly invitedTo = signal<string | null>(null);
+  /** Who was removed last, said on the page. */
+  protected readonly removed = signal<string | null>(null);
+  protected readonly actionFailure = signal<string | null>(null);
+  /** While removing, leaving or asking about it, so no second action starts. */
+  protected readonly busy = signal(false);
+  private readonly dialogs = inject(UiDialogs);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly mayManageOwners = computed(
+    () => this.organizations.current()?.permissions.includes('MANAGE_OWNERS') ?? false,
+  );
   protected readonly scrollable = signal(false);
 
   constructor() {
@@ -213,7 +271,121 @@ export class Members {
     });
   }
 
+  /** The last owner can neither leave nor be removed: the organization always needs one. */
+  protected lastOwner(member: Member): boolean {
+    return member.role === 'OWNER' && this.owners() === 1;
+  }
+
+  /** Others than oneself, by those who manage members; owners only by owners. */
+  protected mayRemove(member: Member): boolean {
+    return (
+      this.canInvite() &&
+      (member.role !== 'OWNER' || this.mayManageOwners()) &&
+      !this.lastOwner(member)
+    );
+  }
+
+  /** Starts with the visible label, so voice control finds the button by what it shows. */
+  protected removeLabel(member: Member): string {
+    return $localize`Remove ${displayName(member)}:name:`;
+  }
+
+  protected leaveLabel(): string {
+    return $localize`Leave ${this.organizations.current()?.name}:organization:`;
+  }
+
+  /** Asks first: the member loses access at once. */
+  protected async remove(member: Member): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    const name = displayName(member);
+    const organization = this.organizations.current()?.name;
+    // Busy from asking to the end, so no other action starts in between.
+    this.busy.set(true);
+    const confirmed = await this.dialogs.confirm({
+      title: $localize`Remove ${name}:name:?`,
+      text:
+        member.role === 'OWNER'
+          ? $localize`${name}:name: loses access to ${organization}:organization: at once. As an owner, ${name}:name: gets an email about it.`
+          : $localize`${name}:name: loses access to ${organization}:organization: at once.`,
+      action: $localize`Remove`,
+    });
+    if (!confirmed || this.destroyRef.destroyed) {
+      this.busy.set(false);
+      return;
+    }
+    this.invitedTo.set(null);
+    this.removed.set(null);
+    this.actionFailure.set(null);
+    try {
+      await firstValueFrom(this.api.removeMember(member.userId));
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.removed.set(name);
+    } catch (error) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.actionFailure.set(this.failureMessage(apiFailure(error)));
+    }
+    await this.load();
+    this.busy.set(false);
+    // The row went with the focused button: the list's heading takes focus instead of the page.
+    if (!this.loaded()?.some((shown) => shown.userId === member.userId)) {
+      afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
+    }
+  }
+
+  /** Asks first: the user loses access at once and needs a new invitation to come back. */
+  protected async leave(): Promise<void> {
+    const organization = this.organizations.current()?.name;
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    const confirmed = await this.dialogs.confirm({
+      title: $localize`Leave ${organization}:organization:?`,
+      text: $localize`You lose access to ${organization}:organization: at once. You can only come back with a new invitation.`,
+      action: $localize`Leave`,
+    });
+    if (!confirmed || this.destroyRef.destroyed) {
+      this.busy.set(false);
+      return;
+    }
+    this.actionFailure.set(null);
+    let another: boolean;
+    try {
+      another = await this.organizations.leaveCurrent();
+    } catch (error) {
+      if (!this.destroyRef.destroyed) {
+        this.busy.set(false);
+        this.actionFailure.set(this.failureMessage(apiFailure(error)));
+      }
+      return;
+    }
+    // The page is created anew for the next organization (shell.ts); without one, set one up.
+    await this.router.navigateByUrl(another ? '/' : '/organizations/new');
+  }
+
+  private failureMessage(failure: ApiFailure): string {
+    if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
+      return $localize`The organization needs another owner first: make another member an owner.`;
+    }
+    if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
+      return $localize`This member has left meanwhile.`;
+    }
+    if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
+      // A fresh token tells the page about the lost right, which then hides the buttons.
+      void this.session.refresh();
+      return $localize`You may no longer remove members of this organization.`;
+    }
+    return apiFailureMessage(failure);
+  }
+
   protected openInvite(): void {
+    this.removed.set(null);
     this.invitedTo.set(null);
     this.inviting.set(true);
   }
