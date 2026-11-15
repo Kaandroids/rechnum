@@ -66,7 +66,6 @@ public class AuditEntries {
                 .params(params)
                 .query((rs, row) -> new Entry(
                         rs.getLong("seq"),
-                        rs.getObject("id", UUID.class),
                         rs.getTimestamp("occurred_at").toInstant(),
                         rs.getObject("actor_user_id", UUID.class),
                         rs.getString("actor_email"),
@@ -81,7 +80,6 @@ public class AuditEntries {
                         rs.getString("target_last_name"),
                         values(rs.getString("old_value")),
                         values(rs.getString("new_value")),
-                        rs.getString("prev_hash"),
                         rs.getString("hash")))
                 .list();
     }
@@ -95,10 +93,7 @@ public class AuditEntries {
             @Nullable String area,
             @Nullable UUID actorId,
             @Nullable Instant from,
-            @Nullable Instant until) {
-
-        public static final Filter ALL = new Filter(null, null, null, null);
-    }
+            @Nullable Instant until) {}
 
     /**
      * An entry with the copies of who acted and of the member it is about, as they were then (ADR 0017, ADR 0024):
@@ -108,7 +103,6 @@ public class AuditEntries {
      */
     public record Entry(
             long position,
-            UUID id,
             Instant occurredAt,
             @Nullable UUID actorId,
             @Nullable String actorEmail,
@@ -123,6 +117,5 @@ public class AuditEntries {
             @Nullable String targetLastName,
             @Nullable Map<String, Object> oldValue,
             @Nullable Map<String, Object> newValue,
-            String previousHash,
             String hash) {}
 }
