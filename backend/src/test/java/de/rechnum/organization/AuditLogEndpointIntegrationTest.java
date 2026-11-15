@@ -1,0 +1,272 @@
+package de.rechnum.organization;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+
+import com.jayway.jsonpath.JsonPath;
+import de.rechnum.Superuser;
+import de.rechnum.TestcontainersConfiguration;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+/** Reading an organization's audit log (ADR 0024). */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class AuditLogEndpointIntegrationTest {
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private Superuser superuser;
+
+    @Test
+    void listsTheEntriesNewestFirstWithWhoActedAndWhomItWasAbout() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, "Anna", "Neumann");
+        var tobias = member(organization, Role.VIEWER, "Tobias", "Weber");
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        changeRole(owner, tobias, Role.ADMIN);
+
+        var page = read(owner, "");
+
+        assertThat(page).hasStatus(HttpStatus.OK);
+        List<Map<String, Object>> entries = JsonPath.read(body(page), "$.entries");
+        assertThat(entries).extracting(entry -> entry.get("position")).containsExactly(2, 1);
+        var newest = entries.getFirst();
+        assertThat(newest.get("action")).isEqualTo("member.role_changed");
+        assertThat(newest.get("actorRole")).isEqualTo("OWNER");
+        assertThat(newest.get("actor"))
+                .isEqualTo(Map.of(
+                        "userId",
+                        owner.userId().toString(),
+                        "email",
+                        owner.email(),
+                        "firstName",
+                        "Anna",
+                        "lastName",
+                        "Neumann",
+                        "deleted",
+                        false));
+        assertThat(((Map<?, ?>) newest.get("subject")).get("firstName")).isEqualTo("Tobias");
+        assertThat(newest.get("oldValue")).isEqualTo(Map.of("role", "ACCOUNTANT"));
+        assertThat(newest.get("newValue")).isEqualTo(Map.of("role", "ADMIN"));
+        assertThat((String) newest.get("hash")).hasSize(64);
+        assertThat((Object) JsonPath.read(body(page), "$.next")).isNull();
+    }
+
+    @Test
+    void readsOnePageAfterTheOther() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var tobias = member(organization, Role.VIEWER, null, null);
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        changeRole(owner, tobias, Role.ADMIN);
+        changeRole(owner, tobias, Role.VIEWER);
+
+        var first = read(owner, "?size=2");
+        List<Integer> firstPositions = JsonPath.read(body(first), "$.entries[*].position");
+        Integer next = JsonPath.read(body(first), "$.next");
+        var second = read(owner, "?size=2&before=" + next);
+        List<Integer> secondPositions = JsonPath.read(body(second), "$.entries[*].position");
+
+        assertThat(firstPositions).containsExactly(3, 2);
+        assertThat(next).isEqualTo(2);
+        assertThat(secondPositions).containsExactly(1);
+        assertThat((Object) JsonPath.read(body(second), "$.next")).isNull();
+    }
+
+    @Test
+    void filtersByAreaActorAndPeriod() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var admin = member(organization, Role.ADMIN, null, null);
+        var tobias = member(organization, Role.VIEWER, null, null);
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        changeRole(admin, tobias, Role.VIEWER);
+        invite(owner, "new-" + UUID.randomUUID() + "@example.com");
+
+        assertThat(actions(read(owner, "?area=member"))).containsExactly("member.role_changed", "member.role_changed");
+        assertThat(actions(read(owner, "?area=invitation"))).containsExactly("invitation.created");
+        assertThat(actions(read(owner, "?actor=" + admin.userId()))).containsExactly("member.role_changed");
+        assertThat(actions(read(owner, "?until=2000-01-01T00:00:00Z"))).isEmpty();
+        assertThat(actions(read(owner, "?from=2000-01-01T00:00:00Z"))).hasSize(3);
+    }
+
+    @Test
+    void onlyOwnersAndAdminsReadTheLog() {
+        var organization = organization();
+
+        assertThat(read(member(organization, Role.ADMIN, null, null), "")).hasStatus(HttpStatus.OK);
+        assertThat(read(member(organization, Role.ACCOUNTANT, null, null), "")).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(read(member(organization, Role.VIEWER, null, null), "")).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void namesNoDeletedAccountWhereverItAppears() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, "Anna", "Neumann");
+        var formerOwner = member(organization, Role.OWNER, "Jonas", "Berg");
+        var tobias = member(organization, Role.VIEWER, "Tobias", "Weber");
+        changeRole(formerOwner, tobias, Role.ACCOUNTANT);
+        remove(owner, tobias);
+        delete(formerOwner);
+        delete(tobias);
+
+        List<Map<String, Object>> entries = JsonPath.read(body(read(owner, "")), "$.entries");
+
+        var deleted = Map.of("deleted", true);
+        // Removed: about a deleted account. Changed: by one and about one.
+        assertThat(entries.get(0).get("subject")).isEqualTo(withNulls(deleted));
+        assertThat(entries.get(1).get("actor")).isEqualTo(withNulls(deleted));
+        assertThat(entries.get(1).get("actorRole")).isEqualTo("OWNER");
+        assertThat(entries.get(1).get("subject")).isEqualTo(withNulls(deleted));
+        assertThat(entries).extracting(entry -> entry.get("targetId")).containsOnlyNulls();
+        assertThat(body(read(owner, "")))
+                .doesNotContain(
+                        "Jonas",
+                        "Tobias",
+                        formerOwner.email(),
+                        tobias.email(),
+                        formerOwner.userId().toString(),
+                        tobias.userId().toString());
+        // Not even by its id may a deleted account be followed through the log.
+        assertThat(actions(read(owner, "?actor=" + formerOwner.userId()))).isEmpty();
+    }
+
+    // A former member is shown as they were then: the log does not follow them to a later name or address.
+    @Test
+    void showsAFormerMemberAsTheyWereThen() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var tobias = member(organization, Role.VIEWER, "Tobias", "Weber");
+        remove(owner, tobias);
+        superuser
+                .sql("update users set email = ?, first_name = 'Tom', last_name = 'Klein' where id = ?")
+                .params("later-" + UUID.randomUUID() + "@example.com", tobias.userId())
+                .update();
+
+        Map<String, Object> subject = JsonPath.read(body(read(owner, "")), "$.entries[0].subject");
+
+        assertThat(subject)
+                .containsEntry("userId", tobias.userId().toString())
+                .containsEntry("email", tobias.email())
+                .containsEntry("firstName", "Tobias")
+                .containsEntry("lastName", "Weber");
+    }
+
+    @Test
+    void refusesPagesTooLargeOrAreasThatAreNone() {
+        var owner = member(organization(), Role.OWNER, null, null);
+
+        assertThat(read(owner, "?size=101")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(read(owner, "?area=member%27--")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private static Map<String, Object> withNulls(Map<String, Boolean> deleted) {
+        var person = new java.util.HashMap<String, Object>();
+        person.put("userId", null);
+        person.put("email", null);
+        person.put("firstName", null);
+        person.put("lastName", null);
+        person.putAll(deleted);
+        return person;
+    }
+
+    private MvcTestResult read(Member member, String query) {
+        return mvc.get()
+                .uri("/api/organizations/current/audit-log" + query)
+                .with(member.accessToken())
+                .exchange();
+    }
+
+    private static List<String> actions(MvcTestResult page) throws Exception {
+        return JsonPath.read(body(page), "$.entries[*].action");
+    }
+
+    private static String body(MvcTestResult result) throws Exception {
+        return result.getResponse().getContentAsString();
+    }
+
+    private void changeRole(Member actor, Member member, Role role) {
+        assertThat(mvc.put()
+                        .uri("/api/organizations/current/members/{userId}/role", member.userId())
+                        .with(actor.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role": "%s"}""".formatted(role))
+                        .exchange())
+                .hasStatus(HttpStatus.OK);
+    }
+
+    private void remove(Member actor, Member member) {
+        assertThat(mvc.delete()
+                        .uri("/api/organizations/current/members/{userId}", member.userId())
+                        .with(actor.accessToken())
+                        .exchange())
+                .hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    private void invite(Member actor, String email) {
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/invitations")
+                        .with(actor.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "%s", "role": "VIEWER"}""".formatted(email))
+                        .exchange())
+                .hasStatus(HttpStatus.ACCEPTED);
+    }
+
+    // Stands in for erasing an account (ADR 0017), which removes it with its memberships.
+    private void delete(Member member) {
+        superuser
+                .sql("delete from memberships where user_id = ?")
+                .param(member.userId())
+                .update();
+        superuser.sql("delete from users where id = ?").param(member.userId()).update();
+    }
+
+    private UUID organization() {
+        return superuser
+                .sql("insert into organizations (name, type) values ('Muster GmbH', 'COMPANY') returning id")
+                .query(UUID.class)
+                .single();
+    }
+
+    private Member member(UUID organizationId, Role role, String firstName, String lastName) {
+        var email = "member-" + UUID.randomUUID() + "@example.com";
+        var userId = superuser
+                .sql("insert into users (email, password_hash, first_name, last_name) values (?, 'unused', ?, ?)"
+                        + " returning id")
+                .params(email, firstName, lastName)
+                .query(UUID.class)
+                .single();
+        superuser
+                .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, ?)")
+                .params(organizationId, userId, role.name())
+                .update();
+        return new Member(userId, email, organizationId);
+    }
+
+    private record Member(UUID userId, String email, UUID organizationId) {
+
+        RequestPostProcessor accessToken() {
+            return jwt().jwt(token -> token.subject(userId.toString())
+                    .claim("sid", UUID.randomUUID().toString())
+                    .claim("org", organizationId.toString()));
+        }
+    }
+}

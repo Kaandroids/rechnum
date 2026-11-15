@@ -271,6 +271,69 @@ paths:
           description: OK
       tags:
       - organizations
+  /api/organizations/current/audit-log:
+    get:
+      operationId: listAuditLog
+      parameters:
+      - in: query
+        name: area
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: "[a-z_]{1,40}"
+      - in: query
+        name: actor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: from
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
+      - in: query
+        name: until
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
+      - in: query
+        name: before
+        required: false
+        schema:
+          type:
+          - integer
+          - "null"
+          format: int64
+          minimum: 1
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogPage"
+          description: OK
+      tags:
+      - audit-log
   /api/organizations/current/invitations:
     get:
       operationId: listInvitations
@@ -407,6 +470,71 @@ components:
           - "null"
       required:
       - email
+    AuditLogEntry:
+      type: object
+      properties:
+        action:
+          type: string
+        actor:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/Person"
+        actorRole:
+          type:
+          - string
+          - "null"
+        hash:
+          type: string
+        newValue:
+          type:
+          - object
+          - "null"
+          additionalProperties: {}
+        occurredAt:
+          type: string
+          format: date-time
+        oldValue:
+          type:
+          - object
+          - "null"
+          additionalProperties: {}
+        position:
+          type: integer
+          format: int64
+        subject:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/Person"
+        targetId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        targetType:
+          type:
+          - string
+          - "null"
+      required:
+      - action
+      - hash
+      - occurredAt
+      - position
+    AuditLogPage:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLogEntry"
+        next:
+          type:
+          - integer
+          - "null"
+          format: int64
+      required:
+      - entries
     ChangeRoleRequest:
       type: object
       properties:
@@ -616,6 +744,38 @@ components:
       - expiresAt
       - id
       - role
+    Permission:
+      type: string
+      enum:
+      - VIEW_ORGANIZATION
+      - UPDATE_ORGANIZATION
+      - MANAGE_MEMBERS
+      - VIEW_AUDIT_LOG
+      - MANAGE_OWNERS
+    Person:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        email:
+          type:
+          - string
+          - "null"
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
+        userId:
+          type:
+          - string
+          - "null"
+          format: uuid
+      required:
+      - deleted
     RefreshRequest:
       type: object
       properties:
@@ -716,11 +876,8 @@ components:
           type: array
           items:
             type: string
-            enum:
-            - VIEW_ORGANIZATION
-            - UPDATE_ORGANIZATION
-            - MANAGE_MEMBERS
-            - MANAGE_OWNERS
+            description: A permission; clients ignore those they do not know (ADR
+              0026)
         role:
           type: string
           enum:

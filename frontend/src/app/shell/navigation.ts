@@ -1,4 +1,4 @@
-import { UserOrganization } from '../api';
+import { Permission } from '../api';
 
 export interface NavItem {
   path: string;
@@ -6,7 +6,7 @@ export interface NavItem {
   /** Path data of a 16×16 outline icon. */
   icon: string;
   /** Only users with this permission see the item, such as the members with MANAGE_MEMBERS. */
-  permission?: UserOrganization.PermissionsEnum;
+  permission?: Permission;
   /** Things waiting for the user, such as unchecked invoices; shown next to the label. */
   count?: number;
   /** Current only on its own path, not on the pages below it, like the overview on `/`. */
@@ -42,10 +42,7 @@ export const NAVIGATION: NavGroup[] = [
 ];
 
 /** The groups as the user may see them; a group without visible items goes away. */
-export function visibleGroups(
-  groups: NavGroup[],
-  permissions: readonly UserOrganization.PermissionsEnum[],
-): NavGroup[] {
+export function visibleGroups(groups: NavGroup[], permissions: readonly string[]): NavGroup[] {
   return groups
     .map((group) => ({
       ...group,
