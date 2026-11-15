@@ -1,8 +1,12 @@
 -- The actor's name at the time, beside the email address and the role (ADR 0017, ADR 0024): an entry
--- still says who acted once the account is deleted.
+-- still says who acted once the account is deleted. Likewise the member an entry is about, as they
+-- were then: the log does not follow a former member to their current address.
 alter table audit_log
-    add column actor_first_name text,
-    add column actor_last_name  text;
+    add column actor_first_name  text,
+    add column actor_last_name   text,
+    add column target_email      text,
+    add column target_first_name text,
+    add column target_last_name  text;
 
 -- The hash covers the names only where they are set, so the entries written before keep the hash
 -- they have and the chain stays verifiable (ADR 0024). Fields added later follow the same rule.
@@ -25,4 +29,7 @@ create or replace function audit_log_hash(entry audit_log) returns text
         'new_value', entry.new_value)
         || jsonb_strip_nulls(jsonb_build_object(
             'actor_first_name', entry.actor_first_name,
-            'actor_last_name', entry.actor_last_name)))::text, 'UTF8')), 'hex');
+            'actor_last_name', entry.actor_last_name,
+            'target_email', entry.target_email,
+            'target_first_name', entry.target_first_name,
+            'target_last_name', entry.target_last_name)))::text, 'UTF8')), 'hex');

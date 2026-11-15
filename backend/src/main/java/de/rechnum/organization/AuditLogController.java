@@ -89,7 +89,8 @@ class AuditLogController {
      * its copy is kept only for audits, which get it through the export.
      *
      * @param actor who acted, null when nobody signed in did, such as an invitee declining through the link
-     * @param subject the member the entry is about, for member entries
+     * @param subject the member the entry is about, for member entries; without name or address in entries written
+     *     before those were kept
      */
     record AuditLogEntry(
             long position,
@@ -124,15 +125,17 @@ class AuditLogController {
                             : Person.DELETED;
             Person subject = null;
             if (isMember(entry)) {
-                var profile = existing.get(entry.targetId());
-                subject = profile == null
-                        ? Person.DELETED
-                        : new Person(
-                                entry.targetId(),
-                                profile.email(),
-                                profile.name().firstName(),
-                                profile.name().lastName(),
-                                false);
+                if (existing.containsKey(entry.targetId())) {
+                    // The copy of the member then: a former member is not followed to a later name or address.
+                    subject = new Person(
+                            entry.targetId(),
+                            entry.targetEmail(),
+                            entry.targetFirstName(),
+                            entry.targetLastName(),
+                            false);
+                } else {
+                    subject = Person.DELETED;
+                }
             }
             return new AuditLogEntry(
                     entry.position(),

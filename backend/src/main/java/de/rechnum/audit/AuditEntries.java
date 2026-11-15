@@ -76,6 +76,9 @@ public class AuditEntries {
                         rs.getString("action"),
                         rs.getString("target_type"),
                         rs.getObject("target_id", UUID.class),
+                        rs.getString("target_email"),
+                        rs.getString("target_first_name"),
+                        rs.getString("target_last_name"),
                         values(rs.getString("old_value")),
                         values(rs.getString("new_value")),
                         rs.getString("prev_hash"),
@@ -98,7 +101,8 @@ public class AuditEntries {
     }
 
     /**
-     * An entry with the copy of who acted as it was then (ADR 0017): the actor's account may be gone since.
+     * An entry with the copies of who acted and of the member it is about, as they were then (ADR 0017, ADR 0024):
+     * their accounts may be gone since. Entries written before the copy of the member was kept have none.
      *
      * @param position the entry's place in the organization's chain
      */
@@ -114,6 +118,9 @@ public class AuditEntries {
             String action,
             @Nullable String targetType,
             @Nullable UUID targetId,
+            @Nullable String targetEmail,
+            @Nullable String targetFirstName,
+            @Nullable String targetLastName,
             @Nullable Map<String, Object> oldValue,
             @Nullable Map<String, Object> newValue,
             String previousHash,

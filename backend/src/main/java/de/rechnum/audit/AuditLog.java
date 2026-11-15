@@ -2,8 +2,9 @@ package de.rechnum.audit;
 
 import de.rechnum.identity.Accounts;
 import jakarta.persistence.EntityManager;
-import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,6 +15,9 @@ import tools.jackson.databind.json.JsonMapper;
 /** Writes audit entries. The database adds their position, time and hashes (V9 migration). */
 @Component
 class AuditLog {
+
+    // Entries about a member name the user: their copy is kept with the entry.
+    private static final String MEMBER = "member";
 
     private final JdbcClient jdbc;
     private final Accounts accounts;
@@ -36,15 +40,24 @@ class AuditLog {
         // The change is written first: the entry follows a change that the database accepted, and every transaction
         // locks the changed rows before the organization's chain, never the other way round, which would deadlock.
         entityManager.flush();
-        // Who acted is copied, so the entry still says so once the account is deleted (ADR 0017, ADR 0024).
-        var actor = event.actorId() == null
-                ? null
-                : accounts.profilesOf(List.of(event.actorId())).get(event.actorId());
+        // Who acted, and the member an entry is about, are copied as they are now: the entry still says so once the
+        // account is deleted, and does not follow the person to a later address (ADR 0017, ADR 0024).
+        var people = new ArrayList<UUID>();
+        if (event.actorId() != null) {
+            people.add(event.actorId());
+        }
+        var member = MEMBER.equals(event.target().type()) ? event.target().id() : null;
+        if (member != null) {
+            people.add(member);
+        }
+        var profiles = accounts.profilesOf(people);
+        var actor = event.actorId() == null ? null : profiles.get(event.actorId());
+        var target = member == null ? null : profiles.get(member);
         jdbc.sql("""
                         insert into audit_log (tenant_id, actor_user_id, actor_email, actor_first_name, actor_last_name,
-                                               actor_role, actor_org_id, action, target_type, target_id, old_value,
-                                               new_value)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)""")
+                                               actor_role, actor_org_id, action, target_type, target_id, target_email,
+                                               target_first_name, target_last_name, old_value, new_value)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)""")
                 .params(
                         event.organizationId(),
                         event.actorId(),
@@ -57,6 +70,9 @@ class AuditLog {
                         event.action(),
                         event.target().type(),
                         event.target().id(),
+                        target == null ? null : target.email(),
+                        target == null ? null : target.name().firstName(),
+                        target == null ? null : target.name().lastName(),
                         json(event.oldValue()),
                         json(event.newValue()))
                 .update();
