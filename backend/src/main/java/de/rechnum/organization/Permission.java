@@ -11,6 +11,8 @@ public enum Permission {
     UPDATE_ORGANIZATION,
     /** Invite members, change their roles and remove them, owners excepted. */
     MANAGE_MEMBERS,
+    /** Read the organization's audit log, check its chain and export it (ADR 0024). */
+    VIEW_AUDIT_LOG,
     /** Make members owners and remove owners. */
     MANAGE_OWNERS
 }

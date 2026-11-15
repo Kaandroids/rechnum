@@ -25,7 +25,7 @@ enum Role {
         // Invoices add the permissions of accountants.
         var accountant = EnumSet.copyOf(viewer);
         var admin = EnumSet.copyOf(accountant);
-        Collections.addAll(admin, Permission.UPDATE_ORGANIZATION, Permission.MANAGE_MEMBERS);
+        Collections.addAll(admin, Permission.UPDATE_ORGANIZATION, Permission.MANAGE_MEMBERS, Permission.VIEW_AUDIT_LOG);
         var owner = EnumSet.copyOf(admin);
         owner.add(Permission.MANAGE_OWNERS);
 
