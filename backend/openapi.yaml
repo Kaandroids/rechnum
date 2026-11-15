@@ -498,11 +498,8 @@ components:
           - integer
           - "null"
           format: int64
-        unchanged:
-          type: boolean
       required:
       - checkedAt
-      - unchanged
     AuditLogEntry:
       type: object
       properties:

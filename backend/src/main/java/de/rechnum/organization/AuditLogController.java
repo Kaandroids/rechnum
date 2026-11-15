@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -37,19 +36,13 @@ class AuditLogController {
     private final Accounts accounts;
     private final CurrentOrganization currentOrganization;
     private final RateLimiter rateLimiter;
-    private final Clock clock;
 
     AuditLogController(
-            AuditEntries entries,
-            Accounts accounts,
-            CurrentOrganization currentOrganization,
-            RateLimiter rateLimiter,
-            Clock clock) {
+            AuditEntries entries, Accounts accounts, CurrentOrganization currentOrganization, RateLimiter rateLimiter) {
         this.entries = entries;
         this.accounts = accounts;
         this.currentOrganization = currentOrganization;
         this.rateLimiter = rateLimiter;
-        this.clock = clock;
     }
 
     /**
@@ -90,9 +83,11 @@ class AuditLogController {
     }
 
     /**
-     * Recomputes the chain and says whether every entry up to the newest is unchanged and linked. Entries removed from
-     * the end do not show here; the daily signed head of the chain will show them (ADR 0018), so this is no proof that
-     * the log is complete (ADR 0024).
+     * Recomputes the chain and names the first entry that does not match its hash or its predecessor, if any (ADR
+     * 0024). That shows an entry changed or removed in the middle. It does not show entries removed from the end, nor a
+     * change by someone with full access to the database who also recomputed every later hash: the daily signed head of
+     * the chain will show those (ADR 0018). So a chain without a broken entry is consistent, not proven unchanged or
+     * complete.
      */
     @GetMapping("/audit-log/check")
     @RequiresPermission(Permission.VIEW_AUDIT_LOG)
@@ -102,9 +97,8 @@ class AuditLogController {
                 AuditLogRateLimits.CHECK_PER_USER,
                 AccessTokenClaims.userId(accessToken).toString());
         rateLimiter.consume(AuditLogRateLimits.CHECK_PER_ORGANIZATION, organizationId.toString());
-        var checkedAt = clock.instant();
         var check = entries.check(organizationId);
-        return new AuditLogCheck(checkedAt, check.newest(), check.firstBroken() == null, check.firstBroken());
+        return new AuditLogCheck(check.checkedAt(), check.newest(), check.firstBroken());
     }
 
     private static boolean isMember(Entry entry) {
@@ -112,8 +106,9 @@ class AuditLogController {
     }
 
     /**
+     * @param checkedAt when the database took the entries it checked
      * @param checkedUpTo the position of the newest entry checked, null for an empty log
-     * @param firstBroken the first position whose entry was changed, or whose predecessor was removed
+     * @param firstBroken the first position whose entry does not match its hash or its predecessor; null when none
      */
     record AuditLogCheck(
             Instant checkedAt,
@@ -123,8 +118,6 @@ class AuditLogController {
                     format = "int64")
             @Nullable
             Long checkedUpTo,
-
-            boolean unchanged,
 
             @Schema(
                     types = {"integer", "null"},
