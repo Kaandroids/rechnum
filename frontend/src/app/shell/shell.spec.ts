@@ -153,6 +153,53 @@ describe('Shell', () => {
     expect(text(fixture)).toContain('Zeta AG');
   });
 
+  it('works in another organization after leaving one, without saying access was lost', async () => {
+    const { fixture, http } = await render();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await settle(fixture);
+    answerSelection('org-1');
+    await settle(fixture);
+
+    const left = TestBed.inject(Organizations).leaveCurrent();
+    http
+      .expectOne({ method: 'POST', url: '/api/organizations/current/leave' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    http.expectOne('/api/auth/refresh').flush({ accessToken: 'access-2', expiresIn: 900 });
+    await left;
+    await settle(fixture);
+    http.expectOne('/api/organizations').flush([organization('org-2', 'Zeta AG')]);
+    await settle(fixture);
+    answerSelection('org-2');
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('Zeta AG');
+    expect(text(fixture)).not.toContain('You no longer have access');
+  });
+
+  it('offers to create an organization after leaving the last one', async () => {
+    const { fixture, http, navigate } = await render();
+    http.expectOne('/api/organizations').flush([organization('org-1', 'Muster GmbH')]);
+    await settle(fixture);
+    answerSelection('org-1');
+    await settle(fixture);
+
+    const left = TestBed.inject(Organizations).leaveCurrent();
+    http
+      .expectOne({ method: 'POST', url: '/api/organizations/current/leave' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    http.expectOne('/api/auth/refresh').flush({ accessToken: 'access-2', expiresIn: 900 });
+    await left;
+    await settle(fixture);
+    http.expectOne('/api/organizations').flush([]);
+    await settle(fixture);
+
+    expect(navigate).toHaveBeenCalledWith('/organizations/new');
+  });
+
   it('signs out and goes to the login', async () => {
     const { fixture, navigate } = await render();
     vi.spyOn(TestBed.inject(Session), 'logout').mockResolvedValue();

@@ -1,5 +1,6 @@
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Member, UserOrganization } from '../api';
@@ -390,10 +391,10 @@ describe('Members', () => {
       expect(button('Remove Tobias Weber')!.getAttribute('aria-disabled')).toBeNull();
     });
 
-    it('lets a member leave after asking and opens another organization', async () => {
+    it('lets a member leave after asking, leaving the next step to the shell', async () => {
       const { fixture, button, dialog, press } = await page(['VIEW_ORGANIZATION'], [anna, lea]);
-      const leave = vi.spyOn(TestBed.inject(Organizations), 'leaveCurrent').mockResolvedValue(true);
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const leave = vi.spyOn(TestBed.inject(Organizations), 'leaveCurrent').mockResolvedValue();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
 
       button('Leave Muster GmbH')!.click();
       await settle(fixture);
@@ -405,20 +406,78 @@ describe('Members', () => {
       await settle(fixture);
 
       expect(leave).toHaveBeenCalled();
-      expect(navigate).toHaveBeenCalledWith('/');
+      // The shell opens another organization or the setup; the page does not pick one as well.
+      expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('sends a member who left their last organization to set one up', async () => {
-      const { fixture, button, press } = await page(['VIEW_ORGANIZATION'], [anna, lea]);
-      vi.spyOn(TestBed.inject(Organizations), 'leaveCurrent').mockResolvedValue(false);
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    it('says why leaving was refused, in words for the user, and keeps focus', async () => {
+      const { fixture, root, button, press } = await page(['VIEW_ORGANIZATION'], [anna, lea]);
+      vi.spyOn(TestBed.inject(Organizations), 'leaveCurrent').mockRejectedValue(
+        new HttpErrorResponse({ status: 404, statusText: 'Not Found' }),
+      );
+      const leave = button('Leave Muster GmbH')!;
+      leave.focus();
 
-      button('Leave Muster GmbH')!.click();
+      leave.click();
       await settle(fixture);
       press('Leave');
       await settle(fixture);
+      await settle(fixture);
 
-      expect(navigate).toHaveBeenCalledWith('/organizations/new');
+      // In a live region that is there from the start, so it is read out.
+      expect(root.querySelector('[aria-live="assertive"] ui-alert')?.textContent).toContain(
+        'You are no longer a member of Muster GmbH.',
+      );
+      expect(document.activeElement).toBe(leave);
+    });
+
+    it('loads the organizations again and hides removing when the right was lost', async () => {
+      const { fixture, http, button, press } = await page(ADMIN, [anna, lea, tobias]);
+      button('Remove Tobias Weber')!.focus();
+
+      button('Remove Tobias Weber')!.click();
+      await settle(fixture);
+      press('Remove');
+      await settle(fixture);
+      http
+        .expectOne({ method: 'DELETE', url: '/api/organizations/current/members/user-3' })
+        .flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle(fixture);
+      http
+        .expectOne('/api/organizations')
+        .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: ['VIEW_ORGANIZATION'] }]);
+      await settle(fixture);
+      http.expectOne('/api/organizations/current/members').flush([anna, lea, tobias]);
+      await settle(fixture);
+      await settle(fixture);
+
+      expect(fixture.nativeElement.textContent).toContain(
+        'You may no longer remove members of this organization.',
+      );
+      expect(button('Remove Tobias Weber')).toBeNull();
+      // The focused button went: the list's heading takes focus.
+      expect(document.activeElement?.id).toBe('members-heading');
+    });
+
+    it('moves focus to trying again when the list cannot be loaded after removing', async () => {
+      const { fixture, http, button, press } = await page(ADMIN, [anna, lea, tobias]);
+      button('Remove Tobias Weber')!.focus();
+
+      button('Remove Tobias Weber')!.click();
+      await settle(fixture);
+      press('Remove');
+      await settle(fixture);
+      http
+        .expectOne({ method: 'DELETE', url: '/api/organizations/current/members/user-3' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle(fixture);
+      http
+        .expectOne('/api/organizations/current/members')
+        .flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle(fixture);
+      await settle(fixture);
+
+      expect(document.activeElement?.textContent?.trim()).toBe('Try again');
     });
 
     it('offers no leaving to the last owner', async () => {

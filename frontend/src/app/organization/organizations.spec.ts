@@ -240,50 +240,90 @@ describe('Organizations', () => {
     ]);
   });
 
-  it('leaves the organization and works in another one, not taking it for a lost one', async () => {
+  it('leaves the organization and drops it from the token and the list', async () => {
     TestBed.configureTestingModule({ providers: authPageProviders });
     await signIn();
     const http = TestBed.inject(HttpTestingController);
     const session = TestBed.inject(Session);
-    const selection = session.selectOrganization('org-2');
-    answerSelection('org-2');
-    await selection;
+    const organizations = TestBed.inject(Organizations);
+    const listed = organizations.selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([organization('org-1', 'Muster GmbH'), organization('org-2', 'Zeta AG')]);
+    await Promise.resolve();
+    answerSelection('org-1');
+    await listed;
 
-    const left = TestBed.inject(Organizations).leaveCurrent();
+    const left = organizations.leaveCurrent();
     http
       .expectOne({ method: 'POST', url: '/api/organizations/current/leave' })
       .flush(null, { status: 204, statusText: 'No Content' });
-    await Promise.resolve();
-    // A token that acts in no organization, before choosing the next.
+    await new Promise((resolve) => setTimeout(resolve));
+    // A token that acts in no organization; picking the next is the shell's.
     const refresh = http.expectOne('/api/auth/refresh');
     expect(refresh.request.body).toEqual({ organizationId: null });
     refresh.flush({ accessToken: accessToken('user-1'), expiresIn: 900 });
-    await new Promise((resolve) => setTimeout(resolve));
-    http.expectOne('/api/organizations').flush([organization('org-1', 'Muster GmbH')]);
-    await new Promise((resolve) => setTimeout(resolve));
-    answerSelection('org-1');
+    await left;
 
-    expect(await left).toBe(true);
-    expect(session.organizationId()).toBe('org-1');
+    expect(session.organizationId()).toBeNull();
+    expect(organizations.current()).toBeNull();
+    expect(organizations.all().map(({ id }) => id)).toEqual(['org-2']);
     expect(session.organizationLost()).toBe(false);
+    http.expectNone('/api/organizations');
   });
 
-  it('says when no organization is left after leaving', async () => {
+  it('waits for a refresh still running for the left organization', async () => {
     TestBed.configureTestingModule({ providers: authPageProviders });
     await signIn();
     const http = TestBed.inject(HttpTestingController);
+    const session = TestBed.inject(Session);
+    const selection = session.selectOrganization('org-1');
+    answerSelection('org-1');
+    await selection;
+    void session.refresh();
+    const running = http.expectOne('/api/auth/refresh');
+    expect(running.request.body).toEqual({ organizationId: 'org-1' });
 
-    const left = TestBed.inject(Organizations).leaveCurrent();
-    http
-      .expectOne({ method: 'POST', url: '/api/organizations/current/leave' })
-      .flush(null, { status: 204, statusText: 'No Content' });
-    await Promise.resolve();
-    http
-      .expectOne('/api/auth/refresh')
-      .flush({ accessToken: accessToken('user-1'), expiresIn: 900 });
+    const left = session.leaveOrganization();
+    // Answered as a refusal: the user is no longer a member there.
+    running.flush(null, { status: 403, statusText: 'Forbidden' });
+    // The refusal is followed by a refresh without it, then by the one leaving asks for.
+    let done = false;
+    void left.then(() => (done = true));
+    for (let round = 0; round < 5 && !done; round++) {
+      await new Promise((resolve) => setTimeout(resolve));
+      http
+        .match('/api/auth/refresh')
+        .forEach((request) =>
+          request.flush({ accessToken: accessToken('user-1'), expiresIn: 900 }),
+        );
+    }
+    await left;
+
+    expect(session.organizationId()).toBeNull();
+    expect(session.organizationLost()).toBe(false);
+  });
+
+  it('asks for its own token without the organization after a running refresh for it', async () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn();
+    const http = TestBed.inject(HttpTestingController);
+    const session = TestBed.inject(Session);
+    const selection = session.selectOrganization('org-1');
+    answerSelection('org-1');
+    await selection;
+    void session.refresh();
+    const running = http.expectOne('/api/auth/refresh');
+
+    const left = session.leaveOrganization();
+    // Answered before the backend saw the leave: a token still acting in the organization.
+    running.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 });
     await new Promise((resolve) => setTimeout(resolve));
-    http.expectOne('/api/organizations').flush([]);
+    const own = http.expectOne('/api/auth/refresh');
+    expect(own.request.body).toEqual({ organizationId: null });
+    own.flush({ accessToken: accessToken('user-1'), expiresIn: 900 });
+    await left;
 
-    expect(await left).toBe(false);
+    expect(session.accessToken()).toBe(accessToken('user-1'));
   });
 });
