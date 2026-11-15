@@ -3,12 +3,14 @@ package de.rechnum.audit;
 import de.rechnum.audit.AuditEvent.Target;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -71,14 +73,18 @@ public class AuditEntries {
             "prev_hash",
             "hash");
 
-    // Exports are built in memory; a larger one is exported period by period (ADR 0028).
+    // Exports are built in memory; a larger one is exported period by period, and only a few are built at once on an
+    // instance, whatever the rate limits let through (ADR 0028).
     static final int MAX_EXPORTED = 100_000;
+    private static final int MAX_CONCURRENT_EXPORTS = 2;
+    private static final Duration EXPORT_RETRY_AFTER = Duration.ofSeconds(10);
 
     private static final TypeReference<Map<String, Object>> VALUES = new TypeReference<>() {};
 
     private final JdbcClient jdbc;
     private final JsonMapper jsonMapper;
     private final ApplicationEventPublisher events;
+    final Semaphore exports = new Semaphore(MAX_CONCURRENT_EXPORTS);
 
     AuditEntries(JdbcClient jdbc, JsonMapper jsonMapper, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
@@ -134,6 +140,18 @@ public class AuditEntries {
      */
     @Transactional
     public Export export(UUID organizationId, Filter filter, UUID actorId, String actorRole) {
+        // Refused at once rather than queued: a waiting export would hold its database connection.
+        if (!exports.tryAcquire()) {
+            throw new ExportBusyException(EXPORT_RETRY_AFTER);
+        }
+        try {
+            return build(organizationId, filter, actorId, actorRole);
+        } finally {
+            exports.release();
+        }
+    }
+
+    private Export build(UUID organizationId, Filter filter, UUID actorId, String actorRole) {
         var params = new HashMap<String, Object>();
         params.put("organization", organizationId);
         var filtered = new StringBuilder();
