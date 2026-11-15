@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -299,23 +300,26 @@ class AuditLogEndpointIntegrationTest {
         var tobias = member(organization, Role.VIEWER, "Tobias", null);
         changeRole(owner, tobias, Role.ACCOUNTANT);
         changeRole(owner, tobias, Role.ADMIN);
+        // Without a name, the name fields are left out of the hash rather than hashed as null (V11).
+        changeRole(member(organization, Role.OWNER, null, null), tobias, Role.VIEWER);
 
         var export = export(owner, "");
 
         assertThat(export).hasStatus(HttpStatus.OK);
         assertThat(export.getResponse().getContentType()).isEqualTo("text/csv;charset=UTF-8");
         assertThat(export.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION))
-                .startsWith("attachment; filename=\"audit-log-");
+                .startsWith("attachment; filename=\"audit-log-")
+                .endsWith("-up-to-3.csv\"");
         var rows = csv(export);
         assertThat(rows.getFirst())
                 .startsWith("id", "tenant_id", "seq", "occurred_at")
                 .endsWith("prev_hash", "hash");
         var entries = rows.subList(1, rows.size());
-        assertThat(entries).extracting(row -> row.get(2)).containsExactly("1", "2");
+        assertThat(entries).extracting(row -> row.get(2)).containsExactly("1", "2", "3");
         assertThat(entries.get(0).get(14)).isEqualTo("Anna \"A\", =1+1");
         assertThat(entries.get(1).get(19)).isEqualTo(entries.get(0).get(20));
         for (var entry : entries) {
-            assertThat(hashOf(entry)).isEqualTo(entry.get(20));
+            assertThat(hashOf(rows.getFirst(), entry)).isEqualTo(entry.get(20));
         }
     }
 
@@ -457,44 +461,61 @@ class AuditLogEndpointIntegrationTest {
                 .exchange();
     }
 
-    // The hash as audit_log_hash computes it (V11), from the row's cells alone: an empty cell is a missing value.
-    private String hashOf(List<String> row) {
-        var cells = new java.util.HashMap<String, Object>();
-        var names = List.of(
-                "id",
-                "tenant_id",
-                "seq",
-                "occurred_at",
-                "actor_user_id",
-                "actor_email",
-                "actor_role",
-                "actor_org_id",
-                "mandate_id",
-                "action",
-                "target_type",
-                "target_id",
-                "old_value",
-                "new_value",
-                "actor_first_name",
-                "actor_last_name",
-                "target_email",
-                "target_first_name",
-                "target_last_name",
-                "prev_hash");
-        for (var i = 0; i < names.size(); i++) {
-            cells.put(names.get(i), row.get(i));
+    // An auditor's check, written from ADR 0028 alone and without the database: the SHA-256 of the previous hash and
+    // the JSON text PostgreSQL writes for the row's fields. The cells are taken as they are, so a value written in any
+    // other form than the hash read it fails.
+    private static String hashOf(List<String> header, List<String> row) throws Exception {
+        var setOnly =
+                Set.of("actor_first_name", "actor_last_name", "target_email", "target_first_name", "target_last_name");
+        var members = new java.util.ArrayList<String[]>();
+        for (var i = 0; i < header.indexOf("prev_hash"); i++) {
+            var name = header.get(i);
+            var cell = row.get(i);
+            if (cell == null && setOnly.contains(name)) {
+                continue;
+            }
+            String value;
+            if (cell == null) {
+                value = "null";
+            } else if (name.equals("seq") || name.equals("old_value") || name.equals("new_value")) {
+                value = cell;
+            } else {
+                value = jsonString(cell);
+            }
+            members.add(new String[] {name, value});
         }
-        return superuser.sql("""
-                        select encode(sha256(convert_to(:prev_hash::text || (jsonb_build_object(
-                            'id', :id::uuid, 'tenant_id', :tenant_id::uuid, 'seq', :seq::bigint,
-                            'occurred_at', :occurred_at::text, 'actor_user_id', :actor_user_id::uuid,
-                            'actor_email', :actor_email::text, 'actor_role', :actor_role::text, 'actor_org_id', :actor_org_id::uuid,
-                            'mandate_id', :mandate_id::uuid, 'action', :action::text, 'target_type', :target_type::text,
-                            'target_id', :target_id::uuid, 'old_value', :old_value::jsonb, 'new_value', :new_value::jsonb)
-                            || jsonb_strip_nulls(jsonb_build_object(
-                                'actor_first_name', :actor_first_name::text, 'actor_last_name', :actor_last_name::text,
-                                'target_email', :target_email::text, 'target_first_name', :target_first_name::text,
-                                'target_last_name', :target_last_name::text)))::text, 'UTF8')), 'hex')""").params(cells).query(String.class).single();
+        // jsonb keeps its keys ordered by length, then bytewise.
+        members.sort(java.util.Comparator.<String[]>comparingInt(member -> member[0].length())
+                .thenComparing(member -> member[0]));
+        var text = new StringBuilder("{");
+        for (var member : members) {
+            if (text.length() > 1) {
+                text.append(", ");
+            }
+            text.append(jsonString(member[0])).append(": ").append(member[1]);
+        }
+        text.append('}');
+        var digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest((row.get(header.indexOf("prev_hash")) + text)
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return java.util.HexFormat.of().formatHex(digest);
+    }
+
+    private static String jsonString(String value) {
+        var json = new StringBuilder("\"");
+        for (var c : value.toCharArray()) {
+            switch (c) {
+                case '"' -> json.append("\\\"");
+                case '\\' -> json.append("\\\\");
+                case '\n' -> json.append("\\n");
+                case '\r' -> json.append("\\r");
+                case '\t' -> json.append("\\t");
+                case '\b' -> json.append("\\b");
+                case '\f' -> json.append("\\f");
+                default -> json.append(c < 0x20 ? "\\u%04x".formatted((int) c) : String.valueOf(c));
+            }
+        }
+        return json.append('"').toString();
     }
 
     // RFC 4180, as an audit tool reads it: an unquoted empty cell is a missing value, a quoted one an empty text.

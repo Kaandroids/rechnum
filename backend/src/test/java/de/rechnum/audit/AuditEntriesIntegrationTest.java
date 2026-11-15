@@ -59,7 +59,7 @@ class AuditEntriesIntegrationTest {
             exports.release(building);
         }
 
-        assertThat(export(organization, actor).entries()).isZero();
+        assertThat(export(organization, actor).head()).isNull();
         assertThat(exports.availablePermits()).isEqualTo(building);
     }
 
