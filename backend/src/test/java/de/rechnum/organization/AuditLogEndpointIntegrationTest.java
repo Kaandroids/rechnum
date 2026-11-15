@@ -291,6 +291,250 @@ class AuditLogEndpointIntegrationTest {
         assertThat(check(member(organization(), Role.OWNER, null, null))).hasStatus(HttpStatus.OK);
     }
 
+    // Each row carries every field its hash covers, written as the hash reads it, so it can be checked on its own.
+    @Test
+    void exportsEveryEntryOldestFirstSoThatEachCanBeCheckedAgain() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, "Anna \"A\", =1+1", null);
+        var tobias = member(organization, Role.VIEWER, "Tobias", null);
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        changeRole(owner, tobias, Role.ADMIN);
+
+        var export = export(owner, "");
+
+        assertThat(export).hasStatus(HttpStatus.OK);
+        assertThat(export.getResponse().getContentType()).isEqualTo("text/csv;charset=UTF-8");
+        assertThat(export.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION))
+                .startsWith("attachment; filename=\"audit-log-");
+        var rows = csv(export);
+        assertThat(rows.getFirst())
+                .startsWith("id", "tenant_id", "seq", "occurred_at")
+                .endsWith("prev_hash", "hash");
+        var entries = rows.subList(1, rows.size());
+        assertThat(entries).extracting(row -> row.get(2)).containsExactly("1", "2");
+        assertThat(entries.get(0).get(14)).isEqualTo("Anna \"A\", =1+1");
+        assertThat(entries.get(1).get(19)).isEqualTo(entries.get(0).get(20));
+        for (var entry : entries) {
+            assertThat(hashOf(entry)).isEqualTo(entry.get(20));
+        }
+    }
+
+    // The export is what a tax audit receives: the full copy, also of accounts deleted since (ADR 0024).
+    @Test
+    void exportsTheCopyOfDeletedAccounts() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var formerOwner = member(organization, Role.OWNER, "Jonas", "Berg");
+        changeRole(formerOwner, member(organization, Role.VIEWER, null, null), Role.ADMIN);
+        delete(formerOwner);
+
+        var entry = csv(export(owner, "")).get(1);
+
+        assertThat(entry.get(4)).isEqualTo(formerOwner.userId().toString());
+        assertThat(entry.subList(14, 16)).containsExactly("Jonas", "Berg");
+        assertThat(entry.get(5)).isEqualTo(formerOwner.email());
+    }
+
+    @Test
+    void exportsOnlyTheFilteredEntries() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        changeRole(owner, member(organization, Role.VIEWER, null, null), Role.ADMIN);
+        invite(owner, "new-" + UUID.randomUUID() + "@example.com");
+
+        var rows = csv(export(owner, "?area=invitation"));
+
+        assertThat(rows.subList(1, rows.size())).extracting(row -> row.get(9)).containsExactly("invitation.created");
+    }
+
+    // Who exported which entries is itself recorded, before the file goes out (ADR 0028).
+    @Test
+    void anExportIsRecordedInTheLogItExports() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        changeRole(owner, member(organization, Role.VIEWER, null, null), Role.ADMIN);
+        invite(owner, "new-" + UUID.randomUUID() + "@example.com");
+
+        var exported = csv(export(owner, "?area=member&from=2000-01-01T00:00:00Z"));
+
+        assertThat(exported).hasSize(2);
+        Map<String, Object> newest = JsonPath.read(body(read(owner, "")), "$.entries[0]");
+        assertThat(newest.get("action")).isEqualTo("audit_log.exported");
+        assertThat(newest.get("actorRole")).isEqualTo("OWNER");
+        assertThat(((Map<?, ?>) newest.get("actor")).get("userId"))
+                .isEqualTo(owner.userId().toString());
+        // The head is the log's, whatever the filter: the invitation is not exported but still the head.
+        assertThat(newest.get("newValue"))
+                .isEqualTo(Map.of(
+                        "area",
+                        "member",
+                        "from",
+                        "2000-01-01T00:00:00Z",
+                        "entries",
+                        1,
+                        "head",
+                        Map.of("position", 2, "hash", hashAt(organization, 2))));
+        assertThat(csv(export(owner, "")).subList(1, 4))
+                .extracting(row -> row.get(9))
+                .containsExactly("member.role_changed", "invitation.created", "audit_log.exported");
+    }
+
+    @Test
+    void onlyOwnersAndAdminsExportTheLog() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+
+        assertThat(export(member(organization, Role.ADMIN, null, null), "")).hasStatus(HttpStatus.OK);
+        assertThat(export(member(organization, Role.ACCOUNTANT, null, null), ""))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(export(member(organization, Role.VIEWER, null, null), "")).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(actions(read(owner, ""))).containsExactly("audit_log.exported");
+    }
+
+    @Test
+    void eachMemberExportsALimitedNumberOfTimes() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        for (var i = 0; i < 10; i++) {
+            assertThat(export(owner, "")).hasStatus(HttpStatus.OK);
+        }
+
+        var refused = export(owner, "");
+
+        assertThat(refused).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(refused).headers().containsHeader(HttpHeaders.RETRY_AFTER);
+        // Refused before anything was read: nothing to record.
+        assertThat(actions(read(owner, "?size=100"))).hasSize(10);
+        assertThat(check(owner)).hasStatus(HttpStatus.OK);
+        assertThat(export(member(organization, Role.ADMIN, null, null), "")).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
+    void anOrganizationIsExportedALimitedNumberOfTimes() {
+        var organization = organization();
+        for (var member = 0; member < 6; member++) {
+            var admin = member(organization, Role.ADMIN, null, null);
+            for (var i = 0; i < 10; i++) {
+                assertThat(export(admin, "")).hasStatus(HttpStatus.OK);
+            }
+        }
+
+        assertThat(export(member(organization, Role.OWNER, null, null), "")).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(export(member(organization(), Role.OWNER, null, null), "")).hasStatus(HttpStatus.OK);
+    }
+
+    // Built in memory, so one export holds a bounded number of entries; the filter narrows it (ADR 0028).
+    @Test
+    void refusesAnExportOfMoreEntriesThanOneHolds() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        superuser
+                .sql(
+                        "insert into audit_log (tenant_id, action) select ?, 'member.joined' from generate_series(1, 100001)")
+                .param(organization)
+                .update();
+
+        var refused = export(owner, "");
+
+        assertThat(refused).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat((Integer) JsonPath.read(body(refused), "$.maxEntries")).isEqualTo(100_000);
+        assertThat(export(owner, "?area=invitation")).hasStatus(HttpStatus.OK);
+        assertThat(actions(read(owner, "?size=2"))).containsExactly("audit_log.exported", "member.joined");
+    }
+
+    private String hashAt(UUID organization, long position) {
+        return superuser
+                .sql("select hash from audit_log where tenant_id = ? and seq = ?")
+                .params(organization, position)
+                .query(String.class)
+                .single();
+    }
+
+    private MvcTestResult export(Member member, String query) {
+        return mvc.post()
+                .uri("/api/organizations/current/audit-log/export" + query)
+                .with(member.accessToken())
+                .exchange();
+    }
+
+    // The hash as audit_log_hash computes it (V11), from the row's cells alone: an empty cell is a missing value.
+    private String hashOf(List<String> row) {
+        var cells = new java.util.HashMap<String, Object>();
+        var names = List.of(
+                "id",
+                "tenant_id",
+                "seq",
+                "occurred_at",
+                "actor_user_id",
+                "actor_email",
+                "actor_role",
+                "actor_org_id",
+                "mandate_id",
+                "action",
+                "target_type",
+                "target_id",
+                "old_value",
+                "new_value",
+                "actor_first_name",
+                "actor_last_name",
+                "target_email",
+                "target_first_name",
+                "target_last_name",
+                "prev_hash");
+        for (var i = 0; i < names.size(); i++) {
+            cells.put(names.get(i), row.get(i));
+        }
+        return superuser.sql("""
+                        select encode(sha256(convert_to(:prev_hash::text || (jsonb_build_object(
+                            'id', :id::uuid, 'tenant_id', :tenant_id::uuid, 'seq', :seq::bigint,
+                            'occurred_at', :occurred_at::text, 'actor_user_id', :actor_user_id::uuid,
+                            'actor_email', :actor_email::text, 'actor_role', :actor_role::text, 'actor_org_id', :actor_org_id::uuid,
+                            'mandate_id', :mandate_id::uuid, 'action', :action::text, 'target_type', :target_type::text,
+                            'target_id', :target_id::uuid, 'old_value', :old_value::jsonb, 'new_value', :new_value::jsonb)
+                            || jsonb_strip_nulls(jsonb_build_object(
+                                'actor_first_name', :actor_first_name::text, 'actor_last_name', :actor_last_name::text,
+                                'target_email', :target_email::text, 'target_first_name', :target_first_name::text,
+                                'target_last_name', :target_last_name::text)))::text, 'UTF8')), 'hex')""").params(cells).query(String.class).single();
+    }
+
+    // RFC 4180, as an audit tool reads it: an unquoted empty cell is a missing value, a quoted one an empty text.
+    private static List<List<String>> csv(MvcTestResult result) throws Exception {
+        var text = result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        var rows = new java.util.ArrayList<List<String>>();
+        var row = new java.util.ArrayList<String>();
+        var cell = new StringBuilder();
+        var quoted = false;
+        var wasQuoted = false;
+        for (var i = 0; i < text.length(); i++) {
+            var c = text.charAt(i);
+            if (quoted) {
+                if (c == '"' && i + 1 < text.length() && text.charAt(i + 1) == '"') {
+                    cell.append('"');
+                    i++;
+                } else if (c == '"') {
+                    quoted = false;
+                } else {
+                    cell.append(c);
+                }
+            } else if (c == '"') {
+                quoted = true;
+                wasQuoted = true;
+            } else if (c == ',' || c == '\r') {
+                row.add(cell.isEmpty() && !wasQuoted ? null : cell.toString());
+                cell.setLength(0);
+                wasQuoted = false;
+                if (c == '\r') {
+                    rows.add(row);
+                    row = new java.util.ArrayList<>();
+                    i++;
+                }
+            } else {
+                cell.append(c);
+            }
+        }
+        return rows;
+    }
+
     private MvcTestResult check(Member member) {
         return mvc.get()
                 .uri("/api/organizations/current/audit-log/check")
