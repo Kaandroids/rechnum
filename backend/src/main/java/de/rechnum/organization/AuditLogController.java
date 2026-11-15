@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/organizations/current")
 class AuditLogController {
+
+    // The organizations are German: the day of the file name is theirs.
+    private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
     private final AuditEntries entries;
     private final Accounts accounts;
@@ -128,10 +132,17 @@ class AuditLogController {
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
-                                .filename("audit-log-" + LocalDate.now(clock) + ".csv")
+                                .filename(fileName(export.head()))
                                 .build()
                                 .toString())
                 .body(export.csv());
+    }
+
+    // Named after the head of the log it was read at, which its entry in the log names too: two exports of a day
+    // neither overwrite each other in a download folder nor are mistaken for one another.
+    private String fileName(@Nullable Long head) {
+        var day = LocalDate.now(clock.withZone(BERLIN));
+        return head == null ? "audit-log-" + day + ".csv" : "audit-log-" + day + "-up-to-" + head + ".csv";
     }
 
     /**
