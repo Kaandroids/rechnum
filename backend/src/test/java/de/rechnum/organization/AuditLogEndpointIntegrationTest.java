@@ -1,11 +1,14 @@
 package de.rechnum.organization;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.jayway.jsonpath.JsonPath;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -173,6 +176,110 @@ class AuditLogEndpointIntegrationTest {
 
         assertThat(read(owner, "?size=101")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(read(owner, "?area=member%27--")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void aCheckFindsAnUnchangedChainUpToTheNewestEntry() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var tobias = member(organization, Role.VIEWER, null, null);
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        changeRole(owner, tobias, Role.ADMIN);
+
+        var check = check(owner);
+
+        assertThat(check).hasStatus(HttpStatus.OK);
+        assertThat((Integer) JsonPath.read(body(check), "$.checkedUpTo")).isEqualTo(2);
+        assertThat((Boolean) JsonPath.read(body(check), "$.unchanged")).isTrue();
+        assertThat((Object) JsonPath.read(body(check), "$.firstBroken")).isNull();
+        assertThat(Instant.parse(JsonPath.read(body(check), "$.checkedAt")))
+                .isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
+    }
+
+    @Test
+    void aCheckOfAnEmptyLogHasNothingToCheck() throws Exception {
+        var check = check(member(organization(), Role.OWNER, null, null));
+
+        assertThat((Object) JsonPath.read(body(check), "$.checkedUpTo")).isNull();
+        assertThat((Boolean) JsonPath.read(body(check), "$.unchanged")).isTrue();
+    }
+
+    @Test
+    void aCheckNamesTheFirstChangedEntry() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var tobias = member(organization, Role.VIEWER, null, null);
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        changeRole(owner, tobias, Role.ADMIN);
+        changeRole(owner, tobias, Role.VIEWER);
+        tamper(
+                "update audit_log set new_value = '{\"role\": \"OWNER\"}' where tenant_id = ? and seq = 2",
+                organization);
+
+        var check = check(owner);
+
+        assertThat((Boolean) JsonPath.read(body(check), "$.unchanged")).isFalse();
+        assertThat((Integer) JsonPath.read(body(check), "$.firstBroken")).isEqualTo(2);
+        assertThat((Integer) JsonPath.read(body(check), "$.checkedUpTo")).isEqualTo(3);
+    }
+
+    @Test
+    void aCheckLooksOnlyAtTheCurrentOrganization() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        changeRole(owner, member(organization, Role.VIEWER, null, null), Role.ADMIN);
+        var other = organization();
+        var otherOwner = member(other, Role.OWNER, null, null);
+        changeRole(otherOwner, member(other, Role.VIEWER, null, null), Role.ADMIN);
+        tamper("update audit_log set new_value = '{}' where tenant_id = ?", other);
+
+        assertThat((Boolean) JsonPath.read(body(check(owner)), "$.unchanged")).isTrue();
+        assertThat((Boolean) JsonPath.read(body(check(otherOwner)), "$.unchanged"))
+                .isFalse();
+    }
+
+    @Test
+    void onlyOwnersAndAdminsCheckTheLog() {
+        var organization = organization();
+
+        assertThat(check(member(organization, Role.ADMIN, null, null))).hasStatus(HttpStatus.OK);
+        assertThat(check(member(organization, Role.ACCOUNTANT, null, null))).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(check(member(organization, Role.VIEWER, null, null))).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    // Each check recomputes every hash: the members of an organization share how often they may ask.
+    @Test
+    void theMembersOfAnOrganizationCheckALimitedNumberOfTimes() {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var admin = member(organization, Role.ADMIN, null, null);
+        for (var i = 0; i < 30; i++) {
+            assertThat(check(i % 2 == 0 ? owner : admin)).hasStatus(HttpStatus.OK);
+        }
+
+        assertThat(check(owner)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(check(member(organization(), Role.OWNER, null, null))).hasStatus(HttpStatus.OK);
+    }
+
+    private MvcTestResult check(Member member) {
+        return mvc.get()
+                .uri("/api/organizations/current/audit-log/check")
+                .with(member.accessToken())
+                .exchange();
+    }
+
+    // Stands in for someone with full access to the database, who first has to switch off the guard.
+    private void tamper(String sql, UUID organization) {
+        superuser
+                .sql("alter table audit_log disable trigger audit_log_append_only")
+                .update();
+        try {
+            superuser.sql(sql).param(organization).update();
+        } finally {
+            superuser
+                    .sql("alter table audit_log enable trigger audit_log_append_only")
+                    .update();
+        }
     }
 
     private static Map<String, Object> withNulls(Map<String, Boolean> deleted) {
