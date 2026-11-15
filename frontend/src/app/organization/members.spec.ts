@@ -190,10 +190,15 @@ describe('Members', () => {
     it('is offered only to those who may manage members', async () => {
       const viewer = await render(['VIEW_ORGANIZATION']);
       expect(inviteButton(viewer.fixture)).toBeUndefined();
+      // Open invitations too: whom the organization invited is for those who manage members.
+      viewer.http.expectNone('/api/organizations/current/invitations');
+      expect(viewer.fixture.nativeElement.querySelector('app-open-invitations')).toBeNull();
       TestBed.resetTestingModule();
 
       const admin = await render(['VIEW_ORGANIZATION', 'MANAGE_MEMBERS']);
       expect(inviteButton(admin.fixture)).toBeDefined();
+      admin.fixture.detectChanges();
+      expect(admin.fixture.nativeElement.querySelector('app-open-invitations')).not.toBeNull();
     });
 
     it('says the invitation went out and returns focus to the button', async () => {
@@ -214,11 +219,15 @@ describe('Members', () => {
       clickButton(fixture, 'Send invitation');
       await settle(fixture);
       http
-        .expectOne('/api/organizations/current/invitations')
+        .expectOne({ method: 'POST', url: '/api/organizations/current/invitations' })
         .flush(null, { status: 202, statusText: 'Accepted' });
       await settle(fixture);
       await settle(fixture);
 
+      // The list of open invitations loads again and shows the new one.
+      expect(
+        http.match({ method: 'GET', url: '/api/organizations/current/invitations' }),
+      ).toHaveLength(2);
       expect(notice.isConnected).toBe(true);
       expect(notice.textContent).toContain('We have sent an invitation to lea@muster.de.');
       expect((fixture.nativeElement as HTMLElement).querySelector('app-invite-member')).toBeNull();
