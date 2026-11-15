@@ -1,6 +1,9 @@
 package de.rechnum.audit;
 
 import de.rechnum.audit.AuditEvent.Target;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -28,50 +31,28 @@ public class AuditEntries {
 
     // The fields the hash covers, in its order, then the hash's own inputs and result (V9, V11). The time and the
     // values are written as audit_log_hash reads them, so that each row can be checked again.
-    private static final List<String> EXPORTED = List.of(
-            "id",
-            "tenant_id",
-            "seq",
-            "to_char(occurred_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')",
-            "actor_user_id",
-            "actor_email",
-            "actor_role",
-            "actor_org_id",
-            "mandate_id",
-            "action",
-            "target_type",
-            "target_id",
-            "old_value::text",
-            "new_value::text",
-            "actor_first_name",
-            "actor_last_name",
-            "target_email",
-            "target_first_name",
-            "target_last_name",
-            "prev_hash",
-            "hash");
-    private static final List<String> EXPORT_HEADER = List.of(
-            "id",
-            "tenant_id",
-            "seq",
-            "occurred_at",
-            "actor_user_id",
-            "actor_email",
-            "actor_role",
-            "actor_org_id",
-            "mandate_id",
-            "action",
-            "target_type",
-            "target_id",
-            "old_value",
-            "new_value",
-            "actor_first_name",
-            "actor_last_name",
-            "target_email",
-            "target_first_name",
-            "target_last_name",
-            "prev_hash",
-            "hash");
+    private static final List<Column> EXPORTED = List.of(
+            new Column("id"),
+            new Column("tenant_id"),
+            new Column("seq"),
+            new Column("occurred_at", "to_char(occurred_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')"),
+            new Column("actor_user_id"),
+            new Column("actor_email"),
+            new Column("actor_role"),
+            new Column("actor_org_id"),
+            new Column("mandate_id"),
+            new Column("action"),
+            new Column("target_type"),
+            new Column("target_id"),
+            new Column("old_value", "old_value::text"),
+            new Column("new_value", "new_value::text"),
+            new Column("actor_first_name"),
+            new Column("actor_last_name"),
+            new Column("target_email"),
+            new Column("target_first_name"),
+            new Column("target_last_name"),
+            new Column("prev_hash"),
+            new Column("hash"));
 
     // Exports are built in memory; a larger one is exported period by period, and only a few are built at once on an
     // instance, whatever the rate limits let through (ADR 0028).
@@ -152,40 +133,38 @@ public class AuditEntries {
     }
 
     private Export build(UUID organizationId, Filter filter, UUID actorId, String actorRole) {
+        // The head first, then the rows up to it: entries written meanwhile are not in the export.
+        var head = jdbc.sql("select seq, hash from audit_log where tenant_id = ? order by seq desc limit 1")
+                .param(organizationId)
+                .query((rs, row) -> new Head(rs.getLong("seq"), rs.getString("hash")))
+                .optional();
         var params = new HashMap<String, Object>();
         params.put("organization", organizationId);
-        var filtered = new StringBuilder();
-        where(filter, filtered, params);
-        // The head of the log and the number of entries up to it in one statement; the rows are then read up to that
-        // head, so entries written meanwhile are in neither.
-        var head = jdbc.sql("""
-                        select head.seq, head.hash,
-                               (select count(*) from audit_log
-                                where tenant_id = :organization and seq <= head.seq%s) as entries
-                        from (select seq, hash from audit_log where tenant_id = :organization
-                              order by seq desc limit 1) head""".formatted(filtered))
-                .params(params)
-                .query((rs, row) -> new Head(rs.getLong("seq"), rs.getString("hash"), rs.getLong("entries")))
-                .optional();
-        if (head.isPresent() && head.get().entries() > MAX_EXPORTED) {
-            throw new ExportTooLargeException(MAX_EXPORTED);
-        }
         params.put("head", head.map(Head::position).orElse(0L));
-        var sql = new StringBuilder("select " + String.join(", ", EXPORTED)
+        // One more than an export holds tells that it would hold too many, without counting them all first.
+        params.put("limit", MAX_EXPORTED + 1);
+        var sql = new StringBuilder("select "
+                + String.join(", ", EXPORTED.stream().map(Column::select).toList())
                 + " from audit_log where tenant_id = :organization and seq <= :head");
-        sql.append(filtered).append(" order by seq");
-        var csv = new StringBuilder(String.join(",", EXPORT_HEADER)).append("\r\n");
+        where(filter, sql, params);
+        sql.append(" order by seq limit :limit");
+        var csv = new ByteArrayOutputStream();
+        var writer = new PrintWriter(new OutputStreamWriter(csv, StandardCharsets.UTF_8));
+        writer.print(String.join(",", EXPORTED.stream().map(Column::name).toList()) + "\r\n");
         var rows = new long[] {0};
         jdbc.sql(sql.toString()).params(params).query(rs -> {
-            for (var column = 1; column <= EXPORT_HEADER.size(); column++) {
-                if (column > 1) {
-                    csv.append(',');
-                }
-                csv.append(Csv.cell(rs.getString(column)));
+            if (++rows[0] > MAX_EXPORTED) {
+                throw new ExportTooLargeException(MAX_EXPORTED);
             }
-            csv.append("\r\n");
-            rows[0]++;
+            for (var column = 1; column <= EXPORTED.size(); column++) {
+                if (column > 1) {
+                    writer.print(',');
+                }
+                writer.print(Csv.cell(rs.getString(column)));
+            }
+            writer.print("\r\n");
         });
+        writer.flush();
         var recorded = new LinkedHashMap<String, Object>();
         if (filter.area() != null) {
             recorded.put("area", filter.area());
@@ -210,10 +189,22 @@ public class AuditEntries {
                 new Target("organization", organizationId),
                 null,
                 recorded));
-        return new Export(csv.toString().getBytes(StandardCharsets.UTF_8), rows[0]);
+        return new Export(csv.toByteArray(), head.map(Head::position).orElse(null));
     }
 
-    private record Head(long position, String hash, long entries) {}
+    private record Head(long position, String hash) {}
+
+    /** A column of the export; the select is the column itself unless the hash reads it in another form. */
+    private record Column(String name, String expression) {
+
+        Column(String name) {
+            this(name, name);
+        }
+
+        String select() {
+            return expression + " as " + name;
+        }
+    }
 
     private static void where(Filter filter, StringBuilder sql, Map<String, Object> params) {
         if (filter.area() != null) {
@@ -273,9 +264,9 @@ public class AuditEntries {
     /**
      * An export as CSV.
      *
-     * @param entries how many entries it holds
+     * @param head the position of the log's newest entry when it was read, null for an empty log
      */
-    public record Export(byte[] csv, long entries) {}
+    public record Export(byte[] csv, @Nullable Long head) {}
 
     /** Which entries to read; each part left out reads all. {@code until} is exclusive. */
     public record Filter(
