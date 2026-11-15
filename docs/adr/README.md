@@ -9,7 +9,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-modular-monolith.md) | Modular monolith | Accepted |
-| [0002](0002-code-first-openapi.md) | Code-first OpenAPI with generated frontend client | Accepted |
+| [0002](0002-code-first-openapi.md) | Code-first OpenAPI with generated frontend client | Accepted, permissions as an open set by 0025 |
 | [0003](0003-multi-tenancy.md) | Multi-tenancy: shared schema with tenant_id and RLS | Accepted, tenant context specified by 0019, database roles and RLS by 0020 |
 | [0004](0004-organizations-and-mandates.md) | Organizations, memberships and advisor mandates | Accepted, retention specified by 0017, audit log evidence extended by 0018, advisor firms and mandate setup specified by 0021 |
 | [0005](0005-configuration-profiles.md) | Configuration profiles and environments | Accepted |

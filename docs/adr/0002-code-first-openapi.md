@@ -1,6 +1,6 @@
 # 0002. Code-first OpenAPI with generated frontend client
 
-- Status: Accepted
+- Status: Accepted (permissions as an open set by [0025](0025-permissions-as-an-open-set.md))
 - Date: 2026-10-18
 
 ## Context
