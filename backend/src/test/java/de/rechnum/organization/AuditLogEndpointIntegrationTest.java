@@ -260,6 +260,22 @@ class AuditLogEndpointIntegrationTest {
         assertThat(check(member(organization, Role.ADMIN, null, null))).hasStatus(HttpStatus.OK);
     }
 
+    // An admin of several organizations has the checks of each.
+    @Test
+    void checksInOneOrganizationLeaveThoseInAnother() {
+        var owner = member(organization(), Role.OWNER, null, null);
+        var sameUserElsewhere = new Member(owner.userId(), owner.email(), organization());
+        superuser
+                .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, 'OWNER')")
+                .params(sameUserElsewhere.organizationId(), owner.userId())
+                .update();
+        for (var i = 0; i < 10; i++) {
+            assertThat(check(owner)).hasStatus(HttpStatus.OK);
+        }
+
+        assertThat(check(sameUserElsewhere)).hasStatus(HttpStatus.OK);
+    }
+
     // However many members it has, an organization's log is recomputed a bounded number of times.
     @Test
     void anOrganizationIsCheckedALimitedNumberOfTimes() {
