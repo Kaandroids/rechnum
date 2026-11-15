@@ -1,6 +1,7 @@
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Member, UserOrganization } from '../api';
 import { authPageProviders, clickButton, findButton, settle, signIn, text } from '../auth/testing';
 import { Members } from './members';
@@ -80,12 +81,14 @@ describe('Members', () => {
     await settle(fixture);
 
     // Avatar letters, name or else email, the email below a name, and the user's own badge.
+    // Without the right to manage members, only leaving: the page says why (#182).
     expect(rows()).toEqual([
-      ['Aanna@muster.de', 'Owner', 'Oct 3, 2026'],
-      ['Jjonas@muster.de', 'Owner', 'Oct 20, 2026'],
-      ['Llea@muster.deYou', 'Administrator', 'Oct 12, 2026'],
-      ['TWTobias Webertobias@muster.de', 'Read-only', 'Oct 5, 2026'],
+      ['Aanna@muster.de', 'Owner', 'Oct 3, 2026', ''],
+      ['Jjonas@muster.de', 'Owner', 'Oct 20, 2026', ''],
+      ['Llea@muster.deYou', 'Administrator', 'Oct 12, 2026', 'Leave'],
+      ['TWTobias Webertobias@muster.de', 'Read-only', 'Oct 5, 2026', ''],
     ]);
+    expect(text(fixture)).toContain('Owners and administrators can manage members.');
     expect(text(fixture)).toContain('4 members');
     expect(text(fixture)).toContain('The organization always needs at least one owner.');
   });
@@ -273,6 +276,156 @@ describe('Members', () => {
       await settle(fixture);
 
       expect((fixture.nativeElement as HTMLElement).querySelector('app-invite-member')).toBeNull();
+    });
+  });
+
+  describe('removing and leaving', () => {
+    const anna = member('user-1', 'anna@muster.de', 'OWNER', '2026-10-03T09:00:00Z', {
+      firstName: 'Anna',
+      lastName: 'Neumann',
+    });
+    const jonas = member('user-4', 'jonas@muster.de', 'OWNER', '2026-10-20T09:00:00Z');
+    const lea = member('user-2', 'lea@muster.de', 'ADMIN', '2026-10-12T09:00:00Z');
+    const tobias = member('user-3', 'tobias@muster.de', 'VIEWER', '2026-10-05T09:00:00Z', {
+      firstName: 'Tobias',
+      lastName: 'Weber',
+    });
+    const ADMIN: UserOrganization.PermissionsEnum[] = ['VIEW_ORGANIZATION', 'MANAGE_MEMBERS'];
+    const OWNER: UserOrganization.PermissionsEnum[] = [...ADMIN, 'MANAGE_OWNERS'];
+
+    async function page(permissions: UserOrganization.PermissionsEnum[], members: Member[]) {
+      const rendered = await render(permissions);
+      rendered.http.expectOne('/api/organizations/current/members').flush(members);
+      if (permissions.includes('MANAGE_MEMBERS')) {
+        rendered.http.expectOne('/api/organizations/current/invitations').flush([]);
+      }
+      await settle(rendered.fixture);
+      const root = rendered.fixture.nativeElement as HTMLElement;
+      const button = (label: string) =>
+        root.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+      const dialog = () =>
+        document.querySelector('ui-confirm-dialog')?.textContent?.replace(/\s+/g, ' ');
+      const press = (label: string) =>
+        Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
+          .find((b) => b.textContent?.trim() === label)!
+          .click();
+      return { ...rendered, root, button, dialog, press };
+    }
+
+    it('lets an administrator remove others but not owners', async () => {
+      const { button } = await page(ADMIN, [anna, jonas, lea, tobias]);
+
+      expect(button('Remove Tobias Weber')).not.toBeNull();
+      expect(button('Remove Anna Neumann')).toBeNull();
+      expect(button('Remove jonas@muster.de')).toBeNull();
+    });
+
+    it('lets an owner remove owners, but never the last one', async () => {
+      const both = await page(OWNER, [anna, jonas, lea, tobias]);
+      expect(both.button('Remove Anna Neumann')).not.toBeNull();
+      TestBed.resetTestingModule();
+
+      const last = await page(OWNER, [anna, lea, tobias]);
+      expect(last.button('Remove Anna Neumann')).toBeNull();
+    });
+
+    it('removes after asking, says so and moves focus to the list', async () => {
+      const { fixture, http, button, dialog, press, rows } = await page(ADMIN, [anna, lea, tobias]);
+      button('Remove Tobias Weber')!.focus();
+
+      button('Remove Tobias Weber')!.click();
+      await settle(fixture);
+      expect(dialog()).toContain('Remove Tobias Weber?');
+      expect(dialog()).toContain('Tobias Weber loses access to Muster GmbH at once.');
+      http.expectNone({ method: 'DELETE', url: '/api/organizations/current/members/user-3' });
+      press('Remove');
+      await settle(fixture);
+      http
+        .expectOne({ method: 'DELETE', url: '/api/organizations/current/members/user-3' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle(fixture);
+      http.expectOne('/api/organizations/current/members').flush([anna, lea]);
+      await settle(fixture);
+      await settle(fixture);
+
+      expect(text(fixture)).toContain('Tobias Weber no longer has access to Muster GmbH.');
+      expect(rows()).toHaveLength(2);
+      expect(document.activeElement?.id).toBe('members-heading');
+    });
+
+    it('tells an owner being removed that they get an email', async () => {
+      const { fixture, button, dialog } = await page(OWNER, [anna, jonas, lea]);
+
+      button('Remove Anna Neumann')!.click();
+      await settle(fixture);
+
+      expect(dialog()).toContain('As an owner, Anna Neumann gets an email about it.');
+    });
+
+    it('keeps the member and focus when removing is cancelled or fails', async () => {
+      const { fixture, http, button, press, root } = await page(ADMIN, [anna, lea, tobias]);
+      const remove = button('Remove Tobias Weber')!;
+
+      remove.click();
+      await settle(fixture);
+      press('Cancel');
+      await settle(fixture);
+      http.expectNone({ method: 'DELETE', url: '/api/organizations/current/members/user-3' });
+
+      remove.focus();
+      remove.click();
+      await settle(fixture);
+      press('Remove');
+      await settle(fixture);
+      http
+        .expectOne({ method: 'DELETE', url: '/api/organizations/current/members/user-3' })
+        .flush(null, { status: 409, statusText: 'Conflict' });
+      await settle(fixture);
+      http.expectOne('/api/organizations/current/members').flush([anna, lea, tobias]);
+      await settle(fixture);
+      await settle(fixture);
+
+      expect(root.textContent).toContain('The organization needs another owner first');
+      expect(document.activeElement).toBe(button('Remove Tobias Weber'));
+      expect(button('Remove Tobias Weber')!.getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('lets a member leave after asking and opens another organization', async () => {
+      const { fixture, button, dialog, press } = await page(['VIEW_ORGANIZATION'], [anna, lea]);
+      const leave = vi.spyOn(TestBed.inject(Organizations), 'leaveCurrent').mockResolvedValue(true);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      button('Leave Muster GmbH')!.click();
+      await settle(fixture);
+      expect(dialog()).toContain(
+        'You lose access to Muster GmbH at once. You can only come back with a new invitation.',
+      );
+      expect(leave).not.toHaveBeenCalled();
+      press('Leave');
+      await settle(fixture);
+
+      expect(leave).toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith('/');
+    });
+
+    it('sends a member who left their last organization to set one up', async () => {
+      const { fixture, button, press } = await page(['VIEW_ORGANIZATION'], [anna, lea]);
+      vi.spyOn(TestBed.inject(Organizations), 'leaveCurrent').mockResolvedValue(false);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      button('Leave Muster GmbH')!.click();
+      await settle(fixture);
+      press('Leave');
+      await settle(fixture);
+
+      expect(navigate).toHaveBeenCalledWith('/organizations/new');
+    });
+
+    it('offers no leaving to the last owner', async () => {
+      const soleOwner: Member = { ...lea, role: 'OWNER' };
+      const { button } = await page(OWNER, [soleOwner, tobias]);
+
+      expect(button('Leave Muster GmbH')).toBeNull();
     });
   });
 });

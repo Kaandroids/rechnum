@@ -239,4 +239,51 @@ describe('Organizations', () => {
       'org-1',
     ]);
   });
+
+  it('leaves the organization and works in another one, not taking it for a lost one', async () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn();
+    const http = TestBed.inject(HttpTestingController);
+    const session = TestBed.inject(Session);
+    const selection = session.selectOrganization('org-2');
+    answerSelection('org-2');
+    await selection;
+
+    const left = TestBed.inject(Organizations).leaveCurrent();
+    http
+      .expectOne({ method: 'POST', url: '/api/organizations/current/leave' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await Promise.resolve();
+    // A token that acts in no organization, before choosing the next.
+    const refresh = http.expectOne('/api/auth/refresh');
+    expect(refresh.request.body).toEqual({ organizationId: null });
+    refresh.flush({ accessToken: accessToken('user-1'), expiresIn: 900 });
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/organizations').flush([organization('org-1', 'Muster GmbH')]);
+    await new Promise((resolve) => setTimeout(resolve));
+    answerSelection('org-1');
+
+    expect(await left).toBe(true);
+    expect(session.organizationId()).toBe('org-1');
+    expect(session.organizationLost()).toBe(false);
+  });
+
+  it('says when no organization is left after leaving', async () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn();
+    const http = TestBed.inject(HttpTestingController);
+
+    const left = TestBed.inject(Organizations).leaveCurrent();
+    http
+      .expectOne({ method: 'POST', url: '/api/organizations/current/leave' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await Promise.resolve();
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-1'), expiresIn: 900 });
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/organizations').flush([]);
+
+    expect(await left).toBe(false);
+  });
 });
