@@ -7,20 +7,30 @@ import de.rechnum.identity.AccessTokenClaims;
 import de.rechnum.identity.Accounts;
 import de.rechnum.identity.Accounts.Profile;
 import de.rechnum.ratelimit.RateLimiter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,13 +46,19 @@ class AuditLogController {
     private final Accounts accounts;
     private final CurrentOrganization currentOrganization;
     private final RateLimiter rateLimiter;
+    private final Clock clock;
 
     AuditLogController(
-            AuditEntries entries, Accounts accounts, CurrentOrganization currentOrganization, RateLimiter rateLimiter) {
+            AuditEntries entries,
+            Accounts accounts,
+            CurrentOrganization currentOrganization,
+            RateLimiter rateLimiter,
+            Clock clock) {
         this.entries = entries;
         this.accounts = accounts;
         this.currentOrganization = currentOrganization;
         this.rateLimiter = rateLimiter;
+        this.clock = clock;
     }
 
     /**
@@ -80,6 +96,42 @@ class AuditLogController {
         return new AuditLogPage(
                 page.stream().map(entry -> AuditLogEntry.of(entry, existing)).toList(),
                 found.size() > size ? page.getLast().position() : null);
+    }
+
+    /**
+     * The filtered entries as CSV, oldest first, with the full copies of who acted, deleted accounts included: what a
+     * tax audit receives (GoBD, Datenzugriff). Every export is recorded in the log before it is returned (ADR 0028).
+     */
+    @PostMapping(value = "/audit-log/export", produces = "text/csv")
+    @ApiResponse(
+            responseCode = "200",
+            content = @Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary")))
+    @RequiresPermission(Permission.VIEW_AUDIT_LOG)
+    ResponseEntity<byte[]> exportAuditLog(
+            @RequestParam(required = false) @Nullable @Pattern(regexp = "[a-z_]{1,40}") String area,
+            @RequestParam(required = false) @Nullable UUID actor,
+            @RequestParam(required = false) @Nullable Instant from,
+            @RequestParam(required = false) @Nullable Instant until,
+            @AuthenticationPrincipal Jwt accessToken) {
+        var organization = currentOrganization.get();
+        var userId = AccessTokenClaims.userId(accessToken);
+        rateLimiter.consume(AuditLogRateLimits.EXPORT_PER_MEMBER, userId + ":" + organization.id());
+        rateLimiter.consume(
+                AuditLogRateLimits.EXPORT_PER_ORGANIZATION, organization.id().toString());
+        var export = entries.export(
+                organization.id(),
+                new Filter(area, actor, from, until),
+                userId,
+                organization.role().name());
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename("audit-log-" + LocalDate.now(clock) + ".csv")
+                                .build()
+                                .toString())
+                .body(export.csv());
     }
 
     /**

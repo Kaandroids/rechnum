@@ -346,6 +346,52 @@ paths:
           description: OK
       tags:
       - audit-log
+  /api/organizations/current/audit-log/export:
+    post:
+      operationId: exportAuditLog
+      parameters:
+      - in: query
+        name: area
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          pattern: "[a-z_]{1,40}"
+      - in: query
+        name: actor
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: from
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
+      - in: query
+        name: until
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
+      responses:
+        "200":
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: OK
+      tags:
+      - audit-log
   /api/organizations/current/invitations:
     get:
       operationId: listInvitations
