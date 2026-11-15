@@ -2,6 +2,7 @@ package de.rechnum.audit;
 
 import de.rechnum.identity.Accounts;
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
@@ -35,16 +36,21 @@ class AuditLog {
         // The change is written first: the entry follows a change that the database accepted, and every transaction
         // locks the changed rows before the organization's chain, never the other way round, which would deadlock.
         entityManager.flush();
-        // The actor's email is copied, so the entry still says who acted once the account is deleted (ADR 0017).
-        var actorEmail = event.actorId() == null ? null : accounts.emailOf(event.actorId());
+        // Who acted is copied, so the entry still says so once the account is deleted (ADR 0017, ADR 0024).
+        var actor = event.actorId() == null
+                ? null
+                : accounts.profilesOf(List.of(event.actorId())).get(event.actorId());
         jdbc.sql("""
-                        insert into audit_log (tenant_id, actor_user_id, actor_email, actor_role, actor_org_id, action,
-                                               target_type, target_id, old_value, new_value)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)""")
+                        insert into audit_log (tenant_id, actor_user_id, actor_email, actor_first_name, actor_last_name,
+                                               actor_role, actor_org_id, action, target_type, target_id, old_value,
+                                               new_value)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)""")
                 .params(
                         event.organizationId(),
                         event.actorId(),
-                        actorEmail,
+                        actor == null ? null : actor.email(),
+                        actor == null ? null : actor.name().firstName(),
+                        actor == null ? null : actor.name().lastName(),
                         event.actorRole(),
                         // Members act from the organization itself; advisors will act from their firm (ADR 0021).
                         event.actorId() == null ? null : event.organizationId(),
