@@ -426,6 +426,12 @@
         <target>Neues Passwort</target>
       </segment>
     </unit>
+    <unit id="3620188369327429839">
+      <segment state="translated">
+        <source>Save</source>
+        <target>Speichern</target>
+      </segment>
+    </unit>
     <unit id="3715596725146409911">
       <segment state="translated">
         <source>Owner</source>
@@ -976,6 +982,12 @@
       <segment state="translated">
         <source>Choose a password.</source>
         <target>Bitte wählen Sie ein Passwort.</target>
+      </segment>
+    </unit>
+    <unit id="7242011095909687577">
+      <segment state="translated">
+        <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
+        <target>Speichern: Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
       </segment>
     </unit>
     <unit id="731541641883102183">
