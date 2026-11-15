@@ -1,4 +1,4 @@
-import { NavGroup, visibleGroups } from './navigation';
+import { NAVIGATION, NavGroup, visibleGroups } from './navigation';
 
 describe('visibleGroups', () => {
   const groups: NavGroup[] = [
@@ -29,5 +29,16 @@ describe('visibleGroups', () => {
       undefined,
       'Organisation',
     ]);
+  });
+
+  // Owners and admins read the log (ADR 0024); the backend checks it on every request as well.
+  it('leads to the audit log only those who may read it', () => {
+    const paths = (permissions: string[]) =>
+      visibleGroups(NAVIGATION, permissions).flatMap((group) =>
+        group.items.map((item) => item.path),
+      );
+
+    expect(paths(['VIEW_ORGANIZATION', 'VIEW_AUDIT_LOG'])).toContain('/audit-log');
+    expect(paths(['VIEW_ORGANIZATION'])).not.toContain('/audit-log');
   });
 });
