@@ -21,6 +21,21 @@
         <source>Name of the organization</source>
       </segment>
     </unit>
+    <unit id="1275563020254788537">
+      <segment>
+        <source>No open invitations.</source>
+      </segment>
+    </unit>
+    <unit id="1284224782411966506">
+      <segment>
+        <source>Valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
+      </segment>
+    </unit>
+    <unit id="1304835771767246107">
+      <segment>
+        <source>Send the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again</source>
+      </segment>
+    </unit>
     <unit id="1354488011534618902">
       <segment>
         <source>Send invitation</source>
@@ -151,9 +166,19 @@
         <source>Loading members…</source>
       </segment>
     </unit>
+    <unit id="2204056879852942819">
+      <segment>
+        <source>This invitation was answered or withdrawn meanwhile.</source>
+      </segment>
+    </unit>
     <unit id="2204996388494028748">
       <segment>
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
+      </segment>
+    </unit>
+    <unit id="2291677025101730688">
+      <segment>
+        <source>We have sent the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again.</source>
       </segment>
     </unit>
     <unit id="2369742814572661392">
@@ -164,6 +189,11 @@
     <unit id="2488802128673382183">
       <segment>
         <source>Forgot it?</source>
+      </segment>
+    </unit>
+    <unit id="2516185121870993437">
+      <segment>
+        <source>Withdraw</source>
       </segment>
     </unit>
     <unit id="2614607010577950577">
@@ -381,6 +411,11 @@
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
       </segment>
     </unit>
+    <unit id="4757507927002475818">
+      <segment>
+        <source>Loading invitations…</source>
+      </segment>
+    </unit>
     <unit id="4768749765465246664">
       <segment>
         <source>Email</source>
@@ -399,6 +434,11 @@
     <unit id="4842227223972418506">
       <segment>
         <source><ph id="0" equiv="organization" disp="invitation.organizationName"/> sees that you declined. The link stops working; to join later, you need a new invitation.</source>
+      </segment>
+    </unit>
+    <unit id="4902015375534811388">
+      <segment>
+        <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
       </segment>
     </unit>
     <unit id="4908932208058171785">
@@ -429,6 +469,11 @@
     <unit id="5158191891313872673">
       <segment>
         <source>This email address is too long.</source>
+      </segment>
+    </unit>
+    <unit id="5163168762358038394">
+      <segment>
+        <source>Open invitations</source>
       </segment>
     </unit>
     <unit id="5207635742003539443">
@@ -484,6 +529,16 @@
     <unit id="5662883353637133508">
       <segment>
         <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
+      </segment>
+    </unit>
+    <unit id="6036999295637245636">
+      <segment>
+        <source>Renew</source>
+      </segment>
+    </unit>
+    <unit id="6057885441363582668">
+      <segment>
+        <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
       </segment>
     </unit>
     <unit id="6118970704315403213">
@@ -556,6 +611,11 @@
         <source>Link valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/></source>
       </segment>
     </unit>
+    <unit id="6601189798369616584">
+      <segment>
+        <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
+      </segment>
+    </unit>
     <unit id="6602287840278117941">
       <segment>
         <source>Use at least 12 characters.</source>
@@ -626,6 +686,11 @@
         <source>Invitation declined</source>
       </segment>
     </unit>
+    <unit id="7141664613387690457">
+      <segment>
+        <source>An open invitation for this address is renewed with the role chosen here.</source>
+      </segment>
+    </unit>
     <unit id="720557322859638078">
       <segment>
         <source>You</source>
@@ -641,9 +706,19 @@
         <source>Choose a password.</source>
       </segment>
     </unit>
+    <unit id="731541641883102183">
+      <segment>
+        <source>Expired on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
+      </segment>
+    </unit>
     <unit id="7330031149496672638">
       <segment>
         <source>You can now sign in with your email and password.</source>
+      </segment>
+    </unit>
+    <unit id="7454909008150139834">
+      <segment>
+        <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
       </segment>
     </unit>
     <unit id="7499171457478930272">
@@ -701,9 +776,19 @@
         <source>VAT 19 %</source>
       </segment>
     </unit>
+    <unit id="7924912164252500969">
+      <segment>
+        <source>Withdraw</source>
+      </segment>
+    </unit>
     <unit id="7931800762472416104">
       <segment>
         <source>You are working in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></source>
+      </segment>
+    </unit>
+    <unit id="383645832385410370">
+      <segment>
+        <source>The invitation for <ph id="0" equiv="email" disp="invitation.email"/> was withdrawn.</source>
       </segment>
     </unit>
     <unit id="3852555822014475933">
@@ -834,6 +919,11 @@
     <unit id="886682034279832903">
       <segment>
         <source>You may not invite with this role, or this address has an open invitation with a role you may not change.</source>
+      </segment>
+    </unit>
+    <unit id="8867057002613529822">
+      <segment>
+        <source>Send again</source>
       </segment>
     </unit>
     <unit id="8885348617516198844">

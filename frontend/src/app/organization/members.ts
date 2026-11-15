@@ -18,6 +18,7 @@ import { avatarLetters, displayName, hasName } from '../auth/person';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiHeading, UiIcon } from '../ui';
 import { InviteMember } from './invite-member';
+import { OpenInvitations } from './open-invitations';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from './organizations';
 import { compareRoles, roleLabel } from './roles';
@@ -28,7 +29,7 @@ import { compareRoles, roleLabel } from './roles';
  */
 @Component({
   selector: 'app-members',
-  imports: [DatePipe, InviteMember, UiAlert, UiButton, UiHeading, UiIcon],
+  imports: [DatePipe, InviteMember, OpenInvitations, UiAlert, UiButton, UiHeading, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-8' },
   template: `
@@ -156,6 +157,9 @@ import { compareRoles, roleLabel } from './roles';
     } @else {
       <p role="status" class="text-muted" i18n>Loading members…</p>
     }
+    @if (canInvite()) {
+      <app-open-invitations />
+    }
   `,
 })
 export class Members {
@@ -186,6 +190,7 @@ export class Members {
   private readonly injector = inject(Injector);
   protected readonly loading = signal(false);
   private readonly inviteButton = viewChild<ElementRef<HTMLButtonElement>>('inviteButton');
+  private readonly openInvitations = viewChild(OpenInvitations);
   protected readonly canInvite = computed(
     () => this.organizations.current()?.permissions.includes('MANAGE_MEMBERS') ?? false,
   );
@@ -216,6 +221,8 @@ export class Members {
   protected invited(email: string): void {
     this.invitedTo.set(email);
     this.closeInvite();
+    // A new invitation, or one renewed with a new role and expiry.
+    void this.openInvitations()?.load();
   }
 
   /** The form goes away, so focus returns to the button that opened it. */

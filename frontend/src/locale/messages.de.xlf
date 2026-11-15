@@ -24,6 +24,24 @@
         <target>Name der Organisation</target>
       </segment>
     </unit>
+    <unit id="1275563020254788537">
+      <segment state="translated">
+        <source>No open invitations.</source>
+        <target>Keine offenen Einladungen.</target>
+      </segment>
+    </unit>
+    <unit id="1284224782411966506">
+      <segment state="translated">
+        <source>Valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
+        <target>Gültig bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></target>
+      </segment>
+    </unit>
+    <unit id="1304835771767246107">
+      <segment state="translated">
+        <source>Send the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again</source>
+        <target>Einladung erneut an <ph id="0" equiv="email" disp="invitation.email"/> senden</target>
+      </segment>
+    </unit>
     <unit id="1354488011534618902">
       <segment state="translated">
         <source>Send invitation</source>
@@ -180,10 +198,22 @@
         <target>Mitglieder werden geladen …</target>
       </segment>
     </unit>
+    <unit id="2204056879852942819">
+      <segment state="translated">
+        <source>This invitation was answered or withdrawn meanwhile.</source>
+        <target>Diese Einladung wurde inzwischen beantwortet oder zurückgezogen.</target>
+      </segment>
+    </unit>
     <unit id="2204996388494028748">
       <segment state="translated">
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
         <target>Ein Link zum Zurücksetzen ist 30 Minuten gültig und funktioniert nur einmal. Wenn Sie damit gerade ein neues Passwort festgelegt haben, melden Sie sich mit diesem an. Andernfalls fordern Sie einen neuen Link an.</target>
+      </segment>
+    </unit>
+    <unit id="2291677025101730688">
+      <segment state="translated">
+        <source>We have sent the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again.</source>
+        <target>Wir haben die Einladung erneut an <ph id="0" equiv="email" disp="invitation.email"/> gesendet.</target>
       </segment>
     </unit>
     <unit id="2369742814572661392">
@@ -196,6 +226,12 @@
       <segment state="translated">
         <source>Forgot it?</source>
         <target>Vergessen?</target>
+      </segment>
+    </unit>
+    <unit id="2516185121870993437">
+      <segment state="translated">
+        <source>Withdraw</source>
+        <target>Zurückziehen</target>
       </segment>
     </unit>
     <unit id="2614607010577950577">
@@ -456,6 +492,12 @@
         <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
       </segment>
     </unit>
+    <unit id="4757507927002475818">
+      <segment state="translated">
+        <source>Loading invitations…</source>
+        <target>Einladungen werden geladen…</target>
+      </segment>
+    </unit>
     <unit id="4768749765465246664">
       <segment state="translated">
         <source>Email</source>
@@ -478,6 +520,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="organization" disp="invitation.organizationName"/> sees that you declined. The link stops working; to join later, you need a new invitation.</source>
         <target><ph id="0" equiv="organization" disp="invitation.organizationName"/> erfährt, dass Sie abgelehnt haben. Der Link funktioniert danach nicht mehr; für einen späteren Beitritt brauchen Sie eine neue Einladung.</target>
+      </segment>
+    </unit>
+    <unit id="4902015375534811388">
+      <segment state="translated">
+        <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
+        <target>Der Link funktioniert dann nicht mehr. Für einen späteren Beitritt braucht <ph id="0" equiv="email" disp="invitation.email"/> eine neue Einladung.</target>
       </segment>
     </unit>
     <unit id="4908932208058171785">
@@ -514,6 +562,12 @@
       <segment state="translated">
         <source>This email address is too long.</source>
         <target>Diese E-Mail-Adresse ist zu lang.</target>
+      </segment>
+    </unit>
+    <unit id="5163168762358038394">
+      <segment state="translated">
+        <source>Open invitations</source>
+        <target>Offene Einladungen</target>
       </segment>
     </unit>
     <unit id="5207635742003539443">
@@ -580,6 +634,18 @@
       <segment state="translated">
         <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
         <target>Rechnungen prüfen, <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ohne Kopfzerbrechen.</pc></target>
+      </segment>
+    </unit>
+    <unit id="6036999295637245636">
+      <segment state="translated">
+        <source>Renew</source>
+        <target>Erneuern</target>
+      </segment>
+    </unit>
+    <unit id="6057885441363582668">
+      <segment state="translated">
+        <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
+        <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> erneuern</target>
       </segment>
     </unit>
     <unit id="6118970704315403213">
@@ -666,6 +732,12 @@
         <target>Link gültig bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/></target>
       </segment>
     </unit>
+    <unit id="6601189798369616584">
+      <segment state="translated">
+        <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
+        <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> zurückziehen</target>
+      </segment>
+    </unit>
     <unit id="6602287840278117941">
       <segment state="translated">
         <source>Use at least 12 characters.</source>
@@ -750,6 +822,12 @@
         <target>Einladung abgelehnt</target>
       </segment>
     </unit>
+    <unit id="7141664613387690457">
+      <segment state="translated">
+        <source>An open invitation for this address is renewed with the role chosen here.</source>
+        <target>Eine offene Einladung an diese Adresse wird mit der hier gewählten Rolle erneuert.</target>
+      </segment>
+    </unit>
     <unit id="720557322859638078">
       <segment state="translated">
         <source>You</source>
@@ -768,10 +846,22 @@
         <target>Bitte wählen Sie ein Passwort.</target>
       </segment>
     </unit>
+    <unit id="731541641883102183">
+      <segment state="translated">
+        <source>Expired on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
+        <target>Abgelaufen am <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></target>
+      </segment>
+    </unit>
     <unit id="7330031149496672638">
       <segment state="translated">
         <source>You can now sign in with your email and password.</source>
         <target>Sie können sich jetzt mit Ihrer E-Mail-Adresse und Ihrem Passwort anmelden.</target>
+      </segment>
+    </unit>
+    <unit id="7454909008150139834">
+      <segment state="translated">
+        <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
+        <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> zurückziehen?</target>
       </segment>
     </unit>
     <unit id="7499171457478930272">
@@ -840,10 +930,22 @@
         <target>USt 19 %</target>
       </segment>
     </unit>
+    <unit id="7924912164252500969">
+      <segment state="translated">
+        <source>Withdraw</source>
+        <target>Zurückziehen</target>
+      </segment>
+    </unit>
     <unit id="7931800762472416104">
       <segment state="translated">
         <source>You are working in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></source>
         <target>Sie arbeiten in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></target>
+      </segment>
+    </unit>
+    <unit id="383645832385410370">
+      <segment state="translated">
+        <source>The invitation for <ph id="0" equiv="email" disp="invitation.email"/> was withdrawn.</source>
+        <target>Die Einladung für <ph id="0" equiv="email" disp="invitation.email"/> wurde zurückgezogen.</target>
       </segment>
     </unit>
     <unit id="3852555822014475933">
@@ -1000,6 +1102,12 @@
       <segment state="translated">
         <source>You may not invite with this role, or this address has an open invitation with a role you may not change.</source>
         <target>Sie dürfen nicht mit dieser Rolle einladen, oder für diese Adresse gibt es eine offene Einladung mit einer Rolle, die Sie nicht ändern dürfen.</target>
+      </segment>
+    </unit>
+    <unit id="8867057002613529822">
+      <segment state="translated">
+        <source>Send again</source>
+        <target>Erneut senden</target>
       </segment>
     </unit>
     <unit id="8885348617516198844">

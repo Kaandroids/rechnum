@@ -55,7 +55,14 @@ type Role = InviteRequest.RoleEnum;
         <ui-alert>{{ message }}</ui-alert>
       }
       <div class="grid items-start gap-5 sm:grid-cols-2">
-        <ui-form-field label="Email" i18n-label [error]="emailError()">
+        <!-- Inviting again is how an expired invitation or another role is sent: say so. -->
+        <ui-form-field
+          label="Email"
+          i18n-label
+          hint="An open invitation for this address is renewed with the role chosen here."
+          i18n-hint
+          [error]="emailError()"
+        >
           <input #email uiInput type="email" autocomplete="off" [formField]="inviteForm.email" />
         </ui-form-field>
         <ui-form-field label="Role" i18n-label [hint]="hint()">
