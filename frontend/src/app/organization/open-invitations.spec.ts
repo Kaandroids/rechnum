@@ -2,7 +2,8 @@ import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { OpenInvitation } from '../api';
-import { authPageProviders, settle } from '../auth/testing';
+import { Session } from '../auth/session';
+import { authPageProviders, clickButton, findButton, settle } from '../auth/testing';
 import { OpenInvitations } from './open-invitations';
 
 const LIST = '/api/organizations/current/invitations';
@@ -65,7 +66,7 @@ describe('OpenInvitations', () => {
   it('names each button with the address it acts on', async () => {
     const { button } = await render();
 
-    expect(button('Send the invitation to moritz@muster.de again')).not.toBeNull();
+    expect(button('Send again: invitation to moritz@muster.de')).not.toBeNull();
     expect(button('Renew the invitation for extern@beispiel.de')).not.toBeNull();
     expect(button('Withdraw the invitation for moritz@muster.de')).not.toBeNull();
   });
@@ -89,8 +90,8 @@ describe('OpenInvitations', () => {
   it('sends once, however often the button is pressed', async () => {
     const { fixture, http, button } = await render();
 
-    button('Send the invitation to moritz@muster.de again').click();
-    button('Send the invitation to moritz@muster.de again').click();
+    button('Send again: invitation to moritz@muster.de').click();
+    button('Send again: invitation to moritz@muster.de').click();
     await settle(fixture);
 
     expect(http.match({ method: 'POST', url: `${LIST}/inv-1/resend` })).toHaveLength(1);
@@ -138,7 +139,7 @@ describe('OpenInvitations', () => {
   it('says so and shows the list as it is when the invitation was answered meanwhile', async () => {
     const { fixture, http, button, root } = await render();
 
-    button('Send the invitation to moritz@muster.de again').click();
+    button('Send again: invitation to moritz@muster.de').click();
     await settle(fixture);
     http
       .expectOne({ method: 'POST', url: `${LIST}/inv-1/resend` })
@@ -182,7 +183,7 @@ describe('OpenInvitations', () => {
 
   it('keeps the busy state from an earlier press out of the next one after a failure', async () => {
     const { fixture, http, button } = await render();
-    button('Send the invitation to moritz@muster.de again').click();
+    button('Send again: invitation to moritz@muster.de').click();
     await settle(fixture);
     http.expectOne({ method: 'POST', url: `${LIST}/inv-1/resend` }).flush(null, {
       status: 429,
@@ -195,7 +196,117 @@ describe('OpenInvitations', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Too many attempts.');
     expect(
-      button('Send the invitation to moritz@muster.de again').getAttribute('aria-disabled'),
+      button('Send again: invitation to moritz@muster.de').getAttribute('aria-disabled'),
     ).toBeNull();
+  });
+
+  it('has the status region in the page before anything is said in it', async () => {
+    const { root } = await render();
+
+    expect(root.querySelector('[role="status"]')).not.toBeNull();
+  });
+
+  it('moves focus to the section when a row goes with the focused button', async () => {
+    const { fixture, http, button } = await render();
+    button('Send again: invitation to moritz@muster.de').focus();
+
+    button('Send again: invitation to moritz@muster.de').click();
+    await settle(fixture);
+    http
+      .expectOne({ method: 'POST', url: `${LIST}/inv-1/resend` })
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    http.expectOne(LIST).flush([expired]);
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(document.activeElement?.textContent?.trim()).toBe('Open invitations');
+  });
+
+  it('keeps focus on the button to try again when withdrawing fails', async () => {
+    const { fixture, http, button, confirm } = await render();
+    const withdraw = button('Withdraw the invitation for moritz@muster.de');
+    withdraw.focus();
+
+    withdraw.click();
+    await settle(fixture);
+    confirm('Withdraw');
+    await settle(fixture);
+    http
+      .expectOne({ method: 'DELETE', url: `${LIST}/inv-1` })
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    http.expectOne(LIST).flush([open, expired]);
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(document.activeElement).toBe(button('Withdraw the invitation for moritz@muster.de'));
+  });
+
+  it('shows the newest list when an older answer arrives late', async () => {
+    const { fixture, http, rows } = await render();
+    void fixture.componentInstance.load();
+    void fixture.componentInstance.load();
+    const [older, newer] = http.match(LIST);
+
+    newer.flush([expired]);
+    await settle(fixture);
+    older.flush([open, expired]);
+    await settle(fixture);
+
+    expect(rows()).toHaveLength(1);
+  });
+
+  it('refreshes the session and says so when managing members is no longer allowed', async () => {
+    const { fixture, http, button, root } = await render();
+    const refresh = vi.spyOn(TestBed.inject(Session), 'refresh').mockResolvedValue(true);
+
+    button('Send again: invitation to moritz@muster.de').click();
+    await settle(fixture);
+    http
+      .expectOne({ method: 'POST', url: `${LIST}/inv-1/resend` })
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+    http.expectOne(LIST).flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+
+    expect(refresh).toHaveBeenCalled();
+    expect(root.querySelector('ui-alert')?.textContent).toContain(
+      'You may no longer manage the invitations of this organization.',
+    );
+  });
+
+  it('offers to load the list again when it could not be loaded', async () => {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    const fixture = TestBed.createComponent(OpenInvitations);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(LIST).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+
+    clickButton(fixture, 'Try again');
+    http.expectOne(LIST).flush([open]);
+    await settle(fixture);
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('moritz@muster.de');
+    expect(findButton(fixture, 'Try again')).toBeUndefined();
+  });
+
+  it('does nothing more once the page is gone while the list loads again', async () => {
+    const { fixture, http, button, confirm } = await render();
+    button('Withdraw the invitation for moritz@muster.de').click();
+    await settle(fixture);
+    confirm('Withdraw');
+    await settle(fixture);
+    http
+      .expectOne({ method: 'DELETE', url: `${LIST}/inv-1` })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    const reload = http.expectOne(LIST);
+
+    // Gone while the list loads again.
+    fixture.destroy();
+    reload.flush([expired]);
+    // A focus scheduled on the destroyed page would throw here.
+    await settle();
   });
 });
