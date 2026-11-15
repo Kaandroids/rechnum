@@ -28,34 +28,6 @@ sequenceDiagram
 
 The organization is chosen per tab and kept in the tab's `sessionStorage`, so tabs can work in different organizations (ADR 0019).
 
-## Leaving an organization
-
-```mermaid
-sequenceDiagram
-    actor U as User
-    participant F as Frontend
-    participant B as Backend
-
-    U->>F: Leave, confirmed in a dialog
-    F->>B: POST /api/organizations/current/leave
-    alt the last owner
-        B-->>F: 409, the member stays
-    else
-        B-->>F: 204, membership removed, audit entry member.left
-        F->>B: POST /api/auth/refresh without an organization
-        B-->>F: Access token in no organization
-        F->>B: GET /api/organizations
-        alt another organization is left
-            F->>B: POST /api/auth/organization (the one worked in last)
-            F-->>U: Its overview
-        else none
-            F-->>U: Set up an organization
-        end
-    end
-```
-
-Leaving drops the organization from the token first, so the tab does not take it for a lost membership and show that notice. Removing someone else is the same for them: their next refresh with that organization answers 403, and their tab goes on without it.
-
 ## Refresh
 
 ```mermaid
