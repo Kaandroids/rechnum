@@ -53,6 +53,10 @@ class AuditLog {
         var profiles = accounts.profilesOf(people);
         var actor = event.actorId() == null ? null : profiles.get(event.actorId());
         var target = member == null ? null : profiles.get(member);
+        // An entry without the copy would no longer say who acted or whom it was about once the id points nowhere.
+        if ((event.actorId() != null && actor == null) || (member != null && target == null)) {
+            throw new IllegalStateException("No account for a person in the audit entry: " + event.action());
+        }
         jdbc.sql("""
                         insert into audit_log (tenant_id, actor_user_id, actor_email, actor_first_name, actor_last_name,
                                                actor_role, actor_org_id, action, target_type, target_id, target_email,
