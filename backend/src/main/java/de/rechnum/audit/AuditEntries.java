@@ -1,12 +1,21 @@
 package de.rechnum.audit;
 
+import de.rechnum.audit.AuditEvent.Target;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,14 +29,48 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class AuditEntries {
 
+    // The fields the hash covers, in its order, then the hash's own inputs and result (V9, V11). The time and the
+    // values are written as audit_log_hash reads them, so that each row can be checked again.
+    private static final List<Column> EXPORTED = List.of(
+            new Column("id"),
+            new Column("tenant_id"),
+            new Column("seq"),
+            new Column("occurred_at", "to_char(occurred_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')"),
+            new Column("actor_user_id"),
+            new Column("actor_email"),
+            new Column("actor_role"),
+            new Column("actor_org_id"),
+            new Column("mandate_id"),
+            new Column("action"),
+            new Column("target_type"),
+            new Column("target_id"),
+            new Column("old_value", "old_value::text"),
+            new Column("new_value", "new_value::text"),
+            new Column("actor_first_name"),
+            new Column("actor_last_name"),
+            new Column("target_email"),
+            new Column("target_first_name"),
+            new Column("target_last_name"),
+            new Column("prev_hash"),
+            new Column("hash"));
+
+    // Exports are built in memory; a larger one is exported period by period, and only a few are built at once on an
+    // instance, whatever the rate limits let through (ADR 0028).
+    static final int MAX_EXPORTED = 100_000;
+    private static final int MAX_CONCURRENT_EXPORTS = 2;
+    private static final Duration EXPORT_RETRY_AFTER = Duration.ofSeconds(10);
+
     private static final TypeReference<Map<String, Object>> VALUES = new TypeReference<>() {};
 
     private final JdbcClient jdbc;
     private final JsonMapper jsonMapper;
+    private final ApplicationEventPublisher events;
+    final Semaphore exports = new Semaphore(MAX_CONCURRENT_EXPORTS);
 
-    AuditEntries(JdbcClient jdbc, JsonMapper jsonMapper) {
+    AuditEntries(JdbcClient jdbc, JsonMapper jsonMapper, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.jsonMapper = jsonMapper;
+        this.events = events;
     }
 
     /**
@@ -43,23 +86,7 @@ public class AuditEntries {
             sql.append(" and seq < :before");
             params.put("before", before);
         }
-        if (filter.area() != null) {
-            // The area is the part of the action before the dot, such as "member" in "member.removed".
-            sql.append(" and split_part(action, '.', 1) = :area");
-            params.put("area", filter.area());
-        }
-        if (filter.actorId() != null) {
-            sql.append(" and actor_user_id = :actor");
-            params.put("actor", filter.actorId());
-        }
-        if (filter.from() != null) {
-            sql.append(" and occurred_at >= :from");
-            params.put("from", Timestamp.from(filter.from()));
-        }
-        if (filter.until() != null) {
-            sql.append(" and occurred_at < :until");
-            params.put("until", Timestamp.from(filter.until()));
-        }
+        where(filter, sql, params);
         sql.append(" order by seq desc limit :size");
         params.put("size", size);
         return jdbc.sql(sql.toString())
@@ -82,6 +109,121 @@ public class AuditEntries {
                         values(rs.getString("new_value")),
                         rs.getString("hash")))
                 .list();
+    }
+
+    /**
+     * The filtered entries as CSV, oldest first, with the full copies of who acted and whom it was about, deleted
+     * accounts included, and every field the hash covers written as the hash reads it (ADR 0024, ADR 0028). Writes the
+     * export's own entry in the same transaction, so an export that is returned is always recorded.
+     *
+     * @param actorId who exports
+     * @param actorRole their role in the organization
+     */
+    @Transactional
+    public Export export(UUID organizationId, Filter filter, UUID actorId, String actorRole) {
+        // Refused at once rather than queued: a waiting export would hold its database connection.
+        if (!exports.tryAcquire()) {
+            throw new ExportBusyException(EXPORT_RETRY_AFTER);
+        }
+        try {
+            return build(organizationId, filter, actorId, actorRole);
+        } finally {
+            exports.release();
+        }
+    }
+
+    private Export build(UUID organizationId, Filter filter, UUID actorId, String actorRole) {
+        // The head first, then the rows up to it: entries written meanwhile are not in the export.
+        var head = jdbc.sql("select seq, hash from audit_log where tenant_id = ? order by seq desc limit 1")
+                .param(organizationId)
+                .query((rs, row) -> new Head(rs.getLong("seq"), rs.getString("hash")))
+                .optional();
+        var params = new HashMap<String, Object>();
+        params.put("organization", organizationId);
+        params.put("head", head.map(Head::position).orElse(0L));
+        // One more than an export holds tells that it would hold too many, without counting them all first.
+        params.put("limit", MAX_EXPORTED + 1);
+        var sql = new StringBuilder("select "
+                + String.join(", ", EXPORTED.stream().map(Column::select).toList())
+                + " from audit_log where tenant_id = :organization and seq <= :head");
+        where(filter, sql, params);
+        sql.append(" order by seq limit :limit");
+        var csv = new ByteArrayOutputStream();
+        var writer = new PrintWriter(new OutputStreamWriter(csv, StandardCharsets.UTF_8));
+        writer.print(String.join(",", EXPORTED.stream().map(Column::name).toList()) + "\r\n");
+        var rows = new long[] {0};
+        jdbc.sql(sql.toString()).params(params).query(rs -> {
+            if (++rows[0] > MAX_EXPORTED) {
+                throw new ExportTooLargeException(MAX_EXPORTED);
+            }
+            for (var column = 1; column <= EXPORTED.size(); column++) {
+                if (column > 1) {
+                    writer.print(',');
+                }
+                writer.print(Csv.cell(rs.getString(column)));
+            }
+            writer.print("\r\n");
+        });
+        writer.flush();
+        var recorded = new LinkedHashMap<String, Object>();
+        if (filter.area() != null) {
+            recorded.put("area", filter.area());
+        }
+        if (filter.actorId() != null) {
+            recorded.put("actor", filter.actorId());
+        }
+        if (filter.from() != null) {
+            recorded.put("from", filter.from().toString());
+        }
+        if (filter.until() != null) {
+            recorded.put("until", filter.until().toString());
+        }
+        recorded.put("entries", rows[0]);
+        // Whatever the filter: which state of the log the export was taken from.
+        head.ifPresent(found -> recorded.put("head", Map.of("position", found.position(), "hash", found.hash())));
+        events.publishEvent(new AuditEvent(
+                organizationId,
+                actorId,
+                actorRole,
+                "audit_log.exported",
+                new Target("organization", organizationId),
+                null,
+                recorded));
+        return new Export(csv.toByteArray(), head.map(Head::position).orElse(null));
+    }
+
+    private record Head(long position, String hash) {}
+
+    /** A column of the export; the select is the column itself unless the hash reads it in another form. */
+    private record Column(String name, String expression) {
+
+        Column(String name) {
+            this(name, name);
+        }
+
+        String select() {
+            return expression + " as " + name;
+        }
+    }
+
+    private static void where(Filter filter, StringBuilder sql, Map<String, Object> params) {
+        if (filter.area() != null) {
+            // The area is the part of the action before the dot, such as "member" in "member.removed".
+            sql.append(" and split_part(action, '.', 1) = :area");
+            params.put("area", filter.area());
+        }
+        if (filter.actorId() != null) {
+            sql.append(" and actor_user_id = :actor");
+            params.put("actor", filter.actorId());
+        }
+        if (filter.from() != null) {
+            sql.append(" and occurred_at >= :from");
+            params.put("from", Timestamp.from(filter.from()));
+        }
+        if (filter.until() != null) {
+            sql.append(" and occurred_at < :until");
+            params.put("until", Timestamp.from(filter.until()));
+        }
     }
 
     /**
@@ -118,6 +260,13 @@ public class AuditEntries {
             Instant checkedAt,
             @Nullable Long newest,
             @Nullable Long firstBroken) {}
+
+    /**
+     * An export as CSV.
+     *
+     * @param head the position of the log's newest entry when it was read, null for an empty log
+     */
+    public record Export(byte[] csv, @Nullable Long head) {}
 
     /** Which entries to read; each part left out reads all. {@code until} is exclusive. */
     public record Filter(

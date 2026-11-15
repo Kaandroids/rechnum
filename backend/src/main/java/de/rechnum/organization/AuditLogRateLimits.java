@@ -12,5 +12,9 @@ final class AuditLogRateLimits {
     static final RateLimit CHECK_PER_MEMBER = new RateLimit("audit-log-check-member", 10, Duration.ofHours(1));
     static final RateLimit CHECK_PER_ORGANIZATION = new RateLimit("audit-log-check", 60, Duration.ofHours(1));
 
+    // An export reads every entry it holds, like a check: limited the same way, counted apart (ADR 0028).
+    static final RateLimit EXPORT_PER_MEMBER = new RateLimit("audit-log-export-member", 10, Duration.ofHours(1));
+    static final RateLimit EXPORT_PER_ORGANIZATION = new RateLimit("audit-log-export", 60, Duration.ofHours(1));
+
     private AuditLogRateLimits() {}
 }
