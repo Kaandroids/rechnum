@@ -877,7 +877,7 @@ components:
           items:
             type: string
             description: A permission; clients ignore those they do not know (ADR
-              0025)
+              0026)
         role:
           type: string
           enum:
