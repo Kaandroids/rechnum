@@ -1,6 +1,6 @@
 # 0022. Permissions by organization role
 
-- Status: Accepted
+- Status: Accepted (reading the audit log added by [0024](0024-reading-the-audit-log.md))
 - Date: 2026-10-23
 
 ## Context
