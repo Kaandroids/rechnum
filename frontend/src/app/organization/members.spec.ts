@@ -190,10 +190,15 @@ describe('Members', () => {
     it('is offered only to those who may manage members', async () => {
       const viewer = await render(['VIEW_ORGANIZATION']);
       expect(inviteButton(viewer.fixture)).toBeUndefined();
+      // Open invitations too: whom the organization invited is for those who manage members.
+      viewer.http.expectNone('/api/organizations/current/invitations');
+      expect(viewer.fixture.nativeElement.querySelector('app-open-invitations')).toBeNull();
       TestBed.resetTestingModule();
 
       const admin = await render(['VIEW_ORGANIZATION', 'MANAGE_MEMBERS']);
       expect(inviteButton(admin.fixture)).toBeDefined();
+      admin.fixture.detectChanges();
+      expect(admin.fixture.nativeElement.querySelector('app-open-invitations')).not.toBeNull();
     });
 
     it('says the invitation went out and returns focus to the button', async () => {
@@ -214,11 +219,28 @@ describe('Members', () => {
       clickButton(fixture, 'Send invitation');
       await settle(fixture);
       http
-        .expectOne('/api/organizations/current/invitations')
+        .expectOne({ method: 'POST', url: '/api/organizations/current/invitations' })
         .flush(null, { status: 202, statusText: 'Accepted' });
       await settle(fixture);
       await settle(fixture);
 
+      // The list of open invitations loads again and shows the new one.
+      const lists = http.match({ method: 'GET', url: '/api/organizations/current/invitations' });
+      expect(lists).toHaveLength(2);
+      lists[1].flush([
+        {
+          id: 'inv-1',
+          email: 'lea@muster.de',
+          role: 'ACCOUNTANT',
+          expiresAt: '2999-11-21T12:00:00Z',
+          createdAt: '2026-11-14T12:00:00Z',
+        },
+      ]);
+      await settle(fixture);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('app-open-invitations li')
+          ?.textContent,
+      ).toContain('lea@muster.de');
       expect(notice.isConnected).toBe(true);
       expect(notice.textContent).toContain('We have sent an invitation to lea@muster.de.');
       expect((fixture.nativeElement as HTMLElement).querySelector('app-invite-member')).toBeNull();
