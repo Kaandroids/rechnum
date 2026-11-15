@@ -498,6 +498,8 @@ describe('Members', () => {
           select!.value = value;
           select!.dispatchEvent(new Event('change'));
         },
+        save: () =>
+          root.querySelector<HTMLButtonElement>(`button[aria-label="Save the role of ${name}"]`),
       };
     }
 
@@ -527,14 +529,31 @@ describe('Members', () => {
       expect(viewer.root.querySelector('tbody select')).toBeNull();
     });
 
-    it('changes a role on choosing it and says so, keeping focus on the select', async () => {
+    it('changes nothing while choosing, as arrow keys do, until the role is saved', async () => {
       const { fixture, http, root } = await page(ADMIN, [anna, lea, tobias]);
       const tobiasRole = roleOf(root, 'Tobias Weber');
-      tobiasRole.select!.focus();
+
+      // Arrow keys on a closed select choose one role after the other.
+      tobiasRole.choose('ACCOUNTANT');
+      tobiasRole.choose('ADMIN');
+      fixture.detectChanges();
+      http.expectNone({ method: 'PUT', url: '/api/organizations/current/members/user-3/role' });
+      expect(tobiasRole.save()).not.toBeNull();
+
+      // Back to the member's role: nothing to save.
+      tobiasRole.choose('VIEWER');
+      fixture.detectChanges();
+      expect(tobiasRole.save()).toBeNull();
+    });
+
+    it('changes the role once saved and says so, with focus back on the select', async () => {
+      const { fixture, http, root } = await page(ADMIN, [anna, lea, tobias]);
+      const tobiasRole = roleOf(root, 'Tobias Weber');
 
       tobiasRole.choose('ACCOUNTANT');
-      // Browsers drop focus when the row moves with its new role; jsdom does not.
-      tobiasRole.select!.blur();
+      fixture.detectChanges();
+      tobiasRole.save()!.focus();
+      tobiasRole.save()!.click();
       await settle(fixture);
       const request = http.expectOne({
         method: 'PUT',
@@ -547,13 +566,27 @@ describe('Members', () => {
 
       expect(text(fixture)).toContain('Tobias Weber is now Accountant.');
       expect(roleOf(root, 'Tobias Weber').select!.value).toBe('ACCOUNTANT');
+      // Save went with the change.
+      expect(roleOf(root, 'Tobias Weber').save()).toBeNull();
       expect(document.activeElement).toBe(roleOf(root, 'Tobias Weber').select);
     });
 
-    it('asks before making someone an owner and keeps the role when cancelled', async () => {
+    it('keeps Save busy while another change is saved', async () => {
+      const { fixture, root } = await page(ADMIN, [anna, lea, tobias]);
+      roleOf(root, 'Tobias Weber').choose('ACCOUNTANT');
+      fixture.detectChanges();
+      roleOf(root, 'Tobias Weber').save()!.click();
+      await settle(fixture);
+
+      expect(roleOf(root, 'Tobias Weber').save()?.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('asks before making someone an owner and keeps the choice prepared when cancelled', async () => {
       const { fixture, http, root, dialog, press } = await page(OWNER, [anna, lea, tobias]);
 
       roleOf(root, 'Tobias Weber').choose('OWNER');
+      fixture.detectChanges();
+      roleOf(root, 'Tobias Weber').save()!.click();
       await settle(fixture);
       expect(dialog()).toContain('Make Tobias Weber an owner?');
       expect(dialog()).toContain(
@@ -563,7 +596,7 @@ describe('Members', () => {
       await settle(fixture);
 
       http.expectNone({ method: 'PUT', url: '/api/organizations/current/members/user-3/role' });
-      expect(roleOf(root, 'Tobias Weber').select!.value).toBe('VIEWER');
+      expect(roleOf(root, 'Tobias Weber').save()?.getAttribute('aria-disabled')).toBeNull();
     });
 
     it('takes the new role into the list, e.g. a second owner frees the first', async () => {
@@ -571,6 +604,8 @@ describe('Members', () => {
       expect(roleOf(root, 'Anna Neumann').select).toBeNull();
 
       roleOf(root, 'Tobias Weber').choose('OWNER');
+      fixture.detectChanges();
+      roleOf(root, 'Tobias Weber').save()!.click();
       await settle(fixture);
       press('Make owner');
       await settle(fixture);
@@ -587,6 +622,8 @@ describe('Members', () => {
       const { fixture, http, root, dialog, press } = await page(OWNER, [anna, jonas, lea]);
 
       roleOf(root, 'Anna Neumann').choose('ADMIN');
+      fixture.detectChanges();
+      roleOf(root, 'Anna Neumann').save()!.click();
       await settle(fixture);
       expect(dialog()).toContain(
         'Anna Neumann is then no longer an owner of Muster GmbH and gets an email about it.',
@@ -604,6 +641,8 @@ describe('Members', () => {
       const { fixture, http, root } = await page(ADMIN, [anna, lea, tobias]);
 
       roleOf(root, 'Tobias Weber').choose('ADMIN');
+      fixture.detectChanges();
+      roleOf(root, 'Tobias Weber').save()!.click();
       await settle(fixture);
       http
         .expectOne({ method: 'PUT', url: '/api/organizations/current/members/user-3/role' })
@@ -625,16 +664,48 @@ describe('Members', () => {
       const { fixture, http, root } = await page(ADMIN, [anna, lea, tobias]);
 
       roleOf(root, 'Tobias Weber').choose('ADMIN');
+      fixture.detectChanges();
+      roleOf(root, 'Tobias Weber').save()!.click();
       await settle(fixture);
       http
         .expectOne({ method: 'PUT', url: '/api/organizations/current/members/user-3/role' })
         .flush(null, { status: 503, statusText: 'Unavailable' });
       await settle(fixture);
 
-      expect(roleOf(root, 'Tobias Weber').select!.value).toBe('VIEWER');
       http.expectOne('/api/organizations/current/members').flush([anna, lea, tobias]);
       await settle(fixture);
+      expect(roleOf(root, 'Tobias Weber').select!.value).toBe('VIEWER');
+      expect(roleOf(root, 'Tobias Weber').save()).toBeNull();
       expect(root.textContent).toContain('Something went wrong on our side.');
+    });
+
+    it('keeps a member with a role this client does not know removable, without a select', async () => {
+      const auditor = { ...tobias, role: 'AUDITOR' } as unknown as Member;
+      const { root, button } = await page(ADMIN, [anna, lea, auditor]);
+
+      expect(button('Remove Tobias Weber')).not.toBeNull();
+      expect(roleOf(root, 'Tobias Weber').select).toBeNull();
+    });
+
+    it('does nothing more once the page is gone after the right was lost', async () => {
+      const { fixture, http, root } = await page(ADMIN, [anna, lea, tobias]);
+      roleOf(root, 'Tobias Weber').choose('ADMIN');
+      fixture.detectChanges();
+      roleOf(root, 'Tobias Weber').save()!.click();
+      await settle(fixture);
+      http
+        .expectOne({ method: 'PUT', url: '/api/organizations/current/members/user-3/role' })
+        .flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle(fixture);
+
+      // Loading the rights moves the tab elsewhere, and the page goes.
+      fixture.destroy();
+      http.expectOne('/api/organizations').flush([organization('org-2', 'Zeta AG')]);
+      await settle();
+      answerSelection('org-2', 'user-2');
+      await settle();
+
+      http.expectNone('/api/organizations/current/members');
     });
   });
 });
