@@ -6,6 +6,12 @@
         <target><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="count"/> offen</target>
       </segment>
     </unit>
+    <unit id="1119961813594245235">
+      <segment state="translated">
+        <source>Change the role of <ph id="0" equiv="name" disp="name"/>?</source>
+        <target>Rolle von <ph id="0" equiv="name" disp="name"/> ändern?</target>
+      </segment>
+    </unit>
     <unit id="1144722711335201698">
       <segment state="translated">
         <source>Collapse sidebar</source>
@@ -234,6 +240,12 @@
         <target>Sie dürfen keine Mitglieder dieser Organisation mehr entfernen.</target>
       </segment>
     </unit>
+    <unit id="235149215565068594">
+      <segment state="translated">
+        <source>Make owner</source>
+        <target>Zum Inhaber ernennen</target>
+      </segment>
+    </unit>
     <unit id="2369742814572661392">
       <segment state="translated">
         <source>Loading…</source>
@@ -282,16 +294,16 @@
         <target>Mit dieser Adresse gibt es noch kein Konto. Legen Sie es jetzt an, dann sind Sie sofort dabei.</target>
       </segment>
     </unit>
+    <unit id="3060799438695159300">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="name"/> may then do everything in <ph id="1" equiv="organization" disp="organization"/>, also make and remove owners.</source>
+        <target><ph id="0" equiv="name" disp="name"/> darf dann alles in <ph id="1" equiv="organization" disp="organization"/>, auch Inhaber ernennen und entfernen.</target>
+      </segment>
+    </unit>
     <unit id="3076687427621376223">
       <segment state="translated">
         <source>Organization</source>
         <target>Organisation</target>
-      </segment>
-    </unit>
-    <unit id="3114000254867286725">
-      <segment state="translated">
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/> no longer has access to <ph id="1" equiv="INTERPOLATION_1" disp="{{ organizations.current()?.name }}"/>.</source>
-        <target><ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/> hat keinen Zugang mehr zu <ph id="1" equiv="INTERPOLATION_1" disp="{{ organizations.current()?.name }}"/>.</target>
       </segment>
     </unit>
     <unit id="3193976279273491157">
@@ -340,6 +352,12 @@
       <segment state="translated">
         <source>Sign in. We take care of the rest.</source>
         <target>Melden Sie sich an. Den Rest erledigen wir.</target>
+      </segment>
+    </unit>
+    <unit id="3389831603997020535">
+      <segment state="translated">
+        <source>Make <ph id="0" equiv="name" disp="name"/> an owner?</source>
+        <target><ph id="0" equiv="name" disp="name"/> zum Inhaber ernennen?</target>
       </segment>
     </unit>
     <unit id="7966731029127048782">
@@ -516,6 +534,12 @@
         <target>Sie sind jetzt Mitglied von <ph id="0" equiv="organization" disp="organization.name"/>, aber wir konnten die Organisation nicht öffnen. <ph id="1" equiv="message" disp="message"/></target>
       </segment>
     </unit>
+    <unit id="4640172093652474645">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="name"/> no longer has access to <ph id="1" equiv="organization" disp="this.organizations.current()?.name"/>.</source>
+        <target><ph id="0" equiv="name" disp="name"/> hat keinen Zugang mehr zu <ph id="1" equiv="organization" disp="this.organizations.current()?.name"/>.</target>
+      </segment>
+    </unit>
     <unit id="4641819873625084705">
       <segment state="translated">
         <source>Search organizations</source>
@@ -532,6 +556,12 @@
       <segment state="translated">
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
         <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
+      </segment>
+    </unit>
+    <unit id="4732813507229734904">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="name"/> is then no longer an owner of <ph id="1" equiv="organization" disp="organization"/> and gets an email about it.</source>
+        <target><ph id="0" equiv="name" disp="name"/> ist dann kein Inhaber von <ph id="1" equiv="organization" disp="organization"/> mehr und erhält darüber eine E-Mail.</target>
       </segment>
     </unit>
     <unit id="4757507927002475818">
@@ -610,6 +640,12 @@
       <segment state="translated">
         <source>Enter your first name.</source>
         <target>Geben Sie Ihren Vornamen ein.</target>
+      </segment>
+    </unit>
+    <unit id="5056640568364364865">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
+        <target><ph id="0" equiv="name" disp="name"/> hat jetzt die Rolle <ph id="1" equiv="role" disp="roleLabel(role)"/>.</target>
       </segment>
     </unit>
     <unit id="5158191891313872673">
@@ -732,6 +768,12 @@
         <target>Doch noch eingefallen? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Anmelden</pc></target>
       </segment>
     </unit>
+    <unit id="6218065185245901276">
+      <segment state="translated">
+        <source>We have sent an invitation to <ph id="0" equiv="email" disp="email"/>.</source>
+        <target>Wir haben eine Einladung an <ph id="0" equiv="email" disp="email"/> gesendet.</target>
+      </segment>
+    </unit>
     <unit id="6256550833968056563">
       <segment state="translated">
         <source>Sign up · rechnum</source>
@@ -760,12 +802,6 @@
       <segment state="translated">
         <source>Member</source>
         <target>Mitglied</target>
-      </segment>
-    </unit>
-    <unit id="6301160005164965039">
-      <segment state="translated">
-        <source>We have sent an invitation to <ph id="0" equiv="INTERPOLATION" disp="{{ email }}"/>.</source>
-        <target>Wir haben eine Einladung an <ph id="0" equiv="INTERPOLATION" disp="{{ email }}"/> gesendet.</target>
       </segment>
     </unit>
     <unit id="6306138344256927663">
@@ -906,6 +942,12 @@
         <target>Mitglieder · rechnum</target>
       </segment>
     </unit>
+    <unit id="7032616879717491895">
+      <segment state="translated">
+        <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
+        <target>Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
+      </segment>
+    </unit>
     <unit id="7105490533744744390">
       <segment state="translated">
         <source>Invitation declined</source>
@@ -978,6 +1020,12 @@
         <target>Starten Sie in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">zwei Minuten.</pc></target>
       </segment>
     </unit>
+    <unit id="7545256182161001393">
+      <segment state="translated">
+        <source>Change role</source>
+        <target>Rolle ändern</target>
+      </segment>
+    </unit>
     <unit id="7553389800363905400">
       <segment state="translated">
         <source>VAT ID is valid</source>
@@ -1012,6 +1060,12 @@
       <segment state="translated">
         <source>You are the last owner of <ph id="0" equiv="organization" disp="organization"/>: make another member an owner before you leave.</source>
         <target>Sie sind der letzte Inhaber von <ph id="0" equiv="organization" disp="organization"/>: Ernennen Sie zuerst ein anderes Mitglied zum Inhaber, bevor Sie gehen.</target>
+      </segment>
+    </unit>
+    <unit id="5535679608577687264">
+      <segment state="translated">
+        <source>You may no longer change roles in this organization.</source>
+        <target>Sie dürfen in dieser Organisation keine Rollen mehr ändern.</target>
       </segment>
     </unit>
     <unit id="5554528553553249088">
