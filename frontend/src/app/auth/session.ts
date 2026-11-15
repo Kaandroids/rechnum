@@ -95,8 +95,13 @@ export class Session {
    * tab does not take the left one for a lost membership.
    */
   async leaveOrganization(): Promise<boolean> {
+    // A refresh still running acts in the left organization; joining it would keep its token.
+    await this.refreshing;
     this.setOrganization(null);
-    return this.refresh();
+    const refreshed = await this.refresh();
+    // Its answer may have been a refusal for the left organization, which is no lost membership.
+    this.lost.set(false);
+    return refreshed;
   }
 
   /** Restores the session after a reload, if this browser had one. */

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DOCUMENT } from '@angular/common';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -13,7 +13,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Member, MembersService } from '../api';
 import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
@@ -58,9 +57,12 @@ import { compareRoles, roleLabel } from './roles';
             >
           }
         </div>
-        @if (actionFailure(); as message) {
-          <ui-alert class="max-w-xl">{{ message }}</ui-alert>
-        }
+        <!-- There from the start as well, so a refusal is read out though focus stays put. -->
+        <div aria-live="assertive">
+          @if (actionFailure(); as message) {
+            <ui-alert class="max-w-xl">{{ message }}</ui-alert>
+          }
+        </div>
       </div>
       @if (canInvite() && !inviting()) {
         <button #inviteButton uiButton="accent" type="button" (click)="openInvite()">
@@ -78,6 +80,7 @@ import { compareRoles, roleLabel } from './roles';
       <div>
         <!-- Stays while it retries, so focus is not lost with it. -->
         <button
+          #retryButton
           uiButton="secondary"
           type="button"
           [attr.aria-disabled]="loading() || null"
@@ -234,6 +237,8 @@ export class Members {
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly retryButton = viewChild<ElementRef<HTMLElement>>('retryButton');
+  private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   protected readonly loading = signal(false);
   private readonly inviteButton = viewChild<ElementRef<HTMLButtonElement>>('inviteButton');
@@ -250,7 +255,6 @@ export class Members {
   protected readonly busy = signal(false);
   private readonly dialogs = inject(UiDialogs);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly router = inject(Router);
   private readonly mayManageOwners = computed(
     () => this.organizations.current()?.permissions.includes('MANAGE_OWNERS') ?? false,
   );
@@ -328,14 +332,14 @@ export class Members {
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.actionFailure.set(this.failureMessage(apiFailure(error)));
+      this.actionFailure.set(await this.removeFailure(apiFailure(error)));
+    }
+    if (this.destroyRef.destroyed) {
+      return;
     }
     await this.load();
     this.busy.set(false);
-    // The row went with the focused button: the list's heading takes focus instead of the page.
-    if (!this.loaded()?.some((shown) => shown.userId === member.userId)) {
-      afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
-    }
+    this.keepFocus();
   }
 
   /** Asks first: the user loses access at once and needs a new invitation to come back. */
@@ -355,21 +359,20 @@ export class Members {
       return;
     }
     this.actionFailure.set(null);
-    let another: boolean;
     try {
-      another = await this.organizations.leaveCurrent();
+      // The shell then opens another organization, or the setup when none is left, and this
+      // page goes with the left one.
+      await this.organizations.leaveCurrent();
     } catch (error) {
       if (!this.destroyRef.destroyed) {
         this.busy.set(false);
-        this.actionFailure.set(this.failureMessage(apiFailure(error)));
+        this.actionFailure.set(leaveFailure(apiFailure(error), organization));
+        this.keepFocus();
       }
-      return;
     }
-    // The page is created anew for the next organization (shell.ts); without one, set one up.
-    await this.router.navigateByUrl(another ? '/' : '/organizations/new');
   }
 
-  private failureMessage(failure: ApiFailure): string {
+  private async removeFailure(failure: ApiFailure): Promise<string> {
     if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
       return $localize`The organization needs another owner first: make another member an owner.`;
     }
@@ -377,15 +380,34 @@ export class Members {
       return $localize`This member has left meanwhile.`;
     }
     if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
-      // A fresh token tells the page about the lost right, which then hides the buttons.
-      void this.session.refresh();
+      // Rights come with the list of organizations: loaded again, the page hides what the user
+      // may no longer do.
+      await this.organizations.selectAny().catch(() => undefined);
       return $localize`You may no longer remove members of this organization.`;
     }
     return apiFailureMessage(failure);
   }
 
+  /**
+   * After the page changed under the focused button, e.g. its row or the button went: focus goes
+   * to the list's heading, or to trying again when the list could not be loaded.
+   */
+  private keepFocus(): void {
+    afterNextRender(
+      () => {
+        const focused = this.document.activeElement;
+        if (focused && focused !== this.document.body && focused.isConnected) {
+          return;
+        }
+        (this.failed() ? this.retryButton() : this.heading())?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected openInvite(): void {
     this.removed.set(null);
+    this.actionFailure.set(null);
     this.invitedTo.set(null);
     this.inviting.set(true);
   }
@@ -432,4 +454,18 @@ export class Members {
       this.loading.set(false);
     }
   }
+}
+
+/** Refusals of leaving, worded for the user's own membership. */
+function leaveFailure(failure: ApiFailure, organization: string | undefined): string {
+  if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
+    return $localize`You are the last owner of ${organization}:organization:: make another member an owner before you leave.`;
+  }
+  if (
+    failure.kind === 'rejected' &&
+    (failure.status === HttpStatusCode.Forbidden || failure.status === HttpStatusCode.NotFound)
+  ) {
+    return $localize`You are no longer a member of ${organization}:organization:.`;
+  }
+  return apiFailureMessage(failure);
 }

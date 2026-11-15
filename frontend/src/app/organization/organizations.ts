@@ -104,13 +104,15 @@ export class Organizations {
   }
 
   /**
-   * Leaves the organization this tab works in (#180) and works in another of the user's; false if
-   * none is left. The last owner cannot leave: the backend refuses with 409.
+   * Leaves the organization this tab works in (#180). The shell then works in another of the
+   * user's, or offers to create one, as when an organization goes away. The last owner cannot
+   * leave: the backend refuses with 409.
    */
-  async leaveCurrent(): Promise<boolean> {
+  async leaveCurrent(): Promise<void> {
+    const left = this.session.organizationId();
     await firstValueFrom(this.members.leaveOrganization());
+    this.mine.update((organizations) => organizations.filter(({ id }) => id !== left));
     await this.session.leaveOrganization();
-    return this.selectAny();
   }
 
   /** Accepts an invitation (#184): the backend checks that it is for the signed-in account. */

@@ -876,6 +876,12 @@
         <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Anmelden</pc></target>
       </segment>
     </unit>
+    <unit id="6964159410783312048">
+      <segment state="translated">
+        <source>You are no longer a member of <ph id="0" equiv="organization" disp="organization"/>.</source>
+        <target>Sie sind kein Mitglied von <ph id="0" equiv="organization" disp="organization"/> mehr.</target>
+      </segment>
+    </unit>
     <unit id="2917314929120683887">
       <segment state="translated">
         <source>Continue</source>
@@ -1000,6 +1006,12 @@
       <segment state="translated">
         <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>
         <target>Ihr Unternehmen oder Ihre Kanzlei. Sie werden Inhaber und können anschließend Ihr Team einladen.</target>
+      </segment>
+    </unit>
+    <unit id="7764950664633214070">
+      <segment state="translated">
+        <source>You are the last owner of <ph id="0" equiv="organization" disp="organization"/>: make another member an owner before you leave.</source>
+        <target>Sie sind der letzte Inhaber von <ph id="0" equiv="organization" disp="organization"/>: Ernennen Sie zuerst ein anderes Mitglied zum Inhaber, bevor Sie gehen.</target>
       </segment>
     </unit>
     <unit id="5554528553553249088">
