@@ -1,6 +1,6 @@
 # 0013. Rate limiting of public auth endpoints
 
-- Status: Accepted, keys refined by 0015
+- Status: Accepted, keys refined by 0015, limits of the audit log check in 0027
 - Date: 2026-10-20
 
 ## Context
