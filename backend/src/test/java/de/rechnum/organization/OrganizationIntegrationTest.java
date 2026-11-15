@@ -112,7 +112,12 @@ class OrganizationIntegrationTest {
                 .bodyJson()
                 .extractingPath("$.permissions")
                 .asArray()
-                .containsExactly("VIEW_ORGANIZATION", "UPDATE_ORGANIZATION", "MANAGE_MEMBERS", "MANAGE_OWNERS");
+                .containsExactly(
+                        "VIEW_ORGANIZATION",
+                        "UPDATE_ORGANIZATION",
+                        "MANAGE_MEMBERS",
+                        "VIEW_AUDIT_LOG",
+                        "MANAGE_OWNERS");
     }
 
     @Test

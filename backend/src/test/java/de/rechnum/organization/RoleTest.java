@@ -18,10 +18,13 @@ class RoleTest {
     }
 
     @Test
-    void adminsManageTheOrganizationAndItsMembers() {
+    void adminsManageTheOrganizationAndItsMembersAndReadItsLog() {
         assertThat(Role.ADMIN.permissions())
                 .containsExactly(
-                        Permission.VIEW_ORGANIZATION, Permission.UPDATE_ORGANIZATION, Permission.MANAGE_MEMBERS);
+                        Permission.VIEW_ORGANIZATION,
+                        Permission.UPDATE_ORGANIZATION,
+                        Permission.MANAGE_MEMBERS,
+                        Permission.VIEW_AUDIT_LOG);
     }
 
     @Test

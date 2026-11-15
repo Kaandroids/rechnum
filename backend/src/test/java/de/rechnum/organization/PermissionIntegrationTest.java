@@ -155,6 +155,10 @@ class PermissionIntegrationTest {
         @RequiresPermission(Permission.MANAGE_MEMBERS)
         void manageMembers() {}
 
+        @GetMapping("/api/probes/VIEW_AUDIT_LOG")
+        @RequiresPermission(Permission.VIEW_AUDIT_LOG)
+        void viewAuditLog() {}
+
         @GetMapping("/api/probes/MANAGE_OWNERS")
         @RequiresPermission(Permission.MANAGE_OWNERS)
         void manageOwners() {}
