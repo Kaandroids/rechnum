@@ -51,6 +51,10 @@ class AuditLogController {
             @RequestParam(required = false) @Nullable Instant until,
             @RequestParam(required = false) @Nullable @Min(1) Long before,
             @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
+        // A deleted account is not to be followed through the log, not even by its id (ADR 0024).
+        if (actor != null && accounts.profilesOf(List.of(actor)).isEmpty()) {
+            return new AuditLogPage(List.of(), null);
+        }
         // One more than asked tells whether another page follows.
         var found =
                 entries.page(currentOrganization.get().id(), new Filter(area, actor, from, until), before, size + 1);
@@ -89,6 +93,7 @@ class AuditLogController {
      * its copy is kept only for audits, which get it through the export.
      *
      * @param actor who acted, null when nobody signed in did, such as an invitee declining through the link
+     * @param targetId null for a deleted account, which is not to be told apart from others by its id
      * @param subject the member the entry is about, for member entries; without name or address in entries written
      *     before those were kept
      */
@@ -124,6 +129,7 @@ class AuditLogController {
                                     false)
                             : Person.DELETED;
             Person subject = null;
+            var targetId = entry.targetId();
             if (isMember(entry)) {
                 if (existing.containsKey(entry.targetId())) {
                     // The copy of the member then: a former member is not followed to a later name or address.
@@ -135,6 +141,7 @@ class AuditLogController {
                             false);
                 } else {
                     subject = Person.DELETED;
+                    targetId = null;
                 }
             }
             return new AuditLogEntry(
@@ -144,7 +151,7 @@ class AuditLogController {
                     entry.actorRole(),
                     entry.action(),
                     entry.targetType(),
-                    entry.targetId(),
+                    targetId,
                     subject,
                     entry.oldValue(),
                     entry.newValue(),
