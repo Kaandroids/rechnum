@@ -29,6 +29,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0019](0019-tenant-context-in-the-access-token.md) | Tenant context in the access token | Accepted |
 | [0020](0020-database-roles-and-row-level-security.md) | Database roles and row-level security | Accepted |
 | [0021](0021-advisor-firms-and-mandate-setup.md) | Advisor firms and mandate setup | Accepted, scope permissions specified by 0022 |
-| [0022](0022-permissions-by-organization-role.md) | Permissions by organization role | Accepted, reading the audit log added by 0024 |
+| [0022](0022-permissions-by-organization-role.md) | Permissions by organization role | Accepted, reading the audit log added by 0024, open set in the API by 0025 |
 | [0023](0023-sign-in-after-completing-registration.md) | Sign in after completing the registration | Accepted |
 | [0024](0024-reading-the-audit-log.md) | Reading the audit log | Accepted |
+| [0025](0025-permissions-as-an-open-set.md) | Permissions as an open set in the API | Accepted |
