@@ -283,9 +283,7 @@ export class Members {
   protected readonly loading = signal(false);
   private readonly inviteButton = viewChild<ElementRef<HTMLButtonElement>>('inviteButton');
   private readonly openInvitations = viewChild(OpenInvitations);
-  protected readonly canInvite = computed(
-    () => this.organizations.current()?.permissions.includes('MANAGE_MEMBERS') ?? false,
-  );
+  protected readonly canInvite = computed(() => this.organizations.can('MANAGE_MEMBERS'));
   protected readonly inviting = signal(false);
   /** Roles chosen in a member's select but not saved yet, by member. */
   protected readonly drafts = signal<Record<string, Member.RoleEnum>>({});

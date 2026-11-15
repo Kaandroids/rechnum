@@ -3,7 +3,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { Member, UserOrganization } from '../api';
+import { Member, Permission } from '../api';
 import { authPageProviders, clickButton, findButton, settle, signIn, text } from '../auth/testing';
 import { Members } from './members';
 import { Organizations } from './organizations';
@@ -39,7 +39,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Members', () => {
-  async function render(permissions: UserOrganization.PermissionsEnum[] = ['VIEW_ORGANIZATION']) {
+  async function render(permissions: Permission[] = ['VIEW_ORGANIZATION']) {
     TestBed.configureTestingModule({
       // The dates below are UTC; without this they would shift with the machine's time zone.
       providers: [
@@ -291,10 +291,10 @@ describe('Members', () => {
       firstName: 'Tobias',
       lastName: 'Weber',
     });
-    const ADMIN: UserOrganization.PermissionsEnum[] = ['VIEW_ORGANIZATION', 'MANAGE_MEMBERS'];
-    const OWNER: UserOrganization.PermissionsEnum[] = [...ADMIN, 'MANAGE_OWNERS'];
+    const ADMIN: Permission[] = ['VIEW_ORGANIZATION', 'MANAGE_MEMBERS'];
+    const OWNER: Permission[] = [...ADMIN, 'MANAGE_OWNERS'];
 
-    async function page(permissions: UserOrganization.PermissionsEnum[], members: Member[]) {
+    async function page(permissions: Permission[], members: Member[]) {
       const rendered = await render(permissions);
       rendered.http.expectOne('/api/organizations/current/members').flush(members);
       if (permissions.includes('MANAGE_MEMBERS')) {

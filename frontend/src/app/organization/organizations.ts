@@ -1,6 +1,12 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { InvitationsService, MembersService, OrganizationsService, UserOrganization } from '../api';
+import {
+  InvitationsService,
+  MembersService,
+  OrganizationsService,
+  Permission,
+  UserOrganization,
+} from '../api';
 import { Session } from '../auth/session';
 import { ROLES } from './roles';
 
@@ -36,10 +42,17 @@ export class Organizations {
    * The roles the user may give or take away in the current organization, as the backend allows:
    * only owners touch the owner role (ADR 0022).
    */
-  readonly grantableRoles = computed(() => {
-    const permissions = this.current()?.permissions ?? [];
-    return ROLES.filter((role) => role !== 'OWNER' || permissions.includes('MANAGE_OWNERS'));
-  });
+  readonly grantableRoles = computed(() =>
+    ROLES.filter((role) => role !== 'OWNER' || this.can('MANAGE_OWNERS')),
+  );
+
+  /**
+   * Whether the user has the permission in the current organization. The list of permissions is
+   * open (ADR 0025): asking through the generated type keeps a misspelt or removed one a compile error.
+   */
+  can(permission: Permission): boolean {
+    return this.current()?.permissions.includes(permission) ?? false;
+  }
 
   private readonly recentIds = signal<string[]>([]);
   /** The user's organizations, the one worked in last first. */
