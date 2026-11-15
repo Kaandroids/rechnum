@@ -1,6 +1,6 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { InvitationsService, OrganizationsService, UserOrganization } from '../api';
+import { InvitationsService, MembersService, OrganizationsService, UserOrganization } from '../api';
 import { Session } from '../auth/session';
 
 const RECENT_KEY = 'rechnum.recent-organizations';
@@ -12,6 +12,7 @@ const RECENT_KEPT = 3;
 export class Organizations {
   private readonly api = inject(OrganizationsService);
   private readonly invitations = inject(InvitationsService);
+  private readonly members = inject(MembersService);
   private readonly session = inject(Session);
 
   private readonly mine = signal<UserOrganization[]>([]);
@@ -100,6 +101,18 @@ export class Organizations {
     const organization = await firstValueFrom(this.api.createOrganization({ name }));
     this.mine.update((organizations) => [...organizations, organization]);
     return organization;
+  }
+
+  /**
+   * Leaves the organization this tab works in (#180). The shell then works in another of the
+   * user's, or offers to create one, as when an organization goes away. The last owner cannot
+   * leave: the backend refuses with 409.
+   */
+  async leaveCurrent(): Promise<void> {
+    const left = this.session.organizationId();
+    await firstValueFrom(this.members.leaveOrganization());
+    this.mine.update((organizations) => organizations.filter(({ id }) => id !== left));
+    await this.session.leaveOrganization();
   }
 
   /** Accepts an invitation (#184): the backend checks that it is for the signed-in account. */

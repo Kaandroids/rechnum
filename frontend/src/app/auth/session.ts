@@ -90,6 +90,20 @@ export class Session {
     this.start(response.accessToken, response.expiresIn);
   }
 
+  /**
+   * Goes on without an organization after leaving it (#180): the next token acts in none, and the
+   * tab does not take the left one for a lost membership.
+   */
+  async leaveOrganization(): Promise<boolean> {
+    // A refresh still running acts in the left organization; joining it would keep its token.
+    await this.refreshing;
+    this.setOrganization(null);
+    const refreshed = await this.refresh();
+    // Its answer may have been a refusal for the left organization, which is no lost membership.
+    this.lost.set(false);
+    return refreshed;
+  }
+
   /** Restores the session after a reload, if this browser had one. */
   async restore(): Promise<void> {
     if (readHint()) {

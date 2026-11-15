@@ -138,6 +138,12 @@
         <target>Organisation anlegen · rechnum</target>
       </segment>
     </unit>
+    <unit id="204331462017240645">
+      <segment state="translated">
+        <source>Owners and administrators can manage members.</source>
+        <target>Mitglieder verwalten können Inhaber und Administratoren.</target>
+      </segment>
+    </unit>
     <unit id="2047711072972209539">
       <segment state="translated">
         <source>Accountant</source>
@@ -210,10 +216,22 @@
         <target>Ein Link zum Zurücksetzen ist 30 Minuten gültig und funktioniert nur einmal. Wenn Sie damit gerade ein neues Passwort festgelegt haben, melden Sie sich mit diesem an. Andernfalls fordern Sie einen neuen Link an.</target>
       </segment>
     </unit>
+    <unit id="2273088133016853024">
+      <segment state="translated">
+        <source>Leave</source>
+        <target>Verlassen</target>
+      </segment>
+    </unit>
     <unit id="2291677025101730688">
       <segment state="translated">
         <source>We have sent the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again.</source>
         <target>Wir haben die Einladung erneut an <ph id="0" equiv="email" disp="invitation.email"/> gesendet.</target>
+      </segment>
+    </unit>
+    <unit id="2346281038556869714">
+      <segment state="translated">
+        <source>You may no longer remove members of this organization.</source>
+        <target>Sie dürfen keine Mitglieder dieser Organisation mehr entfernen.</target>
       </segment>
     </unit>
     <unit id="2369742814572661392">
@@ -270,6 +288,18 @@
         <target>Organisation</target>
       </segment>
     </unit>
+    <unit id="3114000254867286725">
+      <segment state="translated">
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/> no longer has access to <ph id="1" equiv="INTERPOLATION_1" disp="{{ organizations.current()?.name }}"/>.</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/> hat keinen Zugang mehr zu <ph id="1" equiv="INTERPOLATION_1" disp="{{ organizations.current()?.name }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="3193976279273491157">
+      <segment state="translated">
+        <source>Actions</source>
+        <target>Aktionen</target>
+      </segment>
+    </unit>
     <unit id="3209433866980480523">
       <segment state="translated">
         <source>Sign out</source>
@@ -292,6 +322,12 @@
       <segment state="translated">
         <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
         <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Konto erstellen</pc></target>
+      </segment>
+    </unit>
+    <unit id="3302103006859407247">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
+        <target><ph id="0" equiv="name" disp="name"/> verliert sofort den Zugang zu <ph id="1" equiv="organization" disp="organization"/>. Als Inhaber erhält <ph id="2" equiv="name" disp="name"/> darüber eine E-Mail.</target>
       </segment>
     </unit>
     <unit id="3323226814267271798">
@@ -462,6 +498,12 @@
         <target>Anmelden · rechnum</target>
       </segment>
     </unit>
+    <unit id="4527014578217524707">
+      <segment state="translated">
+        <source>Remove <ph id="0" equiv="name" disp="name"/>?</source>
+        <target><ph id="0" equiv="name" disp="name"/> entfernen?</target>
+      </segment>
+    </unit>
     <unit id="4552436772220984124">
       <segment state="translated">
         <source>Sign up again</source>
@@ -510,6 +552,12 @@
         <target>Die Organisation braucht mindestens einen Inhaber: Ernennen Sie zuerst einen weiteren, bevor der letzte geht.</target>
       </segment>
     </unit>
+    <unit id="4814285799071780083">
+      <segment state="translated">
+        <source>Remove</source>
+        <target>Entfernen</target>
+      </segment>
+    </unit>
     <unit id="4829933933499010534">
       <segment state="translated">
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
@@ -552,6 +600,12 @@
         <target>Keine E-Mail erhalten? Sehen Sie im Spam-Ordner nach oder senden Sie sie erneut.</target>
       </segment>
     </unit>
+    <unit id="5000299558269025849">
+      <segment state="translated">
+        <source>Leave <ph id="0" equiv="organization" disp="this.organizations.current()?.name"/></source>
+        <target>Verlassen: <ph id="0" equiv="organization" disp="this.organizations.current()?.name"/></target>
+      </segment>
+    </unit>
     <unit id="5029244883907487277">
       <segment state="translated">
         <source>Enter your first name.</source>
@@ -592,6 +646,12 @@
       <segment state="translated">
         <source>First name</source>
         <target>Vorname</target>
+      </segment>
+    </unit>
+    <unit id="5392455880983989413">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
+        <target><ph id="0" equiv="name" disp="name"/> verliert sofort den Zugang zu <ph id="1" equiv="organization" disp="organization"/>.</target>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -660,6 +720,12 @@
         <target>Duplikate werden geprüft …</target>
       </segment>
     </unit>
+    <unit id="6195145639963313026">
+      <segment state="translated">
+        <source>Remove <ph id="0" equiv="name" disp="displayName(member)"/></source>
+        <target>Entfernen: <ph id="0" equiv="name" disp="displayName(member)"/></target>
+      </segment>
+    </unit>
     <unit id="6212651133573771658">
       <segment state="translated">
         <source>Remembered it? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -714,6 +780,12 @@
         <target>Die Abmeldung hat nicht geklappt. Bitte versuchen Sie es erneut.</target>
       </segment>
     </unit>
+    <unit id="6357242292683473076">
+      <segment state="translated">
+        <source>Leave <ph id="0" equiv="organization" disp="organization"/>?</source>
+        <target><ph id="0" equiv="organization" disp="organization"/> verlassen?</target>
+      </segment>
+    </unit>
     <unit id="6381854368068329499">
       <segment state="translated">
         <source>Too many attempts. Please try again in a minute.</source>
@@ -730,6 +802,12 @@
       <segment state="translated">
         <source>Request a new link</source>
         <target>Neuen Link anfordern</target>
+      </segment>
+    </unit>
+    <unit id="6498013496352516472">
+      <segment state="translated">
+        <source>You lose access to <ph id="0" equiv="organization" disp="organization"/> at once. You can only come back with a new invitation.</source>
+        <target>Sie verlieren sofort den Zugang zu <ph id="0" equiv="organization" disp="organization"/>. Zurück kommen Sie nur mit einer neuen Einladung.</target>
       </segment>
     </unit>
     <unit id="6498684443012619159">
@@ -796,6 +874,12 @@
       <segment state="translated">
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
         <target>Sie haben bereits ein Konto? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Anmelden</pc></target>
+      </segment>
+    </unit>
+    <unit id="6964159410783312048">
+      <segment state="translated">
+        <source>You are no longer a member of <ph id="0" equiv="organization" disp="organization"/>.</source>
+        <target>Sie sind kein Mitglied von <ph id="0" equiv="organization" disp="organization"/> mehr.</target>
       </segment>
     </unit>
     <unit id="2917314929120683887">
@@ -900,6 +984,12 @@
         <target>USt-IdNr. gültig</target>
       </segment>
     </unit>
+    <unit id="758782614059773492">
+      <segment state="translated">
+        <source>The organization needs another owner first: make another member an owner.</source>
+        <target>Die Organisation braucht zuerst einen weiteren Inhaber: Ernennen Sie ein anderes Mitglied zum Inhaber.</target>
+      </segment>
+    </unit>
     <unit id="7621607360661246459">
       <segment state="translated">
         <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Sign out</pc></source>
@@ -916,6 +1006,12 @@
       <segment state="translated">
         <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>
         <target>Ihr Unternehmen oder Ihre Kanzlei. Sie werden Inhaber und können anschließend Ihr Team einladen.</target>
+      </segment>
+    </unit>
+    <unit id="7764950664633214070">
+      <segment state="translated">
+        <source>You are the last owner of <ph id="0" equiv="organization" disp="organization"/>: make another member an owner before you leave.</source>
+        <target>Sie sind der letzte Inhaber von <ph id="0" equiv="organization" disp="organization"/>: Ernennen Sie zuerst ein anderes Mitglied zum Inhaber, bevor Sie gehen.</target>
       </segment>
     </unit>
     <unit id="5554528553553249088">
@@ -1020,6 +1116,12 @@
         <target>Diese Einladung gilt für eine andere E-Mail-Adresse als die, mit der Sie angemeldet sind.</target>
       </segment>
     </unit>
+    <unit id="8212177249756365917">
+      <segment state="translated">
+        <source>Remove</source>
+        <target>Entfernen</target>
+      </segment>
+    </unit>
     <unit id="8222944238757802324">
       <segment state="translated">
         <source>Create organization</source>
@@ -1080,6 +1182,12 @@
         <target>Organisationen</target>
       </segment>
     </unit>
+    <unit id="8555249280807936920">
+      <segment state="translated">
+        <source>Leave</source>
+        <target>Verlassen</target>
+      </segment>
+    </unit>
     <unit id="8582436636671362639">
       <segment state="translated">
         <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
@@ -1096,6 +1204,12 @@
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose a new password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="880335016726668701">
+      <segment state="translated">
+        <source>This member has left meanwhile.</source>
+        <target>Dieses Mitglied hat die Organisation inzwischen verlassen.</target>
       </segment>
     </unit>
     <unit id="8856905278208146821">
