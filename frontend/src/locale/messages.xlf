@@ -11,6 +11,11 @@
         <source>Change the role of <ph id="0" equiv="name" disp="name"/>?</source>
       </segment>
     </unit>
+    <unit id="1123425601515438065">
+      <segment>
+        <source>as <ph id="0" equiv="role" disp="roleLabel(entry.actorRole as Member.RoleEnum)"/></source>
+      </segment>
+    </unit>
     <unit id="1144722711335201698">
       <segment>
         <source>Collapse sidebar</source>
@@ -19,6 +24,11 @@
     <unit id="1214672368671071012">
       <segment>
         <source>Forgot password · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="1258715745774406204">
+      <segment>
+        <source>A deleted account</source>
       </segment>
     </unit>
     <unit id="1271279211440201969">
@@ -39,6 +49,11 @@
     <unit id="2999853110929821899">
       <segment>
         <source>Send again: invitation to <ph id="0" equiv="email" disp="invitation.email"/></source>
+      </segment>
+    </unit>
+    <unit id="1326250887783164173">
+      <segment>
+        <source>declined the invitation.</source>
       </segment>
     </unit>
     <unit id="1354488011534618902">
@@ -71,6 +86,11 @@
         <source>Password</source>
       </segment>
     </unit>
+    <unit id="1507949699959470925">
+      <segment>
+        <source>Period</source>
+      </segment>
+    </unit>
     <unit id="1550778856107055522">
       <segment>
         <source>Recently opened</source>
@@ -79,6 +99,11 @@
     <unit id="1556270137829928334">
       <segment>
         <source>Close menu</source>
+      </segment>
+    </unit>
+    <unit id="1616102757855967475">
+      <segment>
+        <source>All</source>
       </segment>
     </unit>
     <unit id="1637533236337283397">
@@ -94,6 +119,16 @@
     <unit id="1701067091138811265">
       <segment>
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
+    <unit id="1720218092433163323">
+      <segment>
+        <source>invited <ph id="0" equiv="email" disp="email"/>.</source>
+      </segment>
+    </unit>
+    <unit id="1778341963222054573">
+      <segment>
+        <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.firstBroken }}"/> does not match its checksum or the entry before it.</source>
       </segment>
     </unit>
     <unit id="1803469420663288678">
@@ -154,6 +189,11 @@
     <unit id="2112768397949905814">
       <segment>
         <source>Enter a valid email address.</source>
+      </segment>
+    </unit>
+    <unit id="2142685285244172873">
+      <segment>
+        <source>left the organization.</source>
       </segment>
     </unit>
     <unit id="2149300564474427551">
@@ -221,6 +261,11 @@
         <source>Withdraw</source>
       </segment>
     </unit>
+    <unit id="2612153957528769606">
+      <segment>
+        <source>Area</source>
+      </segment>
+    </unit>
     <unit id="2614607010577950577">
       <segment>
         <source>Overview</source>
@@ -241,6 +286,11 @@
         <source>Enter your email. We will send you a link to choose your password.</source>
       </segment>
     </unit>
+    <unit id="2822452221497586519">
+      <segment>
+        <source>No entries for this selection.</source>
+      </segment>
+    </unit>
     <unit id="3000432470224935270">
       <segment>
         <source>This address has no account yet. Create it now, and you join straight away.</source>
@@ -249,6 +299,11 @@
     <unit id="3060799438695159300">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> may then do everything in <ph id="1" equiv="organization" disp="organization"/>, also make and remove owners.</source>
+      </segment>
+    </unit>
+    <unit id="3071051343671085363">
+      <segment>
+        <source>Audit log</source>
       </segment>
     </unit>
     <unit id="3076687427621376223">
@@ -311,6 +366,11 @@
         <source>select</source>
       </segment>
     </unit>
+    <unit id="7992244993643023209">
+      <segment>
+        <source>Invitations</source>
+      </segment>
+    </unit>
     <unit id="3411805131914952915">
       <segment>
         <source>Skip to content</source>
@@ -319,6 +379,11 @@
     <unit id="3437865020727336465">
       <segment>
         <source>Invite member</source>
+      </segment>
+    </unit>
+    <unit id="3441459756081772626">
+      <segment>
+        <source>joined through an invitation.</source>
       </segment>
     </unit>
     <unit id="3448462145758383019">
@@ -344,6 +409,11 @@
     <unit id="3561870444388042041">
       <segment>
         <source>VAT ID</source>
+      </segment>
+    </unit>
+    <unit id="3580994983642955443">
+      <segment>
+        <source>Audit log · rechnum</source>
       </segment>
     </unit>
     <unit id="3586674587150281199">
@@ -386,6 +456,11 @@
         <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
       </segment>
     </unit>
+    <unit id="6586970281585607273">
+      <segment>
+        <source>changed the role of <ph id="0" equiv="member" disp="subject"/> from <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> to <ph id="2" equiv="after" disp="this.role(entry.newValue)"/>.</source>
+      </segment>
+    </unit>
     <unit id="5717355661357017349">
       <segment>
         <source>Try again</source>
@@ -404,6 +479,11 @@
     <unit id="5968132631442328843">
       <segment>
         <source>Results</source>
+      </segment>
+    </unit>
+    <unit id="4313375896376507361">
+      <segment>
+        <source>invited person, without an account</source>
       </segment>
     </unit>
     <unit id="434713590835818068">
@@ -426,6 +506,11 @@
         <source>Organization:</source>
       </segment>
     </unit>
+    <unit id="4375214631223740583">
+      <segment>
+        <source>Export</source>
+      </segment>
+    </unit>
     <unit id="4393907152675838900">
       <segment>
         <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
@@ -434,6 +519,11 @@
     <unit id="446782022838720193">
       <segment>
         <source>Sign in · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="4469089151827797295">
+      <segment>
+        <source>withdrew the invitation for <ph id="0" equiv="email" disp="email"/>.</source>
       </segment>
     </unit>
     <unit id="4527014578217524707">
@@ -506,6 +596,16 @@
         <source><ph id="0" equiv="organization" disp="invitation.organizationName"/> sees that you declined. The link stops working; to join later, you need a new invitation.</source>
       </segment>
     </unit>
+    <unit id="4879787332391854647">
+      <segment>
+        <source>Load older entries</source>
+      </segment>
+    </unit>
+    <unit id="488890027546751667">
+      <segment>
+        <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
+      </segment>
+    </unit>
     <unit id="4902015375534811388">
       <segment>
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
@@ -539,6 +639,11 @@
     <unit id="5029244883907487277">
       <segment>
         <source>Enter your first name.</source>
+      </segment>
+    </unit>
+    <unit id="5046595732566645684">
+      <segment>
+        <source>removed <ph id="0" equiv="member" disp="subject"/>.</source>
       </segment>
     </unit>
     <unit id="5056640568364364865">
@@ -576,6 +681,11 @@
         <source>First name</source>
       </segment>
     </unit>
+    <unit id="5383393371835174951">
+      <segment>
+        <source>Consistent: every entry up to no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedUpTo }}"/> matches its checksum and the entry before it. Checked on <ph id="1" equiv="INTERPOLATION_1" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
+      </segment>
+    </unit>
     <unit id="5392455880983989413">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
@@ -591,6 +701,11 @@
         <source>Forgot your password?</source>
       </segment>
     </unit>
+    <unit id="4036852318232836267">
+      <segment>
+        <source>You have exported often in the last hour. Please try again in a minute.</source>
+      </segment>
+    </unit>
     <unit id="4086606389696938932">
       <segment>
         <source>Account</source>
@@ -604,6 +719,16 @@
     <unit id="4200328509857455180">
       <segment>
         <source>Choose a new password</source>
+      </segment>
+    </unit>
+    <unit id="4259420107141838090">
+      <segment>
+        <source>Person</source>
+      </segment>
+    </unit>
+    <unit id="4260117635578082273">
+      <segment>
+        <source>Entries</source>
       </segment>
     </unit>
     <unit id="5644928329933618033">
@@ -624,6 +749,11 @@
     <unit id="6057885441363582668">
       <segment>
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
+      </segment>
+    </unit>
+    <unit id="6073785941826478679">
+      <segment>
+        <source>Check now</source>
       </segment>
     </unit>
     <unit id="6118970704315403213">
@@ -664,6 +794,11 @@
     <unit id="6272221441831166895">
       <segment>
         <source>You may no longer manage the invitations of this organization.</source>
+      </segment>
+    </unit>
+    <unit id="6286344179212071182">
+      <segment>
+        <source>exported the audit log.</source>
       </segment>
     </unit>
     <unit id="6288860326933987989">
@@ -761,6 +896,11 @@
         <source>Go to rechnum</source>
       </segment>
     </unit>
+    <unit id="6831518424679906384">
+      <segment>
+        <source>Someone without an account</source>
+      </segment>
+    </unit>
     <unit id="6940667349875532018">
       <segment>
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -771,6 +911,11 @@
         <source>You are no longer a member of <ph id="0" equiv="organization" disp="organization"/>.</source>
       </segment>
     </unit>
+    <unit id="6988163642565549513">
+      <segment>
+        <source>a member</source>
+      </segment>
+    </unit>
     <unit id="2917314929120683887">
       <segment>
         <source>Continue</source>
@@ -779,6 +924,11 @@
     <unit id="2947118955932863508">
       <segment>
         <source>This name is too long.</source>
+      </segment>
+    </unit>
+    <unit id="2949150997160654358">
+      <segment>
+        <source>Last 30 days</source>
       </segment>
     </unit>
     <unit id="2993960130100275851">
@@ -886,6 +1036,16 @@
         <source>You no longer have access to the organization this tab worked in. You are now working in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</source>
       </segment>
     </unit>
+    <unit id="7688539927710675281">
+      <segment>
+        <source>All people</source>
+      </segment>
+    </unit>
+    <unit id="7693949300569963135">
+      <segment>
+        <source>No entries to check yet.</source>
+      </segment>
+    </unit>
     <unit id="7705349971775587079">
       <segment>
         <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>
@@ -911,6 +1071,11 @@
         <source>Invitation · rechnum</source>
       </segment>
     </unit>
+    <unit id="7856641377555693087">
+      <segment>
+        <source>Check whether every entry still matches its checksum and the entry before it.</source>
+      </segment>
+    </unit>
     <unit id="7915117690791247786">
       <segment>
         <source>VAT 19 %</source>
@@ -924,6 +1089,16 @@
     <unit id="7931800762472416104">
       <segment>
         <source>You are working in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></source>
+      </segment>
+    </unit>
+    <unit id="7932124447183400136">
+      <segment>
+        <source>sent the invitation to <ph id="0" equiv="email" disp="email"/> again.</source>
+      </segment>
+    </unit>
+    <unit id="3803879770684660739">
+      <segment>
+        <source>Only owners and administrators read the audit log.</source>
       </segment>
     </unit>
     <unit id="383645832385410370">
@@ -981,6 +1156,16 @@
         <source>Decline</source>
       </segment>
     </unit>
+    <unit id="8156019776222909513">
+      <segment>
+        <source>These are more entries than one export holds. Choose a shorter period and export period by period.</source>
+      </segment>
+    </unit>
+    <unit id="817278425526768575">
+      <segment>
+        <source>Every change to <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>, who made it and when. Entries cannot be changed or deleted.</source>
+      </segment>
+    </unit>
     <unit id="8177023686037789423">
       <segment>
         <source>This invitation is for another email address than the one you are signed in with.</source>
@@ -994,6 +1179,11 @@
     <unit id="8222944238757802324">
       <segment>
         <source>Create organization</source>
+      </segment>
+    </unit>
+    <unit id="8230215533962225434">
+      <segment>
+        <source>renewed the invitation for <ph id="0" equiv="email" disp="email"/>.</source>
       </segment>
     </unit>
     <unit id="8239835773036836567">
@@ -1021,9 +1211,24 @@
         <source>Email or password is wrong.</source>
       </segment>
     </unit>
+    <unit id="8386976308507652568">
+      <segment>
+        <source>All</source>
+      </segment>
+    </unit>
     <unit id="8422997027677061157">
       <segment>
         <source>Switch organization</source>
+      </segment>
+    </unit>
+    <unit id="8442008627796740616">
+      <segment>
+        <source>An entry was changed or removed outside rechnum. Checked on <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
+      </segment>
+    </unit>
+    <unit id="8462417627724236320">
+      <segment>
+        <source>This year</source>
       </segment>
     </unit>
     <unit id="8466238379639790588">
@@ -1031,9 +1236,19 @@
         <source>You no longer have access to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</source>
       </segment>
     </unit>
+    <unit id="8469221883568559955">
+      <segment>
+        <source>You have exported often in the last hour. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
+      </segment>
+    </unit>
     <unit id="847079468168754186">
       <segment>
         <source>Use only letters, spaces and punctuation.</source>
+      </segment>
+    </unit>
+    <unit id="8504406762647329766">
+      <segment>
+        <source>a deleted account</source>
       </segment>
     </unit>
     <unit id="8539325943407755549">
@@ -1056,9 +1271,19 @@
         <source>Decline</source>
       </segment>
     </unit>
+    <unit id="8629538563387354097">
+      <segment>
+        <source>Loading entries…</source>
+      </segment>
+    </unit>
     <unit id="8630152424781323339">
       <segment>
         <source>Enter your email. We will send you a link to choose a new password.</source>
+      </segment>
+    </unit>
+    <unit id="8710196465373591300">
+      <segment>
+        <source>The entries shown, as a CSV file for audit tools. Import it rather than opening it by double-click.</source>
       </segment>
     </unit>
     <unit id="880335016726668701">

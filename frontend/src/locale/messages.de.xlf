@@ -12,6 +12,12 @@
         <target>Rolle von <ph id="0" equiv="name" disp="name"/> ändern?</target>
       </segment>
     </unit>
+    <unit id="1123425601515438065">
+      <segment state="translated">
+        <source>as <ph id="0" equiv="role" disp="roleLabel(entry.actorRole as Member.RoleEnum)"/></source>
+        <target>als <ph id="0" equiv="role" disp="roleLabel(entry.actorRole as Member.RoleEnum)"/></target>
+      </segment>
+    </unit>
     <unit id="1144722711335201698">
       <segment state="translated">
         <source>Collapse sidebar</source>
@@ -22,6 +28,12 @@
       <segment state="translated">
         <source>Forgot password · rechnum</source>
         <target>Passwort vergessen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="1258715745774406204">
+      <segment state="translated">
+        <source>A deleted account</source>
+        <target>Ein gelöschtes Konto</target>
       </segment>
     </unit>
     <unit id="1271279211440201969">
@@ -46,6 +58,12 @@
       <segment state="translated">
         <source>Send again: invitation to <ph id="0" equiv="email" disp="invitation.email"/></source>
         <target>Erneut senden: Einladung an <ph id="0" equiv="email" disp="invitation.email"/></target>
+      </segment>
+    </unit>
+    <unit id="1326250887783164173">
+      <segment state="translated">
+        <source>declined the invitation.</source>
+        <target>hat die Einladung abgelehnt.</target>
       </segment>
     </unit>
     <unit id="1354488011534618902">
@@ -84,6 +102,12 @@
         <target>Passwort</target>
       </segment>
     </unit>
+    <unit id="1507949699959470925">
+      <segment state="translated">
+        <source>Period</source>
+        <target>Zeitraum</target>
+      </segment>
+    </unit>
     <unit id="1550778856107055522">
       <segment state="translated">
         <source>Recently opened</source>
@@ -94,6 +118,12 @@
       <segment state="translated">
         <source>Close menu</source>
         <target>Menü schließen</target>
+      </segment>
+    </unit>
+    <unit id="1616102757855967475">
+      <segment state="translated">
+        <source>All</source>
+        <target>Alles</target>
       </segment>
     </unit>
     <unit id="1637533236337283397">
@@ -112,6 +142,18 @@
       <segment state="translated">
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
         <target>Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="1720218092433163323">
+      <segment state="translated">
+        <source>invited <ph id="0" equiv="email" disp="email"/>.</source>
+        <target>hat <ph id="0" equiv="email" disp="email"/> eingeladen.</target>
+      </segment>
+    </unit>
+    <unit id="1778341963222054573">
+      <segment state="translated">
+        <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.firstBroken }}"/> does not match its checksum or the entry before it.</source>
+        <target>Eintrag Nr. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.firstBroken }}"/> passt nicht zu seiner Prüfsumme oder zum Eintrag davor.</target>
       </segment>
     </unit>
     <unit id="1803469420663288678">
@@ -184,6 +226,12 @@
       <segment state="translated">
         <source>Enter a valid email address.</source>
         <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
+      </segment>
+    </unit>
+    <unit id="2142685285244172873">
+      <segment state="translated">
+        <source>left the organization.</source>
+        <target>hat die Organisation verlassen.</target>
       </segment>
     </unit>
     <unit id="2149300564474427551">
@@ -264,6 +312,12 @@
         <target>Zurückziehen</target>
       </segment>
     </unit>
+    <unit id="2612153957528769606">
+      <segment state="translated">
+        <source>Area</source>
+        <target>Bereich</target>
+      </segment>
+    </unit>
     <unit id="2614607010577950577">
       <segment state="translated">
         <source>Overview</source>
@@ -288,6 +342,12 @@
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie Ihr Passwort festlegen.</target>
       </segment>
     </unit>
+    <unit id="2822452221497586519">
+      <segment state="translated">
+        <source>No entries for this selection.</source>
+        <target>Keine Einträge für diese Auswahl.</target>
+      </segment>
+    </unit>
     <unit id="3000432470224935270">
       <segment state="translated">
         <source>This address has no account yet. Create it now, and you join straight away.</source>
@@ -298,6 +358,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> may then do everything in <ph id="1" equiv="organization" disp="organization"/>, also make and remove owners.</source>
         <target><ph id="0" equiv="name" disp="name"/> darf dann alles in <ph id="1" equiv="organization" disp="organization"/>, auch Inhaber ernennen und entfernen.</target>
+      </segment>
+    </unit>
+    <unit id="3071051343671085363">
+      <segment state="translated">
+        <source>Audit log</source>
+        <target>Protokoll</target>
       </segment>
     </unit>
     <unit id="3076687427621376223">
@@ -372,6 +438,12 @@
         <target>wählen</target>
       </segment>
     </unit>
+    <unit id="7992244993643023209">
+      <segment state="translated">
+        <source>Invitations</source>
+        <target>Einladungen</target>
+      </segment>
+    </unit>
     <unit id="3411805131914952915">
       <segment state="translated">
         <source>Skip to content</source>
@@ -382,6 +454,12 @@
       <segment state="translated">
         <source>Invite member</source>
         <target>Mitglied einladen</target>
+      </segment>
+    </unit>
+    <unit id="3441459756081772626">
+      <segment state="translated">
+        <source>joined through an invitation.</source>
+        <target>ist über eine Einladung beigetreten.</target>
       </segment>
     </unit>
     <unit id="3448462145758383019">
@@ -412,6 +490,12 @@
       <segment state="translated">
         <source>VAT ID</source>
         <target>USt-IdNr.</target>
+      </segment>
+    </unit>
+    <unit id="3580994983642955443">
+      <segment state="translated">
+        <source>Audit log · rechnum</source>
+        <target>Protokoll · rechnum</target>
       </segment>
     </unit>
     <unit id="3586674587150281199">
@@ -462,6 +546,12 @@
         <target>Ihre Organisation wurde angelegt, aber wir konnten sie nicht öffnen. <ph id="0" equiv="message" disp="message"/></target>
       </segment>
     </unit>
+    <unit id="6586970281585607273">
+      <segment state="translated">
+        <source>changed the role of <ph id="0" equiv="member" disp="subject"/> from <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> to <ph id="2" equiv="after" disp="this.role(entry.newValue)"/>.</source>
+        <target>hat die Rolle von <ph id="0" equiv="member" disp="subject"/> von <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> zu <ph id="2" equiv="after" disp="this.role(entry.newValue)"/> geändert.</target>
+      </segment>
+    </unit>
     <unit id="5717355661357017349">
       <segment state="translated">
         <source>Try again</source>
@@ -484,6 +574,12 @@
       <segment state="translated">
         <source>Results</source>
         <target>Treffer</target>
+      </segment>
+    </unit>
+    <unit id="4313375896376507361">
+      <segment state="translated">
+        <source>invited person, without an account</source>
+        <target>eingeladene Person, ohne Konto</target>
       </segment>
     </unit>
     <unit id="434713590835818068">
@@ -510,6 +606,12 @@
         <target>Organisation:</target>
       </segment>
     </unit>
+    <unit id="4375214631223740583">
+      <segment state="translated">
+        <source>Export</source>
+        <target>Exportieren</target>
+      </segment>
+    </unit>
     <unit id="4393907152675838900">
       <segment state="translated">
         <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
@@ -520,6 +622,12 @@
       <segment state="translated">
         <source>Sign in · rechnum</source>
         <target>Anmelden · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="4469089151827797295">
+      <segment state="translated">
+        <source>withdrew the invitation for <ph id="0" equiv="email" disp="email"/>.</source>
+        <target>hat die Einladung für <ph id="0" equiv="email" disp="email"/> zurückgezogen.</target>
       </segment>
     </unit>
     <unit id="4527014578217524707">
@@ -606,6 +714,18 @@
         <target><ph id="0" equiv="organization" disp="invitation.organizationName"/> erfährt, dass Sie abgelehnt haben. Der Link funktioniert danach nicht mehr; für einen späteren Beitritt brauchen Sie eine neue Einladung.</target>
       </segment>
     </unit>
+    <unit id="4879787332391854647">
+      <segment state="translated">
+        <source>Load older entries</source>
+        <target>Ältere Einträge laden</target>
+      </segment>
+    </unit>
+    <unit id="488890027546751667">
+      <segment state="translated">
+        <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
+        <target>hat <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/> angelegt.</target>
+      </segment>
+    </unit>
     <unit id="4902015375534811388">
       <segment state="translated">
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
@@ -646,6 +766,12 @@
       <segment state="translated">
         <source>Enter your first name.</source>
         <target>Geben Sie Ihren Vornamen ein.</target>
+      </segment>
+    </unit>
+    <unit id="5046595732566645684">
+      <segment state="translated">
+        <source>removed <ph id="0" equiv="member" disp="subject"/>.</source>
+        <target>hat <ph id="0" equiv="member" disp="subject"/> entfernt.</target>
       </segment>
     </unit>
     <unit id="5056640568364364865">
@@ -690,6 +816,12 @@
         <target>Vorname</target>
       </segment>
     </unit>
+    <unit id="5383393371835174951">
+      <segment state="translated">
+        <source>Consistent: every entry up to no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedUpTo }}"/> matches its checksum and the entry before it. Checked on <ph id="1" equiv="INTERPOLATION_1" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
+        <target>Stimmig: Jeder Eintrag bis Nr. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedUpTo }}"/> passt zu seiner Prüfsumme und zum Eintrag davor. Geprüft am <ph id="1" equiv="INTERPOLATION_1" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</target>
+      </segment>
+    </unit>
     <unit id="5392455880983989413">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
@@ -708,6 +840,12 @@
         <target>Passwort vergessen?</target>
       </segment>
     </unit>
+    <unit id="4036852318232836267">
+      <segment state="translated">
+        <source>You have exported often in the last hour. Please try again in a minute.</source>
+        <target>Sie haben in der letzten Stunde oft exportiert. Bitte versuchen Sie es in einer Minute erneut.</target>
+      </segment>
+    </unit>
     <unit id="4086606389696938932">
       <segment state="translated">
         <source>Account</source>
@@ -724,6 +862,18 @@
       <segment state="translated">
         <source>Choose a new password</source>
         <target>Wählen Sie ein neues Passwort</target>
+      </segment>
+    </unit>
+    <unit id="4259420107141838090">
+      <segment state="translated">
+        <source>Person</source>
+        <target>Person</target>
+      </segment>
+    </unit>
+    <unit id="4260117635578082273">
+      <segment state="translated">
+        <source>Entries</source>
+        <target>Einträge</target>
       </segment>
     </unit>
     <unit id="5644928329933618033">
@@ -748,6 +898,12 @@
       <segment state="translated">
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
         <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> erneuern</target>
+      </segment>
+    </unit>
+    <unit id="6073785941826478679">
+      <segment state="translated">
+        <source>Check now</source>
+        <target>Jetzt prüfen</target>
       </segment>
     </unit>
     <unit id="6118970704315403213">
@@ -796,6 +952,12 @@
       <segment state="translated">
         <source>You may no longer manage the invitations of this organization.</source>
         <target>Sie dürfen die Einladungen dieser Organisation nicht mehr verwalten.</target>
+      </segment>
+    </unit>
+    <unit id="6286344179212071182">
+      <segment state="translated">
+        <source>exported the audit log.</source>
+        <target>hat das Protokoll exportiert.</target>
       </segment>
     </unit>
     <unit id="6288860326933987989">
@@ -912,6 +1074,12 @@
         <target>Zu rechnum</target>
       </segment>
     </unit>
+    <unit id="6831518424679906384">
+      <segment state="translated">
+        <source>Someone without an account</source>
+        <target>Jemand ohne Konto</target>
+      </segment>
+    </unit>
     <unit id="6940667349875532018">
       <segment state="translated">
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -924,6 +1092,12 @@
         <target>Sie sind kein Mitglied von <ph id="0" equiv="organization" disp="organization"/> mehr.</target>
       </segment>
     </unit>
+    <unit id="6988163642565549513">
+      <segment state="translated">
+        <source>a member</source>
+        <target>ein Mitglied</target>
+      </segment>
+    </unit>
     <unit id="2917314929120683887">
       <segment state="translated">
         <source>Continue</source>
@@ -934,6 +1108,12 @@
       <segment state="translated">
         <source>This name is too long.</source>
         <target>Dieser Name ist zu lang.</target>
+      </segment>
+    </unit>
+    <unit id="2949150997160654358">
+      <segment state="translated">
+        <source>Last 30 days</source>
+        <target>Letzte 30 Tage</target>
       </segment>
     </unit>
     <unit id="2993960130100275851">
@@ -1062,6 +1242,18 @@
         <target>Sie haben keinen Zugriff mehr auf die Organisation, in der Sie in diesem Tab gearbeitet haben. Sie arbeiten jetzt in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</target>
       </segment>
     </unit>
+    <unit id="7688539927710675281">
+      <segment state="translated">
+        <source>All people</source>
+        <target>Alle Personen</target>
+      </segment>
+    </unit>
+    <unit id="7693949300569963135">
+      <segment state="translated">
+        <source>No entries to check yet.</source>
+        <target>Noch keine Einträge zu prüfen.</target>
+      </segment>
+    </unit>
     <unit id="7705349971775587079">
       <segment state="translated">
         <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>
@@ -1092,6 +1284,12 @@
         <target>Einladung · rechnum</target>
       </segment>
     </unit>
+    <unit id="7856641377555693087">
+      <segment state="translated">
+        <source>Check whether every entry still matches its checksum and the entry before it.</source>
+        <target>Prüfen Sie, ob jeder Eintrag noch zu seiner Prüfsumme und zum Eintrag davor passt.</target>
+      </segment>
+    </unit>
     <unit id="7915117690791247786">
       <segment state="translated">
         <source>VAT 19 %</source>
@@ -1108,6 +1306,18 @@
       <segment state="translated">
         <source>You are working in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></source>
         <target>Sie arbeiten in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>.</pc></target>
+      </segment>
+    </unit>
+    <unit id="7932124447183400136">
+      <segment state="translated">
+        <source>sent the invitation to <ph id="0" equiv="email" disp="email"/> again.</source>
+        <target>hat die Einladung an <ph id="0" equiv="email" disp="email"/> erneut gesendet.</target>
+      </segment>
+    </unit>
+    <unit id="3803879770684660739">
+      <segment state="translated">
+        <source>Only owners and administrators read the audit log.</source>
+        <target>Nur Inhaber und Administratoren lesen das Protokoll.</target>
       </segment>
     </unit>
     <unit id="383645832385410370">
@@ -1176,6 +1386,18 @@
         <target>Ablehnen</target>
       </segment>
     </unit>
+    <unit id="8156019776222909513">
+      <segment state="translated">
+        <source>These are more entries than one export holds. Choose a shorter period and export period by period.</source>
+        <target>Das sind mehr Einträge, als ein Export fasst. Wählen Sie einen kürzeren Zeitraum und exportieren Sie Zeitraum für Zeitraum.</target>
+      </segment>
+    </unit>
+    <unit id="817278425526768575">
+      <segment state="translated">
+        <source>Every change to <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>, who made it and when. Entries cannot be changed or deleted.</source>
+        <target>Jede Änderung an <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>, wer sie wann gemacht hat. Einträge lassen sich nicht ändern oder löschen.</target>
+      </segment>
+    </unit>
     <unit id="8177023686037789423">
       <segment state="translated">
         <source>This invitation is for another email address than the one you are signed in with.</source>
@@ -1192,6 +1414,12 @@
       <segment state="translated">
         <source>Create organization</source>
         <target>Organisation anlegen</target>
+      </segment>
+    </unit>
+    <unit id="8230215533962225434">
+      <segment state="translated">
+        <source>renewed the invitation for <ph id="0" equiv="email" disp="email"/>.</source>
+        <target>hat die Einladung für <ph id="0" equiv="email" disp="email"/> erneuert.</target>
       </segment>
     </unit>
     <unit id="8239835773036836567">
@@ -1224,10 +1452,28 @@
         <target>E-Mail-Adresse oder Passwort ist falsch.</target>
       </segment>
     </unit>
+    <unit id="8386976308507652568">
+      <segment state="translated">
+        <source>All</source>
+        <target>Alle</target>
+      </segment>
+    </unit>
     <unit id="8422997027677061157">
       <segment state="translated">
         <source>Switch organization</source>
         <target>Organisation wechseln</target>
+      </segment>
+    </unit>
+    <unit id="8442008627796740616">
+      <segment state="translated">
+        <source>An entry was changed or removed outside rechnum. Checked on <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
+        <target>Ein Eintrag wurde außerhalb von rechnum geändert oder entfernt. Geprüft am <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8462417627724236320">
+      <segment state="translated">
+        <source>This year</source>
+        <target>Dieses Jahr</target>
       </segment>
     </unit>
     <unit id="8466238379639790588">
@@ -1236,10 +1482,22 @@
         <target>Sie haben keinen Zugriff mehr auf <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</target>
       </segment>
     </unit>
+    <unit id="8469221883568559955">
+      <segment state="translated">
+        <source>You have exported often in the last hour. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
+        <target>Sie haben in der letzten Stunde oft exportiert. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> Minuten erneut.</target>
+      </segment>
+    </unit>
     <unit id="847079468168754186">
       <segment state="translated">
         <source>Use only letters, spaces and punctuation.</source>
         <target>Verwenden Sie nur Buchstaben, Leerzeichen und Satzzeichen.</target>
+      </segment>
+    </unit>
+    <unit id="8504406762647329766">
+      <segment state="translated">
+        <source>a deleted account</source>
+        <target>ein gelöschtes Konto</target>
       </segment>
     </unit>
     <unit id="8539325943407755549">
@@ -1266,10 +1524,22 @@
         <target>Ablehnen</target>
       </segment>
     </unit>
+    <unit id="8629538563387354097">
+      <segment state="translated">
+        <source>Loading entries…</source>
+        <target>Einträge werden geladen …</target>
+      </segment>
+    </unit>
     <unit id="8630152424781323339">
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose a new password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="8710196465373591300">
+      <segment state="translated">
+        <source>The entries shown, as a CSV file for audit tools. Import it rather than opening it by double-click.</source>
+        <target>Die angezeigten Einträge als CSV-Datei für Prüfprogramme. Importieren Sie sie, statt sie per Doppelklick zu öffnen.</target>
       </segment>
     </unit>
     <unit id="880335016726668701">

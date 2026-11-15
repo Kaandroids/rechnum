@@ -76,6 +76,12 @@ export const routes: Routes = [
         data: { [PATH_LABEL]: $localize`Members` },
         loadComponent: () => import('./organization/members').then((m) => m.Members),
       },
+      {
+        path: 'audit-log',
+        title: $localize`Audit log · rechnum`,
+        data: { [PATH_LABEL]: $localize`Audit log` },
+        loadComponent: () => import('./organization/audit-log').then((m) => m.AuditLog),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
