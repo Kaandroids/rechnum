@@ -2,6 +2,7 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { InvitationsService, MembersService, OrganizationsService, UserOrganization } from '../api';
 import { Session } from '../auth/session';
+import { ROLES } from './roles';
 
 const RECENT_KEY = 'rechnum.recent-organizations';
 /** Most people switch between two or three organizations; the rest stays findable A–Z. */
@@ -30,6 +31,15 @@ export class Organizations {
     () =>
       this.mine().find((organization) => organization.id === this.session.organizationId()) ?? null,
   );
+
+  /**
+   * The roles the user may give or take away in the current organization, as the backend allows:
+   * only owners touch the owner role (ADR 0022).
+   */
+  readonly grantableRoles = computed(() => {
+    const permissions = this.current()?.permissions ?? [];
+    return ROLES.filter((role) => role !== 'OWNER' || permissions.includes('MANAGE_OWNERS'));
+  });
 
   private readonly recentIds = signal<string[]>([]);
   /** The user's organizations, the one worked in last first. */

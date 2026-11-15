@@ -21,7 +21,7 @@ import { emailRules } from '../auth/email-rules';
 import { fieldError } from '../auth/field-error';
 import { UiAlert, UiButton, UiFormField, UiInput, UiSelect } from '../ui';
 import { Organizations } from './organizations';
-import { roleHint, roleLabel, ROLES } from './roles';
+import { roleHint, roleLabel } from './roles';
 
 type Role = InviteRequest.RoleEnum;
 
@@ -67,7 +67,7 @@ type Role = InviteRequest.RoleEnum;
         </ui-form-field>
         <ui-form-field label="Role" i18n-label [hint]="hint()">
           <select uiSelect [formField]="inviteForm.role">
-            @for (role of roles(); track role) {
+            @for (role of organizations.grantableRoles(); track role) {
               <option [value]="role">{{ label(role) }}</option>
             }
           </select>
@@ -94,18 +94,9 @@ export class InviteMember {
   readonly cancelled = output();
 
   private readonly api = inject(InvitationsService);
-  private readonly organizations = inject(Organizations);
+  protected readonly organizations = inject(Organizations);
   private readonly email = viewChild.required<ElementRef<HTMLInputElement>>('email');
   private readonly injector = inject(Injector);
-
-  /** Owners may grant every role; anyone else every role but owner. */
-  protected readonly roles = computed(() =>
-    // In the order of ROLES, owners first.
-    ROLES.filter(
-      (role) =>
-        role !== 'OWNER' || this.organizations.current()?.permissions.includes('MANAGE_OWNERS'),
-    ),
-  );
 
   private readonly model = signal<{ email: string; role: Role }>({
     email: '',
@@ -131,7 +122,7 @@ export class InviteMember {
     // A role no longer offered, e.g. after losing the owner's rights, is not sent behind the
     // user's back.
     effect(() => {
-      const roles = this.roles();
+      const roles = this.organizations.grantableRoles();
       if (!roles.includes(this.model().role)) {
         untracked(() => this.model.update((model) => ({ ...model, role: 'ACCOUNTANT' })));
       }

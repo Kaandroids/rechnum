@@ -6,6 +6,11 @@
         <source><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="count"/> open</source>
       </segment>
     </unit>
+    <unit id="1119961813594245235">
+      <segment>
+        <source>Change the role of <ph id="0" equiv="name" disp="name"/>?</source>
+      </segment>
+    </unit>
     <unit id="1144722711335201698">
       <segment>
         <source>Collapse sidebar</source>
@@ -196,6 +201,11 @@
         <source>You may no longer remove members of this organization.</source>
       </segment>
     </unit>
+    <unit id="235149215565068594">
+      <segment>
+        <source>Make owner</source>
+      </segment>
+    </unit>
     <unit id="2369742814572661392">
       <segment>
         <source>Loading…</source>
@@ -236,14 +246,14 @@
         <source>This address has no account yet. Create it now, and you join straight away.</source>
       </segment>
     </unit>
+    <unit id="3060799438695159300">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> may then do everything in <ph id="1" equiv="organization" disp="organization"/>, also make and remove owners.</source>
+      </segment>
+    </unit>
     <unit id="3076687427621376223">
       <segment>
         <source>Organization</source>
-      </segment>
-    </unit>
-    <unit id="3114000254867286725">
-      <segment>
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ name }}"/> no longer has access to <ph id="1" equiv="INTERPOLATION_1" disp="{{ organizations.current()?.name }}"/>.</source>
       </segment>
     </unit>
     <unit id="3193976279273491157">
@@ -284,6 +294,11 @@
     <unit id="3382840356266395775">
       <segment>
         <source>Sign in. We take care of the rest.</source>
+      </segment>
+    </unit>
+    <unit id="3389831603997020535">
+      <segment>
+        <source>Make <ph id="0" equiv="name" disp="name"/> an owner?</source>
       </segment>
     </unit>
     <unit id="7966731029127048782">
@@ -339,6 +354,11 @@
     <unit id="3588415639242079458">
       <segment>
         <source>New password</source>
+      </segment>
+    </unit>
+    <unit id="3620188369327429839">
+      <segment>
+        <source>Save</source>
       </segment>
     </unit>
     <unit id="3715596725146409911">
@@ -431,6 +451,11 @@
         <source>You have joined <ph id="0" equiv="organization" disp="organization.name"/>, but we could not open it. <ph id="1" equiv="message" disp="message"/></source>
       </segment>
     </unit>
+    <unit id="4640172093652474645">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> no longer has access to <ph id="1" equiv="organization" disp="this.organizations.current()?.name"/>.</source>
+      </segment>
+    </unit>
     <unit id="4641819873625084705">
       <segment>
         <source>Search organizations</source>
@@ -444,6 +469,11 @@
     <unit id="4713642194937656576">
       <segment>
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
+      </segment>
+    </unit>
+    <unit id="4732813507229734904">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> is then no longer an owner of <ph id="1" equiv="organization" disp="organization"/> and gets an email about it.</source>
       </segment>
     </unit>
     <unit id="4757507927002475818">
@@ -509,6 +539,11 @@
     <unit id="5029244883907487277">
       <segment>
         <source>Enter your first name.</source>
+      </segment>
+    </unit>
+    <unit id="5056640568364364865">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
       </segment>
     </unit>
     <unit id="5158191891313872673">
@@ -611,6 +646,11 @@
         <source>Remembered it? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
       </segment>
     </unit>
+    <unit id="6218065185245901276">
+      <segment>
+        <source>We have sent an invitation to <ph id="0" equiv="email" disp="email"/>.</source>
+      </segment>
+    </unit>
     <unit id="6256550833968056563">
       <segment>
         <source>Sign up · rechnum</source>
@@ -634,11 +674,6 @@
     <unit id="6297950127540572260">
       <segment>
         <source>Member</source>
-      </segment>
-    </unit>
-    <unit id="6301160005164965039">
-      <segment>
-        <source>We have sent an invitation to <ph id="0" equiv="INTERPOLATION" disp="{{ email }}"/>.</source>
       </segment>
     </unit>
     <unit id="6306138344256927663">
@@ -756,6 +791,11 @@
         <source>Members · rechnum</source>
       </segment>
     </unit>
+    <unit id="7032616879717491895">
+      <segment>
+        <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
+      </segment>
+    </unit>
     <unit id="7105490533744744390">
       <segment>
         <source>Invitation declined</source>
@@ -779,6 +819,11 @@
     <unit id="7224836355808592611">
       <segment>
         <source>Choose a password.</source>
+      </segment>
+    </unit>
+    <unit id="7242011095909687577">
+      <segment>
+        <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
       </segment>
     </unit>
     <unit id="731541641883102183">
@@ -816,6 +861,11 @@
         <source>Start in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">two minutes.</pc></source>
       </segment>
     </unit>
+    <unit id="7545256182161001393">
+      <segment>
+        <source>Change role</source>
+      </segment>
+    </unit>
     <unit id="7553389800363905400">
       <segment>
         <source>VAT ID is valid</source>
@@ -844,6 +894,11 @@
     <unit id="7764950664633214070">
       <segment>
         <source>You are the last owner of <ph id="0" equiv="organization" disp="organization"/>: make another member an owner before you leave.</source>
+      </segment>
+    </unit>
+    <unit id="5535679608577687264">
+      <segment>
+        <source>You may no longer change roles in this organization.</source>
       </segment>
     </unit>
     <unit id="5554528553553249088">

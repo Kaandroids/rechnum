@@ -18,12 +18,12 @@ import { Member, MembersService } from '../api';
 import { ApiFailure, apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { avatarLetters, displayName, hasName } from '../auth/person';
 import { Session } from '../auth/session';
-import { UiAlert, UiButton, UiDialogs, UiHeading, UiIcon } from '../ui';
+import { UiAlert, UiButton, UiDialogs, UiHeading, UiIcon, UiSelect } from '../ui';
 import { InviteMember } from './invite-member';
 import { OpenInvitations } from './open-invitations';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from './organizations';
-import { compareRoles, roleLabel } from './roles';
+import { compareRoles, roleLabel, ROLES } from './roles';
 
 /**
  * Who works in the organization and with which role. A member is shown by name with the email
@@ -31,7 +31,16 @@ import { compareRoles, roleLabel } from './roles';
  */
 @Component({
   selector: 'app-members',
-  imports: [DatePipe, InviteMember, OpenInvitations, UiAlert, UiButton, UiHeading, UiIcon],
+  imports: [
+    DatePipe,
+    InviteMember,
+    OpenInvitations,
+    UiAlert,
+    UiButton,
+    UiHeading,
+    UiIcon,
+    UiSelect,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-8' },
   template: `
@@ -46,15 +55,8 @@ import { compareRoles, roleLabel } from './roles';
           a new region that arrives with its text.
         -->
         <div id="invite-notice" aria-live="polite">
-          @if (invitedTo(); as email) {
-            <ui-alert class="max-w-xl" tone="success" i18n
-              >We have sent an invitation to {{ email }}.</ui-alert
-            >
-          }
-          @if (removed(); as name) {
-            <ui-alert class="max-w-xl" tone="success" i18n
-              >{{ name }} no longer has access to {{ organizations.current()?.name }}.</ui-alert
-            >
+          @if (notice(); as notice) {
+            <ui-alert class="max-w-xl" tone="success">{{ notice }}</ui-alert>
           }
         </div>
         <!-- There from the start as well, so a refusal is read out though focus stays put. -->
@@ -154,7 +156,45 @@ import { compareRoles, roleLabel } from './roles';
                       }
                     </span>
                   </td>
-                  <td class="px-4 py-4 text-sm font-semibold">{{ role(member.role) }}</td>
+                  <td class="px-4 py-4 text-sm font-semibold">
+                    @if (mayChangeRole(member)) {
+                      <!--
+                        Choosing only prepares the change and Save applies it: on Windows and Linux
+                        the arrow keys choose in a closed select, one role after the other.
+                      -->
+                      <span class="flex flex-wrap items-center gap-2">
+                        <select
+                          uiSelect
+                          class="h-10 w-48"
+                          [id]="'role-' + member.userId"
+                          [attr.aria-label]="roleFieldLabel(member)"
+                          (change)="prepareRole(member, $event)"
+                        >
+                          @for (choice of organizations.grantableRoles(); track choice) {
+                            <option [value]="choice" [selected]="choice === shownRole(member)">
+                              {{ role(choice) }}
+                            </option>
+                          }
+                        </select>
+                        @if (drafts()[member.userId]) {
+                          <button
+                            uiButton="secondary"
+                            size="small"
+                            type="button"
+                            [id]="'save-role-' + member.userId"
+                            [attr.aria-disabled]="busy() || null"
+                            [attr.aria-label]="saveRoleLabel(member)"
+                            (click)="changeRole(member)"
+                            i18n
+                          >
+                            Save
+                          </button>
+                        }
+                      </span>
+                    } @else {
+                      {{ role(member.role) }}
+                    }
+                  </td>
                   <td class="px-4 py-4 text-sm text-muted">
                     {{ member.joinedAt | date: 'mediumDate' }}
                   </td>
@@ -247,17 +287,16 @@ export class Members {
     () => this.organizations.current()?.permissions.includes('MANAGE_MEMBERS') ?? false,
   );
   protected readonly inviting = signal(false);
-  protected readonly invitedTo = signal<string | null>(null);
-  /** Who was removed last, said on the page. */
-  protected readonly removed = signal<string | null>(null);
+  /** Roles chosen in a member's select but not saved yet, by member. */
+  protected readonly drafts = signal<Record<string, Member.RoleEnum>>({});
+  /** What the last action did, said on the page. */
+  protected readonly notice = signal<string | null>(null);
   protected readonly actionFailure = signal<string | null>(null);
-  /** While removing, leaving or asking about it, so no second action starts. */
+  /** While changing a role, removing, leaving or asking about it, so no second action starts. */
   protected readonly busy = signal(false);
   private readonly dialogs = inject(UiDialogs);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly mayManageOwners = computed(
-    () => this.organizations.current()?.permissions.includes('MANAGE_OWNERS') ?? false,
-  );
+
   protected readonly scrollable = signal(false);
 
   constructor() {
@@ -280,11 +319,14 @@ export class Members {
     return member.role === 'OWNER' && this.owners() === 1;
   }
 
-  /** Others than oneself, by those who manage members; owners only by owners. */
+  /**
+   * Others than oneself, by those who manage members; owners only by owners. A role this client
+   * does not know yet is not the owner's, so it stays removable as the backend allows.
+   */
   protected mayRemove(member: Member): boolean {
     return (
       this.canInvite() &&
-      (member.role !== 'OWNER' || this.mayManageOwners()) &&
+      (member.role !== 'OWNER' || this.organizations.grantableRoles().includes('OWNER')) &&
       !this.lastOwner(member)
     );
   }
@@ -319,20 +361,26 @@ export class Members {
       this.busy.set(false);
       return;
     }
-    this.invitedTo.set(null);
-    this.removed.set(null);
+    this.notice.set(null);
     this.actionFailure.set(null);
     try {
       await firstValueFrom(this.api.removeMember(member.userId));
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.removed.set(name);
+      this.notice.set(
+        $localize`${name}:name: no longer has access to ${this.organizations.current()?.name}:organization:.`,
+      );
     } catch (error) {
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.actionFailure.set(await this.removeFailure(apiFailure(error)));
+      this.actionFailure.set(
+        await this.memberFailure(
+          apiFailure(error),
+          $localize`You may no longer remove members of this organization.`,
+        ),
+      );
     }
     if (this.destroyRef.destroyed) {
       return;
@@ -372,7 +420,112 @@ export class Members {
     }
   }
 
-  private async removeFailure(failure: ApiFailure): Promise<string> {
+  /**
+   * Whom the user may remove, except oneself: the page does not offer changing one's own role. Only
+   * to roles this client knows, so the select can show the member's.
+   */
+  protected mayChangeRole(member: Member): boolean {
+    return (
+      member.userId !== this.session.userId() &&
+      ROLES.includes(member.role) &&
+      this.mayRemove(member)
+    );
+  }
+
+  /** The role chosen but not saved yet, else the member's. */
+  protected shownRole(member: Member): Member.RoleEnum {
+    return this.drafts()[member.userId] ?? member.role;
+  }
+
+  protected prepareRole(member: Member, event: Event): void {
+    const role = (event.target as HTMLSelectElement).value as Member.RoleEnum;
+    this.drafts.update((drafts) =>
+      role === member.role ? without(drafts, member.userId) : { ...drafts, [member.userId]: role },
+    );
+  }
+
+  protected saveRoleLabel(member: Member): string {
+    return $localize`Save the role of ${displayName(member)}:name:`;
+  }
+
+  protected roleFieldLabel(member: Member): string {
+    return $localize`Role of ${displayName(member)}:name:`;
+  }
+
+  /**
+   * Changes the role on choosing it. Making someone an owner or taking it away asks first: owners
+   * may do everything, and a demoted owner gets an email.
+   */
+  protected async changeRole(member: Member): Promise<void> {
+    const role = this.drafts()[member.userId];
+    if (this.busy() || !role) {
+      return;
+    }
+    const name = displayName(member);
+    const organization = this.organizations.current()?.name;
+    // The select shows the member's role again, unless the change goes through.
+    const forget = () => this.drafts.update((drafts) => without(drafts, member.userId));
+    this.busy.set(true);
+    if (role === 'OWNER' || member.role === 'OWNER') {
+      const confirmed = await this.dialogs.confirm(
+        role === 'OWNER'
+          ? {
+              title: $localize`Make ${name}:name: an owner?`,
+              text: $localize`${name}:name: may then do everything in ${organization}:organization:, also make and remove owners.`,
+              action: $localize`Make owner`,
+              tone: 'consequential',
+            }
+          : {
+              title: $localize`Change the role of ${name}:name:?`,
+              text: $localize`${name}:name: is then no longer an owner of ${organization}:organization: and gets an email about it.`,
+              action: $localize`Change role`,
+              tone: 'consequential',
+            },
+      );
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      if (!confirmed) {
+        // The choice stays prepared, to save after all or to choose again.
+        this.busy.set(false);
+        return;
+      }
+    }
+    this.notice.set(null);
+    this.actionFailure.set(null);
+    try {
+      const changed = await firstValueFrom(this.api.changeMemberRole(member.userId, { role }));
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.loaded.update(
+        (members) =>
+          members?.map((shown) => (shown.userId === changed.userId ? changed : shown)) ?? null,
+      );
+      forget();
+      this.notice.set($localize`${name}:name: is now ${roleLabel(role)}:role:.`);
+    } catch (error) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      forget();
+      const message = await this.memberFailure(
+        apiFailure(error),
+        $localize`You may no longer change roles in this organization.`,
+      );
+      // Loading the rights again may have moved the tab to another organization.
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.actionFailure.set(message);
+      await this.load();
+    }
+    this.busy.set(false);
+    // Save goes with the change; the member's select takes focus, where it is still there.
+    this.keepFocus(`role-${member.userId}`);
+  }
+
+  private async memberFailure(failure: ApiFailure, forbidden: string): Promise<string> {
     if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
       return $localize`The organization needs another owner first: make another member an owner.`;
     }
@@ -383,20 +536,26 @@ export class Members {
       // Rights come with the list of organizations: loaded again, the page hides what the user
       // may no longer do.
       await this.organizations.selectAny().catch(() => undefined);
-      return $localize`You may no longer remove members of this organization.`;
+      return forbidden;
     }
     return apiFailureMessage(failure);
   }
 
   /**
-   * After the page changed under the focused button, e.g. its row or the button went: focus goes
-   * to the list's heading, or to trying again when the list could not be loaded.
+   * After the page changed under the focused control, e.g. its row or the control went: focus goes
+   * to the given element if it is still there, else to the list's heading, or to trying again when
+   * the list could not be loaded.
    */
-  private keepFocus(): void {
+  private keepFocus(preferred?: string): void {
     afterNextRender(
       () => {
         const focused = this.document.activeElement;
         if (focused && focused !== this.document.body && focused.isConnected) {
+          return;
+        }
+        const element = preferred ? this.document.getElementById(preferred) : null;
+        if (element) {
+          element.focus();
           return;
         }
         (this.failed() ? this.retryButton() : this.heading())?.nativeElement.focus();
@@ -406,14 +565,13 @@ export class Members {
   }
 
   protected openInvite(): void {
-    this.removed.set(null);
+    this.notice.set(null);
     this.actionFailure.set(null);
-    this.invitedTo.set(null);
     this.inviting.set(true);
   }
 
   protected invited(email: string): void {
-    this.invitedTo.set(email);
+    this.notice.set($localize`We have sent an invitation to ${email}:email:.`);
     this.closeInvite();
     // A new invitation, or one renewed with a new role and expiry.
     void this.openInvitations()?.load();
@@ -468,4 +626,10 @@ function leaveFailure(failure: ApiFailure, organization: string | undefined): st
     return $localize`You are no longer a member of ${organization}:organization:.`;
   }
   return apiFailureMessage(failure);
+}
+
+function without<T>(record: Record<string, T>, key: string): Record<string, T> {
+  const rest = { ...record };
+  delete rest[key];
+  return rest;
 }
