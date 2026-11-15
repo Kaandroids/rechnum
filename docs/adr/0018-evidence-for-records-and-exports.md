@@ -1,6 +1,6 @@
 # 0018. Evidence for records and exports
 
-- Status: Accepted
+- Status: Accepted (audit log export unsigned until signing exists: [0028](0028-exporting-the-audit-log.md))
 - Date: 2026-10-21
 
 ## Context
