@@ -36,10 +36,10 @@
         <target>Gültig bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></target>
       </segment>
     </unit>
-    <unit id="1304835771767246107">
+    <unit id="2999853110929821899">
       <segment state="translated">
-        <source>Send the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again</source>
-        <target>Einladung erneut an <ph id="0" equiv="email" disp="invitation.email"/> senden</target>
+        <source>Send again: invitation to <ph id="0" equiv="email" disp="invitation.email"/></source>
+        <target>Erneut senden: Einladung an <ph id="0" equiv="email" disp="invitation.email"/></target>
       </segment>
     </unit>
     <unit id="1354488011534618902">
@@ -676,6 +676,12 @@
       <segment state="translated">
         <source>{VAR_PLURAL, plural, =1 {1 organization found} other {<ph id="0" equiv="INTERPOLATION"/> organizations found}}</source>
         <target>{VAR_PLURAL, plural, =1 {1 Organisation gefunden} other {<ph id="0" equiv="INTERPOLATION"/> Organisationen gefunden}}</target>
+      </segment>
+    </unit>
+    <unit id="6272221441831166895">
+      <segment state="translated">
+        <source>You may no longer manage the invitations of this organization.</source>
+        <target>Sie dürfen die Einladungen dieser Organisation nicht mehr verwalten.</target>
       </segment>
     </unit>
     <unit id="6288860326933987989">

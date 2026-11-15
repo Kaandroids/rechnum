@@ -31,9 +31,9 @@
         <source>Valid until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
       </segment>
     </unit>
-    <unit id="1304835771767246107">
+    <unit id="2999853110929821899">
       <segment>
-        <source>Send the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again</source>
+        <source>Send again: invitation to <ph id="0" equiv="email" disp="invitation.email"/></source>
       </segment>
     </unit>
     <unit id="1354488011534618902">
@@ -564,6 +564,11 @@
     <unit id="6266978291938277987">
       <segment>
         <source>{VAR_PLURAL, plural, =1 {1 organization found} other {<ph id="0" equiv="INTERPOLATION"/> organizations found}}</source>
+      </segment>
+    </unit>
+    <unit id="6272221441831166895">
+      <segment>
+        <source>You may no longer manage the invitations of this organization.</source>
       </segment>
     </unit>
     <unit id="6288860326933987989">
