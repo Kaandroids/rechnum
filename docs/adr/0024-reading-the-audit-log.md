@@ -1,6 +1,6 @@
 # 0024. Reading the audit log
 
-- Status: Accepted (what a check shows specified by [0027](0027-what-checking-the-audit-log-shows.md))
+- Status: Accepted (what a check shows and how often it runs specified by [0027](0027-what-checking-the-audit-log-shows.md))
 - Date: 2026-11-15
 
 ## Context
