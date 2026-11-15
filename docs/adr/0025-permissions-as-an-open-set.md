@@ -1,6 +1,6 @@
 # 0025. Permissions as an open set in the API
 
-- Status: Accepted
+- Status: Superseded by [0026](0026-permissions-from-their-own-schema.md)
 - Date: 2026-11-15
 
 ## Context
