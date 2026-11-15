@@ -145,6 +145,54 @@ class AuditLogIntegrationTest {
         assertThat(firstBrokenEntry(organization)).isEqualTo(1L);
     }
 
+    // A former member is shown as they were then, not followed to a later name or address (ADR 0024).
+    @Test
+    void anEntryKeepsACopyOfTheMemberItIsAbout() {
+        var organization = organization();
+        var member = user("member-" + UUID.randomUUID() + "@example.com");
+        superuser
+                .sql("update users set first_name = 'Tobias', last_name = 'Klein' where id = ?")
+                .param(member)
+                .update();
+
+        recordAbout(organization, user("actor-" + UUID.randomUUID() + "@example.com"), member);
+
+        var copy = superuser
+                .sql("select target_email, target_first_name, target_last_name from audit_log where tenant_id = ?")
+                .param(organization)
+                .query((rs, row) -> List.of(rs.getString(1), rs.getString(2), rs.getString(3)))
+                .single();
+        assertThat(copy.get(0)).startsWith("member-");
+        assertThat(copy.subList(1, 3)).containsExactly("Tobias", "Klein");
+        assertThat(firstBrokenEntry(organization)).isNull();
+    }
+
+    @Test
+    void aChangedCopyOfTheMemberBreaksTheChain() {
+        var organization = organization();
+        recordAbout(
+                organization,
+                user("actor-" + UUID.randomUUID() + "@example.com"),
+                user("member-" + UUID.randomUUID() + "@example.com"));
+
+        tamper("update audit_log set target_email = 'someone@example.com' where tenant_id = ?", organization);
+
+        assertThat(firstBrokenEntry(organization)).isEqualTo(1L);
+    }
+
+    // An entry whose ids point nowhere would no longer say who acted or whom it was about.
+    @Test
+    void anEntryNeedsTheAccountsOfWhoActedAndOfTheMember() {
+        var organization = organization();
+        var actor = user("actor-" + UUID.randomUUID() + "@example.com");
+
+        assertThatThrownBy(() -> recordAbout(organization, UUID.randomUUID(), actor))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> recordAbout(organization, actor, UUID.randomUUID()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(entries(organization)).isEmpty();
+    }
+
     @Test
     void eachOrganizationHasItsOwnChain() {
         var actor = user("actor-" + UUID.randomUUID() + "@example.com");
@@ -311,8 +359,18 @@ class AuditLogIntegrationTest {
     }
 
     private void publish(UUID organization, UUID actor, String action, Map<String, ?> newValue) {
-        events.publishEvent(new AuditEvent(
-                organization, actor, "ADMIN", action, new Target("member", UUID.randomUUID()), null, newValue));
+        publish(organization, actor, new Target("organization", organization), action, newValue);
+    }
+
+    private void publish(UUID organization, UUID actor, Target target, String action, Map<String, ?> newValue) {
+        events.publishEvent(new AuditEvent(organization, actor, "ADMIN", action, target, null, newValue));
+    }
+
+    private void recordAbout(UUID organization, UUID actor, UUID member) {
+        transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(organization, () -> {
+            publish(organization, actor, new Target("member", member), "member.removed", null);
+            return null;
+        }));
     }
 
     private Long firstBrokenEntry(UUID organization) {
