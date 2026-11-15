@@ -1,6 +1,6 @@
 # Members
 
-Members with the right to manage members (ADR 0022) change the roles of others and remove them; only owners touch the owner role, and nobody changes their own role. Every member may leave. The last owner can do neither: the organization always needs one. Both changes take the organization's lock, check again under it and write an audit entry in the same transaction (ADR 0016).
+Members with the right to manage members (ADR 0022) change the roles of others and remove them; only owners touch the owner role. Every member may leave. The last owner keeps the role and can neither leave nor be removed: the organization always needs one. The page does not offer changing one's own role; the backend would allow it within these rules. All three changes take the organization's lock, check again under it and write an audit entry in the same transaction (ADR 0016).
 
 ## Changing a role
 
@@ -11,7 +11,7 @@ sequenceDiagram
     participant B as Backend
     participant M as Mail
 
-    A->>F: Chooses another role in the member's row
+    A->>F: Chooses another role in the member's row and saves it
     opt making someone an owner, or taking it away
         F-->>A: Asks first. Cancelled, the role stays
     end
@@ -23,13 +23,18 @@ sequenceDiagram
         end
         B-->>F: 200 with the member
         F-->>A: "… is now …", the row takes the new role
-    else the last owner (409), left meanwhile (404) or no longer allowed (403)
+    else the last owner (409) or left meanwhile (404)
         B-->>F: Refused
-        F-->>A: The select shows the old role again, and why
+        F->>B: GET /api/organizations/current/members
+        F-->>A: The select shows the role as it is, and why
+    else no longer allowed (403)
+        B-->>F: 403
+        F->>B: GET /api/organizations
+        F-->>A: The page hides what the user may no longer do
     end
 ```
 
-The roles offered are the ones the user may give: the backend checks both the member's role and the new one (`requireGrantable`), and the frontend offers the same (`Organizations.grantableRoles`).
+Choosing a role only prepares it, and Save applies it: on Windows and Linux the arrow keys choose in a closed select, one role after the other. The roles offered are the ones the user may give: the backend checks both the member's role and the new one (`requireGrantable`), and the frontend offers the same (`Organizations.grantableRoles`).
 
 ## Removing a member
 
