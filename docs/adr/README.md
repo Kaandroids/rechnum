@@ -9,7 +9,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-modular-monolith.md) | Modular monolith | Accepted |
-| [0002](0002-code-first-openapi.md) | Code-first OpenAPI with generated frontend client | Accepted, permissions as an open set by 0025 |
+| [0002](0002-code-first-openapi.md) | Code-first OpenAPI with generated frontend client | Accepted, permissions outside the API check by 0026 |
 | [0003](0003-multi-tenancy.md) | Multi-tenancy: shared schema with tenant_id and RLS | Accepted, tenant context specified by 0019, database roles and RLS by 0020 |
 | [0004](0004-organizations-and-mandates.md) | Organizations, memberships and advisor mandates | Accepted, retention specified by 0017, audit log evidence extended by 0018, advisor firms and mandate setup specified by 0021 |
 | [0005](0005-configuration-profiles.md) | Configuration profiles and environments | Accepted |
@@ -29,7 +29,8 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0019](0019-tenant-context-in-the-access-token.md) | Tenant context in the access token | Accepted |
 | [0020](0020-database-roles-and-row-level-security.md) | Database roles and row-level security | Accepted |
 | [0021](0021-advisor-firms-and-mandate-setup.md) | Advisor firms and mandate setup | Accepted, scope permissions specified by 0022 |
-| [0022](0022-permissions-by-organization-role.md) | Permissions by organization role | Accepted, reading the audit log added by 0024, open set in the API by 0025 |
+| [0022](0022-permissions-by-organization-role.md) | Permissions by organization role | Accepted, reading the audit log added by 0024, open set in the API by 0026 |
 | [0023](0023-sign-in-after-completing-registration.md) | Sign in after completing the registration | Accepted |
 | [0024](0024-reading-the-audit-log.md) | Reading the audit log | Accepted |
-| [0025](0025-permissions-as-an-open-set.md) | Permissions as an open set in the API | Accepted |
+| [0025](0025-permissions-as-an-open-set.md) | Permissions as an open set in the API | Superseded by 0026 |
+| [0026](0026-permissions-from-their-own-schema.md) | Permissions typed from their own schema | Accepted |

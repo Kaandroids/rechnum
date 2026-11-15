@@ -1,6 +1,6 @@
 # 0025. Permissions as an open set in the API
 
-- Status: Accepted
+- Status: Superseded by [0026](0026-permissions-from-their-own-schema.md)
 - Date: 2026-11-15
 
 ## Context
@@ -11,13 +11,13 @@ The frontend only asks whether a permission is in the list, so a value it does n
 
 ## Decision
 
-- **The list in the response is open.** The user's permissions are typed as plain strings, and clients ignore those they do not know. Adding a permission is then no breaking change for a frontend already open.
-- **The permissions are still in the spec**, as a schema of their own (`Permission`) that the response does not reference, and the generated client has a type for them. The frontend asks for permissions only through that type, so there is no hand-written copy to keep in step: a permission the backend removes or renames fails the frontend's build in the same pull request, since the frontend is built whenever the spec changes. The API check no longer sees such a change; the build does.
-- **Only this list.** Only the permissions in the response are opened. Where permissions are sent to the backend, such as mandate scopes later (ADR 0022), they stay a closed enum, since the backend refuses values it does not know. Roles stay a closed enum too: a new role needs the frontend to know it anyway, to name it and offer it. The API check itself is not loosened.
+- **The list of permissions is open.** The spec marks it with `x-extensible-enum` instead of `enum`: it names the permissions there are today, and clients ignore those they do not know. Adding a permission is then no breaking change; removing or renaming one still is, and the API check still catches it.
+- **The frontend keeps its own type** for the permissions it asks about, since the generated client types an open set as plain strings. A typo in a permission's name stays a compile error.
+- **Roles stay a closed enum.** A new role needs the frontend to know it anyway, to name it and offer it; that is a breaking change the check should report.
+- **Only for this list.** The API check is not loosened: other enums in responses stay closed, and adding a value to them is still reported.
 
 ## Consequences
 
-- Switching the list from an enum to plain strings is reported by the API check once, as the enum constraint going away. Branch protection then keeps the pull request from being merged; the user merges it with a bypass of the ruleset granted for that one pull request and taken back afterwards.
-- New permissions pass the API check, and the frontend gets them in its type with the next generated client.
-- A frontend already open when a permission is removed keeps asking for it and hides what it guarded: it fails closed, and the backend checks every request anyway (ADR 0022).
+- Switching the list from `enum` to `x-extensible-enum` is reported by the API check once, as the enum constraint going away; that one change is merged knowingly.
+- New permissions pass the API check. The frontend's type has to be extended for a permission it asks about, which the compiler enforces where the permission is used.
 - Another response list that only grows and is only asked about can be made open the same way, with its own decision.
