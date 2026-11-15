@@ -50,7 +50,10 @@ const LEA = {
 const DELETED = { userId: null, email: null, firstName: null, lastName: null, deleted: true };
 
 describe('AuditLog', () => {
-  async function render(permissions: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_AUDIT_LOG']) {
+  async function render(
+    permissions: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_AUDIT_LOG'],
+    allowed = true,
+  ) {
     TestBed.configureTestingModule({
       // The times below are UTC; without this they would shift with the machine's time zone.
       providers: [
@@ -85,7 +88,9 @@ describe('AuditLog', () => {
         lastName: 'Koch',
       },
     ];
-    http.expectOne('/api/organizations/current/members').flush(members);
+    if (allowed) {
+      http.expectOne('/api/organizations/current/members').flush(members);
+    }
     return { fixture, http };
   }
 
@@ -94,6 +99,23 @@ describe('AuditLog', () => {
   }
 
   // Each part of an entry as it is read out: time, avatar, what happened, the role, the area.
+  function status(fixture: ComponentFixture<unknown>): string {
+    return (
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('[role="status"].sr-only')
+        ?.textContent?.trim() ?? ''
+    );
+  }
+
+  // Asked only when the organization worked in is no longer in the list.
+  function answerSelectionIfAsked(http: HttpTestingController) {
+    http
+      .match('/api/auth/organization')
+      .forEach((request) =>
+        request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+      );
+  }
+
   function entries(fixture: ComponentFixture<unknown>): string[] {
     const clean = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li')).map((item) =>
@@ -198,7 +220,7 @@ describe('AuditLog', () => {
     try {
       const { fixture, http } = await render();
       const first = list(http);
-      expect(param(first, 'from')).toBe(new Date(2026, 9, 17).toISOString());
+      expect(param(first, 'from')).toBe(new Date(2026, 9, 18).toISOString());
       expect(param(first, 'size')).toBe('50');
       first.flush({ entries: [], next: null });
       await settle(fixture);
@@ -315,20 +337,112 @@ describe('AuditLog', () => {
     list(http).flush({ entries: [], next: null });
     await settle(fixture);
 
-    expect(document.activeElement?.id).toBe('entries-heading');
+    expect(document.activeElement?.id).toBe('entries-empty');
   });
 
-  it('says so when the user may no longer read the log, after finding out with a fresh token', async () => {
+  // Demoted meanwhile: the permissions are loaded again, so the navigation leaves the page out too.
+  it('says so when the user may no longer read the log, after loading the permissions again', async () => {
     const { fixture, http } = await render();
 
     list(http).flush(null, { status: 403, statusText: 'Forbidden' });
     await settle(fixture);
     http
-      .expectOne('/api/auth/refresh')
-      .flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 });
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: ['VIEW_ORGANIZATION'] }]);
+    await settle(fixture);
+    answerSelectionIfAsked(http);
     await settle(fixture);
 
+    expect(TestBed.inject(Organizations).can('VIEW_AUDIT_LOG')).toBe(false);
     expect(text(fixture)).toContain('Only owners and administrators read the audit log.');
+    expect(text(fixture)).not.toContain('Try again');
+    expect(text(fixture)).not.toContain('Export');
+  });
+
+  it('asks nothing of those who may not read the log', async () => {
+    const { fixture, http } = await render(['VIEW_ORGANIZATION'], false);
+
+    http.expectNone((request) => request.url.startsWith(LIST));
+    expect(text(fixture)).toContain('Only owners and administrators read the audit log.');
+    expect(text(fixture)).not.toContain('Check now');
+  });
+
+  it('says what a filter brought, for those who cannot see the list change', async () => {
+    const { fixture, http } = await render();
+    list(http).flush({ entries: [entry(1, '2026-11-12T10:02:00Z', 'member.left')], next: null });
+    await settle(fixture);
+    expect(status(fixture)).toBe('Entries shown: 1.');
+
+    clickButton(fixture, 'Members');
+    await settle(fixture);
+    list(http).flush({ entries: [], next: null });
+    await settle(fixture);
+
+    expect(status(fixture)).toBe('No entries for this selection.');
+  });
+
+  // Loading a further page fails: what is shown stays, and so does the focused button.
+  it('keeps the shown entries and the button when older entries fail to load', async () => {
+    const { fixture, http } = await render();
+    list(http).flush({ entries: [entry(3, '2026-11-13T14:05:00Z', 'member.left')], next: 3 });
+    await settle(fixture);
+    const button = findButton(fixture, 'Load older entries')!;
+    button.focus();
+
+    clickButton(fixture, 'Load older entries');
+    await settle(fixture);
+    list(http).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+
+    expect(entries(fixture)).toHaveLength(1);
+    expect(text(fixture)).toContain('Something went wrong on our side.');
+    expect(document.activeElement).toBe(findButton(fixture, 'Load older entries'));
+  });
+
+  // The period is fixed when chosen: a later page asks from the same moment, even past midnight.
+  it('asks for older entries from the same start as the first page', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 16, 23, 59), toFake: ['Date'] });
+    try {
+      const { fixture, http } = await render();
+      const first = list(http);
+      first.flush({ entries: [entry(3, '2026-11-13T14:05:00Z', 'member.left')], next: 3 });
+      await settle(fixture);
+      vi.setSystemTime(new Date(2026, 10, 17, 0, 1));
+
+      clickButton(fixture, 'Load older entries');
+      await settle(fixture);
+      const older = list(http);
+
+      expect(param(older, 'from')).toBe(param(first, 'from'));
+      older.flush({ entries: [], next: null });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A filter changed while older entries were loading: focus does not jump into the new list.
+  it('neither shows nor focuses older entries of a filter changed meanwhile', async () => {
+    const { fixture, http } = await render();
+    list(http).flush({ entries: [entry(3, '2026-11-13T14:05:00Z', 'member.left')], next: 3 });
+    await settle(fixture);
+    clickButton(fixture, 'Load older entries');
+    await settle(fixture);
+    const older = list(http);
+
+    clickButton(fixture, 'Invitations');
+    await settle(fixture);
+    list(http).flush({
+      entries: [
+        entry(5, '2026-11-14T09:00:00Z', 'invitation.created'),
+        entry(4, '2026-11-14T08:00:00Z', 'invitation.created'),
+      ],
+      next: null,
+    });
+    older.flush({ entries: [entry(2, '2026-11-12T09:15:00Z', 'member.joined')], next: null });
+    await settle(fixture);
+
+    expect(entries(fixture)).toHaveLength(2);
+    expect(document.activeElement?.id).not.toBe('entry-4');
   });
 
   describe('check', () => {
@@ -341,6 +455,7 @@ describe('AuditLog', () => {
 
       clickButton(fixture, 'Check now');
       await settle(fixture);
+      expect(text(fixture)).toContain('Checking the entries…');
       http.expectOne(`${LIST}/check`).flush({
         checkedAt: '2026-11-13T14:10:00Z',
         checkedUpTo: 42,
@@ -417,7 +532,10 @@ describe('AuditLog', () => {
         links.push(this);
       });
     });
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
 
     it('exports with the filters shown, under the name the backend gives, then shows its entry', async () => {
       const { fixture, http } = await render();
@@ -440,8 +558,64 @@ describe('AuditLog', () => {
       await settle(fixture);
 
       expect(links.map((link) => link.download)).toEqual(['audit-log-2026-11-16-up-to-42.csv']);
+      const newest = list(http);
+      expect(param(newest, 'area')).toBe('invitation');
+      expect(param(newest, 'before')).toBeNull();
+    });
+
+    // The pages loaded below stay; the export's own entry joins at the top.
+    it("adds the export's entry above the entries already loaded", async () => {
+      const { fixture, http } = await render();
+      list(http).flush({ entries: [entry(2, '2026-11-13T09:15:00Z', 'member.left')], next: 2 });
+      await settle(fixture);
+      clickButton(fixture, 'Load older entries');
+      await settle(fixture);
+      list(http).flush({
+        entries: [
+          entry(1, '2026-11-12T10:02:00Z', 'organization.created', {
+            newValue: { name: 'Muster GmbH' },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      clickButton(fixture, 'Export');
+      await settle(fixture);
+      expect(text(fixture)).toContain('Exporting…');
+      http.expectOne((request) => request.url === `${LIST}/export`).flush(new Blob(['']));
+      await settle(fixture);
+      list(http).flush({
+        entries: [
+          entry(3, '2026-11-13T15:00:00Z', 'audit_log.exported'),
+          entry(2, '2026-11-13T09:15:00Z', 'member.left'),
+        ],
+        next: 2,
+      });
+      await settle(fixture);
+
+      expect(entries(fixture).map((shown) => shown.split(' | ')[2])).toEqual([
+        'Anna Neumann exported the audit log.',
+        'Anna Neumann left the organization.',
+        'Anna Neumann created Muster GmbH.',
+      ]);
+    });
+
+    // Some browsers read the file only after the click has returned.
+    it('frees the downloaded file only later', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({ entries: [], next: null });
+      clickButton(fixture, 'Export');
+      await settle(fixture);
+      // Only now: the tests' own waiting runs on timers as well.
+      vi.useFakeTimers({ toFake: ['setTimeout'] });
+      http.expectOne((request) => request.url === `${LIST}/export`).flush(new Blob(['']));
+      await vi.advanceTimersByTimeAsync(1);
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(60_000);
+
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:export');
-      expect(param(list(http), 'area')).toBe('invitation');
     });
 
     it('asks for a shorter period when the export would hold too many entries', async () => {
@@ -479,7 +653,7 @@ describe('periodStart', () => {
   it('starts 30 days ago at midnight, at the start of the year, or not at all', () => {
     const now = new Date(2026, 10, 16, 15, 30);
 
-    expect(periodStart('last-30-days', now)).toEqual(new Date(2026, 9, 17));
+    expect(periodStart('last-30-days', now)).toEqual(new Date(2026, 9, 18));
     expect(periodStart('this-year', now)).toEqual(new Date(2026, 0, 1));
     expect(periodStart('all', now)).toBeUndefined();
   });
