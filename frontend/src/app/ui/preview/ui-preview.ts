@@ -12,6 +12,8 @@ import {
   UiMenuItem,
   UiMenuSeparator,
   UiMenuTrigger,
+  UiSegment,
+  UiSegmented,
   UiSelect,
   UiStatus,
   UiTooltip,
@@ -32,6 +34,8 @@ import {
     UiMenuItem,
     UiMenuSeparator,
     UiMenuTrigger,
+    UiSegment,
+    UiSegmented,
     UiSelect,
     UiStatus,
     UiTooltip,
@@ -89,6 +93,15 @@ import {
             </select>
           </ui-form-field>
         </div>
+      </section>
+
+      <section class="flex flex-col gap-4">
+        <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Segmented</h2>
+        <ui-segmented label="Area">
+          @for (area of segments; track area) {
+            <button [uiSegment]="segment() === area" (click)="segment.set(area)">{{ area }}</button>
+          }
+        </ui-segmented>
       </section>
 
       <section class="flex flex-col gap-4">
@@ -199,6 +212,8 @@ export class UiPreview {
   private readonly dialogs = inject(UiDialogs);
   protected readonly answer = signal('none');
   protected readonly picked = signal<string | undefined>('none');
+  protected readonly segments = ['All', 'Members', 'Invitations'];
+  protected readonly segment = signal('All');
 
   protected async confirmRemove(): Promise<void> {
     const removed = await this.dialogs.confirm({

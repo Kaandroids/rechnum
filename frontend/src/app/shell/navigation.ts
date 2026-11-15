@@ -37,6 +37,12 @@ export const NAVIGATION: NavGroup[] = [
         label: $localize`Members`,
         icon: 'M6 7.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM1.5 13.5c.5-2.5 2.3-4 4.5-4s4 1.5 4.5 4M11 2.8a2.5 2.5 0 010 4.5M12.5 9.8c1 .6 1.8 1.9 2 3.7',
       },
+      {
+        path: '/audit-log',
+        label: $localize`Audit log`,
+        icon: 'M4 2.5h6l2.5 2.5v8.5h-8.5zM6.5 7h4M6.5 9.5h4M6.5 12h2.5',
+        permission: 'VIEW_AUDIT_LOG',
+      },
     ],
   },
 ];
