@@ -3,8 +3,10 @@ package de.rechnum.organization;
 import de.rechnum.audit.AuditEntries;
 import de.rechnum.audit.AuditEntries.Entry;
 import de.rechnum.audit.AuditEntries.Filter;
+import de.rechnum.identity.AccessTokenClaims;
 import de.rechnum.identity.Accounts;
 import de.rechnum.identity.Accounts.Profile;
+import de.rechnum.ratelimit.RateLimiter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
@@ -16,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -31,11 +35,14 @@ class AuditLogController {
     private final AuditEntries entries;
     private final Accounts accounts;
     private final CurrentOrganization currentOrganization;
+    private final RateLimiter rateLimiter;
 
-    AuditLogController(AuditEntries entries, Accounts accounts, CurrentOrganization currentOrganization) {
+    AuditLogController(
+            AuditEntries entries, Accounts accounts, CurrentOrganization currentOrganization, RateLimiter rateLimiter) {
         this.entries = entries;
         this.accounts = accounts;
         this.currentOrganization = currentOrganization;
+        this.rateLimiter = rateLimiter;
     }
 
     /**
@@ -75,9 +82,47 @@ class AuditLogController {
                 found.size() > size ? page.getLast().position() : null);
     }
 
+    /**
+     * Recomputes the chain and names the first entry that does not match its hash, its predecessor or the next
+     * position, if any. That shows an entry changed or removed by someone who left the rest of the chain as it was. It
+     * does not show what someone with full access to the database covered by recomputing the hashes after it, nor
+     * entries removed from the end: the daily signed head of the chain will show those (ADR 0018). So a chain without a
+     * broken entry is consistent, not proven unchanged or complete (ADR 0027).
+     */
+    @GetMapping("/audit-log/check")
+    @RequiresPermission(Permission.VIEW_AUDIT_LOG)
+    AuditLogCheck checkAuditLog(@AuthenticationPrincipal Jwt accessToken) {
+        var organizationId = currentOrganization.get().id();
+        rateLimiter.consume(
+                AuditLogRateLimits.CHECK_PER_MEMBER, AccessTokenClaims.userId(accessToken) + ":" + organizationId);
+        rateLimiter.consume(AuditLogRateLimits.CHECK_PER_ORGANIZATION, organizationId.toString());
+        var check = entries.check(organizationId);
+        return new AuditLogCheck(check.checkedAt(), check.newest(), check.firstBroken());
+    }
+
     private static boolean isMember(Entry entry) {
         return "member".equals(entry.targetType()) && entry.targetId() != null;
     }
+
+    /**
+     * @param checkedAt when the database took the entries it checked
+     * @param checkedUpTo the position of the newest entry checked, null for an empty log
+     * @param firstBroken the first position whose entry does not match its hash or its predecessor; null when none
+     */
+    record AuditLogCheck(
+            Instant checkedAt,
+
+            @Schema(
+                    types = {"integer", "null"},
+                    format = "int64")
+            @Nullable
+            Long checkedUpTo,
+
+            @Schema(
+                    types = {"integer", "null"},
+                    format = "int64")
+            @Nullable
+            Long firstBroken) {}
 
     record AuditLogPage(
             List<AuditLogEntry> entries,

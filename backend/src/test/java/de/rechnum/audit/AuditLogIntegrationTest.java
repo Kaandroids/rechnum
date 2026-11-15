@@ -140,7 +140,7 @@ class AuditLogIntegrationTest {
                 .update();
         record(organization, actor, "member.joined", null);
 
-        tamper("update audit_log set actor_first_name = 'Eva' where tenant_id = ?", organization);
+        superuser.tamper("update audit_log set actor_first_name = 'Eva' where tenant_id = ?", organization);
 
         assertThat(firstBrokenEntry(organization)).isEqualTo(1L);
     }
@@ -175,7 +175,7 @@ class AuditLogIntegrationTest {
                 user("actor-" + UUID.randomUUID() + "@example.com"),
                 user("member-" + UUID.randomUUID() + "@example.com"));
 
-        tamper("update audit_log set target_email = 'someone@example.com' where tenant_id = ?", organization);
+        superuser.tamper("update audit_log set target_email = 'someone@example.com' where tenant_id = ?", organization);
 
         assertThat(firstBrokenEntry(organization)).isEqualTo(1L);
     }
@@ -211,7 +211,7 @@ class AuditLogIntegrationTest {
     void aChangedEntryBreaksTheChain() {
         var organization = chainOfThree();
 
-        tamper(
+        superuser.tamper(
                 "update audit_log set new_value = '{\"role\": \"OWNER\"}' where tenant_id = ? and seq = 2",
                 organization);
 
@@ -222,7 +222,7 @@ class AuditLogIntegrationTest {
     void aRemovedEntryBreaksTheChain() {
         var organization = chainOfThree();
 
-        tamper("delete from audit_log where tenant_id = ? and seq = 2", organization);
+        superuser.tamper("delete from audit_log where tenant_id = ? and seq = 2", organization);
 
         assertThat(firstBrokenEntry(organization)).isEqualTo(3L);
     }
@@ -233,7 +233,7 @@ class AuditLogIntegrationTest {
     void aRemovedEntryLeavesAGapInThePositions() {
         var organization = chainOfThree();
 
-        tamper("""
+        superuser.tamper("""
                 delete from audit_log where tenant_id = ? and seq = 2;
                 update audit_log set prev_hash = (select hash from audit_log where tenant_id = '%1$s' and seq = 1)
                     where tenant_id = '%1$s' and seq = 3;
@@ -335,20 +335,6 @@ class AuditLogIntegrationTest {
         record(organization, actor, "member.role_changed", Map.of("role", "ADMIN"));
         record(organization, actor, "member.removed", null);
         return organization;
-    }
-
-    // Stands in for someone with full access to the database, who first has to switch off the guard.
-    private void tamper(String sql, UUID organization) {
-        superuser
-                .sql("alter table audit_log disable trigger audit_log_append_only")
-                .update();
-        try {
-            superuser.sql(sql).param(organization).update();
-        } finally {
-            superuser
-                    .sql("alter table audit_log enable trigger audit_log_append_only")
-                    .update();
-        }
     }
 
     private void record(UUID organization, UUID actor, String action, Map<String, ?> newValue) {

@@ -1,11 +1,14 @@
 package de.rechnum.organization;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.jayway.jsonpath.JsonPath;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -14,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -173,6 +177,125 @@ class AuditLogEndpointIntegrationTest {
 
         assertThat(read(owner, "?size=101")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(read(owner, "?area=member%27--")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void aCheckFindsNoBrokenEntryUpToTheNewest() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var tobias = member(organization, Role.VIEWER, null, null);
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        changeRole(owner, tobias, Role.ADMIN);
+
+        var check = check(owner);
+
+        assertThat(check).hasStatus(HttpStatus.OK);
+        assertThat((Integer) JsonPath.read(body(check), "$.checkedUpTo")).isEqualTo(2);
+        assertThat((Object) JsonPath.read(body(check), "$.firstBroken")).isNull();
+        assertThat(Instant.parse(JsonPath.read(body(check), "$.checkedAt")))
+                .isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
+    }
+
+    @Test
+    void aCheckOfAnEmptyLogHasNothingToCheck() throws Exception {
+        var check = check(member(organization(), Role.OWNER, null, null));
+
+        assertThat((Object) JsonPath.read(body(check), "$.checkedUpTo")).isNull();
+    }
+
+    @Test
+    void aCheckNamesTheFirstChangedEntry() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var tobias = member(organization, Role.VIEWER, null, null);
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        changeRole(owner, tobias, Role.ADMIN);
+        changeRole(owner, tobias, Role.VIEWER);
+        superuser.tamper(
+                "update audit_log set new_value = '{\"role\": \"OWNER\"}' where tenant_id = ? and seq = 2",
+                organization);
+
+        var check = check(owner);
+        assertThat((Integer) JsonPath.read(body(check), "$.firstBroken")).isEqualTo(2);
+        assertThat((Integer) JsonPath.read(body(check), "$.checkedUpTo")).isEqualTo(3);
+    }
+
+    @Test
+    void aCheckLooksOnlyAtTheCurrentOrganization() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        changeRole(owner, member(organization, Role.VIEWER, null, null), Role.ADMIN);
+        var other = organization();
+        var otherOwner = member(other, Role.OWNER, null, null);
+        changeRole(otherOwner, member(other, Role.VIEWER, null, null), Role.ADMIN);
+        superuser.tamper("update audit_log set new_value = '{}' where tenant_id = ?", other);
+
+        assertThat((Object) JsonPath.read(body(check(owner)), "$.firstBroken")).isNull();
+        assertThat((Integer) JsonPath.read(body(check(otherOwner)), "$.firstBroken"))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void onlyOwnersAndAdminsCheckTheLog() {
+        var organization = organization();
+
+        assertThat(check(member(organization, Role.ADMIN, null, null))).hasStatus(HttpStatus.OK);
+        assertThat(check(member(organization, Role.ACCOUNTANT, null, null))).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(check(member(organization, Role.VIEWER, null, null))).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    // Each check recomputes every hash. One member cannot use up the checks of the others.
+    @Test
+    void eachMemberChecksALimitedNumberOfTimes() {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        for (var i = 0; i < 10; i++) {
+            assertThat(check(owner)).hasStatus(HttpStatus.OK);
+        }
+
+        var refused = check(owner);
+
+        assertThat(refused).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(refused).headers().containsHeader(HttpHeaders.RETRY_AFTER);
+        assertThat(check(member(organization, Role.ADMIN, null, null))).hasStatus(HttpStatus.OK);
+    }
+
+    // An admin of several organizations has the checks of each.
+    @Test
+    void checksInOneOrganizationLeaveThoseInAnother() {
+        var owner = member(organization(), Role.OWNER, null, null);
+        var sameUserElsewhere = new Member(owner.userId(), owner.email(), organization());
+        superuser
+                .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, 'OWNER')")
+                .params(sameUserElsewhere.organizationId(), owner.userId())
+                .update();
+        for (var i = 0; i < 10; i++) {
+            assertThat(check(owner)).hasStatus(HttpStatus.OK);
+        }
+
+        assertThat(check(sameUserElsewhere)).hasStatus(HttpStatus.OK);
+    }
+
+    // However many members it has, an organization's log is recomputed a bounded number of times.
+    @Test
+    void anOrganizationIsCheckedALimitedNumberOfTimes() {
+        var organization = organization();
+        for (var member = 0; member < 6; member++) {
+            var admin = member(organization, Role.ADMIN, null, null);
+            for (var i = 0; i < 10; i++) {
+                assertThat(check(admin)).hasStatus(HttpStatus.OK);
+            }
+        }
+
+        assertThat(check(member(organization, Role.OWNER, null, null))).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(check(member(organization(), Role.OWNER, null, null))).hasStatus(HttpStatus.OK);
+    }
+
+    private MvcTestResult check(Member member) {
+        return mvc.get()
+                .uri("/api/organizations/current/audit-log/check")
+                .with(member.accessToken())
+                .exchange();
     }
 
     private static Map<String, Object> withNulls(Map<String, Boolean> deleted) {
