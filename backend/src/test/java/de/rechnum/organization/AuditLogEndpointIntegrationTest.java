@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -179,7 +180,7 @@ class AuditLogEndpointIntegrationTest {
     }
 
     @Test
-    void aCheckFindsAnUnchangedChainUpToTheNewestEntry() throws Exception {
+    void aCheckFindsNoBrokenEntryUpToTheNewest() throws Exception {
         var organization = organization();
         var owner = member(organization, Role.OWNER, null, null);
         var tobias = member(organization, Role.VIEWER, null, null);
@@ -190,7 +191,6 @@ class AuditLogEndpointIntegrationTest {
 
         assertThat(check).hasStatus(HttpStatus.OK);
         assertThat((Integer) JsonPath.read(body(check), "$.checkedUpTo")).isEqualTo(2);
-        assertThat((Boolean) JsonPath.read(body(check), "$.unchanged")).isTrue();
         assertThat((Object) JsonPath.read(body(check), "$.firstBroken")).isNull();
         assertThat(Instant.parse(JsonPath.read(body(check), "$.checkedAt")))
                 .isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
@@ -201,7 +201,6 @@ class AuditLogEndpointIntegrationTest {
         var check = check(member(organization(), Role.OWNER, null, null));
 
         assertThat((Object) JsonPath.read(body(check), "$.checkedUpTo")).isNull();
-        assertThat((Boolean) JsonPath.read(body(check), "$.unchanged")).isTrue();
     }
 
     @Test
@@ -212,13 +211,11 @@ class AuditLogEndpointIntegrationTest {
         changeRole(owner, tobias, Role.ACCOUNTANT);
         changeRole(owner, tobias, Role.ADMIN);
         changeRole(owner, tobias, Role.VIEWER);
-        tamper(
+        superuser.tamper(
                 "update audit_log set new_value = '{\"role\": \"OWNER\"}' where tenant_id = ? and seq = 2",
                 organization);
 
         var check = check(owner);
-
-        assertThat((Boolean) JsonPath.read(body(check), "$.unchanged")).isFalse();
         assertThat((Integer) JsonPath.read(body(check), "$.firstBroken")).isEqualTo(2);
         assertThat((Integer) JsonPath.read(body(check), "$.checkedUpTo")).isEqualTo(3);
     }
@@ -231,11 +228,11 @@ class AuditLogEndpointIntegrationTest {
         var other = organization();
         var otherOwner = member(other, Role.OWNER, null, null);
         changeRole(otherOwner, member(other, Role.VIEWER, null, null), Role.ADMIN);
-        tamper("update audit_log set new_value = '{}' where tenant_id = ?", other);
+        superuser.tamper("update audit_log set new_value = '{}' where tenant_id = ?", other);
 
-        assertThat((Boolean) JsonPath.read(body(check(owner)), "$.unchanged")).isTrue();
-        assertThat((Boolean) JsonPath.read(body(check(otherOwner)), "$.unchanged"))
-                .isFalse();
+        assertThat((Object) JsonPath.read(body(check(owner)), "$.firstBroken")).isNull();
+        assertThat((Integer) JsonPath.read(body(check(otherOwner)), "$.firstBroken"))
+                .isEqualTo(1);
     }
 
     @Test
@@ -247,17 +244,34 @@ class AuditLogEndpointIntegrationTest {
         assertThat(check(member(organization, Role.VIEWER, null, null))).hasStatus(HttpStatus.FORBIDDEN);
     }
 
-    // Each check recomputes every hash: the members of an organization share how often they may ask.
+    // Each check recomputes every hash. One member cannot use up the checks of the others.
     @Test
-    void theMembersOfAnOrganizationCheckALimitedNumberOfTimes() {
+    void eachMemberChecksALimitedNumberOfTimes() {
         var organization = organization();
         var owner = member(organization, Role.OWNER, null, null);
-        var admin = member(organization, Role.ADMIN, null, null);
-        for (var i = 0; i < 30; i++) {
-            assertThat(check(i % 2 == 0 ? owner : admin)).hasStatus(HttpStatus.OK);
+        for (var i = 0; i < 10; i++) {
+            assertThat(check(owner)).hasStatus(HttpStatus.OK);
         }
 
-        assertThat(check(owner)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        var refused = check(owner);
+
+        assertThat(refused).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(refused).headers().containsHeader(HttpHeaders.RETRY_AFTER);
+        assertThat(check(member(organization, Role.ADMIN, null, null))).hasStatus(HttpStatus.OK);
+    }
+
+    // However many members it has, an organization's log is recomputed a bounded number of times.
+    @Test
+    void anOrganizationIsCheckedALimitedNumberOfTimes() {
+        var organization = organization();
+        for (var member = 0; member < 6; member++) {
+            var admin = member(organization, Role.ADMIN, null, null);
+            for (var i = 0; i < 10; i++) {
+                assertThat(check(admin)).hasStatus(HttpStatus.OK);
+            }
+        }
+
+        assertThat(check(member(organization, Role.OWNER, null, null))).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(check(member(organization(), Role.OWNER, null, null))).hasStatus(HttpStatus.OK);
     }
 
@@ -266,20 +280,6 @@ class AuditLogEndpointIntegrationTest {
                 .uri("/api/organizations/current/audit-log/check")
                 .with(member.accessToken())
                 .exchange();
-    }
-
-    // Stands in for someone with full access to the database, who first has to switch off the guard.
-    private void tamper(String sql, UUID organization) {
-        superuser
-                .sql("alter table audit_log disable trigger audit_log_append_only")
-                .update();
-        try {
-            superuser.sql(sql).param(organization).update();
-        } finally {
-            superuser
-                    .sql("alter table audit_log enable trigger audit_log_append_only")
-                    .update();
-        }
     }
 
     private static Map<String, Object> withNulls(Map<String, Boolean> deleted) {
