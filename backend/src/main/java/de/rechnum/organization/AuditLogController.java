@@ -94,8 +94,7 @@ class AuditLogController {
     AuditLogCheck checkAuditLog(@AuthenticationPrincipal Jwt accessToken) {
         var organizationId = currentOrganization.get().id();
         rateLimiter.consume(
-                AuditLogRateLimits.CHECK_PER_USER,
-                AccessTokenClaims.userId(accessToken).toString());
+                AuditLogRateLimits.CHECK_PER_MEMBER, AccessTokenClaims.userId(accessToken) + ":" + organizationId);
         rateLimiter.consume(AuditLogRateLimits.CHECK_PER_ORGANIZATION, organizationId.toString());
         var check = entries.check(organizationId);
         return new AuditLogCheck(check.checkedAt(), check.newest(), check.firstBroken());
