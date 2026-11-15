@@ -744,6 +744,14 @@ components:
       - expiresAt
       - id
       - role
+    Permission:
+      type: string
+      enum:
+      - VIEW_ORGANIZATION
+      - UPDATE_ORGANIZATION
+      - MANAGE_MEMBERS
+      - VIEW_AUDIT_LOG
+      - MANAGE_OWNERS
     Person:
       type: object
       properties:
@@ -868,12 +876,8 @@ components:
           type: array
           items:
             type: string
-            enum:
-            - VIEW_ORGANIZATION
-            - UPDATE_ORGANIZATION
-            - MANAGE_MEMBERS
-            - VIEW_AUDIT_LOG
-            - MANAGE_OWNERS
+            description: A permission; clients ignore those they do not know (ADR
+              0025)
         role:
           type: string
           enum:
