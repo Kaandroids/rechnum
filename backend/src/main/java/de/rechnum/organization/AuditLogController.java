@@ -3,6 +3,7 @@ package de.rechnum.organization;
 import de.rechnum.audit.AuditEntries;
 import de.rechnum.audit.AuditEntries.Entry;
 import de.rechnum.audit.AuditEntries.Filter;
+import de.rechnum.identity.AccessTokenClaims;
 import de.rechnum.identity.Accounts;
 import de.rechnum.identity.Accounts.Profile;
 import de.rechnum.ratelimit.RateLimiter;
@@ -18,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -93,8 +96,11 @@ class AuditLogController {
      */
     @GetMapping("/audit-log/check")
     @RequiresPermission(Permission.VIEW_AUDIT_LOG)
-    AuditLogCheck checkAuditLog() {
+    AuditLogCheck checkAuditLog(@AuthenticationPrincipal Jwt accessToken) {
         var organizationId = currentOrganization.get().id();
+        rateLimiter.consume(
+                AuditLogRateLimits.CHECK_PER_USER,
+                AccessTokenClaims.userId(accessToken).toString());
         rateLimiter.consume(AuditLogRateLimits.CHECK_PER_ORGANIZATION, organizationId.toString());
         var checkedAt = clock.instant();
         var check = entries.check(organizationId);
