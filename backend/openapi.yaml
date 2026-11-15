@@ -334,6 +334,18 @@ paths:
           description: OK
       tags:
       - audit-log
+  /api/organizations/current/audit-log/check:
+    get:
+      operationId: checkAuditLog
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogCheck"
+          description: OK
+      tags:
+      - audit-log
   /api/organizations/current/invitations:
     get:
       operationId: listInvitations
@@ -470,6 +482,27 @@ components:
           - "null"
       required:
       - email
+    AuditLogCheck:
+      type: object
+      properties:
+        checkedAt:
+          type: string
+          format: date-time
+        checkedUpTo:
+          type:
+          - integer
+          - "null"
+          format: int64
+        firstBroken:
+          type:
+          - integer
+          - "null"
+          format: int64
+        unchanged:
+          type: boolean
+      required:
+      - checkedAt
+      - unchanged
     AuditLogEntry:
       type: object
       properties:

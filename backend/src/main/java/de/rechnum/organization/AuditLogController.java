@@ -5,11 +5,13 @@ import de.rechnum.audit.AuditEntries.Entry;
 import de.rechnum.audit.AuditEntries.Filter;
 import de.rechnum.identity.Accounts;
 import de.rechnum.identity.Accounts.Profile;
+import de.rechnum.ratelimit.RateLimiter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -31,11 +33,20 @@ class AuditLogController {
     private final AuditEntries entries;
     private final Accounts accounts;
     private final CurrentOrganization currentOrganization;
+    private final RateLimiter rateLimiter;
+    private final Clock clock;
 
-    AuditLogController(AuditEntries entries, Accounts accounts, CurrentOrganization currentOrganization) {
+    AuditLogController(
+            AuditEntries entries,
+            Accounts accounts,
+            CurrentOrganization currentOrganization,
+            RateLimiter rateLimiter,
+            Clock clock) {
         this.entries = entries;
         this.accounts = accounts;
         this.currentOrganization = currentOrganization;
+        this.rateLimiter = rateLimiter;
+        this.clock = clock;
     }
 
     /**
@@ -75,9 +86,45 @@ class AuditLogController {
                 found.size() > size ? page.getLast().position() : null);
     }
 
+    /**
+     * Recomputes the chain and says whether every entry up to the newest is unchanged and linked. Entries removed from
+     * the end do not show here; the daily signed head of the chain will show them (ADR 0018), so this is no proof that
+     * the log is complete (ADR 0024).
+     */
+    @GetMapping("/audit-log/check")
+    @RequiresPermission(Permission.VIEW_AUDIT_LOG)
+    AuditLogCheck checkAuditLog() {
+        var organizationId = currentOrganization.get().id();
+        rateLimiter.consume(AuditLogRateLimits.CHECK_PER_ORGANIZATION, organizationId.toString());
+        var checkedAt = clock.instant();
+        var check = entries.check(organizationId);
+        return new AuditLogCheck(checkedAt, check.newest(), check.firstBroken() == null, check.firstBroken());
+    }
+
     private static boolean isMember(Entry entry) {
         return "member".equals(entry.targetType()) && entry.targetId() != null;
     }
+
+    /**
+     * @param checkedUpTo the position of the newest entry checked, null for an empty log
+     * @param firstBroken the first position whose entry was changed, or whose predecessor was removed
+     */
+    record AuditLogCheck(
+            Instant checkedAt,
+
+            @Schema(
+                    types = {"integer", "null"},
+                    format = "int64")
+            @Nullable
+            Long checkedUpTo,
+
+            boolean unchanged,
+
+            @Schema(
+                    types = {"integer", "null"},
+                    format = "int64")
+            @Nullable
+            Long firstBroken) {}
 
     record AuditLogPage(
             List<AuditLogEntry> entries,

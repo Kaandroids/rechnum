@@ -84,9 +84,33 @@ public class AuditEntries {
                 .list();
     }
 
+    /**
+     * Recomputes the organization's chain (ADR 0024). Both answers come from one statement, so they see the same
+     * entries.
+     */
+    @Transactional(readOnly = true)
+    public Check check(UUID organizationId) {
+        return jdbc.sql("""
+                        select (select max(seq) from audit_log where tenant_id = :organization) as newest,
+                               audit_log_first_broken_entry(:organization) as first_broken""")
+                .param("organization", organizationId)
+                .query((rs, row) ->
+                        new Check(rs.getObject("newest", Long.class), rs.getObject("first_broken", Long.class)))
+                .single();
+    }
+
     private @Nullable Map<String, Object> values(@Nullable String json) {
         return json == null ? null : jsonMapper.readValue(json, VALUES);
     }
+
+    /**
+     * The result of recomputing a chain.
+     *
+     * @param newest the position of the newest entry, null for an empty log
+     * @param firstBroken the first position whose entry was changed, or whose predecessor was removed; null when every
+     *     entry up to the newest is unchanged
+     */
+    public record Check(@Nullable Long newest, @Nullable Long firstBroken) {}
 
     /** Which entries to read; each part left out reads all. {@code until} is exclusive. */
     public record Filter(
