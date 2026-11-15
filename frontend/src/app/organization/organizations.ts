@@ -48,7 +48,7 @@ export class Organizations {
 
   /**
    * Whether the user has the permission in the current organization. The list of permissions is
-   * open (ADR 0025): asking through the generated type keeps a misspelt or removed one a compile error.
+   * open (ADR 0026): asking through the generated type keeps a misspelt or removed one a compile error.
    */
   can(permission: Permission): boolean {
     return this.current()?.permissions.includes(permission) ?? false;
