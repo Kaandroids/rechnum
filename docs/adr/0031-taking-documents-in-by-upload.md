@@ -1,6 +1,6 @@
 # 0031. Taking documents in by upload
 
-- Status: Accepted (screens agreed as prototypes by [0033](0033-agreeing-screens-as-prototypes.md))
+- Status: Accepted (screens agreed as prototypes by [0033](0033-agreeing-screens-as-prototypes.md); the duplicate check locks per file instead of on the audit chain, #284)
 - Date: 2026-11-16
 
 ## Context

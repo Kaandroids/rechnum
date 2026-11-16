@@ -1,0 +1,43 @@
+# Documents
+
+Documents are taken in by upload, one PDF per request (ADR 0031); the original is stored in Cloud Storage and locked only once the document is released (ADR 0030, ADR 0034).
+
+## Uploading
+
+```mermaid
+sequenceDiagram
+    actor Person as Accountant, admin or owner
+    participant App as Backend
+    participant Redis
+    participant GCS as Cloud Storage
+    participant DB as PostgreSQL
+    Person->>App: POST /api/organizations/current/documents (file)
+    App->>App: permission EDIT_DOCUMENTS, else 403 (before the file is read)
+    App->>App: at most 20 MB (else 413), begins with %PDF- (else 415)
+    App->>Redis: uploads per person, per organization, bytes per organization and day
+    Redis-->>App: 429 with Retry-After when one is used up
+    App->>GCS: store documents/<organization>/<document><br/>(SHA-256 and CRC32C while it streams, never overwrites)
+    GCS-->>App: checksum compared with the bytes sent
+    App->>DB: in one transaction: lock for this file's hash,<br/>look for the same file outside the trash,<br/>insert the row, audit entry document.uploaded
+    App-->>Person: 201 with the document, RECEIVED or NEEDS_ATTENTION
+```
+
+- The file is stored before its row is committed: a failure in between leaves a file nobody knows of, which a cleanup removes (#264), never a row without its file.
+- Two uploads of the same file at once wait for each other on a lock for that file's hash in the organization, so the second sees the first and is marked as its possible duplicate. The organization's audit lock is taken last, as for every change.
+- What is recorded at receipt (name, size, hash, uploader, time, end of the retention period) is never changed afterwards; the database refuses it too.
+
+## States
+
+```mermaid
+stateDiagram-v2
+    [*] --> Received: upload
+    [*] --> NeedsAttention: upload of an exact copy
+    NeedsAttention --> Received: keep as a document of its own
+    Received --> Trash: discard
+    NeedsAttention --> Trash: discard
+    Trash --> Received: restore
+    Trash --> NeedsAttention: restore
+    Trash --> [*]: delete for good, or after the year following the discarding
+```
+
+Being in the trash is apart from the state: a restored document returns to the state it had (ADR 0031). Keeping, discarding and restoring need `EDIT_DOCUMENTS` (#262); deleting from the trash `DELETE_DOCUMENTS`, owners and admins only (#263). Later milestones add checked, released and exported; released documents are locked and cannot be discarded (ADR 0034).
