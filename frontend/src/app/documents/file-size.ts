@@ -5,7 +5,8 @@ export function fileSize(bytes: number, locale: string): string {
   if (bytes < 1000) {
     return format(bytes, 'B');
   }
-  if (bytes < 1_000_000) {
+  // Compared once rounded, so 999,600 bytes read "1 MB", not "1,000 KB".
+  if (Math.round(bytes / 1000) < 1000) {
     return format(bytes / 1000, 'KB');
   }
   return format(bytes / 1_000_000, 'MB');
