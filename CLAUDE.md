@@ -30,6 +30,11 @@ Run locally (Docker must be running):
 - Tests check behaviour the way users or callers meet it; a test that still passes with the code
   broken does not count.
 
+## New screens
+
+- A new screen, or a visible change to a screen, is agreed in the gallery of screen states first (`/mock-ui`, ADR 0029): screenshots of each state on desktop and phone, and on phone in German (`npm run start:de`). Until the product owner (the user) agrees, a new screen is not wired to the backend, and a pull request with a visible change is not ready to merge.
+- A screen built before the gallery is split into a view and a container and added to it when it next changes visibly. The first new screen builds the gallery itself. How: `frontend/CLAUDE.md` and ADR 0029.
+
 ## Code comments
 
 - Explain why, not what. If code needs a comment to explain what it does, improve the naming instead.
