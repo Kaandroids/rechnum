@@ -36,7 +36,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0026](0026-permissions-from-their-own-schema.md) | Permissions typed from their own schema | Accepted |
 | [0027](0027-what-checking-the-audit-log-shows.md) | What checking the audit log shows | Accepted |
 | [0028](0028-exporting-the-audit-log.md) | Exporting the audit log | Accepted |
-| [0029](0029-screen-state-gallery.md) | A gallery of screen states | Superseded by 0032 |
+| [0029](0029-screen-state-gallery.md) | A gallery of screen states | Superseded by 0032, then 0033 |
 | [0030](0030-storing-document-originals.md) | Storing document originals | Accepted |
 | [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted, screens agreed as prototypes by 0033 |
 | [0032](0032-agreeing-screens-in-a-mock-mode.md) | Agreeing screens in a mock mode of the app | Superseded by 0033 |

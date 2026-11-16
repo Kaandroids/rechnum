@@ -1,7 +1,7 @@
 # 0033. Agreeing screens as clickable prototypes
 
 - Status: Accepted
-- Date: 2026-11-17
+- Date: 2026-11-16
 
 ## Context
 
@@ -12,10 +12,10 @@ The screens were already explored on the design canvas, a Claude artifact made o
 ## Decision
 
 - **A new screen, or a visible change to one, is agreed as a clickable prototype** on the design canvas (a Claude artifact) before it is built. The prototype can be clicked through: views switch, windows open, a flow such as an upload moves on. It shows the states that matter, at least filled, empty, loading, failed and long text, and the differences between roles, on desktop and on a phone, with the German texts the product owner will read.
-- **The product owner agrees there.** Changes are made in the prototype until they do, so a screen is built once.
-- **Then the screen is built for real**, frontend and backend together, against the real API. There is no fake backend and no gallery of states in the app.
-- **The pull request shows the real screen**: screenshots of its states on desktop and phone, and on phone in German, and any difference from the agreed prototype named. It is not ready to merge until the product owner agrees that it matches.
-- **States that are hard to bring about in the running app**, such as a failed or slow answer, are covered by the screen's component tests, as before.
+- **The product owner agrees there.** Changes are made in the prototype until they do, so a screen is built once. The issue for the screen links the agreed prototype and names the version agreed (the artifact's label), so the built screen is compared with what was agreed, not with later explorations. The German texts agreed in it are the ones that go into the translations.
+- **Then the screen is built for real** against the real API, in pull requests as small as usual. There is no fake backend and no gallery of states in the app.
+- **The pull request shows the real screen**: screenshots of its states on desktop and phone, and on phone in German, for each role the prototype shows differently, and any difference from the agreed prototype named. It is not ready to merge until the product owner agrees that it matches.
+- **Every state is covered by the screen's component tests**, at least filled, empty, loading, failed and long text, with the HTTP testing controller. They are the only check for states that are hard to bring about in the running app, such as a failed or slow answer.
 
 ## Consequences
 
