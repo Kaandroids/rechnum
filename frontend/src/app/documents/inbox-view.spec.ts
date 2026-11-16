@@ -96,6 +96,46 @@ describe('InboxView', () => {
     expect(text()).toContain('20 MB');
   });
 
+  it('does not ask those who may not upload to upload', () => {
+    const { text } = render({ ...INBOX_STATES.readOnly, documents: [] });
+
+    expect(text()).toContain('No documents yet.');
+    expect(text()).not.toContain('Upload');
+  });
+
+  it('keeps focus on the list when trying again, not on the page', () => {
+    const { fixture, element, button } = render(INBOX_STATES.failed);
+    document.body.appendChild(element);
+    fixture.componentInstance.retry.subscribe(() => {
+      fixture.componentRef.setInput('state', INBOX_STATES.loading);
+      fixture.detectChanges();
+    });
+
+    button('Try again').focus();
+    button('Try again').click();
+
+    expect(document.activeElement).toBe(element.querySelector('h2'));
+    element.remove();
+  });
+
+  it('tells screen readers what the list now shows', () => {
+    const { fixture, element } = render(INBOX_STATES.loading);
+    const status = () => element.querySelector('[role=status]')?.textContent?.trim();
+    expect(status()).toBe('Loading documents…');
+
+    fixture.componentRef.setInput('state', INBOX_STATES.filled);
+    fixture.detectChanges();
+    expect(status()).toBe('5 documents');
+
+    fixture.componentRef.setInput('state', INBOX_STATES.attention);
+    fixture.detectChanges();
+    expect(status()).toBe('1 document');
+
+    fixture.componentRef.setInput('state', INBOX_STATES.emptyAttention);
+    fixture.detectChanges();
+    expect(status()).toBe('Nothing needs your attention.');
+  });
+
   it('marks a document in the trash as such', () => {
     expect(render(INBOX_STATES.trash).text()).toContain('In the trash');
   });

@@ -7,5 +7,7 @@ describe('fileSize', () => {
     expect(fileSize(1_240_000, 'en')).toBe('1.2 MB');
     expect(fileSize(1_240_000, 'de')).toBe('1,2 MB');
     expect(fileSize(19_800_000, 'en')).toBe('20 MB');
+    expect(fileSize(999_600, 'en')).toBe('1 MB');
+    expect(fileSize(999_400, 'en')).toBe('999 KB');
   });
 });
