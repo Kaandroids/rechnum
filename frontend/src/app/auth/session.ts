@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService, LoginResponse } from '../api';
 import { apiFailure } from './api-failure';
+import { BROWSER_STORAGE, BrowserStorage } from './browser-storage';
 import { SKIP_REFRESH } from './skip-refresh';
 
 // Refreshed this long before it expires, so requests in flight do not run into an expired token.
@@ -41,7 +42,8 @@ export class Session {
 
   // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019). A reload asks
   // the restored session for the same one.
-  private readonly stored = readOrganization();
+  private readonly storage = inject(BROWSER_STORAGE);
+  private readonly stored = readOrganization(this.storage);
   private readonly organization = signal<string | null>(this.stored?.organizationId ?? null);
   // Who selected it: a refusal means a lost membership only for that user, not for another
   // account that signed in since, e.g. in another tab.
@@ -106,7 +108,7 @@ export class Session {
 
   /** Restores the session after a reload, if this browser had one. */
   async restore(): Promise<void> {
-    if (readHint()) {
+    if (readHint(this.storage)) {
       await this.refresh();
     }
   }
@@ -155,7 +157,7 @@ export class Session {
     this.token.set(null);
     this.setOrganization(null);
     this.lost.set(false);
-    writeHint(false);
+    writeHint(this.storage, false);
   }
 
   private async refreshOnce(): Promise<boolean> {
@@ -233,12 +235,15 @@ export class Session {
   private setOrganization(organizationId: string | null) {
     this.organization.set(organizationId);
     this.organizationOwner = organizationId ? this.userId() : null;
-    writeOrganization(organizationId ? { user: this.organizationOwner, organizationId } : null);
+    writeOrganization(
+      this.storage,
+      organizationId ? { user: this.organizationOwner, organizationId } : null,
+    );
   }
 
   private start(accessToken: string, expiresInSeconds: number) {
     this.token.set(accessToken);
-    writeHint(true);
+    writeHint(this.storage, true);
     this.scheduleRefresh(Math.max(expiresInSeconds * 1000 - REFRESH_AHEAD_MS, 0));
   }
 
@@ -267,20 +272,20 @@ function inTurnWithOtherTabs<T>(task: () => Promise<T>): Promise<T> {
 }
 
 // Storage can be unavailable (private browsing, blocked site data); then every start refreshes.
-function readHint(): boolean {
+function readHint(storage: BrowserStorage): boolean {
   try {
-    return localStorage.getItem(SESSION_HINT_KEY) !== null;
+    return storage.local().getItem(SESSION_HINT_KEY) !== null;
   } catch {
     return true;
   }
 }
 
-function writeHint(hadSession: boolean) {
+function writeHint(storage: BrowserStorage, hadSession: boolean) {
   try {
     if (hadSession) {
-      localStorage.setItem(SESSION_HINT_KEY, '1');
+      storage.local().setItem(SESSION_HINT_KEY, '1');
     } else {
-      localStorage.removeItem(SESSION_HINT_KEY);
+      storage.local().removeItem(SESSION_HINT_KEY);
     }
   } catch {
     // Without storage, every start refreshes; see readHint.
@@ -293,9 +298,9 @@ interface StoredOrganization {
 }
 
 // Storage can be unavailable (private browsing, blocked site data); then a reload selects anew.
-function readOrganization(): StoredOrganization | null {
+function readOrganization(storage: BrowserStorage): StoredOrganization | null {
   try {
-    const stored = JSON.parse(sessionStorage.getItem(ORGANIZATION_KEY) ?? 'null') as unknown;
+    const stored = JSON.parse(storage.tab().getItem(ORGANIZATION_KEY) ?? 'null') as unknown;
     const candidate = stored as Partial<StoredOrganization> | null;
     return typeof candidate?.organizationId === 'string'
       ? {
@@ -308,12 +313,12 @@ function readOrganization(): StoredOrganization | null {
   }
 }
 
-function writeOrganization(stored: StoredOrganization | null) {
+function writeOrganization(storage: BrowserStorage, stored: StoredOrganization | null) {
   try {
     if (stored) {
-      sessionStorage.setItem(ORGANIZATION_KEY, JSON.stringify(stored));
+      storage.tab().setItem(ORGANIZATION_KEY, JSON.stringify(stored));
     } else {
-      sessionStorage.removeItem(ORGANIZATION_KEY);
+      storage.tab().removeItem(ORGANIZATION_KEY);
     }
   } catch {
     // The selection then lasts until the page is reloaded.

@@ -7,6 +7,7 @@ import {
   Permission,
   UserOrganization,
 } from '../api';
+import { BROWSER_STORAGE, BrowserStorage } from '../auth/browser-storage';
 import { Session } from '../auth/session';
 import { ROLES } from './roles';
 
@@ -21,6 +22,7 @@ export class Organizations {
   private readonly invitations = inject(InvitationsService);
   private readonly members = inject(MembersService);
   private readonly session = inject(Session);
+  private readonly storage = inject(BROWSER_STORAGE);
 
   private readonly mine = signal<UserOrganization[]>([]);
   /** All organizations the user belongs to, with the user's role in each. */
@@ -68,7 +70,7 @@ export class Organizations {
     // empty and replaces it: it never sees which clients the previous user worked on.
     effect(() => {
       const user = this.session.userId();
-      untracked(() => this.recentIds.set(user ? readRecent(user) : []));
+      untracked(() => this.recentIds.set(user ? readRecent(this.storage, user) : []));
     });
     // Names, roles and permissions of one account do not stay in memory for the next one.
     effect(() => {
@@ -87,7 +89,7 @@ export class Organizations {
   forgetRecent(): void {
     this.recentIds.set([]);
     try {
-      localStorage.removeItem(RECENT_KEY);
+      this.storage.local().removeItem(RECENT_KEY);
     } catch {
       // Storage was unavailable, so nothing was written either.
     }
@@ -112,7 +114,7 @@ export class Organizations {
     // as stored: another tab may have switched since this one read it.
     const user = this.session.userId();
     const last =
-      (user ? readRecent(user) : [])
+      (user ? readRecent(this.storage, user) : [])
         .map((id) => organizations.find((organization) => organization.id === id))
         .find((organization) => organization !== undefined) ?? organizations[0];
     await this.selectAndRemember(last.id);
@@ -163,9 +165,12 @@ export class Organizations {
     const user = this.session.userId();
     if (user && this.session.organizationId() === organizationId) {
       // From storage, not memory: another tab may have switched since this one read it.
-      const ids = [organizationId, ...readRecent(user).filter((id) => id !== organizationId)];
+      const ids = [
+        organizationId,
+        ...readRecent(this.storage, user).filter((id) => id !== organizationId),
+      ];
       this.recentIds.set(ids.slice(0, RECENT_KEPT));
-      writeRecent(user, this.recentIds());
+      writeRecent(this.storage, user, this.recentIds());
     }
   }
 }
@@ -176,9 +181,9 @@ interface StoredRecent {
 }
 
 // Storage can be unavailable (private browsing, blocked site data); then the list starts empty.
-function readRecent(user: string): string[] {
+function readRecent(storage: BrowserStorage, user: string): string[] {
   try {
-    const stored = JSON.parse(localStorage.getItem(RECENT_KEY) ?? 'null') as StoredRecent | null;
+    const stored = JSON.parse(storage.local().getItem(RECENT_KEY) ?? 'null') as StoredRecent | null;
     if (stored?.user !== user || !Array.isArray(stored.ids)) {
       return [];
     }
@@ -188,9 +193,9 @@ function readRecent(user: string): string[] {
   }
 }
 
-function writeRecent(user: string, ids: string[]) {
+function writeRecent(storage: BrowserStorage, user: string, ids: string[]) {
   try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify({ user, ids } satisfies StoredRecent));
+    storage.local().setItem(RECENT_KEY, JSON.stringify({ user, ids } satisfies StoredRecent));
   } catch {
     // The order then lasts until the page is reloaded.
   }
