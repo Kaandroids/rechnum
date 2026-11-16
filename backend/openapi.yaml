@@ -496,6 +496,26 @@ paths:
       summary: Count the documents of each view of the inbox
       tags:
       - documents
+  /api/organizations/current/documents/{documentId}/discard:
+    post:
+      operationId: discardDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Already in the trash, or changed by someone else meanwhile"
+      summary: Put a document in the trash
+      tags:
+      - documents
   /api/organizations/current/documents/{documentId}/file:
     get:
       operationId: downloadDocument
@@ -521,6 +541,46 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: No such document in this organization
       summary: Download the original file of a document
+      tags:
+      - documents
+  /api/organizations/current/documents/{documentId}/keep:
+    post:
+      operationId: keepDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Nothing in doubt, or changed by someone else meanwhile"
+      summary: Keep a possible duplicate as a document of its own
+      tags:
+      - documents
+  /api/organizations/current/documents/{documentId}/restore:
+    post:
+      operationId: restoreDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Not in the trash, or changed by someone else meanwhile"
+      summary: Restore a document from the trash
       tags:
       - documents
   /api/organizations/current/invitations:
@@ -825,6 +885,11 @@ components:
     DocumentResponse:
       type: object
       properties:
+        discardedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
         duplicateOf:
           type:
           - string
