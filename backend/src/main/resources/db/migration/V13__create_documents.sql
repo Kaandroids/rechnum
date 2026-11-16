@@ -11,28 +11,36 @@ create table documents (
     -- Kept when the uploader's account is deleted: the document stays the organization's (GoBD).
     uploaded_by       uuid        references users (id) on delete set null,
     uploaded_at       timestamptz not null,
-    -- The start of 1 January, German time, after the eighth year following the upload (ADR 0034).
     retention_ends_at timestamptz not null,
+    -- Where the document is in its work; later milestones add checked, released and exported.
     state             text        not null,
     -- An exact copy of another document of the organization, flagged on upload (ADR 0031).
     duplicate_of      uuid,
+    -- In the trash since then; apart from the state, so restoring returns the document to where it was.
     discarded_at      timestamptz,
     created_at        timestamptz not null default now(),
     updated_at        timestamptz not null default now(),
     version           bigint      not null default 0,
     constraint documents_tenant_id_unique unique (tenant_id, id),
-    -- A duplicate always lies in the same organization.
-    constraint documents_duplicate_of_fk foreign key (tenant_id, duplicate_of) references documents (tenant_id, id),
+    -- A duplicate always lies in the same organization; deleting the original leaves the copy without it.
+    constraint documents_duplicate_of_fk foreign key (tenant_id, duplicate_of)
+        references documents (tenant_id, id) on delete set null (duplicate_of),
+    constraint documents_file_name_length check (char_length(file_name) between 1 and 255),
     constraint documents_size_check check (size_bytes > 0),
     constraint documents_sha256_check check (sha256 ~ '^[0-9a-f]{64}$'),
-    constraint documents_state_check check (state in ('RECEIVED', 'NEEDS_ATTENTION', 'DISCARDED')),
-    constraint documents_discarded_check check ((state = 'DISCARDED') = (discarded_at is not null)),
-    constraint documents_retention_check check (retention_ends_at > uploaded_at)
+    constraint documents_state_check check (state in ('RECEIVED', 'NEEDS_ATTENTION')),
+    -- Never earlier than the period ADR 0034 sets: the start of 1 January, German time, after the eighth
+    -- year following the year of upload in Germany (§ 147 AO). Later is allowed, should a period have to
+    -- run longer (§ 147 Abs. 3 Satz 5 AO).
+    constraint documents_retention_check check (retention_ends_at >=
+        (date_trunc('year', uploaded_at at time zone 'Europe/Berlin') + interval '9 years') at time zone 'Europe/Berlin')
 );
 
--- The inbox, newest first, and the check for an exact copy on upload.
+-- The inbox, newest first; the check for an exact copy on upload, which ignores the trash (ADR 0031);
+-- and the copies of a document when it is deleted.
 create index documents_tenant_uploaded on documents (tenant_id, uploaded_at desc);
-create index documents_tenant_sha256 on documents (tenant_id, sha256);
+create index documents_tenant_sha256 on documents (tenant_id, sha256) where discarded_at is null;
+create index documents_tenant_duplicate_of on documents (tenant_id, duplicate_of) where duplicate_of is not null;
 
 alter table documents enable row level security;
 alter table documents force row level security;
@@ -47,5 +55,7 @@ create policy documents_update on documents for update
     using (tenant_id = current_tenant_id())
     with check (tenant_id = current_tenant_id());
 
--- No delete yet: deleting from the trash comes with its own decision of who may (#263).
-grant select, insert, update on documents to rechnum_app;
+-- What is recorded at receipt (name, size, hash, uploader, time, retention) is never changed afterwards
+-- (ADR 0016): only the work on a document may be. Deleting comes with the deletion from the trash (#263).
+grant select, insert on documents to rechnum_app;
+grant update (state, duplicate_of, discarded_at, updated_at, version) on documents to rechnum_app;
