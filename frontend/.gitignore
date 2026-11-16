@@ -2,6 +2,8 @@
 
 # Compiled output
 /dist
+# Mock mode, built in CI only (ADR 0032)
+/dist-mock
 /tmp
 /out-tsc
 /bazel-out

@@ -65,6 +65,24 @@
             },
             "de": {
               "localize": ["de"]
+            },
+            "mock": {
+              "fileReplacements": [
+                {
+                  "replace": "src/mock-mode.ts",
+                  "with": "src/mocks/start.ts"
+                }
+              ],
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "mockServiceWorker.js",
+                  "input": "src/mocks/public"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -80,6 +98,16 @@
             },
             "de": {
               "buildTarget": "rechnum:build:development,de"
+            },
+            "mock": {
+              "buildTarget": "rechnum:build:development,mock",
+              "host": "127.0.0.1",
+              "port": 4300
+            },
+            "mock-de": {
+              "buildTarget": "rechnum:build:development,de,mock",
+              "host": "127.0.0.1",
+              "port": 4301
             }
           },
           "defaultConfiguration": "development",
