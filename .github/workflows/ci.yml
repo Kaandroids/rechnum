@@ -136,6 +136,16 @@ jobs:
           retention-days: 7
       - name: Build
         run: npm run build
+      # Mock mode never reaches another build (ADR 0032): its worker script must not be there.
+      - name: Check that the build has no mock mode
+        run: |
+          if find dist -name mockServiceWorker.js | grep -q .; then
+            echo "mockServiceWorker.js is in the build" >&2
+            exit 1
+          fi
+      # Its fake data is typed with the generated client, so this keeps it in step with the API.
+      - name: Build mock mode
+        run: npx ng build --configuration development,mock --output-path dist-mock
       - name: Check that extracted messages are committed
         run: |
           npm run i18n:extract
