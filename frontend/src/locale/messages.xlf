@@ -121,6 +121,11 @@
         <source>Close menu</source>
       </segment>
     </unit>
+    <unit id="1582817270688275777">
+      <segment>
+        <source>Must not begin with an equals sign (=), plus (+), minus (-) or at sign (@), also after spaces.</source>
+      </segment>
+    </unit>
     <unit id="1616102757855967475">
       <segment>
         <source>All</source>
@@ -1309,11 +1314,6 @@
     <unit id="8350876957095042871">
       <segment>
         <source>Email or password is wrong.</source>
-      </segment>
-    </unit>
-    <unit id="8356428312429119243">
-      <segment>
-        <source>Must not begin with =, +, - or @.</source>
       </segment>
     </unit>
     <unit id="8422997027677061157">

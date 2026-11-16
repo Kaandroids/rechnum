@@ -18,6 +18,7 @@ import { firstValueFrom } from 'rxjs';
 import { InvitationsService, InviteRequest } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { emailRules } from '../auth/email-rules';
+import { spreadsheetSafe } from '../auth/spreadsheet-safe';
 import { fieldError } from '../auth/field-error';
 import { UiAlert, UiButton, UiFormField, UiInput, UiSelect } from '../ui';
 import { Organizations } from './organizations';
@@ -102,9 +103,11 @@ export class InviteMember {
     email: '',
     role: 'ACCOUNTANT',
   });
-  protected readonly inviteForm = form(this.model, (path) =>
-    emailRules(path.email, $localize`Enter the email address of the person to invite.`),
-  );
+  protected readonly inviteForm = form(this.model, (path) => {
+    emailRules(path.email, $localize`Enter the email address of the person to invite.`);
+    // The address is stored with the invitation, and goes into the audit log (#245).
+    spreadsheetSafe(path.email);
+  });
   // Only while the refused address is still in the field: editing it makes the error go away.
   protected readonly emailError = computed(() =>
     this.alreadyMember() !== null && this.model().email.toLowerCase() === this.alreadyMember()

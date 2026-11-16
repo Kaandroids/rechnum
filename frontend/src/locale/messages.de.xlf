@@ -144,6 +144,12 @@
         <target>Menü schließen</target>
       </segment>
     </unit>
+    <unit id="1582817270688275777">
+      <segment state="translated">
+        <source>Must not begin with an equals sign (=), plus (+), minus (-) or at sign (@), also after spaces.</source>
+        <target>Darf nicht mit einem Gleichheitszeichen (=), Plus (+), Minus (-) oder At-Zeichen (@) beginnen, auch nicht nach Leerzeichen.</target>
+      </segment>
+    </unit>
     <unit id="1616102757855967475">
       <segment state="translated">
         <source>All</source>
@@ -1570,12 +1576,6 @@
       <segment state="translated">
         <source>Email or password is wrong.</source>
         <target>E-Mail-Adresse oder Passwort ist falsch.</target>
-      </segment>
-    </unit>
-    <unit id="8356428312429119243">
-      <segment state="translated">
-        <source>Must not begin with =, +, - or @.</source>
-        <target>Darf nicht mit =, +, - oder @ beginnen.</target>
       </segment>
     </unit>
     <unit id="8422997027677061157">
