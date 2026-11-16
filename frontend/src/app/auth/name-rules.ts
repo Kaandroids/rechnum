@@ -6,6 +6,7 @@ import {
   SchemaPath,
   validate,
 } from '@angular/forms/signals';
+import { spreadsheetSafe } from './spreadsheet-safe';
 
 /** The longest part of a name, counted as the backend counts it (`PersonName.MAX_LENGTH`). */
 const MAX_LENGTH = 100;
@@ -41,4 +42,5 @@ export function nameRules(part: SchemaPath<string>, missing: string) {
     }
     return null;
   });
+  spreadsheetSafe(part);
 }

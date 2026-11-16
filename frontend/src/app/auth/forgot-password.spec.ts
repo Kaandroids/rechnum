@@ -24,6 +24,16 @@ describe('ForgotPassword', () => {
     expect(text(fixture)).toContain('If anna@example.com has an account, we have sent a link');
   });
 
+  // Only looked up, never stored: the rule for stored addresses (#245) does not apply here.
+  it('asks for a link for any address, also one that begins as a formula', async () => {
+    const { fixture, http } = render();
+
+    type(fixture, 'input', '-anna@example.com');
+    clickButton(fixture, 'Send link');
+
+    http.expectOne('/api/auth/request-password-reset');
+  });
+
   it('does not send an invalid email', async () => {
     const { fixture, http } = render();
 

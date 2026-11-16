@@ -6,6 +6,7 @@ import { UiAlert, UiButton, UiFormField, UiHeading, UiInput, UiLink, UiMarker } 
 import { AuthLayout } from './auth-layout';
 import { EmailLinkRequest } from './email-link-request';
 import { emailRules } from './email-rules';
+import { spreadsheetSafe } from './spreadsheet-safe';
 import { fieldError } from './field-error';
 import { InboxNotice } from './inbox-notice';
 
@@ -70,7 +71,11 @@ export class SignUp {
   protected readonly request = new EmailLinkRequest((email) => this.auth.register({ email }));
 
   private readonly model = signal({ email: '' });
-  protected readonly signUpForm = form(this.model, (path) => emailRules(path.email));
+  protected readonly signUpForm = form(this.model, (path) => {
+    emailRules(path.email);
+    // The address is stored, and goes into the audit log (#245).
+    spreadsheetSafe(path.email);
+  });
   protected readonly emailError = computed(() => fieldError(this.signUpForm.email()));
 
   protected async onSubmit(event: Event) {

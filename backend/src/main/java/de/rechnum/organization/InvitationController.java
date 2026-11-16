@@ -2,6 +2,7 @@ package de.rechnum.organization;
 
 import de.rechnum.identity.AccessTokenClaims;
 import de.rechnum.identity.EmailAddresses;
+import de.rechnum.identity.SpreadsheetSafe;
 import de.rechnum.organization.InvitationService.OpenInvitation;
 import de.rechnum.ratelimit.RateLimiter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -76,6 +77,8 @@ class InvitationController {
     }
 
     record InviteRequest(
-            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Email @Size(max = 254) @SpreadsheetSafe
+            String email,
+
             @NotNull Role role) {}
 }

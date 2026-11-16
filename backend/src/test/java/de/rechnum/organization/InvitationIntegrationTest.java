@@ -14,6 +14,7 @@ import jakarta.servlet.http.Cookie;
 import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -542,6 +543,21 @@ class InvitationIntegrationTest {
                 .exchange();
     }
 
+    // The audit log export writes values as they are (ADR 0028): a formula is refused where it is entered (#245).
+    @Test
+    void anAddressOrANameThatBeginsAsAFormulaIsRejected() {
+        var owner = member(Role.OWNER);
+        assertThat(invite(owner, "-" + newEmail(), Role.VIEWER)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+        // As the name is stored: stripped, so a line break in front would leave the formula first.
+        for (var names : List.of(List.of("=1", "Schulz"), List.of("Moritz", "@SUM(1)"), List.of("\\n=1", "Schulz"))) {
+            assertThat(register(token, names.get(0), names.get(1))).hasStatus(HttpStatus.BAD_REQUEST);
+        }
+    }
+
     @Test
     void aNewInviteeGivesTheirNameWithThePassword() {
         var owner = member(Role.OWNER);
@@ -571,6 +587,15 @@ class InvitationIntegrationTest {
                 .extractingPath("$[?(@.email == '%s')].lastName".formatted(email))
                 .asArray()
                 .containsExactly("Schulz");
+    }
+
+    private MvcTestResult register(String token, String firstName, String lastName) {
+        return mvc.post()
+                .uri("/api/invitations/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"token": "%s", "password": "%s", "firstName": "%s", "lastName": "%s"}""".formatted(token, PASSWORD, firstName, lastName))
+                .exchange();
     }
 
     private MvcTestResult register(String token, String password) {

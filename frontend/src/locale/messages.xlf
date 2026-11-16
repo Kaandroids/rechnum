@@ -121,6 +121,11 @@
         <source>Close menu</source>
       </segment>
     </unit>
+    <unit id="1582817270688275777">
+      <segment>
+        <source>Must not begin with an equals sign (=), plus (+), minus (-) or at sign (@), also after spaces.</source>
+      </segment>
+    </unit>
     <unit id="1616102757855967475">
       <segment>
         <source>All</source>

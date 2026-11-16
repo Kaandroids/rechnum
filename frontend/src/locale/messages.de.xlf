@@ -144,6 +144,12 @@
         <target>Menü schließen</target>
       </segment>
     </unit>
+    <unit id="1582817270688275777">
+      <segment state="translated">
+        <source>Must not begin with an equals sign (=), plus (+), minus (-) or at sign (@), also after spaces.</source>
+        <target>Darf nicht mit einem Gleichheitszeichen (=), Plus (+), Minus (-) oder At-Zeichen (@) beginnen, auch nicht nach Leerzeichen.</target>
+      </segment>
+    </unit>
     <unit id="1616102757855967475">
       <segment state="translated">
         <source>All</source>

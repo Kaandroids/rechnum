@@ -4,6 +4,7 @@ import de.rechnum.identity.AccessTokenClaims;
 import de.rechnum.identity.NewPassword;
 import de.rechnum.identity.PersonName;
 import de.rechnum.identity.PersonNamePart;
+import de.rechnum.identity.SpreadsheetSafe;
 import de.rechnum.identity.WithoutOrganization;
 import de.rechnum.organization.InvitationService.InvitationPreview;
 import de.rechnum.ratelimit.ClientAddresses;
@@ -106,6 +107,7 @@ class InvitationLinkController {
                     maxLength = PersonName.MAX_LENGTH)
             @Nullable
             @PersonNamePart
+            @SpreadsheetSafe
             String firstName,
 
             @Schema(
@@ -113,5 +115,6 @@ class InvitationLinkController {
                     maxLength = PersonName.MAX_LENGTH)
             @Nullable
             @PersonNamePart
+            @SpreadsheetSafe
             String lastName) {}
 }
