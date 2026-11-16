@@ -70,18 +70,6 @@ const MIA = '00000000-0000-4000-8000-000000000005';
 const MUSTER = '00000000-0000-4000-8000-000000000101';
 const MUELLER = '00000000-0000-4000-8000-000000000102';
 
-/**
- * The people to sign in as, one per role, with any password. The address says the role in Muster
- * GmbH, the organization each scenario is about.
- */
-export const SIGN_IN_AS: { email: string; role: string }[] = [
-  { email: `inhaber@${MOCK_DOMAIN}`, role: 'owner' },
-  { email: `admin@${MOCK_DOMAIN}`, role: 'admin' },
-  { email: `buchhaltung@${MOCK_DOMAIN}`, role: 'accountant' },
-  { email: `leser@${MOCK_DOMAIN}`, role: 'viewer' },
-  { email: `neu@${MOCK_DOMAIN}`, role: 'no organization yet' },
-];
-
 export function seed(scenario: Scenario): MockData {
   const long = scenario === 'long';
   const users: MockUser[] = [
@@ -108,21 +96,33 @@ export function seed(scenario: Scenario): MockData {
     },
     { id: MUELLER, name: 'Müller Bau GmbH' },
   ];
-  const memberships: MockMembership[] =
-    scenario === 'empty'
-      ? [
-          { userId: ANNA, organizationId: MUSTER, role: 'OWNER' },
-          { userId: TOBIAS, organizationId: MUSTER, role: 'ADMIN' },
-          { userId: LEA, organizationId: MUSTER, role: 'ACCOUNTANT' },
-          { userId: JONAS, organizationId: MUSTER, role: 'VIEWER' },
-        ]
+  const memberships: MockMembership[] = [
+    { userId: ANNA, organizationId: MUSTER, role: 'OWNER' },
+    { userId: TOBIAS, organizationId: MUSTER, role: 'ADMIN' },
+    { userId: LEA, organizationId: MUSTER, role: 'ACCOUNTANT' },
+    { userId: JONAS, organizationId: MUSTER, role: 'VIEWER' },
+    // Empty: no second organization to switch to either.
+    ...(scenario === 'empty'
+      ? []
       : [
-          { userId: ANNA, organizationId: MUSTER, role: 'OWNER' },
-          { userId: TOBIAS, organizationId: MUSTER, role: 'ADMIN' },
-          { userId: LEA, organizationId: MUSTER, role: 'ACCOUNTANT' },
-          { userId: JONAS, organizationId: MUSTER, role: 'VIEWER' },
-          { userId: ANNA, organizationId: MUELLER, role: 'ACCOUNTANT' },
-          { userId: TOBIAS, organizationId: MUELLER, role: 'OWNER' },
-        ];
+          { userId: ANNA, organizationId: MUELLER, role: 'ACCOUNTANT' as const },
+          { userId: TOBIAS, organizationId: MUELLER, role: 'OWNER' as const },
+        ]),
+  ];
   return { scenario, users, organizations, memberships, signedIn: null, tokens: {}, mails: [] };
+}
+
+/**
+ * The people to sign in as, with any password: one per role in Muster GmbH, the organization the
+ * scenarios are about, and those without an organization.
+ */
+export function signInAs(): { email: string; role: string }[] {
+  const data = seed('filled');
+  return data.users.map((user) => ({
+    email: user.email,
+    role:
+      data.memberships
+        .find((each) => each.userId === user.id && each.organizationId === MUSTER)
+        ?.role.toLowerCase() ?? 'no organization yet',
+  }));
 }

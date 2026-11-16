@@ -1,4 +1,5 @@
-import { SCENARIOS, SIGN_IN_AS } from './data';
+import { FOCUS_OUTLINE } from '../app/ui/focus';
+import { SCENARIOS, signInAs } from './data';
 import { current } from './store';
 
 /**
@@ -9,21 +10,25 @@ import { current } from './store';
 export function showBand(): { update(): void } {
   const band = document.createElement('details');
   band.setAttribute('aria-label', 'Mock mode');
+  // In English in the German build too: it is about the mock, not part of the app.
+  band.lang = 'en';
   band.className =
-    'border-b border-attention-line bg-attention-surface px-4 py-2 text-sm text-attention-ink';
+    'border-b border-attention-line bg-attention-surface px-4 py-2 text-sm wrap-anywhere text-attention-ink';
+  // Kept across updates, so focus on it is never lost to <body> when an email arrives.
+  const summary = element('summary', `cursor-pointer font-bold ${FOCUS_OUTLINE}`, '');
+  const details = document.createElement('div');
+  band.append(summary, details);
   document.body.prepend(band);
 
   const update = () => {
     const data = current();
-    band.replaceChildren(
-      element(
-        'summary',
-        'cursor-pointer font-bold',
-        `Mock mode: fake data, kept in this tab only · scenario: ${data.scenario}` +
-          (data.mails.length ? ` · ${data.mails.length} email(s)` : ''),
-      ),
+    summary.textContent =
+      `Mock mode: fake data, kept in this tab only · scenario: ${data.scenario}` +
+      (data.mails.length ? ` · ${data.mails.length} email(s)` : '');
+    const focusWasInside = details.contains(document.activeElement);
+    details.replaceChildren(
       element('p', 'mt-2', 'Sign in with any password as:'),
-      list(SIGN_IN_AS.map((each) => text(`${each.email} (${each.role})`))),
+      list(signInAs().map((each) => text(`${each.email} (${each.role})`))),
       element('p', 'mt-2', 'Start over in a scenario, signed out:'),
       list(SCENARIOS.map((scenario) => link(`/?scenario=${scenario}`, scenario))),
       ...(data.mails.length
@@ -41,6 +46,9 @@ export function showBand(): { update(): void } {
           ]
         : []),
     );
+    if (focusWasInside) {
+      summary.focus();
+    }
   };
   update();
   return {
@@ -67,7 +75,8 @@ function text(content: string): HTMLSpanElement {
 function link(href: string, content: string): HTMLAnchorElement {
   const anchor = document.createElement('a');
   anchor.href = href;
-  anchor.className = 'underline';
+  // At least 24 px high, so neighbouring links in the lists are not tapped by mistake.
+  anchor.className = `inline-block py-0.5 underline ${FOCUS_OUTLINE}`;
   anchor.textContent = content;
   return anchor;
 }
