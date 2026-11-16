@@ -49,5 +49,22 @@ services:
       timeout: 3s
       retries: 10
 
+  # Stands in for Cloud Storage, where document originals are kept (ADR 0030). In memory only, and it does
+  # not enforce retention: what the backend asks for is checked by the tests and once in staging.
+  gcs:
+    image: fsouza/fake-gcs-server:1.56.1
+    # Its own command, so the bucket exists before the backend starts.
+    entrypoint:
+      - sh
+      - -c
+      - mkdir -p /data/rechnum-documents && exec /bin/fake-gcs-server -data /data -backend memory -scheme http -port 4443 -external-url http://localhost:4443
+    ports:
+      - "127.0.0.1:4443:4443"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4443/storage/v1/b"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   postgres-data:
