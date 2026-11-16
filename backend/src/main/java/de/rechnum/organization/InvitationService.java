@@ -30,8 +30,10 @@ class InvitationService {
 
     // Invitations wait in a mailbox for days more often than registration links do.
     static final Duration VALIDITY = Duration.ofDays(7);
-    // As long as a link is valid: a decline is seen by whoever looks at the open invitations within a week (#251).
-    static final Duration DECLINED_SHOWN = Duration.ofDays(7);
+    // As long as a link is valid (#251): whoever looks at the open invitations within that time sees the decline. The
+    // address is one the inviting members entered themselves; after that it stays only in the audit log, kept with the
+    // organization's records (ADR 0017), not in the list (GDPR Art. 5(1)(c)).
+    static final Duration DECLINED_SHOWN = VALIDITY;
 
     private final InvitationRepository invitations;
     private final MembershipRepository memberships;
@@ -195,8 +197,10 @@ class InvitationService {
         });
     }
 
-    // Whoever invited learns of the decline (#251); someone who has left the organization meanwhile is not told about
-    // it, and the audit log keeps it either way.
+    // Whoever sent the link that was answered learns of the decline (#251): the address in the email is one they
+    // entered
+    // themselves (GDPR Art. 6(1)(f)). Someone who has left the organization meanwhile is not told about it; the audit
+    // log keeps it either way.
     private void tellInviter(Invitation invitation) {
         if (!memberships.existsByTenantIdAndUserId(invitation.getTenantId(), invitation.getInvitedBy())) {
             return;
