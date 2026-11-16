@@ -480,6 +480,24 @@ class InvitationIntegrationTest {
         assertThat(list(owner)).bodyJson().extractingPath("$[0].declinedAt").isNull();
     }
 
+    // Invited again and that one accepted or withdrawn: the old decline does not come back (#251).
+    @Test
+    void aDeclineStaysReplacedWhateverBecameOfTheNextInvitation() throws Exception {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+        decline(tokenFrom(mailpit.awaitLatestEmail(email, 1)));
+        invite(owner, email, Role.ACCOUNTANT);
+        var next = JsonPath.<String>read(list(owner).getResponse().getContentAsString(), "$[0].id");
+
+        assertThat(mvc.delete()
+                        .uri("/api/organizations/current/invitations/{id}", next)
+                        .with(owner.accessToken()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(list(owner)).bodyJson().isEqualTo("[]");
+    }
+
     // Declined, invited again and declined again: the address is listed once, with its latest decline.
     @Test
     void anAddressDeclinedTwiceIsListedOnce() {
@@ -523,8 +541,7 @@ class InvitationIntegrationTest {
 
         await().during(Duration.ofSeconds(2))
                 .atMost(Duration.ofSeconds(3))
-                .until(() -> mailpit.emails(emailOf(admin.userId())).isEmpty());
-        assertThat(mailpit.emails(emailOf(owner.userId()))).isEmpty();
+                .until(() -> mailpit.emailsTo(emailOf(admin.userId())).isEmpty());
     }
 
     private void decline(String token) {

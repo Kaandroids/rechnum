@@ -28,17 +28,13 @@ public class Mailpit {
         return await().atMost(Duration.ofSeconds(10)).until(() -> emailsTo(to), emails -> emails.size() >= count);
     }
 
-    /** The emails to the address that have arrived so far, newest first. */
-    public List<Email> emails(String to) {
-        return emailsTo(to);
-    }
-
     public Email awaitLatestEmail(String to, int expectedCount) {
         return awaitEmails(to, expectedCount).getFirst();
     }
 
+    /** The emails to the address that have arrived so far, newest first. */
     @SuppressWarnings("unchecked")
-    private List<Email> emailsTo(String to) {
+    public List<Email> emailsTo(String to) {
         var result = api.get()
                 .uri(uri -> uri.path("/api/v1/search")
                         .queryParam("query", "to:\"{to}\"")
