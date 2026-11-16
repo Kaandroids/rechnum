@@ -30,6 +30,12 @@
         <target>Passwort vergessen · rechnum</target>
       </segment>
     </unit>
+    <unit id="1218334388194408974">
+      <segment state="translated">
+        <source>Before</source>
+        <target>Vorher</target>
+      </segment>
+    </unit>
     <unit id="1258715745774406204">
       <segment state="translated">
         <source>A deleted account</source>
@@ -96,6 +102,12 @@
         <target>Konto einrichten</target>
       </segment>
     </unit>
+    <unit id="8953033926734869941">
+      <segment state="translated">
+        <source>Name</source>
+        <target>Name</target>
+      </segment>
+    </unit>
     <unit id="8961580588277174911">
       <segment state="translated">
         <source>Set up your account</source>
@@ -106,6 +118,12 @@
       <segment state="translated">
         <source>Password</source>
         <target>Passwort</target>
+      </segment>
+    </unit>
+    <unit id="1488866007739765367">
+      <segment state="translated">
+        <source>Valid until</source>
+        <target>Gültig bis</target>
       </segment>
     </unit>
     <unit id="1507949699959470925">
@@ -360,6 +378,12 @@
         <target>Mit dieser Adresse gibt es noch kein Konto. Legen Sie es jetzt an, dann sind Sie sofort dabei.</target>
       </segment>
     </unit>
+    <unit id="3009430959155898399">
+      <segment state="translated">
+        <source>Newest entry then</source>
+        <target>Damals neuester Eintrag</target>
+      </segment>
+    </unit>
     <unit id="3060799438695159300">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> may then do everything in <ph id="1" equiv="organization" disp="organization"/>, also make and remove owners.</source>
@@ -454,6 +478,12 @@
       <segment state="translated">
         <source>Skip to content</source>
         <target>Zum Inhalt springen</target>
+      </segment>
+    </unit>
+    <unit id="3429156928040843124">
+      <segment state="translated">
+        <source>a former member</source>
+        <target>ein ehemaliges Mitglied</target>
       </segment>
     </unit>
     <unit id="3437865020727336465">
@@ -630,6 +660,12 @@
         <target>Sie sind bereits Mitglied von <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</target>
       </segment>
     </unit>
+    <unit id="4423253549935469768">
+      <segment state="translated">
+        <source>Details</source>
+        <target>Details</target>
+      </segment>
+    </unit>
     <unit id="446782022838720193">
       <segment state="translated">
         <source>Sign in · rechnum</source>
@@ -714,6 +750,12 @@
         <target>Entfernen</target>
       </segment>
     </unit>
+    <unit id="4820528532769775314">
+      <segment state="translated">
+        <source>Field</source>
+        <target>Feld</target>
+      </segment>
+    </unit>
     <unit id="4829933933499010534">
       <segment state="translated">
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
@@ -792,6 +834,12 @@
         <target><ph id="0" equiv="name" disp="name"/> hat jetzt die Rolle <ph id="1" equiv="role" disp="roleLabel(role)"/>.</target>
       </segment>
     </unit>
+    <unit id="5140820566826331133">
+      <segment state="translated">
+        <source>What changed</source>
+        <target>Was sich geändert hat</target>
+      </segment>
+    </unit>
     <unit id="5158191891313872673">
       <segment state="translated">
         <source>This email address is too long.</source>
@@ -808,6 +856,12 @@
       <segment state="translated">
         <source>Checking the entries…</source>
         <target>Die Einträge werden geprüft …</target>
+      </segment>
+    </unit>
+    <unit id="5203279511751768967">
+      <segment state="translated">
+        <source>From</source>
+        <target>Von</target>
       </segment>
     </unit>
     <unit id="5207635742003539443">
@@ -844,6 +898,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
         <target><ph id="0" equiv="name" disp="name"/> verliert sofort den Zugang zu <ph id="1" equiv="organization" disp="organization"/>.</target>
+      </segment>
+    </unit>
+    <unit id="5461568368723854398">
+      <segment state="translated">
+        <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
+        <target>Details zu Eintrag Nr. <ph id="0" equiv="position" disp="entry.position"/></target>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -910,6 +970,12 @@
       <segment state="translated">
         <source>Renew</source>
         <target>Erneuern</target>
+      </segment>
+    </unit>
+    <unit id="6039004743472009366">
+      <segment state="translated">
+        <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ entry.position }}"/> · <ph id="1" equiv="INTERPOLATION_1" disp="{{ entry.occurredAt | date: &apos;full&apos; }}"/> · Checksum <ph id="2" equiv="INTERPOLATION_2" disp="{{ entry.hash }}"/></source>
+        <target>Eintrag Nr. <ph id="0" equiv="INTERPOLATION" disp="{{ entry.position }}"/> · <ph id="1" equiv="INTERPOLATION_1" disp="{{ entry.occurredAt | date: &apos;full&apos; }}"/> · Prüfsumme <ph id="2" equiv="INTERPOLATION_2" disp="{{ entry.hash }}"/></target>
       </segment>
     </unit>
     <unit id="6057885441363582668">
@@ -1006,6 +1072,12 @@
       <segment state="translated">
         <source>Leave <ph id="0" equiv="organization" disp="organization"/>?</source>
         <target><ph id="0" equiv="organization" disp="organization"/> verlassen?</target>
+      </segment>
+    </unit>
+    <unit id="6371576811194810854">
+      <segment state="translated">
+        <source>After</source>
+        <target>Nachher</target>
       </segment>
     </unit>
     <unit id="6381854368068329499">
@@ -1156,6 +1228,12 @@
       <segment state="translated">
         <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
         <target>Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
+      </segment>
+    </unit>
+    <unit id="706270083777559326">
+      <segment state="translated">
+        <source>Until</source>
+        <target>Bis</target>
       </segment>
     </unit>
     <unit id="7105490533744744390">
@@ -1600,6 +1678,12 @@
       <segment state="translated">
         <source>Path</source>
         <target>Pfad</target>
+      </segment>
+    </unit>
+    <unit id="8923635656485686246">
+      <segment state="translated">
+        <source>no. <ph id="0" equiv="position" disp="String(position)"/></source>
+        <target>Nr. <ph id="0" equiv="position" disp="String(position)"/></target>
       </segment>
     </unit>
     <unit id="8928012760668964107">

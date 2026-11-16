@@ -34,6 +34,19 @@ const AREAS: readonly Area[] = ['member', 'invitation', 'organization', 'audit_l
 const PAGE_SIZE = 50;
 const DOWNLOAD_KEPT_MS = 60_000;
 
+/** A value an entry recorded, as the details show it. */
+interface Change {
+  field: string;
+  before: string;
+  after: string;
+}
+
+/**
+ * Ids, which say nothing to a reader: who invited is the entry's actor, and the invitation a member
+ * joined through has its own entries.
+ */
+const HIDDEN_FIELDS = new Set(['invitedBy', 'invitation']);
+
 /** A day of entries, as the list shows them. */
 interface Day {
   label: string;
@@ -250,6 +263,58 @@ interface Day {
                       class="mt-1 inline-flex h-7 items-center rounded-full border border-line bg-ground px-3 text-sm font-bold"
                       >{{ areaOf(entry) }}</span
                     >
+                    <button
+                      uiButton="text"
+                      size="small"
+                      type="button"
+                      [attr.aria-expanded]="opened() === entry.position"
+                      [attr.aria-controls]="'details-' + entry.position"
+                      [attr.aria-label]="detailsLabel(entry)"
+                      (click)="toggle(entry)"
+                      i18n
+                    >
+                      Details
+                    </button>
+                    @if (opened() === entry.position) {
+                      <div
+                        [id]="'details-' + entry.position"
+                        class="flex basis-full flex-col gap-3 rounded-md bg-ground p-4 sm:ml-30"
+                      >
+                        @if (changes(entry); as changes) {
+                          @if (changes.length > 0) {
+                            <table class="w-full text-left text-sm">
+                              <caption class="sr-only" i18n>
+                                What changed
+                              </caption>
+                              <thead>
+                                <tr class="font-mono text-xs tracking-widest text-muted uppercase">
+                                  <th scope="col" class="pr-4 pb-2 font-normal" i18n>Field</th>
+                                  <th scope="col" class="pr-4 pb-2 font-normal" i18n>Before</th>
+                                  <th scope="col" class="pb-2 font-normal" i18n>After</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (change of changes; track change.field) {
+                                  <tr class="align-top">
+                                    <th scope="row" class="py-1 pr-4 font-semibold">
+                                      {{ change.field }}
+                                    </th>
+                                    <td class="py-1 pr-4 break-words text-muted">
+                                      {{ change.before }}
+                                    </td>
+                                    <td class="py-1 font-bold break-words">{{ change.after }}</td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          }
+                        }
+                        <p class="font-mono text-xs break-all text-muted" i18n>
+                          Entry no. {{ entry.position }} · {{ entry.occurredAt | date: 'full' }} ·
+                          Checksum {{ entry.hash }}
+                        </p>
+                      </div>
+                    }
                   </li>
                 }
               </ol>
@@ -309,6 +374,8 @@ export class AuditLog {
   protected readonly failureMessage = signal('');
   protected readonly olderFailure = signal<string | null>(null);
   protected readonly listStatus = signal('');
+  /** The entry whose details are shown, one at a time. */
+  protected readonly opened = signal<number | null>(null);
   /** The current members, to filter by; former and deleted ones are not offered. */
   protected readonly people = signal<Member[]>([]);
 
@@ -468,6 +535,84 @@ export class AuditLog {
         return $localize`exported the audit log.`;
       default:
         return entry.action;
+    }
+  }
+
+  protected toggle(entry: AuditLogEntry): void {
+    this.opened.update((opened) => (opened === entry.position ? null : entry.position));
+  }
+
+  /** Starts with the visible label, so voice control finds the button by what it shows. */
+  protected detailsLabel(entry: AuditLogEntry): string {
+    return $localize`Details of entry no. ${entry.position}:position:`;
+  }
+
+  /** Each value the entry recorded, before and after, in the order the entry names them. */
+  protected changes(entry: AuditLogEntry): Change[] {
+    const before = entry.oldValue ?? {};
+    const after = entry.newValue ?? {};
+    const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+      (field) => !HIDDEN_FIELDS.has(field),
+    );
+    return fields.map((field) => ({
+      field: this.fieldLabel(field),
+      before: this.valueText(field, before[field]),
+      after: this.valueText(field, after[field]),
+    }));
+  }
+
+  private fieldLabel(field: string): string {
+    switch (field) {
+      case 'role':
+        return $localize`Role`;
+      case 'email':
+        return $localize`Email`;
+      case 'name':
+        return $localize`Name`;
+      case 'expiresAt':
+        return $localize`Valid until`;
+      case 'area':
+        return $localize`Area`;
+      case 'actor':
+        return $localize`Person`;
+      case 'from':
+        return $localize`From`;
+      case 'until':
+        return $localize`Until`;
+      case 'entries':
+        return $localize`Entries`;
+      case 'head':
+        return $localize`Newest entry then`;
+      default:
+        return field;
+    }
+  }
+
+  private valueText(field: string, value: unknown): string {
+    if (value === undefined || value === null) {
+      return '—';
+    }
+    switch (field) {
+      case 'role':
+        return roleLabel(String(value) as Member.RoleEnum);
+      case 'expiresAt':
+      case 'from':
+      case 'until':
+        return formatDate(String(value), 'medium', this.locale, this.timezone);
+      case 'area':
+        return (AREAS as readonly string[]).includes(String(value))
+          ? this.areaLabel(value as Area)
+          : String(value);
+      case 'actor': {
+        const member = this.people().find((person) => person.userId === value);
+        return member ? displayName(member) : $localize`a former member`;
+      }
+      case 'head': {
+        const position = (value as { position?: unknown }).position;
+        return $localize`no. ${String(position)}:position:`;
+      }
+      default:
+        return typeof value === 'object' ? JSON.stringify(value) : String(value);
     }
   }
 
