@@ -25,4 +25,4 @@ ADR 0029 decided that new screens are agreed in a gallery of their states: each 
 - Each new endpoint gets fake answers with its screen. Keeping them close to the backend's behaviour is review work, because the backend's own rules (permissions, limits, validation) are not enforced there; they are agreed in the draft and enforced when the backend is built.
 - Storybook, the common tool for this, was not chosen: it adds a toolchain of its own that often lags behind new Angular releases, and a whole app in mock mode also shows navigation and flows between screens, which a component catalogue does not.
 - The design canvas stays for exploring a look or a layout. Mock mode is where a screen is agreed.
-- `CLAUDE.md` and `frontend/CLAUDE.md` still describe the gallery; the pull request that follows this one changes them, and both are merged together.
+- The rules for new screens in `CLAUDE.md` and `frontend/CLAUDE.md` follow this decision.
