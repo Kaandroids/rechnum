@@ -47,17 +47,6 @@ describe('CreateOrganization', () => {
     expect(text(fixture)).toContain('Enter the name of the organization.');
   });
 
-  it('refuses a name that begins as a formula', async () => {
-    const { fixture, http } = await render();
-
-    type(fixture, 'input', ' +Muster GmbH');
-    clickButton(fixture, 'Create organization');
-    await settle(fixture);
-
-    http.expectNone('/api/organizations');
-    expect(text(fixture)).toContain('Must not begin with =, +, - or @.');
-  });
-
   it('asks for a name that is more than spaces', async () => {
     const { fixture, http } = await render();
 

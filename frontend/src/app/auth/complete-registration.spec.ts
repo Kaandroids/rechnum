@@ -214,7 +214,9 @@ describe('CompleteRegistration', () => {
     await fixture.whenStable();
 
     http.expectNone('/api/auth/complete-registration');
-    expect(text(fixture)).toContain('Must not begin with =, +, - or @.');
+    expect(text(fixture)).toContain(
+      'Must not begin with an equals sign (=), plus (+), minus (-) or at sign (@), also after spaces.',
+    );
   });
 
   it('explains that the link no longer works when the backend does not know it', async () => {

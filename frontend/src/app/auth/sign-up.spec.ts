@@ -59,7 +59,9 @@ describe('SignUp', () => {
     await fixture.whenStable();
 
     http.expectNone('/api/auth/register');
-    expect(text(fixture)).toContain('Must not begin with =, +, - or @.');
+    expect(text(fixture)).toContain(
+      'Must not begin with an equals sign (=), plus (+), minus (-) or at sign (@), also after spaces.',
+    );
   });
 
   it('says when to try again after too many attempts', async () => {

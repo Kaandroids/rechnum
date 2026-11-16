@@ -115,7 +115,9 @@ describe('InviteMember', () => {
 
     await send();
 
-    expect(text(fixture)).toContain('Must not begin with =, +, - or @.');
+    expect(text(fixture)).toContain(
+      'Must not begin with an equals sign (=), plus (+), minus (-) or at sign (@), also after spaces.',
+    );
     http.expectNone('/api/organizations/current/invitations');
   });
 
