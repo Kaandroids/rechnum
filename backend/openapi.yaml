@@ -418,19 +418,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DocumentResponse"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Larger than 20 MB
         "415":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DocumentResponse"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Not a PDF
         "429":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DocumentResponse"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Too many uploads or too much volume; see Retry-After
       summary: Upload a PDF document
       tags:
@@ -932,6 +932,32 @@ components:
           format: uuid
       required:
       - deleted
+    ProblemDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        properties:
+          type: object
+          additionalProperties: {}
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+      required:
+      - detail
+      - instance
+      - properties
+      - status
+      - title
+      - type
     RefreshRequest:
       type: object
       properties:

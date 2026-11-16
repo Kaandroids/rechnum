@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.TenantId;
@@ -83,8 +84,9 @@ class Document {
         this.sizeBytes = sizeBytes;
         this.sha256 = sha256;
         this.uploadedBy = uploadedBy;
-        this.uploadedAt = uploadedAt;
-        this.retentionEndsAt = RetentionPeriod.end(uploadedAt);
+        // As precise as the database keeps it, so the document shows the same time before and after it is stored.
+        this.uploadedAt = uploadedAt.truncatedTo(ChronoUnit.MICROS);
+        this.retentionEndsAt = RetentionPeriod.end(this.uploadedAt);
         // An exact copy is taken in, never refused: the person decides whether it is the same invoice (ADR 0031).
         this.state = duplicateOf == null ? DocumentState.RECEIVED : DocumentState.NEEDS_ATTENTION;
         this.duplicateOf = duplicateOf;

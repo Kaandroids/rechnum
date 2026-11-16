@@ -1,6 +1,5 @@
 package de.rechnum.document;
 
-import de.rechnum.audit.AuditChain;
 import de.rechnum.audit.AuditEvent;
 import de.rechnum.organization.CurrentMember;
 import de.rechnum.ratelimit.RateLimiter;
@@ -13,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,7 +33,7 @@ class DocumentIntake {
     private final DocumentFiles files;
     private final DocumentRepository documents;
     private final CurrentMember member;
-    private final AuditChain chain;
+    private final JdbcClient jdbc;
     private final RateLimiter rateLimiter;
     private final TransactionTemplate transaction;
     private final ApplicationEventPublisher events;
@@ -43,7 +43,7 @@ class DocumentIntake {
             DocumentFiles files,
             DocumentRepository documents,
             CurrentMember member,
-            AuditChain chain,
+            JdbcClient jdbc,
             RateLimiter rateLimiter,
             TransactionTemplate transaction,
             ApplicationEventPublisher events,
@@ -51,7 +51,7 @@ class DocumentIntake {
         this.files = files;
         this.documents = documents;
         this.member = member;
-        this.chain = chain;
+        this.jdbc = jdbc;
         this.rateLimiter = rateLimiter;
         this.transaction = transaction;
         this.events = events;
@@ -66,25 +66,31 @@ class DocumentIntake {
         if (file.getSize() > MAX_BYTES) {
             throw new DocumentTooLargeException(MAX_BYTES);
         }
-        var organizationId = member.organizationId();
-        rateLimiter.consume(DocumentRateLimits.UPLOADS_PER_MEMBER, userId + ":" + organizationId);
-        rateLimiter.consume(DocumentRateLimits.UPLOADS_PER_ORGANIZATION, organizationId.toString());
-        rateLimiter.consume(DocumentRateLimits.BYTES_PER_ORGANIZATION, organizationId.toString(), file.getSize());
-
         try (var content = new BufferedInputStream(file.getInputStream())) {
-            // A PDF begins so, whatever type or name the browser declares (ADR 0031).
+            // A PDF begins so, whatever type or name the browser declares (ADR 0031). Checked before the limits, so a
+            // file refused here costs none of them, an empty one included.
             content.mark(PDF_HEADER.length);
             if (!Arrays.equals(content.readNBytes(PDF_HEADER.length), PDF_HEADER)) {
                 throw new NotAPdfException();
             }
             content.reset();
 
+            var organizationId = member.organizationId();
+            rateLimiter.consume(DocumentRateLimits.UPLOADS_PER_MEMBER, userId + ":" + organizationId);
+            rateLimiter.consume(DocumentRateLimits.UPLOADS_PER_ORGANIZATION, organizationId.toString());
+            rateLimiter.consume(DocumentRateLimits.BYTES_PER_ORGANIZATION, organizationId.toString(), file.getSize());
+
             var id = UUID.randomUUID();
             var stored = files.store(organizationId, id, content);
             var fileName = fileName(file.getOriginalFilename());
             return transaction.execute(status -> {
-                // Held until the commit, so two uploads of the same file at once cannot both miss the other.
-                chain.lock(organizationId);
+                // Held until the commit, so two uploads of the same file at once cannot both miss the other (ADR 0031).
+                // Per file, not the organization's audit lock: that is taken last, after the rows (AuditLog), and only
+                // copies of one file wait for each other.
+                jdbc.sql("select pg_advisory_xact_lock(hashtextextended('document:' || ? || ':' || ?, 0))")
+                        .params(organizationId.toString(), stored.sha256())
+                        .query()
+                        .singleValue();
                 var original = documents
                         .findFirstBySha256AndDiscardedAtIsNullOrderByUploadedAt(stored.sha256())
                         .map(Document::getId)
@@ -113,14 +119,15 @@ class DocumentIntake {
 
     /**
      * The name as people know the file, shown back to them and never used to store it: without a path some browsers
-     * send along, without control characters, at most {@value MAX_FILE_NAME} characters.
+     * send along, without control and format characters, at most {@value MAX_FILE_NAME} characters. Format characters
+     * such as a right-to-left override would show "Rechnung[U+202E]fdp.bat" as "Rechnungtab.pdf".
      */
     static String fileName(@Nullable String original) {
         var name = original == null ? "" : original;
         name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
         var kept = new StringBuilder();
         name.codePoints()
-                .filter(c -> !Character.isISOControl(c))
+                .filter(c -> !Character.isISOControl(c) && Character.getType(c) != Character.FORMAT)
                 .limit(MAX_FILE_NAME)
                 .forEach(kept::appendCodePoint);
         var cleaned = kept.toString().strip();
