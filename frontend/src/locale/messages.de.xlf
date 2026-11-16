@@ -37,6 +37,10 @@
       </segment>
     </unit>
     <unit id="124324521701009772">
+      <notes>
+        <note category="description">All documents</note>
+        <note category="meaning">inbox view</note>
+      </notes>
       <segment state="translated">
         <source>All</source>
         <target>Alle</target>
