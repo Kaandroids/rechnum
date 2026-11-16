@@ -3,8 +3,10 @@ package de.rechnum.document;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.jayway.jsonpath.JsonPath;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
+import de.rechnum.ratelimit.RateLimiter;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,9 @@ class DocumentReadingIntegrationTest {
 
     @Autowired
     private Superuser superuser;
+
+    @Autowired
+    private RateLimiter rateLimiter;
 
     @Test
     void eachViewListsItsDocumentsNewestFirstWithWhoUploadedThem() {
@@ -101,7 +106,7 @@ class DocumentReadingIntegrationTest {
                 .extractingPath("$.documents[*].id")
                 .asArray()
                 .containsExactly(third.toString(), second.toString());
-        assertThat(page).bodyJson().extractingPath("$.next.id").isEqualTo(second.toString());
+        assertThat(page).bodyJson().extractingPath("$.nextId").isEqualTo(second.toString());
 
         var uploadedAt = superuser
                 .sql("select uploaded_at from documents where id = ?")
@@ -121,7 +126,105 @@ class DocumentReadingIntegrationTest {
                 .extractingPath("$.documents[*].id")
                 .asArray()
                 .containsExactly(first.toString());
-        assertThat(next).bodyJson().extractingPath("$.next").isNull();
+        assertThat(next).bodyJson().extractingPath("$.nextId").isNull();
+    }
+
+    @Test
+    void documentsUploadedAtTheSameMomentAreNeitherSkippedNorRepeatedAcrossPages() {
+        var accountant = member(organization(), "ACCOUNTANT", null, null);
+        var ids = new java.util.ArrayList<String>();
+        for (var i = 0; i < 3; i++) {
+            ids.add(superuser
+                    .sql("""
+                            insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
+                                retention_ends_at, state)
+                            values (?, 'same.pdf', 1, ?, '2026-11-16T10:00:00Z', '2035-12-31T23:00:00Z', 'RECEIVED')
+                            returning id""")
+                    .params(accountant.organizationId(), "%064d".formatted(i))
+                    .query(UUID.class)
+                    .single()
+                    .toString());
+        }
+
+        var seen = new java.util.ArrayList<String>();
+        String beforeId = null;
+        for (var pages = 0; pages < 3; pages++) {
+            var uri = beforeId == null
+                    ? "/api/organizations/current/documents?size=1"
+                    : "/api/organizations/current/documents?size=1&beforeUploadedAt=2026-11-16T10:00:00Z&beforeId="
+                            + beforeId;
+            var page = mvc.get().uri(uri).with(accountant.accessToken()).exchange();
+            assertThat(page).hasStatus(HttpStatus.OK);
+            seen.add(JsonPath.read(body(page), "$.documents[0].id"));
+            beforeId = JsonPath.read(body(page), "$.nextId");
+        }
+
+        assertThat(seen).containsExactlyInAnyOrderElementsOf(ids);
+        assertThat(beforeId).isNull();
+    }
+
+    @Test
+    void anUploadersEmailIsShownOnlyWhileTheyAreAMemberWithoutAName() {
+        var organization = organization();
+        var named = member(organization, "ACCOUNTANT", "Lea", "Koch");
+        var unnamed = member(organization, "ACCOUNTANT", null, null);
+        upload(named, "Lea.pdf", "%PDF- Lea");
+        upload(unnamed, "Unnamed.pdf", "%PDF- Unnamed");
+        var viewer = member(organization, "VIEWER", null, null);
+
+        var before = list(viewer, "INBOX");
+        assertThat(before)
+                .bodyJson()
+                .extractingPath("$.documents[0].uploadedBy.email")
+                .isEqualTo(unnamed.email());
+        assertThat(before)
+                .bodyJson()
+                .extractingPath("$.documents[1].uploadedBy.firstName")
+                .isEqualTo("Lea");
+        assertThat(before)
+                .bodyJson()
+                .extractingPath("$.documents[1].uploadedBy.email")
+                .isNull();
+
+        superuser
+                .sql("delete from memberships where tenant_id = ? and user_id = ?")
+                .params(organization, unnamed.userId())
+                .update();
+
+        assertThat(list(viewer, "INBOX"))
+                .bodyJson()
+                .extractingPath("$.documents[0].uploadedBy.email")
+                .isNull();
+    }
+
+    @Test
+    void aDocumentWhoseFileIsMissingFailsInsteadOfDownloadingNothing() {
+        var accountant = member(organization(), "ACCOUNTANT", null, null);
+        var withoutFile = superuser
+                .sql("""
+                        insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
+                            retention_ends_at, state)
+                        values (?, 'gone.pdf', 10, ?, now(), now() + interval '10 years', 'RECEIVED')
+                        returning id""")
+                .params(accountant.organizationId(), "0".repeat(64))
+                .query(UUID.class)
+                .single();
+
+        // Fails before anything is answered: the server then answers 500, not a 200 with no file.
+        var result = download(accountant, withoutFile);
+        assertThat(result).failure().hasRootCauseInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void downloadsAreLimitedPerPersonInAnOrganization() {
+        var accountant = member(organization(), "ACCOUNTANT", null, null);
+        var document = upload(accountant, "RE-4711.pdf", "%PDF- RE-4711");
+        rateLimiter.consume(
+                DocumentRateLimits.DOWNLOADS_PER_MEMBER,
+                accountant.userId() + ":" + accountant.organizationId(),
+                DocumentRateLimits.DOWNLOADS_PER_MEMBER.requests());
+
+        assertThat(download(accountant, document)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
     }
 
     @Test
@@ -206,20 +309,29 @@ class DocumentReadingIntegrationTest {
     }
 
     private Member member(UUID organizationId, String role, String firstName, String lastName) {
+        var email = "member-" + UUID.randomUUID() + "@example.com";
         var userId = superuser
                 .sql("insert into users (email, password_hash, first_name, last_name) values (?, 'unused', ?, ?)"
                         + " returning id")
-                .params("member-" + UUID.randomUUID() + "@example.com", firstName, lastName)
+                .params(email, firstName, lastName)
                 .query(UUID.class)
                 .single();
         superuser
                 .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, ?)")
                 .params(organizationId, userId, role)
                 .update();
-        return new Member(userId, organizationId);
+        return new Member(userId, organizationId, email);
     }
 
-    private record Member(UUID userId, UUID organizationId) {
+    private static String body(MvcTestResult result) {
+        try {
+            return result.getResponse().getContentAsString();
+        } catch (java.io.UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private record Member(UUID userId, UUID organizationId, String email) {
 
         RequestPostProcessor accessToken() {
             return jwt().jwt(token -> token.subject(userId.toString())
