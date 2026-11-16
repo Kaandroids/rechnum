@@ -38,6 +38,7 @@
 		<bucket4j.version>8.22.0</bucket4j.version>
 		<spring-modulith.version>2.1.2</spring-modulith.version>
 		<springdoc.version>3.2.0</springdoc.version>
+		<google-cloud-storage.version>2.78.0</google-cloud-storage.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<spotless.version>3.11.0</spotless.version>
 		<palantir-java-format.version>2.102.0</palantir-java-format.version>
@@ -92,6 +93,12 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>${springdoc.version}</version>
+		</dependency>
+		<!-- Document originals (ADR 0030) -->
+		<dependency>
+			<groupId>com.google.cloud</groupId>
+			<artifactId>google-cloud-storage</artifactId>
+			<version>${google-cloud-storage.version}</version>
 		</dependency>
 		<!-- Required by Spring Security's Argon2PasswordEncoder -->
 		<dependency>
