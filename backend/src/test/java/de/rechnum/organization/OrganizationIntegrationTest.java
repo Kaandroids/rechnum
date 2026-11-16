@@ -117,7 +117,10 @@ class OrganizationIntegrationTest {
                         "UPDATE_ORGANIZATION",
                         "MANAGE_MEMBERS",
                         "VIEW_AUDIT_LOG",
-                        "MANAGE_OWNERS");
+                        "MANAGE_OWNERS",
+                        "VIEW_DOCUMENTS",
+                        "EDIT_DOCUMENTS",
+                        "DELETE_DOCUMENTS");
     }
 
     @Test

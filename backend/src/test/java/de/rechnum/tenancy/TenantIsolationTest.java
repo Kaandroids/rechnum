@@ -370,7 +370,7 @@ class TenantIsolationTest {
                         where p.qual not like '%%current_tenant_id()%%'
                            or p.with_check not like '%%current_tenant_id()%%'""".formatted(tenantTables)).query(String.class).list();
 
-        assertThat(tables).contains("memberships", "tenant_probes");
+        assertThat(tables).contains("memberships", "tenant_probes", "documents");
         assertThat(problems).isEmpty();
     }
 

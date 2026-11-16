@@ -833,6 +833,9 @@ components:
       - MANAGE_MEMBERS
       - VIEW_AUDIT_LOG
       - MANAGE_OWNERS
+      - VIEW_DOCUMENTS
+      - EDIT_DOCUMENTS
+      - DELETE_DOCUMENTS
     Person:
       type: object
       properties:

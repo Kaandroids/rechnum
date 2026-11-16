@@ -21,11 +21,16 @@ enum Role {
 
     // Each role has the permissions of the role below it and its own (ADR 0022).
     private static Map<Role, Set<Permission>> permissionsByRole() {
-        var viewer = EnumSet.of(Permission.VIEW_ORGANIZATION);
-        // Invoices add the permissions of accountants.
+        var viewer = EnumSet.of(Permission.VIEW_ORGANIZATION, Permission.VIEW_DOCUMENTS);
         var accountant = EnumSet.copyOf(viewer);
+        accountant.add(Permission.EDIT_DOCUMENTS);
         var admin = EnumSet.copyOf(accountant);
-        Collections.addAll(admin, Permission.UPDATE_ORGANIZATION, Permission.MANAGE_MEMBERS, Permission.VIEW_AUDIT_LOG);
+        Collections.addAll(
+                admin,
+                Permission.UPDATE_ORGANIZATION,
+                Permission.MANAGE_MEMBERS,
+                Permission.VIEW_AUDIT_LOG,
+                Permission.DELETE_DOCUMENTS);
         var owner = EnumSet.copyOf(admin);
         owner.add(Permission.MANAGE_OWNERS);
 

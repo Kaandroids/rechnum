@@ -162,5 +162,17 @@ class PermissionIntegrationTest {
         @GetMapping("/api/probes/MANAGE_OWNERS")
         @RequiresPermission(Permission.MANAGE_OWNERS)
         void manageOwners() {}
+
+        @GetMapping("/api/probes/VIEW_DOCUMENTS")
+        @RequiresPermission(Permission.VIEW_DOCUMENTS)
+        void viewDocuments() {}
+
+        @GetMapping("/api/probes/EDIT_DOCUMENTS")
+        @RequiresPermission(Permission.EDIT_DOCUMENTS)
+        void editDocuments() {}
+
+        @GetMapping("/api/probes/DELETE_DOCUMENTS")
+        @RequiresPermission(Permission.DELETE_DOCUMENTS)
+        void deleteDocuments() {}
     }
 }
