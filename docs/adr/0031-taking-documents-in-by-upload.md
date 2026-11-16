@@ -1,6 +1,6 @@
 # 0031. Taking documents in by upload
 
-- Status: Accepted (screens agreed in mock mode by [0032](0032-agreeing-screens-in-a-mock-mode.md))
+- Status: Accepted (screens agreed as prototypes by [0033](0033-agreeing-screens-as-prototypes.md))
 - Date: 2026-11-16
 
 ## Context
