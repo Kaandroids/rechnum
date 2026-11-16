@@ -1,5 +1,6 @@
 package de.rechnum.document;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -15,7 +16,12 @@ record DocumentResponse(
         long size,
         Instant uploadedAt,
         DocumentState state,
-        @Nullable UUID duplicateOf) {
+
+        @Schema(
+                types = {"string", "null"},
+                format = "uuid")
+        @Nullable
+        UUID duplicateOf) {
 
     static DocumentResponse of(Document document) {
         return new DocumentResponse(

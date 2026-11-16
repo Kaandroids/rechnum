@@ -393,6 +393,54 @@ paths:
       tags:
       - audit-log
   /api/organizations/current/documents:
+    get:
+      operationId: listDocuments
+      parameters:
+      - in: query
+        name: view
+        required: false
+        schema:
+          type: string
+          default: INBOX
+          enum:
+          - INBOX
+          - ATTENTION
+          - TRASH
+      - in: query
+        name: beforeUploadedAt
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
+      - in: query
+        name: beforeId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentPage"
+          description: OK
+      summary: List the documents of a view of the inbox
+      tags:
+      - documents
     post:
       operationId: uploadDocument
       requestBody:
@@ -433,6 +481,46 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Too many uploads or too much volume; see Retry-After
       summary: Upload a PDF document
+      tags:
+      - documents
+  /api/organizations/current/documents/counts:
+    get:
+      operationId: countDocuments
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentCounts"
+          description: OK
+      summary: Count the documents of each view of the inbox
+      tags:
+      - documents
+  /api/organizations/current/documents/{documentId}/file:
+    get:
+      operationId: downloadDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+      summary: Download the original file of a document
       tags:
       - documents
   /api/organizations/current/invitations:
@@ -699,11 +787,48 @@ components:
           minLength: 0
       required:
       - name
+    DocumentCounts:
+      type: object
+      properties:
+        attention:
+          type: integer
+          format: int64
+        inbox:
+          type: integer
+          format: int64
+        trash:
+          type: integer
+          format: int64
+      required:
+      - attention
+      - inbox
+      - trash
+    DocumentPage:
+      type: object
+      properties:
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentSummary"
+        nextId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        nextUploadedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+      required:
+      - documents
     DocumentResponse:
       type: object
       properties:
         duplicateOf:
-          type: string
+          type:
+          - string
+          - "null"
           format: uuid
         fileName:
           type: string
@@ -722,12 +847,49 @@ components:
           type: string
           format: date-time
       required:
-      - duplicateOf
       - fileName
       - id
       - size
       - state
       - uploadedAt
+    DocumentSummary:
+      type: object
+      properties:
+        discardedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        duplicateOf:
+          type:
+          - string
+          - "null"
+          format: uuid
+        fileName:
+          type: string
+        id:
+          type: string
+          format: uuid
+        size:
+          type: integer
+          format: int64
+        state:
+          type: string
+          enum:
+          - RECEIVED
+          - NEEDS_ATTENTION
+        uploadedAt:
+          type: string
+          format: date-time
+        uploadedBy:
+          $ref: "#/components/schemas/Uploader"
+      required:
+      - fileName
+      - id
+      - size
+      - state
+      - uploadedAt
+      - uploadedBy
     InvitationPreview:
       type: object
       properties:
@@ -1046,6 +1208,21 @@ components:
       required:
       - accessToken
       - expiresIn
+    Uploader:
+      type: object
+      properties:
+        email:
+          type:
+          - string
+          - "null"
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
     UserOrganization:
       type: object
       properties:

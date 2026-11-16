@@ -1,0 +1,188 @@
+package de.rechnum.document;
+
+import de.rechnum.identity.Accounts;
+import de.rechnum.organization.CurrentMember;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Reads the current organization's documents. Each query names the organization, and row-level security keeps the
+ * others' out as well (ADR 0020).
+ */
+@Service
+class DocumentListing {
+
+    private static final RowMapper<Row> ROW = (row, number) -> new Row(
+            row.getObject("id", UUID.class),
+            row.getString("file_name"),
+            row.getLong("size_bytes"),
+            row.getObject("uploaded_by", UUID.class),
+            row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
+            DocumentState.valueOf(row.getString("state")),
+            row.getObject("duplicate_of", UUID.class),
+            instant(row.getObject("discarded_at", OffsetDateTime.class)));
+
+    private final JdbcClient jdbc;
+    private final Accounts accounts;
+    private final CurrentMember member;
+
+    DocumentListing(JdbcClient jdbc, Accounts accounts, CurrentMember member) {
+        this.jdbc = jdbc;
+        this.accounts = accounts;
+        this.member = member;
+    }
+
+    /** Newest first; a page ends after {@code size} documents and names where the next one begins. */
+    @Transactional(readOnly = true)
+    DocumentPage page(DocumentView view, @Nullable Cursor before, int size) {
+        var select = """
+                select id, file_name, size_bytes, uploaded_by, uploaded_at, state, duplicate_of, discarded_at
+                from documents
+                where tenant_id = :organization and %s""".formatted(view.condition);
+        // Two shapes, so the one with a cursor seeks in the index instead of reading every newer row.
+        var query = before == null
+                ? jdbc.sql(select + " order by uploaded_at desc, id desc limit :limit")
+                : jdbc.sql(select + " and (uploaded_at, id) < (:beforeAt, :beforeId)"
+                                + " order by uploaded_at desc, id desc limit :limit")
+                        .param("beforeAt", before.uploadedAt().atOffset(ZoneOffset.UTC))
+                        .param("beforeId", before.id());
+        var found = query.param("organization", member.organizationId())
+                .param("limit", size + 1)
+                .query(ROW)
+                .list();
+        var rows = found.subList(0, Math.min(size, found.size()));
+        var uploaders = rows.stream()
+                .map(Row::uploadedBy)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        var profiles = accounts.profilesOf(uploaders);
+        var members = member.membersAmong(uploaders);
+        var documents = rows.stream()
+                .map(row -> {
+                    var profile = row.uploadedBy() == null ? null : profiles.get(row.uploadedBy());
+                    return new DocumentSummary(
+                            row.id(),
+                            row.fileName(),
+                            row.size(),
+                            uploader(profile, row.uploadedBy() != null && members.contains(row.uploadedBy())),
+                            row.uploadedAt(),
+                            row.state(),
+                            row.duplicateOf(),
+                            row.discardedAt());
+                })
+                .toList();
+        var next = found.size() > size ? rows.getLast() : null;
+        return new DocumentPage(documents, next == null ? null : next.uploadedAt(), next == null ? null : next.id());
+    }
+
+    /** How many documents each view holds, for its tab. */
+    @Transactional(readOnly = true)
+    DocumentCounts counts() {
+        return jdbc.sql("""
+                        select count(*) filter (where %s) as inbox,
+                               count(*) filter (where %s) as attention,
+                               count(*) filter (where %s) as trash
+                        from documents
+                        where tenant_id = :organization""".formatted(
+                        DocumentView.INBOX.condition, DocumentView.ATTENTION.condition, DocumentView.TRASH.condition))
+                .param("organization", member.organizationId())
+                .query((row, number) ->
+                        new DocumentCounts(row.getLong("inbox"), row.getLong("attention"), row.getLong("trash")))
+                .single();
+    }
+
+    /**
+     * Shown by name. The email address only for a current member without a name, as the members list shows them: a
+     * member who has left is not to be reached through the organization's documents for the years they are kept (GDPR
+     * Art. 5(1)(c)). A deleted account shows nothing.
+     */
+    private static Uploader uploader(Accounts.@Nullable Profile profile, boolean member) {
+        if (profile == null) {
+            return new Uploader(null, null, null);
+        }
+        var name = profile.name();
+        var named = name.firstName() != null || name.lastName() != null;
+        return new Uploader(name.firstName(), name.lastName(), !named && member ? profile.email() : null);
+    }
+
+    private static @Nullable Instant instant(@Nullable OffsetDateTime time) {
+        return time == null ? null : time.toInstant();
+    }
+
+    private record Row(
+            UUID id,
+            String fileName,
+            long size,
+            @Nullable UUID uploadedBy,
+            Instant uploadedAt,
+            DocumentState state,
+            @Nullable UUID duplicateOf,
+            @Nullable Instant discardedAt) {}
+
+    /** Where a page begins: after this document in the order of the list. */
+    record Cursor(Instant uploadedAt, UUID id) {}
+
+    /**
+     * @param nextUploadedAt with {@code nextId}, pass as {@code beforeUploadedAt} and {@code beforeId} for the next
+     *     page; none after the last
+     */
+    record DocumentPage(
+            List<DocumentSummary> documents,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date-time")
+            @Nullable
+            Instant nextUploadedAt,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "uuid")
+            @Nullable
+            UUID nextId) {}
+
+    /**
+     * A document as the inbox lists it.
+     *
+     * @param duplicateOf the document this one is an exact copy of, while that is in doubt
+     * @param discardedAt when it was put in the trash
+     */
+    record DocumentSummary(
+            UUID id,
+            String fileName,
+            long size,
+            Uploader uploadedBy,
+            Instant uploadedAt,
+            DocumentState state,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "uuid")
+            @Nullable
+            UUID duplicateOf,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date-time")
+            @Nullable
+            Instant discardedAt) {}
+
+    /** Who uploaded a document; all empty once their account is deleted. */
+    record Uploader(
+            @Schema(types = {"string", "null"}) @Nullable String firstName,
+            @Schema(types = {"string", "null"}) @Nullable String lastName,
+            @Schema(types = {"string", "null"}) @Nullable String email) {}
+
+    record DocumentCounts(long inbox, long attention, long trash) {}
+}
