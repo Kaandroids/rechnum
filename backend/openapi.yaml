@@ -392,6 +392,49 @@ paths:
           description: OK
       tags:
       - audit-log
+  /api/organizations/current/documents:
+    post:
+      operationId: uploadDocument
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+          description: Taken in; marked as a possible duplicate if the same file is
+            there
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+          description: Larger than 20 MB
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+          description: Not a PDF
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+          description: Too many uploads or too much volume; see Retry-After
+      summary: Upload a PDF document
+      tags:
+      - documents
   /api/organizations/current/invitations:
     get:
       operationId: listInvitations
@@ -656,6 +699,35 @@ components:
           minLength: 0
       required:
       - name
+    DocumentResponse:
+      type: object
+      properties:
+        duplicateOf:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        id:
+          type: string
+          format: uuid
+        size:
+          type: integer
+          format: int64
+        state:
+          type: string
+          enum:
+          - RECEIVED
+          - NEEDS_ATTENTION
+        uploadedAt:
+          type: string
+          format: date-time
+      required:
+      - duplicateOf
+      - fileName
+      - id
+      - size
+      - state
+      - uploadedAt
     InvitationPreview:
       type: object
       properties:
