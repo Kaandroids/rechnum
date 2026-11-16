@@ -16,7 +16,7 @@ let nextId = 0;
     <div
       role="group"
       [attr.aria-labelledby]="labelId"
-      class="flex flex-wrap gap-1 rounded-md bg-subtle p-1"
+      class="flex flex-wrap gap-1 self-start rounded-md bg-subtle p-1"
     >
       <ng-content />
     </div>
