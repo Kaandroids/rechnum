@@ -13,6 +13,8 @@ import org.testcontainers.utility.MountableFile;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
+    private static final String DOCUMENT_BUCKET = "rechnum-documents";
+
     // Same roles as in local development (ADR 0020). No service connection: it would connect as the
     // container's superuser, which bypasses row-level security.
     @Bean
@@ -63,6 +65,18 @@ public class TestcontainersConfiguration {
         return sender;
     }
 
+    // Cloud Storage for document originals (ADR 0030), with its bucket from the start, as in compose.yaml.
+    @Bean
+    GenericContainer<?> gcsContainer() {
+        return new GenericContainer<>(ComposeImages.of("gcs"))
+                .withCreateContainerCmdModifier(cmd -> cmd.withEntrypoint(
+                        "sh",
+                        "-c",
+                        "mkdir -p /data/" + DOCUMENT_BUCKET
+                                + " && exec /bin/fake-gcs-server -data /data -backend memory -scheme http -port 4443"))
+                .withExposedPorts(4443);
+    }
+
     // The rechnum settings have no defaults (ADR 0005).
     @Bean
     DynamicPropertyRegistrar rechnumProperties() {
@@ -71,6 +85,16 @@ public class TestcontainersConfiguration {
             registry.add("rechnum.mail.from", () -> "rechnum <no-reply@rechnum.test>");
             registry.add("rechnum.jwt.secret", () -> "dGVzdC1vbmx5LWp3dC1zZWNyZXQtd2l0aC0yNTYtYml0cw==");
             registry.add("rechnum.rate-limit.key", () -> "7ebbqrOkPIvsfBHfJEFDnoFDHuQKgVBeDeSVbjkZQ8U=");
+        };
+    }
+
+    @Bean
+    DynamicPropertyRegistrar documentStorageSettings(GenericContainer<?> gcsContainer) {
+        return registry -> {
+            registry.add("rechnum.documents.bucket", () -> DOCUMENT_BUCKET);
+            registry.add(
+                    "rechnum.documents.storage-host",
+                    () -> "http://" + gcsContainer.getHost() + ":" + gcsContainer.getMappedPort(4443));
         };
     }
 

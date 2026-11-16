@@ -45,3 +45,7 @@ rechnum:
     secret: VxUtFxfbTSZ8Bdg3dAKMmaVxGeFo3s6rtBB1I5Er3N4=
   rate-limit:
     key: QM7WkXke9H35q1Vja8KFMuuZZgQqOYIWdTtKvrUadAc=
+  # The Cloud Storage emulator from compose.yaml.
+  documents:
+    bucket: rechnum-documents
+    storage-host: http://localhost:4443

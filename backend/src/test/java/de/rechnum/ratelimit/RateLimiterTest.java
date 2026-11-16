@@ -47,6 +47,7 @@ class RateLimiterTest {
                 URI.create("http://localhost:4200"),
                 new RechnumProperties.Mail("no-reply@rechnum.test"),
                 new RechnumProperties.Jwt("unused"),
-                new RechnumProperties.RateLimit(rateLimitKey));
+                new RechnumProperties.RateLimit(rateLimitKey),
+                new RechnumProperties.Documents("unused", null));
     }
 }

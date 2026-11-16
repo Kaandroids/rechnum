@@ -16,6 +16,7 @@ import org.springframework.validation.annotation.Validated;
  * @param mail outgoing email settings
  * @param jwt access token signing settings
  * @param rateLimit rate limiting settings
+ * @param documents where document originals are stored (ADR 0030)
  */
 @Validated
 @ConfigurationProperties("rechnum")
@@ -23,7 +24,8 @@ public record RechnumProperties(
         @NotNull URI frontendUrl,
         @Valid @NotNull Mail mail,
         @Valid @NotNull Jwt jwt,
-        @Valid @NotNull RateLimit rateLimit) {
+        @Valid @NotNull RateLimit rateLimit,
+        @Valid @NotNull Documents documents) {
 
     /** @param from sender address of all outgoing emails */
     public record Mail(@NotBlank String from) {}
@@ -33,4 +35,10 @@ public record RechnumProperties(
 
     /** @param key Base64-encoded HMAC key of at least 256 bits for the rate limit keys in Redis (ADR 0015) */
     public record RateLimit(@NotBlank String key) {}
+
+    /**
+     * @param bucket the Cloud Storage bucket of document originals, with object retention enabled
+     * @param storageHost a Cloud Storage emulator to use instead of Google Cloud, locally and in tests only
+     */
+    public record Documents(@NotBlank String bucket, URI storageHost) {}
 }
