@@ -14,6 +14,7 @@ import jakarta.servlet.http.Cookie;
 import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -540,6 +541,27 @@ class InvitationIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(tokenBody(token))
                 .exchange();
+    }
+
+    // The audit log export writes values as they are (ADR 0028): a formula is refused where it is entered (#245).
+    @Test
+    void anAddressOrANameThatBeginsAsAFormulaIsRejected() {
+        var owner = member(Role.OWNER);
+        assertThat(invite(owner, "-" + newEmail(), Role.VIEWER)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+        for (var names : List.of("\"=1\", \"Schulz\"", "\"Moritz\", \"@SUM(1)\"")) {
+            var result = mvc.post()
+                    .uri("/api/invitations/register")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            {"token": "%s", "password": "%s", "firstName": %s, "lastName": %s}""".formatted(token, PASSWORD, names.split(", ")[0], names.split(", ")[1]))
+                    .exchange();
+
+            assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        }
     }
 
     @Test

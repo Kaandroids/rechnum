@@ -228,6 +228,21 @@ class RegistrationIntegrationTest {
         assertThat(userCount(email)).isZero();
     }
 
+    // The audit log export writes values as they are (ADR 0028): a formula is refused where it is entered (#245).
+    @Test
+    void anAddressAndANameThatBeginAsAFormulaAreRejected() {
+        assertThat(register("=cmd@example.com")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(register("-" + uniqueEmail())).hasStatus(HttpStatus.BAD_REQUEST);
+
+        var email = uniqueEmail();
+        register(email);
+        var token = tokenFrom(mailpit.awaitLatestEmail(email, 1));
+        assertThat(complete(token, PASSWORD, "\"=HYPERLINK(1)\"", "\"Neumann\""))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(complete(token, PASSWORD, "\"Anna\"", "\" @SUM(1)\"")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(userCount(email)).isZero();
+    }
+
     @Test
     void invalidEmailsAreRejected() {
         assertThat(register("not-an-email")).hasStatus(HttpStatus.BAD_REQUEST);
