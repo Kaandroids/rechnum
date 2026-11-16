@@ -57,6 +57,21 @@ describe('OpenInvitations', () => {
     expect(root.querySelector('ui-status')?.textContent?.trim()).toBe('Expired on Nov 1, 2020');
   });
 
+  // Kept for a week after it was declined, so whoever invited sees what became of it (#251).
+  it('marks a declined invitation, without actions that no longer apply', async () => {
+    const declined = {
+      ...invitation('inv-3', 'nein@beispiel.de', '2999-11-21T12:00:00Z'),
+      declinedAt: '2026-11-16T10:00:00Z',
+    };
+    const { rows, root } = await render([open, declined]);
+
+    expect(rows()).toEqual([
+      'moritz@muster.de | Accountant | Valid until Nov 21, 2999 | Send again Withdraw',
+      'nein@beispiel.de | Accountant | Declined on Nov 16, 2026 | ',
+    ]);
+    expect(root.querySelector('ui-status')?.textContent?.trim()).toBe('Declined on Nov 16, 2026');
+  });
+
   it('says so when nobody is invited', async () => {
     const { root } = await render([]);
 
