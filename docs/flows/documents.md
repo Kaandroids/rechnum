@@ -26,6 +26,18 @@ sequenceDiagram
 - Two uploads of the same file at once wait for each other on a lock for that file's hash in the organization, so the second sees the first and is marked as its possible duplicate. The organization's audit lock is taken last, as for every change.
 - What is recorded at receipt (name, size, hash, uploader, time, end of the retention period) is never changed afterwards; the database refuses it too.
 
+## Reading
+
+| Step | Who | Endpoint |
+|---|---|---|
+| List a view of the inbox (inbox, needs attention, trash), newest first, paged | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/documents?view=…` |
+| Count the documents of each view, for the tabs | Same | `GET …/documents/counts` |
+| Download the original file | Same | `GET …/documents/{id}/file` |
+
+- The backend streams the file from Cloud Storage after the permission check; there are no public or signed links (ADR 0030).
+- It is always sent as a download of a PDF (`Content-Disposition: attachment`, a name ending in `.pdf`, `nosniff`), so a browser never shows it as a page of rechnum (ADR 0031).
+- A document of another organization answers `404`, as one that does not exist.
+
 ## States
 
 ```mermaid
