@@ -15,10 +15,10 @@ import java.lang.annotation.Target;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Text people enter that does not begin as a spreadsheet formula would (#245): no {@code =}, {@code +}, {@code -},
- * {@code @}, tab or carriage return first, once leading spaces are gone (OWASP, CSV injection). The audit log export
- * writes such values as they are, since changing one would break the check of its hash (ADR 0028), so they are refused
- * where they are entered instead.
+ * Text people enter that does not begin as a spreadsheet formula would (#245): no {@code =}, {@code +}, {@code -} or
+ * {@code @} first (OWASP, CSV injection). Judged as it will be stored: values are stored stripped, so what comes after
+ * leading whitespace is their start, a line break or tab included. The audit log export writes such values as they are,
+ * since changing one would break the check of its hash (ADR 0028), so they are refused where they are entered instead.
  */
 @Constraint(validatedBy = SpreadsheetSafe.Validator.class)
 @Documented
@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
 @Retention(RUNTIME)
 public @interface SpreadsheetSafe {
 
-    String message() default "must not begin with =, +, -, @, a tab or a carriage return";
+    String message() default "must not begin with =, +, - or @";
 
     Class<?>[] groups() default {};
 
@@ -34,15 +34,17 @@ public @interface SpreadsheetSafe {
 
     final class Validator implements ConstraintValidator<SpreadsheetSafe, String> {
 
-        private static final String FORMULA_STARTS = "=+-@\t\r";
+        private static final String FORMULA_STARTS = "=+-@";
 
         @Override
         public boolean isValid(@Nullable String value, ConstraintValidatorContext context) {
             if (value == null) {
                 return true;
             }
-            // Spaces before it do not hide a formula; tab and carriage return are no spaces here but starts.
-            var start = value.chars().filter(c -> !Character.isSpaceChar(c)).findFirst();
+            // What strip() removes, and spaces it keeps such as a no-break space, hide no formula.
+            var start = value.chars()
+                    .filter(c -> !Character.isWhitespace(c) && !Character.isSpaceChar(c))
+                    .findFirst();
             return start.isEmpty() || FORMULA_STARTS.indexOf(start.getAsInt()) < 0;
         }
     }
