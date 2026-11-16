@@ -53,6 +53,7 @@ describe('AuditLog', () => {
   async function render(
     permissions: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_AUDIT_LOG'],
     allowed = true,
+    membersLoad = true,
   ) {
     TestBed.configureTestingModule({
       // The times below are UTC; without this they would shift with the machine's time zone.
@@ -89,7 +90,12 @@ describe('AuditLog', () => {
       },
     ];
     if (allowed) {
-      http.expectOne('/api/organizations/current/members').flush(members);
+      const request = http.expectOne('/api/organizations/current/members');
+      if (membersLoad) {
+        request.flush(members);
+      } else {
+        request.flush(null, { status: 503, statusText: 'Unavailable' });
+      }
     }
     return { fixture, http };
   }
@@ -120,6 +126,8 @@ describe('AuditLog', () => {
     const clean = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li')).map((item) =>
       Array.from(item.children)
+        // The details button and panel are checked on their own.
+        .filter((part) => part.tagName !== 'BUTTON' && !part.id.startsWith('details-'))
         .flatMap((part) => (part.tagName === 'DIV' ? Array.from(part.children) : [part]))
         .map(clean)
         .join(' | '),
@@ -201,6 +209,231 @@ describe('AuditLog', () => {
       '4:30 PM | ? | A deleted account removed a deleted account. | as Administrator | Members',
     ]);
     expect(text(fixture)).not.toContain('Anna');
+  });
+
+  describe('details', () => {
+    function details(fixture: ComponentFixture<unknown>, position: number) {
+      const element = fixture.nativeElement as HTMLElement;
+      const button = element.querySelector<HTMLButtonElement>(
+        `button[aria-describedby="sentence-${position}"]`,
+      )!;
+      const panel = element.querySelector(`#details-${position}`);
+      // As a screen reader reads them: what is hidden from it left out.
+      const read = (cell: Element) => {
+        const copy = cell.cloneNode(true) as Element;
+        copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+        return copy.textContent?.trim();
+      };
+      const rows = Array.from(panel?.querySelectorAll('tbody tr') ?? []).map((row) =>
+        Array.from(row.children).map(read),
+      );
+      return { button, panel, rows };
+    }
+
+    it("shows what changed, before and after, with the entry's number, time and checksum", async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(6, '2026-11-13T14:05:00Z', 'member.role_changed', {
+            subject: LEA,
+            oldValue: { role: 'ACCOUNTANT' },
+            newValue: { role: 'ADMIN' },
+            hash: '3f9a'.padEnd(64, '0'),
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+      expect(details(fixture, 6).panel).toBeNull();
+      expect(details(fixture, 6).button.getAttribute('aria-expanded')).toBe('false');
+      expect(details(fixture, 6).button.getAttribute('aria-label')).toBe('Details of entry no. 6');
+      // Out of the row, e.g. in a list of buttons, the button still says what happened.
+      const describedBy = details(fixture, 6).button.getAttribute('aria-describedby')!;
+      expect(document.getElementById(describedBy)?.textContent).toContain(
+        'changed the role of Lea Koch',
+      );
+      // Points only to a panel that is there.
+      expect(details(fixture, 6).button.hasAttribute('aria-controls')).toBe(false);
+
+      details(fixture, 6).button.click();
+      await settle(fixture);
+
+      const shown = details(fixture, 6);
+      expect(shown.button.getAttribute('aria-expanded')).toBe('true');
+      expect(shown.button.getAttribute('aria-controls')).toBe('details-6');
+      expect(shown.rows).toEqual([['Role', 'Accountant', 'Administrator']]);
+      expect(shown.panel?.textContent?.replace(/\s+/g, ' ')).toContain(
+        `Entry no. 6 · Friday, November 13, 2026, 2:05:00 PM GMT+00:00 · Checksum ${'3f9a'.padEnd(64, '0')}`,
+      );
+
+      shown.button.click();
+      await settle(fixture);
+      expect(details(fixture, 6).panel).toBeNull();
+    });
+
+    it('shows one entry at a time', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(2, '2026-11-13T14:05:00Z', 'member.left', { oldValue: { role: 'VIEWER' } }),
+          entry(1, '2026-11-12T10:02:00Z', 'organization.created', {
+            newValue: { name: 'Muster GmbH' },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 2).button.click();
+      await settle(fixture);
+      details(fixture, 1).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 2).panel).toBeNull();
+      expect(details(fixture, 1).rows).toEqual([['Name', 'none', 'Muster GmbH']]);
+    });
+
+    // Ids say nothing to a reader: who invited is shown by name.
+    it("shows an invitation's values by name and date, without ids", async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(1, '2026-11-13T11:42:00Z', 'invitation.created', {
+            newValue: {
+              email: 'm.schulz@muster.de',
+              role: 'ACCOUNTANT',
+              invitedBy: 'user-1',
+              expiresAt: '2026-11-20T11:42:00Z',
+            },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 1).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 1).rows).toEqual([
+        ['Email', 'none', 'm.schulz@muster.de'],
+        ['Role', 'none', 'Accountant'],
+        // Intl puts a narrow no-break space before AM.
+        ['Valid until', 'none', 'Nov 20, 2026, 11:42:00\u202fAM'],
+        ['Invited by', 'none', 'anna@muster.de'],
+      ]);
+      expect(text(fixture)).not.toContain('user-1');
+    });
+
+    it('shows what an export held and the state of the log it was taken from', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(9, '2026-11-13T15:00:00Z', 'audit_log.exported', {
+            newValue: {
+              area: 'member',
+              actor: 'user-3',
+              entries: 4,
+              head: { position: 8, hash: 'b'.repeat(64) },
+            },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 9).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 9).rows).toEqual([
+        ['Area', 'none', 'Members'],
+        ['Person', 'none', 'Lea Koch'],
+        ['Entries', 'none', '4'],
+        ['Newest entry then', 'none', `no. 8, checksum ${'b'.repeat(64)}`],
+      ]);
+    });
+
+    // Withdrawn by someone else: who first offered access is not the actor, and stays visible (GoBD).
+    it('names who invited, also when someone else withdrew the invitation', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(3, '2026-11-14T09:00:00Z', 'invitation.revoked', {
+            actor: LEA,
+            actorRole: 'ADMIN',
+            oldValue: { email: 'x@y.de', role: 'VIEWER', invitedBy: 'user-1', expiresAt: 'soon' },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 3).button.click();
+      await settle(fixture);
+
+      // A time that is none is shown as recorded rather than breaking the page.
+      expect(details(fixture, 3).rows).toEqual([
+        ['Email', 'x@y.de', 'none'],
+        ['Role', 'Read-only', 'none'],
+        ['Valid until', 'soon', 'none'],
+        ['Invited by', 'anna@muster.de', 'none'],
+      ]);
+    });
+
+    it('says when a name could not be loaded rather than calling the person a former member', async () => {
+      const { fixture, http } = await render(undefined, true, false);
+      list(http).flush({
+        entries: [
+          entry(9, '2026-11-13T15:00:00Z', 'audit_log.exported', {
+            newValue: { actor: 'user-3', entries: 1 },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 9).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 9).rows[0]).toEqual([
+        'Person',
+        'none',
+        'a person whose name could not be loaded',
+      ]);
+    });
+
+    it('calls someone not among the members a former member', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(8, '2026-11-13T14:00:00Z', 'audit_log.exported', {
+            newValue: { actor: 'user-8', entries: 1 },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 8).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 8).rows[0]).toEqual(['Person', 'none', 'a former member']);
+    });
+
+    it('closes the details when another filter is chosen', async () => {
+      const { fixture, http } = await render();
+      const shown = { entries: [entry(6, '2026-11-13T14:05:00Z', 'member.left')], next: null };
+      list(http).flush(shown);
+      await settle(fixture);
+      details(fixture, 6).button.click();
+      await settle(fixture);
+
+      clickButton(fixture, 'Members');
+      await settle(fixture);
+      list(http).flush(shown);
+      await settle(fixture);
+
+      expect(details(fixture, 6).panel).toBeNull();
+    });
   });
 
   it('names an action this client does not know yet by itself', async () => {

@@ -26,6 +26,11 @@
         <source>Forgot password · rechnum</source>
       </segment>
     </unit>
+    <unit id="1218334388194408974">
+      <segment>
+        <source>Before</source>
+      </segment>
+    </unit>
     <unit id="1258715745774406204">
       <segment>
         <source>A deleted account</source>
@@ -81,6 +86,11 @@
         <source>Set up your account</source>
       </segment>
     </unit>
+    <unit id="8953033926734869941">
+      <segment>
+        <source>Name</source>
+      </segment>
+    </unit>
     <unit id="8961580588277174911">
       <segment>
         <source>Set up your account</source>
@@ -89,6 +99,11 @@
     <unit id="1431416938026210429">
       <segment>
         <source>Password</source>
+      </segment>
+    </unit>
+    <unit id="1488866007739765367">
+      <segment>
+        <source>Valid until</source>
       </segment>
     </unit>
     <unit id="1507949699959470925">
@@ -301,6 +316,11 @@
         <source>This address has no account yet. Create it now, and you join straight away.</source>
       </segment>
     </unit>
+    <unit id="3009430959155898399">
+      <segment>
+        <source>Newest entry then</source>
+      </segment>
+    </unit>
     <unit id="3060799438695159300">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> may then do everything in <ph id="1" equiv="organization" disp="organization"/>, also make and remove owners.</source>
@@ -379,6 +399,11 @@
     <unit id="3411805131914952915">
       <segment>
         <source>Skip to content</source>
+      </segment>
+    </unit>
+    <unit id="3429156928040843124">
+      <segment>
+        <source>a former member</source>
       </segment>
     </unit>
     <unit id="3437865020727336465">
@@ -481,6 +506,11 @@
         <source>Send link</source>
       </segment>
     </unit>
+    <unit id="5734888861256751765">
+      <segment>
+        <source>none</source>
+      </segment>
+    </unit>
     <unit id="5911537720211374958">
       <segment>
         <source>Decline the invitation?</source>
@@ -524,6 +554,11 @@
     <unit id="4393907152675838900">
       <segment>
         <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
+      </segment>
+    </unit>
+    <unit id="4423253549935469768">
+      <segment>
+        <source>Details</source>
       </segment>
     </unit>
     <unit id="446782022838720193">
@@ -596,6 +631,11 @@
         <source>Remove</source>
       </segment>
     </unit>
+    <unit id="4820528532769775314">
+      <segment>
+        <source>Field</source>
+      </segment>
+    </unit>
     <unit id="4829933933499010534">
       <segment>
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
@@ -661,6 +701,11 @@
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
       </segment>
     </unit>
+    <unit id="5140820566826331133">
+      <segment>
+        <source>What changed</source>
+      </segment>
+    </unit>
     <unit id="5158191891313872673">
       <segment>
         <source>This email address is too long.</source>
@@ -674,6 +719,11 @@
     <unit id="5164032987035709283">
       <segment>
         <source>Checking the entries…</source>
+      </segment>
+    </unit>
+    <unit id="5203279511751768967">
+      <segment>
+        <source>From</source>
       </segment>
     </unit>
     <unit id="5207635742003539443">
@@ -704,6 +754,11 @@
     <unit id="5392455880983989413">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
+      </segment>
+    </unit>
+    <unit id="5461568368723854398">
+      <segment>
+        <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -759,6 +814,11 @@
     <unit id="6036999295637245636">
       <segment>
         <source>Renew</source>
+      </segment>
+    </unit>
+    <unit id="6039004743472009366">
+      <segment>
+        <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ entry.position }}"/> · <ph id="1" equiv="INTERPOLATION_1" disp="{{ entry.occurredAt | date: &apos;full&apos; }}"/> · Checksum <ph id="2" equiv="INTERPOLATION_2" disp="{{ entry.hash }}"/></source>
       </segment>
     </unit>
     <unit id="6057885441363582668">
@@ -839,6 +899,11 @@
     <unit id="6357242292683473076">
       <segment>
         <source>Leave <ph id="0" equiv="organization" disp="organization"/>?</source>
+      </segment>
+    </unit>
+    <unit id="6371576811194810854">
+      <segment>
+        <source>After</source>
       </segment>
     </unit>
     <unit id="6381854368068329499">
@@ -966,9 +1031,19 @@
         <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
       </segment>
     </unit>
+    <unit id="706270083777559326">
+      <segment>
+        <source>Until</source>
+      </segment>
+    </unit>
     <unit id="7105490533744744390">
       <segment>
         <source>Invitation declined</source>
+      </segment>
+    </unit>
+    <unit id="7134401849199621198">
+      <segment>
+        <source>no. <ph id="0" equiv="position" disp="String(head.position)"/>, checksum <ph id="1" equiv="hash" disp="String(head.hash)"/></source>
       </segment>
     </unit>
     <unit id="7141664613387690457">
@@ -1331,6 +1406,11 @@
         <source>Use at most <ph id="0" equiv="max" disp="MAX_LENGTH"/> characters.</source>
       </segment>
     </unit>
+    <unit id="8905412918591177838">
+      <segment>
+        <source>Invited by</source>
+      </segment>
+    </unit>
     <unit id="8911059720204770105">
       <segment>
         <source>Path</source>
@@ -1349,6 +1429,11 @@
     <unit id="7374671888521665415">
       <segment>
         <source>Create organization</source>
+      </segment>
+    </unit>
+    <unit id="7388010755565279628">
+      <segment>
+        <source>a person whose name could not be loaded</source>
       </segment>
     </unit>
     <unit id="7396604582897633444">
