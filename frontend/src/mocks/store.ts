@@ -1,7 +1,9 @@
 import { MockData, Scenario, SCENARIOS, seed } from './data';
 
 // The mock app's own tab storage: a reload keeps the fake data, another tab starts afresh (ADR 0032).
-const KEY = 'rechnum-mock';
+// Its version goes up with each change to the shape of the fake data, so a tab still holding an
+// older shape starts over instead of failing every answer.
+const KEY = 'rechnum-mock-v1';
 
 let data: MockData | null = null;
 
@@ -26,6 +28,10 @@ export function isScenario(value: string | null): value is Scenario {
 }
 
 function load(): MockData | null {
-  const stored = sessionStorage.getItem(KEY);
-  return stored ? (JSON.parse(stored) as MockData) : null;
+  try {
+    return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as MockData | null;
+  } catch {
+    // Not readable as fake data: start over, as without any.
+    return null;
+  }
 }
