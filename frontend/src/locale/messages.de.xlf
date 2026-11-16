@@ -36,6 +36,12 @@
         <target>Vorher</target>
       </segment>
     </unit>
+    <unit id="124324521701009772">
+      <segment state="translated">
+        <source>All</source>
+        <target>Alle</target>
+      </segment>
+    </unit>
     <unit id="1258715745774406204">
       <segment state="translated">
         <source>A deleted account</source>
@@ -388,6 +394,12 @@
       <segment state="translated">
         <source>Overview</source>
         <target>Übersicht</target>
+      </segment>
+    </unit>
+    <unit id="2618120988172402957">
+      <segment state="translated">
+        <source>1 document</source>
+        <target>1 Beleg</target>
       </segment>
     </unit>
     <unit id="2634265024545519524">
@@ -1092,6 +1104,12 @@
         <target>Duplikate werden geprüft …</target>
       </segment>
     </unit>
+    <unit id="6132906779998108055">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="documents.length"/> documents</source>
+        <target><ph id="0" equiv="count" disp="documents.length"/> Belege</target>
+      </segment>
+    </unit>
     <unit id="6195145639963313026">
       <segment state="translated">
         <source>Remove <ph id="0" equiv="name" disp="displayName(member)"/></source>
@@ -1270,6 +1288,12 @@
       <segment state="translated">
         <source>Someone without an account</source>
         <target>Jemand ohne Konto</target>
+      </segment>
+    </unit>
+    <unit id="6939021867196316341">
+      <segment state="translated">
+        <source>No documents yet.</source>
+        <target>Noch keine Belege.</target>
       </segment>
     </unit>
     <unit id="6940667349875532018">

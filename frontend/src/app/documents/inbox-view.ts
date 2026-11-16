@@ -69,11 +69,15 @@ const TABS: readonly InboxTab[] = ['inbox', 'attention', 'trash'];
       aria-labelledby="documents-heading"
       class="overflow-hidden rounded-lg border border-subtle bg-surface"
     >
-      <h2 id="documents-heading" class="sr-only">{{ tabLabel(state().tab) }}</h2>
+      <h2 #heading id="documents-heading" tabindex="-1" class="sr-only">
+        {{ tabLabel(state().tab) }}
+      </h2>
+      <!-- On the page from the start: a live region that appears with its text is often not read. -->
+      <p role="status" class="sr-only">{{ announcement() }}</p>
       @if (state().failure; as failure) {
         <div class="flex flex-col items-start gap-3 p-6">
           <ui-alert class="self-stretch">{{ failure }}</ui-alert>
-          <button uiButton="secondary" size="small" type="button" (click)="retry.emit()" i18n>
+          <button uiButton="secondary" size="small" type="button" (click)="tryAgain(heading)" i18n>
             Try again
           </button>
         </div>
@@ -127,7 +131,7 @@ const TABS: readonly InboxTab[] = ['inbox', 'attention', 'trash'];
                       >
                         <span
                           aria-hidden="true"
-                          class="flex h-10 w-8 shrink-0 items-end justify-center rounded-sm border border-line bg-surface pb-1 font-mono text-[8px] text-muted"
+                          class="flex h-10 w-8 shrink-0 items-end justify-center rounded-sm border border-line bg-surface pb-1 font-mono text-xs text-muted"
                           >PDF</span
                         >
                         <span class="flex min-w-0 flex-col gap-0.5">
@@ -175,7 +179,9 @@ export class InboxView {
   protected readonly emptyText = computed(() => {
     switch (this.state().tab) {
       case 'inbox':
-        return $localize`No documents yet. Upload the first invoices to get started.`;
+        return this.state().canUpload
+          ? $localize`No documents yet. Upload the first invoices to get started.`
+          : $localize`No documents yet.`;
       case 'attention':
         return $localize`Nothing needs your attention.`;
       case 'trash':
@@ -183,10 +189,33 @@ export class InboxView {
     }
   });
 
+  /** What screen readers are told when the list changes; the failure is an alert of its own. */
+  protected readonly announcement = computed(() => {
+    const { failure, documents } = this.state();
+    if (failure) {
+      return '';
+    }
+    if (!documents) {
+      return $localize`Loading documents…`;
+    }
+    if (documents.length === 0) {
+      return this.emptyText();
+    }
+    return documents.length === 1
+      ? $localize`1 document`
+      : $localize`${documents.length}:count: documents`;
+  });
+
+  /** The button goes away with the failure: focus moves to the list's heading, not to the page. */
+  protected tryAgain(heading: HTMLElement): void {
+    heading.focus();
+    this.retry.emit();
+  }
+
   protected tabLabel(tab: InboxTab): string {
     switch (tab) {
       case 'inbox':
-        return $localize`All`;
+        return $localize`:inbox view|All documents:All`;
       case 'attention':
         return $localize`Needs attention`;
       case 'trash':

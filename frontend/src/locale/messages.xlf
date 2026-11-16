@@ -31,6 +31,15 @@
         <source>Before</source>
       </segment>
     </unit>
+    <unit id="124324521701009772">
+      <notes>
+        <note category="description">All documents</note>
+        <note category="meaning">inbox view</note>
+      </notes>
+      <segment>
+        <source>All</source>
+      </segment>
+    </unit>
     <unit id="1258715745774406204">
       <segment>
         <source>A deleted account</source>
@@ -324,6 +333,11 @@
     <unit id="2614607010577950577">
       <segment>
         <source>Overview</source>
+      </segment>
+    </unit>
+    <unit id="2618120988172402957">
+      <segment>
+        <source>1 document</source>
       </segment>
     </unit>
     <unit id="2634265024545519524">
@@ -911,6 +925,11 @@
         <source>Checking for duplicates …</source>
       </segment>
     </unit>
+    <unit id="6132906779998108055">
+      <segment>
+        <source><ph id="0" equiv="count" disp="documents.length"/> documents</source>
+      </segment>
+    </unit>
     <unit id="6195145639963313026">
       <segment>
         <source>Remove <ph id="0" equiv="name" disp="displayName(member)"/></source>
@@ -1059,6 +1078,11 @@
     <unit id="6831518424679906384">
       <segment>
         <source>Someone without an account</source>
+      </segment>
+    </unit>
+    <unit id="6939021867196316341">
+      <segment>
+        <source>No documents yet.</source>
       </segment>
     </unit>
     <unit id="6940667349875532018">
