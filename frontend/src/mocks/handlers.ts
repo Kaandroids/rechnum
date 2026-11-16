@@ -114,12 +114,20 @@ export function handlers(onMail: () => void) {
           return problem(400, 'Invalid or expired token');
         }
         delete data.tokens[value];
-        data.users.push({
+        // As the backend: one account per address, so a second link for it no longer works.
+        if (byEmail(data, pending.email)) {
+          save();
+          return problem(400, 'Invalid or expired token');
+        }
+        const user = {
           id: crypto.randomUUID(),
           email: pending.email,
           firstName: firstName ?? null,
           lastName: lastName ?? null,
-        });
+        };
+        data.users.push(user);
+        // As the backend: completing the registration signs the new account in (ADR 0023).
+        data.signedIn = user.id;
         save();
         return new HttpResponse(null, { status: 204 });
       },
@@ -141,10 +149,15 @@ export function handlers(onMail: () => void) {
     http.post<never, ResetPasswordRequest>('/api/auth/reset-password', async ({ request }) => {
       const { token: value } = await request.json();
       const data = current();
-      if (data.tokens[value]?.kind !== 'reset') {
+      const pending = data.tokens[value];
+      if (pending?.kind !== 'reset') {
         return problem(400, 'Invalid or expired token');
       }
       delete data.tokens[value];
+      // As the backend: a new password ends every session of the account.
+      if (data.signedIn === byEmail(data, pending.email)?.id) {
+        data.signedIn = null;
+      }
       save();
       return new HttpResponse(null, { status: 204 });
     }),
@@ -186,18 +199,6 @@ export function handlers(onMail: () => void) {
         data.memberships.push({ userId: caller, organizationId: organization.id, role: 'OWNER' });
         save();
         return HttpResponse.json(organizationOf(data, organization.id, 'OWNER'), { status: 201 });
-      },
-    ),
-
-    http.get<never, never, UserOrganization | Problem>(
-      '/api/organizations/current',
-      ({ request }) => {
-        const data = current();
-        const claims = claimsOf(request);
-        const member = claims?.org ? membership(data, claims.sub, claims.org) : undefined;
-        return member
-          ? HttpResponse.json(organizationOf(data, member.organizationId, member.role))
-          : problem(403, 'No organization selected');
       },
     ),
 
