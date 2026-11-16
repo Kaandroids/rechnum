@@ -81,7 +81,12 @@ import { roleLabel } from './roles';
                 <span class="min-w-0 font-semibold break-all">{{ invitation.email }}</span>
                 <span class="text-sm">{{ role(invitation.role) }}</span>
                 <span class="text-sm">
-                  @if (expired(invitation)) {
+                  @if (invitation.declinedAt) {
+                    <!-- Kept for a week, so whoever invited sees what became of it (#251). -->
+                    <ui-status tone="quiet" i18n
+                      >Declined on {{ invitation.declinedAt | date: 'mediumDate' }}</ui-status
+                    >
+                  } @else if (expired(invitation)) {
                     <ui-status tone="danger" i18n
                       >Expired on {{ invitation.expiresAt | date: 'mediumDate' }}</ui-status
                     >
@@ -92,31 +97,33 @@ import { roleLabel } from './roles';
                   }
                 </span>
                 <span class="flex flex-wrap gap-2 lg:justify-end">
-                  <button
-                    uiButton="secondary"
-                    size="small"
-                    type="button"
-                    [attr.aria-disabled]="busy() || null"
-                    [attr.aria-label]="resendLabel(invitation)"
-                    (click)="resend(invitation)"
-                  >
-                    @if (expired(invitation)) {
-                      <ng-container i18n>Renew</ng-container>
-                    } @else {
-                      <ng-container i18n>Send again</ng-container>
-                    }
-                  </button>
-                  <button
-                    uiButton="danger-text"
-                    size="small"
-                    type="button"
-                    [attr.aria-disabled]="busy() || null"
-                    [attr.aria-label]="withdrawLabel(invitation)"
-                    (click)="withdraw(invitation)"
-                    i18n
-                  >
-                    Withdraw
-                  </button>
+                  @if (!invitation.declinedAt) {
+                    <button
+                      uiButton="secondary"
+                      size="small"
+                      type="button"
+                      [attr.aria-disabled]="busy() || null"
+                      [attr.aria-label]="resendLabel(invitation)"
+                      (click)="resend(invitation)"
+                    >
+                      @if (expired(invitation)) {
+                        <ng-container i18n>Renew</ng-container>
+                      } @else {
+                        <ng-container i18n>Send again</ng-container>
+                      }
+                    </button>
+                    <button
+                      uiButton="danger-text"
+                      size="small"
+                      type="button"
+                      [attr.aria-disabled]="busy() || null"
+                      [attr.aria-label]="withdrawLabel(invitation)"
+                      (click)="withdraw(invitation)"
+                      i18n
+                    >
+                      Withdraw
+                    </button>
+                  }
                 </span>
               </li>
             }

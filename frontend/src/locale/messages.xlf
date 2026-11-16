@@ -586,6 +586,11 @@
         <source>Sign up again</source>
       </segment>
     </unit>
+    <unit id="4562125641075813387">
+      <segment>
+        <source>Declined on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></source>
+      </segment>
+    </unit>
     <unit id="4627138648210714018">
       <segment>
         <source>You have joined <ph id="0" equiv="organization" disp="organization.name"/>, but we could not open it. <ph id="1" equiv="message" disp="message"/></source>

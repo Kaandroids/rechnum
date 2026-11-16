@@ -702,6 +702,12 @@
         <target>Erneut registrieren</target>
       </segment>
     </unit>
+    <unit id="4562125641075813387">
+      <segment state="translated">
+        <source>Declined on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></source>
+        <target>Abgelehnt am <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></target>
+      </segment>
+    </unit>
     <unit id="4627138648210714018">
       <segment state="translated">
         <source>You have joined <ph id="0" equiv="organization" disp="organization.name"/>, but we could not open it. <ph id="1" equiv="message" disp="message"/></source>
