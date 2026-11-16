@@ -606,6 +606,12 @@
         <target>Link senden</target>
       </segment>
     </unit>
+    <unit id="5734888861256751765">
+      <segment state="translated">
+        <source>none</source>
+        <target>keiner</target>
+      </segment>
+    </unit>
     <unit id="5911537720211374958">
       <segment state="translated">
         <source>Decline the invitation?</source>
@@ -1242,6 +1248,12 @@
         <target>Einladung abgelehnt</target>
       </segment>
     </unit>
+    <unit id="7134401849199621198">
+      <segment state="translated">
+        <source>no. <ph id="0" equiv="position" disp="String(head.position)"/>, checksum <ph id="1" equiv="hash" disp="String(head.hash)"/></source>
+        <target>Nr. <ph id="0" equiv="position" disp="String(head.position)"/>, Prüfsumme <ph id="1" equiv="hash" disp="String(head.hash)"/></target>
+      </segment>
+    </unit>
     <unit id="7141664613387690457">
       <segment state="translated">
         <source>An open invitation for this address is renewed with the role chosen here.</source>
@@ -1674,16 +1686,16 @@
         <target>Verwenden Sie höchstens <ph id="0" equiv="max" disp="MAX_LENGTH"/> Zeichen.</target>
       </segment>
     </unit>
+    <unit id="8905412918591177838">
+      <segment state="translated">
+        <source>Invited by</source>
+        <target>Eingeladen von</target>
+      </segment>
+    </unit>
     <unit id="8911059720204770105">
       <segment state="translated">
         <source>Path</source>
         <target>Pfad</target>
-      </segment>
-    </unit>
-    <unit id="8923635656485686246">
-      <segment state="translated">
-        <source>no. <ph id="0" equiv="position" disp="String(position)"/></source>
-        <target>Nr. <ph id="0" equiv="position" disp="String(position)"/></target>
       </segment>
     </unit>
     <unit id="8928012760668964107">
@@ -1702,6 +1714,12 @@
       <segment state="translated">
         <source>Create organization</source>
         <target>Neue Organisation anlegen</target>
+      </segment>
+    </unit>
+    <unit id="7388010755565279628">
+      <segment state="translated">
+        <source>a person whose name could not be loaded</source>
+        <target>eine Person, deren Name nicht geladen werden konnte</target>
       </segment>
     </unit>
     <unit id="7396604582897633444">

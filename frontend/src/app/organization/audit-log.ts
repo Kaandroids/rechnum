@@ -1,4 +1,10 @@
-import { DATE_PIPE_DEFAULT_OPTIONS, DatePipe, DOCUMENT, formatDate } from '@angular/common';
+import {
+  DATE_PIPE_DEFAULT_OPTIONS,
+  DatePipe,
+  DOCUMENT,
+  formatDate,
+  NgTemplateOutlet,
+} from '@angular/common';
 import { HttpResponse, HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -34,18 +40,33 @@ const AREAS: readonly Area[] = ['member', 'invitation', 'organization', 'audit_l
 const PAGE_SIZE = 50;
 const DOWNLOAD_KEPT_MS = 60_000;
 
-/** A value an entry recorded, as the details show it. */
+/** A value an entry recorded, as the details show it; null where it had none. */
 interface Change {
   field: string;
-  before: string;
-  after: string;
+  before: string | null;
+  after: string | null;
 }
 
+/** The id of the invitation a member joined through says nothing to a reader; it has its own entries. */
+const HIDDEN_FIELDS = new Set(['invitation']);
+
 /**
- * Ids, which say nothing to a reader: who invited is the entry's actor, and the invitation a member
- * joined through has its own entries.
+ * The order the details list the values in. The database keeps them ordered by the length of their
+ * names, which reads as no order at all; values this client does not know follow, by name.
  */
-const HIDDEN_FIELDS = new Set(['invitedBy', 'invitation']);
+const FIELD_ORDER = [
+  'email',
+  'name',
+  'role',
+  'expiresAt',
+  'invitedBy',
+  'area',
+  'actor',
+  'from',
+  'until',
+  'entries',
+  'head',
+];
 
 /** A day of entries, as the list shows them. */
 interface Day {
@@ -60,7 +81,16 @@ interface Day {
  */
 @Component({
   selector: 'app-audit-log',
-  imports: [DatePipe, UiAlert, UiButton, UiHeading, UiSegment, UiSegmented, UiSelect],
+  imports: [
+    DatePipe,
+    NgTemplateOutlet,
+    UiAlert,
+    UiButton,
+    UiHeading,
+    UiSegment,
+    UiSegmented,
+    UiSelect,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-7' },
   template: `
@@ -177,7 +207,7 @@ interface Day {
             (change)="pickActor($any($event.target).value)"
           >
             <option value="" i18n>All people</option>
-            @for (member of people(); track member.userId) {
+            @for (member of people() ?? []; track member.userId) {
               <option [value]="member.userId">{{ name(member) }}</option>
             }
           </select>
@@ -253,7 +283,7 @@ interface Day {
                       >{{ letters(entry) }}</span
                     >
                     <div class="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-                      <span class="leading-snug"
+                      <span [id]="'sentence-' + entry.position" class="leading-snug"
                         ><span class="font-extrabold">{{ actorName(entry) }}</span>
                         {{ sentence(entry) }}</span
                       >
@@ -268,8 +298,11 @@ interface Day {
                       size="small"
                       type="button"
                       [attr.aria-expanded]="opened() === entry.position"
-                      [attr.aria-controls]="'details-' + entry.position"
+                      [attr.aria-controls]="
+                        opened() === entry.position ? 'details-' + entry.position : null
+                      "
                       [attr.aria-label]="detailsLabel(entry)"
+                      [attr.aria-describedby]="'sentence-' + entry.position"
                       (click)="toggle(entry)"
                       i18n
                     >
@@ -280,34 +313,46 @@ interface Day {
                         [id]="'details-' + entry.position"
                         class="flex basis-full flex-col gap-3 rounded-md bg-ground p-4 sm:ml-30"
                       >
-                        @if (changes(entry); as changes) {
-                          @if (changes.length > 0) {
-                            <table class="w-full text-left text-sm">
-                              <caption class="sr-only" i18n>
-                                What changed
-                              </caption>
-                              <thead>
-                                <tr class="font-mono text-xs tracking-widest text-muted uppercase">
-                                  <th scope="col" class="pr-4 pb-2 font-normal" i18n>Field</th>
-                                  <th scope="col" class="pr-4 pb-2 font-normal" i18n>Before</th>
-                                  <th scope="col" class="pb-2 font-normal" i18n>After</th>
+                        @let changes = changesOf(entry);
+                        @if (changes.length > 0) {
+                          <table class="w-full text-left text-sm">
+                            <caption class="sr-only" i18n>
+                              What changed
+                            </caption>
+                            <thead>
+                              <tr class="font-mono text-xs tracking-widest text-muted uppercase">
+                                <th scope="col" class="pr-4 pb-2 font-normal" i18n>Field</th>
+                                <th scope="col" class="pr-4 pb-2 font-normal" i18n>Before</th>
+                                <th scope="col" class="pb-2 font-normal" i18n>After</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (change of changes; track change.field) {
+                                <tr class="align-top">
+                                  <th scope="row" class="py-1 pr-4 font-semibold">
+                                    {{ change.field }}
+                                  </th>
+                                  <!-- Long addresses break anywhere, so the table never gets wider than the page. -->
+                                  <td class="py-1 pr-4 wrap-anywhere text-muted">
+                                    <ng-container
+                                      *ngTemplateOutlet="
+                                        value;
+                                        context: { $implicit: change.before }
+                                      "
+                                    />
+                                  </td>
+                                  <td class="py-1 font-bold wrap-anywhere">
+                                    <ng-container
+                                      *ngTemplateOutlet="
+                                        value;
+                                        context: { $implicit: change.after }
+                                      "
+                                    />
+                                  </td>
                                 </tr>
-                              </thead>
-                              <tbody>
-                                @for (change of changes; track change.field) {
-                                  <tr class="align-top">
-                                    <th scope="row" class="py-1 pr-4 font-semibold">
-                                      {{ change.field }}
-                                    </th>
-                                    <td class="py-1 pr-4 break-words text-muted">
-                                      {{ change.before }}
-                                    </td>
-                                    <td class="py-1 font-bold break-words">{{ change.after }}</td>
-                                  </tr>
-                                }
-                              </tbody>
-                            </table>
-                          }
+                              }
+                            </tbody>
+                          </table>
                         }
                         <p class="font-mono text-xs break-all text-muted" i18n>
                           Entry no. {{ entry.position }} · {{ entry.occurredAt | date: 'full' }} ·
@@ -317,6 +362,14 @@ interface Day {
                     }
                   </li>
                 }
+                <!-- A missing value is a dash to the eye; screen readers often skip a lone dash. -->
+                <ng-template #value let-text>
+                  @if (text === null) {
+                    <span aria-hidden="true">—</span><span class="sr-only" i18n>none</span>
+                  } @else {
+                    {{ text }}
+                  }
+                </ng-template>
               </ol>
             </div>
           }
@@ -377,7 +430,7 @@ export class AuditLog {
   /** The entry whose details are shown, one at a time. */
   protected readonly opened = signal<number | null>(null);
   /** The current members, to filter by; former and deleted ones are not offered. */
-  protected readonly people = signal<Member[]>([]);
+  protected readonly people = signal<Member[] | null>(null);
 
   protected readonly check = signal<AuditLogCheck | null>(null);
   protected readonly checkFailure = signal<string | null>(null);
@@ -457,7 +510,11 @@ export class AuditLog {
   }
 
   protected areaOf(entry: AuditLogEntry): string {
-    const area = entry.action.split('.')[0];
+    return this.areaName(entry.action.split('.')[0]);
+  }
+
+  /** An area this client knows by its label, any other by its name. */
+  private areaName(area: string): string {
     return (AREAS as readonly string[]).includes(area) ? this.areaLabel(area as Area) : area;
   }
 
@@ -547,13 +604,17 @@ export class AuditLog {
     return $localize`Details of entry no. ${entry.position}:position:`;
   }
 
-  /** Each value the entry recorded, before and after, in the order the entry names them. */
-  protected changes(entry: AuditLogEntry): Change[] {
+  /** Each value the entry recorded, before and after. */
+  protected changesOf(entry: AuditLogEntry): Change[] {
     const before = entry.oldValue ?? {};
     const after = entry.newValue ?? {};
-    const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
-      (field) => !HIDDEN_FIELDS.has(field),
-    );
+    const rank = (field: string) => {
+      const known = FIELD_ORDER.indexOf(field);
+      return known === -1 ? FIELD_ORDER.length : known;
+    };
+    const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+      .filter((field) => !HIDDEN_FIELDS.has(field))
+      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     return fields.map((field) => ({
       field: this.fieldLabel(field),
       before: this.valueText(field, before[field]),
@@ -571,6 +632,8 @@ export class AuditLog {
         return $localize`Name`;
       case 'expiresAt':
         return $localize`Valid until`;
+      case 'invitedBy':
+        return $localize`Invited by`;
       case 'area':
         return $localize`Area`;
       case 'actor':
@@ -588,9 +651,9 @@ export class AuditLog {
     }
   }
 
-  private valueText(field: string, value: unknown): string {
+  private valueText(field: string, value: unknown): string | null {
     if (value === undefined || value === null) {
-      return '—';
+      return null;
     }
     switch (field) {
       case 'role':
@@ -598,22 +661,43 @@ export class AuditLog {
       case 'expiresAt':
       case 'from':
       case 'until':
-        return formatDate(String(value), 'medium', this.locale, this.timezone);
+        return this.date(value);
       case 'area':
-        return (AREAS as readonly string[]).includes(String(value))
-          ? this.areaLabel(value as Area)
-          : String(value);
-      case 'actor': {
-        const member = this.people().find((person) => person.userId === value);
-        return member ? displayName(member) : $localize`a former member`;
-      }
+        return this.areaName(String(value));
+      case 'actor':
+      case 'invitedBy':
+        return this.memberName(String(value));
       case 'head': {
-        const position = (value as { position?: unknown }).position;
-        return $localize`no. ${String(position)}:position:`;
+        // The state of the log the export was read at (ADR 0028): its newest entry and checksum.
+        const head = value as { position?: unknown; hash?: unknown };
+        return typeof head === 'object' && head.position !== undefined
+          ? $localize`no. ${String(head.position)}:position:, checksum ${String(head.hash)}:hash:`
+          : JSON.stringify(value);
       }
       default:
         return typeof value === 'object' ? JSON.stringify(value) : String(value);
     }
+  }
+
+  /** A recorded time; a value that is none is shown as it was recorded rather than breaking the page. */
+  private date(value: unknown): string {
+    if (typeof value !== 'string' || Number.isNaN(Date.parse(value))) {
+      return String(value);
+    }
+    return formatDate(value, 'medium', this.locale, this.timezone);
+  }
+
+  /**
+   * A member by name. Not found among the current members, they have left; with the members not
+   * loaded, the page cannot tell and says so rather than guess.
+   */
+  private memberName(userId: string): string {
+    const people = this.people();
+    if (!people) {
+      return $localize`a person whose name could not be loaded`;
+    }
+    const member = people.find((person) => person.userId === userId);
+    return member ? displayName(member) : $localize`a former member`;
   }
 
   /**
@@ -745,6 +829,8 @@ export class AuditLog {
     this.next.set(null);
     this.olderFailure.set(null);
     this.loadingOlder.set(false);
+    // A panel opened under another filter does not open again by itself.
+    this.opened.set(null);
     try {
       const page = await firstValueFrom(this.list());
       if (this.outdated(version)) {
@@ -814,7 +900,8 @@ export class AuditLog {
         this.people.set(members);
       }
     } catch {
-      // The filter then offers all people only; the list shows its own failure if the API is down.
+      // The filter then offers all people only, and the details say a name could not be loaded; the
+      // list shows its own failure if the API is down.
     }
   }
 

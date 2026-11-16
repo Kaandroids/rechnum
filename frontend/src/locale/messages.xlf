@@ -506,6 +506,11 @@
         <source>Send link</source>
       </segment>
     </unit>
+    <unit id="5734888861256751765">
+      <segment>
+        <source>none</source>
+      </segment>
+    </unit>
     <unit id="5911537720211374958">
       <segment>
         <source>Decline the invitation?</source>
@@ -1036,6 +1041,11 @@
         <source>Invitation declined</source>
       </segment>
     </unit>
+    <unit id="7134401849199621198">
+      <segment>
+        <source>no. <ph id="0" equiv="position" disp="String(head.position)"/>, checksum <ph id="1" equiv="hash" disp="String(head.hash)"/></source>
+      </segment>
+    </unit>
     <unit id="7141664613387690457">
       <segment>
         <source>An open invitation for this address is renewed with the role chosen here.</source>
@@ -1396,14 +1406,14 @@
         <source>Use at most <ph id="0" equiv="max" disp="MAX_LENGTH"/> characters.</source>
       </segment>
     </unit>
+    <unit id="8905412918591177838">
+      <segment>
+        <source>Invited by</source>
+      </segment>
+    </unit>
     <unit id="8911059720204770105">
       <segment>
         <source>Path</source>
-      </segment>
-    </unit>
-    <unit id="8923635656485686246">
-      <segment>
-        <source>no. <ph id="0" equiv="position" disp="String(position)"/></source>
       </segment>
     </unit>
     <unit id="8928012760668964107">
@@ -1419,6 +1429,11 @@
     <unit id="7374671888521665415">
       <segment>
         <source>Create organization</source>
+      </segment>
+    </unit>
+    <unit id="7388010755565279628">
+      <segment>
+        <source>a person whose name could not be loaded</source>
       </segment>
     </unit>
     <unit id="7396604582897633444">
