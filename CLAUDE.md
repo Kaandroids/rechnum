@@ -32,8 +32,8 @@ Run locally (Docker must be running):
 
 ## New screens
 
-- A new screen, or a visible change to a screen in the gallery, is shown in the gallery of screen states (`/mock-ui`, ADR 0029) first: every state, with screenshots on desktop, phone and in German. It is wired to the backend only once the user agrees. How screens are built for it: `frontend/CLAUDE.md`.
-- Screens built before the gallery join it when they next change visibly; that change is agreed there too.
+- A new screen, or a visible change to a screen, is agreed in the gallery of screen states first (`/mock-ui`, ADR 0029): screenshots of each state on desktop and phone, and on phone in German (`npm run start:de`). Until the product owner (the user) agrees, a new screen is not wired to the backend, and a pull request with a visible change is not ready to merge.
+- A screen built before the gallery is split into a view and a container and added to it when it next changes visibly. The first new screen builds the gallery itself. How: `frontend/CLAUDE.md` and ADR 0029.
 
 ## Code comments
 
