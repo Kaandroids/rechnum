@@ -1,6 +1,6 @@
 # 0032. Agreeing screens in a mock mode of the app
 
-- Status: Accepted
+- Status: Superseded by [0033](0033-agreeing-screens-as-prototypes.md)
 - Date: 2026-11-16
 
 ## Context
