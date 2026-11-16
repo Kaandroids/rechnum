@@ -1,6 +1,6 @@
 # 0030. Storing document originals
 
-- Status: Accepted
+- Status: Accepted (retention only at release, from the year of upload, by [0034](0034-locking-documents-only-at-release.md))
 - Date: 2026-11-16
 
 ## Context
