@@ -9,13 +9,13 @@ stateDiagram-v2
     [*] --> Open: invite
     Open --> Open: invite again or resend<br/>(new link, the old one stops working)
     Open --> Accepted: accept, or register through the link
-    Open --> Declined: decline through the link
+    Open --> Declined: decline through the link<br/>(the inviter is emailed)
     Open --> Revoked: withdraw
     Open --> Expired: after 7 days
     Expired --> Open: invite again or resend
     Expired --> Revoked: withdraw
     Accepted --> [*]
-    Declined --> [*]
+    Declined --> [*]: after 7 days, or when the address is invited again
     Revoked --> [*]
 ```
 
@@ -26,9 +26,10 @@ stateDiagram-v2
 | Withdraw | Same | `DELETE …/invitations/{id}` | `invitation.revoked` |
 | Accept | The signed-in account of the invited address | `POST /api/invitations/accept` | `member.joined` |
 | Register | Anyone with the link, if the address has no account; signs the new member in (ADR 0023) | `POST /api/invitations/register` | `member.joined` |
-| Decline | Anyone with the link, no account needed | `POST /api/invitations/decline` | `invitation.declined` |
+| Decline | Anyone with the link, no account needed; the inviter gets an email if still a member | `POST /api/invitations/decline` | `invitation.declined` |
 
 - An expired invitation can no longer be answered, but the inviter still sees it among the open ones: inviting the address again or resending renews it with a new link, and it can be withdrawn.
+- A declined invitation stays among the open ones for 7 days, marked as declined and without actions, so whoever looks there sees what became of it (#251). Inviting the address again replaces it with the new invitation.
 - Inviting an address that is already a member fails; inviting one with an open or expired invitation renews it with the new role.
 - Whether the address has an account does not change the answer to the inviter, so inviting cannot find out who has one.
 - The link holder reads the invitation before belonging to the organization: the invitation has no `@TenantId`, and row-level security admits it through the link's token (`RowLevelSecurity.asLinkHolder`, ADR 0020).
