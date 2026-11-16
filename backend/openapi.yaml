@@ -787,18 +787,6 @@ components:
           minLength: 0
       required:
       - name
-    Cursor:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        uploadedAt:
-          type: string
-          format: date-time
-      required:
-      - id
-      - uploadedAt
     DocumentCounts:
       type: object
       properties:
@@ -822,12 +810,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DocumentSummary"
-        next:
-          $ref: "#/components/schemas/Cursor"
-          description: Pass as before… for the next page; none after the last
+        nextId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        nextUploadedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
       required:
       - documents
-      - next
     DocumentResponse:
       type: object
       properties:
@@ -1218,7 +1212,9 @@ components:
       type: object
       properties:
         email:
-          type: string
+          type:
+          - string
+          - "null"
         firstName:
           type:
           - string
@@ -1227,8 +1223,6 @@ components:
           type:
           - string
           - "null"
-      required:
-      - email
     UserOrganization:
       type: object
       properties:

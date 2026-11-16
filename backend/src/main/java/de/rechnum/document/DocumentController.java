@@ -4,11 +4,13 @@ import de.rechnum.identity.AccessTokenClaims;
 import de.rechnum.organization.CurrentMember;
 import de.rechnum.organization.Permission;
 import de.rechnum.organization.RequiresPermission;
+import de.rechnum.ratelimit.RateLimiter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.io.IOException;
@@ -22,7 +24,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +36,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 @RestController
 @Tag(name = "documents")
@@ -47,18 +47,21 @@ class DocumentController {
     private final DocumentRepository documents;
     private final DocumentFiles files;
     private final CurrentMember member;
+    private final RateLimiter rateLimiter;
 
     DocumentController(
             DocumentIntake intake,
             DocumentListing listing,
             DocumentRepository documents,
             DocumentFiles files,
-            CurrentMember member) {
+            CurrentMember member,
+            RateLimiter rateLimiter) {
         this.intake = intake;
         this.listing = listing;
         this.documents = documents;
         this.files = files;
         this.member = member;
+        this.rateLimiter = rateLimiter;
     }
 
     // One file per request, so a file refused does not fail the others (ADR 0031).
@@ -86,7 +89,10 @@ class DocumentController {
         return intake.upload(AccessTokenClaims.userId(accessToken), file);
     }
 
-    /** Newest first; pass {@code next} of a page as {@code beforeUploadedAt} and {@code beforeId} for the one after. */
+    /**
+     * Newest first; pass {@code nextUploadedAt} and {@code nextId} of a page as {@code beforeUploadedAt} and
+     * {@code beforeId}.
+     */
     @GetMapping
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
     @Operation(summary = "List the documents of a view of the inbox")
@@ -112,7 +118,9 @@ class DocumentController {
     /**
      * The original file, as it was uploaded, streamed by the backend (ADR 0030). Always as a download of a PDF, so a
      * browser never shows it as a page of rechnum, whatever is in it (ADR 0031); Spring Security adds
-     * {@code X-Content-Type-Options: nosniff} to every answer, so no browser guesses another type either.
+     * {@code X-Content-Type-Options: nosniff} to every answer, so no browser guesses another type either. Sent on the
+     * request's own thread: a slow download is not cut off by a timeout of asynchronous requests, nor waits for or
+     * holds up a thread other work shares.
      */
     @GetMapping("/{documentId}/file")
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
@@ -124,24 +132,25 @@ class DocumentController {
             responseCode = "404",
             description = "No such document in this organization",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    ResponseEntity<StreamingResponseBody> downloadDocument(@PathVariable UUID documentId) {
+    void downloadDocument(
+            @PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken, HttpServletResponse response)
+            throws IOException {
         var document = documents.findById(documentId).orElseThrow(DocumentNotFoundException::new);
         var organizationId = member.organizationId();
-        StreamingResponseBody body = out -> {
-            try (var content = files.open(organizationId, documentId)) {
-                content.transferTo(out);
-            }
-        };
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .contentLength(document.getSizeBytes())
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment()
-                                .filename(downloadName(document.getFileName()), StandardCharsets.UTF_8)
-                                .build()
-                                .toString())
-                .body(body);
+        rateLimiter.consume(
+                DocumentRateLimits.DOWNLOADS_PER_MEMBER, AccessTokenClaims.userId(accessToken) + ":" + organizationId);
+        rateLimiter.consume(DocumentRateLimits.DOWNLOADS_PER_ORGANIZATION, organizationId.toString());
+        try (var content = files.open(organizationId, documentId)) {
+            response.setContentType(MediaType.APPLICATION_PDF_VALUE);
+            response.setContentLengthLong(document.getSizeBytes());
+            response.setHeader(
+                    HttpHeaders.CONTENT_DISPOSITION,
+                    ContentDisposition.attachment()
+                            .filename(downloadName(document.getFileName()), StandardCharsets.UTF_8)
+                            .build()
+                            .toString());
+            content.transferTo(response.getOutputStream());
+        }
     }
 
     // The file is a PDF, so it is saved as one, whatever its name says: "Rechnung.bat" would otherwise run.

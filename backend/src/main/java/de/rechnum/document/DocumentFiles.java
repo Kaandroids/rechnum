@@ -88,9 +88,16 @@ class DocumentFiles {
                 .encodeToString(ByteBuffer.allocate(4).putInt((int) crc32c).array());
     }
 
-    /** The file as it was stored, read as it is sent on; it never changes after it was stored. */
+    /**
+     * The file as it was stored, read as it is sent on; it never changes after it was stored. Looked up first, so a
+     * missing file fails before anything is answered, not halfway through a download.
+     */
     InputStream open(UUID organizationId, UUID documentId) {
-        return Channels.newInputStream(storage.reader(BlobId.of(bucket, objectName(organizationId, documentId))));
+        var blob = storage.get(BlobId.of(bucket, objectName(organizationId, documentId)));
+        if (blob == null) {
+            throw new IllegalStateException("No file for document " + documentId);
+        }
+        return Channels.newInputStream(blob.reader());
     }
 
     static String objectName(UUID organizationId, UUID documentId) {
