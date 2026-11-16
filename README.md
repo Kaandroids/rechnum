@@ -20,7 +20,7 @@ All decisions and their reasons: [docs/adr](docs/adr/README.md). What the produc
 | --------------- | -------------------------------------------------------------------------------------------- |
 | `backend/`      | Spring Boot 4.1, Java 25, Maven wrapper. Conventions: [backend/CLAUDE.md](backend/CLAUDE.md) |
 | `frontend/`     | Angular 22, Tailwind CSS. Conventions: [frontend/CLAUDE.md](frontend/CLAUDE.md)              |
-| `compose.yaml`  | Local PostgreSQL 18, Redis 8 and Mailpit                                                     |
+| `compose.yaml`  | Local PostgreSQL 18, Redis 8, Mailpit and fake-gcs-server (Cloud Storage)                    |
 | `infra/`        | Database roles for local development and tests                                               |
 | `docs/adr/`     | Architecture decisions                                                                       |
 | `docs/product/` | Product definition: users, core flow, scope                                                  |
@@ -33,7 +33,7 @@ Repository-wide rules (language, comments, Git workflow): [CLAUDE.md](CLAUDE.md)
 Prerequisites: Docker, JDK 25 (`JAVA_HOME` pointing to it), Node.js 24.
 
 ```bash
-# Backend: starts PostgreSQL, Redis and Mailpit through Docker Compose, then the API on :8080
+# Backend: starts PostgreSQL, Redis, Mailpit and fake-gcs-server through Docker Compose, then the API on :8080
 cd backend
 SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 

@@ -23,11 +23,13 @@ flowchart LR
         api["Backend<br/>Spring Boot, Cloud Run"]
         db[("PostgreSQL<br/>data, audit log")]
         redis[("Redis<br/>rate limits, revoked sessions")]
+        gcs[("Cloud Storage<br/>document originals, retained")]
     end
     mail["Mail server (SMTP)"]
     browser -- "/api, JSON (audit log export: CSV)<br/>access token in the header,<br/>refresh token in a cookie" --> api
     api -- "JDBC as rechnum_app,<br/>row-level security per tenant" --> db
     api --> redis
+    api -- "streams files,<br/>sets their retention" --> gcs
     api --> mail
 ```
 
@@ -35,4 +37,5 @@ flowchart LR
 - **Backend:** one deployable unit made of modules (`identity`, `organization`, `audit`, `tenancy`, `ratelimit`, `mail`) that use each other only through their public API (ADR 0001).
 - **PostgreSQL:** one shared schema. Each organization is a tenant; its rows carry `tenant_id` and row-level security admits only the tenant in the access token (ADR 0003, 0019, 0020). Every change to an organization's data writes a hash-chained audit entry in the same transaction (ADR 0004, 0016, 0018).
 - **Redis:** counters of the rate limits on the public endpoints, on sending invitations and on checking and exporting the audit log, per member and per organization (ADR 0013, 0015, 0027, 0028), and the list of revoked sessions that every authenticated request checks (ADR 0012). Its availability is the API's availability.
+- **Cloud Storage:** one object per document original in `europe-west3`, named by organization and document, never public; the backend streams it after the same permission check as every request. On arrival it gets a retention the backend cannot lift or shorten, locked once the document is released (ADR 0030). Locally fake-gcs-server stands in for it.
 - **Secrets** come from Secret Manager as environment variables, never from the repository (ADR 0005).
