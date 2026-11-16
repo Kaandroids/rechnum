@@ -36,3 +36,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0026](0026-permissions-from-their-own-schema.md) | Permissions typed from their own schema | Accepted |
 | [0027](0027-what-checking-the-audit-log-shows.md) | What checking the audit log shows | Accepted |
 | [0028](0028-exporting-the-audit-log.md) | Exporting the audit log | Accepted |
+| [0029](0029-screen-state-gallery.md) | A gallery of screen states | Accepted |
