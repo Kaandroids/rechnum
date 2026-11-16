@@ -240,6 +240,9 @@ class RegistrationIntegrationTest {
         assertThat(complete(token, PASSWORD, "\"=HYPERLINK(1)\"", "\"Neumann\""))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(complete(token, PASSWORD, "\"Anna\"", "\" @SUM(1)\"")).hasStatus(HttpStatus.BAD_REQUEST);
+        // Stored stripped, so a line break in front would leave the formula first.
+        assertThat(complete(token, PASSWORD, "\"\\n=HYPERLINK(1)\"", "\"Neumann\""))
+                .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(userCount(email)).isZero();
     }
 

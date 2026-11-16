@@ -19,17 +19,17 @@ class SpreadsheetSafeTest {
         assertThat(valid("+49 30 1234")).isFalse();
         assertThat(valid("-1+1")).isFalse();
         assertThat(valid("@SUM(A1)")).isFalse();
-        assertThat(valid("\t=1")).isFalse();
-        assertThat(valid("\r=1")).isFalse();
-        // Tab and carriage return start a formula themselves; they are not spaces to look past.
-        assertThat(valid("\tAnna")).isFalse();
-        assertThat(valid("\rAnna")).isFalse();
     }
 
+    // Values are stored stripped: whatever strip() removes in front would leave the formula first.
     @Test
-    void looksPastLeadingSpaces() {
+    void judgesTheValueAsItWillBeStored() {
         assertThat(valid("  =1")).isFalse();
-        assertThat(valid(" =1")).isFalse();
+        assertThat(valid("\t=1")).isFalse();
+        assertThat(valid("\r\n=1")).isFalse();
+        assertThat(valid("\u001c=1")).isFalse();
+        assertThat(valid("\u00a0=1")).isFalse();
+        assertThat(valid("\tAnna")).isTrue();
     }
 
     @Test

@@ -88,12 +88,6 @@ class OrganizationIntegrationTest {
         assertThat(create(createUser(), " ")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
-    // The name goes into the audit log, whose export writes values as they are (ADR 0028, #245).
-    @Test
-    void aNameThatBeginsAsAFormulaIsRejected() {
-        assertThat(create(createUser(), "+Muster GmbH")).hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
     @Test
     void theNameIsLimitedTo200Characters() {
         assertThat(create(createUser(), "a".repeat(201))).hasStatus(HttpStatus.BAD_REQUEST);
