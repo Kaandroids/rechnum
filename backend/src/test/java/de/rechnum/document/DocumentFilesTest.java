@@ -6,13 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.Storage;
 import com.google.cloud.storage.StorageException;
-import de.rechnum.DocumentStorage;
+import de.rechnum.RechnumProperties;
 import de.rechnum.TestcontainersConfiguration;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,9 +30,11 @@ class DocumentFilesTest {
     @Autowired
     Storage storage;
 
-    @BeforeEach
-    void bucket() {
-        DocumentStorage.ensureBucket(storage);
+    @Autowired
+    RechnumProperties properties;
+
+    private BlobId objectOf(UUID organization, UUID document) {
+        return BlobId.of(properties.documents().bucket(), "documents/" + organization + "/" + document);
     }
 
     @Test
@@ -41,7 +45,7 @@ class DocumentFilesTest {
 
         var stored = files.store(organization, document, new ByteArrayInputStream(content));
 
-        var blob = storage.get(BlobId.of(DocumentStorage.BUCKET, "documents/" + organization + "/" + document));
+        var blob = storage.get(objectOf(organization, document));
         assertThat(blob.getContent()).isEqualTo(content);
         assertThat(blob.getContentType()).isEqualTo("application/pdf");
         assertThat(stored.size()).isEqualTo(content.length);
@@ -60,7 +64,24 @@ class DocumentFilesTest {
                         () -> files.store(organization, document, new ByteArrayInputStream("%PDF- second".getBytes())))
                 .isInstanceOfSatisfying(
                         StorageException.class, e -> assertThat(e.getCode()).isEqualTo(412));
-        var blob = storage.get(BlobId.of(DocumentStorage.BUCKET, DocumentFiles.objectName(organization, document)));
+        var blob = storage.get(objectOf(organization, document));
         assertThat(blob.getContent()).isEqualTo("%PDF- first".getBytes());
+    }
+
+    @Test
+    void leavesNoCutOffFileWhenTheUploadBreaksOff() {
+        var organization = UUID.randomUUID();
+        var document = UUID.randomUUID();
+        // More than one upload chunk arrives, then the connection is lost.
+        var breaksOff = new SequenceInputStream(
+                new ByteArrayInputStream(new byte[DocumentFiles.UPLOAD_CHUNK_BYTES + 1000]), new InputStream() {
+                    @Override
+                    public int read() throws IOException {
+                        throw new IOException("Connection reset");
+                    }
+                });
+
+        assertThatThrownBy(() -> files.store(organization, document, breaksOff)).isInstanceOf(IOException.class);
+        assertThat(storage.get(objectOf(organization, document))).isNull();
     }
 }
