@@ -72,6 +72,22 @@ describe('OpenInvitations', () => {
     expect(root.querySelector('ui-status')?.textContent?.trim()).toBe('Declined on Nov 16, 2026');
   });
 
+  // Declined meanwhile: the button is gone with the actions, so focus does not fall to the page.
+  it('moves focus to the section when the invitation was declined meanwhile', async () => {
+    const { fixture, http, button } = await render([open]);
+    const resend = button('Send again: invitation to moritz@muster.de');
+    resend.focus();
+
+    resend.click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/inv-1/resend`).flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    http.expectOne(LIST).flush([{ ...open, declinedAt: '2026-11-16T10:00:00Z' }]);
+    await settle(fixture);
+
+    expect(document.activeElement?.id).toBe('invitations-heading');
+  });
+
   it('says so when nobody is invited', async () => {
     const { root } = await render([]);
 

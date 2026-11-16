@@ -20,7 +20,8 @@ import { roleLabel } from './roles';
 
 /**
  * The invitations not answered yet (#181), for members who manage members: who was invited with
- * which role and until when, to send again, renew once expired, or withdraw.
+ * which role and until when, to send again, renew once expired, or withdraw. Those declined in the
+ * last week are listed too, marked so and without actions (#251).
  */
 @Component({
   selector: 'app-open-invitations',
@@ -263,10 +264,12 @@ export class OpenInvitations {
       this.failure.set(failed);
     }
     this.busy.set(false);
-    // Its row went with the focused button: the section takes focus instead of the page. A row
-    // that stays keeps focus on its button, to try again. A page left meanwhile ignored the new
-    // list, so its row is still there and nothing is focused.
-    if (!this.invitations()?.some((shown) => shown.id === invitation.id)) {
+    // Its row went with the focused button, or stays without it, declined meanwhile: the section
+    // takes focus instead of the page. A row that stays open keeps focus on its button, to try
+    // again. A page left meanwhile ignored the new list, so its row is still there and nothing is
+    // focused.
+    const row = this.invitations()?.find((shown) => shown.id === invitation.id);
+    if (!row || row.declinedAt) {
       afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
     }
   }
