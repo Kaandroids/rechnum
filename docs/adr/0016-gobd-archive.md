@@ -1,6 +1,6 @@
 # 0016. rechnum is the archive of its customers' records
 
-- Status: Accepted
+- Status: Accepted (storing document originals specified by [0030](0030-storing-document-originals.md))
 - Date: 2026-10-21
 
 ## Context

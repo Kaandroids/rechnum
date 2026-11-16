@@ -1,6 +1,6 @@
 # 0022. Permissions by organization role
 
-- Status: Accepted (reading the audit log added by [0024](0024-reading-the-audit-log.md), open set in the API by [0026](0026-permissions-from-their-own-schema.md))
+- Status: Accepted (reading the audit log added by [0024](0024-reading-the-audit-log.md), open set in the API by [0026](0026-permissions-from-their-own-schema.md), documents added by [0031](0031-taking-documents-in-by-upload.md))
 - Date: 2026-10-23
 
 ## Context
