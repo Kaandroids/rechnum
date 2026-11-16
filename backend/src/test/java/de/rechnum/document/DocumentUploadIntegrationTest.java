@@ -163,11 +163,46 @@ class DocumentUploadIntegrationTest {
     }
 
     @Test
+    void anEmptyFileIsNoPdf() {
+        var accountant = member(organization(), "ACCOUNTANT");
+
+        assertThat(upload(accountant, "RE-2026-11-4711.pdf", new byte[0])).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    }
+
+    @Test
+    void aRefusedFileCostsNoneOfTheLimits() {
+        var accountant = member(organization(), "ACCOUNTANT");
+        for (var i = 1; i < DocumentRateLimits.UPLOADS_PER_MEMBER.requests(); i++) {
+            rateLimiter.consume(
+                    DocumentRateLimits.UPLOADS_PER_MEMBER, accountant.userId() + ":" + accountant.organizationId());
+        }
+
+        assertThat(upload(accountant, "Foto_Quittung.heic", "not a pdf".getBytes()))
+                .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(upload(accountant, "RE-2026-11-4711.pdf", INVOICE)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void answersWithTheTimeAsItIsStored() throws Exception {
+        var accountant = member(organization(), "ACCOUNTANT");
+
+        var result = upload(accountant, "RE-2026-11-4711.pdf", INVOICE);
+
+        var stored = superuser
+                .sql("select uploaded_at from documents where id = ?")
+                .param(idOf(result))
+                .query(java.time.OffsetDateTime.class)
+                .single()
+                .toInstant();
+        assertThat(result).bodyJson().extractingPath("$.uploadedAt").isEqualTo(stored.toString());
+    }
+
+    @Test
     void aFileOver20MegabytesIsRefused() {
         var accountant = member(organization(), "ACCOUNTANT");
         var tooLarge = Arrays.copyOf(INVOICE, 20 * 1024 * 1024 + 1);
 
-        assertThat(upload(accountant, "Jahresordner_2025.pdf", tooLarge)).hasStatus(HttpStatus.PAYLOAD_TOO_LARGE);
+        assertThat(upload(accountant, "Jahresordner_2025.pdf", tooLarge)).hasStatus(HttpStatus.CONTENT_TOO_LARGE);
         assertThat(documentCount(accountant)).isZero();
     }
 

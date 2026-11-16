@@ -20,6 +20,13 @@ class DocumentIntakeTest {
     }
 
     @Test
+    void dropsCharactersThatWouldShowTheNameAsAnother() {
+        // A right-to-left override would show this as "Rechnung_2026tab.pdf".
+        assertThat(DocumentIntake.fileName("Rechnung_2026\u202Efdp.bat")).isEqualTo("Rechnung_2026fdp.bat");
+        assertThat(DocumentIntake.fileName("RE\u200B-4711\u2066.pdf")).isEqualTo("RE-4711.pdf");
+    }
+
+    @Test
     void dropsControlCharactersAndSurroundingSpace() {
         assertThat(DocumentIntake.fileName("  RE-\u00004711\n.pdf ")).isEqualTo("RE-4711.pdf");
     }
