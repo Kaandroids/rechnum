@@ -32,8 +32,9 @@ public class Mailpit {
         return awaitEmails(to, expectedCount).getFirst();
     }
 
+    /** The emails to the address that have arrived so far, newest first. */
     @SuppressWarnings("unchecked")
-    private List<Email> emailsTo(String to) {
+    public List<Email> emailsTo(String to) {
         var result = api.get()
                 .uri(uri -> uri.path("/api/v1/search")
                         .queryParam("query", "to:\"{to}\"")

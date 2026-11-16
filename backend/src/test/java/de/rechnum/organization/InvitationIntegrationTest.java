@@ -436,7 +436,120 @@ class InvitationIntegrationTest {
 
         assertThat(preview(token)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(register(token, PASSWORD)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    // Whoever looks at the open invitations sees what became of it, not only that it went (#251).
+    @Test
+    void aDeclinedInvitationStaysInTheListForAWeek() {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+        decline(tokenFrom(mailpit.awaitLatestEmail(email, 1)));
+
+        assertThat(list(owner)).bodyJson().extractingPath("$[0].email").isEqualTo(email);
+        assertThat(list(owner)).bodyJson().extractingPath("$[0].declinedAt").isNotNull();
+
+        superuser
+                .sql("update invitations set declined_at = now() - interval '8 days' where email = ?")
+                .param(email)
+                .update();
+
         assertThat(list(owner)).bodyJson().isEqualTo("[]");
+    }
+
+    @Test
+    void anOpenInvitationIsListedWithoutADecline() {
+        var owner = member(Role.OWNER);
+        invite(owner, newEmail(), Role.VIEWER);
+
+        assertThat(list(owner)).bodyJson().extractingPath("$[0].declinedAt").isNull();
+    }
+
+    // Invited again: the new invitation is the one listed, not the address twice.
+    @Test
+    void aNewInvitationTakesThePlaceOfTheDeclinedOne() {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+        decline(tokenFrom(mailpit.awaitLatestEmail(email, 1)));
+
+        invite(owner, email, Role.ACCOUNTANT);
+
+        assertThat(list(owner)).bodyJson().extractingPath("$.length()").isEqualTo(1);
+        assertThat(list(owner)).bodyJson().extractingPath("$[0].role").isEqualTo("ACCOUNTANT");
+        assertThat(list(owner)).bodyJson().extractingPath("$[0].declinedAt").isNull();
+    }
+
+    // Invited again and that one accepted or withdrawn: the old decline does not come back (#251).
+    @Test
+    void aDeclineStaysReplacedWhateverBecameOfTheNextInvitation() throws Exception {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+        decline(tokenFrom(mailpit.awaitLatestEmail(email, 1)));
+        invite(owner, email, Role.ACCOUNTANT);
+        var next = JsonPath.<String>read(list(owner).getResponse().getContentAsString(), "$[0].id");
+
+        assertThat(mvc.delete()
+                        .uri("/api/organizations/current/invitations/{id}", next)
+                        .with(owner.accessToken()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(list(owner)).bodyJson().isEqualTo("[]");
+    }
+
+    // Declined, invited again and declined again: the address is listed once, with its latest decline.
+    @Test
+    void anAddressDeclinedTwiceIsListedOnce() {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+        decline(tokenFrom(mailpit.awaitLatestEmail(email, 1)));
+        invite(owner, email, Role.ACCOUNTANT);
+        decline(tokenFrom(mailpit.awaitLatestEmail(email, 2)));
+
+        assertThat(list(owner)).bodyJson().extractingPath("$.length()").isEqualTo(1);
+        assertThat(list(owner)).bodyJson().extractingPath("$[0].role").isEqualTo("ACCOUNTANT");
+    }
+
+    @Test
+    void theInviterLearnsOfTheDeclineByEmail() {
+        var owner = member(Role.OWNER);
+        var email = newEmail();
+        invite(owner, email, Role.VIEWER);
+
+        decline(tokenFrom(mailpit.awaitLatestEmail(email, 1)));
+
+        var told = mailpit.awaitLatestEmail(emailOf(owner.userId()), 1);
+        assertThat(told.subject()).isEqualTo("Einladung zu Muster GmbH abgelehnt");
+        assertThat(told.text()).contains(email + " hat Ihre Einladung abgelehnt");
+    }
+
+    // Left meantime: not told about an organization they no longer belong to; the audit log keeps it.
+    @Test
+    void anInviterWhoLeftIsNotTold() {
+        var owner = member(Role.OWNER);
+        var admin = memberOf(owner.organizationId(), Role.ADMIN);
+        var email = newEmail();
+        invite(admin, email, Role.VIEWER);
+        superuser
+                .sql("delete from memberships where user_id = ?")
+                .param(admin.userId())
+                .update();
+
+        decline(tokenFrom(mailpit.awaitLatestEmail(email, 1)));
+
+        await().during(Duration.ofSeconds(2))
+                .atMost(Duration.ofSeconds(3))
+                .until(() -> mailpit.emailsTo(emailOf(admin.userId())).isEmpty());
+    }
+
+    private void decline(String token) {
+        assertThat(mvc.post()
+                        .uri("/api/invitations/decline")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(tokenBody(token)))
+                .hasStatus(HttpStatus.NO_CONTENT);
     }
 
     @Test

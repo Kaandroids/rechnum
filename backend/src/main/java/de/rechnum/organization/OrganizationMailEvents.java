@@ -10,6 +10,8 @@ final class OrganizationMailEvents {
 
     record InvitationMailRequested(UUID reference, String email, String organizationName, Role role, String token) {}
 
+    record InvitationDeclinedMailRequested(UUID reference, String email, String organizationName, String declinedBy) {}
+
     record OwnerDemotedMailRequested(
             UUID reference, String email, String organizationName, Role role, String changedBy) {}
 

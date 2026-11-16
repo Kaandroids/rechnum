@@ -6,8 +6,10 @@ import de.rechnum.identity.Accounts;
 import de.rechnum.identity.EmailAddresses;
 import de.rechnum.identity.PersonName;
 import de.rechnum.identity.SecureTokens;
+import de.rechnum.organization.OrganizationMailEvents.InvitationDeclinedMailRequested;
 import de.rechnum.organization.OrganizationMailEvents.InvitationMailRequested;
 import de.rechnum.tenancy.RowLevelSecurity;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,6 +30,10 @@ class InvitationService {
 
     // Invitations wait in a mailbox for days more often than registration links do.
     static final Duration VALIDITY = Duration.ofDays(7);
+    // As long as a link is valid (#251): whoever looks at the open invitations within that time sees the decline. The
+    // address is one the inviting members entered themselves; after that it stays only in the audit log, kept with the
+    // organization's records (ADR 0017), not in the list (GDPR Art. 5(1)(c)).
+    static final Duration DECLINED_SHOWN = VALIDITY;
 
     private final InvitationRepository invitations;
     private final MembershipRepository memberships;
@@ -86,9 +92,10 @@ class InvitationService {
         sendMail(invitation, organization.name(), token);
     }
 
+    /** The open invitations, and those declined in the last week, which say so. */
     @Transactional(readOnly = true)
     List<OpenInvitation> openInvitations(UUID organizationId) {
-        return invitations.findOpen(organizationId).stream()
+        return invitations.findListed(organizationId, clock.instant().minus(DECLINED_SHOWN)).stream()
                 .map(OpenInvitation::of)
                 .toList();
     }
@@ -184,9 +191,25 @@ class InvitationService {
                         new Target("invitation", invitation.getId()),
                         values(invitation),
                         null));
+                tellInviter(invitation);
                 return null;
             });
         });
+    }
+
+    // Whoever sent the link that was answered learns of the decline (#251): the address in the email is one they
+    // entered
+    // themselves (GDPR Art. 6(1)(f)). Someone who has left the organization meanwhile is not told about it; the audit
+    // log keeps it either way.
+    private void tellInviter(Invitation invitation) {
+        if (!memberships.existsByTenantIdAndUserId(invitation.getTenantId(), invitation.getInvitedBy())) {
+            return;
+        }
+        var inviter = accounts.profilesOf(List.of(invitation.getInvitedBy())).get(invitation.getInvitedBy());
+        if (inviter != null) {
+            events.publishEvent(new InvitationDeclinedMailRequested(
+                    invitation.getId(), inviter.email(), organizationName(invitation), invitation.getEmail()));
+        }
     }
 
     // The link only lets the invitee read the invitation; joining writes in the organization.
@@ -268,7 +291,23 @@ class InvitationService {
                 invitation.getId(), invitation.getEmail(), organizationName, invitation.getRole(), token));
     }
 
-    record OpenInvitation(UUID id, String email, Role role, Instant expiresAt, Instant createdAt) {
+    /**
+     * An invitation not answered yet, or declined in the last week.
+     *
+     * @param declinedAt when it was declined; null while it is open
+     */
+    record OpenInvitation(
+            UUID id,
+            String email,
+            Role role,
+            Instant expiresAt,
+            Instant createdAt,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date-time")
+            @Nullable
+            Instant declinedAt) {
 
         static OpenInvitation of(Invitation invitation) {
             return new OpenInvitation(
@@ -276,7 +315,8 @@ class InvitationService {
                     invitation.getEmail(),
                     invitation.getRole(),
                     invitation.getExpiresAt(),
-                    invitation.getCreatedAt());
+                    invitation.getCreatedAt(),
+                    invitation.getDeclinedAt());
         }
     }
 

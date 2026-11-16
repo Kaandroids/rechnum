@@ -799,6 +799,11 @@ components:
         createdAt:
           type: string
           format: date-time
+        declinedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
         email:
           type: string
         expiresAt:

@@ -20,7 +20,8 @@ import { roleLabel } from './roles';
 
 /**
  * The invitations not answered yet (#181), for members who manage members: who was invited with
- * which role and until when, to send again, renew once expired, or withdraw.
+ * which role and until when, to send again, renew once expired, or withdraw. Those declined in the
+ * last week are listed too, marked so and without actions (#251).
  */
 @Component({
   selector: 'app-open-invitations',
@@ -81,7 +82,12 @@ import { roleLabel } from './roles';
                 <span class="min-w-0 font-semibold break-all">{{ invitation.email }}</span>
                 <span class="text-sm">{{ role(invitation.role) }}</span>
                 <span class="text-sm">
-                  @if (expired(invitation)) {
+                  @if (invitation.declinedAt) {
+                    <!-- Kept for a week, so whoever invited sees what became of it (#251). -->
+                    <ui-status tone="quiet" i18n
+                      >Declined on {{ invitation.declinedAt | date: 'mediumDate' }}</ui-status
+                    >
+                  } @else if (expired(invitation)) {
                     <ui-status tone="danger" i18n
                       >Expired on {{ invitation.expiresAt | date: 'mediumDate' }}</ui-status
                     >
@@ -92,31 +98,33 @@ import { roleLabel } from './roles';
                   }
                 </span>
                 <span class="flex flex-wrap gap-2 lg:justify-end">
-                  <button
-                    uiButton="secondary"
-                    size="small"
-                    type="button"
-                    [attr.aria-disabled]="busy() || null"
-                    [attr.aria-label]="resendLabel(invitation)"
-                    (click)="resend(invitation)"
-                  >
-                    @if (expired(invitation)) {
-                      <ng-container i18n>Renew</ng-container>
-                    } @else {
-                      <ng-container i18n>Send again</ng-container>
-                    }
-                  </button>
-                  <button
-                    uiButton="danger-text"
-                    size="small"
-                    type="button"
-                    [attr.aria-disabled]="busy() || null"
-                    [attr.aria-label]="withdrawLabel(invitation)"
-                    (click)="withdraw(invitation)"
-                    i18n
-                  >
-                    Withdraw
-                  </button>
+                  @if (!invitation.declinedAt) {
+                    <button
+                      uiButton="secondary"
+                      size="small"
+                      type="button"
+                      [attr.aria-disabled]="busy() || null"
+                      [attr.aria-label]="resendLabel(invitation)"
+                      (click)="resend(invitation)"
+                    >
+                      @if (expired(invitation)) {
+                        <ng-container i18n>Renew</ng-container>
+                      } @else {
+                        <ng-container i18n>Send again</ng-container>
+                      }
+                    </button>
+                    <button
+                      uiButton="danger-text"
+                      size="small"
+                      type="button"
+                      [attr.aria-disabled]="busy() || null"
+                      [attr.aria-label]="withdrawLabel(invitation)"
+                      (click)="withdraw(invitation)"
+                      i18n
+                    >
+                      Withdraw
+                    </button>
+                  }
                 </span>
               </li>
             }
@@ -256,10 +264,12 @@ export class OpenInvitations {
       this.failure.set(failed);
     }
     this.busy.set(false);
-    // Its row went with the focused button: the section takes focus instead of the page. A row
-    // that stays keeps focus on its button, to try again. A page left meanwhile ignored the new
-    // list, so its row is still there and nothing is focused.
-    if (!this.invitations()?.some((shown) => shown.id === invitation.id)) {
+    // Its row went with the focused button, or stays without it, declined meanwhile: the section
+    // takes focus instead of the page. A row that stays open keeps focus on its button, to try
+    // again. A page left meanwhile ignored the new list, so its row is still there and nothing is
+    // focused.
+    const row = this.invitations()?.find((shown) => shown.id === invitation.id);
+    if (!row || row.declinedAt) {
       afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
     }
   }
