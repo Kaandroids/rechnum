@@ -38,6 +38,18 @@ sequenceDiagram
 - It is always sent as a download of a PDF (`Content-Disposition: attachment`, a name ending in `.pdf`, `nosniff`), so a browser never shows it as a page of rechnum (ADR 0031).
 - A document of another organization answers `404`, as one that does not exist.
 
+## Deciding
+
+| Step | Who | Endpoint | Audit entry |
+|---|---|---|---|
+| Discard into the trash | Accountant, admin or owner (`EDIT_DOCUMENTS`) | `POST …/documents/{id}/discard` | `document.discarded` |
+| Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
+| Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
+
+- A step that does not fit where the document is now, or a document someone else changed meanwhile, answers `409`.
+- A restored document returns to the state it had. One never compared with the others is compared on restore, under the same lock as an upload, with a copy that came while it was in the trash; one a person kept stays kept.
+- Keeping clears the doubt; which document it was taken for a copy of stays recorded.
+
 ## States
 
 ```mermaid
