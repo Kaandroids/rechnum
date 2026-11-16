@@ -10,8 +10,6 @@ import java.nio.channels.Channels;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -37,10 +35,10 @@ class DocumentFiles {
     }
 
     /**
-     * Stores a document's file as it arrives, without a retention yet: that is set once its row is committed, so a file
-     * is never kept that no record knows of (ADR 0030). The hash is taken while the bytes pass, and Cloud Storage's own
-     * checksum of the stored object is compared with them, so the hash recorded in the audit log is that of the file
-     * kept.
+     * Stores a document's file as it arrives, before its row is committed; a file no row knows of is removed by a
+     * cleanup (ADR 0030). It gets a retention only when the document is released (ADR 0034). The hash is taken while
+     * the bytes pass, and Cloud Storage's own checksum of the stored object is compared with them, so the hash recorded
+     * in the audit log is that of the file kept.
      */
     StoredFile store(UUID organizationId, UUID documentId, InputStream content) throws IOException {
         var blob = BlobInfo.newBuilder(bucket, objectName(organizationId, documentId))
@@ -62,24 +60,10 @@ class DocumentFiles {
         writer.close();
         var stored = storage.get(blob.getBlobId());
         if (stored == null || !base64BigEndian(crc32c.getValue()).equals(stored.getCrc32c())) {
-            // Without a row or a retention the file is removed by the cleanup of files nobody knows of (ADR 0030).
+            // Without a row the file is removed by the cleanup of files nobody knows of (ADR 0030).
             throw new IOException("The stored file differs from the one received: " + blob.getName());
         }
         return new StoredFile(size, HexFormat.of().formatHex(sha256.digest()));
-    }
-
-    /**
-     * Keeps the file until the given time, as an `Unlocked` retention, so the release can still set the end from the
-     * voucher's own year and lock it (ADR 0030). Until then nobody can delete the file or shorten the period without
-     * the permission to override an unlocked retention (`storage.objects.overrideUnlockedRetention`).
-     */
-    void retainUntil(UUID organizationId, UUID documentId, Instant until) {
-        storage.update(BlobInfo.newBuilder(bucket, objectName(organizationId, documentId))
-                .setRetention(BlobInfo.Retention.newBuilder()
-                        .setMode(BlobInfo.Retention.Mode.UNLOCKED)
-                        .setRetainUntilTime(until.atOffset(ZoneOffset.UTC))
-                        .build())
-                .build());
     }
 
     private static String base64BigEndian(long crc32c) {

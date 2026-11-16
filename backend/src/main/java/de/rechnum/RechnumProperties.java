@@ -37,7 +37,8 @@ public record RechnumProperties(
     public record RateLimit(@NotBlank String key) {}
 
     /**
-     * @param bucket the Cloud Storage bucket of document originals, with object retention enabled
+     * @param bucket the Cloud Storage bucket of document originals, with object retention and soft delete enabled (ADR
+     *     0034)
      * @param storageHost a Cloud Storage emulator to use instead of Google Cloud, locally and in tests only
      */
     public record Documents(@NotBlank String bucket, URI storageHost) {}
