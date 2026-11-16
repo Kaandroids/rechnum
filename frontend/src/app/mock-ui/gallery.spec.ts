@@ -12,6 +12,8 @@ import { SCREENS } from './screens';
 
 describe('gallery of screen states', () => {
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -64,12 +66,20 @@ describe('gallery of screen states', () => {
   });
 
   // The gallery answers the shell's calls itself: nothing reaches the app's own client.
-  it("leaves the app's own session and backend alone", async () => {
+  it("leaves the app's own session, backend and storage alone", async () => {
+    // What a signed-in user of the app has stored in this browser and tab.
+    localStorage.setItem('rechnum.had-session', '1');
+    localStorage.setItem('rechnum.recent-organizations', '{"user":"u1","ids":["o1"]}');
+    sessionStorage.setItem('rechnum.organization', '{"user":"u1","organizationId":"o1"}');
+    const before = { ...localStorage, ...sessionStorage };
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(`/mock-ui/${SCREENS[0].key}/${SCREENS[0].states[0].key}`);
     await settle(harness.fixture);
 
     TestBed.inject(HttpTestingController).expectNone(() => true);
+    expect({ ...localStorage, ...sessionStorage }).toEqual(before);
+    expect(Object.keys(localStorage)).toHaveLength(2);
+    expect(Object.keys(sessionStorage)).toHaveLength(1);
     expect(TestBed.inject(Session).authenticated()).toBe(false);
     expect(TestBed.inject(Router).url).toContain('/mock-ui/');
   });
