@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An invitation of an email address to join an organization with a role. It is open until it is accepted, declined or
@@ -96,6 +97,11 @@ class Invitation {
 
     Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    @Nullable
+    Instant getDeclinedAt() {
+        return declinedAt;
     }
 
     Instant getCreatedAt() {

@@ -1,6 +1,7 @@
 package de.rechnum.organization;
 
 import de.rechnum.mail.Mails;
+import de.rechnum.organization.OrganizationMailEvents.InvitationDeclinedMailRequested;
 import de.rechnum.organization.OrganizationMailEvents.InvitationMailRequested;
 import de.rechnum.organization.OrganizationMailEvents.OwnerDemotedMailRequested;
 import de.rechnum.organization.OrganizationMailEvents.OwnerRemovedMailRequested;
@@ -27,6 +28,17 @@ class OrganizationMailer {
                 inSubject(event.organizationName()),
                 mails.message("role." + event.role()),
                 mails.link("/invitations", event.token()));
+    }
+
+    @Async
+    @TransactionalEventListener
+    void on(InvitationDeclinedMailRequested event) {
+        mails.send(
+                event.reference(),
+                event.email(),
+                "mail.invitation-declined",
+                inSubject(event.organizationName()),
+                event.declinedBy());
     }
 
     @Async
