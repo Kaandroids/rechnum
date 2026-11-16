@@ -14,5 +14,14 @@ public enum Permission {
     /** Read the organization's audit log, check its chain and export it (ADR 0024). */
     VIEW_AUDIT_LOG,
     /** Make members owners and remove owners. */
-    MANAGE_OWNERS
+    MANAGE_OWNERS,
+    /** See the organization's documents and their files (ADR 0031). */
+    VIEW_DOCUMENTS,
+    /** Upload documents, discard them to the trash, restore them and keep a possible duplicate (ADR 0031). */
+    EDIT_DOCUMENTS,
+    /**
+     * Delete documents from the trash for good (ADR 0031): only owners and admins, since a booking voucher deleted by
+     * mistake is the organization's loss under § 147 AO.
+     */
+    DELETE_DOCUMENTS
 }
