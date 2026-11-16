@@ -1,6 +1,7 @@
 package de.rechnum.organization;
 
 import de.rechnum.identity.AccessTokenClaims;
+import de.rechnum.identity.SpreadsheetSafe;
 import de.rechnum.identity.WithoutOrganization;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -53,5 +54,5 @@ class OrganizationController {
     }
 
     record CreateOrganizationRequest(
-            @NotBlank @Size(max = 200) String name) {}
+            @NotBlank @Size(max = 200) @SpreadsheetSafe String name) {}
 }

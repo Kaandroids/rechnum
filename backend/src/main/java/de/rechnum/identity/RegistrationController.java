@@ -73,7 +73,9 @@ class RegistrationController {
         }
     }
 
-    record RegisterRequest(@NotBlank @Email @Size(max = 254) String email) {}
+    record RegisterRequest(
+            @NotBlank @Email @Size(max = 254) @SpreadsheetSafe
+            String email) {}
 
     record RegistrationTokenRequest(
             @NotBlank @Size(max = 64) String token) {}
@@ -90,6 +92,7 @@ class RegistrationController {
                     maxLength = PersonName.MAX_LENGTH)
             @Nullable
             @PersonNamePart
+            @SpreadsheetSafe
             String firstName,
 
             @Schema(
@@ -97,5 +100,6 @@ class RegistrationController {
                     maxLength = PersonName.MAX_LENGTH)
             @Nullable
             @PersonNamePart
+            @SpreadsheetSafe
             String lastName) {}
 }
