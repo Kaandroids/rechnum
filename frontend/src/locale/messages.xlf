@@ -1311,6 +1311,11 @@
         <source>Email or password is wrong.</source>
       </segment>
     </unit>
+    <unit id="8356428312429119243">
+      <segment>
+        <source>Must not begin with =, +, - or @.</source>
+      </segment>
+    </unit>
     <unit id="8422997027677061157">
       <segment>
         <source>Switch organization</source>

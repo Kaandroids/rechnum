@@ -15,6 +15,7 @@ import { AuthLayout } from '../auth/auth-layout';
 import { fieldError } from '../auth/field-error';
 import { Session } from '../auth/session';
 import { UiAlert, UiButton, UiFormField, UiHeading, UiInput, UiLink, UiMarker } from '../ui';
+import { spreadsheetSafe } from '../auth/spreadsheet-safe';
 import { Organizations } from './organizations';
 
 /** Where a user without an organization starts: they create one and become its owner. */
@@ -79,6 +80,7 @@ export class CreateOrganization {
         ? maxLengthError(200, { message: $localize`This name is too long.` })
         : null;
     });
+    spreadsheetSafe(path.name);
     disabled(path.name, () => this.created() !== null);
   });
   protected readonly nameError = computed(() => fieldError(this.organizationForm.name()));
