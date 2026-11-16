@@ -20,6 +20,12 @@ everywhere below. Run `gh pr diff <number> --name-only` and choose:
 | Accessibility: the `review-accessibility` skill | components, templates and styles under `frontend/src/`, everything in `frontend/src/app/ui/` (focus, tones and button styles live in files without a template), and `frontend/src/locale/` |
 | Docs: a subagent with the prompt below | anything under `backend/src/main/`, `frontend/src/app/`, `compose.yaml` or `docs/` |
 
+A gallery pull request skips Security and Docs: one that changes only the gallery
+(`frontend/src/app/mock-ui/`), views of screens not yet wired to the backend, their states and
+specs, `frontend/src/app/ui/` and `frontend/src/locale/` (ADR 0029). Such a screen calls no API and
+holds no session, so the two lanes start with the pull request that wires it. A change anywhere else,
+such as a container, a service or `auth/`, runs the lanes as the table says.
+
 The Docs lane's prompt, with the number filled in:
 
 > Check pull request `<number>` against the diagrams that `docs/README.md` lists. Report as a
