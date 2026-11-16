@@ -1,6 +1,6 @@
 # 0029. A gallery of screen states
 
-- Status: Accepted
+- Status: Superseded by [0032](0032-agreeing-screens-in-a-mock-mode.md)
 - Date: 2026-11-16
 
 ## Context

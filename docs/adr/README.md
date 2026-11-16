@@ -9,7 +9,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-modular-monolith.md) | Modular monolith | Accepted |
-| [0002](0002-code-first-openapi.md) | Code-first OpenAPI with generated frontend client | Accepted, permissions outside the API check by 0026 |
+| [0002](0002-code-first-openapi.md) | Code-first OpenAPI with generated frontend client | Accepted, permissions outside the API check by 0026, drafts for the mock mode by 0032 |
 | [0003](0003-multi-tenancy.md) | Multi-tenancy: shared schema with tenant_id and RLS | Accepted, tenant context specified by 0019, database roles and RLS by 0020 |
 | [0004](0004-organizations-and-mandates.md) | Organizations, memberships and advisor mandates | Accepted, retention specified by 0017, audit log evidence extended by 0018, advisor firms and mandate setup specified by 0021 |
 | [0005](0005-configuration-profiles.md) | Configuration profiles and environments | Accepted |
@@ -36,6 +36,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0026](0026-permissions-from-their-own-schema.md) | Permissions typed from their own schema | Accepted |
 | [0027](0027-what-checking-the-audit-log-shows.md) | What checking the audit log shows | Accepted |
 | [0028](0028-exporting-the-audit-log.md) | Exporting the audit log | Accepted |
-| [0029](0029-screen-state-gallery.md) | A gallery of screen states | Accepted |
+| [0029](0029-screen-state-gallery.md) | A gallery of screen states | Superseded by 0032 |
 | [0030](0030-storing-document-originals.md) | Storing document originals | Accepted |
-| [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted |
+| [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted, screens agreed in mock mode by 0032 |
+| [0032](0032-agreeing-screens-in-a-mock-mode.md) | Agreeing screens in a mock mode of the app | Accepted |
