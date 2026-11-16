@@ -171,9 +171,6 @@ jobs:
           base: 'origin/${{ github.base_ref }}:backend/openapi.yaml'
           revision: 'HEAD:backend/openapi.yaml'
           fail-on: ERR
-          # Once only, for #285: it corrects a spec merged a day earlier (#284), which said `duplicateOf` was always
-          # there; no frontend uses the endpoint yet and nothing is deployed. Removed in the next pull request.
-          err-ignore: backend/oasdiff-err-ignore.txt
           # The spec stays in CI: no upload to oasdiff.com and no PR comment.
           review: 'false'
           github-token: ''
