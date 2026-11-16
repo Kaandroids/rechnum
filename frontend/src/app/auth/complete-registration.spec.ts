@@ -205,6 +205,18 @@ describe('CompleteRegistration', () => {
     expect(text(fixture)).toContain('Use only letters, spaces and punctuation.');
   });
 
+  it('refuses a name that begins as a formula', async () => {
+    const { fixture, http } = await ready();
+
+    fill(fixture, 'correct horse battery', 'Anna', '@SUM(1)');
+    clickButton(fixture, 'Create account');
+    await settle(fixture);
+    await fixture.whenStable();
+
+    http.expectNone('/api/auth/complete-registration');
+    expect(text(fixture)).toContain('Must not begin with =, +, - or @.');
+  });
+
   it('explains that the link no longer works when the backend does not know it', async () => {
     const { fixture, http } = render('used-token');
 

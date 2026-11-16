@@ -108,6 +108,17 @@ describe('InviteMember', () => {
     http.expectNone('/api/organizations/current/invitations');
   });
 
+  it('does not send an address that begins as a formula', async () => {
+    const { fixture, http, email, send } = await render();
+    email.value = '=cmd@example.com';
+    email.dispatchEvent(new Event('input'));
+
+    await send();
+
+    expect(text(fixture)).toContain('Must not begin with =, +, - or @.');
+    http.expectNone('/api/organizations/current/invitations');
+  });
+
   it('sends the address and the role and reports it', async () => {
     const { fixture, http, type, choose, send } = await render();
     type('lea@muster.de');
