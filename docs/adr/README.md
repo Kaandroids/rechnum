@@ -24,7 +24,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0014](0014-frontend-stack.md) | Frontend stack: own components on Tailwind, Angular i18n, generated API client | Accepted |
 | [0015](0015-rate-limit-keys-and-hashing-cap.md) | Rate limit keys and a cap on concurrent password hashing | Accepted |
 | [0016](0016-gobd-archive.md) | rechnum is the archive of its customers' records | Accepted, storing document originals specified by 0030 |
-| [0017](0017-retention-and-deletion.md) | Retention periods and yearly deletion | Accepted, showing a deleted actor in the audit log specified by 0024 |
+| [0017](0017-retention-and-deletion.md) | Retention periods and yearly deletion | Accepted, showing a deleted actor in the audit log specified by 0024, periods of documents counted from their upload by 0034 |
 | [0018](0018-evidence-for-records-and-exports.md) | Evidence for records and exports | Accepted, audit log export unsigned until signing exists by 0028 |
 | [0019](0019-tenant-context-in-the-access-token.md) | Tenant context in the access token | Accepted |
 | [0020](0020-database-roles-and-row-level-security.md) | Database roles and row-level security | Accepted |
@@ -37,7 +37,8 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0027](0027-what-checking-the-audit-log-shows.md) | What checking the audit log shows | Accepted |
 | [0028](0028-exporting-the-audit-log.md) | Exporting the audit log | Accepted |
 | [0029](0029-screen-state-gallery.md) | A gallery of screen states | Superseded by 0032, then 0033 |
-| [0030](0030-storing-document-originals.md) | Storing document originals | Accepted |
+| [0030](0030-storing-document-originals.md) | Storing document originals | Accepted, retention only at release by 0034 |
 | [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted, screens agreed as prototypes by 0033 |
 | [0032](0032-agreeing-screens-in-a-mock-mode.md) | Agreeing screens in a mock mode of the app | Superseded by 0033 |
 | [0033](0033-agreeing-screens-as-prototypes.md) | Agreeing screens as clickable prototypes | Accepted |
+| [0034](0034-locking-documents-only-at-release.md) | Locking document originals only at release | Accepted |

@@ -1,6 +1,6 @@
 # 0017. Retention periods and yearly deletion
 
-- Status: Accepted (showing a deleted actor in the audit log specified by [0024](0024-reading-the-audit-log.md))
+- Status: Accepted (showing a deleted actor in the audit log specified by [0024](0024-reading-the-audit-log.md); periods of documents counted from their upload by [0034](0034-locking-documents-only-at-release.md))
 - Date: 2026-10-21
 
 ## Context
