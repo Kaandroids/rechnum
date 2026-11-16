@@ -8,23 +8,29 @@ import org.junit.jupiter.api.Test;
 class RoleTest {
 
     @Test
-    void viewersOnlySeeTheOrganization() {
-        assertThat(Role.VIEWER.permissions()).containsExactly(Permission.VIEW_ORGANIZATION);
+    void viewersOnlySeeTheOrganizationAndItsDocuments() {
+        assertThat(Role.VIEWER.permissions())
+                .containsExactlyInAnyOrder(Permission.VIEW_ORGANIZATION, Permission.VIEW_DOCUMENTS);
     }
 
     @Test
-    void accountantsHaveTheViewersPermissions() {
-        assertThat(Role.ACCOUNTANT.permissions()).containsExactly(Permission.VIEW_ORGANIZATION);
+    void accountantsAlsoWorkWithDocuments() {
+        assertThat(Role.ACCOUNTANT.permissions())
+                .containsExactlyInAnyOrder(
+                        Permission.VIEW_ORGANIZATION, Permission.VIEW_DOCUMENTS, Permission.EDIT_DOCUMENTS);
     }
 
     @Test
-    void adminsManageTheOrganizationAndItsMembersAndReadItsLog() {
+    void adminsManageTheOrganizationAndItsMembersReadItsLogAndDeleteFromTheTrash() {
         assertThat(Role.ADMIN.permissions())
-                .containsExactly(
+                .containsExactlyInAnyOrder(
                         Permission.VIEW_ORGANIZATION,
+                        Permission.VIEW_DOCUMENTS,
+                        Permission.EDIT_DOCUMENTS,
                         Permission.UPDATE_ORGANIZATION,
                         Permission.MANAGE_MEMBERS,
-                        Permission.VIEW_AUDIT_LOG);
+                        Permission.VIEW_AUDIT_LOG,
+                        Permission.DELETE_DOCUMENTS);
     }
 
     @Test
