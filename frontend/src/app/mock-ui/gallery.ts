@@ -13,8 +13,7 @@ import { SCREENS } from './screens';
       <div class="flex flex-col gap-2">
         <h1 uiHeading>Screen states</h1>
         <p class="text-muted">
-          Each screen in each of its states, drawn by its real view with fixed data. Open the
-          gallery in a tab of its own: it signs in as a fixed user in this tab.
+          Each screen in each of its states, drawn by its real view with fixed data.
         </p>
       </div>
       @for (screen of screens; track screen.key) {

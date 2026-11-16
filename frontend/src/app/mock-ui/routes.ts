@@ -9,6 +9,7 @@ import {
   OrganizationsService,
 } from '../api';
 import { Account } from '../auth/account';
+import { BROWSER_STORAGE, BrowserStorage, KeptValues } from '../auth/browser-storage';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { Shell } from '../shell/shell';
@@ -18,8 +19,9 @@ import { GalleryState } from './gallery-state';
 
 /**
  * The gallery of screen states (ADR 0029). Its own instances of the session and the services the
- * shell uses, talking to fixed answers instead of the backend, so the real shell draws around each
- * screen with a fixed user and organization; the app's own session is left alone.
+ * shell uses, talking to fixed answers instead of the backend and keeping what they store in
+ * memory, so the real shell draws around each screen with a fixed user and organization; the app's
+ * own session and what it keeps in the browser are left alone.
  */
 export const MOCK_UI_ROUTES: Routes = [
   {
@@ -31,6 +33,7 @@ export const MOCK_UI_ROUTES: Routes = [
       OrganizationsService,
       InvitationsService,
       MembersService,
+      { provide: BROWSER_STORAGE, useFactory: galleryStorage },
       Session,
       Account,
       Organizations,
@@ -57,3 +60,19 @@ export const MOCK_UI_ROUTES: Routes = [
     ],
   },
 ];
+
+/** Kept for as long as the gallery is open; nothing reaches the browser's storage. */
+function galleryStorage(): BrowserStorage {
+  const local = inMemory();
+  const tab = inMemory();
+  return { local: () => local, tab: () => tab };
+}
+
+function inMemory(): KeptValues {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  };
+}
