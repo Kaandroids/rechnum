@@ -12,13 +12,16 @@ spring:
   mvc:
     problemdetails:
       enabled: true
-  # Documents are PDFs of at most 20 MB, one per request (ADR 0031); a larger one is refused with 413
-  # before it is read. Up to the threshold a file stays in memory, beyond it on disk.
+  # Documents are PDFs of at most 20 MB, one per request (ADR 0031), which the code refuses with its own
+  # answer; these limits stop a far larger request before it is read. Read only once the endpoint's
+  # permission is checked, so nobody can make the server receive 20 MB without being allowed to upload.
+  # Kept in memory: on Cloud Run the disk is memory too, and writing it there only copies it once more.
   servlet:
     multipart:
-      max-file-size: 20MB
-      max-request-size: 21MB
-      file-size-threshold: 1MB
+      max-file-size: 21MB
+      max-request-size: 22MB
+      file-size-threshold: 22MB
+      resolve-lazily: true
   # Every authenticated request checks Redis for revoked sessions and fails closed (ADR 0012),
   # so an unreachable Redis must fail requests fast instead of letting them hang.
   data:
