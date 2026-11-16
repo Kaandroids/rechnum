@@ -1,19 +1,19 @@
 import { setupServer } from 'msw/node';
 import { handlers } from './handlers';
-import { start } from './store';
+import { current, start } from './store';
 
 // The fake backend answers as the real one does (ADR 0032), so what is agreed in mock mode holds
 // once the screen meets the backend.
 describe('mock mode answers', () => {
-  const server = setupServer(...handlers(() => undefined));
-  const mails: number[] = [];
+  let mailsShown = 0;
+  const server = setupServer(...handlers(() => mailsShown++));
 
   beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterAll(() => server.close());
   beforeEach(() => {
     sessionStorage.clear();
     start('filled');
-    mails.length = 0;
+    mailsShown = 0;
   });
 
   const api = (path: string, body?: unknown, token?: string) =>
@@ -99,6 +99,47 @@ describe('mock mode answers', () => {
       'VIEW_AUDIT_LOG',
       'MANAGE_OWNERS',
     ]);
+  });
+
+  async function registrationLink(email: string): Promise<string> {
+    await api('/api/auth/register', { email });
+    return new URL(current().mails[0].link!, location.origin).searchParams.get('token')!;
+  }
+
+  it('signs a new account in once its registration is complete, as the backend does', async () => {
+    const token = await registrationLink('paula@example.com');
+
+    expect(mailsShown).toBe(1);
+    expect((await api('/api/auth/registration-preview', { token })).status).toBe(200);
+    expect(
+      (await api('/api/auth/complete-registration', { token, password: 'long enough' })).status,
+    ).toBe(204);
+    expect((await api('/api/auth/refresh', {})).status).toBe(200);
+  });
+
+  it('makes one account per address, however many links were sent', async () => {
+    const first = await registrationLink('paula@example.com');
+    const second = await registrationLink('paula@example.com');
+
+    expect(
+      (await api('/api/auth/complete-registration', { token: first, password: 'x' })).status,
+    ).toBe(204);
+    expect(
+      (await api('/api/auth/complete-registration', { token: second, password: 'x' })).status,
+    ).toBe(400);
+    expect(current().users.filter((user) => user.email === 'paula@example.com')).toHaveLength(1);
+  });
+
+  it('ends the session of an account whose password is reset, as the backend does', async () => {
+    await signIn('inhaber@rechnum.test');
+    await api('/api/auth/request-password-reset', { email: 'inhaber@rechnum.test' });
+    const token = new URL(current().mails[0].link!, location.origin).searchParams.get('token')!;
+
+    expect(mailsShown).toBe(1);
+    expect((await api('/api/auth/reset-password', { token, password: 'a new one' })).status).toBe(
+      204,
+    );
+    expect((await api('/api/auth/refresh', {})).status).toBe(401);
   });
 
   it('fails everything but signing in in the failed scenario', async () => {
