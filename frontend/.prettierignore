@@ -1,3 +1,5 @@
 package-lock.json
 # Generated API client (ADR 0002)
 src/app/api
+# Mock Service Worker's own script, rewritten by msw on install (ADR 0032)
+src/mocks/public/mockServiceWorker.js
