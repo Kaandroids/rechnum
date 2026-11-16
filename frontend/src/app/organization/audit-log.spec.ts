@@ -120,6 +120,8 @@ describe('AuditLog', () => {
     const clean = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li')).map((item) =>
       Array.from(item.children)
+        // The details button and panel are checked on their own.
+        .filter((part) => part.tagName !== 'BUTTON' && !part.id.startsWith('details-'))
         .flatMap((part) => (part.tagName === 'DIV' ? Array.from(part.children) : [part]))
         .map(clean)
         .join(' | '),
@@ -201,6 +203,133 @@ describe('AuditLog', () => {
       '4:30 PM | ? | A deleted account removed a deleted account. | as Administrator | Members',
     ]);
     expect(text(fixture)).not.toContain('Anna');
+  });
+
+  describe('details', () => {
+    function details(fixture: ComponentFixture<unknown>, position: number) {
+      const element = fixture.nativeElement as HTMLElement;
+      const button = element.querySelector<HTMLButtonElement>(
+        `button[aria-controls="details-${position}"]`,
+      )!;
+      const panel = element.querySelector(`#details-${position}`);
+      const rows = Array.from(panel?.querySelectorAll('tbody tr') ?? []).map((row) =>
+        Array.from(row.children).map((cell) => cell.textContent?.trim()),
+      );
+      return { button, panel, rows };
+    }
+
+    it("shows what changed, before and after, with the entry's number, time and checksum", async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(6, '2026-11-13T14:05:00Z', 'member.role_changed', {
+            subject: LEA,
+            oldValue: { role: 'ACCOUNTANT' },
+            newValue: { role: 'ADMIN' },
+            hash: '3f9a'.padEnd(64, '0'),
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+      expect(details(fixture, 6).panel).toBeNull();
+      expect(details(fixture, 6).button.getAttribute('aria-expanded')).toBe('false');
+      expect(details(fixture, 6).button.getAttribute('aria-label')).toBe('Details of entry no. 6');
+
+      details(fixture, 6).button.click();
+      await settle(fixture);
+
+      const shown = details(fixture, 6);
+      expect(shown.button.getAttribute('aria-expanded')).toBe('true');
+      expect(shown.rows).toEqual([['Role', 'Accountant', 'Administrator']]);
+      expect(shown.panel?.textContent?.replace(/\s+/g, ' ')).toContain(
+        `Entry no. 6 · Friday, November 13, 2026, 2:05:00 PM GMT+00:00 · Checksum ${'3f9a'.padEnd(64, '0')}`,
+      );
+
+      shown.button.click();
+      await settle(fixture);
+      expect(details(fixture, 6).panel).toBeNull();
+    });
+
+    it('shows one entry at a time', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(2, '2026-11-13T14:05:00Z', 'member.left', { oldValue: { role: 'VIEWER' } }),
+          entry(1, '2026-11-12T10:02:00Z', 'organization.created', {
+            newValue: { name: 'Muster GmbH' },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 2).button.click();
+      await settle(fixture);
+      details(fixture, 1).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 2).panel).toBeNull();
+      expect(details(fixture, 1).rows).toEqual([['Name', '—', 'Muster GmbH']]);
+    });
+
+    // Ids say nothing to a reader: who invited is the actor.
+    it("shows an invitation's values by name and date, without ids", async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(1, '2026-11-13T11:42:00Z', 'invitation.created', {
+            newValue: {
+              email: 'm.schulz@muster.de',
+              role: 'ACCOUNTANT',
+              invitedBy: 'user-1',
+              expiresAt: '2026-11-20T11:42:00Z',
+            },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 1).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 1).rows).toEqual([
+        ['Email', '—', 'm.schulz@muster.de'],
+        ['Role', '—', 'Accountant'],
+        // Intl puts a narrow no-break space before AM.
+        ['Valid until', '—', 'Nov 20, 2026, 11:42:00\u202fAM'],
+      ]);
+      expect(text(fixture)).not.toContain('user-1');
+    });
+
+    it('shows what an export held and the state of the log it was taken from', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(9, '2026-11-13T15:00:00Z', 'audit_log.exported', {
+            newValue: {
+              area: 'member',
+              actor: 'user-3',
+              entries: 4,
+              head: { position: 8, hash: 'b'.repeat(64) },
+            },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 9).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 9).rows).toEqual([
+        ['Area', '—', 'Members'],
+        ['Person', '—', 'Lea Koch'],
+        ['Entries', '—', '4'],
+        ['Newest entry then', '—', 'no. 8'],
+      ]);
+    });
   });
 
   it('names an action this client does not know yet by itself', async () => {
