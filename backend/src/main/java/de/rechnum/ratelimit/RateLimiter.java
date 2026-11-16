@@ -45,6 +45,16 @@ public class RateLimiter {
      *     exhausted, {@code 503} when Redis is unreachable (fail closed, ADR 0013)
      */
     public void consume(RateLimit limit, String key) {
+        consume(limit, key, 1);
+    }
+
+    /**
+     * Takes {@code amount} from the bucket of {@code key}, for a limit counted in something other than requests, such
+     * as bytes.
+     *
+     * @throws org.springframework.web.ErrorResponseException as {@link #consume(RateLimit, String)}
+     */
+    public void consume(RateLimit limit, String key, long amount) {
         var configuration = BucketConfiguration.builder()
                 .addLimit(bandwidth ->
                         bandwidth.capacity(limit.requests()).refillGreedy(limit.requests(), limit.period()))
@@ -53,7 +63,7 @@ public class RateLimiter {
 
         ConsumptionProbe probe;
         try {
-            probe = bucket.tryConsumeAndReturnRemaining(1);
+            probe = bucket.tryConsumeAndReturnRemaining(amount);
         } catch (RuntimeException e) {
             // Any failure here is Redis being unreachable or timing out.
             log.error("Could not check rate limit {}", limit.name(), e);

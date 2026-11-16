@@ -7,5 +7,7 @@ import java.time.Duration;
  * is no burst at period boundaries.
  *
  * @param name identifies the limit in Redis keys; must be unique
+ * @param requests how many requests the period allows, or bytes for a limit on volume
+ * @param period how long until the whole limit is available again
  */
 public record RateLimit(String name, long requests, Duration period) {}

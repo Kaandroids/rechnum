@@ -1,0 +1,123 @@
+package de.rechnum.document;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.TenantId;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A document taken in, as far as rechnum knows it; its file is in Cloud Storage under the same id (ADR 0030). What was
+ * recorded when it arrived never changes (ADR 0016), and the database refuses to change it too.
+ */
+@Entity
+@Table(name = "documents")
+class Document {
+
+    // Chosen before the file is stored, since the file is named by it.
+    @Id
+    private UUID id;
+
+    @TenantId
+    @Column(nullable = false, updatable = false)
+    private UUID tenantId;
+
+    @Column(nullable = false, updatable = false)
+    private String fileName;
+
+    @Column(nullable = false, updatable = false)
+    private long sizeBytes;
+
+    @Column(nullable = false, updatable = false)
+    private String sha256;
+
+    @Column(updatable = false)
+    private @Nullable UUID uploadedBy;
+
+    @Column(nullable = false, updatable = false)
+    private Instant uploadedAt;
+
+    @Column(nullable = false, updatable = false)
+    private Instant retentionEndsAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private DocumentState state;
+
+    private @Nullable UUID duplicateOf;
+
+    private @Nullable Instant discardedAt;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private Instant updatedAt;
+
+    // A wrapper, so a document with its id already chosen still counts as new until it is saved.
+    @Version
+    private @Nullable Long version;
+
+    protected Document() {}
+
+    Document(
+            UUID id,
+            String fileName,
+            long sizeBytes,
+            String sha256,
+            UUID uploadedBy,
+            Instant uploadedAt,
+            @Nullable UUID duplicateOf) {
+        this.id = id;
+        this.fileName = fileName;
+        this.sizeBytes = sizeBytes;
+        this.sha256 = sha256;
+        this.uploadedBy = uploadedBy;
+        // As precise as the database keeps it, so the document shows the same time before and after it is stored.
+        this.uploadedAt = uploadedAt.truncatedTo(ChronoUnit.MICROS);
+        this.retentionEndsAt = RetentionPeriod.end(this.uploadedAt);
+        // An exact copy is taken in, never refused: the person decides whether it is the same invoice (ADR 0031).
+        this.state = duplicateOf == null ? DocumentState.RECEIVED : DocumentState.NEEDS_ATTENTION;
+        this.duplicateOf = duplicateOf;
+    }
+
+    UUID getId() {
+        return id;
+    }
+
+    String getFileName() {
+        return fileName;
+    }
+
+    long getSizeBytes() {
+        return sizeBytes;
+    }
+
+    String getSha256() {
+        return sha256;
+    }
+
+    Instant getUploadedAt() {
+        return uploadedAt;
+    }
+
+    DocumentState getState() {
+        return state;
+    }
+
+    @Nullable
+    UUID getDuplicateOf() {
+        return duplicateOf;
+    }
+}
