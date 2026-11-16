@@ -54,6 +54,11 @@ export const routes: Routes = [
           path: 'ui-preview',
           loadComponent: () => import('./ui/preview/ui-preview').then((m) => m.UiPreview),
         },
+        {
+          // The gallery of screen states (ADR 0029).
+          path: 'mock-ui',
+          loadChildren: () => import('./mock-ui/routes').then((m) => m.MOCK_UI_ROUTES),
+        },
       ]
     : []),
   // Last: its empty path matches every URL, and its guard would send signed-out visitors of the
