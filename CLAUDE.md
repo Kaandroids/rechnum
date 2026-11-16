@@ -32,8 +32,8 @@ Run locally (Docker must be running):
 
 ## New screens
 
-- A new screen, or a visible change to a screen, is agreed as a clickable prototype on the design canvas (a Claude artifact) before it is built (ADR 0033): its states (at least filled, empty, loading, failed and long text) and role differences, on desktop and phone, with German texts. The product owner (the user) agrees there.
-- Then it is built for real, against the real backend. Its pull request shows screenshots of the real screen's states on desktop and phone, and on phone in German, and names any difference from the prototype; it is not ready to merge until the product owner agrees that it matches.
+- A new screen, or a visible change to a screen, is agreed as a clickable prototype on the design canvas (a Claude artifact) before it is built (ADR 0033): its states (at least filled, empty, loading, failed and long text) and role differences, on desktop and phone, with German texts. The product owner (the user) agrees there, and the screen's issue links the agreed prototype and its version.
+- Then it is built for real, against the real backend. Its pull request shows screenshots of the real screen's states on desktop and phone, and on phone in German, for each role the prototype shows differently, and names any difference from the prototype; it is not ready to merge until the product owner agrees that it matches. Every state is covered by component tests (`frontend/CLAUDE.md`). How: ADR 0033.
 
 ## Code comments
 
