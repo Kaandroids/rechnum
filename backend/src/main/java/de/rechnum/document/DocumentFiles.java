@@ -10,6 +10,8 @@ import java.nio.channels.Channels;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -35,10 +37,10 @@ class DocumentFiles {
     }
 
     /**
-     * Stores a document's file as it arrives, before its row is committed; a file no row knows of is removed by a
-     * cleanup (ADR 0030). It gets a retention only when the document is released (ADR 0034). The hash is taken while
-     * the bytes pass, and Cloud Storage's own checksum of the stored object is compared with them, so the hash recorded
-     * in the audit log is that of the file kept.
+     * Stores a document's file as it arrives, before its row is committed, and without a retention: a document is
+     * locked only when it is released (ADR 0034). The hash is taken while the bytes pass, and Cloud Storage's own
+     * checksum of the stored object is compared with them, so the hash recorded in the audit log is that of the file
+     * kept.
      */
     StoredFile store(UUID organizationId, UUID documentId, InputStream content) throws IOException {
         var blob = BlobInfo.newBuilder(bucket, objectName(organizationId, documentId))
@@ -60,10 +62,24 @@ class DocumentFiles {
         writer.close();
         var stored = storage.get(blob.getBlobId());
         if (stored == null || !base64BigEndian(crc32c.getValue()).equals(stored.getCrc32c())) {
-            // Without a row the file is removed by the cleanup of files nobody knows of (ADR 0030).
+            // TODO(#264): remove files without a committed row, as ADR 0030 decides; until then they stay.
             throw new IOException("The stored file differs from the one received: " + blob.getName());
         }
         return new StoredFile(size, HexFormat.of().formatHex(sha256.digest()));
+    }
+
+    /**
+     * Locks the file of a released document until the end of its period: nobody can delete it or shorten the period
+     * after that, rechnum included (ADR 0034). The time comes from {@link RetentionPeriod#end} only, so a wrong date
+     * never locks a file for longer than its period.
+     */
+    void lock(UUID organizationId, UUID documentId, Instant until) {
+        storage.update(BlobInfo.newBuilder(bucket, objectName(organizationId, documentId))
+                .setRetention(BlobInfo.Retention.newBuilder()
+                        .setMode(BlobInfo.Retention.Mode.LOCKED)
+                        .setRetainUntilTime(until.atOffset(ZoneOffset.UTC))
+                        .build())
+                .build());
     }
 
     private static String base64BigEndian(long crc32c) {

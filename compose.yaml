@@ -50,8 +50,8 @@ services:
       retries: 10
 
   # Stands in for Cloud Storage, where document originals are kept (ADR 0030). Its files live in a volume, as
-  # the database's rows do, so neither outlasts the other. It does not enforce retention: what the backend
-  # asks for is checked by the tests and once in staging.
+  # the database's rows do, so neither outlasts the other. It does not enforce retention: the tests check what
+  # the backend asks for, and staging once that Cloud Storage holds it.
   gcs:
     image: fsouza/fake-gcs-server:1.56.1
     # Its own command, so the bucket exists before the backend starts.
