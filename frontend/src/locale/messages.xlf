@@ -86,6 +86,11 @@
         <source>Set up your account</source>
       </segment>
     </unit>
+    <unit id="894965666917873756">
+      <segment>
+        <source>Document</source>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment>
         <source>Name</source>
@@ -94,6 +99,11 @@
     <unit id="8961580588277174911">
       <segment>
         <source>Set up your account</source>
+      </segment>
+    </unit>
+    <unit id="8990769651805334695">
+      <segment>
+        <source>On</source>
       </segment>
     </unit>
     <unit id="1431416938026210429">
@@ -109,6 +119,11 @@
     <unit id="1507949699959470925">
       <segment>
         <source>Period</source>
+      </segment>
+    </unit>
+    <unit id="1513931170302184666">
+      <segment>
+        <source>Possible duplicate</source>
       </segment>
     </unit>
     <unit id="1550778856107055522">
@@ -161,6 +176,11 @@
         <source>We send a link that is valid for 7 days. Without an account, one is created when the invitation is accepted.</source>
       </segment>
     </unit>
+    <unit id="180686262915203614">
+      <segment>
+        <source>The trash is empty.</source>
+      </segment>
+    </unit>
     <unit id="1830060481833151980">
       <segment>
         <source>See the organization and its members.</source>
@@ -169,6 +189,11 @@
     <unit id="1830957187252915640">
       <segment>
         <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
+      </segment>
+    </unit>
+    <unit id="1831614939153069823">
+      <segment>
+        <source>Every document uploaded for <ph id="0" equiv="INTERPOLATION" disp="{{ state().organizationName }}"/>. The original is archived as it was uploaded.</source>
       </segment>
     </unit>
     <unit id="1891099440805315549">
@@ -281,6 +306,11 @@
         <source>Forgot it?</source>
       </segment>
     </unit>
+    <unit id="2509141182388535183">
+      <segment>
+        <source>View</source>
+      </segment>
+    </unit>
     <unit id="2516185121870993437">
       <segment>
         <source>Withdraw</source>
@@ -339,6 +369,11 @@
     <unit id="3076687427621376223">
       <segment>
         <source>Organization</source>
+      </segment>
+    </unit>
+    <unit id="311237892335411584">
+      <segment>
+        <source>Uploaded by</source>
       </segment>
     </unit>
     <unit id="3193976279273491157">
@@ -401,9 +436,24 @@
         <source>Invitations</source>
       </segment>
     </unit>
+    <unit id="799485662157076328">
+      <segment>
+        <source>Inbox</source>
+      </segment>
+    </unit>
+    <unit id="3402055842664792382">
+      <segment>
+        <source>Upload documents</source>
+      </segment>
+    </unit>
     <unit id="3411805131914952915">
       <segment>
         <source>Skip to content</source>
+      </segment>
+    </unit>
+    <unit id="3418677553313974490">
+      <segment>
+        <source>Trash</source>
       </segment>
     </unit>
     <unit id="3429156928040843124">
@@ -514,6 +564,11 @@
     <unit id="5734888861256751765">
       <segment>
         <source>none</source>
+      </segment>
+    </unit>
+    <unit id="5807087529688726204">
+      <segment>
+        <source>Loading documents…</source>
       </segment>
     </unit>
     <unit id="5911537720211374958">
@@ -811,6 +866,11 @@
         <source>Entries</source>
       </segment>
     </unit>
+    <unit id="5611592591303869712">
+      <segment>
+        <source>Status</source>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment>
         <source>VAT amount is correct</source>
@@ -961,6 +1021,11 @@
         <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
       </segment>
     </unit>
+    <unit id="6703763334224827807">
+      <segment>
+        <source>Nothing needs your attention.</source>
+      </segment>
+    </unit>
     <unit id="6715427768585686995">
       <segment>
         <source>Enter the name of the organization.</source>
@@ -1024,6 +1089,11 @@
     <unit id="2949150997160654358">
       <segment>
         <source>Last 30 days</source>
+      </segment>
+    </unit>
+    <unit id="2952127331314675199">
+      <segment>
+        <source>Needs attention</source>
       </segment>
     </unit>
     <unit id="2993960130100275851">
@@ -1371,6 +1441,11 @@
         <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
       </segment>
     </unit>
+    <unit id="8587513308310302717">
+      <segment>
+        <source>No documents yet. Upload the first invoices to get started.</source>
+      </segment>
+    </unit>
     <unit id="8618224804651366925">
       <segment>
         <source>Decline</source>
@@ -1386,6 +1461,11 @@
         <source>Enter your email. We will send you a link to choose a new password.</source>
       </segment>
     </unit>
+    <unit id="8691920320483720007">
+      <segment>
+        <source>Received</source>
+      </segment>
+    </unit>
     <unit id="8710196465373591300">
       <segment>
         <source>The entries shown, as a CSV file for audit tools. Import it rather than opening it by double-click.</source>
@@ -1394,6 +1474,11 @@
     <unit id="880335016726668701">
       <segment>
         <source>This member has left meanwhile.</source>
+      </segment>
+    </unit>
+    <unit id="880553482759388504">
+      <segment>
+        <source>In the trash</source>
       </segment>
     </unit>
     <unit id="8856905278208146821">

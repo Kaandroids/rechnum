@@ -102,6 +102,12 @@
         <target>Konto einrichten</target>
       </segment>
     </unit>
+    <unit id="894965666917873756">
+      <segment state="translated">
+        <source>Document</source>
+        <target>Beleg</target>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment state="translated">
         <source>Name</source>
@@ -112,6 +118,12 @@
       <segment state="translated">
         <source>Set up your account</source>
         <target>Konto einrichten</target>
+      </segment>
+    </unit>
+    <unit id="8990769651805334695">
+      <segment state="translated">
+        <source>On</source>
+        <target>Am</target>
       </segment>
     </unit>
     <unit id="1431416938026210429">
@@ -130,6 +142,12 @@
       <segment state="translated">
         <source>Period</source>
         <target>Zeitraum</target>
+      </segment>
+    </unit>
+    <unit id="1513931170302184666">
+      <segment state="translated">
+        <source>Possible duplicate</source>
+        <target>Doppelt?</target>
       </segment>
     </unit>
     <unit id="1550778856107055522">
@@ -192,6 +210,12 @@
         <target>Wir senden einen Link, der 7 Tage gültig ist. Ohne Konto wird es beim Annehmen angelegt.</target>
       </segment>
     </unit>
+    <unit id="180686262915203614">
+      <segment state="translated">
+        <source>The trash is empty.</source>
+        <target>Der Papierkorb ist leer.</target>
+      </segment>
+    </unit>
     <unit id="1830060481833151980">
       <segment state="translated">
         <source>See the organization and its members.</source>
@@ -202,6 +226,12 @@
       <segment state="translated">
         <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
         <target>Einklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
+      </segment>
+    </unit>
+    <unit id="1831614939153069823">
+      <segment state="translated">
+        <source>Every document uploaded for <ph id="0" equiv="INTERPOLATION" disp="{{ state().organizationName }}"/>. The original is archived as it was uploaded.</source>
+        <target>Alle Belege, die für <ph id="0" equiv="INTERPOLATION" disp="{{ state().organizationName }}"/> hochgeladen wurden. Das Original wird so archiviert, wie es hochgeladen wurde.</target>
       </segment>
     </unit>
     <unit id="1891099440805315549">
@@ -336,6 +366,12 @@
         <target>Vergessen?</target>
       </segment>
     </unit>
+    <unit id="2509141182388535183">
+      <segment state="translated">
+        <source>View</source>
+        <target>Ansicht</target>
+      </segment>
+    </unit>
     <unit id="2516185121870993437">
       <segment state="translated">
         <source>Withdraw</source>
@@ -406,6 +442,12 @@
       <segment state="translated">
         <source>Organization</source>
         <target>Organisation</target>
+      </segment>
+    </unit>
+    <unit id="311237892335411584">
+      <segment state="translated">
+        <source>Uploaded by</source>
+        <target>Hochgeladen von</target>
       </segment>
     </unit>
     <unit id="3193976279273491157">
@@ -480,10 +522,28 @@
         <target>Einladungen</target>
       </segment>
     </unit>
+    <unit id="799485662157076328">
+      <segment state="translated">
+        <source>Inbox</source>
+        <target>Eingang</target>
+      </segment>
+    </unit>
+    <unit id="3402055842664792382">
+      <segment state="translated">
+        <source>Upload documents</source>
+        <target>Belege hochladen</target>
+      </segment>
+    </unit>
     <unit id="3411805131914952915">
       <segment state="translated">
         <source>Skip to content</source>
         <target>Zum Inhalt springen</target>
+      </segment>
+    </unit>
+    <unit id="3418677553313974490">
+      <segment state="translated">
+        <source>Trash</source>
+        <target>Papierkorb</target>
       </segment>
     </unit>
     <unit id="3429156928040843124">
@@ -616,6 +676,12 @@
       <segment state="translated">
         <source>none</source>
         <target>keiner</target>
+      </segment>
+    </unit>
+    <unit id="5807087529688726204">
+      <segment state="translated">
+        <source>Loading documents…</source>
+        <target>Belege werden geladen …</target>
       </segment>
     </unit>
     <unit id="5911537720211374958">
@@ -972,6 +1038,12 @@
         <target>Einträge</target>
       </segment>
     </unit>
+    <unit id="5611592591303869712">
+      <segment state="translated">
+        <source>Status</source>
+        <target>Status</target>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment state="translated">
         <source>VAT amount is correct</source>
@@ -1152,6 +1224,12 @@
         <target>Sie sind als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc> angemeldet. Nach dem Annehmen arbeiten Sie direkt in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/>.</target>
       </segment>
     </unit>
+    <unit id="6703763334224827807">
+      <segment state="translated">
+        <source>Nothing needs your attention.</source>
+        <target>Nichts braucht Ihre Aufmerksamkeit.</target>
+      </segment>
+    </unit>
     <unit id="6715427768585686995">
       <segment state="translated">
         <source>Enter the name of the organization.</source>
@@ -1228,6 +1306,12 @@
       <segment state="translated">
         <source>Last 30 days</source>
         <target>Letzte 30 Tage</target>
+      </segment>
+    </unit>
+    <unit id="2952127331314675199">
+      <segment state="translated">
+        <source>Needs attention</source>
+        <target>Braucht Aufmerksamkeit</target>
       </segment>
     </unit>
     <unit id="2993960130100275851">
@@ -1644,6 +1728,12 @@
         <target>Eine Einladung ist 7 Tage gültig und lässt sich einmal verwenden. Vielleicht wurde sie zurückgezogen oder schon angenommen. Bitten Sie die Person, die Sie eingeladen hat, um eine neue Einladung.</target>
       </segment>
     </unit>
+    <unit id="8587513308310302717">
+      <segment state="translated">
+        <source>No documents yet. Upload the first invoices to get started.</source>
+        <target>Noch keine Belege. Laden Sie die ersten Rechnungen hoch, um zu beginnen.</target>
+      </segment>
+    </unit>
     <unit id="8618224804651366925">
       <segment state="translated">
         <source>Decline</source>
@@ -1662,6 +1752,12 @@
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
       </segment>
     </unit>
+    <unit id="8691920320483720007">
+      <segment state="translated">
+        <source>Received</source>
+        <target>Eingegangen</target>
+      </segment>
+    </unit>
     <unit id="8710196465373591300">
       <segment state="translated">
         <source>The entries shown, as a CSV file for audit tools. Import it rather than opening it by double-click.</source>
@@ -1672,6 +1768,12 @@
       <segment state="translated">
         <source>This member has left meanwhile.</source>
         <target>Dieses Mitglied hat die Organisation inzwischen verlassen.</target>
+      </segment>
+    </unit>
+    <unit id="880553482759388504">
+      <segment state="translated">
+        <source>In the trash</source>
+        <target>Im Papierkorb</target>
       </segment>
     </unit>
     <unit id="8856905278208146821">
