@@ -33,7 +33,7 @@ Run locally (Docker must be running):
 ## New screens
 
 - A new screen, or a visible change to a screen, is agreed in mock mode first (ADR 0032): the whole app against fake API answers (`npm run start:mock`, German `start:mock:de`), with screenshots of each state on desktop and phone, and on phone in German, for the product owner (the user) to try. A pull request with a visible change is not ready to merge until they agree.
-- A new screen stays in the mock build until it is agreed and its backend exists; an endpoint not built yet is drafted with the screen in `frontend/src/mocks/draft/`. Mock mode itself is built first (#274). How: `frontend/CLAUDE.md` and ADR 0032.
+- A new screen stays in the mock build until it is agreed and its backend exists. An endpoint not built yet is drafted with the screen in `frontend/src/mocks/draft/`: the one exception to the generated client (ADR 0002), imported only by the mock-only routes and deleted when the backend brings the endpoint. A screen built before mock mode gets its fake answers and scenarios when it next changes visibly. Mock mode itself is built first (#274). How: `frontend/CLAUDE.md` and ADR 0032.
 
 ## Code comments
 
