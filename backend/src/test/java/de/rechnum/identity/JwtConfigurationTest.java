@@ -16,7 +16,8 @@ class JwtConfigurationTest {
                 URI.create("http://localhost:4200"),
                 new RechnumProperties.Mail("no-reply@rechnum.test"),
                 new RechnumProperties.Jwt(shortSecret),
-                new RechnumProperties.RateLimit("unused"));
+                new RechnumProperties.RateLimit("unused"),
+                new RechnumProperties.Documents("unused", null));
 
         assertThatIllegalStateException().isThrownBy(() -> new JwtConfiguration(properties));
     }

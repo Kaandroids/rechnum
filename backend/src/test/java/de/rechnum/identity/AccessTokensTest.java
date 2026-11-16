@@ -21,7 +21,8 @@ class AccessTokensTest {
             URI.create("http://localhost:4200"),
             new RechnumProperties.Mail("no-reply@rechnum.test"),
             new RechnumProperties.Jwt(Base64.getEncoder().encodeToString(new byte[32])),
-            new RechnumProperties.RateLimit("unused")));
+            new RechnumProperties.RateLimit("unused"),
+            new RechnumProperties.Documents("unused", null)));
     private final AccessTokens accessTokens = new AccessTokens(jwt.jwtEncoder());
 
     // JWT timestamps have whole seconds.
