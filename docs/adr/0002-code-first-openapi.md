@@ -1,6 +1,6 @@
 # 0002. Code-first OpenAPI with generated frontend client
 
-- Status: Accepted (permissions typed from their own schema, outside the API check, by [0026](0026-permissions-from-their-own-schema.md))
+- Status: Accepted (permissions typed from their own schema, outside the API check, by [0026](0026-permissions-from-their-own-schema.md); drafts for the mock mode by [0032](0032-agreeing-screens-in-a-mock-mode.md))
 - Date: 2026-10-18
 
 ## Context
