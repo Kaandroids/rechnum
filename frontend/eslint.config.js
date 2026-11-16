@@ -37,6 +37,24 @@ module.exports = defineConfig([
     },
   },
   {
+    // Mock mode stays out of the app (ADR 0032): only the mock build reaches it, through a file
+    // replacement, so app code importing it would bring the fake backend into every build.
+    files: ['src/app/**/*.ts', 'src/main.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/mocks/**', 'msw', 'msw/*'],
+              message: 'Mock mode is for the mock build only (ADR 0032).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},
