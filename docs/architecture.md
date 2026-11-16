@@ -31,7 +31,7 @@ flowchart LR
     api --> mail
 ```
 
-- **Frontend:** a single-page app without server rendering. It calls the backend only through relative `/api` URLs (ADR 0005) with a client generated from the API spec (ADR 0002). It keeps the access token in memory only (ADR 0006).
+- **Frontend:** a single-page app without server rendering. It calls the backend only through relative `/api` URLs (ADR 0005) with a client generated from the API spec (ADR 0002). It keeps the access token in memory only (ADR 0006). In mock mode (`npm run start:mock`, ADR 0032) it runs without the backend on its own host, `127.0.0.1:4300`, against fake answers that Mock Service Worker gives in the browser; that is how new screens are agreed, and no other build contains it.
 - **Backend:** one deployable unit made of modules (`identity`, `organization`, `audit`, `tenancy`, `ratelimit`, `mail`) that use each other only through their public API (ADR 0001).
 - **PostgreSQL:** one shared schema. Each organization is a tenant; its rows carry `tenant_id` and row-level security admits only the tenant in the access token (ADR 0003, 0019, 0020). Every change to an organization's data writes a hash-chained audit entry in the same transaction (ADR 0004, 0016, 0018).
 - **Redis:** counters of the rate limits on the public endpoints, on sending invitations and on checking and exporting the audit log, per member and per organization (ADR 0013, 0015, 0027, 0028), and the list of revoked sessions that every authenticated request checks (ADR 0012). Its availability is the API's availability.
