@@ -15,9 +15,13 @@ A user's role in an organization belongs to the membership (ADR 0007): `OWNER`, 
   | Permission | VIEWER | ACCOUNTANT | ADMIN | OWNER |
   |---|---|---|---|---|
   | See the organization and its members | ✓ | ✓ | ✓ | ✓ |
+  | See documents and their files (0031) | ✓ | ✓ | ✓ | ✓ |
+  | Upload, discard, restore and keep documents (0031) | | ✓ | ✓ | ✓ |
   | Work with invoices (added with invoices) | | ✓ | ✓ | ✓ |
   | Change the organization's details | | | ✓ | ✓ |
   | Invite members, change their roles, remove them | | | ✓ | ✓ |
+  | Read the audit log (0024) | | | ✓ | ✓ |
+  | Delete documents from the trash for good (0031) | | | ✓ | ✓ |
   | Make or remove owners; later billing and deleting the organization | | | | ✓ |
 
 - **Rules beyond the table** belong to the action, not to the table: nobody grants a role above their own, an `ADMIN` cannot change or remove an `OWNER`, and the last owner cannot be removed (#115).
