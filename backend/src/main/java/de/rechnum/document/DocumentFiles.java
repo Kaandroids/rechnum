@@ -37,8 +37,8 @@ class DocumentFiles {
     }
 
     /**
-     * Stores a document's file as it arrives, without a retention yet: that is set once its row is committed, so a file
-     * is never kept that no record knows of (ADR 0030). The hash is taken while the bytes pass, and Cloud Storage's own
+     * Stores a document's file as it arrives, before its row is committed, and without a retention: a document is
+     * locked only when it is released (ADR 0034). The hash is taken while the bytes pass, and Cloud Storage's own
      * checksum of the stored object is compared with them, so the hash recorded in the audit log is that of the file
      * kept.
      */
@@ -62,21 +62,21 @@ class DocumentFiles {
         writer.close();
         var stored = storage.get(blob.getBlobId());
         if (stored == null || !base64BigEndian(crc32c.getValue()).equals(stored.getCrc32c())) {
-            // Without a row or a retention the file is removed by the cleanup of files nobody knows of (ADR 0030).
+            // TODO(#264): remove files without a committed row, as ADR 0030 decides; until then they stay.
             throw new IOException("The stored file differs from the one received: " + blob.getName());
         }
         return new StoredFile(size, HexFormat.of().formatHex(sha256.digest()));
     }
 
     /**
-     * Keeps the file until the given time, as an `Unlocked` retention, so the release can still set the end from the
-     * voucher's own year and lock it (ADR 0030). Until then nobody can delete the file or shorten the period without
-     * the permission to override an unlocked retention (`storage.objects.overrideUnlockedRetention`).
+     * Locks the file of a released document until the end of its period: nobody can delete it or shorten the period
+     * after that, rechnum included (ADR 0034). The time comes from {@link RetentionPeriod#end} only, so a wrong date
+     * never locks a file for longer than its period.
      */
-    void retainUntil(UUID organizationId, UUID documentId, Instant until) {
+    void lock(UUID organizationId, UUID documentId, Instant until) {
         storage.update(BlobInfo.newBuilder(bucket, objectName(organizationId, documentId))
                 .setRetention(BlobInfo.Retention.newBuilder()
-                        .setMode(BlobInfo.Retention.Mode.UNLOCKED)
+                        .setMode(BlobInfo.Retention.Mode.LOCKED)
                         .setRetainUntilTime(until.atOffset(ZoneOffset.UTC))
                         .build())
                 .build());

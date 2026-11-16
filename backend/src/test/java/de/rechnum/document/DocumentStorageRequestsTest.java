@@ -22,8 +22,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-// What the backend asks Cloud Storage for, where the emulator does not show it: it does not enforce retention (ADR
-// 0030), which is checked once in staging, and takes uploads in any chunk size.
+// What the backend asks Cloud Storage for, and how it reacts, where the emulator does not show it: the emulator does
+// not enforce retention (ADR 0034), which is checked once in staging, takes uploads in any chunk size and never stores
+// other bytes than it was sent.
 class DocumentStorageRequestsTest {
 
     private final Storage storage = mock(Storage.class);
@@ -37,18 +38,18 @@ class DocumentStorageRequestsTest {
                     new RechnumProperties.Documents("rechnum-documents", null)));
 
     @Test
-    void asksForARetentionTheBackendCannotLiftOrShorten() {
+    void locksAReleasedDocumentSoNobodyCanLiftOrShortenIt() {
         var organization = UUID.randomUUID();
         var document = UUID.randomUUID();
         var until = Instant.parse("2034-12-31T23:00:00Z");
 
-        files.retainUntil(organization, document, until);
+        files.lock(organization, document, until);
 
         var request = ArgumentCaptor.forClass(BlobInfo.class);
         verify(storage).update(request.capture());
         assertThat(request.getValue().getBucket()).isEqualTo("rechnum-documents");
         assertThat(request.getValue().getName()).isEqualTo("documents/" + organization + "/" + document);
-        assertThat(request.getValue().getRetention().getMode()).isEqualTo(BlobInfo.Retention.Mode.UNLOCKED);
+        assertThat(request.getValue().getRetention().getMode()).isEqualTo(BlobInfo.Retention.Mode.LOCKED);
         assertThat(request.getValue().getRetention().getRetainUntilTime().toInstant())
                 .isEqualTo(until);
     }

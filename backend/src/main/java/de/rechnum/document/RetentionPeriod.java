@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-/** How long document originals are kept (ADR 0017, ADR 0030). */
+/** How long document originals are kept (ADR 0017, ADR 0034). */
 final class RetentionPeriod {
 
     // § 147 Abs. 4 AO counts in calendar years in Germany: a period ends with the end of a year there, so a retention
@@ -17,12 +17,12 @@ final class RetentionPeriod {
     private RetentionPeriod() {}
 
     /**
-     * Until a document is released its year is not known, so it is kept as if it belonged to the year it arrived in
-     * (ADR 0030); the release sets the final end from the voucher's own year.
+     * Counted from the year of upload, not the voucher's own (ADR 0034): a voucher exists before it is uploaded, so the
+     * period never starts earlier than the law asks.
      */
-    static Instant provisionalEnd(Instant arrival) {
-        var yearOfArrival = arrival.atZone(GERMANY).getYear();
-        return LocalDate.of(yearOfArrival + YEARS + 1, 1, 1)
+    static Instant end(Instant upload) {
+        var yearOfUpload = upload.atZone(GERMANY).getYear();
+        return LocalDate.of(yearOfUpload + YEARS + 1, 1, 1)
                 .atStartOfDay(GERMANY)
                 .toInstant();
     }
