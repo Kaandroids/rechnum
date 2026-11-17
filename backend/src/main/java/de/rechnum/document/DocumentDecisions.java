@@ -82,7 +82,7 @@ class DocumentDecisions {
     /**
      * Deletes a document in the trash for good (ADR 0030, ADR 0031): its row with its audit entry first, which keeps
      * its name, size and hash, so it stays traceable that it existed and who deleted it (GoBD); then its file. A file
-     * left behind when that fails is logged and later removed by the cleanup of files without a row (#264).
+     * left behind when that fails is logged and later removed by FilesWithoutRow.
      */
     void delete(UUID userId, UUID documentId) {
         var organizationId = member.organizationId();
@@ -127,7 +127,7 @@ class DocumentDecisions {
             files.delete(organizationId, documentId);
         } catch (RuntimeException e) {
             // The deletion is done and recorded; a file left behind is found by its ids here and by the cleanup of
-            // files without a row (#264). Ids only: the file's name is the customer's.
+            // files without a row (FilesWithoutRow). Ids only: the file's name is the customer's.
             log.error("Could not delete the file of document {} of organization {}", documentId, organizationId, e);
         }
     }
