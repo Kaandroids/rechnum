@@ -1,6 +1,7 @@
 package de.rechnum.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 
 import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.Storage;
@@ -8,7 +9,12 @@ import de.rechnum.AuditTrail;
 import de.rechnum.RechnumProperties;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
+import java.util.ArrayList;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +22,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -35,6 +42,10 @@ class DocumentDeletionIntegrationTest {
 
     @Autowired
     private RechnumProperties properties;
+
+    // The real files, except where a test lets their deletion fail.
+    @MockitoSpyBean
+    private DocumentFiles files;
 
     private DocumentFixtures fixtures;
 
@@ -104,6 +115,94 @@ class DocumentDeletionIntegrationTest {
         assertThat(row.get("duplicate_of")).isNull();
         assertThat(AuditTrail.actions(superuser, owner.organizationId()))
                 .endsWith("document.discarded", "document.doubt_cleared", "document.deleted");
+    }
+
+    @Test
+    void twoDeletionsAtOnceNeverFailTheServer() throws Exception {
+        var owner = fixtures.member(fixtures.organization(), "OWNER");
+        var document = fixtures.upload(owner, "Newsletter.pdf", "%PDF- Newsletter");
+        discard(owner, document);
+        var start = new CountDownLatch(1);
+        var statuses = new ArrayList<Integer>();
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var deletions = new ArrayList<Future<MvcTestResult>>();
+            for (var i = 0; i < 2; i++) {
+                deletions.add(executor.submit(() -> {
+                    start.await();
+                    return delete(owner, document);
+                }));
+            }
+            start.countDown();
+            for (var deletion : deletions) {
+                statuses.add(deletion.get(30, TimeUnit.SECONDS).getResponse().getStatus());
+            }
+        }
+
+        assertThat(statuses).containsOnlyOnce(204).doesNotContain(500);
+        assertThat(AuditTrail.actions(superuser, owner.organizationId())).containsOnlyOnce("document.deleted");
+    }
+
+    @Test
+    void aFileThatCannotBeDeletedLeavesTheDeletionDoneAndRecorded() {
+        var owner = fixtures.member(fixtures.organization(), "OWNER");
+        var document = fixtures.upload(owner, "Newsletter.pdf", "%PDF- Newsletter");
+        discard(owner, document);
+        doThrow(new IllegalStateException("Cloud Storage unavailable"))
+                .when(files)
+                .delete(owner.organizationId(), document);
+
+        assertThat(delete(owner, document)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(count("select count(*) from documents where id = ?", document))
+                .isZero();
+        assertThat(AuditTrail.actions(superuser, owner.organizationId())).endsWith("document.deleted");
+    }
+
+    @Test
+    void aKeptCopyLosesOnlyItsLinkToTheDeletedOriginalWhichTheDeletionRecords() {
+        var owner = fixtures.member(fixtures.organization(), "OWNER");
+        var original = fixtures.upload(owner, "RE-4711.pdf", "%PDF- RE-4711");
+        var copy = fixtures.upload(owner, "RE-4711 (1).pdf", "%PDF- RE-4711");
+        mvc.post()
+                .uri("/api/organizations/current/documents/{id}/keep", copy)
+                .with(owner.accessToken())
+                .exchange();
+        discard(owner, original);
+
+        assertThat(delete(owner, original)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(AuditTrail.actions(superuser, owner.organizationId())).doesNotContain("document.doubt_cleared");
+        assertThat(AuditTrail.entries(superuser, owner.organizationId()).getLast())
+                .contains("\"copies\": [\"" + copy + "\"]");
+        assertThat(superuser
+                        .sql("select state from documents where id = ?")
+                        .param(copy)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("RECEIVED");
+    }
+
+    @Test
+    void theTrashStillShowsThatSomeoneDiscardedADocumentOnceTheirAccountIsDeleted() {
+        var organization = fixtures.organization();
+        var owner = fixtures.member(organization, "OWNER");
+        var lea = fixtures.member(organization, "ACCOUNTANT", "Lea", "Koch");
+        var document = fixtures.upload(owner, "Newsletter.pdf", "%PDF- Newsletter");
+        discard(lea, document);
+        superuser.sql("delete from users where id = ?").param(lea.userId()).update();
+
+        var trash = mvc.get()
+                .uri("/api/organizations/current/documents?view=TRASH")
+                .with(owner.accessToken())
+                .exchange();
+
+        assertThat(trash)
+                .bodyJson()
+                .extractingPath("$.documents[0].discardedBy")
+                .isNotNull();
+        assertThat(trash)
+                .bodyJson()
+                .extractingPath("$.documents[0].discardedBy.firstName")
+                .isNull();
     }
 
     @Test
