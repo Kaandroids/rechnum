@@ -26,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -122,6 +123,23 @@ class DocumentController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     DocumentResponse restoreDocument(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
         return decisions.restore(AccessTokenClaims.userId(accessToken), documentId);
+    }
+
+    @DeleteMapping("/{documentId}")
+    @RequiresPermission(Permission.DELETE_DOCUMENTS)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a document in the trash for good")
+    @ApiResponse(responseCode = "204", description = "Deleted; the audit log keeps that it existed")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "Not in the trash",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    void deleteDocument(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
+        decisions.delete(AccessTokenClaims.userId(accessToken), documentId);
     }
 
     @PostMapping("/{documentId}/keep")

@@ -45,11 +45,30 @@ sequenceDiagram
 | Discard into the trash | Accountant, admin or owner (`EDIT_DOCUMENTS`) | `POST …/documents/{id}/discard` | `document.discarded` |
 | Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
 | Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
+| Delete from the trash for good | Owner or admin (`DELETE_DOCUMENTS`) | `DELETE …/documents/{id}` | `document.deleted` (name, size, hash), `document.doubt_cleared` for each copy in doubt |
 
 - A step that does not fit where the document is now answers `409`, as does a change by someone else at the same moment; each step checks the state it acts on.
 - A restored document returns to the state it had. One not yet taken for a copy is compared on restore, under the same lock as an upload, with the earliest exact copy outside the trash, leaving out its own copies, so an original never becomes a copy of its copy; one a person kept stays kept.
 - Discarding an original leaves its copies in doubt: the person decides about them, and the document's window says that the original is in the trash (#267).
 - Keeping clears the doubt; which document it was taken for a copy of stays recorded.
+- The trash shows who discarded a document, until it is restored.
+- Deleting removes the row with its audit entry first, then the file; a file left behind is removed by the cleanup of files without a row (#264). Only documents in the trash can be deleted, which the database enforces too. A copy whose original is deleted can no longer be compared, so its doubt is cleared and recorded.
+
+## Deleting from the trash
+
+```mermaid
+sequenceDiagram
+    actor Person as Owner or admin
+    participant App as Backend
+    participant DB as PostgreSQL
+    participant GCS as Cloud Storage
+    Person->>App: DELETE /api/organizations/current/documents/{id}
+    App->>App: permission DELETE_DOCUMENTS, else 403
+    App->>DB: in one transaction: in the trash (else 409),<br/>clear the doubt of each copy (document.doubt_cleared),<br/>delete the row (allowed from the trash only),<br/>audit entry document.deleted (name, size, hash, copies)
+    App->>GCS: delete documents/<organization>/<document>
+    GCS-->>App: a failure is logged, and the cleanup of files<br/>without a row removes the file later
+    App-->>Person: 204
+```
 
 ## States
 
@@ -57,12 +76,12 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> Received: upload
     [*] --> NeedsAttention: upload of an exact copy
-    NeedsAttention --> Received: keep as a document of its own
+    NeedsAttention --> Received: keep as a document of its own,<br/>or its original is deleted for good
     Received --> Trash: discard
     NeedsAttention --> Trash: discard
     Trash --> Received: restore
-    Trash --> NeedsAttention: restore
+    Trash --> NeedsAttention: restore (as it was,<br/>or an exact copy is now outside the trash)
     Trash --> [*]: delete for good, or after the year following the discarding
 ```
 
-Being in the trash is apart from the state: a restored document returns to the state it had (ADR 0031). Keeping, discarding and restoring need `EDIT_DOCUMENTS` (#262); deleting from the trash `DELETE_DOCUMENTS`, owners and admins only (#263). Later milestones add checked, released and exported; released documents are locked and cannot be discarded (ADR 0034).
+Being in the trash is apart from the state: a restored document returns to the state it had, unless restoring finds an exact copy outside the trash of one never taken for a copy (ADR 0031). Keeping, discarding and restoring need `EDIT_DOCUMENTS` (#262); deleting from the trash `DELETE_DOCUMENTS`, owners and admins only (#263). Later milestones add checked, released and exported; released documents are locked and cannot be discarded (ADR 0034).

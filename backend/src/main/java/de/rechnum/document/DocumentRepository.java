@@ -1,5 +1,6 @@
 package de.rechnum.document;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,4 +20,7 @@ interface DocumentRepository extends JpaRepository<Document, UUID> {
             order by d.uploadedAt, d.id
             limit 1""")
     Optional<Document> findOriginal(String sha256, UUID document);
+
+    /** The documents taken for copies of this one. */
+    List<Document> findAllByDuplicateOf(UUID original);
 }

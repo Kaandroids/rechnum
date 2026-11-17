@@ -100,6 +100,14 @@ class DocumentFiles {
         return Channels.newInputStream(blob.reader());
     }
 
+    /**
+     * Deletes the file of a document deleted for good. Only a file without a retention can be deleted (ADR 0034); a
+     * file already gone counts as deleted.
+     */
+    void delete(UUID organizationId, UUID documentId) {
+        storage.delete(BlobId.of(bucket, objectName(organizationId, documentId)));
+    }
+
     static String objectName(UUID organizationId, UUID documentId) {
         return "documents/" + organizationId + "/" + documentId;
     }
