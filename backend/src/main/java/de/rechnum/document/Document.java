@@ -100,18 +100,32 @@ class Document {
         discardedAt = now;
     }
 
+    /** Whether a restore compares it with the others: only one never taken for a copy, nor kept as its own. */
+    boolean comparedOnRestore() {
+        return duplicateOf == null;
+    }
+
     /**
-     * Back from the trash to the state it had. A document never compared with the others is compared now, with the
-     * exact copy found while it was in the trash, if any; one a person kept as their own stays kept.
+     * Back from the trash to the state it had; marked as a possible duplicate of {@code original} if it is compared on
+     * restore and an exact copy was found.
+     *
+     * @return the original it is now marked against, if any
      */
-    void restore(@Nullable UUID copyOf) {
+    @Nullable
+    UUID restore(@Nullable UUID original) {
+        requireInTrash();
+        discardedAt = null;
+        if (original != null && comparedOnRestore()) {
+            duplicateOf = original;
+            state = DocumentState.NEEDS_ATTENTION;
+            return original;
+        }
+        return null;
+    }
+
+    void requireInTrash() {
         if (discardedAt == null) {
             throw new DocumentStateException("Not in the trash");
-        }
-        discardedAt = null;
-        if (copyOf != null && duplicateOf == null) {
-            duplicateOf = copyOf;
-            state = DocumentState.NEEDS_ATTENTION;
         }
     }
 

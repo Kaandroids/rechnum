@@ -32,9 +32,6 @@ class Duplicates {
                 .params(organizationId.toString(), sha256)
                 .query()
                 .singleValue();
-        return documents
-                .findFirstBySha256AndDiscardedAtIsNullAndIdNotOrderByUploadedAt(sha256, except)
-                .map(Document::getId)
-                .orElse(null);
+        return documents.findOriginal(sha256, except).map(Document::getId).orElse(null);
     }
 }

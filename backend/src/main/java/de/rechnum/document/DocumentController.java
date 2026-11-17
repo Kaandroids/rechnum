@@ -95,6 +95,11 @@ class DocumentController {
     @PostMapping("/{documentId}/discard")
     @RequiresPermission(Permission.EDIT_DOCUMENTS)
     @Operation(summary = "Put a document in the trash")
+    @ApiResponse(responseCode = "200", description = "The document as it is now")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "409",
             description = "Already in the trash, or changed by someone else meanwhile",
@@ -106,6 +111,11 @@ class DocumentController {
     @PostMapping("/{documentId}/restore")
     @RequiresPermission(Permission.EDIT_DOCUMENTS)
     @Operation(summary = "Restore a document from the trash")
+    @ApiResponse(responseCode = "200", description = "The document as it is now")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "409",
             description = "Not in the trash, or changed by someone else meanwhile",
@@ -117,6 +127,11 @@ class DocumentController {
     @PostMapping("/{documentId}/keep")
     @RequiresPermission(Permission.EDIT_DOCUMENTS)
     @Operation(summary = "Keep a possible duplicate as a document of its own")
+    @ApiResponse(responseCode = "200", description = "The document as it is now")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "409",
             description = "Nothing in doubt, or changed by someone else meanwhile",

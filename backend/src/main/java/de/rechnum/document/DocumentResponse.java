@@ -8,7 +8,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * A document as its organization sees it.
  *
- * @param duplicateOf the document this one is an exact copy of, while that is in doubt
+ * @param duplicateOf the document this one was found to be an exact copy of; in doubt while the state is
+ *     {@code NEEDS_ATTENTION}, and kept as the record once a person keeps it as a document of its own
  * @param discardedAt when it was put in the trash
  */
 record DocumentResponse(

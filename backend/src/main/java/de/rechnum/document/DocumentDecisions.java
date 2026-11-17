@@ -47,13 +47,16 @@ class DocumentDecisions {
     @Transactional
     DocumentResponse restore(UUID userId, UUID documentId) {
         var document = find(documentId);
-        var copyOf = duplicates.lockAndFindOriginal(member.organizationId(), document.getSha256(), documentId);
-        var before = document.getDuplicateOf();
-        document.restore(copyOf);
+        document.requireInTrash();
+        // Looked up only when it will be used, since it holds up uploads of the same file until the commit.
+        var original = document.comparedOnRestore()
+                ? duplicates.lockAndFindOriginal(member.organizationId(), document.getSha256(), documentId)
+                : null;
+        var marked = document.restore(original);
         var values = new LinkedHashMap<String, Object>();
         values.put("fileName", document.getFileName());
-        if (document.getDuplicateOf() != null && before == null) {
-            values.put("duplicateOf", document.getDuplicateOf());
+        if (marked != null) {
+            values.put("duplicateOf", marked);
         }
         return recorded(userId, document, "document.restored", values);
     }
@@ -73,7 +76,8 @@ class DocumentDecisions {
         try {
             documents.saveAndFlush(document);
         } catch (OptimisticLockingFailureException e) {
-            // Someone else changed the document since it was read; their change stands.
+            // Someone else changed the document in the moment between reading and writing it; their change stands. A
+            // decision made on an older look at the document is not caught here: each one checks the state it acts on.
             throw new DocumentStateException("Changed by someone else meanwhile");
         }
         events.publishEvent(new AuditEvent(
