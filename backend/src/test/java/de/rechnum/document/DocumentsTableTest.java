@@ -123,10 +123,23 @@ class DocumentsTableTest {
                     .as(recorded)
                     .isInstanceOf(DataAccessException.class);
         }
-        assertThatThrownBy(() -> jdbc.sql("delete from documents where id = ?")
+        // Deleted only from the trash (ADR 0031): outside it, the row is not even found for deleting.
+        superuser
+                .sql("update documents set discarded_at = null where id = ?")
+                .param(document)
+                .update();
+        assertThat(jdbc.sql("delete from documents where id = ?")
                         .param(document)
                         .update())
-                .isInstanceOf(DataAccessException.class);
+                .isZero();
+        superuser
+                .sql("update documents set discarded_at = now() where id = ?")
+                .param(document)
+                .update();
+        assertThat(jdbc.sql("delete from documents where id = ?")
+                        .param(document)
+                        .update())
+                .isOne();
     }
 
     private UUID insert(UUID organization, String state, UUID duplicateOf) {
