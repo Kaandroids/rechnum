@@ -44,6 +44,7 @@ class DocumentController {
 
     private final DocumentIntake intake;
     private final DocumentListing listing;
+    private final DocumentDecisions decisions;
     private final DocumentRepository documents;
     private final DocumentFiles files;
     private final CurrentMember member;
@@ -52,12 +53,14 @@ class DocumentController {
     DocumentController(
             DocumentIntake intake,
             DocumentListing listing,
+            DocumentDecisions decisions,
             DocumentRepository documents,
             DocumentFiles files,
             CurrentMember member,
             RateLimiter rateLimiter) {
         this.intake = intake;
         this.listing = listing;
+        this.decisions = decisions;
         this.documents = documents;
         this.files = files;
         this.member = member;
@@ -87,6 +90,54 @@ class DocumentController {
     DocumentResponse uploadDocument(@RequestPart("file") MultipartFile file, @AuthenticationPrincipal Jwt accessToken)
             throws IOException {
         return intake.upload(AccessTokenClaims.userId(accessToken), file);
+    }
+
+    @PostMapping("/{documentId}/discard")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @Operation(summary = "Put a document in the trash")
+    @ApiResponse(responseCode = "200", description = "The document as it is now")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "Already in the trash, or changed by someone else meanwhile",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    DocumentResponse discardDocument(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
+        return decisions.discard(AccessTokenClaims.userId(accessToken), documentId);
+    }
+
+    @PostMapping("/{documentId}/restore")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @Operation(summary = "Restore a document from the trash")
+    @ApiResponse(responseCode = "200", description = "The document as it is now")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "Not in the trash, or changed by someone else meanwhile",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    DocumentResponse restoreDocument(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
+        return decisions.restore(AccessTokenClaims.userId(accessToken), documentId);
+    }
+
+    @PostMapping("/{documentId}/keep")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @Operation(summary = "Keep a possible duplicate as a document of its own")
+    @ApiResponse(responseCode = "200", description = "The document as it is now")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "Nothing in doubt, or changed by someone else meanwhile",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    DocumentResponse keepDocument(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
+        return decisions.keep(AccessTokenClaims.userId(accessToken), documentId);
     }
 
     /**

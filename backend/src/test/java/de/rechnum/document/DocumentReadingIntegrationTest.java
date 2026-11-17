@@ -1,7 +1,6 @@
 package de.rechnum.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.jayway.jsonpath.JsonPath;
 import de.rechnum.Superuser;
@@ -15,10 +14,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -31,18 +28,25 @@ class DocumentReadingIntegrationTest {
     @Autowired
     private Superuser superuser;
 
+    private DocumentFixtures fixtures;
+
+    @org.junit.jupiter.api.BeforeEach
+    void fixtures() {
+        fixtures = new DocumentFixtures(mvc, superuser);
+    }
+
     @Autowired
     private RateLimiter rateLimiter;
 
     @Test
     void eachViewListsItsDocumentsNewestFirstWithWhoUploadedThem() {
-        var organization = organization();
-        var accountant = member(organization, "ACCOUNTANT", "Lea", "Koch");
-        var viewer = member(organization, "VIEWER", null, null);
-        var miete = upload(accountant, "Miete_Dezember.pdf", "%PDF- Miete");
-        var rechnung = upload(accountant, "RE-4711.pdf", "%PDF- RE-4711");
-        var kopie = upload(accountant, "RE-4711 (1).pdf", "%PDF- RE-4711");
-        var newsletter = upload(accountant, "Newsletter.pdf", "%PDF- Newsletter");
+        var organization = fixtures.organization();
+        var accountant = fixtures.member(organization, "ACCOUNTANT", "Lea", "Koch");
+        var viewer = fixtures.member(organization, "VIEWER", null, null);
+        var miete = fixtures.upload(accountant, "Miete_Dezember.pdf", "%PDF- Miete");
+        var rechnung = fixtures.upload(accountant, "RE-4711.pdf", "%PDF- RE-4711");
+        var kopie = fixtures.upload(accountant, "RE-4711 (1).pdf", "%PDF- RE-4711");
+        var newsletter = fixtures.upload(accountant, "Newsletter.pdf", "%PDF- Newsletter");
         superuser
                 .sql("update documents set discarded_at = now() where id = ?")
                 .param(newsletter)
@@ -92,10 +96,10 @@ class DocumentReadingIntegrationTest {
 
     @Test
     void aLongListComesInPages() {
-        var accountant = member(organization(), "ACCOUNTANT", null, null);
-        var first = upload(accountant, "1.pdf", "%PDF- 1");
-        var second = upload(accountant, "2.pdf", "%PDF- 2");
-        var third = upload(accountant, "3.pdf", "%PDF- 3");
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
+        var first = fixtures.upload(accountant, "1.pdf", "%PDF- 1");
+        var second = fixtures.upload(accountant, "2.pdf", "%PDF- 2");
+        var third = fixtures.upload(accountant, "3.pdf", "%PDF- 3");
 
         var page = mvc.get()
                 .uri("/api/organizations/current/documents?size=2")
@@ -131,7 +135,7 @@ class DocumentReadingIntegrationTest {
 
     @Test
     void documentsUploadedAtTheSameMomentAreNeitherSkippedNorRepeatedAcrossPages() {
-        var accountant = member(organization(), "ACCOUNTANT", null, null);
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
         var ids = new java.util.ArrayList<String>();
         for (var i = 0; i < 3; i++) {
             ids.add(superuser
@@ -155,8 +159,8 @@ class DocumentReadingIntegrationTest {
                             + beforeId;
             var page = mvc.get().uri(uri).with(accountant.accessToken()).exchange();
             assertThat(page).hasStatus(HttpStatus.OK);
-            seen.add(JsonPath.read(body(page), "$.documents[0].id"));
-            beforeId = JsonPath.read(body(page), "$.nextId");
+            seen.add(JsonPath.read(DocumentFixtures.body(page), "$.documents[0].id"));
+            beforeId = JsonPath.read(DocumentFixtures.body(page), "$.nextId");
         }
 
         assertThat(seen).containsExactlyInAnyOrderElementsOf(ids);
@@ -165,12 +169,12 @@ class DocumentReadingIntegrationTest {
 
     @Test
     void anUploadersEmailIsShownOnlyWhileTheyAreAMemberWithoutAName() {
-        var organization = organization();
-        var named = member(organization, "ACCOUNTANT", "Lea", "Koch");
-        var unnamed = member(organization, "ACCOUNTANT", null, null);
-        upload(named, "Lea.pdf", "%PDF- Lea");
-        upload(unnamed, "Unnamed.pdf", "%PDF- Unnamed");
-        var viewer = member(organization, "VIEWER", null, null);
+        var organization = fixtures.organization();
+        var named = fixtures.member(organization, "ACCOUNTANT", "Lea", "Koch");
+        var unnamed = fixtures.member(organization, "ACCOUNTANT", null, null);
+        fixtures.upload(named, "Lea.pdf", "%PDF- Lea");
+        fixtures.upload(unnamed, "Unnamed.pdf", "%PDF- Unnamed");
+        var viewer = fixtures.member(organization, "VIEWER", null, null);
 
         var before = list(viewer, "INBOX");
         assertThat(before)
@@ -199,7 +203,7 @@ class DocumentReadingIntegrationTest {
 
     @Test
     void aDocumentWhoseFileIsMissingFailsInsteadOfDownloadingNothing() {
-        var accountant = member(organization(), "ACCOUNTANT", null, null);
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
         var withoutFile = superuser
                 .sql("""
                         insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
@@ -217,8 +221,8 @@ class DocumentReadingIntegrationTest {
 
     @Test
     void downloadsAreLimitedPerPersonInAnOrganization() {
-        var accountant = member(organization(), "ACCOUNTANT", null, null);
-        var document = upload(accountant, "RE-4711.pdf", "%PDF- RE-4711");
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
+        var document = fixtures.upload(accountant, "RE-4711.pdf", "%PDF- RE-4711");
         rateLimiter.consume(
                 DocumentRateLimits.DOWNLOADS_PER_MEMBER,
                 accountant.userId() + ":" + accountant.organizationId(),
@@ -229,7 +233,7 @@ class DocumentReadingIntegrationTest {
 
     @Test
     void halfACursorIsRefused() {
-        var accountant = member(organization(), "ACCOUNTANT", null, null);
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
 
         assertThat(mvc.get()
                         .uri("/api/organizations/current/documents?beforeId={id}", UUID.randomUUID())
@@ -240,9 +244,9 @@ class DocumentReadingIntegrationTest {
 
     @Test
     void theOriginalIsDownloadedAsItWasUploadedAndOnlyAsAPdf() throws Exception {
-        var accountant = member(organization(), "ACCOUNTANT", null, null);
-        var viewer = member(accountant.organizationId(), "VIEWER", null, null);
-        var document = upload(accountant, "Rechnung März.bat", "%PDF- echo nothing");
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
+        var viewer = fixtures.member(accountant.organizationId(), "VIEWER", null, null);
+        var document = fixtures.upload(accountant, "Rechnung März.bat", "%PDF- echo nothing");
 
         var result = download(viewer, document);
 
@@ -258,9 +262,9 @@ class DocumentReadingIntegrationTest {
 
     @Test
     void anotherOrganizationsDocumentIsNotFound() {
-        var accountant = member(organization(), "ACCOUNTANT", null, null);
-        var document = upload(accountant, "RE-4711.pdf", "%PDF- RE-4711");
-        var stranger = member(organization(), "OWNER", null, null);
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
+        var document = fixtures.upload(accountant, "RE-4711.pdf", "%PDF- RE-4711");
+        var stranger = fixtures.member(fixtures.organization(), "OWNER", null, null);
 
         assertThat(download(stranger, document)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(list(stranger, "INBOX"))
@@ -270,73 +274,17 @@ class DocumentReadingIntegrationTest {
                 .isEmpty();
     }
 
-    private MvcTestResult list(Member member, String view) {
+    private MvcTestResult list(DocumentFixtures.Member member, String view) {
         return mvc.get()
                 .uri("/api/organizations/current/documents?view={view}", view)
                 .with(member.accessToken())
                 .exchange();
     }
 
-    private MvcTestResult download(Member member, UUID document) {
+    private MvcTestResult download(DocumentFixtures.Member member, UUID document) {
         return mvc.get()
                 .uri("/api/organizations/current/documents/{id}/file", document)
                 .with(member.accessToken())
                 .exchange();
-    }
-
-    private UUID upload(Member member, String fileName, String content) {
-        var result = mvc.post()
-                .uri("/api/organizations/current/documents")
-                .multipart()
-                .file(new MockMultipartFile(
-                        "file", fileName, "application/pdf", content.getBytes(StandardCharsets.US_ASCII)))
-                .with(member.accessToken())
-                .exchange();
-        assertThat(result).hasStatus(HttpStatus.CREATED);
-        try {
-            return UUID.fromString(
-                    result.getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1"));
-        } catch (java.io.UnsupportedEncodingException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private UUID organization() {
-        return superuser
-                .sql("insert into organizations (name, type) values ('Muster GmbH', 'COMPANY') returning id")
-                .query(UUID.class)
-                .single();
-    }
-
-    private Member member(UUID organizationId, String role, String firstName, String lastName) {
-        var email = "member-" + UUID.randomUUID() + "@example.com";
-        var userId = superuser
-                .sql("insert into users (email, password_hash, first_name, last_name) values (?, 'unused', ?, ?)"
-                        + " returning id")
-                .params(email, firstName, lastName)
-                .query(UUID.class)
-                .single();
-        superuser
-                .sql("insert into memberships (tenant_id, user_id, role) values (?, ?, ?)")
-                .params(organizationId, userId, role)
-                .update();
-        return new Member(userId, organizationId, email);
-    }
-
-    private static String body(MvcTestResult result) {
-        try {
-            return result.getResponse().getContentAsString();
-        } catch (java.io.UnsupportedEncodingException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private record Member(UUID userId, UUID organizationId, String email) {
-
-        RequestPostProcessor accessToken() {
-            return jwt().jwt(token -> token.subject(userId.toString())
-                    .claim("sid", UUID.randomUUID().toString())
-                    .claim("org", organizationId.toString()));
-        }
     }
 }

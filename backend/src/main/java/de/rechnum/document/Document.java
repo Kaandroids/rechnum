@@ -92,6 +92,54 @@ class Document {
         this.duplicateOf = duplicateOf;
     }
 
+    /** Into the trash, from any state before the release (ADR 0031); its state is kept for a restore. */
+    void discard(Instant now) {
+        if (discardedAt != null) {
+            throw new DocumentStateException("Already in the trash");
+        }
+        discardedAt = now;
+    }
+
+    /** Whether a restore compares it with the others: only one never taken for a copy, nor kept as its own. */
+    boolean comparedOnRestore() {
+        return duplicateOf == null;
+    }
+
+    /**
+     * Back from the trash to the state it had; marked as a possible duplicate of {@code original} if it is compared on
+     * restore and an exact copy was found.
+     *
+     * @return the original it is now marked against, if any
+     */
+    @Nullable
+    UUID restore(@Nullable UUID original) {
+        requireInTrash();
+        discardedAt = null;
+        if (original != null && comparedOnRestore()) {
+            duplicateOf = original;
+            state = DocumentState.NEEDS_ATTENTION;
+            return original;
+        }
+        return null;
+    }
+
+    void requireInTrash() {
+        if (discardedAt == null) {
+            throw new DocumentStateException("Not in the trash");
+        }
+    }
+
+    /**
+     * A possible duplicate kept as a document of its own: the doubt is cleared, and which document it was taken for a
+     * copy of stays recorded.
+     */
+    void keep() {
+        if (discardedAt != null || state != DocumentState.NEEDS_ATTENTION) {
+            throw new DocumentStateException("Nothing in doubt to keep");
+        }
+        state = DocumentState.RECEIVED;
+    }
+
     UUID getId() {
         return id;
     }
@@ -119,5 +167,10 @@ class Document {
     @Nullable
     UUID getDuplicateOf() {
         return duplicateOf;
+    }
+
+    @Nullable
+    Instant getDiscardedAt() {
+        return discardedAt;
     }
 }
