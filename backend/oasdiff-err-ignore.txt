@@ -1,2 +1,0 @@
-POST /api/organizations/current/documents the response property `duplicateOf` became nullable for the status `201`
-POST /api/organizations/current/documents the response property `duplicateOf` became optional for the status `201`
