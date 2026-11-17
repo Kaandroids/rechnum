@@ -84,7 +84,7 @@ class DocumentListing {
                             row.state(),
                             row.duplicateOf(),
                             row.discardedAt(),
-                            row.discardedBy() == null ? null : person(row.discardedBy(), profiles, members));
+                            row.discardedAt() == null ? null : person(row.discardedBy(), profiles, members));
                 })
                 .toList();
         var next = found.size() > size ? rows.getLast() : null;
@@ -167,7 +167,7 @@ class DocumentListing {
      * @param duplicateOf the document this one was found to be an exact copy of; in doubt while the state is
      *     {@code NEEDS_ATTENTION}, and kept as the record once a person keeps it as a document of its own
      * @param discardedAt when it was put in the trash
-     * @param discardedBy who put it there, while it is
+     * @param discardedBy who put it there, while it is; all empty once their account is deleted
      */
     record DocumentSummary(
             UUID id,

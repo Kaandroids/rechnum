@@ -137,25 +137,26 @@ class Document {
      * A possible duplicate kept as a document of its own: the doubt is cleared, and which document it was taken for a
      * copy of stays recorded.
      */
-    /**
-     * Clears the doubt of a copy whose original is deleted for good: there is nothing left to compare it with.
-     *
-     * @return whether it was in doubt
-     */
-    boolean originalDeleted() {
-        duplicateOf = null;
-        if (state != DocumentState.NEEDS_ATTENTION) {
-            return false;
-        }
-        state = DocumentState.RECEIVED;
-        return true;
-    }
-
     void keep() {
         if (discardedAt != null || state != DocumentState.NEEDS_ATTENTION) {
             throw new DocumentStateException("Nothing in doubt to keep");
         }
         state = DocumentState.RECEIVED;
+    }
+
+    /**
+     * Clears the doubt of a copy whose original is deleted for good: there is nothing left to compare it with. Which
+     * document it was taken for a copy of is cleared by the database with the original, and the deletion's audit entry
+     * names its copies.
+     *
+     * @return whether it was in doubt
+     */
+    boolean originalDeleted() {
+        if (state != DocumentState.NEEDS_ATTENTION) {
+            return false;
+        }
+        state = DocumentState.RECEIVED;
+        return true;
     }
 
     UUID getId() {

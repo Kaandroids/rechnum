@@ -6,6 +6,8 @@ import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 class DocumentDecisions {
+
+    private static final Logger log = LoggerFactory.getLogger(DocumentDecisions.class);
 
     private final DocumentRepository documents;
     private final Duplicates duplicates;
@@ -78,7 +82,7 @@ class DocumentDecisions {
     /**
      * Deletes a document in the trash for good (ADR 0030, ADR 0031): its row with its audit entry first, which keeps
      * its name, size and hash, so it stays traceable that it existed and who deleted it (GoBD); then its file. A file
-     * left behind when that fails is removed by the cleanup of files without a row.
+     * left behind when that fails is logged and later removed by the cleanup of files without a row (#264).
      */
     void delete(UUID userId, UUID documentId) {
         var organizationId = member.organizationId();
@@ -103,8 +107,13 @@ class DocumentDecisions {
             if (!copies.isEmpty()) {
                 values.put("copies", copies.stream().map(Document::getId).toList());
             }
-            documents.delete(document);
-            documents.flush();
+            try {
+                documents.delete(document);
+                documents.flush();
+            } catch (OptimisticLockingFailureException e) {
+                // Restored or deleted by someone else at the same moment, such as a second click.
+                throw new DocumentStateException("Changed by someone else meanwhile");
+            }
             events.publishEvent(new AuditEvent(
                     organizationId,
                     userId,
@@ -114,7 +123,13 @@ class DocumentDecisions {
                     values,
                     null));
         });
-        files.delete(organizationId, documentId);
+        try {
+            files.delete(organizationId, documentId);
+        } catch (RuntimeException e) {
+            // The deletion is done and recorded; a file left behind is found by its ids here and by the cleanup of
+            // files without a row (#264). Ids only: the file's name is the customer's.
+            log.error("Could not delete the file of document {} of organization {}", documentId, organizationId, e);
+        }
     }
 
     private Document find(UUID documentId) {
