@@ -45,11 +45,14 @@ sequenceDiagram
 | Discard into the trash | Accountant, admin or owner (`EDIT_DOCUMENTS`) | `POST …/documents/{id}/discard` | `document.discarded` |
 | Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
 | Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
+| Delete from the trash for good | Owner or admin (`DELETE_DOCUMENTS`) | `DELETE …/documents/{id}` | `document.deleted` (name, size, hash), `document.doubt_cleared` for each copy in doubt |
 
 - A step that does not fit where the document is now answers `409`, as does a change by someone else at the same moment; each step checks the state it acts on.
 - A restored document returns to the state it had. One not yet taken for a copy is compared on restore, under the same lock as an upload, with the earliest exact copy outside the trash, leaving out its own copies, so an original never becomes a copy of its copy; one a person kept stays kept.
 - Discarding an original leaves its copies in doubt: the person decides about them, and the document's window says that the original is in the trash (#267).
 - Keeping clears the doubt; which document it was taken for a copy of stays recorded.
+- The trash shows who discarded a document, until it is restored.
+- Deleting removes the row with its audit entry first, then the file; a file left behind is removed by the cleanup of files without a row (#264). Only documents in the trash can be deleted, which the database enforces too. A copy whose original is deleted can no longer be compared, so its doubt is cleared and recorded.
 
 ## States
 
