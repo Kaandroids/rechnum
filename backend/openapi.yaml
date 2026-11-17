@@ -496,6 +496,34 @@ paths:
       summary: Count the documents of each view of the inbox
       tags:
       - documents
+  /api/organizations/current/documents/{documentId}:
+    delete:
+      operationId: deleteDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Deleted; the audit log keeps that it existed
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Not in the trash
+      summary: Delete a document in the trash for good
+      tags:
+      - documents
   /api/organizations/current/documents/{documentId}/discard:
     post:
       operationId: discardDocument
@@ -918,6 +946,21 @@ components:
           format: date-time
       required:
       - documents
+    DocumentPerson:
+      type: object
+      properties:
+        email:
+          type:
+          - string
+          - "null"
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
     DocumentResponse:
       type: object
       properties:
@@ -961,6 +1004,11 @@ components:
           - string
           - "null"
           format: date-time
+        discardedBy:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/DocumentPerson"
         duplicateOf:
           type:
           - string
@@ -983,7 +1031,7 @@ components:
           type: string
           format: date-time
         uploadedBy:
-          $ref: "#/components/schemas/Uploader"
+          $ref: "#/components/schemas/DocumentPerson"
       required:
       - fileName
       - id
@@ -1309,21 +1357,6 @@ components:
       required:
       - accessToken
       - expiresIn
-    Uploader:
-      type: object
-      properties:
-        email:
-          type:
-          - string
-          - "null"
-        firstName:
-          type:
-          - string
-          - "null"
-        lastName:
-          type:
-          - string
-          - "null"
     UserOrganization:
       type: object
       properties:

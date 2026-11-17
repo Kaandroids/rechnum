@@ -57,6 +57,8 @@ class Document {
 
     private @Nullable Instant discardedAt;
 
+    private @Nullable UUID discardedBy;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -93,11 +95,12 @@ class Document {
     }
 
     /** Into the trash, from any state before the release (ADR 0031); its state is kept for a restore. */
-    void discard(Instant now) {
+    void discard(Instant now, UUID by) {
         if (discardedAt != null) {
             throw new DocumentStateException("Already in the trash");
         }
         discardedAt = now;
+        discardedBy = by;
     }
 
     /** Whether a restore compares it with the others: only one never taken for a copy, nor kept as its own. */
@@ -115,6 +118,7 @@ class Document {
     UUID restore(@Nullable UUID original) {
         requireInTrash();
         discardedAt = null;
+        discardedBy = null;
         if (original != null && comparedOnRestore()) {
             duplicateOf = original;
             state = DocumentState.NEEDS_ATTENTION;
@@ -133,6 +137,20 @@ class Document {
      * A possible duplicate kept as a document of its own: the doubt is cleared, and which document it was taken for a
      * copy of stays recorded.
      */
+    /**
+     * Clears the doubt of a copy whose original is deleted for good: there is nothing left to compare it with.
+     *
+     * @return whether it was in doubt
+     */
+    boolean originalDeleted() {
+        duplicateOf = null;
+        if (state != DocumentState.NEEDS_ATTENTION) {
+            return false;
+        }
+        state = DocumentState.RECEIVED;
+        return true;
+    }
+
     void keep() {
         if (discardedAt != null || state != DocumentState.NEEDS_ATTENTION) {
             throw new DocumentStateException("Nothing in doubt to keep");

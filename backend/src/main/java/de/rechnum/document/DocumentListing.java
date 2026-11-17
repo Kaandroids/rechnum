@@ -7,8 +7,11 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -30,7 +33,8 @@ class DocumentListing {
             row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
             DocumentState.valueOf(row.getString("state")),
             row.getObject("duplicate_of", UUID.class),
-            instant(row.getObject("discarded_at", OffsetDateTime.class)));
+            instant(row.getObject("discarded_at", OffsetDateTime.class)),
+            row.getObject("discarded_by", UUID.class));
 
     private final JdbcClient jdbc;
     private final Accounts accounts;
@@ -46,7 +50,8 @@ class DocumentListing {
     @Transactional(readOnly = true)
     DocumentPage page(DocumentView view, @Nullable Cursor before, int size) {
         var select = """
-                select id, file_name, size_bytes, uploaded_by, uploaded_at, state, duplicate_of, discarded_at
+                select id, file_name, size_bytes, uploaded_by, uploaded_at, state, duplicate_of, discarded_at,
+                       discarded_by
                 from documents
                 where tenant_id = :organization and %s""".formatted(view.condition);
         // Two shapes, so the one with a cursor seeks in the index instead of reading every newer row.
@@ -61,25 +66,25 @@ class DocumentListing {
                 .query(ROW)
                 .list();
         var rows = found.subList(0, Math.min(size, found.size()));
-        var uploaders = rows.stream()
-                .map(Row::uploadedBy)
+        var people = rows.stream()
+                .flatMap(row -> Stream.of(row.uploadedBy(), row.discardedBy()))
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        var profiles = accounts.profilesOf(uploaders);
-        var members = member.membersAmong(uploaders);
+        var profiles = accounts.profilesOf(people);
+        var members = member.membersAmong(people);
         var documents = rows.stream()
                 .map(row -> {
-                    var profile = row.uploadedBy() == null ? null : profiles.get(row.uploadedBy());
                     return new DocumentSummary(
                             row.id(),
                             row.fileName(),
                             row.size(),
-                            uploader(profile, row.uploadedBy() != null && members.contains(row.uploadedBy())),
+                            person(row.uploadedBy(), profiles, members),
                             row.uploadedAt(),
                             row.state(),
                             row.duplicateOf(),
-                            row.discardedAt());
+                            row.discardedAt(),
+                            row.discardedBy() == null ? null : person(row.discardedBy(), profiles, members));
                 })
                 .toList();
         var next = found.size() > size ? rows.getLast() : null;
@@ -107,13 +112,16 @@ class DocumentListing {
      * member who has left is not to be reached through the organization's documents for the years they are kept (GDPR
      * Art. 5(1)(c)). A deleted account shows nothing.
      */
-    private static Uploader uploader(Accounts.@Nullable Profile profile, boolean member) {
+    private static DocumentPerson person(
+            @Nullable UUID userId, Map<UUID, Accounts.Profile> profiles, Set<UUID> members) {
+        var profile = userId == null ? null : profiles.get(userId);
         if (profile == null) {
-            return new Uploader(null, null, null);
+            return new DocumentPerson(null, null, null);
         }
+        var member = members.contains(userId);
         var name = profile.name();
         var named = name.firstName() != null || name.lastName() != null;
-        return new Uploader(name.firstName(), name.lastName(), !named && member ? profile.email() : null);
+        return new DocumentPerson(name.firstName(), name.lastName(), !named && member ? profile.email() : null);
     }
 
     private static @Nullable Instant instant(@Nullable OffsetDateTime time) {
@@ -128,7 +136,8 @@ class DocumentListing {
             Instant uploadedAt,
             DocumentState state,
             @Nullable UUID duplicateOf,
-            @Nullable Instant discardedAt) {}
+            @Nullable Instant discardedAt,
+            @Nullable UUID discardedBy) {}
 
     /** Where a page begins: after this document in the order of the list. */
     record Cursor(Instant uploadedAt, UUID id) {}
@@ -158,12 +167,13 @@ class DocumentListing {
      * @param duplicateOf the document this one was found to be an exact copy of; in doubt while the state is
      *     {@code NEEDS_ATTENTION}, and kept as the record once a person keeps it as a document of its own
      * @param discardedAt when it was put in the trash
+     * @param discardedBy who put it there, while it is
      */
     record DocumentSummary(
             UUID id,
             String fileName,
             long size,
-            Uploader uploadedBy,
+            DocumentPerson uploadedBy,
             Instant uploadedAt,
             DocumentState state,
 
@@ -177,10 +187,12 @@ class DocumentListing {
                     types = {"string", "null"},
                     format = "date-time")
             @Nullable
-            Instant discardedAt) {}
+            Instant discardedAt,
 
-    /** Who uploaded a document; all empty once their account is deleted. */
-    record Uploader(
+            @Schema(types = {"object", "null"}) @Nullable DocumentPerson discardedBy) {}
+
+    /** Who uploaded or discarded a document; all empty once their account is deleted. */
+    record DocumentPerson(
             @Schema(types = {"string", "null"}) @Nullable String firstName,
             @Schema(types = {"string", "null"}) @Nullable String lastName,
             @Schema(types = {"string", "null"}) @Nullable String email) {}
