@@ -26,6 +26,7 @@ class DocumentDecisions {
     private final DocumentRepository documents;
     private final Duplicates duplicates;
     private final DocumentFiles files;
+    private final DocumentFileTasks tasks;
     private final CurrentMember member;
     private final TransactionTemplate transaction;
     private final ApplicationEventPublisher events;
@@ -35,6 +36,7 @@ class DocumentDecisions {
             DocumentRepository documents,
             Duplicates duplicates,
             DocumentFiles files,
+            DocumentFileTasks tasks,
             CurrentMember member,
             TransactionTemplate transaction,
             ApplicationEventPublisher events,
@@ -42,6 +44,7 @@ class DocumentDecisions {
         this.documents = documents;
         this.duplicates = duplicates;
         this.files = files;
+        this.tasks = tasks;
         this.member = member;
         this.transaction = transaction;
         this.events = events;
@@ -82,7 +85,7 @@ class DocumentDecisions {
     /**
      * Deletes a document in the trash for good (ADR 0030, ADR 0031): its row with its audit entry first, which keeps
      * its name, size and hash, so it stays traceable that it existed and who deleted it (GoBD); then its file. A file
-     * left behind when that fails is logged and later removed by FilesWithoutRow.
+     * that cannot be deleted at once is deleted later by its task (DocumentFileTasks).
      */
     void delete(UUID userId, UUID documentId) {
         var organizationId = member.organizationId();
@@ -114,6 +117,8 @@ class DocumentDecisions {
                 // Restored or deleted by someone else at the same moment, such as a second click.
                 throw new DocumentStateException("Changed by someone else meanwhile");
             }
+            // After the row is gone, so only the deletion that won takes the task.
+            tasks.deleting(organizationId, documentId);
             events.publishEvent(new AuditEvent(
                     organizationId,
                     userId,
@@ -125,10 +130,11 @@ class DocumentDecisions {
         });
         try {
             files.delete(organizationId, documentId);
+            tasks.deleted(documentId);
         } catch (RuntimeException e) {
-            // The deletion is done and recorded; a file left behind is found by its ids here and by the cleanup of
-            // files without a row (FilesWithoutRow). Ids only: the file's name is the customer's.
-            log.error("Could not delete the file of document {} of organization {}", documentId, organizationId, e);
+            // The deletion is done and recorded; its task deletes the file later. Ids only: the file's name is the
+            // customer's.
+            log.error("Could not delete the file of document {} yet", documentId, e);
         }
     }
 

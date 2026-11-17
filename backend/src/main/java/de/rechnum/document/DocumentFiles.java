@@ -12,18 +12,12 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.zip.CRC32C;
 import java.util.zip.CheckedInputStream;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -69,7 +63,7 @@ class DocumentFiles {
         writer.close();
         var stored = storage.get(blob.getBlobId());
         if (stored == null || !base64BigEndian(crc32c.getValue()).equals(stored.getCrc32c())) {
-            // Without a row the file is removed by FilesWithoutRow (ADR 0030).
+            // Without a row the file is removed by its upload task (DocumentFileTasks, ADR 0030).
             throw new IOException("The stored file differs from the one received: " + blob.getName());
         }
         return new StoredFile(size, HexFormat.of().formatHex(sha256.digest()));
@@ -114,29 +108,6 @@ class DocumentFiles {
         storage.delete(BlobId.of(bucket, objectName(organizationId, documentId)));
     }
 
-    /**
-     * The stored files, a page at a time, as Cloud Storage lists them: by name, so newer and older files come mixed.
-     * Names that are not those of documents are left out.
-     */
-    void forEachPage(int pageSize, Consumer<List<StoredFile.Ref>> page) {
-        var listed = storage.list(
-                bucket, Storage.BlobListOption.prefix("documents/"), Storage.BlobListOption.pageSize(pageSize));
-        while (listed != null) {
-            var refs = new ArrayList<StoredFile.Ref>();
-            for (var blob : listed.getValues()) {
-                StoredFile.Ref.of(blob.getName(), blob.getGeneration(), blob.getCreateTimeOffsetDateTime())
-                        .ifPresent(refs::add);
-            }
-            page.accept(refs);
-            listed = listed.hasNextPage() ? listed.getNextPage() : null;
-        }
-    }
-
-    /** Deletes the file if it is still the one listed, so a file stored again under its name is never touched. */
-    void delete(StoredFile.Ref file) {
-        storage.delete(BlobId.of(bucket, objectName(file.organizationId(), file.documentId()), file.generation()));
-    }
-
     static String objectName(UUID organizationId, UUID documentId) {
         return "documents/" + organizationId + "/" + documentId;
     }
@@ -153,24 +124,5 @@ class DocumentFiles {
      * @param size the number of bytes stored
      * @param sha256 the SHA-256 hash of the stored bytes, in lowercase hex
      */
-    record StoredFile(long size, String sha256) {
-
-        /** A stored file as listed: whose it is, which version of the object, and when it was stored. */
-        record Ref(UUID organizationId, UUID documentId, long generation, Instant storedAt) {
-
-            static Optional<Ref> of(String name, Long generation, @Nullable OffsetDateTime created) {
-                var parts = name.split("/");
-                if (parts.length != 3 || generation == null || created == null) {
-                    return Optional.empty();
-                }
-                try {
-                    return Optional.of(new Ref(
-                            UUID.fromString(parts[1]), UUID.fromString(parts[2]), generation, created.toInstant()));
-                } catch (IllegalArgumentException e) {
-                    // Not a document's file: left alone.
-                    return Optional.empty();
-                }
-            }
-        }
-    }
+    record StoredFile(long size, String sha256) {}
 }
