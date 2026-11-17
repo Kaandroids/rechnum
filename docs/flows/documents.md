@@ -22,7 +22,7 @@ sequenceDiagram
     App-->>Person: 201 with the document, RECEIVED or NEEDS_ATTENTION
 ```
 
-- The file is stored before its row is committed: a failure in between leaves a file nobody knows of, which a cleanup removes (#264), never a row without its file.
+- The file is stored before its row is committed: a failure in between leaves a file nobody knows of, never a row without its file. A job removes files without a row once they are an hour old, every hour (`FilesWithoutRow`; triggered from Cloud Scheduler in production, #294).
 - Two uploads of the same file at once wait for each other on a lock for that file's hash in the organization, so the second sees the first and is marked as its possible duplicate. The organization's audit lock is taken last, as for every change.
 - What is recorded at receipt (name, size, hash, uploader, time, end of the retention period) is never changed afterwards; the database refuses it too.
 
@@ -52,7 +52,7 @@ sequenceDiagram
 - Discarding an original leaves its copies in doubt: the person decides about them, and the document's window says that the original is in the trash (#267).
 - Keeping clears the doubt; which document it was taken for a copy of stays recorded.
 - The trash shows who discarded a document, until it is restored.
-- Deleting removes the row with its audit entry first, then the file; a file left behind is removed by the cleanup of files without a row (#264). Only documents in the trash can be deleted, which the database enforces too. A copy whose original is deleted can no longer be compared, so its doubt is cleared and recorded.
+- Deleting removes the row with its audit entry first, then the file; a file left behind is removed by the same hourly job. Only documents in the trash can be deleted, which the database enforces too. A copy whose original is deleted can no longer be compared, so its doubt is cleared and recorded.
 
 ## Deleting from the trash
 
