@@ -46,8 +46,9 @@ sequenceDiagram
 | Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
 | Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
 
-- A step that does not fit where the document is now, or a document someone else changed meanwhile, answers `409`.
-- A restored document returns to the state it had. One never compared with the others is compared on restore, under the same lock as an upload, with a copy that came while it was in the trash; one a person kept stays kept.
+- A step that does not fit where the document is now answers `409`, as does a change by someone else at the same moment; each step checks the state it acts on.
+- A restored document returns to the state it had. One not yet taken for a copy is compared on restore, under the same lock as an upload, with the earliest exact copy outside the trash, leaving out its own copies, so an original never becomes a copy of its copy; one a person kept stays kept.
+- Discarding an original leaves its copies in doubt: the person decides about them, and the document's window says that the original is in the trash (#267).
 - Keeping clears the doubt; which document it was taken for a copy of stays recorded.
 
 ## States
