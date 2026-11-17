@@ -66,7 +66,7 @@ sequenceDiagram
     App->>App: permission DELETE_DOCUMENTS, else 403
     App->>DB: in one transaction: in the trash (else 409),<br/>clear the doubt of each copy (document.doubt_cleared),<br/>delete the row (allowed from the trash only),<br/>audit entry document.deleted (name, size, hash, copies)
     App->>GCS: delete documents/<organization>/<document>
-    GCS-->>App: a failure is logged; the cleanup of files<br/>without a row removes the file later
+    GCS-->>App: a failure is logged, and the cleanup of files<br/>without a row removes the file later
     App-->>Person: 204
 ```
 
