@@ -47,6 +47,9 @@ class DocumentDeletionIntegrationTest {
     @MockitoSpyBean
     private DocumentFiles files;
 
+    @Autowired
+    private DocumentFileTasks tasks;
+
     private DocumentFixtures fixtures;
 
     @BeforeEach
@@ -155,6 +158,17 @@ class DocumentDeletionIntegrationTest {
         assertThat(count("select count(*) from documents where id = ?", document))
                 .isZero();
         assertThat(AuditTrail.actions(superuser, owner.organizationId())).endsWith("document.deleted");
+
+        // Its task deletes the file once Cloud Storage answers again.
+        assertThat(count("select count(*) from document_file_tasks where document_id = ?", document))
+                .isOne();
+        org.mockito.Mockito.reset(files);
+        tasks.work();
+        assertThat(storage.get(BlobId.of(
+                        properties.documents().bucket(), DocumentFiles.objectName(owner.organizationId(), document))))
+                .isNull();
+        assertThat(count("select count(*) from document_file_tasks where document_id = ?", document))
+                .isZero();
     }
 
     @Test

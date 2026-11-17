@@ -87,6 +87,20 @@ class DocumentUploadIntegrationTest {
     }
 
     @Test
+    void aCommittedUploadLeavesNoTaskSoItsFileIsKept() {
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT");
+
+        var result = fixtures.post(accountant, "RE-2026-11-4711.pdf", INVOICE);
+
+        assertThat(superuser
+                        .sql("select count(*) from document_file_tasks where document_id = ?")
+                        .param(DocumentFixtures.idOf(result))
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
     void theSameFileAgainIsTakenInAsAPossibleDuplicateOfTheFirst() {
         var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT");
         var first = DocumentFixtures.idOf(fixtures.post(accountant, "RE-2026-11-4711.pdf", INVOICE));
