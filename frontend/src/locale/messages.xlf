@@ -11,11 +11,6 @@
         <source>Change the role of <ph id="0" equiv="name" disp="name"/>?</source>
       </segment>
     </unit>
-    <unit id="1120554855078621196">
-      <segment>
-        <source>Delete “<ph id="0" equiv="INTERPOLATION" disp="{{ data.fileName }}"/>” for good?</source>
-      </segment>
-    </unit>
     <unit id="1123425601515438065">
       <segment>
         <source>as <ph id="0" equiv="role" disp="roleLabel(entry.actorRole as Member.RoleEnum)"/></source>
@@ -286,6 +281,11 @@
         <source><ph id="0" equiv="size" disp="size"/> · uploaded by <ph id="1" equiv="name" disp="uploader"/></source>
       </segment>
     </unit>
+    <unit id="2330577642930707695">
+      <segment>
+        <source>Cancel</source>
+      </segment>
+    </unit>
     <unit id="2346281038556869714">
       <segment>
         <source>You may no longer remove members of this organization.</source>
@@ -541,6 +541,11 @@
         <source>Choose a new password · rechnum</source>
       </segment>
     </unit>
+    <unit id="3753490021863245975">
+      <segment>
+        <source>Delete “<ph id="0" equiv="fileName" disp="document.fileName"/>” for good?</source>
+      </segment>
+    </unit>
     <unit id="6538911721374470922">
       <segment>
         <source>This link no longer works</source>
@@ -584,6 +589,11 @@
     <unit id="5807087529688726204">
       <segment>
         <source>Loading documents…</source>
+      </segment>
+    </unit>
+    <unit id="5824687338843931431">
+      <segment>
+        <source>You may no longer do this in this organization.</source>
       </segment>
     </unit>
     <unit id="5911537720211374958">
@@ -1000,6 +1010,11 @@
         <source>We have sent an invitation to <ph id="0" equiv="email" disp="email"/>.</source>
       </segment>
     </unit>
+    <unit id="6246251761337335730">
+      <segment>
+        <source>Delete for good</source>
+      </segment>
+    </unit>
     <unit id="6256550833968056563">
       <segment>
         <source>Sign up · rechnum</source>
@@ -1043,6 +1058,11 @@
     <unit id="6307809583866005379">
       <segment>
         <source>We could not sign you out. Please try again.</source>
+      </segment>
+    </unit>
+    <unit id="6340706713572612135">
+      <segment>
+        <source>The audit log keeps a note that this file existed (<ph id="0" equiv="size" disp="size"/>, checksum <ph id="1" equiv="checksum" disp="checksum"/>…) and that you deleted it.</source>
       </segment>
     </unit>
     <unit id="6357242292683473076">
@@ -1370,11 +1390,6 @@
         <source>Check whether every entry still matches its checksum and the entry before it.</source>
       </segment>
     </unit>
-    <unit id="7897811169433594608">
-      <segment>
-        <source>The audit log keeps a note that this file existed (<ph id="0" equiv="INTERPOLATION" disp="{{ data.size }}"/>, checksum <pc id="1" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-mono text-xs&quot;&gt;" dispEnd="&lt;/span&gt;"><ph id="2" equiv="INTERPOLATION_1" disp="{{ data.sha256Start }}"/>…</pc>) and that you deleted it.</source>
-      </segment>
-    </unit>
     <unit id="7915117690791247786">
       <segment>
         <source>VAT 19 %</source>
@@ -1585,7 +1600,7 @@
         <source>Enter your email. We will send you a link to choose a new password.</source>
       </segment>
     </unit>
-    <unit id="8666254338189168333">
+    <unit id="2180467040464773048">
       <segment>
         <source>The file cannot be restored afterwards. Invoices and other vouchers must be kept for 8 years: only delete what is no voucher, such as a newsletter or a wrong file.</source>
       </segment>
@@ -1643,6 +1658,11 @@
     <unit id="8928012760668964107">
       <segment>
         <source>Nothing found.</source>
+      </segment>
+    </unit>
+    <unit id="8933215889397087191">
+      <segment>
+        <source>Documents: <ph id="0" equiv="view" disp="this.viewLabel(this.view())"/></source>
       </segment>
     </unit>
     <unit id="8934026499465717193">

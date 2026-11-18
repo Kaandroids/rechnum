@@ -21,10 +21,9 @@ import { firstValueFrom } from 'rxjs';
 import { DocumentCounts, DocumentPerson, DocumentsService, DocumentSummary } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { displayName } from '../auth/person';
-import { UiAlert, UiButton, UiHeading, UiSegment, UiSegmented, UiStatus } from '../ui';
+import { UiAlert, UiButton, UiDialogs, UiHeading, UiSegment, UiSegmented, UiStatus } from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
-import { DeleteDocumentDialogs } from './delete-document-dialog';
 
 type View = 'INBOX' | 'ATTENTION' | 'TRASH';
 
@@ -54,6 +53,21 @@ interface Cursor {
         All documents uploaded for {{ organizations.current()?.name }}. The original is archived as
         it was uploaded.
       </p>
+      <!-- There from the start, so what appears in it is read out. -->
+      <div aria-live="polite" class="mt-2">
+        @if (notice(); as message) {
+          <ui-alert tone="success">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <span class="wrap-anywhere">{{ message }}</span>
+              <button uiButton="text" size="small" type="button" (click)="closeNotice()" i18n>
+                Close
+              </button>
+            </div>
+          </ui-alert>
+        } @else if (actionFailure(); as message) {
+          <ui-alert>{{ message }}</ui-alert>
+        }
+      </div>
     </div>
 
     <ui-segmented label="View" i18n-label [hideLabel]="true" class="self-start">
@@ -69,25 +83,12 @@ interface Cursor {
       }
     </ui-segmented>
 
-    <!-- There from the start, so what appears in it is read out. -->
-    <div aria-live="polite" class="empty:hidden">
-      @if (notice(); as message) {
-        <ui-alert tone="success">
-          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span class="wrap-anywhere">{{ message }}</span>
-            <button uiButton="text" size="small" type="button" (click)="notice.set(null)" i18n>
-              Close
-            </button>
-          </div>
-        </ui-alert>
-      } @else if (actionFailure(); as message) {
-        <ui-alert>{{ message }}</ui-alert>
-      }
-    </div>
-
     <section
-      [attr.aria-label]="viewLabel(view())"
+      id="documents"
+      tabindex="-1"
+      [attr.aria-label]="listLabel()"
       class="overflow-hidden rounded-lg border border-subtle bg-surface"
+      [class]="focusOutline"
     >
       <!-- What a view or a further page brought, for those who cannot see the list change. -->
       <p role="status" class="sr-only">{{ listStatus() }}</p>
@@ -131,7 +132,9 @@ interface Cursor {
                     >PDF</span
                   >
                   <span class="flex min-w-0 flex-col gap-0.5">
-                    <span class="font-bold wrap-anywhere">{{ document.fileName }}</span>
+                    <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">{{
+                      document.fileName
+                    }}</span>
                     <span class="text-sm text-muted">
                       {{ view() === 'TRASH' ? sizeAndUploader(document) : size(document.size) }}
                     </span>
@@ -176,8 +179,6 @@ interface Cursor {
                       }
                     </span>
                   }
-                  <!-- Names the row's buttons, which all say the same in every row. -->
-                  <span [id]="'name-' + document.id" class="sr-only">{{ document.fileName }}</span>
                 } @else {
                   <span class="min-w-0 basis-48 text-sm wrap-anywhere">{{
                     uploader(document)
@@ -255,13 +256,22 @@ interface Cursor {
 export class Inbox {
   protected readonly organizations = inject(Organizations);
   private readonly api = inject(DocumentsService);
-  private readonly dialogs = inject(DeleteDocumentDialogs);
+  private readonly dialogs = inject(UiDialogs);
   private readonly locale = inject(LOCALE_ID);
   // As the date pipe shows the other dates.
   private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+
+  // Built once: the list asks for a time on every row and every check.
+  private readonly yearFormat = new Intl.DateTimeFormat('en', {
+    timeZone: this.timezone,
+    year: 'numeric',
+  });
+  private readonly thisYear = this.yearFormat.format(new Date());
+  private readonly dayAndTime = dateTimeFormat(this.locale, this.timezone, false);
+  private readonly dayYearAndTime = dateTimeFormat(this.locale, this.timezone, true);
 
   protected readonly views = VIEWS;
   protected readonly skeletons = ['60%', '45%', '70%', '50%'];
@@ -311,6 +321,7 @@ export class Inbox {
 
   // Counts the views chosen: an answer for an earlier one is not shown under a later one.
   private version = 0;
+  private countsVersion = 0;
 
   constructor() {
     void this.reload();
@@ -327,6 +338,17 @@ export class Inbox {
       case 'TRASH':
         return $localize`Trash`;
     }
+  }
+
+  /** Names what the region holds, not only the view: "Alle" alone says nothing in a list of regions. */
+  protected listLabel(): string {
+    return $localize`Documents: ${this.viewLabel(this.view())}:view:`;
+  }
+
+  /** The notice goes with its button, so focus moves on to the list rather than falling back to the page. */
+  protected closeNotice(): void {
+    this.notice.set(null);
+    this.focus('documents');
   }
 
   protected countOf(counts: DocumentCounts, view: View): number {
@@ -378,16 +400,9 @@ export class Inbox {
   /** Day and time, in the time zone of the other dates; the year only when it is not this one. */
   protected uploadedAt(document: DocumentSummary): string {
     const at = new Date(document.uploadedAt);
-    const year = (date: Date) =>
-      new Intl.DateTimeFormat('en', { timeZone: this.timezone, year: 'numeric' }).format(date);
-    return new Intl.DateTimeFormat(this.locale, {
-      timeZone: this.timezone,
-      day: '2-digit',
-      month: '2-digit',
-      ...(year(at) === year(new Date()) ? {} : { year: 'numeric' }),
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(at);
+    const format =
+      this.yearFormat.format(at) === this.thisYear ? this.dayAndTime : this.dayYearAndTime;
+    return format.format(at);
   }
 
   /**
@@ -420,10 +435,16 @@ export class Inbox {
     if (this.busy()) {
       return;
     }
-    const confirmed = await this.dialogs.ask({
-      fileName: document.fileName,
-      size: this.size(document.size),
-      sha256Start: document.sha256.slice(0, 8),
+    // Rechnum cannot tell a voucher from other files, so the member confirms this one is none:
+    // vouchers are kept for eight years (§ 147 AO, ADR 0031).
+    const size = this.size(document.size);
+    const checksum = document.sha256.slice(0, 8);
+    const confirmed = await this.dialogs.confirm({
+      title: $localize`Delete “${document.fileName}:fileName:” for good?`,
+      text: $localize`The file cannot be restored afterwards. Invoices and other vouchers must be kept for 8 years: only delete what is no voucher, such as a newsletter or a wrong file.`,
+      note: $localize`The audit log keeps a note that this file existed (${size}:size:, checksum ${checksum}:checksum:…) and that you deleted it.`,
+      confirmation: $localize`I confirm: this file is no voucher that must be kept.`,
+      action: $localize`Delete for good`,
     });
     if (!confirmed || this.destroyRef.destroyed) {
       return;
@@ -473,6 +494,13 @@ export class Inbox {
         this.actionFailure.set(
           $localize`“${document.fileName}:fileName:” was changed by someone else meanwhile and is no longer in the trash.`,
         );
+      } else if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
+        // Rights come with the list of organizations: loaded again, the page hides what the member
+        // may no longer do.
+        await this.organizations.selectAny().catch(() => undefined);
+        if (!this.outdated(version)) {
+          this.actionFailure.set($localize`You may no longer do this in this organization.`);
+        }
       } else {
         this.actionFailure.set(apiFailureMessage(failure));
       }
@@ -480,8 +508,11 @@ export class Inbox {
       if (!this.outdated(version)) {
         this.busy.set(false);
       }
+      // Also when the member has moved on to another view: the change happened all the same.
+      if (!this.destroyRef.destroyed) {
+        void this.loadCounts();
+      }
     }
-    void this.loadCounts();
   }
 
   private remove(document: DocumentSummary): void {
@@ -489,6 +520,12 @@ export class Inbox {
     const index = shown.findIndex((each) => each.id === document.id);
     const rest = shown.filter((each) => each.id !== document.id);
     this.documents.set(rest);
+    if (rest.length === 0 && this.next() !== null) {
+      // The page is emptied but more follow: they are shown instead of a view that says it is empty.
+      void this.reload();
+      this.focus('documents');
+      return;
+    }
     const target = rest[index] ?? rest[index - 1];
     this.focus(target ? `document-${target.id}` : 'documents-empty');
   }
@@ -543,6 +580,7 @@ export class Inbox {
   private async reload(): Promise<void> {
     const version = ++this.version;
     this.loading.set(true);
+    this.failed.set(false);
     this.documents.set(null);
     this.next.set(null);
     this.moreFailure.set(null);
@@ -592,14 +630,17 @@ export class Inbox {
   }
 
   private async loadCounts(): Promise<void> {
+    // Only the latest answer counts: an earlier one may arrive after it.
+    const version = ++this.countsVersion;
+    const current = () => !this.destroyRef.destroyed && version === this.countsVersion;
     try {
       const counts = await firstValueFrom(this.api.countDocuments());
-      if (!this.destroyRef.destroyed) {
+      if (current()) {
         this.counts.set(counts);
       }
     } catch {
       // The views are then shown without counts; the list shows its own failure if the API is down.
-      if (!this.destroyRef.destroyed) {
+      if (current()) {
         this.counts.set(null);
       }
     }
@@ -634,4 +675,19 @@ function name(person: DocumentPerson | undefined): string | null {
     return null;
   }
   return displayName({ ...person, email: person.email ?? '' });
+}
+
+function dateTimeFormat(
+  locale: string,
+  timeZone: string | undefined,
+  withYear: boolean,
+): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone,
+    day: '2-digit',
+    month: '2-digit',
+    ...(withYear ? { year: 'numeric' } : {}),
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
