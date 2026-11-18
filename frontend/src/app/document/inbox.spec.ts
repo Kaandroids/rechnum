@@ -2,7 +2,15 @@ import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentCounts, DocumentSummary, Permission } from '../api';
-import { authPageProviders, clickButton, findButton, settle, signIn, text } from '../auth/testing';
+import {
+  accessToken,
+  authPageProviders,
+  clickButton,
+  findButton,
+  settle,
+  signIn,
+  text,
+} from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { answerSelection, organization } from '../organization/testing';
 import { Inbox } from './inbox';
@@ -506,7 +514,9 @@ describe('Inbox', () => {
     await settle(fixture);
     http
       .match('/api/auth/organization')
-      .forEach((request) => request.flush({ accessToken: 'header.e30.signature', expiresIn: 900 }));
+      .forEach((request) =>
+        request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+      );
     await settle(fixture);
     http.match(COUNTS).forEach((request) => request.flush(COUNTED));
     await settle(fixture);
