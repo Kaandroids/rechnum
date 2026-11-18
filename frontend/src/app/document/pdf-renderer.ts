@@ -9,6 +9,8 @@ export interface OpenedPdf {
    * The page's size in CSS pixels is what a highlight on it will be placed by (#160).
    */
   draw(pageNumber: number, canvas: HTMLCanvasElement, width: number): Promise<void>;
+  /** A page's width in CSS pixels at 100 %, as printed: 96 pixels to the inch. */
+  pageWidth(pageNumber: number): Promise<number>;
   close(): void;
 }
 
@@ -56,6 +58,11 @@ export class PdfRenderer {
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
         await page.render({ canvas, viewport }).promise;
+      },
+      async pageWidth(pageNumber) {
+        const page = await pdf.getPage(pageNumber);
+        // PDF sizes are in points, 72 to the inch.
+        return (page.getViewport({ scale: 1 }).width * 96) / 72;
       },
       close: () => void task.destroy(),
     };
