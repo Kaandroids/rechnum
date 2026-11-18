@@ -314,6 +314,8 @@ class DocumentReadingIntegrationTest {
         fixtures.upload(anna, "NetHost_Rechnung.pdf", "%PDF- NetHost");
         // An underscore searched for must not stand for this space.
         fixtures.upload(anna, "Brief an Kaiser.pdf", "%PDF- Brief");
+        // Holds "an" without the spaces around it.
+        fixtures.upload(anna, "Kanzlei.pdf", "%PDF- Kanzlei");
 
         assertThat(search(anna, "view=INBOX&q=kAISer"))
                 .bodyJson()
@@ -335,6 +337,27 @@ class DocumentReadingIntegrationTest {
                 .asArray()
                 .containsExactly(percent.toString(), kaiser.toString());
         assertThat(search(anna, "view=INBOX&q=" + "x".repeat(201))).hasStatus(HttpStatus.BAD_REQUEST);
+        // Text the database cannot hold: a bad request, not a server error.
+        assertThat(mvc.get()
+                        .uri("/api/organizations/current/documents?view=INBOX&q={q}", "a\u0000b")
+                        .with(anna.accessToken())
+                        .exchange())
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        // Spaces typed on purpose are searched for.
+        assertThat(mvc.get()
+                        .uri("/api/organizations/current/documents?view=INBOX&q={q}", " an ")
+                        .with(anna.accessToken())
+                        .exchange())
+                .bodyJson()
+                .extractingPath("$.documents[*].fileName")
+                .asArray()
+                .containsExactly("Brief an Kaiser.pdf");
+        // The counts say how many match in each view.
+        var counts = mvc.get()
+                .uri("/api/organizations/current/documents/counts?q={q}", "kaiser")
+                .with(anna.accessToken())
+                .exchange();
+        assertThat(counts).bodyJson().extractingPath("$.inbox").isEqualTo(3);
     }
 
     @Test
@@ -350,6 +373,12 @@ class DocumentReadingIntegrationTest {
                 .sql("update documents set uploaded_at = now() - interval '10 days' where id = ?")
                 .param(old)
                 .update();
+        // At the very moment asked for: in.
+        var since = java.time.Instant.now().minus(java.time.Duration.ofDays(7));
+        superuser
+                .sql("update documents set uploaded_at = ? where id = ?")
+                .params(since.atOffset(java.time.ZoneOffset.UTC), annas)
+                .update();
         superuser
                 .sql("update documents set discarded_at = now() where id = ?")
                 .param(trashed)
@@ -360,7 +389,6 @@ class DocumentReadingIntegrationTest {
                 .extractingPath("$.documents[*].id")
                 .asArray()
                 .containsExactly(annas.toString(), old.toString());
-        var since = java.time.Instant.now().minus(java.time.Duration.ofDays(7));
         assertThat(search(anna, "view=INBOX&uploadedSince=" + since))
                 .bodyJson()
                 .extractingPath("$.documents[*].id")
@@ -382,12 +410,21 @@ class DocumentReadingIntegrationTest {
         var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
         var nameless = fixtures.member(organization, "ACCOUNTANT", null, null);
         var gone = fixtures.member(organization, "ACCOUNTANT", "Gone", "Away");
+        var left = fixtures.member(organization, "ACCOUNTANT", null, null);
+        var umlaut = fixtures.member(organization, "ACCOUNTANT", "Özlem", "Yılmaz");
         var viewer = fixtures.member(organization, "VIEWER", "Vera", "Viewer");
         fixtures.upload(tobias, "a.pdf", "%PDF- a");
         fixtures.upload(anna, "b.pdf", "%PDF- b");
         fixtures.upload(nameless, "c.pdf", "%PDF- c");
         fixtures.upload(gone, "d.pdf", "%PDF- d");
+        fixtures.upload(left, "e.pdf", "%PDF- e");
+        fixtures.upload(umlaut, "f.pdf", "%PDF- f");
         superuser.sql("delete from users where id = ?").param(gone.userId()).update();
+        // Left without a name: nothing to show them by.
+        superuser
+                .sql("delete from memberships where user_id = ?")
+                .param(left.userId())
+                .update();
 
         var uploaders = mvc.get()
                 .uri("/api/organizations/current/documents/uploaders")
@@ -401,8 +438,8 @@ class DocumentReadingIntegrationTest {
                 .bodyJson()
                 .extractingPath("$[*].firstName")
                 .asArray()
-                .containsExactly("Anna", "Tobias", null);
-        assertThat(uploaders).bodyJson().extractingPath("$[2].email").isEqualTo(nameless.email());
+                .containsExactly("Anna", "Özlem", "Tobias", null);
+        assertThat(uploaders).bodyJson().extractingPath("$[3].email").isEqualTo(nameless.email());
         assertThat(uploaders)
                 .bodyJson()
                 .extractingPath("$[0].userId")
