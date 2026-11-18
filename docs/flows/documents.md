@@ -33,10 +33,12 @@ sequenceDiagram
 |---|---|---|
 | List a view of the inbox (inbox, needs attention, trash), newest first, paged | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/documents?view=…` |
 | Count the documents of each view, for the tabs | Same | `GET …/documents/counts` |
+| Read one document in whichever view it is, such as the original a copy was found to be | Same | `GET …/documents/{id}` |
 | Download the original file | Same | `GET …/documents/{id}/file` |
 
 - The backend streams the file from Cloud Storage after the permission check; there are no public or signed links (ADR 0030).
 - It is always sent as a download of a PDF (`Content-Disposition: attachment`, a name ending in `.pdf`, `nosniff`), so a browser never shows it as a page of rechnum (ADR 0031).
+- The document window shows the pages itself: PDF.js draws them into canvases only, with no text, annotation or link layer. PDF.js 6 compiles fonts without `eval` and runs no scripts outside its own viewer, which is not used. Its worker, fonts, CMaps and image decoders come from the app, never a CDN, and its JavaScript engine is not shipped. The download offers the file the window already fetched (ADR 0031, #267).
 - A document of another organization answers `404`, as one that does not exist.
 
 ## Deciding
