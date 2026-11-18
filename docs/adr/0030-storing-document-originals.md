@@ -1,6 +1,6 @@
 # 0030. Storing document originals
 
-- Status: Accepted (retention only at release, from the year of upload, by [0034](0034-locking-documents-only-at-release.md))
+- Status: Accepted (retention only at release, from the year of upload, by [0034](0034-locking-documents-only-at-release.md); files without a row deleted only on a task, by [0035](0035-deleting-files-only-on-a-task.md))
 - Date: 2026-11-16
 
 ## Context

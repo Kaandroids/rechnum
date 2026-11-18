@@ -63,7 +63,7 @@ class DocumentFiles {
         writer.close();
         var stored = storage.get(blob.getBlobId());
         if (stored == null || !base64BigEndian(crc32c.getValue()).equals(stored.getCrc32c())) {
-            // TODO(#264): remove files without a committed row, as ADR 0030 decides; until then they stay.
+            // Without a row the file is removed by its upload task (DocumentFileTasks, ADR 0030).
             throw new IOException("The stored file differs from the one received: " + blob.getName());
         }
         return new StoredFile(size, HexFormat.of().formatHex(sha256.digest()));
