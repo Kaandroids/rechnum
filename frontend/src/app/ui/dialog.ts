@@ -4,8 +4,12 @@ import { firstValueFrom } from 'rxjs';
 import { UiButton } from './button';
 import { UiIcon } from './icon';
 
-/** Dangerous: remove, revoke, leave. Consequential: release, make someone an owner. */
-export type ConfirmTone = 'danger' | 'consequential';
+/**
+ * Dangerous: remove, revoke, leave. Consequential: release, make someone an owner. Warning: the
+ * action would drop work under way, so staying is the main choice, such as leaving while files
+ * upload.
+ */
+export type ConfirmTone = 'danger' | 'consequential' | 'warning';
 
 export interface ConfirmOptions {
   /** A question, such as "Remove Lea Koch?". */
@@ -24,6 +28,8 @@ export interface ConfirmOptions {
   confirmation?: string;
   /** What the action is taken on, such as the file to delete, with what tells it apart. */
   items?: { name: string; detail: string }[];
+  /** For a warning: the safe choice, the main button, such as "Keep uploading". Cancel otherwise. */
+  stay?: string;
 }
 
 interface ConfirmData extends ConfirmOptions {
@@ -46,6 +52,11 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
     classes: 'border-info-line bg-info-surface',
     mark: 'text-accent',
     icon: INFO_ICON,
+  },
+  warning: {
+    classes: 'border-attention-line bg-attention-surface',
+    mark: 'text-attention-mark',
+    icon: 'M8 2l6.5 11.5h-13z M8 6.5v3.2 M8 11.6v.1',
   },
 };
 
@@ -126,18 +137,34 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
       }
     </div>
     <div class="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-3.5">
-      <!-- Focus starts here, on the safe choice, even below a confirmation to tick. -->
-      <button uiButton="secondary" type="button" data-initial-focus (click)="ref.close(false)" i18n>
-        Cancel
-      </button>
-      <button
-        [uiButton]="data.tone === 'consequential' ? 'primary' : 'danger'"
-        type="button"
-        [disabled]="data.confirmation && !confirmed()"
-        (click)="ref.close(true)"
-      >
-        {{ data.action }}
-      </button>
+      @if (data.tone === 'warning') {
+        <button uiButton="secondary" type="button" (click)="ref.close(true)">
+          {{ data.action }}
+        </button>
+        <!-- Staying is the main choice, and focus starts on it. -->
+        <button uiButton="primary" type="button" data-initial-focus (click)="ref.close(false)">
+          {{ data.stay }}
+        </button>
+      } @else {
+        <!-- Focus starts here, on the safe choice, even below a confirmation to tick. -->
+        <button
+          uiButton="secondary"
+          type="button"
+          data-initial-focus
+          (click)="ref.close(false)"
+          i18n
+        >
+          Cancel
+        </button>
+        <button
+          [uiButton]="data.tone === 'consequential' ? 'primary' : 'danger'"
+          type="button"
+          [disabled]="data.confirmation && !confirmed()"
+          (click)="ref.close(true)"
+        >
+          {{ data.action }}
+        </button>
+      }
     </div>
   `,
 })
