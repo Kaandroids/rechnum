@@ -283,9 +283,11 @@ describe('DocumentWindow', () => {
       'Existing file, page 2 of 2',
     ]);
     // Named after the file: whether it is a voucher is not known yet.
-    const toolbar = window().querySelector('#comparison [role="toolbar"]')!;
+    const toolbar = window().querySelector('#comparison [role="group"]')!;
     expect(
-      Array.from(toolbar.querySelectorAll('button[id]'), (each) => each.textContent?.trim()),
+      Array.from(toolbar.querySelectorAll('button[id]:not(#existing-menu)'), (each) =>
+        each.textContent?.trim(),
+      ),
     ).toEqual(['Put the new file in the trash', 'Keep the new file']);
     expect(document.activeElement?.id).toBe('comparison');
     // A decision or the window's cross ends it.
@@ -297,6 +299,10 @@ describe('DocumentWindow', () => {
 
     await existing('Open the existing file');
     expect(document.querySelector('ui-menu [aria-hidden="true"]')?.textContent?.trim()).toBe(
+      'Existing file · RE-2026-11-4711.pdf',
+    );
+    // Heard too: the menu is named by it.
+    expect(document.querySelector('ui-menu')?.getAttribute('aria-label')).toBe(
       'Existing file · RE-2026-11-4711.pdf',
     );
     expect(menuItems()).toEqual(['Open the existing file', 'Put the existing file in the trash']);
@@ -478,7 +484,9 @@ describe('DocumentWindow', () => {
   it('shows a viewer the comparison without decisions on either file', async () => {
     await comparing(COPY, VIEWER);
 
-    expect(window().querySelectorAll('#comparison [role="toolbar"] button[id]').length).toBe(0);
+    expect(
+      window().querySelectorAll('#comparison [role="group"] button[id]:not(#existing-menu)').length,
+    ).toBe(0);
     await existing('Open the existing file');
     expect(menuItems()).toEqual(['Open the existing file']);
   });
@@ -496,6 +504,53 @@ describe('DocumentWindow', () => {
     expect(windows[1].querySelector('h2')?.textContent?.trim()).toBe('RE-2026-11-4711.pdf');
   });
 
+  it('closes when the existing file is deleted for good in its own window', async () => {
+    const { closed } = await comparing(COPY);
+
+    (await existing('Open the existing file'))!.click();
+    await settle();
+    // As the inner window closes after deleting it for good.
+    TestBed.inject(Dialog).openDialogs.at(-1)!.close({
+      notice: '“RE-2026-11-4711.pdf” was deleted for good.',
+      document: null,
+    });
+
+    expect(await closed).toEqual({
+      notice:
+        '“RE-2026-11-4711.pdf” was deleted for good. “RE-2026-11-4711 (1).pdf” is now a document of its own.',
+      document: { ...COPY, state: 'RECEIVED' },
+    });
+  });
+
+  // Not decided on the new file believing the original is still in the inbox (review of #292).
+  it('says in the comparison when the existing file is in the trash', async () => {
+    const { http } = await open(COPY);
+    http
+      .expectOne(`${DOCUMENTS}/doc-1`)
+      .flush({ ...ORIGINAL, discardedAt: '2026-11-17T08:00:00Z' });
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    expect(window().querySelector('#comparison')?.textContent).toContain(
+      'The existing file is in the trash.',
+    );
+  });
+
+  // The menu gives focus back to its button as it closes: a dialog opened from it returns there.
+  it('returns focus to the menu button after a dialog opened from the menu', async () => {
+    await comparing(COPY);
+
+    (await existing('Open the existing file'))!.click();
+    await settle();
+    // The inner window returns focus to where it was when it opened.
+    TestBed.inject(Dialog).openDialogs.at(-1)!.close();
+    await settle();
+
+    expect(document.activeElement?.id).toBe('existing-menu');
+  });
+
   it('says so when the other document cannot be loaded for comparing', async () => {
     const { http } = await open(COPY);
     http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
@@ -507,6 +562,7 @@ describe('DocumentWindow', () => {
     http
       .expectOne(`${DOCUMENTS}/doc-1/file`)
       .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
     await settle();
 
     expect(window().querySelector('[role="alert"]')?.textContent).toContain(
@@ -648,7 +704,7 @@ describe('DocumentWindow', () => {
   // Zoom (#306): as wide as the room by default, set levels, keys and Ctrl + wheel.
   describe('zoom', () => {
     function toolbar() {
-      return window().querySelector('[role="toolbar"]')!;
+      return window().querySelector('[aria-label="View of the pages"]')!;
     }
     function level(): string {
       const select = toolbar().querySelector('select')!;
@@ -689,10 +745,13 @@ describe('DocumentWindow', () => {
       toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom out"]')!.click();
       await settle();
       expect(level()).toBe('50 %');
-      // The smallest step: no further.
-      expect(
-        toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom out"]')!.disabled,
-      ).toBe(true);
+      // The smallest step: no further, and focus stays on the button.
+      const out = toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom out"]')!;
+      expect(out.getAttribute('aria-disabled')).toBe('true');
+      expect(out.disabled).toBe(false);
+      out.click();
+      await settle();
+      expect(level()).toBe('50 %');
 
       toolbar().querySelector<HTMLButtonElement>('button[aria-pressed]')!.click();
       await settle();
@@ -746,7 +805,7 @@ describe('DocumentWindow', () => {
       expect(level()).toBe('Width (81 %)');
     });
 
-    it('zooms with Ctrl and the wheel, as a trackpad pinches, but scrolls without', async () => {
+    it('zooms with a pinch on a trackpad, leaving Ctrl and the mouse wheel to the browser', async () => {
       const { http } = await open(ORIGINAL);
       file(http, 'doc-1');
       await settle();
@@ -758,6 +817,10 @@ describe('DocumentWindow', () => {
       };
 
       expect(wheel(-30, false).defaultPrevented).toBe(false);
+      // A mouse wheel with Ctrl: the browser zooms the whole app.
+      expect(wheel(-100, true).defaultPrevented).toBe(false);
+      await settle();
+      expect(level()).toBe('Width (81 %)');
       expect(wheel(-30, true).defaultPrevented).toBe(true);
       await settle();
       // A step once small movements add up.
@@ -773,8 +836,11 @@ describe('DocumentWindow', () => {
       await settle();
       await settle();
 
+      // A phone shows the window full screen already; once on, the button stays to turn it off.
+      expect(button('Full screen')!.classList).toContain('max-sm:hidden');
       button('Full screen')!.click();
       await settle();
+      expect(button('Full screen')!.classList).not.toContain('max-sm:hidden');
       expect(window().classList).toContain('w-screen');
       expect(window().querySelector('aside')).toBeNull();
       expect(button('Full screen')!.getAttribute('aria-pressed')).toBe('true');
@@ -793,7 +859,7 @@ describe('DocumentWindow', () => {
       await settle();
       await settle();
 
-      expect(window().querySelector('[role="toolbar"]')).toBeNull();
+      expect(window().querySelector('[aria-label="View of the pages"]')).toBeNull();
     });
 
     it('zooms both sides of the comparison together', async () => {
