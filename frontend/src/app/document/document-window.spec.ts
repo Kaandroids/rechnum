@@ -211,10 +211,14 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('Duplicate PDF');
     button('Keep: a document of its own')!.click();
     await settle();
-    http.expectOne({ url: `${DOCUMENTS}/doc-3/keep`, method: 'POST' }).flush(COPY);
+    http
+      .expectOne({ url: `${DOCUMENTS}/doc-3/keep`, method: 'POST' })
+      .flush({ ...COPY, state: 'RECEIVED' });
 
+    // As the decision left it, so where it is listed it opens as it is now.
     expect(await closed).toEqual({
       notice: '“RE-2026-11-4711 (1).pdf” is now a document of its own.',
+      document: { ...COPY, state: 'RECEIVED' },
     });
   });
 
@@ -385,6 +389,7 @@ describe('DocumentWindow', () => {
     expect(await closed).toEqual({
       notice:
         '“RE-2026-11-4711.pdf” was deleted for good. “RE-2026-11-4711 (1).pdf” is now a document of its own.',
+      document: { ...COPY, state: 'RECEIVED' },
     });
   });
 
@@ -523,6 +528,7 @@ describe('DocumentWindow', () => {
     expect(await closed).toEqual({
       notice: '“RE-2026-11-4711.pdf” is in the trash.',
       discarded: ORIGINAL,
+      document: { ...ORIGINAL, discardedAt: '2026-11-18T10:00:00Z' },
     });
   });
 
@@ -553,7 +559,10 @@ describe('DocumentWindow', () => {
     await settle();
     http.expectOne({ url: `${DOCUMENTS}/doc-1/restore`, method: 'POST' }).flush(ORIGINAL);
 
-    expect(await closed).toEqual({ notice: '“RE-2026-11-4711.pdf” is back in the inbox.' });
+    expect(await closed).toEqual({
+      notice: '“RE-2026-11-4711.pdf” is back in the inbox.',
+      document: ORIGINAL,
+    });
   });
 
   it('closes and lets the list show the change when someone else decided meanwhile', async () => {
