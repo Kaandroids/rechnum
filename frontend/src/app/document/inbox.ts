@@ -11,6 +11,7 @@ import {
   Injector,
   LOCALE_ID,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -50,6 +51,8 @@ const VIEWS: readonly View[] = ['INBOX', 'ATTENTION', 'TRASH'];
 const PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 300;
 const ANYONE = 'anyone';
+// The longest term the server takes.
+const MAX_QUERY_LENGTH = 200;
 type Period = 'any' | 'today' | 'week' | 'month';
 
 /** Where the next page begins. */
@@ -156,6 +159,7 @@ interface Cursor {
         i18n-label
         placeholder="Search…"
         i18n-placeholder
+        [maxLength]="MAX_QUERY_LENGTH"
         [value]="query()"
         (valueChange)="type($event)"
       />
@@ -201,7 +205,7 @@ interface Cursor {
       [class]="focusOutline"
     >
       <!-- What a view or a further page brought, for those who cannot see the list change. -->
-      <p role="status" class="sr-only">{{ listStatus() }}</p>
+      <p role="status" class="sr-only">{{ status() }}</p>
       @if (failed()) {
         <div class="flex flex-col items-start gap-3 p-6 sm:p-8">
           <ui-alert class="self-stretch">{{ failureMessage() }}</ui-alert>
@@ -267,10 +271,13 @@ interface Cursor {
                     <!-- What the search found in the name is marked; each part its own element, so no space
                          comes between them. -->
                     <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">
-                      @for (part of nameParts(document.fileName); track $index) {
+                      @for (part of names().get(document.id); track $index) {
                         @if (part.hit) {
-                          <!-- Without the marker's padding, which would read as a space in the name. -->
-                          <mark uiMarker class="px-0!">{{ part.text }}</mark>
+                          <!-- Without the marker's padding, which would read as a space in the name; underlined,
+                               so the match shows without its color too. -->
+                          <mark uiMarker class="px-0! underline decoration-2 underline-offset-2">{{
+                            part.text
+                          }}</mark>
                         } @else {
                           <span>{{ part.text }}</span>
                         }
@@ -442,13 +449,29 @@ export class Inbox {
 
   // Search and filters (#317). The term goes in a POST body, never in a URL (ADR 0036).
   protected readonly ANYONE = ANYONE;
+  protected readonly MAX_QUERY_LENGTH = MAX_QUERY_LENGTH;
+  // What the member has typed and chosen…
   protected readonly query = signal('');
   protected readonly uploadedBy = signal(ANYONE);
   protected readonly period = signal<Period>('any');
+  /**
+   * …and the search the list shows, taken from it when it is sent: the term typed meanwhile does not
+   * mark or page a list it did not find, and the period's start stays put for all its pages.
+   */
+  private readonly applied = signal<DocumentFilter | null>(null);
   private readonly uploaders = signal<DocumentUploader[]>([]);
-  protected readonly searching = computed(
-    () => this.query().trim() !== '' || this.uploadedBy() !== ANYONE || this.period() !== 'any',
-  );
+  private readonly searchField = viewChild.required(UiSearchField);
+  protected readonly searching = computed(() => this.applied() !== null);
+  /** Each name in parts, those the search found marked; split again only when list or term change. */
+  protected readonly names = computed(() => {
+    const query = this.applied()?.query ?? null;
+    return new Map(
+      (this.documents() ?? []).map((document) => [
+        document.id,
+        nameParts(document.fileName, query),
+      ]),
+    );
+  });
   protected readonly uploaderChoices = computed<Choice[]>(() => [
     { value: ANYONE, label: $localize`Everyone` },
     ...this.uploaders().map((uploader) => ({
@@ -484,6 +507,11 @@ export class Inbox {
       : $localize`${found}:count: documents in “${view}:view:”`;
   });
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  // Once a search's page is there, its result line is what is read out; until the next change.
+  private readonly announceResult = signal(false);
+  protected readonly status = computed(() =>
+    this.announceResult() && this.resultLine() ? this.resultLine() : this.listStatus(),
+  );
 
   protected readonly emptyTitle = computed(() => {
     if (this.searching()) {
@@ -500,8 +528,9 @@ export class Inbox {
   });
 
   protected readonly emptyText = computed(() => {
-    if (this.searching()) {
-      const query = this.query().trim();
+    const applied = this.applied();
+    if (applied) {
+      const query = applied.query;
       const view = this.viewLabel(this.view());
       return query
         ? $localize`No file name in “${view}:view:” contains “${query}:query:”. The other views show their matches in their counts.`
@@ -585,7 +614,16 @@ export class Inbox {
   protected type(value: string): void {
     this.query.set(value);
     clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.search(), SEARCH_DELAY_MS);
+    this.searchTimer = setTimeout(() => {
+      // Moved on into the list meanwhile: it goes with the old result, so focus waits on the list.
+      const inList = this.document
+        .getElementById('documents')
+        ?.contains(this.document.activeElement);
+      this.search();
+      if (inList) {
+        this.focus('documents');
+      }
+    }, SEARCH_DELAY_MS);
   }
 
   protected pickUploader(value: string): void {
@@ -604,31 +642,7 @@ export class Inbox {
     this.uploadedBy.set(ANYONE);
     this.period.set('any');
     this.search();
-    afterNextRender(
-      () => this.document.querySelector<HTMLElement>('ui-search-field input')?.focus(),
-      {
-        injector: this.injector,
-      },
-    );
-  }
-
-  /** The parts of a name, those the search found marked. */
-  protected nameParts(name: string): { text: string; hit: boolean }[] {
-    const query = this.query();
-    if (!query.trim()) {
-      return [{ text: name, hit: false }];
-    }
-    const parts: { text: string; hit: boolean }[] = [];
-    const lower = name.toLowerCase();
-    const wanted = query.toLowerCase();
-    let start = 0;
-    for (let at = lower.indexOf(wanted); at >= 0; at = lower.indexOf(wanted, at + wanted.length)) {
-      parts.push({ text: name.slice(start, at), hit: false });
-      parts.push({ text: name.slice(at, at + wanted.length), hit: true });
-      start = at + wanted.length;
-    }
-    parts.push({ text: name.slice(start), hit: false });
-    return parts.filter((part) => part.text !== '');
+    afterNextRender(() => this.searchField().focus(), { injector: this.injector });
   }
 
   protected size(bytes: number): string {
@@ -850,6 +864,7 @@ export class Inbox {
       }
       this.documents.set([...(this.documents() ?? []), ...page.documents]);
       this.next.set(cursor(page.nextUploadedAt, page.nextId));
+      this.announceResult.set(false);
       this.listStatus.set($localize`More documents loaded: ${page.documents.length}:count:.`);
       // The button goes with the last page: focus moves on to the first document it brought.
       if (this.next() === null) {
@@ -890,6 +905,7 @@ export class Inbox {
     this.moreFailure.set(null);
     this.loadingMore.set(false);
     this.busy.set(false);
+    this.announceResult.set(false);
     this.listStatus.set($localize`Loading documents…`);
     try {
       const page = await firstValueFrom(this.list());
@@ -906,6 +922,9 @@ export class Inbox {
             ? $localize`1 document`
             : $localize`${page.documents.length}:count: documents`,
       );
+      // With a search, the total in the view, as the result line shows it, once its count is there.
+      // Nothing found reads better as such than as "0 documents".
+      this.announceResult.set(this.searching() && page.documents.length > 0);
     } catch (error) {
       if (this.outdated(version)) {
         return;
@@ -935,6 +954,16 @@ export class Inbox {
 
   private search(): void {
     clearTimeout(this.searchTimer);
+    const query = this.query();
+    const filter: DocumentFilter = {
+      // As typed, spaces included; nothing when blank.
+      query: query.trim() ? query : null,
+      uploadedBy: this.uploadedBy() === ANYONE ? null : this.uploadedBy(),
+      uploadedSince: since(this.period(), new Date()),
+    };
+    this.applied.set(filter.query || filter.uploadedBy || filter.uploadedSince ? filter : null);
+    // The counts of the search before are not those of this one.
+    this.counts.set(null);
     this.notice.set(null);
     this.undoable.set(null);
     this.actionFailure.set(null);
@@ -954,23 +983,14 @@ export class Inbox {
     }
   }
 
-  private filter(): DocumentFilter {
-    const query = this.query();
-    return {
-      // As typed, spaces included; nothing when blank.
-      query: query.trim() ? query : null,
-      uploadedBy: this.uploadedBy() === ANYONE ? null : this.uploadedBy(),
-      uploadedSince: since(this.period()),
-    };
-  }
-
   private async loadCounts(): Promise<void> {
     // Only the latest answer counts: an earlier one may arrive after it.
     const version = ++this.countsVersion;
     const current = () => !this.destroyRef.destroyed && version === this.countsVersion;
     try {
+      const applied = this.applied();
       const counts = await firstValueFrom(
-        this.searching() ? this.api.countSearch(this.filter()) : this.api.countDocuments(),
+        applied ? this.api.countSearch(applied) : this.api.countDocuments(),
       );
       if (current()) {
         this.counts.set(counts);
@@ -984,12 +1004,13 @@ export class Inbox {
   }
 
   private list(before?: Cursor) {
-    if (!this.searching()) {
+    const applied = this.applied();
+    if (!applied) {
       return this.api.listDocuments(this.view(), before?.uploadedAt, before?.id, PAGE_SIZE);
     }
     return this.api.searchDocuments({
       view: this.view(),
-      filter: this.filter(),
+      filter: applied,
       beforeUploadedAt: before?.uploadedAt ?? null,
       beforeId: before?.id ?? null,
       size: PAGE_SIZE,
@@ -1005,19 +1026,47 @@ export class Inbox {
   }
 }
 
-/** Where a period begins, in the member's own time: today from midnight, this month from its first. */
-function since(period: Period): string | null {
-  const now = new Date();
+/**
+ * Where a period begins, in whole days of the member's own time, as the audit log counts them:
+ * today from midnight, the last 7 days as today and the 6 before it, this month from its first.
+ */
+function since(period: Period, now: Date): string | null {
   switch (period) {
     case 'any':
       return null;
     case 'today':
       return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
     case 'week':
-      return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).toISOString();
     case 'month':
       return new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
   }
+}
+
+/**
+ * The parts of a name, those matching the term marked, case aside. Compared in place on the name
+ * itself: lower-casing can change a name's length ("İ"), which would shift every mark after it.
+ */
+function nameParts(name: string, query: string | null): { text: string; hit: boolean }[] {
+  if (!query) {
+    return [{ text: name, hit: false }];
+  }
+  const wanted = query.toLowerCase();
+  const parts: { text: string; hit: boolean }[] = [];
+  let start = 0;
+  let at = 0;
+  while (at + query.length <= name.length) {
+    if (name.slice(at, at + query.length).toLowerCase() === wanted) {
+      parts.push({ text: name.slice(start, at), hit: false });
+      parts.push({ text: name.slice(at, at + query.length), hit: true });
+      at += query.length;
+      start = at;
+    } else {
+      at++;
+    }
+  }
+  parts.push({ text: name.slice(start), hit: false });
+  return parts.filter((part) => part.text !== '');
 }
 
 function cursor(
