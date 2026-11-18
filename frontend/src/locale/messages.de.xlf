@@ -2177,9 +2177,9 @@
       </segment>
     </unit>
     <unit id="8345718959093957018">
-      <segment state="initial">
+      <segment state="translated">
         <source><ph id="0" equiv="size" disp="size"/> · checksum <ph id="1" equiv="checksum" disp="checksum"/>… · in the trash since <ph id="2" equiv="date" disp="formatDate(document.discardedAt, &apos;mediumDate&apos;, locale, timezone)"/></source>
-        <target><ph id="0" equiv="size" disp="size"/> · Prüfsumme <ph id="1" equiv="checksum" disp="checksum"/>… · im Papierkorb seit <ph id="2" equiv="date" disp="formatDate(document.discardedAt, &apos;shortDate&apos;, locale)"/></target>
+        <target><ph id="0" equiv="size" disp="size"/> · Prüfsumme <ph id="1" equiv="checksum" disp="checksum"/>… · im Papierkorb seit <ph id="2" equiv="date" disp="formatDate(document.discardedAt, &apos;mediumDate&apos;, locale, timezone)"/></target>
       </segment>
     </unit>
     <unit id="8350876957095042871">
