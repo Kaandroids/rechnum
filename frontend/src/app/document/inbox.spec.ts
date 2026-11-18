@@ -191,10 +191,10 @@ describe('Inbox', () => {
 
     expect(tabs(fixture)).toEqual(['All 5 (on)', 'Needs attention 1', 'Trash 3']);
     expect(rows(fixture)).toEqual([
-      'PDF RE-2026-11-4711.pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Received',
-      'PDF RE-2026-11-4711 (1).pdf 182 KB | Tobias Weber | 11/15, 05:03 PM | Duplicate',
+      'RE-2026-11-4711.pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Received',
+      'RE-2026-11-4711 (1).pdf 182 KB | Tobias Weber | 11/15, 05:03 PM | Duplicate',
       // A current member without a name by address; another year with its year.
-      'PDF Tankquittung_Aral_14-11.pdf 1.2 MB | tobias@muster.de | 12/30/2025, 11:26 AM | Received',
+      'Tankquittung_Aral_14-11.pdf 1.2 MB | tobias@muster.de | 12/30/2025, 11:26 AM | Received',
     ]);
     expect(status(fixture)).toBe('3 documents');
     // Named by what it holds, in the list of regions as well.
@@ -224,7 +224,7 @@ describe('Inbox', () => {
 
     expect(tabs(fixture)).toEqual(['All 5', 'Needs attention 1 (on)', 'Trash 3']);
     expect(rows(fixture)).toEqual([
-      'PDF RE-2026-11-4711 (1).pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Duplicate',
+      'RE-2026-11-4711 (1).pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Duplicate',
     ]);
   });
 
@@ -363,8 +363,8 @@ describe('Inbox', () => {
     await settle(fixture);
 
     expect(rows(fixture)).toEqual([
-      'PDF Newsletter_November.pdf 640 KB · uploaded by Anna Neumann | Discarded on Nov 14, 2026 by Lea Koch Will be deleted after Dec 31, 2027 | Restore Delete for good',
-      'PDF Silvester.pdf 182 KB · uploaded by a former member | Discarded on Dec 31, 2026 by a former member Will be deleted after Dec 31, 2028 | Restore Delete for good',
+      'Newsletter_November.pdf 640 KB · uploaded by Anna Neumann | Discarded on Nov 14, 2026 by Lea Koch Will be deleted after Dec 31, 2027 | Restore Delete for good',
+      'Silvester.pdf 182 KB · uploaded by a former member | Discarded on Dec 31, 2026 by a former member Will be deleted after Dec 31, 2028 | Restore Delete for good',
     ]);
     // Rows alternate in tone (#263).
     expect((fixture.nativeElement.querySelector('li[id]') as HTMLElement).className).toContain(
@@ -425,7 +425,7 @@ describe('Inbox', () => {
     counts(http, { inbox: 6, attention: 1, trash: 2 });
     await settle(fixture);
 
-    expect(rows(fixture).map((row) => row.split(' ')[1])).toEqual([
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual([
       'Newsletter_November.pdf',
       'Werbung_Bürobedarf.pdf',
     ]);
@@ -434,7 +434,7 @@ describe('Inbox', () => {
     expect(globalThis.document.activeElement?.id).toBe('document-doc-7');
 
     // The notice goes with its button; focus stays in the page.
-    clickButton(fixture, 'Close');
+    fixture.nativeElement.querySelector('[role="status"] button[aria-label="Close"]').click();
     await settle(fixture);
     expect(text(fixture)).not.toContain('is back in the inbox');
     expect(globalThis.document.activeElement?.id).toBe('documents');
@@ -613,7 +613,7 @@ describe('Inbox', () => {
     request.flush({ documents: [discarded('doc-7', 'Werbung_Bürobedarf.pdf')] });
     counts(http);
     await settle(fixture);
-    expect(rows(fixture).map((row) => row.split(' ')[1])).toEqual(['Werbung_Bürobedarf.pdf']);
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual(['Werbung_Bürobedarf.pdf']);
   });
 
   it('shows no failure of another view while the chosen one loads', async () => {
@@ -871,6 +871,6 @@ describe('Inbox', () => {
 
     trashed.flush({ documents: [discarded('doc-5', 'Newsletter_November.pdf')] });
     await settle(fixture);
-    expect(rows(fixture).map((row) => row.split(' ')[1])).toEqual(['Newsletter_November.pdf']);
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual(['Newsletter_November.pdf']);
   });
 });
