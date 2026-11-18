@@ -80,7 +80,7 @@ describe('UiAlert', () => {
     const alert: HTMLElement = fixture.nativeElement.querySelector('ui-alert');
 
     expect(Array.from(alert.children, (child) => child.tagName)).toEqual([
-      'svg',
+      'UI-ICON',
       'DIV',
       'BUTTON',
       'BUTTON',
