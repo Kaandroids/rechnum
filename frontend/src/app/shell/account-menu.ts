@@ -25,7 +25,7 @@ import { FOCUS_OUTLINE } from '../ui/focus';
           <span class="sr-only">({{ email }})</span>
         }
       </span>
-      <ui-icon class="text-muted" [size]="16" path="M4 6l4 4 4-4" />
+      <ui-icon class="text-muted" [size]="16" name="expand" />
     </button>
     <ui-menu #menu="ngMenu" edge="end" class="w-70" (itemSelected)="choose($event)">
       @if (name(); as name) {

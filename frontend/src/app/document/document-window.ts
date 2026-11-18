@@ -25,7 +25,7 @@ import { DocumentResponse, DocumentsService, DocumentSummary } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { Organizations } from '../organization/organizations';
-import { CLOSE_ICON, StatusTone, UiAlert, UiButton, UiDialogs, UiIcon, UiStatus } from '../ui';
+import { StatusTone, UiAlert, UiButton, UiDialogs, UiIcon, UiStatus } from '../ui';
 import { confirmDeletion, fileSize, inDoubt, lastDayKept, personName } from './document-format';
 import { PdfPages } from './pdf-pages';
 
@@ -74,8 +74,6 @@ interface Action {
   run: () => void;
 }
 
-const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
-
 /**
  * A document of the inbox in a window (#267, ADR 0031; design canvas "Belegfenster A"): its pages,
  * what is known about it and what a member may decide about it. A possible duplicate is compared
@@ -121,7 +119,7 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
         i18n-aria-label
         (click)="ref.close()"
       >
-        <ui-icon [path]="closeIcon" />
+        <ui-icon name="close" />
       </button>
     </div>
 
@@ -145,11 +143,7 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="flex items-center gap-2 text-sm font-bold">
-              <ui-icon
-                path="M8 1.5a6.5 6.5 0 110 13 6.5 6.5 0 010-13zM5 8.3l2 2 4-4.3"
-                [size]="16"
-                class="text-success-mark"
-              />
+              <ui-icon name="success" [size]="16" class="text-success-mark" />
               <ng-container i18n>Same checksum: the same file</ng-container>
             </span>
             <button uiButton="secondary" size="small" type="button" (click)="endComparison()" i18n>
@@ -295,7 +289,7 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
               [attr.aria-disabled]="downloading() || null"
               (click)="download()"
             >
-              <ui-icon [path]="downloadIcon" [size]="16" />
+              <ui-icon name="download" [size]="16" />
               <ng-container i18n>Download the original</ng-container>
             </button>
           </div>
@@ -340,7 +334,6 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
   `,
 })
 export class DocumentWindow {
-  protected readonly closeIcon = CLOSE_ICON;
   protected readonly ref = inject<DialogRef<DocumentWindowResult>>(DialogRef);
   protected readonly document = inject<DocumentWindowData>(DIALOG_DATA).document;
   private readonly api = inject(DocumentsService);
@@ -352,7 +345,6 @@ export class DocumentWindow {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  protected readonly downloadIcon = DOWNLOAD_ICON;
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
   /** The header's height: the column sticks below it, and what is focused scrolls clear of it. */
   protected readonly headerHeight = signal(0);

@@ -19,7 +19,7 @@ import { apiFailure } from '../auth/api-failure';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { UiButton, UiHeading, UiIcon, UiLink } from '../ui';
-import { DOCUMENT_ICON, fileSize, inDoubt, personName, UPLOAD_ICON } from './document-format';
+import { fileSize, inDoubt, personName } from './document-format';
 import { openDocumentWindow } from './document-window';
 import { UploadsUnderWay } from './uploads-under-way';
 
@@ -96,7 +96,7 @@ interface FileUpload {
         (dragleave)="dragging.set(false)"
         (drop)="drop($event)"
       >
-        <ui-icon [path]="uploadIcon" [size]="32" class="text-muted" />
+        <ui-icon name="upload" [size]="32" class="text-muted" />
         <span class="font-display text-lg font-extrabold" i18n>Drag files here</span>
         <span
           class="text-sm text-muted"
@@ -107,7 +107,7 @@ interface FileUpload {
         <span
           class="inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 text-sm font-bold text-ink"
         >
-          <ui-icon [path]="folderIcon" [size]="14" />
+          <ui-icon name="folder" [size]="14" />
           <ng-container i18n>Choose files</ng-container>
         </span>
         <!-- Visually hidden, still in the tab order: the label shows its focus. -->
@@ -149,7 +149,7 @@ interface FileUpload {
               <span
                 class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
               >
-                <ui-icon [path]="documentIcon" [size]="20" />
+                <ui-icon name="document" [size]="20" />
               </span>
               <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-1.5">
                 <span class="flex flex-wrap items-baseline gap-x-2.5">
@@ -222,9 +222,6 @@ export class Upload {
   private readonly page = inject(DOCUMENT);
   private readonly underWay = inject(UploadsUnderWay);
 
-  protected readonly uploadIcon = UPLOAD_ICON;
-  protected readonly folderIcon = 'M2.5 4.5h4l1.5 1.5h5.5v7h-11z';
-  protected readonly documentIcon = DOCUMENT_ICON;
   protected readonly view = $localize`:open a document|Opens an uploaded document:View`;
   protected readonly check = $localize`:open a duplicate|Opens an uploaded possible duplicate:Check`;
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));

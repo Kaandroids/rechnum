@@ -21,7 +21,6 @@ import {
   UiButton,
   UiDialogs,
   UiHeading,
-  CLOSE_ICON,
   UiIcon,
   UiSegment,
   UiSegmented,
@@ -29,14 +28,7 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
-import {
-  confirmDeletion,
-  DOCUMENT_ICON,
-  fileSize,
-  lastDayKept,
-  personName,
-  UPLOAD_ICON,
-} from './document-format';
+import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
 import { DocumentWindow, DocumentWindowResult, openDocumentWindow } from './document-window';
 
 type View = 'INBOX' | 'ATTENTION' | 'TRASH';
@@ -93,7 +85,7 @@ interface Cursor {
                   [attr.aria-disabled]="busy() || null"
                   (click)="undo()"
                 >
-                  <ui-icon [path]="undoIcon" [size]="14" />
+                  <ui-icon name="undo" [size]="14" />
                   <ng-container i18n>Undo</ng-container>
                 </button>
               }
@@ -106,7 +98,7 @@ interface Cursor {
                 i18n-aria-label
                 (click)="closeNotice()"
               >
-                <ui-icon [path]="closeIcon" [size]="16" />
+                <ui-icon name="close" [size]="16" />
               </button>
             </ui-alert>
           } @else if (actionFailure(); as message) {
@@ -117,7 +109,7 @@ interface Cursor {
 
       @if (canEdit()) {
         <a uiButton routerLink="/inbox/upload" class="shrink-0">
-          <ui-icon [path]="uploadIcon" [size]="16" />
+          <ui-icon name="upload" [size]="16" />
           <ng-container i18n>Upload documents</ng-container>
         </a>
       }
@@ -193,7 +185,7 @@ interface Cursor {
                   <span
                     class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
                   >
-                    <ui-icon [path]="documentIcon" [size]="20" />
+                    <ui-icon name="document" [size]="20" />
                   </span>
                   <span class="flex min-w-0 flex-col gap-0.5">
                     <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">{{
@@ -341,11 +333,6 @@ export class Inbox {
   protected readonly views = VIEWS;
   protected readonly skeletons = ['60%', '45%', '70%', '50%'];
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
-  protected readonly uploadIcon = UPLOAD_ICON;
-  protected readonly documentIcon = DOCUMENT_ICON;
-  protected readonly closeIcon = CLOSE_ICON;
-  /** An arrow turning back. */
-  protected readonly undoIcon = 'M5.5 3L2.5 6l3 3M2.5 6h7a3.75 3.75 0 0 1 0 7.5H8';
   protected readonly buttonOutline = FOCUS_OUTLINE;
 
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
