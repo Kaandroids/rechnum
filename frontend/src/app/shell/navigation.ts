@@ -30,6 +30,17 @@ export const NAVIGATION: NavGroup[] = [
     ],
   },
   {
+    label: $localize`Accounting`,
+    items: [
+      {
+        path: '/inbox',
+        label: $localize`Inbox`,
+        icon: 'M2.5 9.5h3l1 1.5h3l1-1.5h3M2.5 9.5L4 3.5h8l1.5 6V13h-11z',
+        permission: 'VIEW_DOCUMENTS',
+      },
+    ],
+  },
+  {
     label: $localize`Organization`,
     items: [
       {
