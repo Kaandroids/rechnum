@@ -5,6 +5,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService, LoginResponse } from '../api';
 import { apiFailure } from './api-failure';
 import { SKIP_REFRESH } from './skip-refresh';
+import { tokenClaims } from './token-claims';
 
 // Refreshed this long before it expires, so requests in flight do not run into an expired token.
 const REFRESH_AHEAD_MS = 60_000;
@@ -33,11 +34,12 @@ const RETRY_AFTER_TRANSIENT_FAILURE_MS = 15_000;
 export class Session {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly endHandlers = new Set<() => void>();
 
   private readonly token = signal<string | null>(null);
   readonly authenticated = computed(() => this.token() !== null);
   /** The signed-in user's id (the token's subject), for what the browser keeps per user. */
-  readonly userId = computed(() => subject(this.token()));
+  readonly userId = computed(() => tokenClaims(this.token()).user);
 
   // Selected per tab, not per session: other tabs keep working in theirs (ADR 0019). A reload asks
   // the restored session for the same one.
@@ -148,9 +150,20 @@ export class Session {
     this.end();
   }
 
+  /**
+   * Runs `handler` the moment the session ends, before anything else can happen, such as closing
+   * the dialogs that show its data. Returns what stops it. Kept out of the session itself so the
+   * dialog code stays out of the first download.
+   */
+  onEnd(handler: () => void): () => void {
+    this.endHandlers.add(handler);
+    return () => this.endHandlers.delete(handler);
+  }
+
   /** Forgets the session locally, e.g. when the server no longer accepts it. */
   end() {
     this.ended++;
+    this.endHandlers.forEach((handler) => handler());
     clearTimeout(this.refreshTimer);
     this.token.set(null);
     this.setOrganization(null);
@@ -250,16 +263,6 @@ export class Session {
 
 // Read without checking the signature: the backend checks it on every request, and the id only
 // keys what this browser remembers for the user.
-function subject(token: string | null): string | null {
-  try {
-    const payload = token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const sub: unknown = JSON.parse(atob(payload)).sub;
-    return typeof sub === 'string' ? sub : null;
-  } catch {
-    return null;
-  }
-}
-
 function inTurnWithOtherTabs<T>(task: () => Promise<T>): Promise<T> {
   // Web Locks are missing in old browsers and test environments; the backend tolerates parallel
   // refreshes for a short time anyway (ADR 0011).

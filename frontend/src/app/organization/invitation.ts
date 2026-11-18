@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpStatusCode } from '@angular/common/http';
 import {
@@ -358,6 +359,7 @@ export class Invitation {
   private readonly dialogs = inject(UiDialogs);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(Dialog);
   /** While accepting, declining or signing out, so none of them is sent twice. */
   protected readonly busy = signal(false);
   /** Why answering failed, shown above the button. */
@@ -378,6 +380,8 @@ export class Invitation {
   });
 
   constructor() {
+    // Outside the shell: its question closes here when the session ends meanwhile.
+    this.destroyRef.onDestroy(this.session.onEnd(() => this.dialog.closeAll()));
     effect(() => {
       const token = this.token();
       untracked(() => void this.load(token));

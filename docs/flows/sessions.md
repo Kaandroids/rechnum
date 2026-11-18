@@ -44,6 +44,9 @@ sequenceDiagram
     B->>R: Rate limit per IP
     alt token unused, session active, still a member
         B-->>F: New access token + new refresh cookie (rotation)
+        opt started by a 401, and the new token for the same account (and organization)
+            F->>B: The rejected call once more, with the new token
+        end
     else token used within 30 s (another tab)
         B-->>F: 401, session kept (ADR 0011)
     else token used earlier (copied)
@@ -55,6 +58,8 @@ sequenceDiagram
         B-->>F: 403, cookie still valid: the frontend goes on without an organization
     end
 ```
+
+A call rejected with `401` is sent once more with the new token, but only when that token is for the same account and, for calls under `/organizations/current/`, the same organization as the token it was sent with. The token, not the URL, names who acts and in which organization: retried as another account signed in meanwhile, the call would act as that person; after a switch, an upload started in one organization would land in another's inbox. Otherwise the call fails with its `401`.
 
 Tabs refresh one after another (Web Locks), so they do not use the same token at once. A rejected origin and a lost membership both answer `403`; the frontend cannot tell them apart yet and takes it for a lost membership (#39). Without the hint that this browser had a session, a page load sends no refresh, which would only fail and count against the limit (ADR 0013).
 

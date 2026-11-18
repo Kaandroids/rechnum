@@ -1,11 +1,13 @@
 import { MediaMatcher } from '@angular/cdk/layout';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { accessToken, authPageProviders, clickButton, text, settle, signIn } from '../auth/testing';
 import { Session } from '../auth/session';
 import { answerSelection, organization } from '../organization/testing';
 import { Organizations } from '../organization/organizations';
+import { UploadsUnderWay } from '../document/uploads-under-way';
 import { Shell } from './shell';
 
 /** A screen of a given width, answering min-width queries in rem as the browser would. */
@@ -476,6 +478,84 @@ describe('Shell', () => {
       expect(TestBed.inject(Session).organizationId()).toBe('org-2');
       expect(outlet(fixture)).not.toBeNull();
       expect(outlet(fixture)).not.toBe(before);
+    });
+
+    // The upload page starts anew too: files still to upload would be dropped.
+    it('asks before a switch drops files still to upload, and stays if the member wants', async () => {
+      const { fixture, http } = await inMuster();
+      TestBed.inject(UploadsUnderWay).watch(signal([{ name: 'a.pdf', detail: 'Waiting…' }]));
+
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      const warning = document.querySelector('[role="alertdialog"]')!;
+      expect(warning.textContent).toContain(
+        'If you switch to “Zeta AG” now, it will not be uploaded.',
+      );
+      Array.from(warning.querySelectorAll('button'))
+        .find((button) => button.textContent?.trim() === 'Keep uploading')!
+        .click();
+      await settle(fixture);
+
+      http.expectNone('/api/auth/organization');
+      expect(TestBed.inject(Session).organizationId()).toBe('org-1');
+      TestBed.inject(UploadsUnderWay).watch(null);
+    });
+
+    it('asks again after a switch the member went on with failed', async () => {
+      const { fixture, http } = await inMuster();
+      TestBed.inject(UploadsUnderWay).watch(signal([{ name: 'a.pdf', detail: 'Waiting…' }]));
+
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      Array.from(document.querySelectorAll('[role="alertdialog"] button'))
+        .find((button) => button.textContent?.trim() === 'Switch anyway')!
+        .dispatchEvent(new Event('click'));
+      await settle(fixture);
+      http
+        .expectOne('/api/auth/organization')
+        .flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle(fixture);
+
+      // Still on the page, still uploading: the next switch asks again.
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+      TestBed.inject(UploadsUnderWay).watch(null);
+    });
+
+    it('drops the answer when the organization changed while it was asked', async () => {
+      const { fixture, http } = await inMuster();
+      TestBed.inject(UploadsUnderWay).watch(signal([{ name: 'a.pdf', detail: 'Waiting…' }]));
+
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      // Such as the app moving on after the membership was lost.
+      const moved = TestBed.inject(Session).selectOrganization('org-2');
+      answerSelection('org-2');
+      await moved;
+      Array.from(document.querySelectorAll('[role="alertdialog"] button'))
+        .find((button) => button.textContent?.trim() === 'Switch anyway')!
+        .dispatchEvent(new Event('click'));
+      await settle(fixture);
+
+      http.expectNone('/api/auth/organization');
+      TestBed.inject(UploadsUnderWay).watch(null);
+    });
+
+    // The question belongs to the session it was asked in.
+    it('closes the question and switches nothing when the session ends meanwhile', async () => {
+      const { fixture, http } = await inMuster();
+      TestBed.inject(UploadsUnderWay).watch(signal([{ name: 'a.pdf', detail: 'Waiting…' }]));
+
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      TestBed.inject(Session).end();
+
+      // At once: the login page may replace the shell before the next change detection.
+      expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+      await settle(fixture);
+      http.expectNone('/api/auth/organization');
+      TestBed.inject(UploadsUnderWay).watch(null);
     });
 
     it('stays and says so when the switch failed', async () => {

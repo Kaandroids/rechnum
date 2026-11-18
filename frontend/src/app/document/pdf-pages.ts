@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   effect,
   ElementRef,
@@ -13,6 +14,7 @@ import {
   untracked,
   viewChildren,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { OpenedPdf, PdfRenderer } from './pdf-renderer';
 
 let nextId = 0;
@@ -20,11 +22,20 @@ let nextId = 0;
 // Drawn this wide when the space for it cannot be measured, such as before the window has a size.
 const FALLBACK_WIDTH = 640;
 
-/** The pages of a PDF, one under the other, drawn as images (ADR 0031). */
+/**
+ * The pages of a PDF, one under the other, drawn as images (ADR 0031): as wide as there is room, or
+ * at a zoom level, drawn anew at its size so they stay sharp (#306). Wider than the room, the pages
+ * start at its left edge, so all of them can be scrolled to.
+ */
 @Component({
   selector: 'app-pdf-pages',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4' },
+  host: {
+    class: 'flex flex-col gap-4',
+    '[class.w-max]': 'zoom() !== null',
+    '[class.min-w-full]': 'zoom() !== null',
+    '[class.items-center]': 'zoom() !== null',
+  },
   template: `
     @if (failed()) {
       <p role="alert" class="rounded-md border border-line bg-surface p-4 text-sm text-muted" i18n>
@@ -48,7 +59,9 @@ const FALLBACK_WIDTH = 640;
           [attr.data-page]="page"
           [attr.aria-label]="pageLabel(page)"
           [attr.aria-describedby]="noteId"
-          class="block h-auto w-full rounded-xs border border-line bg-white shadow-card"
+          class="block h-auto max-w-none rounded-xs border border-line bg-white shadow-card"
+          [class.w-full]="width() === null"
+          [style.width.px]="width()"
           [class.aspect-[1/1.414]]="!drawn().has(page)"
         ></canvas>
       }
@@ -60,19 +73,38 @@ export class PdfPages {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly page = inject(DOCUMENT);
 
   readonly file = input.required<Blob>();
   /** Names whose document it is where two are shown side by side, such as "This document". */
   readonly name = input<string | null>(null);
+  /** In percent of the page's printed size; null: as wide as there is room. */
+  readonly zoom = input<number | null>(null);
   readonly pageCount = output<number>();
+  /** The zoom level at which a page fills the room, for the toolbar to say. */
+  readonly fitZoom = output<number>();
+  /** The page most in view, for the toolbar to say. */
+  readonly visiblePage = output<number>();
 
   protected readonly pages = signal<number[] | null>(null);
   protected readonly noteId = `pdf-pages-note-${nextId++}`;
   protected readonly failed = signal(false);
   protected readonly drawn = signal<ReadonlySet<number>>(new Set());
   private readonly canvases = viewChildren<ElementRef<HTMLCanvasElement>>('canvas');
+  /** The first page's width at 100 %, once the document is open. */
+  private readonly naturalWidth = signal<number | null>(null);
+  /** The width pages are shown at when zoomed; null: as wide as the room. */
+  protected readonly width = computed(() => {
+    const zoom = this.zoom();
+    const natural = this.naturalWidth();
+    return zoom === null || natural === null ? null : Math.round((natural * zoom) / 100);
+  });
   private opened: OpenedPdf | null = null;
   private observer: IntersectionObserver | null = null;
+  private stopWatching: () => void = () => undefined;
+  private resizing: ResizeObserver | null = null;
+  /** The width the pages were last drawn at, to tell when the room has changed enough. */
+  private drawnWidth = 0;
   // One page at a time: PDF.js draws in order, and a long document is not drawn all at once.
   private queue = Promise.resolve();
   // Counts the files shown: drawing for an earlier one stops once a later one is set.
@@ -83,8 +115,21 @@ export class PdfPages {
       const file = this.file();
       untracked(() => void this.show(file));
     });
+    // Drawn anew at the new size, near the screen first: until then a page keeps its old drawing
+    // and its shape, scaled, rather than going blank.
+    effect(() => {
+      this.width();
+      untracked(() => {
+        const pdf = this.opened;
+        if (pdf && this.pages() !== null) {
+          afterNextRender(() => this.draw(pdf, this.version), { injector: this.injector });
+        }
+      });
+    });
     this.destroyRef.onDestroy(() => {
       this.observer?.disconnect();
+      this.stopWatching();
+      this.resizing?.disconnect();
       this.opened?.close();
     });
   }
@@ -100,8 +145,11 @@ export class PdfPages {
   private async show(file: Blob): Promise<void> {
     const version = ++this.version;
     this.observer?.disconnect();
+    this.stopWatching();
+    this.resizing?.disconnect();
     this.opened?.close();
     this.opened = null;
+    this.naturalWidth.set(null);
     this.pages.set(null);
     this.drawn.set(new Set());
     this.failed.set(false);
@@ -114,7 +162,31 @@ export class PdfPages {
       this.opened = pdf;
       this.pageCount.emit(pdf.pageCount);
       this.pages.set(Array.from({ length: pdf.pageCount }, (_, index) => index + 1));
-      afterNextRender(() => void this.draw(pdf, version), { injector: this.injector });
+      afterNextRender(
+        () => {
+          // Zoomed already, the pages wait for their size: drawn once, at it.
+          if (this.zoom() === null) {
+            this.draw(pdf, version);
+          }
+          this.watchVisibility(version);
+        },
+        { injector: this.injector },
+      );
+      // Known a moment later; until then the pages fill the room, as they do without a zoom.
+      const natural = await pdf.pageWidth(1);
+      if (this.outdated(version)) {
+        return;
+      }
+      this.naturalWidth.set(natural);
+      afterNextRender(
+        () => {
+          if (this.width() === null) {
+            this.fitZoom.emit(Math.round((this.roomWidth() / natural) * 100));
+          }
+          this.watchRoom(pdf, natural, version);
+        },
+        { injector: this.injector },
+      );
     } catch {
       // A damaged or unreadable PDF: the original can still be downloaded, which the window offers.
       if (!this.outdated(version)) {
@@ -128,7 +200,9 @@ export class PdfPages {
    * more canvas memory than a phone gives a page. Without IntersectionObserver, all are drawn.
    */
   private draw(pdf: OpenedPdf, version: number): void {
-    const width = this.host.nativeElement.clientWidth || FALLBACK_WIDTH;
+    this.observer?.disconnect();
+    const width = this.width() ?? this.roomWidth();
+    this.drawnWidth = width;
     const pageOf = (canvas: Element) => Number(canvas.getAttribute('data-page'));
     const canvases = this.canvases().map((canvas) => canvas.nativeElement);
     if (typeof IntersectionObserver === 'undefined') {
@@ -172,6 +246,75 @@ export class PdfPages {
         }
       }
     });
+  }
+
+  /** The room the pages have when they fill it, as measured. */
+  private roomWidth(): number {
+    return this.host.nativeElement.clientWidth || FALLBACK_WIDTH;
+  }
+
+  /**
+   * When the room changes, such as in full screen or on turning a phone, says the new fit and, if
+   * the pages fill the room, draws them anew so they stay sharp.
+   */
+  private watchRoom(pdf: OpenedPdf, natural: number, version: number): void {
+    const room = this.host.nativeElement.parentElement;
+    if (typeof ResizeObserver === 'undefined' || !room || this.outdated(version)) {
+      return;
+    }
+    this.resizing?.disconnect();
+    this.resizing = new ResizeObserver(() => {
+      if (this.outdated(version)) {
+        return;
+      }
+      // Zoomed, the room is no longer the one the pages fill: the fit stays as it was said.
+      if (this.width() !== null) {
+        return;
+      }
+      const width = this.roomWidth();
+      this.fitZoom.emit(Math.round((width / natural) * 100));
+      // Small changes, such as a scroll bar coming, are not worth drawing every page again.
+      if (Math.abs(width - this.drawnWidth) > 40) {
+        this.draw(pdf, version);
+      }
+    });
+    this.resizing.observe(room);
+  }
+
+  /**
+   * Tells which page holds the middle of the view, as the member scrolls: by position, which also
+   * holds for a page taller than the view, as one zoomed far in is.
+   */
+  private watchVisibility(version: number): void {
+    const view = this.page.defaultView;
+    if (!view || this.outdated(version)) {
+      return;
+    }
+    let pending = false;
+    const measure = () => {
+      pending = false;
+      if (this.outdated(version)) {
+        return;
+      }
+      const middle = view.innerHeight / 2;
+      const canvas = this.canvases().find((each) => {
+        const box = each.nativeElement.getBoundingClientRect();
+        return box.top <= middle && box.bottom >= middle;
+      });
+      if (canvas) {
+        this.visiblePage.emit(Number(canvas.nativeElement.getAttribute('data-page')));
+      }
+    };
+    // Scrolling happens in the window around the pages: caught on its way down the document.
+    const onScroll = () => {
+      if (!pending) {
+        pending = true;
+        view.requestAnimationFrame(measure);
+      }
+    };
+    this.stopWatching();
+    this.page.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    this.stopWatching = () => this.page.removeEventListener('scroll', onScroll, { capture: true });
   }
 
   private outdated(version: number): boolean {

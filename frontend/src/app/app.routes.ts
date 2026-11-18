@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './auth/guards';
+import type { Upload } from './document/upload';
 import { PATH_LABEL } from './shell/page-path';
 
 export const routes: Routes = [
@@ -75,6 +76,15 @@ export const routes: Routes = [
         title: $localize`Inbox · rechnum`,
         data: { [PATH_LABEL]: $localize`Inbox` },
         loadComponent: () => import('./document/inbox').then((m) => m.Inbox),
+      },
+      {
+        path: 'inbox/upload',
+        title: $localize`Upload documents · rechnum`,
+        data: { [PATH_LABEL]: $localize`Upload` },
+        loadComponent: () => import('./document/upload').then((m) => m.Upload),
+        // Leaving drops the files still to upload: the page asks first (design canvas, W1). Asked
+        // through the page, so the question's code stays out of the first download.
+        canDeactivate: [(upload: Upload) => upload.mayLeave()],
       },
       {
         path: 'members',
