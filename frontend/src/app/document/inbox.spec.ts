@@ -189,7 +189,7 @@ describe('Inbox', () => {
     expect(tabs(fixture)).toEqual(['All 5 (on)', 'Needs attention 1', 'Trash 3']);
     expect(rows(fixture)).toEqual([
       'PDF RE-2026-11-4711.pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Received',
-      'PDF RE-2026-11-4711 (1).pdf 182 KB | Tobias Weber | 11/15, 05:03 PM | Duplicate?',
+      'PDF RE-2026-11-4711 (1).pdf 182 KB | Tobias Weber | 11/15, 05:03 PM | Duplicate',
       // A current member without a name by address; another year with its year.
       'PDF Tankquittung_Aral_14-11.pdf 1.2 MB | tobias@muster.de | 12/30/2025, 11:26 AM | Received',
     ]);
@@ -221,7 +221,7 @@ describe('Inbox', () => {
 
     expect(tabs(fixture)).toEqual(['All 5', 'Needs attention 1 (on)', 'Trash 3']);
     expect(rows(fixture)).toEqual([
-      'PDF RE-2026-11-4711 (1).pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Duplicate?',
+      'PDF RE-2026-11-4711 (1).pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Duplicate',
     ]);
   });
 
