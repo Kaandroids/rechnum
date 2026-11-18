@@ -524,6 +524,31 @@ paths:
       summary: Delete a document in the trash for good
       tags:
       - documents
+    get:
+      operationId: getDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentSummary"
+          description: The document
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+      summary: "Read one document, in whichever view it is"
+      tags:
+      - documents
   /api/organizations/current/documents/{documentId}/discard:
     post:
       operationId: discardDocument

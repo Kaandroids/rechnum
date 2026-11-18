@@ -6,6 +6,11 @@
         <source><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="count"/> open</source>
       </segment>
     </unit>
+    <unit id="1116292907767978556">
+      <segment>
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
+      </segment>
+    </unit>
     <unit id="1119961813594245235">
       <segment>
         <source>Change the role of <ph id="0" equiv="name" disp="name"/>?</source>
@@ -14,6 +19,11 @@
     <unit id="1123425601515438065">
       <segment>
         <source>as <ph id="0" equiv="role" disp="roleLabel(entry.actorRole as Member.RoleEnum)"/></source>
+      </segment>
+    </unit>
+    <unit id="1133383174331985602">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong&gt;">Put it in the trash?</pc> The document leaves the inbox. You can restore it from the trash; after the end of the following year it is deleted.</source>
       </segment>
     </unit>
     <unit id="1144722711335201698">
@@ -34,6 +44,11 @@
     <unit id="1258715745774406204">
       <segment>
         <source>A deleted account</source>
+      </segment>
+    </unit>
+    <unit id="1264452608181094927">
+      <segment>
+        <source>PDF, <ph id="0" equiv="size" disp="size"/>, <ph id="1" equiv="pages" disp="pages"/> pages</source>
       </segment>
     </unit>
     <unit id="1271279211440201969">
@@ -116,6 +131,11 @@
         <source>Period</source>
       </segment>
     </unit>
+    <unit id="1509287945151478008">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> uploaded exactly this file on <ph id="1" equiv="at" disp="at"/>.</source>
+      </segment>
+    </unit>
     <unit id="1550778856107055522">
       <segment>
         <source>Recently opened</source>
@@ -196,6 +216,11 @@
         <source>Create an organization · rechnum</source>
       </segment>
     </unit>
+    <unit id="1968423120890399505">
+      <segment>
+        <source>Discard</source>
+      </segment>
+    </unit>
     <unit id="204331462017240645">
       <segment>
         <source>Owners and administrators can manage members.</source>
@@ -266,9 +291,19 @@
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
       </segment>
     </unit>
+    <unit id="2272108517688823601">
+      <segment>
+        <source>Checksum (SHA-256)</source>
+      </segment>
+    </unit>
     <unit id="2273088133016853024">
       <segment>
         <source>Leave</source>
+      </segment>
+    </unit>
+    <unit id="2290357708250890092">
+      <segment>
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is in the trash.</source>
       </segment>
     </unit>
     <unit id="2291677025101730688">
@@ -356,6 +391,16 @@
         <source>No entries for this selection.</source>
       </segment>
     </unit>
+    <unit id="2825093609304249365">
+      <segment>
+        <source>Uploaded</source>
+      </segment>
+    </unit>
+    <unit id="2831863568437167660">
+      <segment>
+        <source>PDF, <ph id="0" equiv="size" disp="size"/>, 1 page</source>
+      </segment>
+    </unit>
     <unit id="3000432470224935270">
       <segment>
         <source>This address has no account yet. Create it now, and you join straight away.</source>
@@ -376,9 +421,24 @@
         <source>Audit log</source>
       </segment>
     </unit>
+    <unit id="3074705642020010209">
+      <segment>
+        <source>Possibly a duplicate.</source>
+      </segment>
+    </unit>
     <unit id="3076687427621376223">
       <segment>
         <source>Organization</source>
+      </segment>
+    </unit>
+    <unit id="3087662486878056756">
+      <segment>
+        <source>Same checksum: the same file</source>
+      </segment>
+    </unit>
+    <unit id="3155857988238394567">
+      <segment>
+        <source>Confirm discarding</source>
       </segment>
     </unit>
     <unit id="3193976279273491157">
@@ -491,6 +551,11 @@
         <source>Save password</source>
       </segment>
     </unit>
+    <unit id="3533125939501264106">
+      <segment>
+        <source>The document cannot be shown here. Download the original to open it.</source>
+      </segment>
+    </unit>
     <unit id="3538634276910895484">
       <segment>
         <source>Enter your email address.</source>
@@ -556,6 +621,11 @@
         <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
       </segment>
     </unit>
+    <unit id="6584589213844643073">
+      <segment>
+        <source>In the trash since <ph id="0" equiv="INTERPOLATION" disp="{{ discardedAt | date: &apos;mediumDate&apos; }}"/>. Deleted for good after <ph id="1" equiv="INTERPOLATION_1" disp="{{ lastDay(discardedAt) }}"/>.</source>
+      </segment>
+    </unit>
     <unit id="6586970281585607273">
       <segment>
         <source>changed the role of <ph id="0" equiv="member" disp="subject"/> from <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> to <ph id="2" equiv="after" disp="this.role(entry.newValue)"/>.</source>
@@ -606,9 +676,19 @@
         <source>Results</source>
       </segment>
     </unit>
+    <unit id="6025304043847581648">
+      <segment>
+        <source>The other document could not be loaded.</source>
+      </segment>
+    </unit>
     <unit id="4313375896376507361">
       <segment>
         <source>invited person, without an account</source>
+      </segment>
+    </unit>
+    <unit id="4330422142245526788">
+      <segment>
+        <source>PDF, <ph id="0" equiv="size" disp="size"/></source>
       </segment>
     </unit>
     <unit id="434713590835818068">
@@ -651,6 +731,11 @@
         <source>Details</source>
       </segment>
     </unit>
+    <unit id="4450934802002454072">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/>, page <ph id="1" equiv="page" disp="page"/> of <ph id="2" equiv="count" disp="count"/></source>
+      </segment>
+    </unit>
     <unit id="446782022838720193">
       <segment>
         <source>Sign in · rechnum</source>
@@ -679,6 +764,11 @@
     <unit id="4562125641075813387">
       <segment>
         <source>Declined on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></source>
+      </segment>
+    </unit>
+    <unit id="4564191063394382395">
+      <segment>
+        <source>The original is in the trash.</source>
       </segment>
     </unit>
     <unit id="4627138648210714018">
@@ -821,6 +911,11 @@
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
       </segment>
     </unit>
+    <unit id="5131829437056557148">
+      <segment>
+        <source>Keep: a document of its own</source>
+      </segment>
+    </unit>
     <unit id="5140820566826331133">
       <segment>
         <source>What changed</source>
@@ -859,6 +954,16 @@
     <unit id="5253352473623357119">
       <segment>
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
+      </segment>
+    </unit>
+    <unit id="5276534433858504434">
+      <segment>
+        <source>About the document</source>
+      </segment>
+    </unit>
+    <unit id="5280167502256832498">
+      <segment>
+        <source>Put in the trash</source>
       </segment>
     </unit>
     <unit id="5328956594846283441">
@@ -946,6 +1051,11 @@
         <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
       </segment>
     </unit>
+    <unit id="6005337661677127647">
+      <segment>
+        <source>Compare</source>
+      </segment>
+    </unit>
     <unit id="6027148387537236943">
       <notes>
         <note category="description">All documents of the inbox</note>
@@ -995,6 +1105,11 @@
         <source>Duplicate</source>
       </segment>
     </unit>
+    <unit id="6622426865738689274">
+      <segment>
+        <source>The document cannot be shown here. Download the original to open it.</source>
+      </segment>
+    </unit>
     <unit id="6195145639963313026">
       <segment>
         <source>Remove <ph id="0" equiv="name" disp="displayName(member)"/></source>
@@ -1022,7 +1137,7 @@
     </unit>
     <unit id="62659089446794498">
       <segment>
-        <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is back in the inbox.</source>
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is back in the inbox.</source>
       </segment>
     </unit>
     <unit id="6266978291938277987">
@@ -1090,6 +1205,11 @@
         <source>The organization always needs at least one owner.</source>
       </segment>
     </unit>
+    <unit id="6418846808137145130">
+      <segment>
+        <source>Loading the document…</source>
+      </segment>
+    </unit>
     <unit id="6494213865687834581">
       <segment>
         <source>Request a new link</source>
@@ -1140,6 +1260,11 @@
         <source>Send again</source>
       </segment>
     </unit>
+    <unit id="6745156396217282500">
+      <segment>
+        <source>Restore from the trash</source>
+      </segment>
+    </unit>
     <unit id="6786081264513699795">
       <segment>
         <source>No entries for this selection.</source>
@@ -1165,6 +1290,11 @@
         <source>Someone without an account</source>
       </segment>
     </unit>
+    <unit id="6832879550227262389">
+      <segment>
+        <source>Comparison</source>
+      </segment>
+    </unit>
     <unit id="6940667349875532018">
       <segment>
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -1173,6 +1303,11 @@
     <unit id="6964159410783312048">
       <segment>
         <source>You are no longer a member of <ph id="0" equiv="organization" disp="organization"/>.</source>
+      </segment>
+    </unit>
+    <unit id="6966732682702822696">
+      <segment>
+        <source>Shown as an image. Download the original to read its text.</source>
       </segment>
     </unit>
     <unit id="6988163642565549513">
@@ -1198,6 +1333,11 @@
     <unit id="2952127331314675199">
       <segment>
         <source>Needs attention</source>
+      </segment>
+    </unit>
+    <unit id="2992983265761686670">
+      <segment>
+        <source>Page <ph id="0" equiv="page" disp="page"/> of <ph id="1" equiv="count" disp="count"/></source>
       </segment>
     </unit>
     <unit id="2993960130100275851">
@@ -1270,6 +1410,11 @@
         <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
       </segment>
     </unit>
+    <unit id="7312832003401130357">
+      <segment>
+        <source>Already there</source>
+      </segment>
+    </unit>
     <unit id="731541641883102183">
       <segment>
         <source>Expired on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
@@ -1283,6 +1428,11 @@
     <unit id="7330031149496672638">
       <segment>
         <source>You can now sign in with your email and password.</source>
+      </segment>
+    </unit>
+    <unit id="7429577215223479260">
+      <segment>
+        <source>Download the original</source>
       </segment>
     </unit>
     <unit id="7454909008150139834">
@@ -1383,6 +1533,11 @@
     <unit id="5576304735275207740">
       <segment>
         <source>Invitation · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="7819314041543176992">
+      <segment>
+        <source>Close</source>
       </segment>
     </unit>
     <unit id="7856641377555693087">
@@ -1520,6 +1675,11 @@
         <source>Create account and join</source>
       </segment>
     </unit>
+    <unit id="8260496761927371824">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong&gt;">This document</pc> · <ph id="1" equiv="INTERPOLATION" disp="{{ uploader(document) }}"/>, <ph id="2" equiv="INTERPOLATION_1" disp="{{ document.uploadedAt | date: &apos;short&apos; }}"/></source>
+      </segment>
+    </unit>
     <unit id="827200100431249089">
       <segment>
         <source>Expand sidebar</source>
@@ -1528,6 +1688,11 @@
     <unit id="8286132465275124807">
       <segment>
         <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</source>
+      </segment>
+    </unit>
+    <unit id="8312776167091885637">
+      <segment>
+        <source>Close comparison</source>
       </segment>
     </unit>
     <unit id="8350876957095042871">
@@ -1540,9 +1705,19 @@
         <source>Switch organization</source>
       </segment>
     </unit>
+    <unit id="8436913839331013691">
+      <segment>
+        <source>Accountants, administrators and owners decide whether it stays.</source>
+      </segment>
+    </unit>
     <unit id="8442008627796740616">
       <segment>
         <source>An entry was changed or removed outside rechnum. Checked on <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
+      </segment>
+    </unit>
+    <unit id="8455204924704616723">
+      <segment>
+        <source>File</source>
       </segment>
     </unit>
     <unit id="8462417627724236320">
@@ -1585,6 +1760,11 @@
         <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
       </segment>
     </unit>
+    <unit id="8606505657067347661">
+      <segment>
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” was changed by someone else meanwhile. The list shows it as it is now.</source>
+      </segment>
+    </unit>
     <unit id="8618224804651366925">
       <segment>
         <source>Decline</source>
@@ -1610,6 +1790,11 @@
         <source>Received</source>
       </segment>
     </unit>
+    <unit id="8702227600273897668">
+      <segment>
+        <source>Exactly this file was uploaded before.</source>
+      </segment>
+    </unit>
     <unit id="8710196465373591300">
       <segment>
         <source>The entries shown, as a CSV file for audit tools. Import it rather than opening it by double-click.</source>
@@ -1618,6 +1803,11 @@
     <unit id="8783719746917465199">
       <segment>
         <source>The documents could not be loaded. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
+    <unit id="8788664832880877911">
+      <segment>
+        <source>This document</source>
       </segment>
     </unit>
     <unit id="880335016726668701">
@@ -1702,7 +1892,7 @@
     </unit>
     <unit id="9038296584036732466">
       <segment>
-        <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
       </segment>
     </unit>
     <unit id="906364785081741148">
@@ -1718,6 +1908,11 @@
     <unit id="9093313975676151461">
       <segment>
         <source>Invite a member</source>
+      </segment>
+    </unit>
+    <unit id="9101107565217772224">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong&gt;">Already there</pc> · <ph id="1" equiv="INTERPOLATION" disp="{{ uploader(original) }}"/>, <ph id="2" equiv="INTERPOLATION_1" disp="{{ original.uploadedAt | date: &apos;short&apos; }}"/></source>
       </segment>
     </unit>
     <unit id="97386998223718992">

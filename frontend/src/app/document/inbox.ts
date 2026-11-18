@@ -1,10 +1,5 @@
-import {
-  DATE_PIPE_DEFAULT_OPTIONS,
-  DatePipe,
-  DOCUMENT,
-  formatDate,
-  formatNumber,
-} from '@angular/common';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
+import { DATE_PIPE_DEFAULT_OPTIONS, DatePipe, DOCUMENT } from '@angular/common';
 import { HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -18,12 +13,13 @@ import {
   signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DocumentCounts, DocumentPerson, DocumentsService, DocumentSummary } from '../api';
+import { DocumentCounts, DocumentsService, DocumentSummary } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
-import { displayName } from '../auth/person';
 import { UiAlert, UiButton, UiDialogs, UiHeading, UiSegment, UiSegmented, UiStatus } from '../ui';
-import { FOCUS_OUTLINE_INSET } from '../ui/focus';
+import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
+import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
+import { DocumentWindow, DocumentWindowData, DocumentWindowResult } from './document-window';
 
 type View = 'INBOX' | 'ATTENTION' | 'TRASH';
 
@@ -125,7 +121,13 @@ interface Cursor {
                 class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:px-5"
                 [class]="focusOutline"
               >
-                <span class="flex min-w-0 flex-1 basis-64 items-center gap-3">
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  class="flex min-w-0 flex-1 basis-64 cursor-pointer items-center gap-3 rounded-md text-left"
+                  [class]="buttonOutline"
+                  (click)="open(document)"
+                >
                   <span
                     aria-hidden="true"
                     class="flex h-10 w-8 shrink-0 items-end justify-center rounded-xs border border-line bg-surface pb-1 font-mono text-xs text-muted"
@@ -139,7 +141,7 @@ interface Cursor {
                       {{ view() === 'TRASH' ? sizeAndUploader(document) : size(document.size) }}
                     </span>
                   </span>
-                </span>
+                </button>
                 @if (view() === 'TRASH') {
                   <span class="flex min-w-0 basis-64 flex-col gap-0.5 text-sm text-muted">
                     <span i18n>Discarded on {{ document.discardedAt | date: 'mediumDate' }}</span>
@@ -257,6 +259,7 @@ export class Inbox {
   protected readonly organizations = inject(Organizations);
   private readonly api = inject(DocumentsService);
   private readonly dialogs = inject(UiDialogs);
+  private readonly dialog = inject(Dialog);
   private readonly locale = inject(LOCALE_ID);
   // As the date pipe shows the other dates.
   private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
@@ -276,6 +279,7 @@ export class Inbox {
   protected readonly views = VIEWS;
   protected readonly skeletons = ['60%', '45%', '70%', '50%'];
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
+  protected readonly buttonOutline = FOCUS_OUTLINE;
 
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
   protected readonly canDelete = computed(() => this.organizations.can('DELETE_DOCUMENTS'));
@@ -321,11 +325,16 @@ export class Inbox {
 
   // Counts the views chosen: an answer for an earlier one is not shown under a later one.
   private version = 0;
+  private window: DialogRef<DocumentWindowResult, DocumentWindow> | null = null;
   private countsVersion = 0;
 
   constructor() {
     void this.reload();
     void this.loadCounts();
+    // The window lives outside the page, and the CDK closes it on the browser's back button only:
+    // when the session ends or the organization changes, it goes with the page, so no document of
+    // the one before stays on screen.
+    this.destroyRef.onDestroy(() => this.window?.close(null));
   }
 
   protected viewLabel(view: View): string {
@@ -372,28 +381,24 @@ export class Inbox {
     void this.reload();
   }
 
-  /** In decimal units, as file managers show them: 182 KB, 1.2 MB. */
   protected size(bytes: number): string {
-    if (bytes >= 999_500) {
-      return `${formatNumber(bytes / 1e6, this.locale, '1.0-1')} MB`;
-    }
-    return `${formatNumber(Math.max(1, Math.round(bytes / 1000)), this.locale, '1.0-0')} KB`;
+    return fileSize(bytes, this.locale);
   }
 
   protected uploader(document: DocumentSummary): string {
-    return name(document.uploadedBy) ?? $localize`Former member`;
+    return personName(document.uploadedBy) ?? $localize`Former member`;
   }
 
   protected sizeAndUploader(document: DocumentSummary): string {
     const size = this.size(document.size);
-    const uploader = name(document.uploadedBy);
+    const uploader = personName(document.uploadedBy);
     return uploader
       ? $localize`${size}:size: · uploaded by ${uploader}:name:`
       : $localize`${size}:size: · uploaded by a former member`;
   }
 
   protected discardedBy(document: DocumentSummary): string {
-    const discarder = name(document.discardedBy);
+    const discarder = personName(document.discardedBy);
     return discarder ? $localize`by ${discarder}:name:` : $localize`by a former member`;
   }
 
@@ -405,19 +410,40 @@ export class Inbox {
     return format.format(at);
   }
 
-  /**
-   * A discarded document is erased once the year after its discarding has ended, as the year is in
-   * Germany then (ADR 0031): the last day it is kept.
-   */
   protected deletedAfter(document: DocumentSummary): string {
-    const discarded = new Date(document.discardedAt ?? document.uploadedAt);
-    const year = Number(
-      new Intl.DateTimeFormat('en', { timeZone: 'Europe/Berlin', year: 'numeric' }).format(
-        discarded,
-      ),
-    );
-    // Noon in UTC is the same day in every time zone the date is shown in.
-    return formatDate(`${year + 1}-12-31T12:00:00Z`, 'mediumDate', this.locale, 'UTC');
+    return lastDayKept(document.discardedAt ?? document.uploadedAt, this.locale);
+  }
+
+  /** Opens the document in a window; a decision taken there shows in the list and its counts. */
+  protected async open(document: DocumentSummary): Promise<void> {
+    const version = this.version;
+    const ref = (this.window = this.dialog.open<
+      DocumentWindowResult,
+      DocumentWindowData,
+      DocumentWindow
+    >(DocumentWindow, {
+      data: { document },
+      ariaModal: true,
+      ariaLabelledBy: 'document-window-title',
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+      backdropClass: 'bg-ink/45',
+      // The window sizes itself; the CDK would otherwise cap it at 80vw.
+      maxWidth: 'none',
+    }));
+    const done = await firstValueFrom(ref.closed);
+    this.window = null;
+    if (!done || this.destroyRef.destroyed) {
+      return;
+    }
+    this.notice.set(done);
+    void this.loadCounts();
+    // At once: the row it was opened from, where focus came back, goes with the reload.
+    this.focus('documents');
+    if (version === this.version) {
+      await this.reload();
+      this.focus('documents');
+    }
   }
 
   protected async restore(document: DocumentSummary): Promise<void> {
@@ -435,17 +461,7 @@ export class Inbox {
     if (this.busy()) {
       return;
     }
-    // Rechnum cannot tell a voucher from other files, so the member confirms this one is none:
-    // vouchers are kept for eight years (§ 147 AO, ADR 0031).
-    const size = this.size(document.size);
-    const checksum = document.sha256.slice(0, 8);
-    const confirmed = await this.dialogs.confirm({
-      title: $localize`Delete “${document.fileName}:fileName:” for good?`,
-      text: $localize`The file cannot be restored afterwards. Invoices and other vouchers must be kept for 8 years: only delete what is no voucher, such as a newsletter or a wrong file.`,
-      note: $localize`The audit log keeps a note that this file existed (${size}:size:, checksum ${checksum}:checksum:…) and that you deleted it.`,
-      confirmation: $localize`I confirm: this file is no voucher that must be kept.`,
-      action: $localize`Delete for good`,
-    });
+    const confirmed = await confirmDeletion(this.dialogs, document, this.locale);
     if (!confirmed || this.destroyRef.destroyed) {
       return;
     }
@@ -664,17 +680,6 @@ function cursor(
   id: string | null | undefined,
 ): Cursor | null {
   return uploadedAt && id ? { uploadedAt, id } : null;
-}
-
-/**
- * By name, or by email address for a current member without one. None for a member who has left or
- * whose account is deleted (GDPR, the backend's DocumentListing).
- */
-function name(person: DocumentPerson | undefined): string | null {
-  if (!person || (!person.firstName && !person.lastName && !person.email)) {
-    return null;
-  }
-  return displayName({ ...person, email: person.email ?? '' });
 }
 
 function dateTimeFormat(

@@ -177,6 +177,18 @@ class DocumentController {
         return listing.page(view, before, size);
     }
 
+    @GetMapping("/{documentId}")
+    @RequiresPermission(Permission.VIEW_DOCUMENTS)
+    @Operation(summary = "Read one document, in whichever view it is")
+    @ApiResponse(responseCode = "200", description = "The document")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    DocumentListing.DocumentSummary getDocument(@PathVariable UUID documentId) {
+        return listing.one(documentId);
+    }
+
     @GetMapping("/counts")
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
     @Operation(summary = "Count the documents of each view of the inbox")

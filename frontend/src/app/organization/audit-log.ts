@@ -27,6 +27,7 @@ import {
   Person,
 } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
+import { saveDownload } from '../download';
 import { avatarLetters, displayName } from '../auth/person';
 import { UiAlert, UiButton, UiHeading, UiSegment, UiSegmented, UiSelect } from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
@@ -38,7 +39,6 @@ type Period = 'last-30-days' | 'this-year' | 'all';
 
 const AREAS: readonly Area[] = ['member', 'invitation', 'organization', 'audit_log'];
 const PAGE_SIZE = 50;
-const DOWNLOAD_KEPT_MS = 60_000;
 
 /** A value an entry recorded, as the details show it; null where it had none. */
 interface Change {
@@ -794,7 +794,7 @@ export class AuditLog {
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.download(response);
+      saveDownload(this.document, response, 'audit-log.csv');
       // The export's own entry is the newest now; the pages loaded below stay.
       void this.addNewest();
     } catch (error) {
@@ -806,19 +806,6 @@ export class AuditLog {
         this.exporting.set(false);
       }
     }
-  }
-
-  private download(response: HttpResponse<Blob>): void {
-    const name =
-      /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ??
-      'audit-log.csv';
-    const url = URL.createObjectURL(response.body ?? new Blob());
-    const link = this.document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    // Not at once: some browsers read the file only after the click has returned.
-    setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_KEPT_MS);
   }
 
   /** The newest page for the filters chosen, from the start. */

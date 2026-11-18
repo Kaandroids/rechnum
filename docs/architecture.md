@@ -33,7 +33,7 @@ flowchart LR
     api --> mail
 ```
 
-- **Frontend:** a single-page app without server rendering. It calls the backend only through relative `/api` URLs (ADR 0005) with a client generated from the API spec (ADR 0002). It keeps the access token in memory only (ADR 0006).
+- **Frontend:** a single-page app without server rendering. It calls the backend only through relative `/api` URLs (ADR 0005) with a client generated from the API spec (ADR 0002). It keeps the access token in memory only (ADR 0006). It draws the pages of documents with PDF.js into canvases, its worker and data served from the app, never a CDN (ADR 0031).
 - **Backend:** one deployable unit made of modules (`identity`, `organization`, `audit`, `tenancy`, `ratelimit`, `mail`, `document`) that use each other only through their public API (ADR 0001).
 - **PostgreSQL:** one shared schema. Each organization is a tenant; its rows carry `tenant_id` and row-level security admits only the tenant in the access token (ADR 0003, 0019, 0020). Every change to an organization's data writes a hash-chained audit entry in the same transaction (ADR 0004, 0016, 0018).
 - **Redis:** counters of the rate limits on the public endpoints, on sending invitations, on checking and exporting the audit log, and on uploading documents (also their volume in bytes per organization and day) and downloading them, per member and per organization (ADR 0013, 0015, 0027, 0028, 0031), and the list of revoked sessions that every authenticated request checks (ADR 0012). Its availability is the API's availability.

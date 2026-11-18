@@ -12,20 +12,12 @@ import {
   text,
 } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
-import { answerSelection, organization } from '../organization/testing';
+import { ACCOUNTANT, answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
 import { Inbox } from './inbox';
+import { PdfRenderer } from './pdf-renderer';
 
 const LIST = '/api/organizations/current/documents';
 const COUNTS = '/api/organizations/current/documents/counts';
-
-const OWNER: Permission[] = [
-  'VIEW_ORGANIZATION',
-  'VIEW_DOCUMENTS',
-  'EDIT_DOCUMENTS',
-  'DELETE_DOCUMENTS',
-];
-const ACCOUNTANT: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_DOCUMENTS', 'EDIT_DOCUMENTS'];
-const VIEWER: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_DOCUMENTS'];
 
 const ANNA = { firstName: 'Anna', lastName: 'Neumann', email: null };
 const FORMER = { firstName: null, lastName: null, email: null };
@@ -71,6 +63,17 @@ describe('Inbox', () => {
       providers: [
         ...authPageProviders,
         { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { timezone: 'UTC' } },
+        // PDF.js needs a real browser; the window's own tests cover the drawing.
+        {
+          provide: PdfRenderer,
+          useValue: {
+            open: async () => ({
+              pageCount: 1,
+              draw: async () => undefined,
+              close: () => undefined,
+            }),
+          },
+        },
       ],
     });
     await signIn('user-1');
@@ -613,6 +616,65 @@ describe('Inbox', () => {
     expect(text(fixture)).toContain('Loading documents…');
     list(http).flush({ documents: [] });
     await settle(fixture);
+  });
+
+  it('opens a document in a window and shows the decision taken there in the list', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+
+    const open = fixture.nativeElement.querySelector(
+      'li[id] button[aria-haspopup="dialog"]',
+    ) as HTMLButtonElement;
+    expect(open.textContent).toContain('RE-2026-11-4711.pdf');
+    open.click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    const window = globalThis.document.querySelector('app-document-window') as HTMLElement;
+    const inWindow = (label: string) =>
+      Array.from(window.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === label,
+      )!;
+    inWindow('Discard').click();
+    await settle(fixture);
+    inWindow('Put in the trash').click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+
+    expect(globalThis.document.querySelector('app-document-window')).toBeNull();
+    expect(text(fixture)).toContain('“RE-2026-11-4711.pdf” is in the trash.');
+    // While the list loads again, not only after: the row focus came back to is gone.
+    expect(globalThis.document.activeElement?.id).toBe('documents');
+    counts(http, { inbox: 4, attention: 1, trash: 4 });
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await settle(fixture);
+    expect(tabs(fixture)).toEqual(['All 4 (on)', 'Needs attention 1', 'Trash 4']);
+    expect(globalThis.document.activeElement?.id).toBe('documents');
+  });
+
+  // The window lives outside the page: after a sign-out or a change of organization, no document
+  // of the one before may stay on screen.
+  it('closes the window when the page goes, as when the session ends', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    expect(globalThis.document.querySelector('app-document-window')).not.toBeNull();
+
+    fixture.destroy();
+    await settle();
+
+    expect(globalThis.document.querySelector('app-document-window')).toBeNull();
   });
 
   it('loads further pages from where the last one ended', async () => {
