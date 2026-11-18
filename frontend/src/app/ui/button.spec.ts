@@ -12,6 +12,7 @@ import { UiButton } from './button';
     <button uiButton="danger-text" size="small" type="button">Revoke</button>
     <button uiButton size type="button">Bare size</button>
     <button uiButton="icon" size="small" type="button" aria-label="Open menu">≡</button>
+    <button uiButton="danger-secondary" size="small" type="button">Delete for good</button>
   `,
 })
 class Host {}
@@ -31,6 +32,14 @@ describe('UiButton', () => {
     expect(save.classList).toContain('bg-ink');
     expect(cancel.disabled).toBe(true);
     expect(cancel.classList).toContain('text-accent');
+  });
+
+  it('outlines a destructive action that sits beside others in danger red', () => {
+    const remove = buttons()[7];
+
+    expect(remove.classList).toContain('border-danger');
+    expect(remove.classList).toContain('text-danger');
+    expect(remove.classList).toContain('bg-surface');
   });
 
   it('styles destructive actions in danger red', () => {
