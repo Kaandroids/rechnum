@@ -71,6 +71,12 @@ export const routes: Routes = [
         loadComponent: () => import('./home').then((m) => m.Home),
       },
       {
+        path: 'inbox',
+        title: $localize`Inbox · rechnum`,
+        data: { [PATH_LABEL]: $localize`Inbox` },
+        loadComponent: () => import('./document/inbox').then((m) => m.Inbox),
+      },
+      {
         path: 'members',
         title: $localize`Members · rechnum`,
         data: { [PATH_LABEL]: $localize`Members` },

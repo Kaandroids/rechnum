@@ -17,6 +17,16 @@ class Host {
   readonly chosen = signal('All');
 }
 
+@Component({
+  imports: [UiSegment, UiSegmented],
+  template: `
+    <ui-segmented label="View" [hideLabel]="true">
+      <button [uiSegment]="true">All</button>
+    </ui-segmented>
+  `,
+})
+class Hidden {}
+
 describe('UiSegmented', () => {
   function render() {
     const fixture = TestBed.createComponent(Host);
@@ -32,6 +42,17 @@ describe('UiSegmented', () => {
     const group = element.querySelector('[role="group"]')!;
     const label = element.querySelector(`#${group.getAttribute('aria-labelledby')}`);
     expect(label?.textContent?.trim()).toBe('Area');
+  });
+
+  it('keeps a hidden label for screen readers', () => {
+    const fixture = TestBed.createComponent(Hidden);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const group = element.querySelector('[role="group"]')!;
+    const label = element.querySelector(`#${group.getAttribute('aria-labelledby')}`);
+    expect(label?.textContent?.trim()).toBe('View');
+    expect(label?.classList).toContain('sr-only');
   });
 
   it('says which choice is on, and moves it with a click', () => {

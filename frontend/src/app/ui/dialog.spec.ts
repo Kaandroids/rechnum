@@ -50,9 +50,9 @@ describe('UiDialogs.confirm', () => {
     await settle();
 
     expect(dialog().getAttribute('aria-modal')).toBe('true');
-    expect(document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent).toBe(
-      'Remove Lea Koch?',
-    );
+    expect(
+      document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent?.trim(),
+    ).toBe('Remove Lea Koch?');
     expect(document.getElementById(dialog().getAttribute('aria-describedby')!)?.textContent).toBe(
       'Lea Koch loses access to Muster GmbH at once.',
     );
@@ -100,6 +100,29 @@ describe('UiDialogs.confirm', () => {
     await settle();
 
     expect(buttons()[1].classList).toContain('bg-ink');
+  });
+
+  // For what rechnum cannot check itself, such as whether a file is a voucher that must be kept.
+  it('takes the action only once the user ticks the confirmation, starting on Cancel', async () => {
+    const result = TestBed.inject(UiDialogs).confirm({
+      title: 'Delete “Newsletter.pdf” for good?',
+      text: 'The file cannot be restored afterwards.',
+      note: 'The audit log keeps a note that this file existed.',
+      confirmation: 'I confirm: this file is no voucher that must be kept.',
+      action: 'Delete for good',
+    });
+    await settle();
+    const [cancel, action] = buttons();
+
+    expect(document.activeElement).toBe(cancel);
+    expect(dialog().textContent).toContain('The audit log keeps a note that this file existed.');
+    expect(action.disabled).toBe(true);
+
+    dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await settle();
+    expect(action.disabled).toBe(false);
+    action.click();
+    expect(await result).toBe(true);
   });
 
   it('resolves false on Escape', async () => {
