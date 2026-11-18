@@ -2,17 +2,17 @@ import { NAVIGATION, NavGroup, visibleGroups } from './navigation';
 
 describe('visibleGroups', () => {
   const groups: NavGroup[] = [
-    { items: [{ path: '/', label: 'Overview', icon: '' }] },
+    { items: [{ path: '/', label: 'Overview', icon: 'overview' }] },
     {
       label: 'Organisation',
       items: [
-        { path: '/members', label: 'Members', icon: '' },
-        { path: '/log', label: 'Audit log', icon: '', permission: 'MANAGE_OWNERS' },
+        { path: '/members', label: 'Members', icon: 'overview' },
+        { path: '/log', label: 'Audit log', icon: 'overview', permission: 'MANAGE_OWNERS' },
       ],
     },
     {
       label: 'Owners',
-      items: [{ path: '/owners', label: 'Owners', icon: '', permission: 'MANAGE_OWNERS' }],
+      items: [{ path: '/owners', label: 'Owners', icon: 'overview', permission: 'MANAGE_OWNERS' }],
     },
   ];
 
