@@ -1834,6 +1834,12 @@
         <target>Sie können sich jetzt mit Ihrer E-Mail-Adresse und Ihrem Passwort anmelden.</target>
       </segment>
     </unit>
+    <unit id="6103338866465030014">
+      <segment state="translated">
+        <source>Not uploaded: you may no longer upload documents in this organization.</source>
+        <target>Nicht hochgeladen: Sie dürfen in dieser Organisation keine Belege mehr hochladen.</target>
+      </segment>
+    </unit>
     <unit id="6114177037184002117">
       <segment state="translated">
         <source>Download the original</source>

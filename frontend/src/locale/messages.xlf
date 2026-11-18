@@ -1530,6 +1530,11 @@
         <source>You can now sign in with your email and password.</source>
       </segment>
     </unit>
+    <unit id="6103338866465030014">
+      <segment>
+        <source>Not uploaded: you may no longer upload documents in this organization.</source>
+      </segment>
+    </unit>
     <unit id="6114177037184002117">
       <segment>
         <source>Download the original</source>

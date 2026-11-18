@@ -1,24 +1,26 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { DATE_PIPE_DEFAULT_OPTIONS, formatDate } from '@angular/common';
+import { DATE_PIPE_DEFAULT_OPTIONS, DOCUMENT, formatDate } from '@angular/common';
 import { HttpEventType, HttpStatusCode } from '@angular/common/http';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   inject,
+  Injector,
   LOCALE_ID,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, Subscription } from 'rxjs';
-import { DocumentsService, DocumentSummary } from '../api';
+import { DocumentResponse, DocumentsService, DocumentSummary } from '../api';
 import { apiFailure } from '../auth/api-failure';
+import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { UiButton, UiHeading, UiIcon, UiLink } from '../ui';
-import { FOCUS_OUTLINE } from '../ui/focus';
-import { fileSize, personName } from './document-format';
-import { DocumentWindow, DocumentWindowData, DocumentWindowResult } from './document-window';
+import { fileSize, personName, UPLOAD_ICON } from './document-format';
+import { openDocumentWindow } from './document-window';
 
 /** The largest file the backend takes (DocumentIntake.MAX_BYTES, ADR 0031). */
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -26,7 +28,15 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const PDF_HEADER = '%PDF-';
 
 type State =
-  'waiting' | 'uploading' | 'done' | 'duplicate' | 'notPdf' | 'tooBig' | 'limited' | 'failed';
+  | 'waiting'
+  | 'uploading'
+  | 'done'
+  | 'duplicate'
+  | 'notPdf'
+  | 'tooBig'
+  | 'limited'
+  | 'forbidden'
+  | 'failed';
 
 /** A file chosen in this visit of the page, and how far it got. */
 interface FileUpload {
@@ -36,12 +46,14 @@ interface FileUpload {
   progress: number;
   /** The document it became. */
   document: DocumentSummary | null;
+  /** What a decision in the document's window made of it, said instead of what it was. */
+  note: string | null;
   /** For a possible duplicate: who uploaded the same file when, as far as it could be read. */
   original: string | null;
+  /** The organization it was chosen for, which it is only ever sent to. */
+  organizationId: string | null;
   retryAfterMinutes: number;
 }
-
-const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
 
 /**
  * Uploading documents (#268, ADR 0031; design canvas "Eingang", the upload screen). Files are
@@ -53,7 +65,12 @@ const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
   selector: 'app-upload',
   imports: [RouterLink, UiButton, UiHeading, UiIcon, UiLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-6' },
+  host: {
+    class: 'flex flex-col gap-6',
+    // A file dropped just outside the field is not opened by the browser in place of the app.
+    '(window:dragover)': '$event.preventDefault()',
+    '(window:drop)': '$event.preventDefault()',
+  },
   template: `
     <div class="flex max-w-2xl flex-col gap-2">
       <a uiLink routerLink="/inbox" class="self-start text-sm">
@@ -94,13 +111,22 @@ const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
         />
       </label>
     } @else {
-      <p class="max-w-2xl rounded-md bg-ground p-4 text-sm" i18n>
+      <p
+        id="upload-viewer"
+        tabindex="-1"
+        class="max-w-2xl rounded-md bg-ground p-4 text-sm outline-none"
+        i18n
+      >
         Accountants, administrators and owners upload documents. You can see them in the inbox.
       </p>
     }
 
-    <!-- What each file came to, for those who cannot see the list change. -->
-    <p role="status" class="sr-only">{{ announcement() }}</p>
+    <!-- What each file came to, one line each, so results that come quickly are all read out. -->
+    <div role="log" class="sr-only">
+      @for (line of announcements(); track $index) {
+        <p>{{ line }}</p>
+      }
+    </div>
 
     @if (uploads().length > 0) {
       <section aria-labelledby="uploads-heading" class="flex flex-col gap-3">
@@ -118,7 +144,12 @@ const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
               >
               <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-1.5">
                 <span class="flex flex-wrap items-baseline gap-x-2.5">
-                  <span class="font-bold wrap-anywhere">{{ upload.file.name }}</span>
+                  <span
+                    [id]="'upload-name-' + upload.key"
+                    tabindex="-1"
+                    class="font-bold wrap-anywhere outline-none"
+                    >{{ upload.file.name }}</span
+                  >
                   <span class="text-sm text-muted">{{ size(upload.file.size) }}</span>
                 </span>
                 @if (upload.state === 'uploading') {
@@ -147,7 +178,7 @@ const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
                   type="button"
                   aria-haspopup="dialog"
                   [attr.aria-describedby]="'upload-name-' + upload.key"
-                  (click)="open(document)"
+                  (click)="open(upload, document)"
                 >
                   {{ upload.state === 'duplicate' ? check : view }}
                 </button>
@@ -163,8 +194,6 @@ const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
                   Try again
                 </button>
               }
-              <!-- Names the row's button, which says the same in every row. -->
-              <span [id]="'upload-name-' + upload.key" class="sr-only">{{ upload.file.name }}</span>
             </li>
           }
         </ul>
@@ -175,10 +204,13 @@ const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
 export class Upload {
   private readonly api = inject(DocumentsService);
   private readonly organizations = inject(Organizations);
+  private readonly session = inject(Session);
   private readonly dialog = inject(Dialog);
   private readonly locale = inject(LOCALE_ID);
   private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly page = inject(DOCUMENT);
 
   protected readonly uploadIcon = UPLOAD_ICON;
   protected readonly view = $localize`:open a document|Opens an uploaded document:View`;
@@ -186,7 +218,7 @@ export class Upload {
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
   protected readonly uploads = signal<FileUpload[]>([]);
   protected readonly dragging = signal(false);
-  protected readonly announcement = signal('');
+  protected readonly announcements = signal<string[]>([]);
 
   protected readonly heading = computed(() => {
     const count = this.uploads().length;
@@ -197,7 +229,8 @@ export class Upload {
 
   protected readonly dropClasses = computed(
     () =>
-      `${FOCUS_OUTLINE} focus-within:outline-2 ` +
+      // The input is hidden; the label shows its keyboard focus, as every control does.
+      'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ' +
       (this.dragging()
         ? 'border-accent bg-info-surface'
         : 'border-line-strong bg-ground hover:bg-subtle'),
@@ -206,6 +239,8 @@ export class Upload {
   private nextKey = 0;
   /** One upload at a time, in the order chosen. */
   private queue = Promise.resolve();
+  /** Until when the backend refuses uploads (429): files waiting till then are not sent. */
+  private limitedUntil = 0;
   private current: Subscription | null = null;
 
   constructor() {
@@ -232,8 +267,12 @@ export class Upload {
   }
 
   protected retry(upload: FileUpload): void {
-    this.update(upload.key, { state: 'waiting', progress: 0 });
+    this.update(upload.key, { state: 'waiting', progress: 0, note: null });
     this.enqueue(upload.key);
+    // The button goes with the failure: focus stays in its row.
+    afterNextRender(() => this.page.getElementById(`upload-name-${upload.key}`)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected size(bytes: number): string {
@@ -251,6 +290,9 @@ export class Upload {
   }
 
   protected message(upload: FileUpload): string {
+    if (upload.note) {
+      return upload.note;
+    }
     switch (upload.state) {
       case 'waiting':
         return $localize`Waiting…`;
@@ -272,6 +314,8 @@ export class Upload {
           : $localize`Not uploaded: many documents were uploaded in a short time. Please try again in ${upload.retryAfterMinutes}:minutes: minutes.`;
       case 'failed':
         return $localize`Not uploaded: something went wrong on our side. Please try again.`;
+      case 'forbidden':
+        return $localize`Not uploaded: you may no longer upload documents in this organization.`;
     }
   }
 
@@ -303,17 +347,15 @@ export class Upload {
     }
   }
 
-  /** Opens the document it became, as the inbox does; a decision there shows in the inbox. */
-  protected open(document: DocumentSummary): void {
-    this.dialog.open<DocumentWindowResult, DocumentWindowData, DocumentWindow>(DocumentWindow, {
-      data: { document },
-      ariaModal: true,
-      ariaLabelledBy: 'document-window-title',
-      autoFocus: 'first-tabbable',
-      restoreFocus: true,
-      backdropClass: 'bg-ink/45',
-      maxWidth: 'none',
-    });
+  /**
+   * Opens the document it became. A decision taken there, such as putting it in the trash, is said
+   * in its row instead of what it was before, and the row no longer opens it.
+   */
+  protected async open(upload: FileUpload, document: DocumentSummary): Promise<void> {
+    const done = await firstValueFrom(openDocumentWindow(this.dialog, document).closed);
+    if (done && !this.destroyRef.destroyed) {
+      this.update(upload.key, { document: null, note: done.notice });
+    }
   }
 
   private add(files: File[]): void {
@@ -327,7 +369,9 @@ export class Upload {
       progress: 0,
       document: null,
       original: null,
+      organizationId: this.session.organizationId(),
       retryAfterMinutes: 0,
+      note: null,
     }));
     // Shown newest first, as the inbox lists them; sent in the order chosen.
     this.uploads.update((uploads) => [...[...added].reverse(), ...uploads]);
@@ -335,7 +379,10 @@ export class Upload {
   }
 
   private enqueue(key: number): void {
-    this.queue = this.queue.then(() => this.upload(key));
+    // A file that fails in an unforeseen way must not hold up the ones after it.
+    this.queue = this.queue
+      .then(() => this.upload(key))
+      .catch(() => this.finish(key, { state: 'failed' }));
   }
 
   private async upload(key: number): Promise<void> {
@@ -347,30 +394,35 @@ export class Upload {
     if (upload.file.size > MAX_BYTES) {
       return this.finish(key, { state: 'tooBig' });
     }
-    if (!(await isPdf(upload.file))) {
+    if (!(await isPdf(upload.file).catch(() => false))) {
+      // Unreadable, such as moved or changed since it was chosen: not sent either.
       return this.finish(key, { state: 'notPdf' });
     }
+    // The world may have changed while the file was read: after leaving the page or switching to
+    // another organization, nothing more is sent, least of all to an organization it was not chosen
+    // for (the token is the session's, whichever organization it holds now).
+    if (this.destroyRef.destroyed || this.session.organizationId() !== upload.organizationId) {
+      return;
+    }
+    if (!this.canEdit()) {
+      return this.finish(key, { state: 'forbidden' });
+    }
+    const wait = this.limitedUntil - Date.now();
+    if (wait > 0) {
+      // Refused anyway until then: not sent, so it costs neither the time nor the limit.
+      return this.finish(key, { state: 'limited', retryAfterMinutes: Math.ceil(wait / 60_000) });
+    }
     this.update(key, { state: 'uploading', progress: 0 });
+    let document: DocumentResponse;
     try {
-      const document = await this.send(key, upload.file);
-      if (this.destroyRef.destroyed) {
-        return;
-      }
-      const summary = await this.summary(document.id);
-      if (!summary.duplicateOf) {
-        return this.finish(key, { state: 'done', document: summary });
-      }
-      return this.finish(key, {
-        state: 'duplicate',
-        document: summary,
-        original: await this.uploaderOf(summary.duplicateOf),
-      });
+      document = await this.send(key, upload.file);
     } catch (error) {
       if (this.destroyRef.destroyed) {
         return;
       }
       const failure = apiFailure(error);
       if (failure.kind === 'rate-limited') {
+        this.limitedUntil = Date.now() + failure.retryAfterMinutes * 60_000;
         return this.finish(key, { state: 'limited', retryAfterMinutes: failure.retryAfterMinutes });
       }
       if (failure.kind === 'rejected' && failure.status === HttpStatusCode.PayloadTooLarge) {
@@ -383,23 +435,57 @@ export class Upload {
         // Rights come with the list of organizations: loaded again, the page says the member may no
         // longer upload.
         await this.organizations.selectAny().catch(() => undefined);
+        if (!this.canEdit() && !this.destroyRef.destroyed) {
+          this.finish(key, { state: 'forbidden' });
+          // The drop field goes with the right: focus moves on to what says so.
+          afterNextRender(() => this.page.getElementById('upload-viewer')?.focus(), {
+            injector: this.injector,
+          });
+          return;
+        }
       }
       return this.finish(key, { state: 'failed' });
     }
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    // In the inbox now, whatever comes after: a failed read below must not offer to send it again.
+    let summary: DocumentSummary | null = null;
+    try {
+      summary = await this.summary(document.id);
+    } catch {
+      // Without it the row cannot open the document; it still says where the document is.
+    }
+    if (!document.duplicateOf) {
+      return this.finish(key, { state: 'done', document: summary });
+    }
+    return this.finish(key, {
+      state: 'duplicate',
+      document: summary,
+      original: await this.uploaderOf(document.duplicateOf),
+    });
   }
 
   /** Sends the file, showing how much of it is sent. */
-  private send(key: number, file: File): Promise<{ id: string }> {
+  private send(key: number, file: File): Promise<DocumentResponse> {
     return new Promise((resolve, reject) => {
+      let answered = false;
       this.current = this.api.uploadDocument(file, 'events', true).subscribe({
         next: (event) => {
           if (event.type === HttpEventType.UploadProgress && event.total) {
             this.update(key, { progress: Math.round((event.loaded / event.total) * 100) });
           } else if (event.type === HttpEventType.Response && event.body) {
+            answered = true;
             resolve(event.body);
           }
         },
         error: reject,
+        // Ended without an answer, such as cancelled: the queue goes on rather than waiting forever.
+        complete: () => {
+          if (!answered) {
+            reject(new Error('The upload ended without an answer'));
+          }
+        },
       });
     });
   }
@@ -428,7 +514,10 @@ export class Upload {
     this.update(key, change);
     const upload = this.uploads().find((each) => each.key === key);
     if (upload) {
-      this.announcement.set(`${upload.file.name}: ${this.message(upload)}`);
+      this.announcements.update((lines) => [
+        ...lines,
+        `${upload.file.name}: ${this.message(upload)}`,
+      ]);
     }
   }
 
