@@ -3,7 +3,8 @@ import { HttpEventType } from '@angular/common/http';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DocumentSummary, Permission } from '../api';
-import { authPageProviders, findButton, settle, signIn } from '../auth/testing';
+import { accessToken, authPageProviders, findButton, settle, signIn } from '../auth/testing';
+import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
 import { PdfRenderer } from './pdf-renderer';
@@ -132,7 +133,9 @@ describe('Upload', () => {
       'PDF | RE-2026-11-4711.pdf | 1 KB | In the inbox, but possibly a duplicate: Anna Neumann on 11/18/26, 2:50 PM uploaded the same file. | Check',
       'PDF | Hosting_November_2026.pdf | 1 KB | In the inbox. | View',
     ]);
-    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
+    // Each result its own line, so results that come quickly are all read out.
+    expect(fixture.nativeElement.querySelectorAll('[role="log"] p').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('[role="log"]')?.textContent).toContain(
       'RE-2026-11-4711.pdf: In the inbox, but possibly a duplicate',
     );
   });
@@ -181,15 +184,8 @@ describe('Upload', () => {
 
   it('says why the server refused a file, and lets the member try again where it helps', async () => {
     const { fixture, http } = await render();
-    await choose(fixture, [pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf')]);
+    await choose(fixture, [pdf('b.pdf'), pdf('c.pdf')]);
 
-    uploadRequest(http).flush(null, {
-      status: 429,
-      statusText: 'Too Many Requests',
-      headers: { 'Retry-After': '300' },
-    });
-    await settle(fixture);
-    await settle(fixture);
     uploadRequest(http).flush(null, { status: 415, statusText: 'Unsupported Media Type' });
     await settle(fixture);
     await settle(fixture);
@@ -200,11 +196,12 @@ describe('Upload', () => {
     expect(rows(fixture)).toEqual([
       'PDF | c.pdf | 1 KB | Not uploaded: something went wrong on our side. Please try again. | Try again',
       'PDF | b.pdf | 1 KB | Not uploaded: only PDF files are taken.',
-      'PDF | a.pdf | 1 KB | Not uploaded: many documents were uploaded in a short time. Please try again in 5 minutes. | Try again',
     ]);
 
     findButton(fixture, 'Try again')!.click();
     await settle(fixture);
+    // The button goes with the failure: focus stays in its row.
+    expect(document.activeElement?.textContent?.trim()).toBe('c.pdf');
     await settle(fixture);
     uploadRequest(http).flush(summary('doc-12', 'c.pdf'));
     await settle(fixture);
@@ -212,6 +209,84 @@ describe('Upload', () => {
     await settle(fixture);
     await settle(fixture);
     expect(rows(fixture)[0]).toBe('PDF | c.pdf | 1 KB | In the inbox. | View');
+  });
+
+  // Refused anyway until the limit lets go: sending them would cost time and count against it.
+  it('sends no more files once the limit is reached', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf'), pdf('b.pdf')]);
+
+    uploadRequest(http).flush(null, {
+      status: 429,
+      statusText: 'Too Many Requests',
+      headers: { 'Retry-After': '300' },
+    });
+    await settle(fixture);
+    await settle(fixture);
+    await settle(fixture);
+
+    http.expectNone((request) => request.url === DOCUMENTS && request.method === 'POST');
+    expect(rows(fixture)).toEqual([
+      'PDF | b.pdf | 1 KB | Not uploaded: many documents were uploaded in a short time. Please try again in 5 minutes. | Try again',
+      'PDF | a.pdf | 1 KB | Not uploaded: many documents were uploaded in a short time. Please try again in 5 minutes. | Try again',
+    ]);
+  });
+
+  // In the inbox already: a failed read after it must not offer to send the file again.
+  it('says a file is in the inbox even when reading it back fails', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf')]);
+
+    uploadRequest(http).flush(summary('doc-30', 'a.pdf'));
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-30`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(rows(fixture)).toEqual(['PDF | a.pdf | 1 KB | In the inbox.']);
+  });
+
+  it('goes on with the next file when one cannot be read', async () => {
+    const { fixture, http } = await render();
+    const unreadable = pdf('moved.pdf');
+    vi.spyOn(unreadable, 'slice').mockImplementation(() => {
+      throw new DOMException('Moved', 'NotReadableError');
+    });
+    await choose(fixture, [unreadable, pdf('next.pdf')]);
+
+    uploadRequest(http).flush(summary('doc-31', 'next.pdf'));
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-31`).flush(summary('doc-31', 'next.pdf'));
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(rows(fixture)).toEqual([
+      'PDF | next.pdf | 1 KB | In the inbox. | View',
+      'PDF | moved.pdf | 1 KB | Not uploaded: only PDF files are taken.',
+    ]);
+  });
+
+  it('says what a decision in the window made of the document', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf')]);
+    uploadRequest(http).flush(summary('doc-32', 'a.pdf'));
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-32`).flush(summary('doc-32', 'a.pdf'));
+    await settle(fixture);
+
+    findButton(fixture, 'View')!.click();
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-32/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    Array.from(document.querySelectorAll('app-document-window button'))
+      .find((button) => button.textContent?.trim() === 'Put in the trash')!
+      .dispatchEvent(new Event('click'));
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-32/discard`).flush(summary('doc-32', 'a.pdf'));
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(rows(fixture)).toEqual(['PDF | a.pdf | 1 KB | “a.pdf” is in the trash.']);
   });
 
   it('breaks a long file name anywhere, so a row never gets wider than the page', async () => {
@@ -236,6 +311,78 @@ describe('Upload', () => {
 
     expect(sending.cancelled).toBe(true);
     http.expectNone((request) => request.url === DOCUMENTS && request.method === 'POST');
+  });
+
+  // A file goes only to the organization it was chosen for, never to one switched to meanwhile.
+  it('sends nothing more once the member switched to another organization', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('Mandant_A_1.pdf'), pdf('Mandant_A_2.pdf')]);
+    const first = uploadRequest(http);
+
+    const switched = TestBed.inject(Session).selectOrganization('org-2');
+    answerSelection('org-2');
+    await switched;
+    first.flush(summary('doc-20', 'Mandant_A_1.pdf'));
+    await settle(fixture);
+    http
+      .match(`${DOCUMENTS}/doc-20`)
+      .forEach((request) => request.flush(summary('doc-20', 'Mandant_A_1.pdf')));
+    await settle(fixture);
+    await settle(fixture);
+
+    http.expectNone((request) => request.url === DOCUMENTS && request.method === 'POST');
+  });
+
+  it('sends nothing when the member leaves while a file is still being checked', async () => {
+    const { fixture, http } = await render();
+    const input = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [pdf('a.pdf')], configurable: true });
+    input.dispatchEvent(new Event('change'));
+
+    fixture.destroy();
+    await settle();
+    await settle();
+
+    http.expectNone((request) => request.url === DOCUMENTS && request.method === 'POST');
+  });
+
+  it('sends no more files once the member may no longer upload, and says so', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf'), pdf('b.pdf')]);
+    // As a keyboard user comes back from the file picker: on the file input.
+    (fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement).focus();
+
+    uploadRequest(http).flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+    await settle(fixture);
+    http
+      .match('/api/auth/organization')
+      .forEach((request) =>
+        request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+      );
+    await settle(fixture);
+    await settle(fixture);
+    await settle(fixture);
+
+    http.expectNone((request) => request.url === DOCUMENTS && request.method === 'POST');
+    expect(rows(fixture).map((row) => row.split(' | ').at(-1))).toEqual([
+      'Not uploaded: you may no longer upload documents in this organization.',
+      'Not uploaded: you may no longer upload documents in this organization.',
+    ]);
+    // The drop field went with the right: focus is on what says so.
+    expect(document.activeElement?.id).toBe('upload-viewer');
+  });
+
+  it('keeps the browser from opening a file dropped outside the field', async () => {
+    await render();
+    const drop = new Event('drop', { cancelable: true });
+
+    window.dispatchEvent(drop);
+
+    expect(drop.defaultPrevented).toBe(true);
   });
 
   it('tells a viewer who uploads, and offers no place to drop files', async () => {
