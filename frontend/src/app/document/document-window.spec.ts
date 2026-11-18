@@ -91,15 +91,21 @@ describe('DocumentWindow', () => {
     >(DocumentWindow, { data: { document } });
     const closed = firstValueFrom(ref.closed);
     await settle();
-    return { http, closed };
+    return { http, closed, window: ref.componentInstance! };
   }
 
   function window(): HTMLElement {
     return document.querySelector('app-document-window')!;
   }
 
+  // Each piece of text on its own, as it is read: a label and its value are two.
   function text(): string {
-    return window().textContent?.replace(/\s+/g, ' ') ?? '';
+    const walker = document.createTreeWalker(window(), NodeFilter.SHOW_TEXT);
+    const pieces: string[] = [];
+    while (walker.nextNode()) {
+      pieces.push(walker.currentNode.textContent ?? '');
+    }
+    return pieces.join(' ').replace(/\s+/g, ' ');
   }
 
   function button(label: string): HTMLButtonElement | undefined {
@@ -130,12 +136,12 @@ describe('DocumentWindow', () => {
     expect(document.getElementById(page.getAttribute('aria-describedby')!)?.textContent).toContain(
       'Download the original to read its text.',
     );
-    expect(text()).toContain('Uploaded Anna Neumann, 11/16/26, 9:12 AM');
-    expect(text()).toContain('PDF, 182 KB, 2 pages');
+    expect(text()).toContain('Received PDF · 182 KB · 2 pages');
+    expect(text()).toContain('Uploaded by Anna Neumann On 11/16/26, 9:12 AM');
     // Its ends tell it apart; the whole is in the audit log.
-    expect(text()).toContain('9f2c41e8…b07d33a1');
-    expect(button('Discard')).toBeDefined();
-    expect(button('Restore from the trash')).toBeUndefined();
+    expect(text()).toContain('Checksum 9f2c41e8…b07d33a1');
+    expect(button('Put in the trash')).toBeDefined();
+    expect(button('Restore')).toBeUndefined();
   });
 
   it('says so when a file cannot be drawn, and shows no part of it', async () => {
@@ -178,7 +184,7 @@ describe('DocumentWindow', () => {
     );
   });
 
-  it('breaks a long file name anywhere, so the window never gets wider than the screen', async () => {
+  it('shows a long file name in two lines at most, and the whole as its tooltip', async () => {
     const name =
       'Eingangsrechnung_Generalunternehmer_Baustelle_Musterstraße_123_Abschlagszahlung_Nr_7_von_12.pdf';
     const { http } = await open({ ...ORIGINAL, fileName: name });
@@ -187,6 +193,8 @@ describe('DocumentWindow', () => {
 
     const title = window().querySelector('h2')!;
     expect(title.textContent?.trim()).toBe(name);
+    expect(title.getAttribute('title')).toBe(name);
+    expect(title.className).toContain('line-clamp-2');
     expect(title.className).toContain('wrap-anywhere');
   });
 
@@ -198,13 +206,16 @@ describe('DocumentWindow', () => {
     await settle();
 
     expect(text()).toContain(
-      'Possibly a duplicate. Anna Neumann uploaded exactly this file on 11/16/26, 9:12 AM.',
+      'Possibly a duplicate Anna Neumann uploaded the same file on 11/16/26, 9:12 AM.',
     );
+    expect(text()).toContain('Duplicate PDF');
     button('Keep: a document of its own')!.click();
     await settle();
     http.expectOne({ url: `${DOCUMENTS}/doc-3/keep`, method: 'POST' }).flush(COPY);
 
-    expect(await closed).toBe('“RE-2026-11-4711 (1).pdf” is now a document of its own.');
+    expect(await closed).toEqual({
+      notice: '“RE-2026-11-4711 (1).pdf” is now a document of its own.',
+    });
   });
 
   // Nobody discards the copy believing the original is still in the inbox (review of #292).
@@ -217,22 +228,29 @@ describe('DocumentWindow', () => {
     await settle();
     await settle();
 
-    expect(text()).toContain('Possibly a duplicate. The original is in the trash.');
+    expect(text()).toContain('9:12 AM. The original is in the trash.');
   });
 
-  it('compares the copy with the original side by side', async () => {
+  it('compares the copy with the original, each with its state and decisions', async () => {
     const { http } = await open(COPY);
     http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
     file(http, 'doc-3');
     await settle();
+    await settle();
 
-    button('Compare')!.click();
+    button('Compare with the original')!.click();
     await settle();
     file(http, 'doc-1');
     await settle();
     await settle();
 
     expect(text()).toContain('Same checksum: the same file');
+    expect(text()).toContain(
+      'This document Duplicate Uploaded by Tobias Weber on 11/15/26, 5:03 PM Keep: a document of its own Put in the trash',
+    );
+    expect(text()).toContain(
+      'Already there Received Uploaded by Anna Neumann on 11/16/26, 9:12 AM Put in the trash',
+    );
     const labels = Array.from(window().querySelectorAll('canvas')).map((canvas) =>
       canvas.getAttribute('aria-label'),
     );
@@ -247,7 +265,208 @@ describe('DocumentWindow', () => {
     button('Close comparison')!.click();
     await settle();
     expect(text()).not.toContain('Same checksum');
-    expect(document.activeElement).toBe(button('Compare'));
+    expect(document.activeElement).toBe(button('Compare with the original'));
+  });
+
+  // The copy stays in doubt while its original is in the trash (product owner, 2026-11-18).
+  it('puts the original in the trash from the comparison and stays open on the copy', async () => {
+    const { http, window: component } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+    file(http, 'doc-1');
+    await settle();
+
+    document.getElementById('discard-original')!.click();
+    await settle();
+    http
+      .expectOne({ url: `${DOCUMENTS}/doc-1/discard`, method: 'POST' })
+      .flush({ ...ORIGINAL, discardedAt: '2026-11-18T10:00:00Z' });
+    await settle();
+    http
+      .expectOne(`${DOCUMENTS}/doc-1`)
+      .flush({ ...ORIGINAL, discardedAt: '2026-11-18T10:00:00Z' });
+    await settle();
+    await settle();
+
+    expect(window()).not.toBeNull();
+    expect(text()).toContain(
+      '“RE-2026-11-4711.pdf” is in the trash. This copy is still a possible duplicate.',
+    );
+    expect(text()).toContain('Already there In the trash');
+    // The button pressed gives way to its opposite, which takes focus.
+    expect(document.activeElement?.id).toBe('restore-original');
+    expect(component.changed()).toBe(true);
+  });
+
+  // The discarding happened: a failed read after it must not say otherwise.
+  it('shows the original in the trash even when reading it again fails', async () => {
+    const { http } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    document.getElementById('discard-original')!.click();
+    await settle();
+    http.expectOne(`${DOCUMENTS}/doc-1/discard`).flush(ORIGINAL);
+    await settle();
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    await settle();
+
+    expect(text()).toContain('“RE-2026-11-4711.pdf” is in the trash.');
+    expect(text()).toContain('Already there In the trash');
+    expect(window().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('names the original when someone else changed it first', async () => {
+    const { http, closed } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    document.getElementById('discard-original')!.click();
+    await settle();
+    http
+      .expectOne(`${DOCUMENTS}/doc-1/discard`)
+      .flush(null, { status: 409, statusText: 'Conflict' });
+
+    expect(await closed).toEqual({
+      notice:
+        '“RE-2026-11-4711.pdf” was changed by someone else meanwhile. The list shows it as it is now.',
+    });
+  });
+
+  it('counts the pages also when the comparison is opened at once', async () => {
+    const { http } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    button('Compare with the original')!.click();
+    await settle();
+    file(http, 'doc-3');
+    await settle();
+    await settle();
+
+    expect(text()).toContain('PDF · 182 KB · 2 pages');
+  });
+
+  it('deletes the original for good from the comparison, which ends the doubt', async () => {
+    const { http, closed } = await open(COPY);
+    http
+      .expectOne(`${DOCUMENTS}/doc-1`)
+      .flush({ ...ORIGINAL, discardedAt: '2026-11-17T08:00:00Z' });
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+    file(http, 'doc-1');
+    await settle();
+
+    document.getElementById('delete-original')!.click();
+    await settle();
+    const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement;
+    expect(dialog.textContent).toContain('Delete “RE-2026-11-4711.pdf” for good?');
+    dialog.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await settle();
+    Array.from(dialog.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Delete for good')!
+      .click();
+    await settle();
+    http.expectOne({ url: `${DOCUMENTS}/doc-1`, method: 'DELETE' }).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+
+    expect(await closed).toEqual({
+      notice:
+        '“RE-2026-11-4711.pdf” was deleted for good. “RE-2026-11-4711 (1).pdf” is now a document of its own.',
+    });
+  });
+
+  it('names each card of the comparison, so its buttons say whose they are', async () => {
+    const { http } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    const groups = Array.from(window().querySelectorAll('[role="group"]')).map(
+      (group) => document.getElementById(group.getAttribute('aria-labelledby')!)?.textContent,
+    );
+    expect(groups).toEqual(['This document', 'Already there']);
+    // Neither file there yet: each column says so.
+    expect(window().querySelectorAll('#comparison [role="status"]').length).toBe(2);
+
+    http
+      .expectOne(`${DOCUMENTS}/doc-3/file`)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    await settle();
+    expect(window().querySelector('#comparison [role="alert"]')?.textContent).toContain(
+      'The document cannot be shown here.',
+    );
+  });
+
+  // A long name or larger text makes the header taller: the column sticks below it, wherever it is.
+  it('keeps the column and what is focused clear of the header, however tall it is', async () => {
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        // The test calls back by hand; there is nothing to watch or stop.
+        observe = () => undefined;
+        disconnect = () => undefined;
+      },
+    );
+    const { http } = await open(ORIGINAL);
+    file(http, 'doc-1');
+    await settle();
+    const header = window().querySelector('h2')!.parentElement!.parentElement as HTMLElement;
+    Object.defineProperty(header, 'offsetHeight', { value: 119 });
+
+    callbacks.forEach((callback) => callback());
+    await settle();
+
+    expect((window().querySelector('aside') as HTMLElement).style.top).toBe('119px');
+    expect(window().style.scrollPaddingTop).toBe('119px');
+    vi.unstubAllGlobals();
+  });
+
+  it('lets only owners and administrators delete the original for good', async () => {
+    const { http } = await open(COPY, ACCOUNTANT);
+    http
+      .expectOne(`${DOCUMENTS}/doc-1`)
+      .flush({ ...ORIGINAL, discardedAt: '2026-11-17T08:00:00Z' });
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    expect(document.getElementById('restore-original')).not.toBeNull();
+    expect(document.getElementById('delete-original')).toBeNull();
+  });
+
+  it('shows a viewer the comparison without decisions on either document', async () => {
+    const { http } = await open(COPY, VIEWER);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    expect(text()).toContain('Already there Received Uploaded by Anna Neumann');
+    expect(window().querySelector('#comparison button:not([id])')?.textContent).toContain(
+      'Close comparison',
+    );
+    expect(window().querySelectorAll('#comparison button').length).toBe(1);
   });
 
   it('says so when the other document cannot be loaded for comparing', async () => {
@@ -256,10 +475,13 @@ describe('DocumentWindow', () => {
     file(http, 'doc-3');
     await settle();
 
-    button('Compare')!.click();
-    button('Compare')!.click();
+    button('Compare with the original')!.click();
     await settle();
     // Once, though asked twice.
+    button('Close comparison')!.click();
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
     http
       .expectOne(`${DOCUMENTS}/doc-1/file`)
       .flush(null, { status: 503, statusText: 'Unavailable' });
@@ -276,28 +498,14 @@ describe('DocumentWindow', () => {
     file(http, 'doc-3');
     await settle();
 
-    expect(text()).toContain('Possibly a duplicate.');
-    expect(button('Compare')).toBeUndefined();
+    expect(text()).toContain('Possibly a duplicate');
+    expect(button('Compare with the original')).toBeUndefined();
   });
 
-  it('discards only once the member confirms', async () => {
+  // The trash keeps it: discarding asks nothing, and the list offers to undo it.
+  it('puts a document in the trash at once and hands it to the list for an undo', async () => {
     const { http, closed } = await open(ORIGINAL);
     file(http, 'doc-1');
-    await settle();
-
-    button('Discard')!.click();
-    await settle();
-    expect(text()).toContain('Put it in the trash?');
-    expect(button('Discard')!.getAttribute('aria-expanded')).toBe('true');
-    // To the question, not straight to the button that discards.
-    expect(document.activeElement?.id).toBe('discard-question');
-    http.expectNone(`${DOCUMENTS}/doc-1/discard`);
-
-    button('Cancel')!.click();
-    await settle();
-    expect(text()).not.toContain('Put it in the trash?');
-    expect(document.activeElement).toBe(button('Discard'));
-    button('Discard')!.click();
     await settle();
 
     button('Put in the trash')!.click();
@@ -312,7 +520,10 @@ describe('DocumentWindow', () => {
       .expectOne({ url: `${DOCUMENTS}/doc-1/discard`, method: 'POST' })
       .flush({ ...ORIGINAL, discardedAt: '2026-11-18T10:00:00Z' });
 
-    expect(await closed).toBe('“RE-2026-11-4711.pdf” is in the trash.');
+    expect(await closed).toEqual({
+      notice: '“RE-2026-11-4711.pdf” is in the trash.',
+      discarded: ORIGINAL,
+    });
   });
 
   it('tells a viewer who decides about a possible duplicate, and offers no decision', async () => {
@@ -323,8 +534,9 @@ describe('DocumentWindow', () => {
 
     expect(text()).toContain('Accountants, administrators and owners decide whether it stays.');
     expect(button('Keep: a document of its own')).toBeUndefined();
-    expect(button('Discard')).toBeUndefined();
-    expect(button('Compare')).toBeUndefined();
+    expect(button('Put in the trash')).toBeUndefined();
+    // Looking is not deciding.
+    expect(button('Compare with the original')).toBeDefined();
   });
 
   it('shows a document in the trash with until when it is kept, and restores it', async () => {
@@ -333,16 +545,15 @@ describe('DocumentWindow', () => {
     file(http, 'doc-1');
     await settle();
 
-    expect(text()).toContain(
-      'In the trash since Nov 14, 2026. Deleted for good after Dec 31, 2027.',
-    );
+    expect(text()).toContain('In the trash PDF');
+    expect(text()).toContain('In the trash since Nov 14, 2026, deleted after Dec 31, 2027');
     // Owners and admins only.
-    expect(button('Delete for good')).toBeUndefined();
-    button('Restore from the trash')!.click();
+    expect(button('Delete for good…')).toBeUndefined();
+    button('Restore')!.click();
     await settle();
     http.expectOne({ url: `${DOCUMENTS}/doc-1/restore`, method: 'POST' }).flush(ORIGINAL);
 
-    expect(await closed).toBe('“RE-2026-11-4711.pdf” is back in the inbox.');
+    expect(await closed).toEqual({ notice: '“RE-2026-11-4711.pdf” is back in the inbox.' });
   });
 
   it('closes and lets the list show the change when someone else decided meanwhile', async () => {
@@ -350,24 +561,21 @@ describe('DocumentWindow', () => {
     file(http, 'doc-1');
     await settle();
 
-    button('Discard')!.click();
-    await settle();
     button('Put in the trash')!.click();
     await settle();
     http
       .expectOne(`${DOCUMENTS}/doc-1/discard`)
       .flush(null, { status: 409, statusText: 'Conflict' });
 
-    expect(await closed).toBe(
-      '“RE-2026-11-4711.pdf” was changed by someone else meanwhile. The list shows it as it is now.',
-    );
+    expect(await closed).toEqual({
+      notice:
+        '“RE-2026-11-4711.pdf” was changed by someone else meanwhile. The list shows it as it is now.',
+    });
   });
 
   it('keeps focus in the window when a refused decision takes its button away', async () => {
     const { http } = await open(ORIGINAL);
     file(http, 'doc-1');
-    await settle();
-    button('Discard')!.click();
     await settle();
     button('Put in the trash')!.click();
     await settle();
@@ -389,8 +597,8 @@ describe('DocumentWindow', () => {
     await settle();
 
     expect(text()).toContain('You may no longer do this in this organization.');
-    expect(button('Discard')).toBeUndefined();
-    expect(document.activeElement?.id).toBe('action-failure');
+    expect(button('Put in the trash')).toBeUndefined();
+    expect(document.activeElement?.id).toBe('window-message');
   });
 
   it('downloads the file it shows without fetching it again', async () => {
