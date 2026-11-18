@@ -145,11 +145,33 @@ describe('UiDialogs.confirm', () => {
     });
     await settle();
 
+    // Read out with the consequence: it is the only place that names the file.
+    const description = dialog()
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(' ');
+    expect(description).toContain('Newsletter.pdf');
     const item = dialog().querySelector('li')!;
     expect(Array.from(item.querySelectorAll('span span'), (part) => part.textContent)).toEqual([
       'Newsletter.pdf',
       '182 KB · checksum 9f2e01ab…',
     ]);
+  });
+
+  // Red and green look alike with deuteranopia: the tones differ in shape too.
+  it('marks the tones with different icons', async () => {
+    void open('danger');
+    void open('consequential');
+    await settle();
+    const [danger, consequential] = Array.from(
+      document.querySelectorAll('[role="alertdialog"]'),
+      (each) =>
+        each.querySelector('h2')!.previousElementSibling!.querySelector('path')!.getAttribute('d'),
+    );
+
+    expect(danger).toBeTruthy();
+    expect(danger).not.toBe(consequential);
   });
 
   it('resolves false on Escape', async () => {

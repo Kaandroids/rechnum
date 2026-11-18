@@ -455,7 +455,7 @@ describe('Inbox', () => {
     // Named in the dialog, so the member sees which file goes.
     expect(dialog().querySelector('li')?.textContent).toContain('Newsletter_November.pdf');
     expect(dialog().textContent).toContain(
-      '640 KB · checksum 9f2c41e8… · in the trash since 11/14/26',
+      '640 KB · checksum 9f2c41e8… · in the trash since Nov 14, 2026',
     );
     const remove = dialogButton('Delete for good');
     expect(remove.disabled).toBe(true);
