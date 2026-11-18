@@ -188,7 +188,7 @@ interface Cursor {
                   }}</span>
                   <span class="shrink-0 basis-36">
                     @if (document.state === 'NEEDS_ATTENTION') {
-                      <ui-status tone="attention" i18n>Duplicate?</ui-status>
+                      <ui-status tone="attention" i18n>Duplicate</ui-status>
                     } @else {
                       <ui-status tone="info" i18n>Received</ui-status>
                     }
