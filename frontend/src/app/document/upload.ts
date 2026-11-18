@@ -456,6 +456,8 @@ export class Upload {
     let document: DocumentResponse;
     try {
       document = await this.send(key, upload.file);
+      // In the inbox now: leaving no longer drops it, while its details are still read.
+      this.update(key, { state: 'done' });
     } catch (error) {
       if (this.destroyRef.destroyed) {
         return;

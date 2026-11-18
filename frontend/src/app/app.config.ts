@@ -5,7 +5,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { provideApi } from './api';
 import { routes } from './app.routes';
 import { accessTokenInterceptor } from './auth/access-token.interceptor';
@@ -15,7 +15,13 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     // Query parameters such as the token in emailed links arrive as component inputs.
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      // A navigation cancelled by a question, such as Back while files upload, keeps the history
+      // as it was instead of replacing the previous entry with the current page.
+      withRouterConfig({ canceledNavigationResolution: 'computed' }),
+    ),
     provideHttpClient(withFetch(), withInterceptors([accessTokenInterceptor])),
     // Relative URLs: the API is served on the frontend's own origin (ADR 0005). Without this, the
     // generated client would call http://localhost.

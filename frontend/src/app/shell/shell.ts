@@ -384,11 +384,15 @@ export class Shell {
     }
     // The page starts anew in the other organization: files still to upload would be dropped.
     // Without any, the switch starts at once, not a turn later.
-    if (
-      this.uploadsUnderWay.files().length > 0 &&
-      !(await this.uploadsUnderWay.mayLeave(organization.name))
-    ) {
-      return;
+    const mayLeave = this.uploadsUnderWay.mayLeave(organization.name);
+    if (mayLeave !== true) {
+      const current = this.session.organizationId();
+      const goOn = await mayLeave;
+      // The answer counts only for the organization it was asked in, not after another switch
+      // meanwhile. A sign-out closes the question unanswered (Session.end).
+      if (!goOn || this.switching || this.session.organizationId() !== current) {
+        return;
+      }
     }
     this.switching = true;
     this.switchFailed.set(null);

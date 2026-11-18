@@ -24,14 +24,15 @@ export class UploadsUnderWay {
 
   /**
    * Asks before work under way is dropped, by a switch to `organization` or, without one, by
-   * leaving the page. True when nothing is under way or the member goes on anyway.
+   * leaving the page: true at once when nothing is under way, else whether the member goes on
+   * anyway. The question closes by itself once the files are done.
    */
-  async mayLeave(organization?: string): Promise<boolean> {
+  mayLeave(organization?: string): true | Promise<boolean> {
     const files = this.files();
     if (files.length === 0) {
       return true;
     }
-    const goOn = await this.dialogs.confirm({
+    return this.dialogs.confirm({
       tone: 'warning',
       title:
         files.length === 1
@@ -48,11 +49,9 @@ export class UploadsUnderWay {
       note: $localize`What is in the inbox already stays there.`,
       action: organization ? $localize`Switch anyway` : $localize`Leave anyway`,
       stay: $localize`Keep uploading`,
+      moot: this.done,
     });
-    // Asked once: the switch or navigation that follows does not ask again.
-    if (goOn) {
-      this.source.set(null);
-    }
-    return goOn;
   }
+
+  private readonly done = computed(() => this.files().length === 0);
 }
