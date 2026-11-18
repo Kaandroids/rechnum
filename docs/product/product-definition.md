@@ -35,7 +35,7 @@ The company is the customer of record and owns its data and archive (ADR 0016, 0
 Intake ─► Triage ─► Extraction ─► Checks ─► Booking proposal ─► Bank matching ─► Review ─► Release ─► Month close ─► DATEV
 ```
 
-1. **Intake.** Each organization gets its own rechnum email address; PDFs attached to emails sent or forwarded there are taken in. Users can also upload in the app. The original file is archived as received.
+1. **Intake.** Users upload PDFs in the app; this comes first (milestone Invoice intake). Then each organization gets its own rechnum email address, and PDFs attached to emails sent or forwarded there are taken in (#270). The original file is archived as received.
 2. **Triage.** rechnum recognizes exact and content duplicates and documents that are not invoices (newsletters, terms of service, reminders without a new invoice) and flags them. The user discards or keeps them.
 3. **Extraction.** E-invoices (XRechnung, ZUGFeRD, Factur-X) are read from their structured data without AI. Other PDFs are read by AI: header, parties, line items and VAT, each field with confidence and reason. rechnum also decides whether the invoice is incoming or outgoing and whether it is addressed to this organization at all.
 4. **Checks.** Mandatory contents (§ 14 UStG, relaxed for small invoices, § 33 UStDV), arithmetic and VAT rates, VAT ID (BZSt/VIES), reverse charge (§ 13b UStG), plausibility (dates, amounts, known supplier with a changed IBAN).
@@ -116,7 +116,7 @@ What rechnum does differently: tenant isolation in the database (ADR 0020), an i
 
 ## Open questions
 
-- Inbound email: provider and address scheme (ADR).
+- Inbound email: provider, address scheme and how senders are verified (ADR, #270).
 - Bank: the CSV formats to support first (bank exports, CAMT); later the provider of a live connection (PSD2/FinTS aggregator) and its cost (ADR).
 - Where an advisor firm's internal notes on a client's invoice are stored: in the firm, not in the client's archive (ADR).
 - AI provider and EU data processing for documents (ADR, AVV).
