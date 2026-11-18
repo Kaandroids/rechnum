@@ -267,6 +267,18 @@ describe('Inbox', () => {
     );
   });
 
+  it('leads members who may upload to the upload page, from the header and an empty inbox', async () => {
+    const { fixture, http } = await render(ACCOUNTANT);
+    counts(http, { inbox: 0, attention: 0, trash: 0 });
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('a[href="/inbox/upload"]') as NodeListOf<HTMLElement>,
+    ).map((link) => link.textContent?.replace(/\s+/g, ' ').trim());
+    expect(links).toEqual(['Upload documents', 'Upload the first documents']);
+  });
+
   it('tells a viewer that documents appear once someone uploads them', async () => {
     const { fixture, http } = await render(VIEWER);
     counts(http, { inbox: 0, attention: 0, trash: 0 });
@@ -274,6 +286,7 @@ describe('Inbox', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('As soon as someone uploads documents, they appear here.');
+    expect(fixture.nativeElement.querySelector('a[href="/inbox/upload"]')).toBeNull();
     expect(text(fixture)).not.toContain('Upload the first invoices.');
   });
 
