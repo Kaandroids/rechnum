@@ -1,6 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 
+// Well below iOS Safari's limit of 16.7 million pixels per canvas, as several pages are drawn.
+const MAX_CANVAS_PIXELS = 8_000_000;
+
 /** A PDF opened for drawing; closed when no longer shown, which ends its worker's work. */
 export interface OpenedPdf {
   readonly pageCount: number;
@@ -52,8 +55,14 @@ export class PdfRenderer {
         const page = await pdf.getPage(pageNumber);
         const scale = width / page.getViewport({ scale: 1 }).width;
         // Sharp on high-density screens, but no sharper than twice: a page at three times takes more
-        // than twice the memory for a difference nobody sees.
-        const density = Math.min(globalThis.devicePixelRatio || 1, 2);
+        // than twice the memory for a difference nobody sees. Zoomed far in, less sharp still: a
+        // canvas over the limit is blank in iOS Safari, and a few of them fill a phone's memory.
+        const plain = page.getViewport({ scale });
+        const density = Math.min(
+          globalThis.devicePixelRatio || 1,
+          2,
+          Math.sqrt(MAX_CANVAS_PIXELS / (plain.width * plain.height)),
+        );
         const viewport = page.getViewport({ scale: scale * density });
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
