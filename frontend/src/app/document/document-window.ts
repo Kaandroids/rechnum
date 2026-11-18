@@ -71,7 +71,7 @@ export type DocumentWindowResult = string | null;
           tabindex="-1"
           aria-label="Comparison"
           i18n-aria-label
-          class="flex basis-full flex-col gap-3.5 bg-ground p-5 outline-none"
+          class="flex basis-full scroll-mt-20 flex-col gap-3.5 bg-ground p-5 outline-none"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="text-sm font-bold" i18n>Same checksum: the same file</span>
@@ -217,7 +217,7 @@ export type DocumentWindowResult = string | null;
             i18n-aria-label
             class="flex flex-col gap-3 rounded-md border border-danger-line bg-danger-surface p-3.5 text-sm text-danger-ink"
           >
-            <span id="discard-question" tabindex="-1" class="outline-none" i18n
+            <span id="discard-question" tabindex="-1" class="scroll-mt-20 outline-none" i18n
               ><strong>Put it in the trash?</strong> The document leaves the inbox. You can restore
               it from the trash; after the end of the following year it is deleted.</span
             >
