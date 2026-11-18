@@ -12,6 +12,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { UiButton } from './button';
 import { UiIcon } from './icon';
+import { IconName } from './icons';
 
 /**
  * Dangerous: remove, revoke, leave. Consequential: release, make someone an owner. Warning: the
@@ -50,27 +51,22 @@ type ConfirmData = CommonOptions & { id: string; tone: ConfirmTone; stay?: strin
 
 let nextId = 0;
 
-// The shapes as in ui-alert: a crossed circle for danger, a triangle for a warning, an i for info.
-const CIRCLE = 'M14.5 8a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0z';
-const INFO_ICON = `${CIRCLE} M8 7.2v4 M8 4.8v.1`;
-const WARNING_ICON = 'M8 2l6.5 11.5h-13z M8 6.5v3.2 M8 11.6v.1';
-
 // The header names the tone by color and by shape: red and green look alike with deuteranopia.
-const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string }> = {
+const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: IconName }> = {
   danger: {
     classes: 'border-danger-line bg-danger-surface',
     mark: 'text-danger',
-    icon: `${CIRCLE} M5.5 5.5l5 5 M10.5 5.5l-5 5`,
+    icon: 'danger',
   },
   consequential: {
     classes: 'border-info-line bg-info-surface',
     mark: 'text-accent',
-    icon: INFO_ICON,
+    icon: 'info',
   },
   warning: {
     classes: 'border-attention-line bg-attention-surface',
     mark: 'text-attention-mark',
-    icon: WARNING_ICON,
+    icon: 'warning',
   },
 };
 
@@ -93,7 +89,7 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
         class="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface"
         [class]="header.mark"
       >
-        <ui-icon [path]="header.icon" [size]="20" />
+        <ui-icon [name]="header.icon" [size]="20" />
       </span>
       <h2
         [id]="data.id + '-title'"
@@ -109,7 +105,7 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
         i18n-aria-label
         (click)="ref.close(false)"
       >
-        <ui-icon path="M4 4l8 8M12 4l-8 8" [size]="16" />
+        <ui-icon name="close" [size]="16" />
       </button>
     </div>
     <div class="flex flex-col gap-3.5 px-6 py-5">
@@ -121,7 +117,7 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
         >
           @for (item of data.items; track $index) {
             <li class="flex items-center gap-3">
-              <ui-icon class="shrink-0 text-muted" [path]="documentIcon" [size]="18" />
+              <ui-icon class="shrink-0 text-muted" name="document" [size]="18" />
               <span class="flex min-w-0 flex-col">
                 <span class="font-bold wrap-anywhere">{{ item.name }}</span>
                 <span class="text-xs text-muted">{{ item.detail }}</span>
@@ -132,7 +128,7 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
       }
       @if (data.note) {
         <p class="flex gap-2 text-sm text-muted">
-          <ui-icon class="mt-0.5 shrink-0" [path]="infoIcon" [size]="16" />
+          <ui-icon class="mt-0.5 shrink-0" name="info" [size]="16" />
           <span class="wrap-anywhere">{{ data.note }}</span>
         </p>
       }
@@ -187,8 +183,6 @@ export class UiConfirmDialog {
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly confirmed = signal(false);
   protected readonly header = HEADER[this.data.tone];
-  protected readonly documentIcon = 'M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13';
-  protected readonly infoIcon = INFO_ICON;
 }
 
 /**
