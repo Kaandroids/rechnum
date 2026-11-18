@@ -80,6 +80,52 @@ describe('accessTokenInterceptor', () => {
     expect(await response).toEqual(['invoice']);
   });
 
+  async function switchTo(session: Session, http: HttpTestingController, organizationId: string) {
+    const selected = session.selectOrganization(organizationId);
+    http
+      .expectOne('/api/auth/organization')
+      .flush({ accessToken: `access-${organizationId}`, expiresIn: 900 });
+    await selected;
+  }
+
+  it('does not retry in another organization the member switched to meanwhile', async () => {
+    const { client, http } = await signedIn();
+    const session = TestBed.inject(Session);
+    await switchTo(session, http, 'org-a');
+
+    const response = firstValueFrom(client.post('/api/organizations/current/documents', 'a.pdf'));
+    const rejected = expect(response).rejects.toMatchObject({ status: 401 });
+    await switchTo(session, http, 'org-b');
+    http
+      .expectOne('/api/organizations/current/documents')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    await rejected;
+    http.expectNone('/api/organizations/current/documents');
+    http.expectNone('/api/auth/refresh');
+  });
+
+  it('does not retry in another organization switched to during the refresh', async () => {
+    const { client, http } = await signedIn();
+    const session = TestBed.inject(Session);
+    await switchTo(session, http, 'org-a');
+
+    const response = firstValueFrom(client.post('/api/organizations/current/documents', 'a.pdf'));
+    const rejected = expect(response).rejects.toMatchObject({ status: 401 });
+    http
+      .expectOne('/api/organizations/current/documents')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    const refresh = http.expectOne('/api/auth/refresh');
+    await switchTo(session, http, 'org-b');
+    refresh.flush({ accessToken: 'access-a2', expiresIn: 900 });
+    await settle();
+
+    await rejected;
+    http.expectNone('/api/organizations/current/documents');
+  });
+
   it('does not refresh for calls whose rejection is expected', async () => {
     const { client, http } = await signedIn();
 
