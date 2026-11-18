@@ -4,7 +4,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { DocumentSummary, Permission } from '../api';
-import { authPageProviders, settle, signIn } from '../auth/testing';
+import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { answerSelection, organization } from '../organization/testing';
 import { DocumentWindow, DocumentWindowData, DocumentWindowResult } from './document-window';
@@ -49,6 +49,7 @@ const ORIGINAL = summary('doc-1', 'RE-2026-11-4711.pdf', {
 class FakeRenderer {
   readonly drawn: number[] = [];
   failing = false;
+  failingPage: number | null = null;
 
   async open(): Promise<OpenedPdf> {
     if (this.failing) {
@@ -57,6 +58,9 @@ class FakeRenderer {
     return {
       pageCount: 2,
       draw: async (page) => {
+        if (page === this.failingPage) {
+          throw new Error('Bad page');
+        }
         this.drawn.push(page);
       },
       close: () => undefined,
@@ -129,7 +133,12 @@ describe('DocumentWindow', () => {
 
     expect(window().querySelectorAll('canvas').length).toBe(2);
     expect(renderer.drawn).toEqual([1, 2]);
-    expect(window().querySelector('canvas')?.getAttribute('aria-label')).toBe('Page 1 of 2');
+    const page = window().querySelector('canvas')!;
+    expect(page.getAttribute('aria-label')).toBe('Page 1 of 2');
+    // A page is an image: the way to its text is said too.
+    expect(document.getElementById(page.getAttribute('aria-describedby')!)?.textContent).toContain(
+      'Download the original to read its text.',
+    );
     expect(text()).toContain('Uploaded Anna Neumann, 11/16/26, 9:12 AM');
     expect(text()).toContain('PDF, 182 KB, 2 pages');
     // Its ends tell it apart; the whole is in the audit log.
@@ -138,17 +147,56 @@ describe('DocumentWindow', () => {
     expect(button('Restore from the trash')).toBeUndefined();
   });
 
-  it('offers the original for download when a file cannot be drawn', async () => {
+  it('says so when a file cannot be drawn, and shows no part of it', async () => {
     const { http } = await open(ORIGINAL);
     renderer.failing = true;
     file(http, 'doc-1');
     await settle();
     await settle();
 
-    expect(text()).toContain(
+    expect(window().querySelector('[role="alert"]')?.textContent).toContain(
       'The document cannot be shown here. Download the original to open it.',
     );
-    expect(button('Download the original')).toBeDefined();
+    expect(window().querySelector('canvas')).toBeNull();
+  });
+
+  it('shows no part of a document whose page cannot be drawn', async () => {
+    const { http } = await open(ORIGINAL);
+    renderer.failingPage = 2;
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+    await settle();
+
+    expect(window().querySelector('[role="alert"]')?.textContent).toContain(
+      'The document cannot be shown here.',
+    );
+    expect(window().querySelector('canvas')).toBeNull();
+  });
+
+  it('says so when the file cannot be loaded', async () => {
+    const { http } = await open(ORIGINAL);
+    http
+      .expectOne(`${DOCUMENTS}/doc-1/file`)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    await settle();
+
+    expect(window().querySelector('[role="alert"]')?.textContent).toContain(
+      'The document cannot be shown here. Download the original to open it.',
+    );
+  });
+
+  it('breaks a long file name anywhere, so the window never gets wider than the screen', async () => {
+    const name =
+      'Eingangsrechnung_Generalunternehmer_Baustelle_Musterstraße_123_Abschlagszahlung_Nr_7_von_12.pdf';
+    const { http } = await open({ ...ORIGINAL, fileName: name });
+    file(http, 'doc-1');
+    await settle();
+
+    const title = window().querySelector('h2')!;
+    expect(title.textContent?.trim()).toBe(name);
+    expect(title.className).toContain('wrap-anywhere');
   });
 
   it('says who uploaded the same file before, and lets a member keep the copy', async () => {
@@ -204,9 +252,41 @@ describe('DocumentWindow', () => {
       'Already there, page 2 of 2',
     ]);
 
+    expect(document.activeElement?.id).toBe('comparison');
     button('Close comparison')!.click();
     await settle();
     expect(text()).not.toContain('Same checksum');
+    expect(document.activeElement).toBe(button('Compare'));
+  });
+
+  it('says so when the other document cannot be loaded for comparing', async () => {
+    const { http } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-3');
+    await settle();
+
+    button('Compare')!.click();
+    button('Compare')!.click();
+    await settle();
+    // Once, though asked twice.
+    http
+      .expectOne(`${DOCUMENTS}/doc-1/file`)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+
+    expect(window().querySelector('[role="alert"]')?.textContent).toContain(
+      'The other document could not be loaded.',
+    );
+  });
+
+  // Its original was deleted for good outside the inbox, such as by the yearly deletion.
+  it('offers no comparison when the original is gone', async () => {
+    const { http } = await open({ ...COPY, duplicateOf: null });
+    file(http, 'doc-3');
+    await settle();
+
+    expect(text()).toContain('Possibly a duplicate.');
+    expect(button('Compare')).toBeUndefined();
   });
 
   it('discards only once the member confirms', async () => {
@@ -217,10 +297,26 @@ describe('DocumentWindow', () => {
     button('Discard')!.click();
     await settle();
     expect(text()).toContain('Put it in the trash?');
+    expect(button('Discard')!.getAttribute('aria-expanded')).toBe('true');
+    // To the question, not straight to the button that discards.
+    expect(document.activeElement?.id).toBe('discard-question');
     http.expectNone(`${DOCUMENTS}/doc-1/discard`);
+
+    button('Cancel')!.click();
+    await settle();
+    expect(text()).not.toContain('Put it in the trash?');
+    expect(document.activeElement).toBe(button('Discard'));
+    button('Discard')!.click();
+    await settle();
 
     button('Put in the trash')!.click();
     await settle();
+    // Not closed meanwhile, or the list would miss the change.
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+    );
+    await settle();
+    expect(document.querySelector('app-document-window')).not.toBeNull();
     http
       .expectOne({ url: `${DOCUMENTS}/doc-1/discard`, method: 'POST' })
       .flush({ ...ORIGINAL, discardedAt: '2026-11-18T10:00:00Z' });
@@ -274,6 +370,36 @@ describe('DocumentWindow', () => {
     expect(await closed).toBe(
       '“RE-2026-11-4711.pdf” was changed by someone else meanwhile. The list shows it as it is now.',
     );
+  });
+
+  it('keeps focus in the window when a refused decision takes its button away', async () => {
+    const { http } = await open(ORIGINAL);
+    file(http, 'doc-1');
+    await settle();
+    button('Discard')!.click();
+    await settle();
+    button('Put in the trash')!.click();
+    await settle();
+
+    http
+      .expectOne(`${DOCUMENTS}/doc-1/discard`)
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle();
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+    await settle();
+    http
+      .match('/api/auth/organization')
+      .forEach((request) =>
+        request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+      );
+    await settle();
+    await settle();
+
+    expect(text()).toContain('You may no longer do this in this organization.');
+    expect(button('Discard')).toBeUndefined();
+    expect(document.activeElement?.id).toBe('action-failure');
   });
 
   it('downloads the file it shows without fetching it again', async () => {

@@ -655,12 +655,35 @@ describe('Inbox', () => {
 
     expect(globalThis.document.querySelector('app-document-window')).toBeNull();
     expect(text(fixture)).toContain('“RE-2026-11-4711.pdf” is in the trash.');
+    // While the list loads again, not only after: the row focus came back to is gone.
+    expect(globalThis.document.activeElement?.id).toBe('documents');
     counts(http, { inbox: 4, attention: 1, trash: 4 });
     list(http).flush({ documents: [] });
     await settle(fixture);
     await settle(fixture);
     expect(tabs(fixture)).toEqual(['All 4 (on)', 'Needs attention 1', 'Trash 4']);
     expect(globalThis.document.activeElement?.id).toBe('documents');
+  });
+
+  // The window lives outside the page: after a sign-out or a change of organization, no document
+  // of the one before may stay on screen.
+  it('closes the window when the page goes, as when the session ends', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    expect(globalThis.document.querySelector('app-document-window')).not.toBeNull();
+
+    fixture.destroy();
+    await settle();
+
+    expect(globalThis.document.querySelector('app-document-window')).toBeNull();
   });
 
   it('loads further pages from where the last one ended', async () => {
