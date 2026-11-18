@@ -84,15 +84,14 @@ describe('DocumentWindow', () => {
     await Promise.resolve();
     answerSelection('org-1');
     await selected;
-    const data: DocumentWindowData = { document };
     const ref = TestBed.inject(Dialog).open<
       DocumentWindowResult,
       DocumentWindowData,
       DocumentWindow
-    >(DocumentWindow, { data });
+    >(DocumentWindow, { data: { document } });
     const closed = firstValueFrom(ref.closed);
     await settle();
-    return { http, closed, data };
+    return { http, closed, window: ref.componentInstance! };
   }
 
   function window(): HTMLElement {
@@ -271,7 +270,7 @@ describe('DocumentWindow', () => {
 
   // The copy stays in doubt while its original is in the trash (product owner, 2026-11-18).
   it('puts the original in the trash from the comparison and stays open on the copy', async () => {
-    const { http, data } = await open(COPY);
+    const { http, window: component } = await open(COPY);
     http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
     file(http, 'doc-3');
     await settle();
@@ -299,7 +298,61 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('Already there In the trash');
     // The button pressed gives way to its opposite, which takes focus.
     expect(document.activeElement?.id).toBe('restore-original');
-    expect(data.changed).toBe(true);
+    expect(component.changed()).toBe(true);
+  });
+
+  // The discarding happened: a failed read after it must not say otherwise.
+  it('shows the original in the trash even when reading it again fails', async () => {
+    const { http } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    document.getElementById('discard-original')!.click();
+    await settle();
+    http.expectOne(`${DOCUMENTS}/doc-1/discard`).flush(ORIGINAL);
+    await settle();
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    await settle();
+
+    expect(text()).toContain('“RE-2026-11-4711.pdf” is in the trash.');
+    expect(text()).toContain('Already there In the trash');
+    expect(window().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('names the original when someone else changed it first', async () => {
+    const { http, closed } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    document.getElementById('discard-original')!.click();
+    await settle();
+    http
+      .expectOne(`${DOCUMENTS}/doc-1/discard`)
+      .flush(null, { status: 409, statusText: 'Conflict' });
+
+    expect(await closed).toEqual({
+      notice:
+        '“RE-2026-11-4711.pdf” was changed by someone else meanwhile. The list shows it as it is now.',
+    });
+  });
+
+  it('counts the pages also when the comparison is opened at once', async () => {
+    const { http } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    button('Compare with the original')!.click();
+    await settle();
+    file(http, 'doc-3');
+    await settle();
+    await settle();
+
+    expect(text()).toContain('PDF · 182 KB · 2 pages');
   });
 
   it('deletes the original for good from the comparison, which ends the doubt', async () => {
@@ -333,6 +386,58 @@ describe('DocumentWindow', () => {
       notice:
         '“RE-2026-11-4711.pdf” was deleted for good. “RE-2026-11-4711 (1).pdf” is now a document of its own.',
     });
+  });
+
+  it('names each card of the comparison, so its buttons say whose they are', async () => {
+    const { http } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+
+    const groups = Array.from(window().querySelectorAll('[role="group"]')).map(
+      (group) => document.getElementById(group.getAttribute('aria-labelledby')!)?.textContent,
+    );
+    expect(groups).toEqual(['This document', 'Already there']);
+    // Neither file there yet: each column says so.
+    expect(window().querySelectorAll('#comparison [role="status"]').length).toBe(2);
+
+    http
+      .expectOne(`${DOCUMENTS}/doc-3/file`)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    await settle();
+    expect(window().querySelector('#comparison [role="alert"]')?.textContent).toContain(
+      'The document cannot be shown here.',
+    );
+  });
+
+  // A long name or larger text makes the header taller: the column sticks below it, wherever it is.
+  it('keeps the column and what is focused clear of the header, however tall it is', async () => {
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        // The test calls back by hand; there is nothing to watch or stop.
+        observe = () => undefined;
+        disconnect = () => undefined;
+      },
+    );
+    const { http } = await open(ORIGINAL);
+    file(http, 'doc-1');
+    await settle();
+    const header = window().querySelector('h2')!.parentElement!.parentElement as HTMLElement;
+    Object.defineProperty(header, 'offsetHeight', { value: 119 });
+
+    callbacks.forEach((callback) => callback());
+    await settle();
+
+    expect((window().querySelector('aside') as HTMLElement).style.top).toBe('119px');
+    expect(window().style.scrollPaddingTop).toBe('119px');
+    vi.unstubAllGlobals();
   });
 
   it('lets only owners and administrators delete the original for good', async () => {
