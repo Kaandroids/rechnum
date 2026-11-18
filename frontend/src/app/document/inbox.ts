@@ -21,6 +21,7 @@ import {
   UiButton,
   UiDialogs,
   UiHeading,
+  CLOSE_ICON,
   UiIcon,
   UiSegment,
   UiSegmented,
@@ -98,15 +99,14 @@ interface Cursor {
               }
               <button
                 data-alert-action
-                uiButton="icon"
+                uiButton="on-success-icon"
                 size="small"
                 type="button"
                 aria-label="Close"
                 i18n-aria-label
-                class="text-success-ink"
                 (click)="closeNotice()"
               >
-                <ui-icon path="M4 4l8 8M12 4l-8 8" [size]="16" />
+                <ui-icon [path]="closeIcon" [size]="16" />
               </button>
             </ui-alert>
           } @else if (actionFailure(); as message) {
@@ -342,6 +342,10 @@ export class Inbox {
   protected readonly skeletons = ['60%', '45%', '70%', '50%'];
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
   protected readonly uploadIcon = UPLOAD_ICON;
+  protected readonly documentIcon = DOCUMENT_ICON;
+  protected readonly closeIcon = CLOSE_ICON;
+  /** An arrow turning back. */
+  protected readonly undoIcon = 'M5.5 3L2.5 6l3 3M2.5 6h7a3.75 3.75 0 0 1 0 7.5H8';
   protected readonly buttonOutline = FOCUS_OUTLINE;
 
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
@@ -359,9 +363,6 @@ export class Inbox {
   protected readonly listStatus = signal('');
   protected readonly notice = signal<string | null>(null);
   /** A document just put in the trash from its window, which the notice offers to bring back. */
-  protected readonly documentIcon = DOCUMENT_ICON;
-  /** An arrow turning back. */
-  protected readonly undoIcon = 'M5.5 4L2.5 7l3 3M2.5 7h7a4 4 0 010 8H8';
   protected readonly undoable = signal<DocumentSummary | null>(null);
   protected readonly actionFailure = signal<string | null>(null);
   /** A restore or deletion is under way; one at a time. */

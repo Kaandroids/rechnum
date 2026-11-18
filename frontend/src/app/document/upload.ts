@@ -95,7 +95,11 @@ interface FileUpload {
       >
         <ui-icon [path]="uploadIcon" [size]="32" class="text-muted" />
         <span class="font-display text-lg font-extrabold" i18n>Drag files here</span>
-        <span class="text-sm text-muted" i18n>or</span>
+        <span
+          class="text-sm text-muted"
+          i18n="Between 'Drag files here' and the button 'Choose files' below it"
+          >or</span
+        >
         <!-- Looks like a button; the label around it is what takes the click and the focus. -->
         <span
           class="inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 text-sm font-bold text-ink"

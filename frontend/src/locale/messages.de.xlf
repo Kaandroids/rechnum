@@ -1409,6 +1409,9 @@
       </segment>
     </unit>
     <unit id="6627551976444260400">
+      <notes>
+        <note category="description">Between &apos;Drag files here&apos; and the button &apos;Choose files&apos; below it</note>
+      </notes>
       <segment state="translated">
         <source>or</source>
         <target>oder</target>
