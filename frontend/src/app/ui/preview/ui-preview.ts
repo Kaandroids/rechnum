@@ -87,7 +87,7 @@ import {
             placeholder="Search…"
             [(value)]="previewQuery"
           />
-          <ui-filter-menu [active]="previewPerson() === 'all' ? 0 : 1">
+          <ui-filter-menu>
             <ui-choice-group
               label="Uploaded by"
               [choices]="previewPeople"

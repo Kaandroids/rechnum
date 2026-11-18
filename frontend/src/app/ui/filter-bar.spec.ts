@@ -26,11 +26,14 @@ import { UiSegment, UiSegmented } from './segmented';
         <button [uiSegment]="true">All</button>
       </ui-segmented>
       <ui-search-field label="Search file names" placeholder="Search…" [(value)]="query" />
-      <ui-filter-menu [active]="person() === 'all' ? 0 : 1">
+      <ui-filter-menu>
         <ui-choice-group label="Uploaded by" [choices]="people" [(value)]="person" />
       </ui-filter-menu>
       @if (person() !== 'all') {
         <ui-filter-chip chips [label]="person()" (remove)="person.set('all')" />
+      }
+      @if (period() !== 'any') {
+        <ui-filter-chip chips [label]="period()" (remove)="period.set('any')" />
       }
     </ui-filter-bar>
   `,
@@ -38,6 +41,7 @@ import { UiSegment, UiSegmented } from './segmented';
 class Host {
   readonly query = signal('');
   readonly person = signal('all');
+  readonly period = signal('any');
   readonly people: Choice[] = [
     { value: 'all', label: 'Everyone' },
     { value: 'Anna Neumann', label: 'Anna Neumann' },
@@ -114,5 +118,44 @@ describe('UiFilterBar', () => {
 
     expect(host.person()).toBe('all');
     expect(element.querySelector('ui-filter-chip')).toBeNull();
+  });
+
+  it('counts the chips shown as the active filters', () => {
+    const { fixture, element, host } = render();
+    host.person.set('Anna Neumann');
+    host.period.set('Today');
+    fixture.detectChanges();
+
+    expect(
+      element.querySelector('ui-filter-menu button')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Filter2, 2 active');
+  });
+
+  // Focus never falls to the page as a chip goes with its focused button.
+  it('moves focus to the next chip, then to the Filter button, as chips take themselves off', () => {
+    const { fixture, element, host } = render();
+    host.person.set('Anna Neumann');
+    host.period.set('Today');
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('ui-filter-chip button')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove filter: Today');
+
+    (document.activeElement as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(element.querySelector('ui-filter-menu button'));
+  });
+
+  it('starts on the chosen choice when the panel opens', async () => {
+    const { fixture, element, host } = render();
+    host.person.set('Anna Neumann');
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('ui-filter-menu button')!.click();
+    fixture.detectChanges();
+    await settle();
+
+    expect((document.activeElement as HTMLInputElement).value).toBe('Anna Neumann');
   });
 });
