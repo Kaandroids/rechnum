@@ -21,12 +21,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DocumentsService, DocumentSummary } from '../api';
+import { DocumentResponse, DocumentsService, DocumentSummary } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { Organizations } from '../organization/organizations';
 import { StatusTone, UiAlert, UiButton, UiDialogs, UiIcon, UiStatus } from '../ui';
-import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
+import { confirmDeletion, fileSize, inDoubt, lastDayKept, personName } from './document-format';
 import { PdfPages } from './pdf-pages';
 
 export interface DocumentWindowData {
@@ -35,11 +35,14 @@ export interface DocumentWindowData {
 
 /**
  * What the window did, for the list to say; none when it changed nothing itself. A discarded
- * document comes along, so the list can offer to undo it: the trash keeps it.
+ * document comes along, so the list can offer to undo it: the trash keeps it. `document` is the
+ * document as the decision left it: null once deleted for good, absent when someone else changed
+ * it first and how it is now is unknown.
  */
 export interface DocumentWindowResult {
   notice: string;
   discarded?: DocumentSummary;
+  document?: DocumentSummary | null;
 }
 
 /**
@@ -357,9 +360,7 @@ export class DocumentWindow {
   protected readonly shortChecksum = `${this.document.sha256.slice(0, 8)}…${this.document.sha256.slice(-8)}`;
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
   protected readonly canDelete = computed(() => this.organizations.can('DELETE_DOCUMENTS'));
-  /** Only while it is not in the trash: a discarded copy is out of the work, whatever it is. */
-  protected readonly inDoubt = () =>
-    this.document.state === 'NEEDS_ATTENTION' && !this.document.discardedAt;
+  protected readonly inDoubt = () => inDoubt(this.document);
 
   private readonly response = signal<HttpResponse<Blob> | null>(null);
   protected readonly file = computed(() => this.response()?.body ?? null);
@@ -576,10 +577,11 @@ export class DocumentWindow {
   protected discard(): Promise<void> {
     return this.act(
       () => firstValueFrom(this.api.discardDocument(this.document.id)),
-      () =>
+      (answer) =>
         this.ref.close({
           notice: $localize`“${this.document.fileName}:fileName:” is in the trash.`,
           discarded: this.document,
+          document: this.now(answer),
         }),
     );
   }
@@ -587,9 +589,10 @@ export class DocumentWindow {
   protected keep(): Promise<void> {
     return this.act(
       () => firstValueFrom(this.api.keepDocument(this.document.id)),
-      () =>
+      (answer) =>
         this.ref.close({
           notice: $localize`“${this.document.fileName}:fileName:” is now a document of its own.`,
+          document: this.now(answer),
         }),
     );
   }
@@ -597,9 +600,10 @@ export class DocumentWindow {
   protected restore(): Promise<void> {
     return this.act(
       () => firstValueFrom(this.api.restoreDocument(this.document.id)),
-      () =>
+      (answer) =>
         this.ref.close({
           notice: $localize`“${this.document.fileName}:fileName:” is back in the inbox.`,
+          document: this.now(answer),
         }),
     );
   }
@@ -617,6 +621,7 @@ export class DocumentWindow {
       () =>
         this.ref.close({
           notice: $localize`“${this.document.fileName}:fileName:” was deleted for good. The audit log notes that the file existed.`,
+          document: null,
         }),
     );
   }
@@ -656,9 +661,15 @@ export class DocumentWindow {
       () =>
         this.ref.close({
           notice: $localize`“${original.fileName}:fileName:” was deleted for good. “${this.document.fileName}:copy:” is now a document of its own.`,
+          document: { ...this.document, state: 'RECEIVED' },
         }),
       original.fileName,
     );
+  }
+
+  /** This document as a decision left it: the answer, with the names it lacks kept from before. */
+  private now(answer: DocumentResponse): DocumentSummary {
+    return { ...this.document, ...answer };
   }
 
   /**
@@ -699,9 +710,9 @@ export class DocumentWindow {
    * Runs a decision; the window cannot be closed meanwhile, or the list would miss the change.
    * `subject` is the name of the document decided on, for when someone else decided first.
    */
-  private async act(
-    call: () => Promise<unknown>,
-    done: () => unknown,
+  private async act<T>(
+    call: () => Promise<T>,
+    done: (answer: T) => unknown,
     subject = this.document.fileName,
   ): Promise<void> {
     if (this.busy()) {
@@ -711,10 +722,10 @@ export class DocumentWindow {
     this.ref.disableClose = true;
     this.message.set(null);
     try {
-      await call();
+      const answer = await call();
       if (!this.destroyRef.destroyed) {
         this.ref.disableClose = false;
-        await done();
+        await done(answer);
       }
     } catch (error) {
       if (this.destroyRef.destroyed) {
