@@ -28,7 +28,14 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
-import { confirmDeletion, fileSize, lastDayKept, personName, UPLOAD_ICON } from './document-format';
+import {
+  confirmDeletion,
+  DOCUMENT_ICON,
+  fileSize,
+  lastDayKept,
+  personName,
+  UPLOAD_ICON,
+} from './document-format';
 import { DocumentWindow, DocumentWindowResult, openDocumentWindow } from './document-window';
 
 type View = 'INBOX' | 'ATTENTION' | 'TRASH';
@@ -74,27 +81,33 @@ interface Cursor {
         <div aria-live="polite" class="mt-2">
           @if (notice(); as message) {
             <ui-alert tone="success">
-              <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <span class="wrap-anywhere">{{ message }}</span>
-                <span class="flex flex-wrap gap-1">
-                  @if (undoable()) {
-                    <button
-                      id="undo"
-                      uiButton="text"
-                      size="small"
-                      type="button"
-                      [attr.aria-disabled]="busy() || null"
-                      (click)="undo()"
-                      i18n
-                    >
-                      Undo
-                    </button>
-                  }
-                  <button uiButton="text" size="small" type="button" (click)="closeNotice()" i18n>
-                    Close
-                  </button>
-                </span>
-              </div>
+              <span class="wrap-anywhere">{{ message }}</span>
+              @if (undoable()) {
+                <button
+                  data-alert-action
+                  id="undo"
+                  uiButton="on-success"
+                  size="small"
+                  type="button"
+                  [attr.aria-disabled]="busy() || null"
+                  (click)="undo()"
+                >
+                  <ui-icon [path]="undoIcon" [size]="14" />
+                  <ng-container i18n>Undo</ng-container>
+                </button>
+              }
+              <button
+                data-alert-action
+                uiButton="icon"
+                size="small"
+                type="button"
+                aria-label="Close"
+                i18n-aria-label
+                class="text-success-ink"
+                (click)="closeNotice()"
+              >
+                <ui-icon path="M4 4l8 8M12 4l-8 8" [size]="16" />
+              </button>
             </ui-alert>
           } @else if (actionFailure(); as message) {
             <ui-alert>{{ message }}</ui-alert>
@@ -178,10 +191,10 @@ interface Cursor {
                   (click)="open(document)"
                 >
                   <span
-                    aria-hidden="true"
-                    class="flex h-10 w-8 shrink-0 items-end justify-center rounded-xs border border-line bg-surface pb-1 font-mono text-xs text-muted"
-                    >PDF</span
+                    class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
                   >
+                    <ui-icon [path]="documentIcon" [size]="20" />
+                  </span>
                   <span class="flex min-w-0 flex-col gap-0.5">
                     <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">{{
                       document.fileName
@@ -346,6 +359,9 @@ export class Inbox {
   protected readonly listStatus = signal('');
   protected readonly notice = signal<string | null>(null);
   /** A document just put in the trash from its window, which the notice offers to bring back. */
+  protected readonly documentIcon = DOCUMENT_ICON;
+  /** An arrow turning back. */
+  protected readonly undoIcon = 'M5.5 4L2.5 7l3 3M2.5 7h7a4 4 0 010 8H8';
   protected readonly undoable = signal<DocumentSummary | null>(null);
   protected readonly actionFailure = signal<string | null>(null);
   /** A restore or deletion is under way; one at a time. */

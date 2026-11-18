@@ -206,11 +206,6 @@
         <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
       </segment>
     </unit>
-    <unit id="1834703338384488914">
-      <segment>
-        <source>or <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-bold text-accent underline&quot; &gt;" dispEnd="&lt;/span &gt;">choose them on your computer</pc></source>
-      </segment>
-    </unit>
     <unit id="1891099440805315549">
       <segment>
         <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
@@ -531,7 +526,7 @@
         <source>Inbox</source>
       </segment>
     </unit>
-    <unit id="7997497639597459089">
+    <unit id="5775346636203685655">
       <segment>
         <source>Undo</source>
       </segment>
@@ -1180,6 +1175,11 @@
         <source>The document cannot be shown here. Download the original to open it.</source>
       </segment>
     </unit>
+    <unit id="6627551976444260400">
+      <segment>
+        <source>or</source>
+      </segment>
+    </unit>
     <unit id="6190177806233833263">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. “<ph id="1" equiv="copy" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -1625,11 +1625,6 @@
         <source>You may no longer change roles in this organization.</source>
       </segment>
     </unit>
-    <unit id="5547981558491672240">
-      <segment>
-        <source>Close</source>
-      </segment>
-    </unit>
     <unit id="5554528553553249088">
       <segment>
         <source>Show password</source>
@@ -1663,6 +1658,11 @@
     <unit id="7924912164252500969">
       <segment>
         <source>Withdraw</source>
+      </segment>
+    </unit>
+    <unit id="7927073582775061981">
+      <segment>
+        <source>Choose files</source>
       </segment>
     </unit>
     <unit id="7931800762472416104">

@@ -3,6 +3,9 @@ import { DocumentPerson, DocumentSummary } from '../api';
 import { displayName } from '../auth/person';
 import { UiDialogs } from '../ui';
 
+/** A page with lines: a document, in the inbox and in the upload's list (design canvas, icon 2). */
+export const DOCUMENT_ICON = 'M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6 8.5h5 M6 11h3.5';
+
 /** An arrow up from a line: uploading, in the inbox's button and on the upload page. */
 export const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
 
