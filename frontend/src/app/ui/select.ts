@@ -1,5 +1,5 @@
 import { computed, Directive, input } from '@angular/core';
-import { FIELD_CLASSES, UiFieldControl } from './field';
+import { FIELD_CLASSES, FIELD_LOOK, UiFieldControl } from './field';
 
 /**
  * Styles a native `<select>` like a `uiInput`; inside a `ui-form-field` it takes the field's id and
@@ -28,9 +28,7 @@ export class UiSelect {
 
   protected readonly sizeClasses = computed(() =>
     this.variant() === 'small'
-      ? FIELD_CLASSES.replace('h-12 w-full', 'h-10 w-auto')
-          .replace('px-4 text-base', 'pl-3 text-sm font-bold')
-          .concat(' pr-9 bg-position-[right_0.6rem_center]')
+      ? `h-10 w-auto pr-9 pl-3 text-sm font-bold bg-position-[right_0.6rem_center] ${FIELD_LOOK}`
       : `${FIELD_CLASSES} pr-11 bg-position-[right_1rem_center]`,
   );
 }

@@ -7,12 +7,15 @@ import { UiFormField } from './form-field';
  * subtle areas (see the token in styles.css). Internal to ui/, like focus.ts: features use the
  * field directives, not the classes.
  */
-export const FIELD_CLASSES =
-  'h-12 w-full rounded-md border border-line-strong bg-surface px-4 text-base text-ink ' +
+export const FIELD_LOOK =
+  'rounded-md border border-line-strong bg-surface text-ink ' +
   `focus:border-accent ${FOCUS_OUTLINE_FIELD} ` +
   // An invalid field keeps its red border while focused, so the outline turns red too (6:1 or more).
   'aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus-visible:outline-danger ' +
   'disabled:cursor-not-allowed disabled:border-line disabled:bg-subtle disabled:text-muted';
+
+/** A field's size in a form: full width, as tall as a default button. */
+export const FIELD_CLASSES = `h-12 w-full px-4 text-base ${FIELD_LOOK}`;
 
 /**
  * Inside a `ui-form-field`, takes the field's id and error state, so the label, hint and error are
