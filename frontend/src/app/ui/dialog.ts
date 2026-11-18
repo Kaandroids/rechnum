@@ -1,12 +1,5 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  Injectable,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { UiButton } from './button';
 import { UiIcon } from './icon';
@@ -35,9 +28,12 @@ export interface ConfirmOptions {
 
 interface ConfirmData extends ConfirmOptions {
   id: string;
+  tone: ConfirmTone;
 }
 
 let nextId = 0;
+
+const INFO_ICON = 'M14.5 8a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0z M8 7.2v4 M8 4.8v.1';
 
 // The header names the tone by color and by shape: red and green look alike with deuteranopia.
 const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string }> = {
@@ -49,7 +45,7 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
   consequential: {
     classes: 'border-info-line bg-info-surface',
     mark: 'text-accent',
-    icon: 'M14.5 8a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0z M8 7.2v4 M8 4.8v.1',
+    icon: INFO_ICON,
   },
 };
 
@@ -58,20 +54,21 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
   imports: [UiButton, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Three parts as agreed on the design canvas ("Dialoge · S2"): a header in the tone's color, the
-  // content, and the buttons. 480px wide; on small or zoomed screens it keeps a 16px gutter, and
-  // only the content scrolls, so the title and the buttons stay in view.
+  // content, and the buttons. 480px wide; on small or zoomed screens it keeps a 16px gutter and
+  // scrolls as a whole: pinned, the title and the buttons would leave no room for the content at
+  // 400 % zoom, and the buttons stay within the scrolling area for the keyboard.
   host: {
     class:
-      'flex w-120 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden ' +
+      'flex w-120 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto ' +
       'rounded-lg bg-surface shadow-card',
   },
   template: `
-    <div class="flex items-center gap-3 border-b py-3 pr-3 pl-6" [class]="header().classes">
+    <div class="flex items-center gap-3 border-b py-3 pr-3 pl-6" [class]="header.classes">
       <span
         class="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface"
-        [class]="header().mark"
+        [class]="header.mark"
       >
-        <ui-icon [path]="header().icon" [size]="20" />
+        <ui-icon [path]="header.icon" [size]="20" />
       </span>
       <h2
         [id]="data.id + '-title'"
@@ -85,16 +82,18 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
         type="button"
         aria-label="Close"
         i18n-aria-label
-        class="shrink-0 text-muted"
         (click)="ref.close(false)"
       >
         <ui-icon path="M4 4l8 8M12 4l-8 8" [size]="16" />
       </button>
     </div>
-    <div class="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-6 py-5">
+    <div class="flex flex-col gap-3.5 px-6 py-5">
       <p [id]="data.id + '-text'">{{ data.text }}</p>
       @if (data.items?.length) {
-        <ul class="flex flex-col gap-2 rounded-md border border-line bg-ground px-3.5 py-3">
+        <ul
+          [id]="data.id + '-items'"
+          class="flex flex-col gap-2 rounded-md border border-line bg-ground px-3.5 py-3"
+        >
           @for (item of data.items; track $index) {
             <li class="flex items-center gap-3">
               <ui-icon class="shrink-0 text-muted" [path]="documentIcon" [size]="18" />
@@ -146,9 +145,9 @@ export class UiConfirmDialog {
   protected readonly data = inject<ConfirmData>(DIALOG_DATA);
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly confirmed = signal(false);
-  protected readonly header = computed(() => HEADER[this.data.tone ?? 'danger']);
+  protected readonly header = HEADER[this.data.tone];
   protected readonly documentIcon = 'M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13';
-  protected readonly infoIcon = HEADER.consequential.icon;
+  protected readonly infoIcon = INFO_ICON;
 }
 
 /**
@@ -159,7 +158,10 @@ export class UiConfirmDialog {
 export class UiDialogs {
   private readonly dialog = inject(Dialog);
 
-  /** Resolves true only when the user picks the action; Esc, Cancel and a click outside resolve false. */
+  /**
+   * Resolves true only when the user picks the action; Esc, Cancel, the close button and a click
+   * outside resolve false.
+   */
   confirm(options: ConfirmOptions): Promise<boolean> {
     const id = `ui-dialog-${nextId++}`;
     const ref = this.dialog.open<boolean, ConfirmData, UiConfirmDialog>(UiConfirmDialog, {
@@ -169,7 +171,8 @@ export class UiDialogs {
       // pattern expects, and some screen readers rely on it alone.
       ariaModal: true,
       ariaLabelledBy: `${id}-title`,
-      ariaDescribedBy: `${id}-text`,
+      // What it acts on is read out with the consequence: deleting for good names its file only there.
+      ariaDescribedBy: options.items?.length ? `${id}-text ${id}-items` : `${id}-text`,
       autoFocus: '[data-initial-focus]',
       restoreFocus: true,
       backdropClass: 'bg-ink/45',
