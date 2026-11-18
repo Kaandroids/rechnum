@@ -349,13 +349,31 @@ export class Upload {
 
   /**
    * Opens the document it became. A decision taken there, such as putting it in the trash, is said
-   * in its row instead of what it was before, and the row no longer opens it.
+   * in its row instead of what it was before; the row still opens the document as it is now (kept,
+   * in the trash), and no longer once it is deleted for good.
    */
   protected async open(upload: FileUpload, document: DocumentSummary): Promise<void> {
     const done = await firstValueFrom(openDocumentWindow(this.dialog, document).closed);
-    if (done && !this.destroyRef.destroyed) {
-      this.update(upload.key, { document: null, note: done.notice });
+    if (!done || this.destroyRef.destroyed) {
+      return;
     }
+    this.update(upload.key, { note: done.notice });
+    let now: DocumentSummary | null;
+    try {
+      now = await this.summary(document.id);
+    } catch (error) {
+      const failure = apiFailure(error);
+      if (failure.kind !== 'rejected' || failure.status !== HttpStatusCode.NotFound) {
+        // Unread: the row keeps opening it as it was; the window says if it changed meanwhile.
+        return;
+      }
+      now = null;
+    }
+    // Read for this organization: after a switch the row belongs to another one's list.
+    if (this.destroyRef.destroyed || this.session.organizationId() !== upload.organizationId) {
+      return;
+    }
+    this.update(upload.key, { document: now, state: now?.duplicateOf ? 'duplicate' : 'done' });
   }
 
   private add(files: File[]): void {
