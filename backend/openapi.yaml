@@ -431,6 +431,31 @@ paths:
           default: 50
           maximum: 100
           minimum: 1
+      - in: query
+        name: q
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+      - in: query
+        name: uploadedBy
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: uploadedSince
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
       responses:
         "200":
           content:
@@ -486,6 +511,32 @@ paths:
   /api/organizations/current/documents/counts:
     get:
       operationId: countDocuments
+      parameters:
+      - in: query
+        name: q
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+      - in: query
+        name: uploadedBy
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: uploadedSince
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
       responses:
         "200":
           content:
@@ -493,7 +544,24 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentCounts"
           description: OK
-      summary: Count the documents of each view of the inbox
+      summary: "Count the documents of each view of the inbox, those matching the\
+        \ filter if one is given"
+      tags:
+      - documents
+  /api/organizations/current/documents/uploaders:
+    get:
+      operationId: listUploaders
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DocumentUploader"
+          description: OK
+      summary: "List who uploaded documents to the organization, to filter the inbox\
+        \ by"
       tags:
       - documents
   /api/organizations/current/documents/{documentId}:
@@ -1067,6 +1135,26 @@ components:
       - state
       - uploadedAt
       - uploadedBy
+    DocumentUploader:
+      type: object
+      properties:
+        email:
+          type:
+          - string
+          - "null"
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
+        userId:
+          type: string
+          format: uuid
+      required:
+      - userId
     InvitationPreview:
       type: object
       properties:
