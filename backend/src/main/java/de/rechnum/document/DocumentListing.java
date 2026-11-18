@@ -47,14 +47,16 @@ class DocumentListing {
         this.member = member;
     }
 
+    private static final String SELECT = """
+            select id, file_name, size_bytes, sha256, uploaded_by, uploaded_at, state, duplicate_of, discarded_at,
+                   discarded_by
+            from documents
+            where tenant_id = :organization""";
+
     /** Newest first; a page ends after {@code size} documents and names where the next one begins. */
     @Transactional(readOnly = true)
     DocumentPage page(DocumentView view, @Nullable Cursor before, int size) {
-        var select = """
-                select id, file_name, size_bytes, sha256, uploaded_by, uploaded_at, state, duplicate_of, discarded_at,
-                       discarded_by
-                from documents
-                where tenant_id = :organization and %s""".formatted(view.condition);
+        var select = SELECT + " and " + view.condition;
         // Two shapes, so the one with a cursor seeks in the index instead of reading every newer row.
         var query = before == null
                 ? jdbc.sql(select + " order by uploaded_at desc, id desc limit :limit")
@@ -67,6 +69,24 @@ class DocumentListing {
                 .query(ROW)
                 .list();
         var rows = found.subList(0, Math.min(size, found.size()));
+        var next = found.size() > size ? rows.getLast() : null;
+        return new DocumentPage(
+                summaries(rows), next == null ? null : next.uploadedAt(), next == null ? null : next.id());
+    }
+
+    /** One document, in whichever view it is, such as the original a copy was found to be. */
+    @Transactional(readOnly = true)
+    DocumentSummary one(UUID id) {
+        var row = jdbc.sql(SELECT + " and id = :id")
+                .param("organization", member.organizationId())
+                .param("id", id)
+                .query(ROW)
+                .optional()
+                .orElseThrow(DocumentNotFoundException::new);
+        return summaries(List.of(row)).getFirst();
+    }
+
+    private List<DocumentSummary> summaries(List<Row> rows) {
         var people = rows.stream()
                 .flatMap(row -> Stream.of(row.uploadedBy(), row.discardedBy()))
                 .filter(Objects::nonNull)
@@ -74,7 +94,7 @@ class DocumentListing {
                 .toList();
         var profiles = accounts.profilesOf(people);
         var members = member.membersAmong(people);
-        var documents = rows.stream()
+        return rows.stream()
                 .map(row -> {
                     return new DocumentSummary(
                             row.id(),
@@ -89,8 +109,6 @@ class DocumentListing {
                             row.discardedAt() == null ? null : person(row.discardedBy(), profiles, members));
                 })
                 .toList();
-        var next = found.size() > size ? rows.getLast() : null;
-        return new DocumentPage(documents, next == null ? null : next.uploadedAt(), next == null ? null : next.id());
     }
 
     /** How many documents each view holds, for its tab. */
