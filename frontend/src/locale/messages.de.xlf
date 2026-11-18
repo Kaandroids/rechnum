@@ -132,6 +132,12 @@
         <target>Konto einrichten</target>
       </segment>
     </unit>
+    <unit id="8978841337109272981">
+      <segment state="translated">
+        <source>No file name in “<ph id="0" equiv="view" disp="view"/>” contains “<ph id="1" equiv="query" disp="query"/>”. The other views show their matches in their counts.</source>
+        <target>Kein Dateiname in „<ph id="0" equiv="view" disp="view"/>“ enthält „<ph id="1" equiv="query" disp="query"/>“. Die anderen Ansichten zeigen ihre Treffer in ihrer Zahl.</target>
+      </segment>
+    </unit>
     <unit id="8990769651805334695">
       <segment state="translated">
         <source>On</source>
@@ -316,6 +322,12 @@
       <segment state="translated">
         <source>Your name is how your team sees you in rechnum.</source>
         <target>Unter Ihrem Namen sieht Ihr Team Sie in rechnum.</target>
+      </segment>
+    </unit>
+    <unit id="2092984207354902746">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="found"/> documents in “<ph id="1" equiv="view" disp="view"/>”</source>
+        <target><ph id="0" equiv="count" disp="found"/> Belege in „<ph id="1" equiv="view" disp="view"/>“</target>
       </segment>
     </unit>
     <unit id="2102825898069375693">
@@ -630,6 +642,12 @@
         <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">bereit.</pc></target>
       </segment>
     </unit>
+    <unit id="3254393552371936258">
+      <segment state="translated">
+        <source>1 document in “<ph id="0" equiv="view" disp="view"/>”</source>
+        <target>1 Beleg in „<ph id="0" equiv="view" disp="view"/>“</target>
+      </segment>
+    </unit>
     <unit id="3271632370618157002">
       <segment state="translated">
         <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
@@ -816,6 +834,12 @@
         <target>Die vorhandene Datei liegt im Papierkorb.</target>
       </segment>
     </unit>
+    <unit id="36693503864247562">
+      <segment state="translated">
+        <source>Search…</source>
+        <target>Suchen …</target>
+      </segment>
+    </unit>
     <unit id="3715596725146409911">
       <segment state="translated">
         <source>Owner</source>
@@ -844,6 +868,12 @@
       <segment state="translated">
         <source>Zoom in</source>
         <target>Vergrößern</target>
+      </segment>
+    </unit>
+    <unit id="6534056417716630629">
+      <segment state="translated">
+        <source>Everyone</source>
+        <target>Von allen</target>
       </segment>
     </unit>
     <unit id="6538911721374470922">
@@ -958,6 +988,12 @@
       <segment state="translated">
         <source>PDF · <ph id="0" equiv="size" disp="size"/></source>
         <target>PDF · <ph id="0" equiv="size" disp="size"/></target>
+      </segment>
+    </unit>
+    <unit id="4873149362496451858">
+      <segment state="translated">
+        <source>Last 7 days</source>
+        <target>Letzte 7 Tage</target>
       </segment>
     </unit>
     <unit id="434713590835818068">
@@ -1428,6 +1464,12 @@
         <target>Einträge</target>
       </segment>
     </unit>
+    <unit id="4273540718975580158">
+      <segment state="translated">
+        <source>Any time</source>
+        <target>Jederzeit</target>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment state="translated">
         <source>VAT amount is correct</source>
@@ -1480,6 +1522,12 @@
         <target>Eintrag Nr. <ph id="0" equiv="INTERPOLATION" disp="{{ entry.position }}"/> · <ph id="1" equiv="INTERPOLATION_1" disp="{{ entry.occurredAt | date: &apos;full&apos; }}"/> · Prüfsumme <ph id="2" equiv="INTERPOLATION_2" disp="{{ entry.hash }}"/></target>
       </segment>
     </unit>
+    <unit id="6048892649018070225">
+      <segment state="translated">
+        <source>Today</source>
+        <target>Heute</target>
+      </segment>
+    </unit>
     <unit id="6057885441363582668">
       <segment state="translated">
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
@@ -1514,6 +1562,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="page.documents.length"/> documents</source>
         <target><ph id="0" equiv="count" disp="page.documents.length"/> Belege</target>
+      </segment>
+    </unit>
+    <unit id="6152709909783723177">
+      <segment state="translated">
+        <source>Search file names</source>
+        <target>Dateinamen suchen</target>
       </segment>
     </unit>
     <unit id="6613896939472627108">
@@ -1673,6 +1727,12 @@
       <segment state="translated">
         <source>Loading the document…</source>
         <target>Beleg wird geladen …</target>
+      </segment>
+    </unit>
+    <unit id="6423278459497515329">
+      <segment state="translated">
+        <source>No documents found</source>
+        <target>Keine Belege gefunden</target>
       </segment>
     </unit>
     <unit id="6494213865687834581">
@@ -1871,6 +1931,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="fileName" disp="upload.file.name"/> is being uploaded</source>
         <target><ph id="0" equiv="fileName" disp="upload.file.name"/> wird hochgeladen</target>
+      </segment>
+    </unit>
+    <unit id="7100953725264790651">
+      <segment state="translated">
+        <source>Search documents</source>
+        <target>Belege durchsuchen</target>
       </segment>
     </unit>
     <unit id="7105490533744744390">
@@ -2087,6 +2153,12 @@
       <segment state="translated">
         <source>Show password</source>
         <target>Passwort anzeigen</target>
+      </segment>
+    </unit>
+    <unit id="5575883328535931514">
+      <segment state="translated">
+        <source>Reset search</source>
+        <target>Suche zurücksetzen</target>
       </segment>
     </unit>
     <unit id="5576304735275207740">
@@ -2347,10 +2419,22 @@
         <target>E-Mail-Adresse oder Passwort ist falsch.</target>
       </segment>
     </unit>
+    <unit id="8354238005190393980">
+      <segment state="translated">
+        <source>Reset search and filters</source>
+        <target>Suche und Filter zurücksetzen</target>
+      </segment>
+    </unit>
     <unit id="8422997027677061157">
       <segment state="translated">
         <source>Switch organization</source>
         <target>Organisation wechseln</target>
+      </segment>
+    </unit>
+    <unit id="842657237693374355">
+      <segment state="translated">
+        <source>This month</source>
+        <target>Diesen Monat</target>
       </segment>
     </unit>
     <unit id="8436913839331013691">
@@ -2607,6 +2691,12 @@
       <segment state="translated">
         <source>Enter the email address of the person to invite.</source>
         <target>Geben Sie die E-Mail-Adresse der Person ein, die Sie einladen möchten.</target>
+      </segment>
+    </unit>
+    <unit id="9030721384671493809">
+      <segment state="translated">
+        <source>No documents match these filters.</source>
+        <target>Keine Belege passen zu diesen Filtern.</target>
       </segment>
     </unit>
     <unit id="9038296584036732466">

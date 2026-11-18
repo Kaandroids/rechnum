@@ -111,6 +111,11 @@
         <source>Set up your account</source>
       </segment>
     </unit>
+    <unit id="8978841337109272981">
+      <segment>
+        <source>No file name in “<ph id="0" equiv="view" disp="view"/>” contains “<ph id="1" equiv="query" disp="query"/>”. The other views show their matches in their counts.</source>
+      </segment>
+    </unit>
     <unit id="8990769651805334695">
       <segment>
         <source>On</source>
@@ -264,6 +269,11 @@
     <unit id="2071356912567579304">
       <segment>
         <source>Your name is how your team sees you in rechnum.</source>
+      </segment>
+    </unit>
+    <unit id="2092984207354902746">
+      <segment>
+        <source><ph id="0" equiv="count" disp="found"/> documents in “<ph id="1" equiv="view" disp="view"/>”</source>
       </segment>
     </unit>
     <unit id="2102825898069375693">
@@ -526,6 +536,11 @@
         <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
       </segment>
     </unit>
+    <unit id="3254393552371936258">
+      <segment>
+        <source>1 document in “<ph id="0" equiv="view" disp="view"/>”</source>
+      </segment>
+    </unit>
     <unit id="3271632370618157002">
       <segment>
         <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
@@ -681,6 +696,11 @@
         <source>The existing file is in the trash.</source>
       </segment>
     </unit>
+    <unit id="36693503864247562">
+      <segment>
+        <source>Search…</source>
+      </segment>
+    </unit>
     <unit id="3715596725146409911">
       <segment>
         <source>Owner</source>
@@ -704,6 +724,11 @@
     <unit id="6500061599200357251">
       <segment>
         <source>Zoom in</source>
+      </segment>
+    </unit>
+    <unit id="6534056417716630629">
+      <segment>
+        <source>Everyone</source>
       </segment>
     </unit>
     <unit id="6538911721374470922">
@@ -799,6 +824,11 @@
     <unit id="4872281702963524315">
       <segment>
         <source>PDF · <ph id="0" equiv="size" disp="size"/></source>
+      </segment>
+    </unit>
+    <unit id="4873149362496451858">
+      <segment>
+        <source>Last 7 days</source>
       </segment>
     </unit>
     <unit id="434713590835818068">
@@ -1191,6 +1221,11 @@
         <source>Entries</source>
       </segment>
     </unit>
+    <unit id="4273540718975580158">
+      <segment>
+        <source>Any time</source>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment>
         <source>VAT amount is correct</source>
@@ -1235,6 +1270,11 @@
         <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ entry.position }}"/> · <ph id="1" equiv="INTERPOLATION_1" disp="{{ entry.occurredAt | date: &apos;full&apos; }}"/> · Checksum <ph id="2" equiv="INTERPOLATION_2" disp="{{ entry.hash }}"/></source>
       </segment>
     </unit>
+    <unit id="6048892649018070225">
+      <segment>
+        <source>Today</source>
+      </segment>
+    </unit>
     <unit id="6057885441363582668">
       <segment>
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
@@ -1263,6 +1303,11 @@
     <unit id="6132906779998108055">
       <segment>
         <source><ph id="0" equiv="count" disp="page.documents.length"/> documents</source>
+      </segment>
+    </unit>
+    <unit id="6152709909783723177">
+      <segment>
+        <source>Search file names</source>
       </segment>
     </unit>
     <unit id="6613896939472627108">
@@ -1396,6 +1441,11 @@
     <unit id="6418846808137145130">
       <segment>
         <source>Loading the document…</source>
+      </segment>
+    </unit>
+    <unit id="6423278459497515329">
+      <segment>
+        <source>No documents found</source>
       </segment>
     </unit>
     <unit id="6494213865687834581">
@@ -1561,6 +1611,11 @@
     <unit id="7073052589297778080">
       <segment>
         <source><ph id="0" equiv="fileName" disp="upload.file.name"/> is being uploaded</source>
+      </segment>
+    </unit>
+    <unit id="7100953725264790651">
+      <segment>
+        <source>Search documents</source>
       </segment>
     </unit>
     <unit id="7105490533744744390">
@@ -1741,6 +1796,11 @@
     <unit id="5554528553553249088">
       <segment>
         <source>Show password</source>
+      </segment>
+    </unit>
+    <unit id="5575883328535931514">
+      <segment>
+        <source>Reset search</source>
       </segment>
     </unit>
     <unit id="5576304735275207740">
@@ -1958,9 +2018,19 @@
         <source>Email or password is wrong.</source>
       </segment>
     </unit>
+    <unit id="8354238005190393980">
+      <segment>
+        <source>Reset search and filters</source>
+      </segment>
+    </unit>
     <unit id="8422997027677061157">
       <segment>
         <source>Switch organization</source>
+      </segment>
+    </unit>
+    <unit id="842657237693374355">
+      <segment>
+        <source>This month</source>
       </segment>
     </unit>
     <unit id="8436913839331013691">
@@ -2175,6 +2245,11 @@
     <unit id="9016035237137996023">
       <segment>
         <source>Enter the email address of the person to invite.</source>
+      </segment>
+    </unit>
+    <unit id="9030721384671493809">
+      <segment>
+        <source>No documents match these filters.</source>
       </segment>
     </unit>
     <unit id="9038296584036732466">
