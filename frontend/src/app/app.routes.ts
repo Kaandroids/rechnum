@@ -1,8 +1,6 @@
-import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './auth/guards';
-import { Session } from './auth/session';
-import { UploadsUnderWay } from './document/uploads-under-way';
+import type { Upload } from './document/upload';
 import { PATH_LABEL } from './shell/page-path';
 
 export const routes: Routes = [
@@ -84,11 +82,9 @@ export const routes: Routes = [
         title: $localize`Upload documents · rechnum`,
         data: { [PATH_LABEL]: $localize`Upload` },
         loadComponent: () => import('./document/upload').then((m) => m.Upload),
-        // Leaving drops the files still to upload: asked first (design canvas, W1). Not after the
-        // session ended, which nothing could upload in anyway.
-        canDeactivate: [
-          () => !inject(Session).authenticated() || inject(UploadsUnderWay).mayLeave(),
-        ],
+        // Leaving drops the files still to upload: the page asks first (design canvas, W1). Asked
+        // through the page, so the question's code stays out of the first download.
+        canDeactivate: [(upload: Upload) => upload.mayLeave()],
       },
       {
         path: 'members',

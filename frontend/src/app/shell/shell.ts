@@ -259,7 +259,11 @@ export class Shell {
     const document = inject(DOCUMENT);
     const onKeydown = (event: KeyboardEvent) => this.onKeydown(event);
     document.addEventListener('keydown', onKeydown);
+    // Dialogs live outside the shell: nothing of an ended session stays on screen, such as a file
+    // name in an open question, and no answer to one is applied.
+    const stopClosing = this.session.onEnd(() => this.dialog.closeAll());
     inject(DestroyRef).onDestroy(() => {
+      stopClosing();
       this.destroyed = true;
       document.removeEventListener('keydown', onKeydown);
       // The drawer lives in the overlay container, outside the shell, e.g. when the session ends

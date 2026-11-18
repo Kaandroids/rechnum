@@ -451,6 +451,18 @@ describe('Invitation', () => {
     };
   }
 
+  // Outside the shell too: nothing of an ended session stays on screen.
+  it('closes its question the moment the session ends', async () => {
+    const { http, click } = await signedInAs('moritz@muster.de');
+
+    await click('Decline');
+    expect(dialog().text).toContain('Decline the invitation?');
+    TestBed.inject(Session).end();
+
+    expect(document.querySelector('ui-confirm-dialog')).toBeNull();
+    http.expectNone('/api/invitations/decline');
+  });
+
   it('declines after asking, says so and leaves the way into rechnum', async () => {
     const { harness, http, main, click } = await signedInAs('moritz@muster.de');
 

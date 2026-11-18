@@ -1,4 +1,3 @@
-import { Dialog } from '@angular/cdk/dialog';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { HttpContext, HttpStatusCode } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -35,7 +34,7 @@ const RETRY_AFTER_TRANSIENT_FAILURE_MS = 15_000;
 export class Session {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly dialog = inject(Dialog);
+  private readonly endHandlers = new Set<() => void>();
 
   private readonly token = signal<string | null>(null);
   readonly authenticated = computed(() => this.token() !== null);
@@ -151,11 +150,20 @@ export class Session {
     this.end();
   }
 
+  /**
+   * Runs `handler` the moment the session ends, before anything else can happen, such as closing
+   * the dialogs that show its data. Returns what stops it. Kept out of the session itself so the
+   * dialog code stays out of the first download.
+   */
+  onEnd(handler: () => void): () => void {
+    this.endHandlers.add(handler);
+    return () => this.endHandlers.delete(handler);
+  }
+
   /** Forgets the session locally, e.g. when the server no longer accepts it. */
   end() {
     this.ended++;
-    // Nothing of the ended session stays on screen, such as a file name in an open question.
-    this.dialog.closeAll();
+    this.endHandlers.forEach((handler) => handler());
     clearTimeout(this.refreshTimer);
     this.token.set(null);
     this.setOrganization(null);
