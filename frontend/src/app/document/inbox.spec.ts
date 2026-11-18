@@ -70,6 +70,7 @@ describe('Inbox', () => {
             open: async () => ({
               pageCount: 1,
               draw: async () => undefined,
+              pageWidth: async () => 794,
               close: () => undefined,
             }),
           },
@@ -191,10 +192,10 @@ describe('Inbox', () => {
 
     expect(tabs(fixture)).toEqual(['All 5 (on)', 'Needs attention 1', 'Trash 3']);
     expect(rows(fixture)).toEqual([
-      'PDF RE-2026-11-4711.pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Received',
-      'PDF RE-2026-11-4711 (1).pdf 182 KB | Tobias Weber | 11/15, 05:03 PM | Duplicate',
+      'RE-2026-11-4711.pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Received',
+      'RE-2026-11-4711 (1).pdf 182 KB | Tobias Weber | 11/15, 05:03 PM | Duplicate',
       // A current member without a name by address; another year with its year.
-      'PDF Tankquittung_Aral_14-11.pdf 1.2 MB | tobias@muster.de | 12/30/2025, 11:26 AM | Received',
+      'Tankquittung_Aral_14-11.pdf 1.2 MB | tobias@muster.de | 12/30/2025, 11:26 AM | Received',
     ]);
     expect(status(fixture)).toBe('3 documents');
     // Named by what it holds, in the list of regions as well.
@@ -224,7 +225,7 @@ describe('Inbox', () => {
 
     expect(tabs(fixture)).toEqual(['All 5', 'Needs attention 1 (on)', 'Trash 3']);
     expect(rows(fixture)).toEqual([
-      'PDF RE-2026-11-4711 (1).pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Duplicate',
+      'RE-2026-11-4711 (1).pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Duplicate',
     ]);
   });
 
@@ -267,6 +268,18 @@ describe('Inbox', () => {
     );
   });
 
+  it('leads members who may upload to the upload page, from the header and an empty inbox', async () => {
+    const { fixture, http } = await render(ACCOUNTANT);
+    counts(http, { inbox: 0, attention: 0, trash: 0 });
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('a[href="/inbox/upload"]') as NodeListOf<HTMLElement>,
+    ).map((link) => link.textContent?.replace(/\s+/g, ' ').trim());
+    expect(links).toEqual(['Upload documents', 'Upload the first documents']);
+  });
+
   it('tells a viewer that documents appear once someone uploads them', async () => {
     const { fixture, http } = await render(VIEWER);
     counts(http, { inbox: 0, attention: 0, trash: 0 });
@@ -274,6 +287,7 @@ describe('Inbox', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('As soon as someone uploads documents, they appear here.');
+    expect(fixture.nativeElement.querySelector('a[href="/inbox/upload"]')).toBeNull();
     expect(text(fixture)).not.toContain('Upload the first invoices.');
   });
 
@@ -350,8 +364,8 @@ describe('Inbox', () => {
     await settle(fixture);
 
     expect(rows(fixture)).toEqual([
-      'PDF Newsletter_November.pdf 640 KB · uploaded by Anna Neumann | Discarded on Nov 14, 2026 by Lea Koch Will be deleted after Dec 31, 2027 | Restore Delete for good',
-      'PDF Silvester.pdf 182 KB · uploaded by a former member | Discarded on Dec 31, 2026 by a former member Will be deleted after Dec 31, 2028 | Restore Delete for good',
+      'Newsletter_November.pdf 640 KB · uploaded by Anna Neumann | Discarded on Nov 14, 2026 by Lea Koch Will be deleted after Dec 31, 2027 | Restore Delete for good',
+      'Silvester.pdf 182 KB · uploaded by a former member | Discarded on Dec 31, 2026 by a former member Will be deleted after Dec 31, 2028 | Restore Delete for good',
     ]);
     // Rows alternate in tone (#263).
     expect((fixture.nativeElement.querySelector('li[id]') as HTMLElement).className).toContain(
@@ -412,7 +426,7 @@ describe('Inbox', () => {
     counts(http, { inbox: 6, attention: 1, trash: 2 });
     await settle(fixture);
 
-    expect(rows(fixture).map((row) => row.split(' ')[1])).toEqual([
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual([
       'Newsletter_November.pdf',
       'Werbung_Bürobedarf.pdf',
     ]);
@@ -421,7 +435,7 @@ describe('Inbox', () => {
     expect(globalThis.document.activeElement?.id).toBe('document-doc-7');
 
     // The notice goes with its button; focus stays in the page.
-    clickButton(fixture, 'Close');
+    fixture.nativeElement.querySelector('[role="status"] button[aria-label="Close"]').click();
     await settle(fixture);
     expect(text(fixture)).not.toContain('is back in the inbox');
     expect(globalThis.document.activeElement?.id).toBe('documents');
@@ -438,8 +452,12 @@ describe('Inbox', () => {
     await settle(fixture);
     // Focus starts on the safe choice (alertdialog pattern).
     expect(globalThis.document.activeElement?.textContent?.trim()).toBe('Cancel');
-    expect(dialog().textContent).toContain('Delete “Newsletter_November.pdf” for good?');
-    expect(dialog().textContent).toContain('640 KB, checksum 9f2c41e8…');
+    expect(dialog().textContent).toContain('Delete for good?');
+    // Named in the dialog, so the member sees which file goes.
+    expect(dialog().querySelector('li')?.textContent).toContain('Newsletter_November.pdf');
+    expect(dialog().textContent).toContain(
+      '640 KB · checksum 9f2c41e8… · in the trash since Nov 14, 2026',
+    );
     const remove = dialogButton('Delete for good');
     expect(remove.disabled).toBe(true);
 
@@ -600,7 +618,7 @@ describe('Inbox', () => {
     request.flush({ documents: [discarded('doc-7', 'Werbung_Bürobedarf.pdf')] });
     counts(http);
     await settle(fixture);
-    expect(rows(fixture).map((row) => row.split(' ')[1])).toEqual(['Werbung_Bürobedarf.pdf']);
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual(['Werbung_Bürobedarf.pdf']);
   });
 
   it('shows no failure of another view while the chosen one loads', async () => {
@@ -637,8 +655,6 @@ describe('Inbox', () => {
       Array.from(window.querySelectorAll('button')).find(
         (button) => button.textContent?.trim() === label,
       )!;
-    inWindow('Discard').click();
-    await settle(fixture);
     inWindow('Put in the trash').click();
     await settle(fixture);
     http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
@@ -654,6 +670,152 @@ describe('Inbox', () => {
     await settle(fixture);
     expect(tabs(fixture)).toEqual(['All 4 (on)', 'Needs attention 1', 'Trash 4']);
     expect(globalThis.document.activeElement?.id).toBe('documents');
+
+    // The trash kept it: the notice brings it back.
+    clickButton(fixture, 'Undo');
+    fixture.detectChanges();
+    http
+      .expectOne({ url: `${LIST}/doc-1/restore`, method: 'POST' })
+      .flush(document('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+    expect(text(fixture)).toContain('“RE-2026-11-4711.pdf” is back in the inbox.');
+    expect(findButton(fixture, 'Undo')).toBeUndefined();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    expect(rows(fixture).length).toBe(1);
+  });
+
+  it('says so when an undo fails, and keeps focus in the page', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    Array.from(
+      (globalThis.document.querySelector('app-document-window') as HTMLElement).querySelectorAll(
+        'button',
+      ),
+    )
+      .find((button) => button.textContent?.trim() === 'Put in the trash')!
+      .click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    // As a keyboard user presses it: focused first.
+    const undo = findButton(fixture, 'Undo')!;
+    undo.focus();
+    undo.click();
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-1/restore`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Something went wrong on our side.',
+    );
+    expect(globalThis.document.activeElement?.id).toBe('documents');
+  });
+
+  it('shows the list as it is when the undo finds the document gone from the trash', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    Array.from(
+      (globalThis.document.querySelector('app-document-window') as HTMLElement).querySelectorAll(
+        'button',
+      ),
+    )
+      .find((button) => button.textContent?.trim() === 'Put in the trash')!
+      .click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    clickButton(fixture, 'Undo');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-1/restore`).flush(null, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      '“RE-2026-11-4711.pdf” is no longer in the trash.',
+    );
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+  });
+
+  it('shows the list as it is when the window changed only the original', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({
+      documents: [
+        document('doc-3', 'RE-2026-11-4711 (1).pdf', {
+          state: 'NEEDS_ATTENTION',
+          duplicateOf: 'doc-1',
+        }),
+        document('doc-1', 'RE-2026-11-4711.pdf'),
+      ],
+    });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1`).flush(document('doc-1', 'RE-2026-11-4711.pdf'));
+    http.expectOne(`${LIST}/doc-3/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    const window = globalThis.document.querySelector('app-document-window') as HTMLElement;
+    Array.from(window.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Compare with the original')!
+      .click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    (window.querySelector('button[aria-label="More on the existing file"]') as HTMLElement).click();
+    await settle(fixture);
+    Array.from(globalThis.document.querySelectorAll<HTMLButtonElement>('ui-menu button'))
+      .find((item) => item.textContent?.trim() === 'Put the existing file in the trash')!
+      .click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+
+    (window.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click();
+    await settle(fixture);
+
+    counts(http, { inbox: 4, attention: 1, trash: 4 });
+    list(http).flush({
+      documents: [
+        document('doc-3', 'RE-2026-11-4711 (1).pdf', {
+          state: 'NEEDS_ATTENTION',
+          duplicateOf: 'doc-1',
+        }),
+      ],
+    });
+    await settle(fixture);
+    expect(rows(fixture).length).toBe(1);
   });
 
   // The window lives outside the page: after a sign-out or a change of organization, no document
@@ -718,6 +880,6 @@ describe('Inbox', () => {
 
     trashed.flush({ documents: [discarded('doc-5', 'Newsletter_November.pdf')] });
     await settle(fixture);
-    expect(rows(fixture).map((row) => row.split(' ')[1])).toEqual(['Newsletter_November.pdf']);
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual(['Newsletter_November.pdf']);
   });
 });

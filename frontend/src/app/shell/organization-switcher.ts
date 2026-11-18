@@ -60,7 +60,7 @@ let nextId = 0;
           >
           <span class="text-xs font-semibold text-muted">{{ role(current.role) }}</span>
         </span>
-        <ui-icon class="text-muted" [size]="14" path="M5 6l3-3 3 3M5 10l3 3 3-3" />
+        <ui-icon class="text-muted" [size]="14" name="choose" />
       </button>
       <!-- Never taller than the screen: the list shrinks and scrolls; search and link stay. -->
       <ui-popover
@@ -74,7 +74,7 @@ let nextId = 0;
           <ui-icon
             class="pointer-events-none absolute top-4 left-3.5 text-muted"
             [size]="16"
-            path="M7 12a5 5 0 100-10 5 5 0 000 10zM14 14l-3.5-3.5"
+            name="search"
           />
           <input
             uiInput
@@ -139,7 +139,7 @@ let nextId = 0;
                     }}</span>
                   </span>
                   @if (organization.id === current.id) {
-                    <ui-icon class="text-accent" path="M3 8.5l3 3 7-7" />
+                    <ui-icon class="text-accent" name="check" />
                     <!-- Not every screen reader reads aria-current on an option. -->
                     <span class="sr-only" i18n>(current)</span>
                   }
@@ -164,7 +164,7 @@ let nextId = 0;
         <hr class="mx-1 border-subtle" />
         <div class="flex items-center justify-between gap-2">
           <a routerLink="/organizations/new" [class]="createClasses" (click)="followCreate($event)">
-            <ui-icon [size]="16" path="M8 3v10M3 8h10" />
+            <ui-icon [size]="16" name="add" />
             <span i18n>Create organization</span>
           </a>
           <!-- Keyboard hints for sighted users; the combobox role tells screen readers the same. -->

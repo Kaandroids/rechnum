@@ -2,7 +2,7 @@ import { InteractivityChecker } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmTone, UiDialogs } from './dialog';
 
-function open(tone?: ConfirmTone): Promise<boolean> {
+function open(tone?: Exclude<ConfirmTone, 'warning'>): Promise<boolean> {
   return TestBed.inject(UiDialogs).confirm({
     title: 'Remove Lea Koch?',
     text: 'Lea Koch loses access to Muster GmbH at once.',
@@ -18,8 +18,11 @@ function dialog(): HTMLElement {
   return document.querySelector('[role="alertdialog"]')!;
 }
 
+/** The footer's buttons: the safe choice, then the action. */
 function buttons(): HTMLButtonElement[] {
-  return Array.from(dialog().querySelectorAll('button'));
+  return Array.from(dialog().querySelectorAll('button')).filter(
+    (button) => button.getAttribute('aria-label') !== 'Close',
+  );
 }
 
 describe('UiDialogs.confirm', () => {
@@ -122,6 +125,96 @@ describe('UiDialogs.confirm', () => {
     await settle();
     expect(action.disabled).toBe(false);
     action.click();
+    expect(await result).toBe(true);
+  });
+
+  it('resolves false when closed in its header', async () => {
+    const result = open();
+    await settle();
+
+    dialog().querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    expect(await result).toBe(false);
+  });
+
+  it('shows what the action is taken on', async () => {
+    void TestBed.inject(UiDialogs).confirm({
+      title: 'Delete for good?',
+      text: 'The file cannot be restored afterwards.',
+      items: [{ name: 'Newsletter.pdf', detail: '182 KB · checksum 9f2e01ab…' }],
+      action: 'Delete for good',
+    });
+    await settle();
+
+    // Read out with the consequence: it is the only place that names the file.
+    const description = dialog()
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(' ');
+    expect(description).toContain('Newsletter.pdf');
+    const item = dialog().querySelector('li')!;
+    expect(Array.from(item.querySelectorAll('span span'), (part) => part.textContent)).toEqual([
+      'Newsletter.pdf',
+      '182 KB · checksum 9f2e01ab…',
+    ]);
+  });
+
+  // Red and green look alike with deuteranopia: the tones differ in shape too.
+  it('marks the tones with different icons', async () => {
+    void open('danger');
+    void open('consequential');
+    void TestBed.inject(UiDialogs).confirm({
+      tone: 'warning',
+      title: '1 file is still being uploaded',
+      text: 'If you leave the page now, it will not be uploaded.',
+      action: 'Leave anyway',
+      stay: 'Keep uploading',
+    });
+    await settle();
+    const [danger, consequential, warning] = Array.from(
+      document.querySelectorAll('[role="alertdialog"]'),
+      (each) =>
+        each.querySelector('h2')!.previousElementSibling!.querySelector('path')!.getAttribute('d'),
+    );
+
+    expect(danger).toBeTruthy();
+    expect(new Set([danger, consequential, warning]).size).toBe(3);
+  });
+
+  // Such as leaving while files upload: staying is the main button, and focus starts on it.
+  it('makes staying the main choice of a warning', async () => {
+    const result = TestBed.inject(UiDialogs).confirm({
+      tone: 'warning',
+      title: '2 files are still being uploaded',
+      text: 'If you leave the page now, they will not be uploaded.',
+      action: 'Leave anyway',
+      stay: 'Keep uploading',
+    });
+    await settle();
+    const [leave, stay] = buttons();
+
+    expect([leave.textContent?.trim(), stay.textContent?.trim()]).toEqual([
+      'Leave anyway',
+      'Keep uploading',
+    ]);
+    expect(stay.classList).toContain('bg-ink');
+    expect(leave.classList).not.toContain('bg-danger');
+    expect(document.activeElement).toBe(stay);
+    stay.click();
+    expect(await result).toBe(false);
+  });
+
+  it('takes the action of a warning only when the member goes on anyway', async () => {
+    const result = TestBed.inject(UiDialogs).confirm({
+      tone: 'warning',
+      title: '2 files are still being uploaded',
+      text: 'If you leave the page now, they will not be uploaded.',
+      action: 'Leave anyway',
+      stay: 'Keep uploading',
+    });
+    await settle();
+
+    buttons()[0].click();
     expect(await result).toBe(true);
   });
 

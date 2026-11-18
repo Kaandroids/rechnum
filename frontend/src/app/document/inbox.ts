@@ -12,14 +12,24 @@ import {
   LOCALE_ID,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { DocumentCounts, DocumentsService, DocumentSummary } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
-import { UiAlert, UiButton, UiDialogs, UiHeading, UiSegment, UiSegmented, UiStatus } from '../ui';
+import {
+  UiAlert,
+  UiButton,
+  UiDialogs,
+  UiHeading,
+  UiIcon,
+  UiSegment,
+  UiSegmented,
+  UiStatus,
+} from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
 import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
-import { DocumentWindow, DocumentWindowData, DocumentWindowResult } from './document-window';
+import { DocumentWindow, DocumentWindowResult, openDocumentWindow } from './document-window';
 
 type View = 'INBOX' | 'ATTENTION' | 'TRASH';
 
@@ -39,31 +49,70 @@ interface Cursor {
  */
 @Component({
   selector: 'app-inbox',
-  imports: [DatePipe, UiAlert, UiButton, UiHeading, UiSegment, UiSegmented, UiStatus],
+  imports: [
+    DatePipe,
+    RouterLink,
+    UiAlert,
+    UiButton,
+    UiHeading,
+    UiIcon,
+    UiSegment,
+    UiSegmented,
+    UiStatus,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   template: `
-    <div class="flex max-w-2xl flex-col gap-2">
-      <h1 uiHeading i18n>Inbox</h1>
-      <p class="text-muted" i18n>
-        All documents uploaded for {{ organizations.current()?.name }}. The original is archived as
-        it was uploaded.
-      </p>
-      <!-- There from the start, so what appears in it is read out. -->
-      <div aria-live="polite" class="mt-2">
-        @if (notice(); as message) {
-          <ui-alert tone="success">
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex max-w-2xl min-w-0 flex-1 basis-80 flex-col gap-2">
+        <h1 uiHeading i18n>Inbox</h1>
+        <p class="text-muted" i18n>
+          All documents uploaded for {{ organizations.current()?.name }}. The original is archived
+          as it was uploaded.
+        </p>
+        <!-- There from the start, so what appears in it is read out. -->
+        <div aria-live="polite" class="mt-2">
+          @if (notice(); as message) {
+            <ui-alert tone="success">
               <span class="wrap-anywhere">{{ message }}</span>
-              <button uiButton="text" size="small" type="button" (click)="closeNotice()" i18n>
-                Close
+              @if (undoable()) {
+                <button
+                  data-alert-action
+                  id="undo"
+                  uiButton="on-success"
+                  size="small"
+                  type="button"
+                  [attr.aria-disabled]="busy() || null"
+                  (click)="undo()"
+                >
+                  <ui-icon name="undo" [size]="14" />
+                  <ng-container i18n>Undo</ng-container>
+                </button>
+              }
+              <button
+                data-alert-action
+                uiButton="on-success-icon"
+                size="small"
+                type="button"
+                aria-label="Close"
+                i18n-aria-label
+                (click)="closeNotice()"
+              >
+                <ui-icon name="close" [size]="16" />
               </button>
-            </div>
-          </ui-alert>
-        } @else if (actionFailure(); as message) {
-          <ui-alert>{{ message }}</ui-alert>
-        }
+            </ui-alert>
+          } @else if (actionFailure(); as message) {
+            <ui-alert>{{ message }}</ui-alert>
+          }
+        </div>
       </div>
+
+      @if (canEdit()) {
+        <a uiButton routerLink="/inbox/upload" class="shrink-0">
+          <ui-icon name="upload" [size]="16" />
+          <ng-container i18n>Upload documents</ng-container>
+        </a>
+      }
     </div>
 
     <ui-segmented label="View" i18n-label [hideLabel]="true" class="self-start">
@@ -111,6 +160,11 @@ interface Cursor {
           >
             <p class="font-extrabold">{{ emptyTitle() }}</p>
             <p class="max-w-xl text-sm text-muted">{{ emptyText() }}</p>
+            @if (canEdit() && view() === 'INBOX') {
+              <a uiButton routerLink="/inbox/upload" class="mt-2 self-start" i18n>
+                Upload the first documents
+              </a>
+            }
           </div>
         } @else {
           <ul>
@@ -129,10 +183,10 @@ interface Cursor {
                   (click)="open(document)"
                 >
                   <span
-                    aria-hidden="true"
-                    class="flex h-10 w-8 shrink-0 items-end justify-center rounded-xs border border-line bg-surface pb-1 font-mono text-xs text-muted"
-                    >PDF</span
+                    class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
                   >
+                    <ui-icon name="document" [size]="20" />
+                  </span>
                   <span class="flex min-w-0 flex-col gap-0.5">
                     <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">{{
                       document.fileName
@@ -295,6 +349,8 @@ export class Inbox {
   protected readonly moreFailure = signal<string | null>(null);
   protected readonly listStatus = signal('');
   protected readonly notice = signal<string | null>(null);
+  /** A document just put in the trash from its window, which the notice offers to bring back. */
+  protected readonly undoable = signal<DocumentSummary | null>(null);
   protected readonly actionFailure = signal<string | null>(null);
   /** A restore or deletion is under way; one at a time. */
   protected readonly busy = signal(false);
@@ -334,7 +390,7 @@ export class Inbox {
     // The window lives outside the page, and the CDK closes it on the browser's back button only:
     // when the session ends or the organization changes, it goes with the page, so no document of
     // the one before stays on screen.
-    this.destroyRef.onDestroy(() => this.window?.close(null));
+    this.destroyRef.onDestroy(() => this.window?.close());
   }
 
   protected viewLabel(view: View): string {
@@ -357,6 +413,7 @@ export class Inbox {
   /** The notice goes with its button, so focus moves on to the list rather than falling back to the page. */
   protected closeNotice(): void {
     this.notice.set(null);
+    this.undoable.set(null);
     this.focus('documents');
   }
 
@@ -377,6 +434,7 @@ export class Inbox {
     }
     this.view.set(view);
     this.notice.set(null);
+    this.undoable.set(null);
     this.actionFailure.set(null);
     void this.reload();
   }
@@ -417,32 +475,69 @@ export class Inbox {
   /** Opens the document in a window; a decision taken there shows in the list and its counts. */
   protected async open(document: DocumentSummary): Promise<void> {
     const version = this.version;
-    const ref = (this.window = this.dialog.open<
-      DocumentWindowResult,
-      DocumentWindowData,
-      DocumentWindow
-    >(DocumentWindow, {
-      data: { document },
-      ariaModal: true,
-      ariaLabelledBy: 'document-window-title',
-      autoFocus: 'first-tabbable',
-      restoreFocus: true,
-      backdropClass: 'bg-ink/45',
-      // The window sizes itself; the CDK would otherwise cap it at 80vw.
-      maxWidth: 'none',
-    }));
+    const ref = (this.window = openDocumentWindow(this.dialog, document));
+    // Taken now: the CDK lets go of the component once the window closes.
+    const window = ref.componentInstance;
     const done = await firstValueFrom(ref.closed);
     this.window = null;
-    if (!done || this.destroyRef.destroyed) {
+    // Also when it changed only the original, which may be in this view.
+    if ((!done && !window?.changed()) || this.destroyRef.destroyed) {
       return;
     }
-    this.notice.set(done);
+    this.notice.set(done?.notice ?? null);
+    this.undoable.set(done?.discarded ?? null);
     void this.loadCounts();
     // At once: the row it was opened from, where focus came back, goes with the reload.
     this.focus('documents');
     if (version === this.version) {
       await this.reload();
       this.focus('documents');
+    }
+  }
+
+  /** Takes back a discarding: the trash kept the document, so it returns as it was. */
+  protected async undo(): Promise<void> {
+    const document = this.undoable();
+    if (!document || this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.actionFailure.set(null);
+    try {
+      await firstValueFrom(this.api.restoreDocument(document.id));
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.undoable.set(null);
+      this.notice.set($localize`“${document.fileName}:fileName:” is back in the inbox.`);
+      this.focus('documents');
+      void this.loadCounts();
+      await this.reload();
+    } catch (error) {
+      if (!this.destroyRef.destroyed) {
+        this.undoable.set(null);
+        this.notice.set(null);
+        const failure = apiFailure(error);
+        if (
+          failure.kind === 'rejected' &&
+          (failure.status === HttpStatusCode.Conflict || failure.status === HttpStatusCode.NotFound)
+        ) {
+          // Restored or deleted by someone else meanwhile: the list shows how it is now.
+          this.actionFailure.set(
+            $localize`“${document.fileName}:fileName:” is no longer in the trash.`,
+          );
+          void this.loadCounts();
+          void this.reload();
+        } else {
+          this.actionFailure.set(apiFailureMessage(failure));
+        }
+        // The notice goes with the Undo pressed: focus moves on to the list.
+        this.focus('documents');
+      }
+    } finally {
+      if (!this.destroyRef.destroyed) {
+        this.busy.set(false);
+      }
     }
   }
 
@@ -461,7 +556,7 @@ export class Inbox {
     if (this.busy()) {
       return;
     }
-    const confirmed = await confirmDeletion(this.dialogs, document, this.locale);
+    const confirmed = await confirmDeletion(this.dialogs, document, this.locale, this.timezone);
     if (!confirmed || this.destroyRef.destroyed) {
       return;
     }
@@ -485,6 +580,7 @@ export class Inbox {
     const version = this.version;
     this.busy.set(true);
     this.notice.set(null);
+    this.undoable.set(null);
     this.actionFailure.set(null);
     try {
       await call();
