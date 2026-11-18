@@ -18,8 +18,11 @@ function dialog(): HTMLElement {
   return document.querySelector('[role="alertdialog"]')!;
 }
 
+/** The footer's buttons: the safe choice, then the action. */
 function buttons(): HTMLButtonElement[] {
-  return Array.from(dialog().querySelectorAll('button'));
+  return Array.from(dialog().querySelectorAll('button')).filter(
+    (button) => button.getAttribute('aria-label') !== 'Close',
+  );
 }
 
 describe('UiDialogs.confirm', () => {
@@ -123,6 +126,30 @@ describe('UiDialogs.confirm', () => {
     expect(action.disabled).toBe(false);
     action.click();
     expect(await result).toBe(true);
+  });
+
+  it('resolves false when closed in its header', async () => {
+    const result = open();
+    await settle();
+
+    dialog().querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    expect(await result).toBe(false);
+  });
+
+  it('shows what the action is taken on', async () => {
+    void TestBed.inject(UiDialogs).confirm({
+      title: 'Delete for good?',
+      text: 'The file cannot be restored afterwards.',
+      items: [{ name: 'Newsletter.pdf', detail: '182 KB · checksum 9f2e01ab…' }],
+      action: 'Delete for good',
+    });
+    await settle();
+
+    const item = dialog().querySelector('li')!;
+    expect(Array.from(item.querySelectorAll('span span'), (part) => part.textContent)).toEqual([
+      'Newsletter.pdf',
+      '182 KB · checksum 9f2e01ab…',
+    ]);
   });
 
   it('resolves false on Escape', async () => {

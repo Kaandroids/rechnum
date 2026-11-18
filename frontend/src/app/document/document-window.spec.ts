@@ -370,7 +370,9 @@ describe('DocumentWindow', () => {
     document.getElementById('delete-original')!.click();
     await settle();
     const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain('Delete “RE-2026-11-4711.pdf” for good?');
+    expect(dialog.textContent).toContain('Delete for good?');
+    // Named in the dialog, so the member sees which file goes.
+    expect(dialog.querySelector('li')?.textContent).toContain('RE-2026-11-4711.pdf');
     dialog.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
     await settle();
     Array.from(dialog.querySelectorAll('button'))
