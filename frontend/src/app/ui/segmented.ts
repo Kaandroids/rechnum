@@ -4,8 +4,9 @@ import { FOCUS_OUTLINE_INSET } from './focus';
 let nextId = 0;
 
 /**
- * A few buttons of which one is chosen, such as the areas of a list to show, under a visible label.
- * Each is a toggle button (`aria-pressed`), so screen readers say which one is on.
+ * A few buttons of which one is chosen, such as the views of a list, under a label that may be for
+ * screen readers only. Each is a toggle button (`aria-pressed`), so screen readers say which one is
+ * on. Compact, to sit in a `ui-filter-bar` (design canvas "Eingang · Suche V2", #317).
  */
 @Component({
   selector: 'ui-segmented',
@@ -15,11 +16,7 @@ let nextId = 0;
     <span [id]="labelId" class="text-sm font-semibold" [class.sr-only]="hideLabel()">{{
       label()
     }}</span>
-    <div
-      role="group"
-      [attr.aria-labelledby]="labelId"
-      class="flex flex-wrap gap-1 rounded-md bg-subtle p-1"
-    >
+    <div role="group" [attr.aria-labelledby]="labelId" class="flex flex-wrap gap-0.5">
       <ng-content />
     </div>
   `,
@@ -32,8 +29,8 @@ export class UiSegmented {
 }
 
 /**
- * One choice of a `ui-segmented`. The chosen one has an ink line around it, not only a lighter
- * fill: a fill alone differs too little from the others (WCAG 1.4.11).
+ * One choice of a `ui-segmented`. The chosen one is filled in ink with white text, which sets it
+ * apart from the others by far more than a lighter fill would (WCAG 1.4.11).
  */
 @Directive({
   selector: 'button[uiSegment]',
@@ -47,9 +44,12 @@ export class UiSegment {
   readonly pressed = input.required<boolean>({ alias: 'uiSegment' });
 
   protected classes(): string {
-    const base = `h-9 cursor-pointer rounded-sm px-3.5 text-sm font-bold ${FOCUS_OUTLINE_INSET}`;
+    const base =
+      // Inset: the segments sit close, an outline outside would cover the next one.
+      'inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-bold ' +
+      FOCUS_OUTLINE_INSET;
     return this.pressed()
-      ? `${base} bg-surface text-ink ring-2 ring-ink ring-inset`
-      : `${base} text-muted hover:text-ink`;
+      ? `${base} bg-ink text-white`
+      : `${base} text-muted hover:bg-subtle hover:text-ink`;
   }
 }

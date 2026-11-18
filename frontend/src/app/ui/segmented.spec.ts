@@ -64,8 +64,8 @@ describe('UiSegmented', () => {
     fixture.detectChanges();
 
     expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
-    // Not color alone: the chosen one is outlined (WCAG 1.4.11).
-    expect(buttons[1].className).toContain('ring-ink');
-    expect(buttons[0].className).not.toContain('ring-ink');
+    // Filled in ink, far apart from the others (WCAG 1.4.11).
+    expect(buttons[1].className).toContain('bg-ink');
+    expect(buttons[0].className).not.toContain('bg-ink');
   });
 });

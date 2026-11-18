@@ -2,6 +2,7 @@ export * from './alert';
 export * from './button';
 export * from './card';
 export * from './dialog';
+export * from './filter-bar';
 export * from './form-field';
 export * from './heading';
 export * from './icon';

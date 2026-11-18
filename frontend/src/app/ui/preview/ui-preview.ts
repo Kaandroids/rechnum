@@ -1,6 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   IconName,
+  UiChoiceGroup,
+  UiFilterBar,
+  UiFilterChip,
+  UiFilterMenu,
+  UiSearchField,
   ICONS,
   UiAlert,
   UiButton,
@@ -27,6 +32,11 @@ import {
   selector: 'app-ui-preview',
   imports: [
     UiAlert,
+    UiChoiceGroup,
+    UiFilterBar,
+    UiFilterChip,
+    UiFilterMenu,
+    UiSearchField,
     UiButton,
     UiCard,
     UiFormField,
@@ -60,6 +70,34 @@ import {
             </li>
           }
         </ul>
+      </section>
+
+      <section class="flex flex-col gap-4">
+        <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Filter bar</h2>
+        <ui-filter-bar label="Search documents">
+          <ui-segmented label="View" [hideLabel]="true">
+            @for (view of ['All', 'Needs attention', 'Trash']; track view) {
+              <button [uiSegment]="previewView() === view" (click)="previewView.set(view)">
+                {{ view }}
+              </button>
+            }
+          </ui-segmented>
+          <ui-search-field
+            label="Search file names"
+            placeholder="Search…"
+            [(value)]="previewQuery"
+          />
+          <ui-filter-menu>
+            <ui-choice-group
+              label="Uploaded by"
+              [choices]="previewPeople"
+              [(value)]="previewPerson"
+            />
+          </ui-filter-menu>
+          @if (previewPerson() !== 'all') {
+            <ui-filter-chip chips [label]="previewPerson()" (remove)="previewPerson.set('all')" />
+          }
+        </ui-filter-bar>
       </section>
 
       <section class="flex flex-col gap-4">
@@ -236,6 +274,14 @@ import {
   `,
 })
 export class UiPreview {
+  protected readonly previewView = signal('All');
+  protected readonly previewQuery = signal('');
+  protected readonly previewPerson = signal('all');
+  protected readonly previewPeople = [
+    { value: 'all', label: 'Everyone' },
+    { value: 'Anna Neumann', label: 'Anna Neumann' },
+    { value: 'Tobias Weber', label: 'Tobias Weber' },
+  ];
   protected readonly icons = Object.keys(ICONS) as IconName[];
   private readonly dialogs = inject(UiDialogs);
   protected readonly answer = signal('none');
