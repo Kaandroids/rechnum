@@ -501,6 +501,62 @@ describe('Shell', () => {
       TestBed.inject(UploadsUnderWay).watch(null);
     });
 
+    it('asks again after a switch the member went on with failed', async () => {
+      const { fixture, http } = await inMuster();
+      TestBed.inject(UploadsUnderWay).watch(signal([{ name: 'a.pdf', detail: 'Waiting…' }]));
+
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      Array.from(document.querySelectorAll('[role="alertdialog"] button'))
+        .find((button) => button.textContent?.trim() === 'Switch anyway')!
+        .dispatchEvent(new Event('click'));
+      await settle(fixture);
+      http
+        .expectOne('/api/auth/organization')
+        .flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle(fixture);
+
+      // Still on the page, still uploading: the next switch asks again.
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+      TestBed.inject(UploadsUnderWay).watch(null);
+    });
+
+    it('drops the answer when the organization changed while it was asked', async () => {
+      const { fixture, http } = await inMuster();
+      TestBed.inject(UploadsUnderWay).watch(signal([{ name: 'a.pdf', detail: 'Waiting…' }]));
+
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      // Such as the app moving on after the membership was lost.
+      const moved = TestBed.inject(Session).selectOrganization('org-2');
+      answerSelection('org-2');
+      await moved;
+      Array.from(document.querySelectorAll('[role="alertdialog"] button'))
+        .find((button) => button.textContent?.trim() === 'Switch anyway')!
+        .dispatchEvent(new Event('click'));
+      await settle(fixture);
+
+      http.expectNone('/api/auth/organization');
+      TestBed.inject(UploadsUnderWay).watch(null);
+    });
+
+    // The question belongs to the session it was asked in.
+    it('closes the question and switches nothing when the session ends meanwhile', async () => {
+      const { fixture, http } = await inMuster();
+      TestBed.inject(UploadsUnderWay).watch(signal([{ name: 'a.pdf', detail: 'Waiting…' }]));
+
+      pick(fixture, 'Zeta AG');
+      await settle(fixture);
+      TestBed.inject(Session).end();
+      await settle(fixture);
+
+      expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+      http.expectNone('/api/auth/organization');
+      TestBed.inject(UploadsUnderWay).watch(null);
+    });
+
     it('stays and says so when the switch failed', async () => {
       const { fixture, http } = await inMuster();
 

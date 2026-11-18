@@ -487,6 +487,24 @@ describe('Upload', () => {
     expect(await TestBed.inject(UploadsUnderWay).mayLeave()).toBe(true);
   });
 
+  it('closes the question by itself once the files are done', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf')]);
+    const request = uploadRequest(http);
+
+    const leaving = TestBed.inject(UploadsUnderWay).mayLeave();
+    await settle(fixture);
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+    request.flush(summary('doc-42', 'a.pdf'));
+    await settle(fixture);
+
+    // In the inbox once sent, while its details are still read: nothing is dropped any more.
+    expect(await leaving).toBe(true);
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    http.expectOne(`${DOCUMENTS}/doc-42`).flush(summary('doc-42', 'a.pdf'));
+    await settle(fixture);
+  });
+
   it('lets the browser ask before a reload drops files still to upload', async () => {
     const { fixture, http } = await render();
     const idle = new Event('beforeunload', { cancelable: true });
