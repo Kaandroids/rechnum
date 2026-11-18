@@ -305,6 +305,117 @@ class DocumentReadingIntegrationTest {
                 .isEmpty();
     }
 
+    @Test
+    void aSearchFindsAPartOfTheFileNameInAnyCaseAndTakesWildcardsAsThemselves() {
+        var organization = fixtures.organization();
+        var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
+        var kaiser = fixtures.upload(anna, "RE-4711_Kaiser_Buerobedarf.pdf", "%PDF- Kaiser");
+        var percent = fixtures.upload(anna, "Rabatt_10%_Kaiser.pdf", "%PDF- Rabatt");
+        fixtures.upload(anna, "NetHost_Rechnung.pdf", "%PDF- NetHost");
+        // An underscore searched for must not stand for this space.
+        fixtures.upload(anna, "Brief an Kaiser.pdf", "%PDF- Brief");
+
+        assertThat(search(anna, "view=INBOX&q=kAISer"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .hasSize(3);
+        // Not a wildcard: only the name with a percent sign in it.
+        assertThat(mvc.get()
+                        .uri("/api/organizations/current/documents?view=INBOX&q={q}", "%")
+                        .with(anna.accessToken())
+                        .exchange())
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(percent.toString());
+        assertThat(search(anna, "view=INBOX&q=_Kaiser"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(percent.toString(), kaiser.toString());
+        assertThat(search(anna, "view=INBOX&q=" + "x".repeat(201))).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void theListAndTheCountsAreNarrowedByWhoUploadedAndSinceWhen() {
+        var organization = fixtures.organization();
+        var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
+        var tobias = fixtures.member(organization, "ACCOUNTANT", "Tobias", "Weber");
+        var old = fixtures.upload(anna, "Alt.pdf", "%PDF- Alt");
+        var annas = fixtures.upload(anna, "Neu.pdf", "%PDF- Neu");
+        var tobiass = fixtures.upload(tobias, "Tobias.pdf", "%PDF- Tobias");
+        var trashed = fixtures.upload(tobias, "Weg.pdf", "%PDF- Weg");
+        superuser
+                .sql("update documents set uploaded_at = now() - interval '10 days' where id = ?")
+                .param(old)
+                .update();
+        superuser
+                .sql("update documents set discarded_at = now() where id = ?")
+                .param(trashed)
+                .update();
+
+        assertThat(search(anna, "view=INBOX&uploadedBy=" + anna.userId()))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(annas.toString(), old.toString());
+        var since = java.time.Instant.now().minus(java.time.Duration.ofDays(7));
+        assertThat(search(anna, "view=INBOX&uploadedSince=" + since))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(tobiass.toString(), annas.toString());
+        // Each view says how many match, so a search shows where else it found something.
+        var counts = mvc.get()
+                .uri("/api/organizations/current/documents/counts?uploadedBy={id}", tobias.userId())
+                .with(anna.accessToken())
+                .exchange();
+        assertThat(counts).bodyJson().extractingPath("$.inbox").isEqualTo(1);
+        assertThat(counts).bodyJson().extractingPath("$.trash").isEqualTo(1);
+    }
+
+    @Test
+    void theUploadersToFilterByAreNamedAsTheDocumentsNameThem() {
+        var organization = fixtures.organization();
+        var tobias = fixtures.member(organization, "ACCOUNTANT", "Tobias", "Weber");
+        var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
+        var nameless = fixtures.member(organization, "ACCOUNTANT", null, null);
+        var gone = fixtures.member(organization, "ACCOUNTANT", "Gone", "Away");
+        var viewer = fixtures.member(organization, "VIEWER", "Vera", "Viewer");
+        fixtures.upload(tobias, "a.pdf", "%PDF- a");
+        fixtures.upload(anna, "b.pdf", "%PDF- b");
+        fixtures.upload(nameless, "c.pdf", "%PDF- c");
+        fixtures.upload(gone, "d.pdf", "%PDF- d");
+        superuser.sql("delete from users where id = ?").param(gone.userId()).update();
+
+        var uploaders = mvc.get()
+                .uri("/api/organizations/current/documents/uploaders")
+                .with(viewer.accessToken())
+                .exchange();
+
+        assertThat(uploaders).hasStatus(HttpStatus.OK);
+        // Sorted by name; a deleted account nothing could be filtered by is left out; the viewer, who
+        // uploaded nothing, is not listed.
+        assertThat(uploaders)
+                .bodyJson()
+                .extractingPath("$[*].firstName")
+                .asArray()
+                .containsExactly("Anna", "Tobias", null);
+        assertThat(uploaders).bodyJson().extractingPath("$[2].email").isEqualTo(nameless.email());
+        assertThat(uploaders)
+                .bodyJson()
+                .extractingPath("$[0].userId")
+                .isEqualTo(anna.userId().toString());
+    }
+
+    private MvcTestResult search(DocumentFixtures.Member member, String query) {
+        return mvc.get()
+                .uri("/api/organizations/current/documents?" + query)
+                .with(member.accessToken())
+                .exchange();
+    }
+
     private MvcTestResult list(DocumentFixtures.Member member, String view) {
         return mvc.get()
                 .uri("/api/organizations/current/documents?view={view}", view)
