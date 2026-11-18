@@ -5,7 +5,8 @@ export type AlertTone = Tone;
 
 /**
  * A message about the page, such as a failed login. Errors interrupt the screen reader (`alert`),
- * everything else waits until it is idle (`status`). The icon shape differs per tone, so the meaning
+ * everything else waits until it is idle (`status`). Elements marked `data-alert-action`, such as an
+ * undo or a close button, follow the text, below it when it would otherwise get too narrow. The icon shape differs per tone, so the meaning
  * does not depend on color: red and green look alike with deuteranopia.
  */
 @Component({
@@ -46,13 +47,21 @@ export type AlertTone = Tone;
         }
       }
     </svg>
-    <div><ng-content /></div>
+    <!-- At least 12rem wide: on a phone the actions go below rather than squeeze the text. -->
+    <div class="min-w-0 flex-1 basis-48"><ng-content /></div>
+    <ng-content select="[data-alert-action]" />
   `,
 })
 export class UiAlert {
   readonly tone = input<AlertTone>('danger');
 
   protected readonly classes = computed(
-    () => `flex gap-3 rounded-lg border p-4 text-sm font-semibold ${TONE_CLASSES[this.tone()]}`,
+    () =>
+      'flex gap-3 rounded-lg border p-4 text-sm font-semibold ' +
+      // With actions at its end (an undo, a close button), as agreed on the design canvas
+      // ("Hinweis A"): icon, text and buttons on one line, the buttons setting its height.
+      'has-[[data-alert-action]]:flex-wrap has-[[data-alert-action]]:items-center ' +
+      'has-[[data-alert-action]]:py-2 has-[[data-alert-action]]:pr-2 ' +
+      TONE_CLASSES[this.tone()],
   );
 }

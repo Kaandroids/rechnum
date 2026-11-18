@@ -19,7 +19,7 @@ import { apiFailure } from '../auth/api-failure';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { UiButton, UiHeading, UiIcon, UiLink } from '../ui';
-import { fileSize, inDoubt, personName, UPLOAD_ICON } from './document-format';
+import { DOCUMENT_ICON, fileSize, inDoubt, personName, UPLOAD_ICON } from './document-format';
 import { openDocumentWindow } from './document-window';
 
 /** The largest file the backend takes (DocumentIntake.MAX_BYTES, ADR 0031). */
@@ -95,13 +95,17 @@ interface FileUpload {
       >
         <ui-icon [path]="uploadIcon" [size]="32" class="text-muted" />
         <span class="font-display text-lg font-extrabold" i18n>Drag files here</span>
-        <span class="text-sm text-muted">
-          <ng-container i18n
-            >or
-            <span class="font-bold text-accent underline"
-              >choose them on your computer</span
-            ></ng-container
-          >
+        <span
+          class="text-sm text-muted"
+          i18n="Between 'Drag files here' and the button 'Choose files' below it"
+          >or</span
+        >
+        <!-- Looks like a button; the label around it is what takes the click and the focus. -->
+        <span
+          class="inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 text-sm font-bold text-ink"
+        >
+          <ui-icon [path]="folderIcon" [size]="14" />
+          <ng-container i18n>Choose files</ng-container>
         </span>
         <!-- Visually hidden, still in the tab order: the label shows its focus. -->
         <input
@@ -140,10 +144,10 @@ interface FileUpload {
               [class]="rowBorder(upload)"
             >
               <span
-                aria-hidden="true"
-                class="flex h-10 w-8 shrink-0 items-end justify-center rounded-xs border border-line bg-surface pb-1 font-mono text-xs text-muted"
-                >{{ kind(upload.file) }}</span
+                class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
               >
+                <ui-icon [path]="documentIcon" [size]="20" />
+              </span>
               <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-1.5">
                 <span class="flex flex-wrap items-baseline gap-x-2.5">
                   <span
@@ -215,6 +219,8 @@ export class Upload {
   private readonly page = inject(DOCUMENT);
 
   protected readonly uploadIcon = UPLOAD_ICON;
+  protected readonly folderIcon = 'M2.5 4.5h4l1.5 1.5h5.5v7h-11z';
+  protected readonly documentIcon = DOCUMENT_ICON;
   protected readonly view = $localize`:open a document|Opens an uploaded document:View`;
   protected readonly check = $localize`:open a duplicate|Opens an uploaded possible duplicate:Check`;
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
@@ -235,7 +241,7 @@ export class Upload {
       'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ' +
       (this.dragging()
         ? 'border-accent bg-info-surface'
-        : 'border-line-strong bg-ground hover:bg-subtle'),
+        : 'border-line-strong bg-ground/50 hover:bg-ground'),
   );
 
   private nextKey = 0;
@@ -279,12 +285,6 @@ export class Upload {
 
   protected size(bytes: number): string {
     return fileSize(bytes, this.locale);
-  }
-
-  /** The kind of file by its name, as the drop shows it: PDF, HEIC, … */
-  protected kind(file: File): string {
-    const extension = /\.([a-z0-9]{1,4})$/i.exec(file.name)?.[1];
-    return (extension ?? '?').toUpperCase();
   }
 
   protected progressLabel(upload: FileUpload): string {
