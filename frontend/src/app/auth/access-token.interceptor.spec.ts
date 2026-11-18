@@ -7,7 +7,8 @@ import { provideApi } from '../api';
 import { accessTokenInterceptor } from './access-token.interceptor';
 import { Session } from './session';
 import { SKIP_REFRESH } from './skip-refresh';
-import { settle } from './testing';
+import { answerSelection } from '../organization/testing';
+import { accessToken, settle } from './testing';
 
 describe('accessTokenInterceptor', () => {
   async function signedIn() {
@@ -78,6 +79,93 @@ describe('accessTokenInterceptor', () => {
     expect(retry.request.headers.get('Authorization')).toBe('Bearer access-2');
     retry.flush(['invoice']);
     expect(await response).toEqual(['invoice']);
+  });
+
+  async function switchTo(organizationId: string) {
+    const selected = TestBed.inject(Session).selectOrganization(organizationId);
+    answerSelection(organizationId);
+    await selected;
+  }
+
+  const DOCUMENTS = '/api/organizations/current/documents';
+
+  it('retries a call in the organization after a refresh in the same organization', async () => {
+    const { client, http } = await signedIn();
+    await switchTo('org-a');
+
+    const response = firstValueFrom(client.post(DOCUMENTS, 'a.pdf'));
+    http.expectOne(DOCUMENTS).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-1', 'org-a'), expiresIn: 900 });
+    await settle();
+    http.expectOne(DOCUMENTS).flush({ id: 'doc-1' });
+
+    expect(await response).toEqual({ id: 'doc-1' });
+  });
+
+  it('does not retry in another organization the member switched to meanwhile', async () => {
+    const { client, http } = await signedIn();
+    await switchTo('org-a');
+
+    const response = firstValueFrom(client.post(DOCUMENTS, 'a.pdf'));
+    const rejected = expect(response).rejects.toMatchObject({ status: 401 });
+    await switchTo('org-b');
+    http.expectOne(DOCUMENTS).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    await rejected;
+    http.expectNone(DOCUMENTS);
+  });
+
+  it('does not retry in another organization switched to during the refresh', async () => {
+    const { client, http } = await signedIn();
+    await switchTo('org-a');
+
+    const response = firstValueFrom(client.post(DOCUMENTS, 'a.pdf'));
+    const rejected = expect(response).rejects.toMatchObject({ status: 401 });
+    http.expectOne(DOCUMENTS).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    const refresh = http.expectOne('/api/auth/refresh');
+    await switchTo('org-b');
+    refresh.flush({ accessToken: accessToken('user-1', 'org-a'), expiresIn: 900 });
+    await settle();
+
+    await rejected;
+    http.expectNone(DOCUMENTS);
+  });
+
+  // Another account signed in meanwhile, such as in another tab sharing the refresh cookie.
+  it('does not retry as another account in the same organization', async () => {
+    const { client, http } = await signedIn();
+    await switchTo('org-a');
+
+    const response = firstValueFrom(client.post(DOCUMENTS, 'a.pdf'));
+    const rejected = expect(response).rejects.toMatchObject({ status: 401 });
+    http.expectOne(DOCUMENTS).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: accessToken('user-2', 'org-a'), expiresIn: 900 });
+    await settle();
+
+    await rejected;
+    http.expectNone(DOCUMENTS);
+  });
+
+  // Such as the list of organizations: it acts in none of them, so a switch changes nothing for it.
+  it('retries a call outside the organization after a switch', async () => {
+    const { client, http } = await signedIn();
+    await switchTo('org-a');
+
+    const response = firstValueFrom(client.get('/api/organizations'));
+    await switchTo('org-b');
+    http.expectOne('/api/organizations').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    http.expectOne('/api/organizations').flush([]);
+
+    expect(await response).toEqual([]);
   });
 
   it('does not refresh for calls whose rejection is expected', async () => {
