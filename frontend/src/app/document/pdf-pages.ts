@@ -15,6 +15,8 @@ import {
 } from '@angular/core';
 import { OpenedPdf, PdfRenderer } from './pdf-renderer';
 
+let nextId = 0;
+
 // Drawn this wide when the space for it cannot be measured, such as before the window has a size.
 const FALLBACK_WIDTH = 640;
 
@@ -25,7 +27,7 @@ const FALLBACK_WIDTH = 640;
   host: { class: 'flex flex-col gap-4' },
   template: `
     @if (failed()) {
-      <p class="rounded-md border border-line bg-surface p-4 text-sm text-muted" i18n>
+      <p role="alert" class="rounded-md border border-line bg-surface p-4 text-sm text-muted" i18n>
         The document cannot be shown here. Download the original to open it.
       </p>
     } @else if (pages() === null) {
@@ -34,14 +36,22 @@ const FALLBACK_WIDTH = 640;
         class="aspect-[1/1.414] w-full rounded-xs border border-line bg-surface"
       ></div>
       <p role="status" class="text-sm text-muted" i18n>Loading the document…</p>
-    }
-    @for (page of pages() ?? []; track page) {
-      <canvas
-        #canvas
-        role="img"
-        [attr.aria-label]="pageLabel(page)"
-        class="block h-auto w-full rounded-xs border border-line bg-white shadow-card"
-      ></canvas>
+    } @else {
+      <p [id]="noteId" class="sr-only" i18n>
+        Shown as an image. Download the original to read its text.
+      </p>
+      @for (page of pages(); track page) {
+        <!-- Shaped like a page until it is drawn, so pages further down keep their place. -->
+        <canvas
+          #canvas
+          role="img"
+          [attr.data-page]="page"
+          [attr.aria-label]="pageLabel(page)"
+          [attr.aria-describedby]="noteId"
+          class="block h-auto w-full rounded-xs border border-line bg-white shadow-card"
+          [class.aspect-[1/1.414]]="!drawn().has(page)"
+        ></canvas>
+      }
     }
   `,
 })
@@ -57,9 +67,14 @@ export class PdfPages {
   readonly pageCount = output<number>();
 
   protected readonly pages = signal<number[] | null>(null);
+  protected readonly noteId = `pdf-pages-note-${nextId++}`;
   protected readonly failed = signal(false);
+  protected readonly drawn = signal<ReadonlySet<number>>(new Set());
   private readonly canvases = viewChildren<ElementRef<HTMLCanvasElement>>('canvas');
   private opened: OpenedPdf | null = null;
+  private observer: IntersectionObserver | null = null;
+  // One page at a time: PDF.js draws in order, and a long document is not drawn all at once.
+  private queue = Promise.resolve();
   // Counts the files shown: drawing for an earlier one stops once a later one is set.
   private version = 0;
 
@@ -68,7 +83,10 @@ export class PdfPages {
       const file = this.file();
       untracked(() => void this.show(file));
     });
-    this.destroyRef.onDestroy(() => this.opened?.close());
+    this.destroyRef.onDestroy(() => {
+      this.observer?.disconnect();
+      this.opened?.close();
+    });
   }
 
   protected pageLabel(page: number): string {
@@ -81,9 +99,11 @@ export class PdfPages {
 
   private async show(file: Blob): Promise<void> {
     const version = ++this.version;
+    this.observer?.disconnect();
     this.opened?.close();
     this.opened = null;
     this.pages.set(null);
+    this.drawn.set(new Set());
     this.failed.set(false);
     try {
       const pdf = await this.renderer.open(file);
@@ -103,20 +123,55 @@ export class PdfPages {
     }
   }
 
-  private async draw(pdf: OpenedPdf, version: number): Promise<void> {
+  /**
+   * Draws each page once it comes near the screen: a bundle of a hundred scanned pages would take
+   * more canvas memory than a phone gives a page. Without IntersectionObserver, all are drawn.
+   */
+  private draw(pdf: OpenedPdf, version: number): void {
     const width = this.host.nativeElement.clientWidth || FALLBACK_WIDTH;
-    try {
-      for (const [index, canvas] of this.canvases().entries()) {
-        if (this.outdated(version)) {
-          return;
-        }
-        await pdf.draw(index + 1, canvas.nativeElement, width);
-      }
-    } catch {
-      if (!this.outdated(version)) {
-        this.failed.set(true);
-      }
+    const pageOf = (canvas: Element) => Number(canvas.getAttribute('data-page'));
+    const canvases = this.canvases().map((canvas) => canvas.nativeElement);
+    if (typeof IntersectionObserver === 'undefined') {
+      canvases.forEach((canvas) => this.drawPage(pdf, version, pageOf(canvas), canvas, width));
+      return;
     }
+    this.observer = new IntersectionObserver(
+      (entries, observer) => {
+        for (const entry of entries.filter((each) => each.isIntersecting)) {
+          observer.unobserve(entry.target);
+          const canvas = entry.target as HTMLCanvasElement;
+          this.drawPage(pdf, version, pageOf(canvas), canvas, width);
+        }
+      },
+      { rootMargin: '600px 0px' },
+    );
+    canvases.forEach((canvas) => this.observer!.observe(canvas));
+  }
+
+  private drawPage(
+    pdf: OpenedPdf,
+    version: number,
+    page: number,
+    canvas: HTMLCanvasElement,
+    width: number,
+  ): void {
+    this.queue = this.queue.then(async () => {
+      if (this.outdated(version)) {
+        return;
+      }
+      try {
+        await pdf.draw(page, canvas, width);
+        if (!this.outdated(version)) {
+          this.drawn.update((drawn) => new Set(drawn).add(page));
+        }
+      } catch {
+        // A page that cannot be drawn: the document is shown as one that cannot be, not in parts.
+        if (!this.outdated(version)) {
+          this.observer?.disconnect();
+          this.failed.set(true);
+        }
+      }
+    });
   }
 
   private outdated(version: number): boolean {

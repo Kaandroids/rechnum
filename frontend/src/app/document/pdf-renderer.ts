@@ -36,13 +36,23 @@ export class PdfRenderer {
       wasmUrl: `${base}wasm/`,
       enableXfa: false,
     });
-    const pdf = await task.promise;
+    let pdf;
+    try {
+      pdf = await task.promise;
+    } catch (error) {
+      // A damaged or encrypted file: its worker is ended too, not left for the rest of the session.
+      void task.destroy();
+      throw error;
+    }
     return {
       pageCount: pdf.numPages,
       async draw(pageNumber, canvas, width) {
         const page = await pdf.getPage(pageNumber);
         const scale = width / page.getViewport({ scale: 1 }).width;
-        const viewport = page.getViewport({ scale: scale * (globalThis.devicePixelRatio || 1) });
+        // Sharp on high-density screens, but no sharper than twice: a page at three times takes more
+        // than twice the memory for a difference nobody sees.
+        const density = Math.min(globalThis.devicePixelRatio || 1, 2);
+        const viewport = page.getViewport({ scale: scale * density });
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
         await page.render({ canvas, viewport }).promise;
