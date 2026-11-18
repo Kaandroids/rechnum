@@ -35,8 +35,8 @@ import { InboxNotice } from './inbox-notice';
       @if (request.sentTo(); as address) {
         <app-inbox-notice [request]="request">
           <span i18n
-            >We have sent a link to <strong class="text-ink">{{ address }}</strong
-            >. Open it within 24 hours to choose your password.</span
+            >We have sent a link to <strong class="text-ink">{{ address }}</strong>. Open it within
+            24 hours to choose your password.</span
           >
         </app-inbox-notice>
       } @else {
