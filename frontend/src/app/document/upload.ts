@@ -270,6 +270,14 @@ export class Upload {
     });
   }
 
+  /**
+   * Whether the page may be left (its route's guard): files under way would be dropped, so the
+   * member is asked. Not after the session ended, which nothing could upload in anyway.
+   */
+  mayLeave(): boolean | Promise<boolean> {
+    return !this.session.authenticated() || this.underWay.mayLeave();
+  }
+
   protected warnBeforeUnload(event: BeforeUnloadEvent): void {
     if (this.underWay.files().length > 0) {
       event.preventDefault();
