@@ -965,6 +965,8 @@ describe('Inbox', () => {
 
       expect(tabs(fixture)).toEqual(['All 1 (on)', 'Needs attention 0', 'Trash 2']);
       expect(text(fixture)).toContain('1 document in “All”');
+      // Read out as it is shown: the total in the view.
+      expect(status(fixture)).toBe('1 document in “All”');
       expect(rows(fixture).length).toBe(1);
       // The match is marked, the name still reads as one.
       const name = fixture.nativeElement.querySelector('#name-doc-1') as HTMLElement;
@@ -972,6 +974,8 @@ describe('Inbox', () => {
       expect(Array.from(name.querySelectorAll('mark'), (mark) => mark.textContent)).toEqual([
         'RE-2026',
       ]);
+      // Not by its color alone.
+      expect(name.querySelector('mark')!.classList).toContain('underline');
     });
 
     it('sends one search for a word typed quickly, the last one', async () => {
@@ -986,6 +990,133 @@ describe('Inbox', () => {
 
       expect(searched(http).request.body.filter.query).toBe('RE-');
       http.expectOne(SEARCH_COUNTS);
+    });
+
+    it('marks the match after a letter that grows when lower-cased', async () => {
+      const { fixture, http } = await opened();
+
+      await type(fixture, 'rechnung');
+      http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+      searched(http).flush({ documents: [document('doc-9', 'İstanbul_Rechnung.pdf')] });
+      await settle(fixture);
+
+      const name = fixture.nativeElement.querySelector('#name-doc-9') as HTMLElement;
+      expect(name.querySelector('mark')?.textContent).toBe('Rechnung');
+    });
+
+    it('takes no longer terms than the server', async () => {
+      const { fixture } = await opened();
+
+      expect(field(fixture).maxLength).toBe(200);
+    });
+
+    it('shows no counts of the search before while the next one loads', async () => {
+      const { fixture, http } = await opened();
+      await type(fixture, 'RE');
+      http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+      searched(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+      await settle(fixture);
+
+      await type(fixture, 'REX');
+      fixture.detectChanges();
+      expect(tabs(fixture)).toEqual(['All (on)', 'Needs attention', 'Trash']);
+      expect(text(fixture)).toContain('Loading documents…');
+      expect(text(fixture)).not.toContain('documents in “All”');
+      expect(fixture.nativeElement.querySelector('li[id]')).toBeNull();
+
+      searched(http).flush({ documents: [] });
+      await settle(fixture);
+      expect(text(fixture)).not.toContain('documents in “All”');
+      http.expectOne(SEARCH_COUNTS);
+    });
+
+    // Typed but not yet sent: the list still shows the search before, and pages and marks by it.
+    it('pages and marks by the search shown, not by what is typed meanwhile', async () => {
+      const { fixture, http } = await opened();
+      await type(fixture, 'RE');
+      http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+      searched(http).flush({
+        documents: [document('doc-1', 'RE-2026-11-4711.pdf')],
+        nextUploadedAt: '2026-11-16T09:12:00Z',
+        nextId: 'doc-1',
+      });
+      await settle(fixture);
+
+      const input = field(fixture);
+      input.value = 'RE-2026-12';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(
+        Array.from(
+          fixture.nativeElement.querySelectorAll('#name-doc-1 mark'),
+          (mark: Element) => mark.textContent,
+        ),
+      ).toEqual(['RE']);
+      clickButton(fixture, 'Load more documents');
+      fixture.detectChanges();
+
+      expect(searched(http).request.body.filter.query).toBe('RE');
+    });
+
+    it('keeps where a period starts for all pages of its result, past midnight too', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(new Date(2026, 10, 18, 23, 59));
+        const { fixture, http } = await opened();
+        await choose(fixture, 'Last 7 days');
+        const first = searched(http);
+        // Whole days: today and the 6 before it, from midnight.
+        expect(first.request.body.filter.uploadedSince).toBe(new Date(2026, 10, 12).toISOString());
+        http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+        first.flush({
+          documents: [document('doc-1', 'RE-2026-11-4711.pdf')],
+          nextUploadedAt: '2026-11-16T09:12:00Z',
+          nextId: 'doc-1',
+        });
+        await settle(fixture);
+
+        vi.setSystemTime(new Date(2026, 10, 19, 0, 1));
+        clickButton(fixture, 'Load more documents');
+        fixture.detectChanges();
+        expect(searched(http).request.body.filter.uploadedSince).toBe(
+          new Date(2026, 10, 12).toISOString(),
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('moves focus to the list when a search replaces the rows focus moved on to', async () => {
+      const { fixture } = await opened();
+
+      const input = field(fixture);
+      input.value = 'RE';
+      input.dispatchEvent(new Event('input'));
+      globalThis.document.getElementById('document-doc-1')!.focus();
+      await pause();
+      fixture.detectChanges();
+      await settle(fixture);
+
+      expect(globalThis.document.activeElement?.id).toBe('documents');
+    });
+
+    it('offers everyone only when the uploaders cannot be loaded', async () => {
+      const { fixture, http } = await render();
+      http.expectOne(UPLOADERS).flush(null, { status: 503, statusText: 'Unavailable' });
+      counts(http);
+      list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+      await settle(fixture);
+
+      fixture.nativeElement.querySelector('ui-filter-menu button').click();
+      fixture.detectChanges();
+      await settle(fixture);
+      const people = Array.from(
+        globalThis.document.querySelectorAll('.cdk-overlay-container fieldset'),
+      )[0];
+      expect(
+        Array.from(people.querySelectorAll('label'), (label) => label.textContent?.trim()),
+      ).toEqual(['Everyone']);
+      expect(rows(fixture).length).toBe(1);
     });
 
     it('marks every match in a name, whatever its case', async () => {
