@@ -203,8 +203,8 @@ export class Shell {
   protected readonly organizations = inject(Organizations);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
-  private readonly dialog = inject(Dialog);
   private readonly uploadsUnderWay = inject(UploadsUnderWay);
+  private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
   private readonly drawer = viewChild.required<TemplateRef<unknown>>('drawer');
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
@@ -260,7 +260,11 @@ export class Shell {
     const document = inject(DOCUMENT);
     const onKeydown = (event: KeyboardEvent) => this.onKeydown(event);
     document.addEventListener('keydown', onKeydown);
+    // Dialogs live outside the shell: nothing of an ended session stays on screen, such as a file
+    // name in an open question, and no answer to one is applied.
+    const stopClosing = this.session.onEnd(() => this.dialog.closeAll());
     inject(DestroyRef).onDestroy(() => {
+      stopClosing();
       this.destroyed = true;
       document.removeEventListener('keydown', onKeydown);
       // The drawer lives in the overlay container, outside the shell, e.g. when the session ends
@@ -301,13 +305,6 @@ export class Shell {
         (!this.organizations.current() || !this.organizations.loaded())
       ) {
         untracked(() => this.select());
-      }
-    });
-    // Dialogs live outside the shell too: once the session ends, nothing of it stays on screen,
-    // such as a file name in an open question, and no answer to one is applied.
-    effect(() => {
-      if (!this.session.authenticated()) {
-        untracked(() => this.dialog.closeAll());
       }
     });
   }
