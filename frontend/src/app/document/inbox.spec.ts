@@ -186,6 +186,13 @@ describe('Inbox', () => {
       'PDF Tankquittung_Aral_14-11.pdf 1.2 MB | tobias@muster.de | 12/30/2025, 11:26 AM | Received',
     ]);
     expect(status(fixture)).toBe('3 documents');
+    // Named by what it holds, in the list of regions as well.
+    expect(fixture.nativeElement.querySelector('section')?.getAttribute('aria-label')).toBe(
+      'Documents: All',
+    );
+    // The notices' live region is rendered before any notice, so the first one is read out.
+    const live = fixture.nativeElement.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(live.className).not.toContain('hidden');
     expect(text(fixture)).toContain('All documents uploaded for Muster GmbH.');
   });
 
@@ -401,6 +408,12 @@ describe('Inbox', () => {
     expect(text(fixture)).toContain('“RE-2026-11-4711 (1).pdf” is back in the inbox.');
     expect(tabs(fixture)).toEqual(['All 6', 'Needs attention 1', 'Trash 2 (on)']);
     expect(globalThis.document.activeElement?.id).toBe('document-doc-7');
+
+    // The notice goes with its button; focus stays in the page.
+    clickButton(fixture, 'Close');
+    await settle(fixture);
+    expect(text(fixture)).not.toContain('is back in the inbox');
+    expect(globalThis.document.activeElement?.id).toBe('documents');
   });
 
   it('deletes a document for good only once the member confirms it is no voucher', async () => {
@@ -412,6 +425,8 @@ describe('Inbox', () => {
 
     clickButton(fixture, 'Delete for good');
     await settle(fixture);
+    // Focus starts on the safe choice (alertdialog pattern).
+    expect(globalThis.document.activeElement?.textContent?.trim()).toBe('Cancel');
     expect(dialog().textContent).toContain('Delete “Newsletter_November.pdf” for good?');
     expect(dialog().textContent).toContain('640 KB, checksum 9f2c41e8…');
     const remove = dialogButton('Delete for good');
@@ -471,6 +486,123 @@ describe('Inbox', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
       '“Newsletter_November.pdf” was changed by someone else meanwhile and is no longer in the trash.',
     );
+  });
+
+  it('reloads the permissions when an action is no longer allowed, and says so', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-5/restore`).flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+    // Rights come with the list of organizations.
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+    await settle(fixture);
+    http
+      .match('/api/auth/organization')
+      .forEach((request) => request.flush({ accessToken: 'header.e30.signature', expiresIn: 900 }));
+    await settle(fixture);
+    http.match(COUNTS).forEach((request) => request.flush(COUNTED));
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'You may no longer do this in this organization.',
+    );
+    expect(findButton(fixture, 'Restore')).toBeUndefined();
+  });
+
+  it('counts again when the member moved to another view during an action', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    const restore = http.expectOne(`${LIST}/doc-5/restore`);
+    clickButton(fixture, 'All 5');
+    fixture.detectChanges();
+    list(http).flush({ documents: [] });
+    restore.flush(document('doc-5', 'Newsletter_November.pdf'));
+    await settle(fixture);
+    counts(http, { inbox: 6, attention: 1, trash: 2 });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All 6 (on)', 'Needs attention 1', 'Trash 2']);
+  });
+
+  it('keeps the newest counts when an older answer arrives after them', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-5/restore`).flush(document('doc-5', 'Newsletter_November.pdf'));
+    await settle(fixture);
+    const older = http.expectOne(COUNTS);
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-3/restore`).flush(document('doc-3', 'RE-2026-11-4711 (1).pdf'));
+    await settle(fixture);
+    http.expectOne(COUNTS).flush({ inbox: 7, attention: 1, trash: 1 });
+    await settle(fixture);
+    older.flush({ inbox: 6, attention: 1, trash: 2 });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All 7', 'Needs attention 1', 'Trash 1 (on)']);
+  });
+
+  it('shows the next documents rather than an empty view when a page is emptied', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    clickButton(fixture, 'Trash 3');
+    fixture.detectChanges();
+    list(http).flush({
+      documents: [discarded('doc-5', 'Newsletter_November.pdf')],
+      nextUploadedAt: '2026-11-16T09:12:00Z',
+      nextId: 'doc-5',
+    });
+    await settle(fixture);
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-5/restore`).flush(document('doc-5', 'Newsletter_November.pdf'));
+    await settle(fixture);
+
+    expect(text(fixture)).not.toContain('The trash is empty');
+    const request = list(http);
+    expect(param(request, 'beforeId')).toBeNull();
+    request.flush({ documents: [discarded('doc-7', 'Werbung_Bürobedarf.pdf')] });
+    counts(http);
+    await settle(fixture);
+    expect(rows(fixture).map((row) => row.split(' ')[1])).toEqual(['Werbung_Bürobedarf.pdf']);
+  });
+
+  it('shows no failure of another view while the chosen one loads', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+
+    clickButton(fixture, 'Trash 3');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(text(fixture)).toContain('Loading documents…');
+    list(http).flush({ documents: [] });
+    await settle(fixture);
   });
 
   it('loads further pages from where the last one ended', async () => {
