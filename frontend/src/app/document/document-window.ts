@@ -1,4 +1,4 @@
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import {
   DATE_PIPE_DEFAULT_OPTIONS,
   DatePipe,
@@ -40,6 +40,26 @@ export interface DocumentWindowData {
 export interface DocumentWindowResult {
   notice: string;
   discarded?: DocumentSummary;
+}
+
+/**
+ * Opens a document in its window, from wherever it is listed. Focus goes into the window and comes
+ * back to what opened it; Esc and a click outside close it.
+ */
+export function openDocumentWindow(
+  dialog: Dialog,
+  document: DocumentSummary,
+): DialogRef<DocumentWindowResult, DocumentWindow> {
+  return dialog.open<DocumentWindowResult, DocumentWindowData, DocumentWindow>(DocumentWindow, {
+    data: { document },
+    ariaModal: true,
+    ariaLabelledBy: 'document-window-title',
+    autoFocus: 'first-tabbable',
+    restoreFocus: true,
+    backdropClass: 'bg-ink/45',
+    // The window sizes itself; the CDK would otherwise cap it at 80vw.
+    maxWidth: 'none',
+  });
 }
 
 /** A decision a member can take on a document, as a button. */

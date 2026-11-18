@@ -28,8 +28,8 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
-import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
-import { DocumentWindow, DocumentWindowData, DocumentWindowResult } from './document-window';
+import { confirmDeletion, fileSize, lastDayKept, personName, UPLOAD_ICON } from './document-format';
+import { DocumentWindow, DocumentWindowResult, openDocumentWindow } from './document-window';
 
 type View = 'INBOX' | 'ATTENTION' | 'TRASH';
 
@@ -328,7 +328,7 @@ export class Inbox {
   protected readonly views = VIEWS;
   protected readonly skeletons = ['60%', '45%', '70%', '50%'];
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
-  protected readonly uploadIcon = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
+  protected readonly uploadIcon = UPLOAD_ICON;
   protected readonly buttonOutline = FOCUS_OUTLINE;
 
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
@@ -471,20 +471,7 @@ export class Inbox {
   /** Opens the document in a window; a decision taken there shows in the list and its counts. */
   protected async open(document: DocumentSummary): Promise<void> {
     const version = this.version;
-    const ref = (this.window = this.dialog.open<
-      DocumentWindowResult,
-      DocumentWindowData,
-      DocumentWindow
-    >(DocumentWindow, {
-      data: { document },
-      ariaModal: true,
-      ariaLabelledBy: 'document-window-title',
-      autoFocus: 'first-tabbable',
-      restoreFocus: true,
-      backdropClass: 'bg-ink/45',
-      // The window sizes itself; the CDK would otherwise cap it at 80vw.
-      maxWidth: 'none',
-    }));
+    const ref = (this.window = openDocumentWindow(this.dialog, document));
     // Taken now: the CDK lets go of the component once the window closes.
     const window = ref.componentInstance;
     const done = await firstValueFrom(ref.closed);

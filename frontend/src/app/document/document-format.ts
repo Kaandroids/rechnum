@@ -3,6 +3,9 @@ import { DocumentPerson, DocumentSummary } from '../api';
 import { displayName } from '../auth/person';
 import { UiDialogs } from '../ui';
 
+/** An arrow up from a line: uploading, in the inbox's button and on the upload page. */
+export const UPLOAD_ICON = 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10';
+
 /** In decimal units, as file managers show them: 182 KB, 1.2 MB. */
 export function fileSize(bytes: number, locale: string): string {
   if (bytes >= 999_500) {
