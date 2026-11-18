@@ -13,6 +13,7 @@ import { firstValueFrom } from 'rxjs';
 import { UiButton } from './button';
 import { UiIcon } from './icon';
 import { IconName } from './icons';
+import { TONE_ICONS } from './tone';
 
 /**
  * Dangerous: remove, revoke, leave. Consequential: release, make someone an owner. Warning: the
@@ -56,17 +57,17 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: IconNam
   danger: {
     classes: 'border-danger-line bg-danger-surface',
     mark: 'text-danger',
-    icon: 'danger',
+    icon: TONE_ICONS.danger,
   },
   consequential: {
     classes: 'border-info-line bg-info-surface',
     mark: 'text-accent',
-    icon: 'info',
+    icon: TONE_ICONS.info,
   },
   warning: {
     classes: 'border-attention-line bg-attention-surface',
     mark: 'text-attention-mark',
-    icon: 'warning',
+    icon: TONE_ICONS.attention,
   },
 };
 

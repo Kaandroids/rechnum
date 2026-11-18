@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { IconName, ICONS } from './icons';
 
 /**
- * A 16×16 outline icon from the app's list (`ICONS`), named, in the text color. Decorative: the element around it
- * carries the name.
+ * A 16×16 outline icon from the app's list (`ICONS`), named, in the text color. Decorative: the
+ * element around it carries the name.
  */
 @Component({
   selector: 'ui-icon',
@@ -16,7 +16,7 @@ import { IconName, ICONS } from './icons';
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.75"
+      [attr.stroke-width]="strokeWidth()"
       stroke-linecap="round"
       stroke-linejoin="round"
     >
@@ -27,6 +27,8 @@ import { IconName, ICONS } from './icons';
 export class UiIcon {
   readonly name = input.required<IconName>();
   readonly size = input(18);
+  /** Bolder, such as 2 for the mark of an alert, which reads at a glance. */
+  readonly strokeWidth = input(1.75);
 
   protected readonly d = computed(() => ICONS[this.name()]);
 }
