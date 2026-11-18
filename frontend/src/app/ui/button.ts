@@ -4,7 +4,8 @@ import { FOCUS_OUTLINE } from './focus';
 /**
  * `danger-secondary`: a dangerous action beside others in a list, such as deleting for good next to
  * restoring, which opens a dialog that asks first. `icon`: a square button with only an icon, such as
- * the menu button; it needs an aria-label.
+ * the menu button; it needs an aria-label. `on-success`: an action inside a success notice, such as
+ * an undo.
  */
 export type ButtonVariant =
   | 'primary'
@@ -14,6 +15,7 @@ export type ButtonVariant =
   | 'danger'
   | 'danger-secondary'
   | 'danger-text'
+  | 'on-success'
   | 'icon';
 export type ButtonSize = 'default' | 'small';
 
@@ -31,6 +33,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger: 'bg-danger text-white hover:bg-danger-ink',
   'danger-secondary': 'border border-danger bg-surface text-danger hover:bg-danger-surface',
   'danger-text': 'bg-transparent text-danger hover:text-danger-ink',
+  'on-success': 'border border-success-mark bg-surface text-success-ink hover:bg-success-surface',
   icon: 'shrink-0 bg-transparent text-muted hover:bg-subtle hover:text-ink',
 };
 
