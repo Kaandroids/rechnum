@@ -8,6 +8,7 @@ import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { Session } from './session';
 import { SKIP_REFRESH } from './skip-refresh';
+import { tokenClaims } from './token-claims';
 
 // The operations without a security requirement in backend/openapi.yaml (checked by a test). They
 // get no token, and their 401 (e.g. a wrong password at login) must not start a refresh and retry.
@@ -24,18 +25,16 @@ export const PUBLIC_ENDPOINTS = new Set([
   '/api/invitations/decline',
 ]);
 
+// Calls that act in the organization the token names, not in one of the URL.
+const IN_ORGANIZATION = '/api/organizations/current/';
+
 /**
  * Sends the access token with every API call. When the server rejects it, refreshes once and
- * retries, but only in the organization the call was sent for.
+ * retries, but only as the account, and in the organization, the call was sent for.
  */
 export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(Session);
   const token = session.accessToken();
-  const organization = session.organizationId();
-  // The token, not the URL, names the organization a call acts in (`/organizations/current/...`).
-  // Retried after a switch, a call sent for one organization would act in the other: an upload
-  // would land in another client's inbox. It fails instead, as the caller would see without a retry.
-  const switched = () => session.organizationId() !== organization;
 
   if (!request.url.startsWith('/api/') || PUBLIC_ENDPOINTS.has(request.url) || !token) {
     return next(request);
@@ -45,25 +44,34 @@ export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
     return next(withToken(request, token));
   }
 
+  // The token, not the URL, names who acts and in which organization. Retried with the token of
+  // another account signed in meanwhile, the call would act as that person (the audit log would
+  // name them); after a switch of organization, an upload would land in another client's inbox. It
+  // fails instead, as it would without a retry.
+  const sent = tokenClaims(token);
+  const actsAsSent = (other: string) => {
+    const now = tokenClaims(other);
+    return (
+      now.user === sent.user &&
+      (now.organization === sent.organization || !request.url.startsWith(IN_ORGANIZATION))
+    );
+  };
+
   return next(withToken(request, token)).pipe(
     catchError((error: unknown) => {
-      if (
-        !(error instanceof HttpErrorResponse) ||
-        error.status !== HttpStatusCode.Unauthorized ||
-        switched()
-      ) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== HttpStatusCode.Unauthorized) {
         return throwError(() => error);
       }
       // Another call may have refreshed while this one was under way: use its token.
       const current = session.accessToken();
       if (current && current !== token) {
-        return next(withToken(request, current));
+        return actsAsSent(current) ? next(withToken(request, current)) : throwError(() => error);
       }
       return from(session.refresh()).pipe(
         switchMap((refreshed) => {
           const newToken = session.accessToken();
           // The session sends the user to the login if the refresh ended it.
-          if (!refreshed || !newToken || switched()) {
+          if (!refreshed || !newToken || !actsAsSent(newToken)) {
             return throwError(() => error);
           }
           return next(withToken(request, newToken));
