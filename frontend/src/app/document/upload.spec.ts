@@ -49,6 +49,7 @@ describe('Upload', () => {
             open: async () => ({
               pageCount: 1,
               draw: async () => undefined,
+              pageWidth: async () => 794,
               close: () => undefined,
             }),
           },

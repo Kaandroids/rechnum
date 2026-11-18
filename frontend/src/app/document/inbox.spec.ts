@@ -70,6 +70,7 @@ describe('Inbox', () => {
             open: async () => ({
               pageCount: 1,
               draw: async () => undefined,
+              pageWidth: async () => 794,
               close: () => undefined,
             }),
           },
@@ -790,7 +791,11 @@ describe('Inbox', () => {
     await settle(fixture);
     http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
     await settle(fixture);
-    globalThis.document.getElementById('discard-original')!.click();
+    (window.querySelector('button[aria-label="More on the existing file"]') as HTMLElement).click();
+    await settle(fixture);
+    Array.from(globalThis.document.querySelectorAll<HTMLButtonElement>('ui-menu button'))
+      .find((item) => item.textContent?.trim() === 'Put the existing file in the trash')!
+      .click();
     await settle(fixture);
     http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
     await settle(fixture);
