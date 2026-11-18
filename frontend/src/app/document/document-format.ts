@@ -47,13 +47,18 @@ export function confirmDeletion(
   dialogs: UiDialogs,
   document: DocumentSummary,
   locale: string,
+  timezone: string | undefined,
 ): Promise<boolean> {
   const size = fileSize(document.size, locale);
   const checksum = document.sha256.slice(0, 8);
+  const detail = document.discardedAt
+    ? $localize`${size}:size: · checksum ${checksum}:checksum:… · in the trash since ${formatDate(document.discardedAt, 'mediumDate', locale, timezone)}:date:`
+    : $localize`${size}:size: · checksum ${checksum}:checksum:…`;
   return dialogs.confirm({
-    title: $localize`Delete “${document.fileName}:fileName:” for good?`,
+    title: $localize`Delete for good?`,
     text: $localize`The file cannot be restored afterwards. Invoices and other vouchers must be kept for 8 years: only delete what is no voucher, such as a newsletter or a wrong file.`,
-    note: $localize`The audit log keeps a note that this file existed (${size}:size:, checksum ${checksum}:checksum:…) and that you deleted it.`,
+    items: [{ name: document.fileName, detail }],
+    note: $localize`The audit log keeps a note that this file existed and that you deleted it.`,
     confirmation: $localize`I confirm: this file is no voucher that must be kept.`,
     action: $localize`Delete for good`,
   });

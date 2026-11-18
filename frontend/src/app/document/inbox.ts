@@ -552,7 +552,7 @@ export class Inbox {
     if (this.busy()) {
       return;
     }
-    const confirmed = await confirmDeletion(this.dialogs, document, this.locale);
+    const confirmed = await confirmDeletion(this.dialogs, document, this.locale, this.timezone);
     if (!confirmed || this.destroyRef.destroyed) {
       return;
     }
