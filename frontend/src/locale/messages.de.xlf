@@ -246,6 +246,12 @@
         <target>Einklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
       </segment>
     </unit>
+    <unit id="1834703338384488914">
+      <segment state="translated">
+        <source>or <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-bold text-accent underline&quot; &gt;" dispEnd="&lt;/span &gt;">choose them on your computer</pc></source>
+        <target>oder <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-bold text-accent underline&quot; &gt;" dispEnd="&lt;/span &gt;">vom Computer auswählen</pc></target>
+      </segment>
+    </unit>
     <unit id="1891099440805315549">
       <segment state="translated">
         <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
@@ -256,6 +262,12 @@
       <segment state="translated">
         <source>Create an organization · rechnum</source>
         <target>Organisation anlegen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="1952731229772601491">
+      <segment state="translated">
+        <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
+        <target>Wird hochgeladen … <ph id="0" equiv="progress" disp="upload.progress"/> %</target>
       </segment>
     </unit>
     <unit id="204331462017240645">
@@ -444,6 +456,12 @@
         <target>(aktuell)</target>
       </segment>
     </unit>
+    <unit id="2639609886554639609">
+      <segment state="translated">
+        <source>Not uploaded: larger than 20 MB. Split the file into single documents.</source>
+        <target>Nicht hochgeladen: größer als 20 MB. Teilen Sie die Datei in einzelne Belege auf.</target>
+      </segment>
+    </unit>
     <unit id="2655432586386509438">
       <segment state="translated">
         <source>Member since</source>
@@ -522,6 +540,12 @@
         <target>Aktionen</target>
       </segment>
     </unit>
+    <unit id="320279034901158360">
+      <segment state="translated">
+        <source>Upload documents · rechnum</source>
+        <target>Belege hochladen · rechnum</target>
+      </segment>
+    </unit>
     <unit id="3209433866980480523">
       <segment state="translated">
         <source>Sign out</source>
@@ -564,6 +588,18 @@
         <target>Zur Anmeldung</target>
       </segment>
     </unit>
+    <unit id="3333620894534219587">
+      <segment state="translated">
+        <source>Waiting…</source>
+        <target>Wartet …</target>
+      </segment>
+    </unit>
+    <unit id="3374308331477418209">
+      <segment state="translated">
+        <source>Upload the first documents</source>
+        <target>Erste Belege hochladen</target>
+      </segment>
+    </unit>
     <unit id="3382840356266395775">
       <segment state="translated">
         <source>Sign in. We take care of the rest.</source>
@@ -604,6 +640,12 @@
       <segment state="translated">
         <source>Undo</source>
         <target>Rückgängig</target>
+      </segment>
+    </unit>
+    <unit id="3402055842664792382">
+      <segment state="translated">
+        <source>Upload documents</source>
+        <target>Belege hochladen</target>
       </segment>
     </unit>
     <unit id="3411805131914952915">
@@ -732,6 +774,12 @@
         <target>Dieser Link funktioniert nicht mehr</target>
       </segment>
     </unit>
+    <unit id="6563969590415443945">
+      <segment state="translated">
+        <source>In the inbox, but possibly a duplicate: <ph id="0" equiv="original" disp="upload.original"/> uploaded the same file.</source>
+        <target>Im Eingang, aber vielleicht doppelt: dieselbe Datei hat <ph id="0" equiv="original" disp="upload.original"/> hochgeladen.</target>
+      </segment>
+    </unit>
     <unit id="6577620308005685178">
       <segment state="translated">
         <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
@@ -790,6 +838,12 @@
       <segment state="translated">
         <source>You may no longer do this in this organization.</source>
         <target>Das dürfen Sie in dieser Organisation nicht mehr.</target>
+      </segment>
+    </unit>
+    <unit id="584777877857686118">
+      <segment state="translated">
+        <source>This visit · 1 file</source>
+        <target>Dieser Besuch · 1 Datei</target>
       </segment>
     </unit>
     <unit id="5911537720211374958">
@@ -870,6 +924,12 @@
         <target>Details</target>
       </segment>
     </unit>
+    <unit id="4437192881082642318">
+      <segment state="translated">
+        <source>In the inbox, but possibly a duplicate: the same file was uploaded before.</source>
+        <target>Im Eingang, aber vielleicht doppelt: dieselbe Datei wurde schon hochgeladen.</target>
+      </segment>
+    </unit>
     <unit id="4450934802002454072">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/>, page <ph id="1" equiv="page" disp="page"/> of <ph id="2" equiv="count" disp="count"/></source>
@@ -940,6 +1000,18 @@
       <segment state="translated">
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
         <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
+      </segment>
+    </unit>
+    <unit id="4719456157537195203">
+      <segment state="translated">
+        <source>Drag files here</source>
+        <target>Dateien hierher ziehen</target>
+      </segment>
+    </unit>
+    <unit id="4723878571592902233">
+      <segment state="translated">
+        <source>Not uploaded: only PDF files are taken.</source>
+        <target>Nicht hochgeladen: nur PDF-Dateien werden angenommen.</target>
       </segment>
     </unit>
     <unit id="4732813507229734904">
@@ -1036,6 +1108,12 @@
       <segment state="translated">
         <source>Discarded on <ph id="0" equiv="INTERPOLATION" disp="{{ document.discardedAt | date: &apos;mediumDate&apos; }}"/></source>
         <target>Verworfen am <ph id="0" equiv="INTERPOLATION" disp="{{ document.discardedAt | date: &apos;mediumDate&apos; }}"/></target>
+      </segment>
+    </unit>
+    <unit id="4943266141791543248">
+      <segment state="translated">
+        <source>Not uploaded: many documents were uploaded in a short time. Please try again in <ph id="0" equiv="minutes" disp="upload.retryAfterMinutes"/> minutes.</source>
+        <target>Nicht hochgeladen: in kurzer Zeit wurden viele Belege hochgeladen. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="upload.retryAfterMinutes"/> Minuten erneut.</target>
       </segment>
     </unit>
     <unit id="495011974381627717">
@@ -1168,6 +1246,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
         <target><ph id="0" equiv="name" disp="name"/> verliert sofort den Zugang zu <ph id="1" equiv="organization" disp="organization"/>.</target>
+      </segment>
+    </unit>
+    <unit id="5429743833143988298">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="at" disp="at"/></source>
+        <target><ph id="0" equiv="name" disp="name"/> am <ph id="1" equiv="at" disp="at"/></target>
       </segment>
     </unit>
     <unit id="5435200754481329493">
@@ -1310,6 +1394,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="page.documents.length"/> documents</source>
         <target><ph id="0" equiv="count" disp="page.documents.length"/> Belege</target>
+      </segment>
+    </unit>
+    <unit id="6613896939472627108">
+      <segment state="translated">
+        <source>PDF files up to 20 MB, several at once. Each file becomes a document in the inbox.</source>
+        <target>PDF-Dateien bis 20 MB, mehrere auf einmal. Jede Datei wird ein Beleg im Eingang.</target>
       </segment>
     </unit>
     <unit id="6621329748219109148">
@@ -1558,6 +1648,12 @@
         <target>Vergleich</target>
       </segment>
     </unit>
+    <unit id="6932865105766151309">
+      <segment state="translated">
+        <source>Upload</source>
+        <target>Hochladen</target>
+      </segment>
+    </unit>
     <unit id="6940667349875532018">
       <segment state="translated">
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -1634,6 +1730,12 @@
       <segment state="translated">
         <source>Until</source>
         <target>Bis</target>
+      </segment>
+    </unit>
+    <unit id="7073052589297778080">
+      <segment state="translated">
+        <source><ph id="0" equiv="fileName" disp="upload.file.name"/> is being uploaded</source>
+        <target><ph id="0" equiv="fileName" disp="upload.file.name"/> wird hochgeladen</target>
       </segment>
     </unit>
     <unit id="7105490533744744390">
@@ -1718,6 +1820,12 @@
       <segment state="translated">
         <source>All documents uploaded for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>. The original is archived as it was uploaded.</source>
         <target>Alle Belege, die für <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> hochgeladen wurden. Das Original wird so archiviert, wie es hochgeladen wurde.</target>
+      </segment>
+    </unit>
+    <unit id="732918350765964074">
+      <segment state="translated">
+        <source>Not uploaded: something went wrong on our side. Please try again.</source>
+        <target>Nicht hochgeladen: Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.</target>
       </segment>
     </unit>
     <unit id="7330031149496672638">
@@ -1864,6 +1972,12 @@
         <target>Prüfen Sie, ob jeder Eintrag noch zu seiner Prüfsumme und zum Eintrag davor passt.</target>
       </segment>
     </unit>
+    <unit id="7876255344144259979">
+      <segment state="translated">
+        <source>This visit · <ph id="0" equiv="count" disp="count"/> files</source>
+        <target>Dieser Besuch · <ph id="0" equiv="count" disp="count"/> Dateien</target>
+      </segment>
+    </unit>
     <unit id="7915117690791247786">
       <segment state="translated">
         <source>VAT 19 %</source>
@@ -1946,6 +2060,12 @@
       <segment state="translated">
         <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
         <target>Wir konnten nicht zu <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/> wechseln. Bitte versuchen Sie es erneut.</target>
+      </segment>
+    </unit>
+    <unit id="8007996830307447053">
+      <segment state="translated">
+        <source>Not uploaded: many documents were uploaded in a short time. Please try again in a minute.</source>
+        <target>Nicht hochgeladen: in kurzer Zeit wurden viele Belege hochgeladen. Bitte versuchen Sie es in einer Minute erneut.</target>
       </segment>
     </unit>
     <unit id="8041665575492452486">
@@ -2116,6 +2236,12 @@
         <target>Eine Einladung ist 7 Tage gültig und lässt sich einmal verwenden. Vielleicht wurde sie zurückgezogen oder schon angenommen. Bitten Sie die Person, die Sie eingeladen hat, um eine neue Einladung.</target>
       </segment>
     </unit>
+    <unit id="8585883062409657915">
+      <segment state="translated">
+        <source>Accountants, administrators and owners upload documents. You can see them in the inbox.</source>
+        <target>Belege laden Buchhaltung, Verwaltung und Inhaber hoch. Sie sehen sie im Eingang.</target>
+      </segment>
+    </unit>
     <unit id="8606505657067347661">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="subject"/>” was changed by someone else meanwhile. The list shows it as it is now.</source>
@@ -2186,6 +2312,22 @@
       <segment state="translated">
         <source>In the trash</source>
         <target>Im Papierkorb</target>
+      </segment>
+    </unit>
+    <unit id="882309810677639826">
+      <notes>
+        <note category="description">Opens an uploaded document</note>
+        <note category="meaning">open a document</note>
+      </notes>
+      <segment state="translated">
+        <source>View</source>
+        <target>Ansehen</target>
+      </segment>
+    </unit>
+    <unit id="8833236622039219611">
+      <segment state="translated">
+        <source>In the inbox.</source>
+        <target>Im Eingang.</target>
       </segment>
     </unit>
     <unit id="8856905278208146821">
@@ -2282,6 +2424,16 @@
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
         <target>„<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ wurde endgültig gelöscht. Im Protokoll ist vermerkt, dass es die Datei gab.</target>
+      </segment>
+    </unit>
+    <unit id="1444218700546317190">
+      <notes>
+        <note category="description">Opens an uploaded possible duplicate</note>
+        <note category="meaning">open a duplicate</note>
+      </notes>
+      <segment state="translated">
+        <source>Check</source>
+        <target>Prüfen</target>
       </segment>
     </unit>
     <unit id="906364785081741148">
