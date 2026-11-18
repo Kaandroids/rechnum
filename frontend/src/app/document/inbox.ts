@@ -436,13 +436,12 @@ export class Inbox {
   /** Opens the document in a window; a decision taken there shows in the list and its counts. */
   protected async open(document: DocumentSummary): Promise<void> {
     const version = this.version;
-    const data: DocumentWindowData = { document };
     const ref = (this.window = this.dialog.open<
       DocumentWindowResult,
       DocumentWindowData,
       DocumentWindow
     >(DocumentWindow, {
-      data,
+      data: { document },
       ariaModal: true,
       ariaLabelledBy: 'document-window-title',
       autoFocus: 'first-tabbable',
@@ -451,10 +450,12 @@ export class Inbox {
       // The window sizes itself; the CDK would otherwise cap it at 80vw.
       maxWidth: 'none',
     }));
+    // Taken now: the CDK lets go of the component once the window closes.
+    const window = ref.componentInstance;
     const done = await firstValueFrom(ref.closed);
     this.window = null;
     // Also when it changed only the original, which may be in this view.
-    if ((!done && !data.changed) || this.destroyRef.destroyed) {
+    if ((!done && !window?.changed()) || this.destroyRef.destroyed) {
       return;
     }
     this.notice.set(done?.notice ?? null);
@@ -490,7 +491,22 @@ export class Inbox {
       if (!this.destroyRef.destroyed) {
         this.undoable.set(null);
         this.notice.set(null);
-        this.actionFailure.set(apiFailureMessage(apiFailure(error)));
+        const failure = apiFailure(error);
+        if (
+          failure.kind === 'rejected' &&
+          (failure.status === HttpStatusCode.Conflict || failure.status === HttpStatusCode.NotFound)
+        ) {
+          // Restored or deleted by someone else meanwhile: the list shows how it is now.
+          this.actionFailure.set(
+            $localize`“${document.fileName}:fileName:” is no longer in the trash.`,
+          );
+          void this.loadCounts();
+          void this.reload();
+        } else {
+          this.actionFailure.set(apiFailureMessage(failure));
+        }
+        // The notice goes with the Undo pressed: focus moves on to the list.
+        this.focus('documents');
       }
     } finally {
       if (!this.destroyRef.destroyed) {

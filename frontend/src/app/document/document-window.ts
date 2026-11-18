@@ -13,10 +13,12 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   Injector,
   LOCALE_ID,
   signal,
+  viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { DocumentsService, DocumentSummary } from '../api';
@@ -29,8 +31,6 @@ import { PdfPages } from './pdf-pages';
 
 export interface DocumentWindowData {
   document: DocumentSummary;
-  /** Set by the window when it changed another document, such as the original, so the list reloads. */
-  changed?: boolean;
 }
 
 /**
@@ -68,11 +68,13 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
     class:
       'flex w-260 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] flex-col overflow-y-auto ' +
       'rounded-lg bg-surface shadow-card',
+    '[style.scroll-padding-top.px]': 'headerHeight()',
   },
   template: `
     <!-- Stays in view while the pages scroll, unless the screen is so short (zoomed) that it would
          take the whole window: then it scrolls away with them. -->
     <div
+      #header
       class="z-10 flex items-start gap-3 border-b border-subtle bg-surface py-3.5 pr-3 pl-5 [@media(min-height:32rem)]:sticky [@media(min-height:32rem)]:top-0"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -102,9 +104,9 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
 
     <!-- What a decision did or why it failed; empty, it takes no room. -->
     <div id="window-message" tabindex="-1" aria-live="polite" class="outline-none">
-      @if (message(); as text) {
+      @if (message(); as message) {
         <div class="px-5 pt-4">
-          <ui-alert [tone]="messageTone()">{{ text }}</ui-alert>
+          <ui-alert [tone]="message.tone">{{ message.text }}</ui-alert>
         </div>
       }
     </div>
@@ -116,7 +118,7 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
           tabindex="-1"
           aria-label="Comparison"
           i18n-aria-label
-          class="flex basis-full scroll-mt-24 flex-col gap-3.5 bg-ground p-5 outline-none"
+          class="flex basis-full flex-col gap-3.5 bg-ground p-5 outline-none"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="flex items-center gap-2 text-sm font-bold">
@@ -136,11 +138,24 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
               <ng-container
                 *ngTemplateOutlet="
                   card;
-                  context: { $implicit: document, title: thisTitle, actions: ownActions() }
+                  context: {
+                    $implicit: document,
+                    title: thisTitle,
+                    actions: ownActions(),
+                    id: 'card-this',
+                  }
                 "
               />
               @if (file(); as file) {
-                <app-pdf-pages [file]="file" [name]="thisTitle" />
+                <app-pdf-pages
+                  [file]="file"
+                  [name]="thisTitle"
+                  (pageCount)="pageCount.set($event)"
+                />
+              } @else if (fileFailure(); as text) {
+                <p role="alert" class="text-sm text-muted">{{ text }}</p>
+              } @else {
+                <p role="status" class="text-sm text-muted" i18n>Loading the document…</p>
               }
             </div>
             <div class="flex min-w-0 flex-col gap-3">
@@ -152,6 +167,7 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
                       $implicit: original,
                       title: originalTitle,
                       actions: originalActions(),
+                      id: 'card-original',
                     }
                   "
                 />
@@ -188,46 +204,35 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
         <aside
           aria-label="About the document"
           i18n-aria-label
-          class="flex min-w-0 flex-[1_1_22.5rem] flex-col self-start border-subtle md:sticky md:top-20 md:max-w-90 md:border-l"
+          class="flex min-w-0 flex-[1_1_22.5rem] flex-col self-start border-subtle md:sticky md:max-w-90 md:border-l"
+          [style.top.px]="headerHeight()"
         >
           <div class="flex flex-col gap-4.5 p-5">
             @if (inDoubt()) {
-              <div
-                class="flex flex-col gap-2 rounded-lg border border-attention-line bg-attention-surface p-3.5 text-attention-ink"
-              >
-                <span class="flex items-center gap-2 text-sm font-extrabold">
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 10 10"
-                    aria-hidden="true"
-                    class="text-attention-mark"
-                  >
-                    <path d="M5 1.2L8.8 5 5 8.8 1.2 5z" fill="currentColor" />
-                  </svg>
-                  <ng-container i18n>Possibly a duplicate</ng-container>
-                </span>
-                <span class="text-sm">{{ doubt() }}</span>
-                @if (document.duplicateOf) {
-                  <button
-                    id="compare"
-                    uiButton="secondary"
-                    size="small"
-                    type="button"
-                    class="mt-1 self-start"
-                    [attr.aria-expanded]="comparing()"
-                    (click)="compare()"
-                    i18n
-                  >
-                    Compare with the original
-                  </button>
-                }
-                @if (!canEdit()) {
-                  <span class="text-sm" i18n
-                    >Accountants, administrators and owners decide whether it stays.</span
-                  >
-                }
-              </div>
+              <ui-alert tone="attention">
+                <div class="flex flex-col gap-2">
+                  <strong i18n>Possibly a duplicate</strong>
+                  <span class="font-normal">{{ doubt() }}</span>
+                  @if (document.duplicateOf) {
+                    <button
+                      id="compare"
+                      uiButton="secondary"
+                      size="small"
+                      type="button"
+                      class="mt-1 self-start"
+                      (click)="compare()"
+                      i18n
+                    >
+                      Compare with the original
+                    </button>
+                  }
+                  @if (!canEdit()) {
+                    <span class="font-normal" i18n
+                      >Accountants, administrators and owners decide whether it stays.</span
+                    >
+                  }
+                </div>
+              </ui-alert>
             }
             <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
               <dt class="text-xs text-muted" i18n>Uploaded by</dt>
@@ -276,10 +281,15 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
     </div>
 
     <!-- A document of the comparison: its state, who uploaded it when, and its own decisions. -->
-    <ng-template #card let-document let-title="title" let-actions="actions">
-      <div class="flex flex-col gap-2.5 rounded-lg border border-line bg-surface p-3.5">
+    <!-- A named group, so its buttons, called alike on both cards, say whose they are. -->
+    <ng-template #card let-document let-title="title" let-actions="actions" let-id="id">
+      <div
+        role="group"
+        [attr.aria-labelledby]="id + '-title'"
+        class="flex flex-col gap-2.5 rounded-lg border border-line bg-surface p-3.5"
+      >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <strong>{{ title }}</strong>
+          <h3 [id]="id + '-title'" class="font-bold">{{ title }}</h3>
           <ui-status [tone]="tone(document)">{{ stateLabel(document) }}</ui-status>
         </div>
         <span class="text-sm text-muted" i18n
@@ -308,8 +318,7 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
 })
 export class DocumentWindow {
   protected readonly ref = inject<DialogRef<DocumentWindowResult>>(DialogRef);
-  private readonly data = inject<DocumentWindowData>(DIALOG_DATA);
-  protected readonly document = this.data.document;
+  protected readonly document = inject<DocumentWindowData>(DIALOG_DATA).document;
   private readonly api = inject(DocumentsService);
   private readonly organizations = inject(Organizations);
   private readonly dialogs = inject(UiDialogs);
@@ -320,6 +329,9 @@ export class DocumentWindow {
   private readonly injector = inject(Injector);
 
   protected readonly downloadIcon = DOWNLOAD_ICON;
+  private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
+  /** The header's height: the column sticks below it, and what is focused scrolls clear of it. */
+  protected readonly headerHeight = signal(0);
   protected readonly thisTitle = $localize`This document`;
   protected readonly originalTitle = $localize`Already there`;
   protected readonly shortChecksum = `${this.document.sha256.slice(0, 8)}…${this.document.sha256.slice(-8)}`;
@@ -340,8 +352,9 @@ export class DocumentWindow {
   protected readonly comparing = signal(false);
   protected readonly busy = signal(false);
   protected readonly downloading = signal(false);
-  protected readonly message = signal<string | null>(null);
-  protected readonly messageTone = signal<'success' | 'danger'>('danger');
+  protected readonly message = signal<{ text: string; tone: 'success' | 'danger' } | null>(null);
+  /** Whether it changed another document, such as the original: the list then reloads. */
+  readonly changed = signal(false);
 
   protected readonly doubt = computed(() => {
     const original = this.original();
@@ -453,6 +466,16 @@ export class DocumentWindow {
   private loadingOriginalFile = false;
 
   constructor() {
+    // Measured, not assumed: a long name or larger text makes the header taller.
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const header = this.header().nativeElement;
+      const observer = new ResizeObserver(() => this.headerHeight.set(header.offsetHeight));
+      observer.observe(header);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
     this.fileLoaded = this.loadFile();
     if (this.document.duplicateOf && this.inDoubt()) {
       void this.loadOriginal(this.document.duplicateOf);
@@ -585,6 +608,7 @@ export class DocumentWindow {
       () => firstValueFrom(this.api.discardDocument(original.id)),
       $localize`“${original.fileName}:fileName:” is in the trash. This copy is still a possible duplicate.`,
       'restore-original',
+      true,
     );
   }
 
@@ -594,6 +618,7 @@ export class DocumentWindow {
       () => firstValueFrom(this.api.restoreDocument(original.id)),
       $localize`“${original.fileName}:fileName:” is back in the inbox.`,
       'discard-original',
+      false,
     );
   }
 
@@ -612,6 +637,7 @@ export class DocumentWindow {
         this.ref.close({
           notice: $localize`“${original.fileName}:fileName:” was deleted for good. “${this.document.fileName}:copy:” is now a document of its own.`,
         }),
+      original.fileName,
     );
   }
 
@@ -624,23 +650,40 @@ export class DocumentWindow {
     call: () => Promise<unknown>,
     done: string,
     next: string,
+    discarded: boolean,
   ): Promise<void> {
-    return this.act(call, async () => {
-      this.data.changed = true;
-      const now = await firstValueFrom(this.api.getDocument(original.id));
-      if (this.destroyRef.destroyed) {
-        return;
-      }
-      this.original.set(now);
-      this.message.set(done);
-      this.messageTone.set('success');
-      // The button pressed gives way to its opposite.
-      this.focus(next);
-    });
+    return this.act(
+      call,
+      async () => {
+        this.changed.set(true);
+        let now: DocumentSummary;
+        try {
+          now = await firstValueFrom(this.api.getDocument(original.id));
+        } catch {
+          // The decision stands; the card shows it as it must be now.
+          now = { ...original, discardedAt: discarded ? new Date().toISOString() : null };
+        }
+        if (this.destroyRef.destroyed) {
+          return;
+        }
+        this.original.set(now);
+        this.message.set({ text: done, tone: 'success' });
+        // The button pressed gives way to its opposite.
+        this.focus(next);
+      },
+      original.fileName,
+    );
   }
 
-  /** Runs a decision; the window cannot be closed meanwhile, or the list would miss the change. */
-  private async act(call: () => Promise<unknown>, done: () => unknown): Promise<void> {
+  /**
+   * Runs a decision; the window cannot be closed meanwhile, or the list would miss the change.
+   * `subject` is the name of the document decided on, for when someone else decided first.
+   */
+  private async act(
+    call: () => Promise<unknown>,
+    done: () => unknown,
+    subject = this.document.fileName,
+  ): Promise<void> {
     if (this.busy()) {
       return;
     }
@@ -665,7 +708,7 @@ export class DocumentWindow {
         // Decided by someone else meanwhile: the list shows how it is now.
         this.ref.disableClose = false;
         this.ref.close({
-          notice: $localize`“${this.document.fileName}:fileName:” was changed by someone else meanwhile. The list shows it as it is now.`,
+          notice: $localize`“${subject}:fileName:” was changed by someone else meanwhile. The list shows it as it is now.`,
         });
         return;
       }
@@ -689,8 +732,7 @@ export class DocumentWindow {
 
   /** Says what failed, with focus on it: the button pressed may be gone with a permission. */
   private fail(text: string): void {
-    this.message.set(text);
-    this.messageTone.set('danger');
+    this.message.set({ text, tone: 'danger' });
     this.focus('window-message');
   }
 

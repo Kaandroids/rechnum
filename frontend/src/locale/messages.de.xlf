@@ -2118,8 +2118,8 @@
     </unit>
     <unit id="8606505657067347661">
       <segment state="translated">
-        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” was changed by someone else meanwhile. The list shows it as it is now.</source>
-        <target>„<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ wurde inzwischen von jemand anderem geändert. Die Liste zeigt ihn, wie er jetzt ist.</target>
+        <source>“<ph id="0" equiv="fileName" disp="subject"/>” was changed by someone else meanwhile. The list shows it as it is now.</source>
+        <target>„<ph id="0" equiv="fileName" disp="subject"/>“ wurde inzwischen von jemand anderem geändert. Die Liste zeigt ihn, wie er jetzt ist.</target>
       </segment>
     </unit>
     <unit id="8618224804651366925">
