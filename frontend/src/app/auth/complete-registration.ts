@@ -98,9 +98,8 @@ type State = 'loading' | 'ready' | 'completed' | 'invalid' | 'failed';
                 before the password is chosen: a link sent on by someone else opens their account.
               -->
               <p class="text-muted" i18n>
-                For <strong class="break-all text-ink">{{ email() }}</strong
-                >. If this is not your address, do not continue: the account belongs to whoever
-                reads that mailbox.
+                For <strong class="break-all text-ink">{{ email() }}</strong>. If this is not your
+                address, do not continue: the account belongs to whoever reads that mailbox.
               </p>
               <p class="text-muted" i18n>Your name is how your team sees you in rechnum.</p>
             </div>
