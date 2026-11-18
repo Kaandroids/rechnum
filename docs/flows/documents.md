@@ -31,8 +31,9 @@ sequenceDiagram
 
 | Step | Who | Endpoint |
 |---|---|---|
-| List a view of the inbox (inbox, needs attention, trash), newest first, paged; narrowed by a part of the file name, who uploaded it and since when (#317) | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/documents?view=…&q=…&uploadedBy=…&uploadedSince=…` |
-| Count the documents of each view, for the tabs; with the same filter, how many match in each | Same | `GET …/documents/counts?q=…&uploadedBy=…&uploadedSince=…` |
+| List a view of the inbox (inbox, needs attention, trash), newest first, paged | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/documents?view=…` |
+| Search a view: a part of the file name, who uploaded it, since when (#317); paged like the list | Same | `POST …/documents/search` |
+| Count the documents of each view, for the tabs; with a search, how many match in each | Same | `GET …/documents/counts`, `POST …/documents/search/counts` |
 | List who uploaded documents, to filter by, named as the documents name them | Same | `GET …/documents/uploaders` |
 | Read one document in whichever view it is, such as the original a copy was found to be | Same | `GET …/documents/{id}` |
 | Download the original file | Same | `GET …/documents/{id}/file` |
@@ -42,6 +43,7 @@ sequenceDiagram
 - The document window shows the pages itself: PDF.js draws them into canvases only, with no text, annotation or link layer. PDF.js 6 compiles fonts without `eval` and runs no scripts outside its own viewer, which is not used. Its worker, fonts, CMaps and image decoders come from the app, never a CDN, and its JavaScript engine is not shipped. The download offers the file the window already fetched (ADR 0031, #267).
 - A document of another organization answers `404`, as one that does not exist.
 - The search finds a part of the file name in any case; `%` and `_` are searched for as themselves, not as wildcards. Fixed SQL with parameters, never built from the search.
+- A search term is often personal data, so it travels in the body of a `POST`, never in a URL that request logs, proxies or the browser's history keep (ADR 0036).
 
 ## Deciding
 
