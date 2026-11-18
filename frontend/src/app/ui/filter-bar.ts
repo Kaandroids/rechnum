@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  contentChildren,
+  ElementRef,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { UiButton } from './button';
+import { FIELD_LOOK } from './field';
 import { FOCUS_OUTLINE } from './focus';
 import { UiIcon } from './icon';
 import { UiPopover } from './popover';
@@ -15,7 +26,7 @@ let nextId = 0;
  * <ui-filter-bar label="Documents">
  *   <ui-segmented label="View" [hideLabel]="true">…</ui-segmented>
  *   <ui-search-field label="Search file names" [(value)]="query" />
- *   <ui-filter-menu [active]="2">…</ui-filter-menu>
+ *   <ui-filter-menu>…</ui-filter-menu>
  *   <ui-filter-chip chips label="Anna Neumann" (remove)="…" />
  * </ui-filter-bar>
  * ```
@@ -39,6 +50,24 @@ let nextId = 0;
 export class UiFilterBar {
   /** Names the bar for screen readers, such as "Search documents". */
   readonly label = input.required<string>();
+  /** The active filters: what the Filter button counts, one source with what is shown. */
+  readonly chips = contentChildren(UiFilterChip);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Where focus goes once a chip takes itself off: the next chip, else the one before, else the
+   * Filter button, so it never falls to the page.
+   */
+  focusAfterRemoving(chip: HTMLElement): void {
+    const bar = this.host.nativeElement;
+    const buttons = Array.from(bar.querySelectorAll<HTMLElement>('ui-filter-chip button'));
+    const index = buttons.findIndex((button) => chip.contains(button));
+    const next =
+      buttons[index + 1] ??
+      buttons[index - 1] ??
+      bar.querySelector<HTMLElement>('ui-filter-menu button');
+    next?.focus();
+  }
 }
 
 /** A field to type a search in, inside a `ui-filter-bar`. */
@@ -46,21 +75,21 @@ export class UiFilterBar {
   selector: 'ui-search-field',
   imports: [UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-w-0 flex-[1_1_14rem]' },
+  host: { class: 'relative flex min-w-0 grow basis-56' },
   template: `
-    <label
-      class="flex h-9 min-w-0 flex-1 cursor-text items-center gap-2 rounded-md border border-line bg-surface px-2.5 focus-within:border-accent focus-within:outline-1 focus-within:outline-accent"
-    >
-      <ui-icon name="search" [size]="16" class="text-muted" />
-      <input
-        type="search"
-        class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
-        [attr.aria-label]="label()"
-        [placeholder]="placeholder()"
-        [value]="value()"
-        (input)="value.set($any($event.target).value)"
-      />
-    </label>
+    <ui-icon
+      name="search"
+      [size]="16"
+      class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+    />
+    <input
+      type="search"
+      [class]="inputClasses"
+      [attr.aria-label]="label()"
+      [placeholder]="placeholder()"
+      [value]="value()"
+      (input)="value.set($any($event.target).value)"
+    />
   `,
 })
 export class UiSearchField {
@@ -68,6 +97,8 @@ export class UiSearchField {
   readonly label = input.required<string>();
   readonly placeholder = input('');
   readonly value = model('');
+  // As every field looks, as tall as a small button, with room for the icon.
+  protected readonly inputClasses = `h-10 w-full min-w-0 pr-3 pl-9 text-sm placeholder:text-muted ${FIELD_LOOK}`;
 }
 
 /**
@@ -98,14 +129,21 @@ export class UiSearchField {
         <span class="sr-only" i18n>, {{ active() }} active</span>
       }
     </button>
-    <ui-popover #panel="uiPopover" [label]="label()" edge="end" class="w-75 gap-4 p-4">
+    <!-- Shrinks to a narrow or zoomed screen, and scrolls when the choices are taller. -->
+    <ui-popover
+      #panel="uiPopover"
+      [label]="label()"
+      edge="end"
+      class="max-h-[calc(100dvh-2rem)] w-75 max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto p-4"
+    >
       <ng-content />
     </ui-popover>
   `,
 })
 export class UiFilterMenu {
-  /** How many filters are on, shown on the button. */
-  readonly active = input(0);
+  private readonly bar = inject(UiFilterBar, { optional: true });
+  /** How many filters are on, shown on the button: the bar's chips. */
+  protected readonly active = computed(() => this.bar?.chips().length ?? 0);
   /** The panel's name for screen readers. */
   readonly label = input($localize`Filter`);
 }
@@ -130,6 +168,7 @@ export interface Choice {
             [name]="name"
             [value]="choice.value"
             [checked]="choice.value === value()"
+            [attr.data-autofocus]="choice.value === value() ? '' : null"
             (change)="value.set(choice.value)"
           />
           <span class="wrap-anywhere">{{ choice.label }}</span>
@@ -155,12 +194,7 @@ export class UiChoiceGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex' },
   template: `
-    <button
-      type="button"
-      [attr.aria-label]="removeLabel()"
-      [class]="classes"
-      (click)="remove.emit()"
-    >
+    <button type="button" [attr.aria-label]="removeLabel()" [class]="classes" (click)="take()">
       <span class="wrap-anywhere">{{ label() }}</span>
       <ui-icon name="close" [size]="14" />
     </button>
@@ -170,10 +204,18 @@ export class UiFilterChip {
   /** The filter, such as "Anna Neumann". */
   readonly label = input.required<string>();
   readonly remove = output();
+  private readonly bar = inject(UiFilterBar, { optional: true });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly removeLabel = computed(
     () => $localize`Remove filter: ${this.label()}:filter:`,
   );
   protected readonly classes =
     'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-info-line bg-info-surface pr-1.5 pl-3 text-sm font-bold text-info-ink hover:border-info-mark ' +
     FOCUS_OUTLINE;
+
+  protected take(): void {
+    // Before the page removes this chip with its focused button.
+    this.bar?.focusAfterRemoving(this.host.nativeElement);
+    this.remove.emit();
+  }
 }

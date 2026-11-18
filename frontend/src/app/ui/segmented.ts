@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Directive, input } from '@angular/core';
-import { FOCUS_OUTLINE } from './focus';
+import { FOCUS_OUTLINE_INSET } from './focus';
 
 let nextId = 0;
 
@@ -45,8 +45,9 @@ export class UiSegment {
 
   protected classes(): string {
     const base =
-      'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-bold ' +
-      FOCUS_OUTLINE;
+      // Inset: the segments sit close, an outline outside would cover the next one.
+      'inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-bold ' +
+      FOCUS_OUTLINE_INSET;
     return this.pressed()
       ? `${base} bg-ink text-white`
       : `${base} text-muted hover:bg-subtle hover:text-ink`;
