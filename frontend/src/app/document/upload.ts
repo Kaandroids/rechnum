@@ -19,7 +19,7 @@ import { apiFailure } from '../auth/api-failure';
 import { Session } from '../auth/session';
 import { Organizations } from '../organization/organizations';
 import { UiButton, UiHeading, UiIcon, UiLink } from '../ui';
-import { fileSize, personName, UPLOAD_ICON } from './document-format';
+import { fileSize, inDoubt, personName, UPLOAD_ICON } from './document-format';
 import { openDocumentWindow } from './document-window';
 
 /** The largest file the backend takes (DocumentIntake.MAX_BYTES, ADR 0031). */
@@ -32,6 +32,8 @@ type State =
   | 'uploading'
   | 'done'
   | 'duplicate'
+  /** Out of the inbox after a decision in its window (in the trash, deleted), or unknown how it is. */
+  | 'aside'
   | 'notPdf'
   | 'tooBig'
   | 'limited'
@@ -300,6 +302,9 @@ export class Upload {
         return $localize`Uploading… ${upload.progress}:progress: %`;
       case 'done':
         return $localize`In the inbox.`;
+      case 'aside':
+        // Only after a decision, which brings its own note.
+        return '';
       case 'duplicate':
         return upload.original
           ? $localize`In the inbox, but possibly a duplicate: ${upload.original}:original: uploaded the same file.`
@@ -327,6 +332,7 @@ export class Upload {
         return 'text-attention-ink';
       case 'waiting':
       case 'uploading':
+      case 'aside':
         return 'text-muted';
       default:
         return 'text-danger-ink';
@@ -341,6 +347,7 @@ export class Upload {
         return 'border-attention-line';
       case 'waiting':
       case 'uploading':
+      case 'aside':
         return 'border-line';
       default:
         return 'border-danger-line';
@@ -349,31 +356,26 @@ export class Upload {
 
   /**
    * Opens the document it became. A decision taken there, such as putting it in the trash, is said
-   * in its row instead of what it was before; the row still opens the document as it is now (kept,
-   * in the trash), and no longer once it is deleted for good.
+   * in its row instead of what it was before; the row opens the document as the decision left it,
+   * to bring it back or delete it, until it is deleted for good.
    */
   protected async open(upload: FileUpload, document: DocumentSummary): Promise<void> {
     const done = await firstValueFrom(openDocumentWindow(this.dialog, document).closed);
     if (!done || this.destroyRef.destroyed) {
       return;
     }
-    this.update(upload.key, { note: done.notice });
-    let now: DocumentSummary | null;
-    try {
-      now = await this.summary(document.id);
-    } catch (error) {
-      const failure = apiFailure(error);
-      if (failure.kind !== 'rejected' || failure.status !== HttpStatusCode.NotFound) {
-        // Unread: the row keeps opening it as it was; the window says if it changed meanwhile.
-        return;
-      }
-      now = null;
+    const now = done.document ?? null;
+    this.update(upload.key, {
+      note: done.notice,
+      document: now,
+      state: !now || now.discardedAt ? 'aside' : inDoubt(now) ? 'duplicate' : 'done',
+    });
+    if (!now) {
+      // Its button, where focus came back from the window, is gone: focus stays in its row.
+      afterNextRender(() => this.page.getElementById(`upload-name-${upload.key}`)?.focus(), {
+        injector: this.injector,
+      });
     }
-    // Read for this organization: after a switch the row belongs to another one's list.
-    if (this.destroyRef.destroyed || this.session.organizationId() !== upload.organizationId) {
-      return;
-    }
-    this.update(upload.key, { document: now, state: now?.duplicateOf ? 'duplicate' : 'done' });
   }
 
   private add(files: File[]): void {
