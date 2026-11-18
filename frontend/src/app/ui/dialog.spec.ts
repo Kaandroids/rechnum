@@ -2,7 +2,7 @@ import { InteractivityChecker } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmTone, UiDialogs } from './dialog';
 
-function open(tone?: ConfirmTone): Promise<boolean> {
+function open(tone?: Exclude<ConfirmTone, 'warning'>): Promise<boolean> {
   return TestBed.inject(UiDialogs).confirm({
     title: 'Remove Lea Koch?',
     text: 'Lea Koch loses access to Muster GmbH at once.',
@@ -163,15 +163,59 @@ describe('UiDialogs.confirm', () => {
   it('marks the tones with different icons', async () => {
     void open('danger');
     void open('consequential');
+    void TestBed.inject(UiDialogs).confirm({
+      tone: 'warning',
+      title: '1 file is still being uploaded',
+      text: 'If you leave the page now, it will not be uploaded.',
+      action: 'Leave anyway',
+      stay: 'Keep uploading',
+    });
     await settle();
-    const [danger, consequential] = Array.from(
+    const [danger, consequential, warning] = Array.from(
       document.querySelectorAll('[role="alertdialog"]'),
       (each) =>
         each.querySelector('h2')!.previousElementSibling!.querySelector('path')!.getAttribute('d'),
     );
 
     expect(danger).toBeTruthy();
-    expect(danger).not.toBe(consequential);
+    expect(new Set([danger, consequential, warning]).size).toBe(3);
+  });
+
+  // Such as leaving while files upload: staying is the main button, and focus starts on it.
+  it('makes staying the main choice of a warning', async () => {
+    const result = TestBed.inject(UiDialogs).confirm({
+      tone: 'warning',
+      title: '2 files are still being uploaded',
+      text: 'If you leave the page now, they will not be uploaded.',
+      action: 'Leave anyway',
+      stay: 'Keep uploading',
+    });
+    await settle();
+    const [leave, stay] = buttons();
+
+    expect([leave.textContent?.trim(), stay.textContent?.trim()]).toEqual([
+      'Leave anyway',
+      'Keep uploading',
+    ]);
+    expect(stay.classList).toContain('bg-ink');
+    expect(leave.classList).not.toContain('bg-danger');
+    expect(document.activeElement).toBe(stay);
+    stay.click();
+    expect(await result).toBe(false);
+  });
+
+  it('takes the action of a warning only when the member goes on anyway', async () => {
+    const result = TestBed.inject(UiDialogs).confirm({
+      tone: 'warning',
+      title: '2 files are still being uploaded',
+      text: 'If you leave the page now, they will not be uploaded.',
+      action: 'Leave anyway',
+      stay: 'Keep uploading',
+    });
+    await settle();
+
+    buttons()[0].click();
+    expect(await result).toBe(true);
   });
 
   it('resolves false on Escape', async () => {

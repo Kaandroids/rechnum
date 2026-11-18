@@ -186,6 +186,11 @@
         <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.firstBroken }}"/> does not match its checksum or the entry before it.</source>
       </segment>
     </unit>
+    <unit id="1784419083884210752">
+      <segment>
+        <source>If you leave the page now, it will not be uploaded.</source>
+      </segment>
+    </unit>
     <unit id="1788174501007151154">
       <segment>
         <source>Loading documents…</source>
@@ -351,6 +356,11 @@
         <source>Forgot it?</source>
       </segment>
     </unit>
+    <unit id="250688803662564062">
+      <segment>
+        <source>If you switch to “<ph id="0" equiv="organization" disp="organization"/>” now, it will not be uploaded.</source>
+      </segment>
+    </unit>
     <unit id="2509141182388535183">
       <segment>
         <source>View</source>
@@ -359,6 +369,11 @@
     <unit id="2516185121870993437">
       <segment>
         <source>Withdraw</source>
+      </segment>
+    </unit>
+    <unit id="2594403166015444493">
+      <segment>
+        <source><ph id="0" equiv="count" disp="files.length"/> files are still being uploaded</source>
       </segment>
     </unit>
     <unit id="2612153957528769606">
@@ -404,6 +419,16 @@
     <unit id="2822452221497586519">
       <segment>
         <source>No entries for this selection.</source>
+      </segment>
+    </unit>
+    <unit id="2867415718051666925">
+      <segment>
+        <source>Leave anyway</source>
+      </segment>
+    </unit>
+    <unit id="2875267369525662996">
+      <segment>
+        <source>1 file is still being uploaded</source>
       </segment>
     </unit>
     <unit id="7346198639162287455">
@@ -704,6 +729,11 @@
     <unit id="584777877857686118">
       <segment>
         <source>This visit · 1 file</source>
+      </segment>
+    </unit>
+    <unit id="5877385007750277241">
+      <segment>
+        <source>Keep uploading</source>
       </segment>
     </unit>
     <unit id="5911537720211374958">
@@ -1413,6 +1443,11 @@
         <source>Continue</source>
       </segment>
     </unit>
+    <unit id="2944904440464252467">
+      <segment>
+        <source>What is in the inbox already stays there.</source>
+      </segment>
+    </unit>
     <unit id="2947118955932863508">
       <segment>
         <source>This name is too long.</source>
@@ -1623,6 +1658,11 @@
         <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>
       </segment>
     </unit>
+    <unit id="7707064510724560844">
+      <segment>
+        <source>Switch anyway</source>
+      </segment>
+    </unit>
     <unit id="7764950664633214070">
       <segment>
         <source>You are the last owner of <ph id="0" equiv="organization" disp="organization"/>: make another member an owner before you leave.</source>
@@ -1716,6 +1756,11 @@
     <unit id="3917190407918493911">
       <segment>
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
+      </segment>
+    </unit>
+    <unit id="3952883282969435583">
+      <segment>
+        <source>If you switch to “<ph id="0" equiv="organization" disp="organization"/>” now, they will not be uploaded.</source>
       </segment>
     </unit>
     <unit id="396032496260454050">
@@ -1886,6 +1931,11 @@
     <unit id="8585883062409657915">
       <segment>
         <source>Accountants, administrators and owners upload documents. You can see them in the inbox.</source>
+      </segment>
+    </unit>
+    <unit id="8595182663586400631">
+      <segment>
+        <source>If you leave the page now, they will not be uploaded.</source>
       </segment>
     </unit>
     <unit id="8606505657067347661">

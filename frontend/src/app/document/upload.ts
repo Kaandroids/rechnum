@@ -21,6 +21,7 @@ import { Organizations } from '../organization/organizations';
 import { UiButton, UiHeading, UiIcon, UiLink } from '../ui';
 import { DOCUMENT_ICON, fileSize, inDoubt, personName, UPLOAD_ICON } from './document-format';
 import { openDocumentWindow } from './document-window';
+import { UploadsUnderWay } from './uploads-under-way';
 
 /** The largest file the backend takes (DocumentIntake.MAX_BYTES, ADR 0031). */
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -72,6 +73,8 @@ interface FileUpload {
     // A file dropped just outside the field is not opened by the browser in place of the app.
     '(window:dragover)': '$event.preventDefault()',
     '(window:drop)': '$event.preventDefault()',
+    // Closing the tab or reloading drops the files under way too: the browser asks its own way.
+    '(window:beforeunload)': 'warnBeforeUnload($event)',
   },
   template: `
     <div class="flex max-w-2xl flex-col gap-2">
@@ -217,6 +220,7 @@ export class Upload {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly page = inject(DOCUMENT);
+  private readonly underWay = inject(UploadsUnderWay);
 
   protected readonly uploadIcon = UPLOAD_ICON;
   protected readonly folderIcon = 'M2.5 4.5h4l1.5 1.5h5.5v7h-11z';
@@ -252,8 +256,24 @@ export class Upload {
   private current: Subscription | null = null;
 
   constructor() {
+    this.underWay.watch(
+      computed(() =>
+        this.uploads()
+          .filter((upload) => upload.state === 'waiting' || upload.state === 'uploading')
+          .map((upload) => ({ name: upload.file.name, detail: this.message(upload) })),
+      ),
+    );
     // Leaving the page stops the file being sent; the ones still waiting are not sent.
-    this.destroyRef.onDestroy(() => this.current?.unsubscribe());
+    this.destroyRef.onDestroy(() => {
+      this.current?.unsubscribe();
+      this.underWay.watch(null);
+    });
+  }
+
+  protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.underWay.files().length > 0) {
+      event.preventDefault();
+    }
   }
 
   protected dragOver(event: DragEvent): void {
@@ -436,6 +456,8 @@ export class Upload {
     let document: DocumentResponse;
     try {
       document = await this.send(key, upload.file);
+      // In the inbox now: leaving no longer drops it, while its details are still read.
+      this.update(key, { state: 'done' });
     } catch (error) {
       if (this.destroyRef.destroyed) {
         return;

@@ -1,20 +1,32 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  Injectable,
+  Injector,
+  Signal,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { UiButton } from './button';
 import { UiIcon } from './icon';
 
-/** Dangerous: remove, revoke, leave. Consequential: release, make someone an owner. */
-export type ConfirmTone = 'danger' | 'consequential';
+/**
+ * Dangerous: remove, revoke, leave. Consequential: release, make someone an owner. Warning: the
+ * action would drop work under way, so staying is the main choice, such as leaving while files
+ * upload.
+ */
+export type ConfirmTone = 'danger' | 'consequential' | 'warning';
 
-export interface ConfirmOptions {
+interface CommonOptions {
   /** A question, such as "Remove Lea Koch?". */
   title: string;
   /** The consequence in one sentence. */
   text: string;
   /** Named like the button that opened the dialog, such as "Remove". */
   action: string;
-  tone?: ConfirmTone;
   /** A further detail in smaller print, such as what a record keeps of it. */
   note?: string;
   /**
@@ -24,28 +36,41 @@ export interface ConfirmOptions {
   confirmation?: string;
   /** What the action is taken on, such as the file to delete, with what tells it apart. */
   items?: { name: string; detail: string }[];
+  /** True once the question no longer stands, such as the uploads it warns of being done: the
+   * dialog then closes as if the action was chosen. */
+  moot?: Signal<boolean>;
 }
 
-interface ConfirmData extends ConfirmOptions {
-  id: string;
-  tone: ConfirmTone;
-}
+/** A warning names its safe choice, the main button, such as "Keep uploading"; the others say Cancel. */
+export type ConfirmOptions =
+  | (CommonOptions & { tone?: 'danger' | 'consequential'; stay?: never })
+  | (CommonOptions & { tone: 'warning'; stay: string });
+
+type ConfirmData = CommonOptions & { id: string; tone: ConfirmTone; stay?: string };
 
 let nextId = 0;
 
-const INFO_ICON = 'M14.5 8a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0z M8 7.2v4 M8 4.8v.1';
+// The shapes as in ui-alert: a crossed circle for danger, a triangle for a warning, an i for info.
+const CIRCLE = 'M14.5 8a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0z';
+const INFO_ICON = `${CIRCLE} M8 7.2v4 M8 4.8v.1`;
+const WARNING_ICON = 'M8 2l6.5 11.5h-13z M8 6.5v3.2 M8 11.6v.1';
 
 // The header names the tone by color and by shape: red and green look alike with deuteranopia.
 const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string }> = {
   danger: {
     classes: 'border-danger-line bg-danger-surface',
     mark: 'text-danger',
-    icon: 'M8 2l6.5 11.5h-13z M8 6.5v3.2 M8 11.6v.1',
+    icon: `${CIRCLE} M5.5 5.5l5 5 M10.5 5.5l-5 5`,
   },
   consequential: {
     classes: 'border-info-line bg-info-surface',
     mark: 'text-accent',
     icon: INFO_ICON,
+  },
+  warning: {
+    classes: 'border-attention-line bg-attention-surface',
+    mark: 'text-attention-mark',
+    icon: WARNING_ICON,
   },
 };
 
@@ -126,18 +151,34 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: string 
       }
     </div>
     <div class="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-3.5">
-      <!-- Focus starts here, on the safe choice, even below a confirmation to tick. -->
-      <button uiButton="secondary" type="button" data-initial-focus (click)="ref.close(false)" i18n>
-        Cancel
-      </button>
-      <button
-        [uiButton]="data.tone === 'consequential' ? 'primary' : 'danger'"
-        type="button"
-        [disabled]="data.confirmation && !confirmed()"
-        (click)="ref.close(true)"
-      >
-        {{ data.action }}
-      </button>
+      @if (data.tone === 'warning') {
+        <button uiButton="secondary" type="button" (click)="ref.close(true)">
+          {{ data.action }}
+        </button>
+        <!-- Staying is the main choice, and focus starts on it. -->
+        <button uiButton="primary" type="button" data-initial-focus (click)="ref.close(false)">
+          {{ data.stay }}
+        </button>
+      } @else {
+        <!-- Focus starts here, on the safe choice, even below a confirmation to tick. -->
+        <button
+          uiButton="secondary"
+          type="button"
+          data-initial-focus
+          (click)="ref.close(false)"
+          i18n
+        >
+          Cancel
+        </button>
+        <button
+          [uiButton]="data.tone === 'consequential' ? 'primary' : 'danger'"
+          type="button"
+          [disabled]="data.confirmation && !confirmed()"
+          (click)="ref.close(true)"
+        >
+          {{ data.action }}
+        </button>
+      }
     </div>
   `,
 })
@@ -157,10 +198,11 @@ export class UiConfirmDialog {
 @Injectable({ providedIn: 'root' })
 export class UiDialogs {
   private readonly dialog = inject(Dialog);
+  private readonly injector = inject(Injector);
 
   /**
    * Resolves true only when the user picks the action; Esc, Cancel, the close button and a click
-   * outside resolve false.
+   * outside resolve false; `moot` turning true resolves true.
    */
   confirm(options: ConfirmOptions): Promise<boolean> {
     const id = `ui-dialog-${nextId++}`;
@@ -179,6 +221,18 @@ export class UiDialogs {
       // The component sizes itself; the CDK would otherwise cap the pane at 80vw.
       maxWidth: 'none',
     });
+    const moot = options.moot;
+    if (moot) {
+      const watching = effect(
+        () => {
+          if (moot()) {
+            ref.close(true);
+          }
+        },
+        { injector: this.injector },
+      );
+      ref.closed.subscribe(() => watching.destroy());
+    }
     return firstValueFrom(ref.closed).then((result) => result === true);
   }
 }
