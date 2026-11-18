@@ -3,11 +3,13 @@ package de.rechnum.document;
 import de.rechnum.identity.Accounts;
 import de.rechnum.organization.CurrentMember;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.text.Collator;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -37,6 +39,9 @@ class DocumentListing {
             row.getObject("duplicate_of", UUID.class),
             instant(row.getObject("discarded_at", OffsetDateTime.class)),
             row.getObject("discarded_by", UUID.class));
+
+    // Names in German order: Ä with A, Ö with O, not after Z.
+    private static final Collator GERMAN = Collator.getInstance(Locale.GERMAN);
 
     private final JdbcClient jdbc;
     private final Accounts accounts;
@@ -155,7 +160,9 @@ class DocumentListing {
                     var person = person(userId, profiles, members);
                     return new DocumentUploader(userId, person.firstName(), person.lastName(), person.email());
                 })
-                .sorted(Comparator.comparing(DocumentUploader::sortKey))
+                // A former member without a name shows as nothing: no option anyone could tell apart.
+                .filter(uploader -> !uploader.sortKey().isEmpty())
+                .sorted(Comparator.comparing(DocumentUploader::sortKey, GERMAN).thenComparing(DocumentUploader::userId))
                 .toList();
     }
 
@@ -198,7 +205,7 @@ class DocumentListing {
     /**
      * What the list and the counts are narrowed to (#317); all empty: every document of a view.
      *
-     * @param query a part of the file name, in any case
+     * @param query a part of the file name, in any case, as typed
      * @param uploadedBy who uploaded it
      * @param uploadedSince uploaded at or after
      */
@@ -208,36 +215,42 @@ class DocumentListing {
             @Nullable Instant uploadedSince) {
 
         Filter {
-            query = query == null || query.isBlank() ? null : query.strip();
+            query = query == null || query.isBlank() ? null : query;
+        }
+
+        /** Each condition with its parameter, so the SQL and the values cannot fall out of step. */
+        private List<Part> parts() {
+            var parts = new java.util.ArrayList<Part>();
+            if (query != null) {
+                // A % or _ in a file name is searched for as itself.
+                var escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+                parts.add(new Part(" and file_name ilike :namePart escape '\\'", "namePart", "%" + escaped + "%"));
+            }
+            if (uploadedBy != null) {
+                parts.add(new Part(" and uploaded_by = :uploadedBy", "uploadedBy", uploadedBy));
+            }
+            if (uploadedSince != null) {
+                parts.add(new Part(
+                        " and uploaded_at >= :uploadedSince", "uploadedSince", uploadedSince.atOffset(ZoneOffset.UTC)));
+            }
+            return parts;
         }
 
         // Fixed SQL with named parameters, never built from the request's values.
         String condition() {
-            return (query == null ? "" : " and file_name ilike :namePart escape '\\'")
-                    + (uploadedBy == null ? "" : " and uploaded_by = :uploadedBy")
-                    + (uploadedSince == null ? "" : " and uploaded_at >= :uploadedSince");
+            return parts().stream().map(Part::sql).reduce("", String::concat);
         }
 
         JdbcClient.StatementSpec bind(JdbcClient.StatementSpec statement) {
-            if (query != null) {
-                // A % or _ in a file name is searched for as itself.
-                var escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-                statement = statement.param("namePart", "%" + escaped + "%");
-            }
-            if (uploadedBy != null) {
-                statement = statement.param("uploadedBy", uploadedBy);
-            }
-            if (uploadedSince != null) {
-                statement = statement.param("uploadedSince", uploadedSince.atOffset(ZoneOffset.UTC));
+            for (var part : parts()) {
+                statement = statement.param(part.name(), part.value());
             }
             return statement;
         }
+
+        private record Part(String sql, String name, Object value) {}
     }
 
-    /**
-     * @param nextUploadedAt with {@code nextId}, pass as {@code beforeUploadedAt} and {@code beforeId} for the next
-     *     page; none after the last
-     */
     record DocumentPage(
             List<DocumentSummary> documents,
 
@@ -300,12 +313,12 @@ class DocumentListing {
             @Schema(types = {"string", "null"}) @Nullable String lastName,
             @Schema(types = {"string", "null"}) @Nullable String email) {
 
-        // By name; those known only by their email address after them.
+        // As shown: by name, those known only by their email address after them; empty when neither.
         private String sortKey() {
             var name = Stream.of(firstName, lastName).filter(Objects::nonNull).reduce((a, b) -> a + " " + b);
             return name.map(each -> "0 " + each)
-                    .orElse("1 " + Objects.requireNonNullElse(email, ""))
-                    .toLowerCase(java.util.Locale.ROOT);
+                    .or(() -> java.util.Optional.ofNullable(email).map(each -> "1 " + each))
+                    .orElse("");
         }
     }
 }

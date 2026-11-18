@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -46,6 +47,9 @@ import org.springframework.web.server.ResponseStatusException;
 class DocumentController {
 
     private final DocumentIntake intake;
+    // Text the database cannot store; refused as a bad request, not failed as a server error.
+    private static final String NO_NUL = "[^\\x00]*";
+
     private final DocumentListing listing;
     private final DocumentDecisions decisions;
     private final DocumentRepository documents;
@@ -172,7 +176,11 @@ class DocumentController {
             @RequestParam(required = false) @Nullable Instant beforeUploadedAt,
             @RequestParam(required = false) @Nullable UUID beforeId,
             @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size,
-            @RequestParam(required = false) @Nullable @Size(max = 200) String q,
+            @RequestParam(required = false)
+                    @Nullable
+                    @Size(max = 200)
+                    @Pattern(regexp = NO_NUL, message = "q holds a NUL")
+                    String q,
             @RequestParam(required = false) @Nullable UUID uploadedBy,
             @RequestParam(required = false) @Nullable Instant uploadedSince) {
         if ((beforeUploadedAt == null) != (beforeId == null)) {
@@ -198,7 +206,11 @@ class DocumentController {
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
     @Operation(summary = "Count the documents of each view of the inbox, those matching the filter if one is given")
     DocumentListing.DocumentCounts countDocuments(
-            @RequestParam(required = false) @Nullable @Size(max = 200) String q,
+            @RequestParam(required = false)
+                    @Nullable
+                    @Size(max = 200)
+                    @Pattern(regexp = NO_NUL, message = "q holds a NUL")
+                    String q,
             @RequestParam(required = false) @Nullable UUID uploadedBy,
             @RequestParam(required = false) @Nullable Instant uploadedSince) {
         return listing.counts(new DocumentListing.Filter(q, uploadedBy, uploadedSince));
