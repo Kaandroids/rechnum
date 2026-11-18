@@ -26,11 +26,16 @@ export const PUBLIC_ENDPOINTS = new Set([
 
 /**
  * Sends the access token with every API call. When the server rejects it, refreshes once and
- * retries.
+ * retries, but only in the organization the call was sent for.
  */
 export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(Session);
   const token = session.accessToken();
+  const organization = session.organizationId();
+  // The token, not the URL, names the organization a call acts in (`/organizations/current/...`).
+  // Retried after a switch, a call sent for one organization would act in the other: an upload
+  // would land in another client's inbox. It fails instead, as the caller would see without a retry.
+  const switched = () => session.organizationId() !== organization;
 
   if (!request.url.startsWith('/api/') || PUBLIC_ENDPOINTS.has(request.url) || !token) {
     return next(request);
@@ -42,7 +47,11 @@ export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(withToken(request, token)).pipe(
     catchError((error: unknown) => {
-      if (!(error instanceof HttpErrorResponse) || error.status !== HttpStatusCode.Unauthorized) {
+      if (
+        !(error instanceof HttpErrorResponse) ||
+        error.status !== HttpStatusCode.Unauthorized ||
+        switched()
+      ) {
         return throwError(() => error);
       }
       // Another call may have refreshed while this one was under way: use its token.
@@ -54,7 +63,7 @@ export const accessTokenInterceptor: HttpInterceptorFn = (request, next) => {
         switchMap((refreshed) => {
           const newToken = session.accessToken();
           // The session sends the user to the login if the refresh ended it.
-          if (!refreshed || !newToken) {
+          if (!refreshed || !newToken || switched()) {
             return throwError(() => error);
           }
           return next(withToken(request, newToken));
