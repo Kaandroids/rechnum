@@ -43,3 +43,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0033](0033-agreeing-screens-as-prototypes.md) | Agreeing screens as clickable prototypes | Accepted |
 | [0034](0034-locking-documents-only-at-release.md) | Locking document originals only at release | Accepted |
 | [0035](0035-deleting-files-only-on-a-task.md) | Deleting document files only on a task | Accepted |
+| [0036](0036-search-terms-in-request-bodies.md) | Search terms in request bodies, never in URLs | Accepted |

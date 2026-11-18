@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -303,6 +304,187 @@ class DocumentReadingIntegrationTest {
                 .extractingPath("$.documents")
                 .asArray()
                 .isEmpty();
+    }
+
+    @Test
+    void aSearchFindsAPartOfTheFileNameInAnyCaseAndTakesWildcardsAsThemselves() {
+        var organization = fixtures.organization();
+        var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
+        var kaiser = fixtures.upload(anna, "RE-4711_Kaiser_Buerobedarf.pdf", "%PDF- Kaiser");
+        var percent = fixtures.upload(anna, "Rabatt_10%_Kaiser.pdf", "%PDF- Rabatt");
+        fixtures.upload(anna, "NetHost_Rechnung.pdf", "%PDF- NetHost");
+        // An underscore searched for must not stand for this space.
+        fixtures.upload(anna, "Brief an Kaiser.pdf", "%PDF- Brief");
+        // Holds "an" without the spaces around it.
+        fixtures.upload(anna, "Kanzlei.pdf", "%PDF- Kanzlei");
+
+        assertThat(search(anna, "{\"filter\": {\"query\": \"kAISer\"}}"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .hasSize(3);
+        // Not a wildcard: only the name with a percent sign in it.
+        assertThat(search(anna, "{\"filter\": {\"query\": \"%\"}}"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(percent.toString());
+        assertThat(search(anna, "{\"filter\": {\"query\": \"_Kaiser\"}}"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(percent.toString(), kaiser.toString());
+        assertThat(search(anna, "{\"filter\": {\"query\": \"" + "x".repeat(201) + "\"}}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        // Text the database cannot hold: a bad request, not a server error.
+        assertThat(search(anna, "{\"filter\": {\"query\": \"a\u0000b\"}}")).hasStatus(HttpStatus.BAD_REQUEST);
+        // Spaces typed on purpose are searched for.
+        assertThat(search(anna, "{\"filter\": {\"query\": \" an \"}}"))
+                .bodyJson()
+                .extractingPath("$.documents[*].fileName")
+                .asArray()
+                .containsExactly("Brief an Kaiser.pdf");
+        // The counts say how many match in each view.
+        var counts = countSearch(anna, "{\"query\": \"kaiser\"}");
+        assertThat(counts).bodyJson().extractingPath("$.inbox").isEqualTo(3);
+    }
+
+    @Test
+    void aSearchKeepsToItsViewAndPages() throws Exception {
+        var organization = fixtures.organization();
+        var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
+        var first = fixtures.upload(anna, "Kaiser_1.pdf", "%PDF- 1");
+        var second = fixtures.upload(anna, "Kaiser_2.pdf", "%PDF- 2");
+        var trashed = fixtures.upload(anna, "Kaiser_3.pdf", "%PDF- 3");
+        superuser
+                .sql("update documents set discarded_at = now() where id = ?")
+                .param(trashed)
+                .update();
+
+        var page = search(anna, "{\"view\": \"INBOX\", \"filter\": {\"query\": \"kaiser\"}, \"size\": 1}");
+        assertThat(page)
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(second.toString());
+        var next = search(
+                anna,
+                "{\"filter\": {\"query\": \"kaiser\"}, \"size\": 1, \"beforeUploadedAt\": \""
+                        + JsonPath.read(page.getResponse().getContentAsString(), "$.nextUploadedAt")
+                        + "\", \"beforeId\": \"" + second + "\"}");
+        assertThat(next)
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(first.toString());
+        assertThat(search(anna, "{\"view\": \"TRASH\", \"filter\": {\"query\": \"kaiser\"}}"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(trashed.toString());
+        assertThat(search(anna, "{\"view\": \"INBOX\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void theListAndTheCountsAreNarrowedByWhoUploadedAndSinceWhen() {
+        var organization = fixtures.organization();
+        var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
+        var tobias = fixtures.member(organization, "ACCOUNTANT", "Tobias", "Weber");
+        var old = fixtures.upload(anna, "Alt.pdf", "%PDF- Alt");
+        var annas = fixtures.upload(anna, "Neu.pdf", "%PDF- Neu");
+        var tobiass = fixtures.upload(tobias, "Tobias.pdf", "%PDF- Tobias");
+        var trashed = fixtures.upload(tobias, "Weg.pdf", "%PDF- Weg");
+        superuser
+                .sql("update documents set uploaded_at = now() - interval '10 days' where id = ?")
+                .param(old)
+                .update();
+        // At the very moment asked for: in.
+        var since = java.time.Instant.now().minus(java.time.Duration.ofDays(7));
+        superuser
+                .sql("update documents set uploaded_at = ? where id = ?")
+                .params(since.atOffset(java.time.ZoneOffset.UTC), annas)
+                .update();
+        superuser
+                .sql("update documents set discarded_at = now() where id = ?")
+                .param(trashed)
+                .update();
+
+        assertThat(search(anna, "{\"filter\": {\"uploadedBy\": \"" + anna.userId() + "\"}}"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(annas.toString(), old.toString());
+        assertThat(search(anna, "{\"filter\": {\"uploadedSince\": \"" + since + "\"}}"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(tobiass.toString(), annas.toString());
+        // Each view says how many match, so a search shows where else it found something.
+        var counts = countSearch(anna, "{\"uploadedBy\": \"" + tobias.userId() + "\"}");
+        assertThat(counts).bodyJson().extractingPath("$.inbox").isEqualTo(1);
+        assertThat(counts).bodyJson().extractingPath("$.trash").isEqualTo(1);
+    }
+
+    @Test
+    void theUploadersToFilterByAreNamedAsTheDocumentsNameThem() {
+        var organization = fixtures.organization();
+        var tobias = fixtures.member(organization, "ACCOUNTANT", "Tobias", "Weber");
+        var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
+        var nameless = fixtures.member(organization, "ACCOUNTANT", null, null);
+        var gone = fixtures.member(organization, "ACCOUNTANT", "Gone", "Away");
+        var left = fixtures.member(organization, "ACCOUNTANT", null, null);
+        var umlaut = fixtures.member(organization, "ACCOUNTANT", "Özlem", "Yılmaz");
+        var viewer = fixtures.member(organization, "VIEWER", "Vera", "Viewer");
+        fixtures.upload(tobias, "a.pdf", "%PDF- a");
+        fixtures.upload(anna, "b.pdf", "%PDF- b");
+        fixtures.upload(nameless, "c.pdf", "%PDF- c");
+        fixtures.upload(gone, "d.pdf", "%PDF- d");
+        fixtures.upload(left, "e.pdf", "%PDF- e");
+        fixtures.upload(umlaut, "f.pdf", "%PDF- f");
+        superuser.sql("delete from users where id = ?").param(gone.userId()).update();
+        // Left without a name: nothing to show them by.
+        superuser
+                .sql("delete from memberships where user_id = ?")
+                .param(left.userId())
+                .update();
+
+        var uploaders = mvc.get()
+                .uri("/api/organizations/current/documents/uploaders")
+                .with(viewer.accessToken())
+                .exchange();
+
+        assertThat(uploaders).hasStatus(HttpStatus.OK);
+        // Sorted by name; a deleted account nothing could be filtered by is left out; the viewer, who
+        // uploaded nothing, is not listed.
+        assertThat(uploaders)
+                .bodyJson()
+                .extractingPath("$[*].firstName")
+                .asArray()
+                .containsExactly("Anna", "Özlem", "Tobias", null);
+        assertThat(uploaders).bodyJson().extractingPath("$[3].email").isEqualTo(nameless.email());
+        assertThat(uploaders)
+                .bodyJson()
+                .extractingPath("$[0].userId")
+                .isEqualTo(anna.userId().toString());
+    }
+
+    // A search term is often personal data: in the body, never in the URL (ADR 0036).
+    private MvcTestResult search(DocumentFixtures.Member member, String body) {
+        return mvc.post()
+                .uri("/api/organizations/current/documents/search")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .with(member.accessToken())
+                .exchange();
+    }
+
+    private MvcTestResult countSearch(DocumentFixtures.Member member, String body) {
+        return mvc.post()
+                .uri("/api/organizations/current/documents/search/counts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .with(member.accessToken())
+                .exchange();
     }
 
     private MvcTestResult list(DocumentFixtures.Member member, String view) {

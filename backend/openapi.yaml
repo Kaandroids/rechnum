@@ -496,6 +496,60 @@ paths:
       summary: Count the documents of each view of the inbox
       tags:
       - documents
+  /api/organizations/current/documents/search:
+    post:
+      operationId: searchDocuments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentSearch"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentPage"
+          description: OK
+      summary: Search a view of the inbox
+      tags:
+      - documents
+  /api/organizations/current/documents/search/counts:
+    post:
+      operationId: countSearch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentFilter"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentCounts"
+          description: OK
+      summary: Count the documents of each view of the inbox that match a search
+      tags:
+      - documents
+  /api/organizations/current/documents/uploaders:
+    get:
+      operationId: listUploaders
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DocumentUploader"
+          description: OK
+      summary: "List who uploaded documents to the organization, to filter the inbox\
+        \ by"
+      tags:
+      - documents
   /api/organizations/current/documents/{documentId}:
     delete:
       operationId: deleteDocument
@@ -952,6 +1006,26 @@ components:
       - attention
       - inbox
       - trash
+    DocumentFilter:
+      type: object
+      properties:
+        query:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+          pattern: "[^\\x00]*"
+        uploadedBy:
+          type:
+          - string
+          - "null"
+          format: uuid
+        uploadedSince:
+          type:
+          - string
+          - "null"
+          format: date-time
     DocumentPage:
       type: object
       properties:
@@ -1021,6 +1095,37 @@ components:
       - size
       - state
       - uploadedAt
+    DocumentSearch:
+      type: object
+      properties:
+        beforeId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        beforeUploadedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        filter:
+          $ref: "#/components/schemas/DocumentFilter"
+        size:
+          type:
+          - integer
+          - "null"
+          format: int32
+          maximum: 100
+          minimum: 1
+        view:
+          type: string
+          enum:
+          - INBOX
+          - ATTENTION
+          - TRASH
+      required:
+      - filter
+      - view
     DocumentSummary:
       type: object
       properties:
@@ -1067,6 +1172,26 @@ components:
       - state
       - uploadedAt
       - uploadedBy
+    DocumentUploader:
+      type: object
+      properties:
+        email:
+          type:
+          - string
+          - "null"
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
+        userId:
+          type: string
+          format: uuid
+      required:
+      - userId
     InvitationPreview:
       type: object
       properties:
