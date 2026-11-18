@@ -294,6 +294,12 @@
         <target>Menü</target>
       </segment>
     </unit>
+    <unit id="2107312783875896524">
+      <segment state="translated">
+        <source><ph id="0" equiv="size" disp="size"/> · checksum <ph id="1" equiv="checksum" disp="checksum"/>…</source>
+        <target><ph id="0" equiv="size" disp="size"/> · Prüfsumme <ph id="1" equiv="checksum" disp="checksum"/>…</target>
+      </segment>
+    </unit>
     <unit id="2109396374280139163">
       <segment state="translated">
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/> sees that you declined. The link no longer works.</source>
@@ -460,6 +466,12 @@
       <segment state="translated">
         <source>Member since</source>
         <target>Dabei seit</target>
+      </segment>
+    </unit>
+    <unit id="2686999751911304140">
+      <segment state="translated">
+        <source>The audit log keeps a note that this file existed and that you deleted it.</source>
+        <target>Im Protokoll bleibt vermerkt, dass es diese Datei gab und dass Sie sie gelöscht haben.</target>
       </segment>
     </unit>
     <unit id="2765910622808231161">
@@ -754,12 +766,6 @@
       <segment state="translated">
         <source>Choose a new password · rechnum</source>
         <target>Neues Passwort festlegen · rechnum</target>
-      </segment>
-    </unit>
-    <unit id="3753490021863245975">
-      <segment state="translated">
-        <source>Delete “<ph id="0" equiv="fileName" disp="document.fileName"/>” for good?</source>
-        <target>„<ph id="0" equiv="fileName" disp="document.fileName"/>“ endgültig löschen?</target>
       </segment>
     </unit>
     <unit id="6538911721374470922">
@@ -1320,6 +1326,12 @@
         <target>Steuerbetrag stimmt</target>
       </segment>
     </unit>
+    <unit id="5652696139680236656">
+      <segment state="translated">
+        <source>Delete for good?</source>
+        <target>Endgültig löschen?</target>
+      </segment>
+    </unit>
     <unit id="5662883353637133508">
       <segment state="translated">
         <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
@@ -1499,12 +1511,6 @@
       <segment state="translated">
         <source>We could not sign you out. Please try again.</source>
         <target>Die Abmeldung hat nicht geklappt. Bitte versuchen Sie es erneut.</target>
-      </segment>
-    </unit>
-    <unit id="6340706713572612135">
-      <segment state="translated">
-        <source>The audit log keeps a note that this file existed (<ph id="0" equiv="size" disp="size"/>, checksum <ph id="1" equiv="checksum" disp="checksum"/>…) and that you deleted it.</source>
-        <target>Im Protokoll bleibt vermerkt, dass es diese Datei gab (<ph id="0" equiv="size" disp="size"/>, Prüfsumme <ph id="1" equiv="checksum" disp="checksum"/>…) und dass Sie sie gelöscht haben.</target>
       </segment>
     </unit>
     <unit id="6357242292683473076">
@@ -2171,6 +2177,12 @@
       <segment state="translated">
         <source>Close comparison</source>
         <target>Vergleich schließen</target>
+      </segment>
+    </unit>
+    <unit id="8345718959093957018">
+      <segment state="translated">
+        <source><ph id="0" equiv="size" disp="size"/> · checksum <ph id="1" equiv="checksum" disp="checksum"/>… · in the trash since <ph id="2" equiv="date" disp="formatDate(document.discardedAt, &apos;mediumDate&apos;, locale, timezone)"/></source>
+        <target><ph id="0" equiv="size" disp="size"/> · Prüfsumme <ph id="1" equiv="checksum" disp="checksum"/>… · im Papierkorb seit <ph id="2" equiv="date" disp="formatDate(document.discardedAt, &apos;mediumDate&apos;, locale, timezone)"/></target>
       </segment>
     </unit>
     <unit id="8350876957095042871">

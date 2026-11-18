@@ -451,8 +451,12 @@ describe('Inbox', () => {
     await settle(fixture);
     // Focus starts on the safe choice (alertdialog pattern).
     expect(globalThis.document.activeElement?.textContent?.trim()).toBe('Cancel');
-    expect(dialog().textContent).toContain('Delete “Newsletter_November.pdf” for good?');
-    expect(dialog().textContent).toContain('640 KB, checksum 9f2c41e8…');
+    expect(dialog().textContent).toContain('Delete for good?');
+    // Named in the dialog, so the member sees which file goes.
+    expect(dialog().querySelector('li')?.textContent).toContain('Newsletter_November.pdf');
+    expect(dialog().textContent).toContain(
+      '640 KB · checksum 9f2c41e8… · in the trash since Nov 14, 2026',
+    );
     const remove = dialogButton('Delete for good');
     expect(remove.disabled).toBe(true);
 

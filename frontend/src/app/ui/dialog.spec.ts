@@ -18,8 +18,11 @@ function dialog(): HTMLElement {
   return document.querySelector('[role="alertdialog"]')!;
 }
 
+/** The footer's buttons: the safe choice, then the action. */
 function buttons(): HTMLButtonElement[] {
-  return Array.from(dialog().querySelectorAll('button'));
+  return Array.from(dialog().querySelectorAll('button')).filter(
+    (button) => button.getAttribute('aria-label') !== 'Close',
+  );
 }
 
 describe('UiDialogs.confirm', () => {
@@ -123,6 +126,52 @@ describe('UiDialogs.confirm', () => {
     expect(action.disabled).toBe(false);
     action.click();
     expect(await result).toBe(true);
+  });
+
+  it('resolves false when closed in its header', async () => {
+    const result = open();
+    await settle();
+
+    dialog().querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    expect(await result).toBe(false);
+  });
+
+  it('shows what the action is taken on', async () => {
+    void TestBed.inject(UiDialogs).confirm({
+      title: 'Delete for good?',
+      text: 'The file cannot be restored afterwards.',
+      items: [{ name: 'Newsletter.pdf', detail: '182 KB · checksum 9f2e01ab…' }],
+      action: 'Delete for good',
+    });
+    await settle();
+
+    // Read out with the consequence: it is the only place that names the file.
+    const description = dialog()
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(' ');
+    expect(description).toContain('Newsletter.pdf');
+    const item = dialog().querySelector('li')!;
+    expect(Array.from(item.querySelectorAll('span span'), (part) => part.textContent)).toEqual([
+      'Newsletter.pdf',
+      '182 KB · checksum 9f2e01ab…',
+    ]);
+  });
+
+  // Red and green look alike with deuteranopia: the tones differ in shape too.
+  it('marks the tones with different icons', async () => {
+    void open('danger');
+    void open('consequential');
+    await settle();
+    const [danger, consequential] = Array.from(
+      document.querySelectorAll('[role="alertdialog"]'),
+      (each) =>
+        each.querySelector('h2')!.previousElementSibling!.querySelector('path')!.getAttribute('d'),
+    );
+
+    expect(danger).toBeTruthy();
+    expect(danger).not.toBe(consequential);
   });
 
   it('resolves false on Escape', async () => {
