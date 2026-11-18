@@ -68,7 +68,7 @@ import { compareRoles, roleLabel, ROLES } from './roles';
       </div>
       @if (canInvite() && !inviting()) {
         <button #inviteButton uiButton="accent" type="button" (click)="openInvite()">
-          <ui-icon [size]="16" path="M8 3v10M3 8h10" />
+          <ui-icon [size]="16" name="add" />
           <span i18n>Invite member</span>
         </button>
       }

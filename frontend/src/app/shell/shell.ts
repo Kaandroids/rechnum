@@ -24,7 +24,7 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { UserOrganization } from '../api';
 import { Organizations } from '../organization/organizations';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
-import { CLOSE_ICON, UiAlert, UiButton, UiIcon, UiLogo, UiPagePath, UiSkipLink } from '../ui';
+import { UiAlert, UiButton, UiIcon, UiLogo, UiPagePath, UiSkipLink } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
 import { NAVIGATION, visibleGroups } from './navigation';
 import { pagePath } from './page-path';
@@ -82,7 +82,7 @@ const WIDE = '(min-width: 80rem)';
         [attr.aria-expanded]="drawerOpen()"
         (click)="openDrawer()"
       >
-        <ui-icon path="M2.5 4h11M2.5 8h11M2.5 12h11" />
+        <ui-icon name="menu" />
       </button>
       <!--
         As wide as the sidebar below it, so the page path starts where the panel starts:
@@ -178,7 +178,7 @@ const WIDE = '(min-width: 80rem)';
             data-drawer-close
             (click)="drawerRef()?.close()"
           >
-            <ui-icon [path]="closeIcon" />
+            <ui-icon name="close" />
           </button>
         </div>
         <!-- Phones leave it out of the header; here the user still sees and switches it. -->
@@ -199,7 +199,6 @@ const WIDE = '(min-width: 80rem)';
   `,
 })
 export class Shell {
-  protected readonly closeIcon = CLOSE_ICON;
   protected readonly organizations = inject(Organizations);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
