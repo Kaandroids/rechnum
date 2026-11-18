@@ -7,3 +7,11 @@ ignoreUntil = 2027-02-15
 # configuration patterns from this repository reach it, so the denial of service cannot be
 # triggered. Drop this once eslint accepts minimatch 11.
 reason = "Lint-only; patterns come from this repository's eslint configuration."
+
+[[IgnoredVulns]]
+id = "GHSA-fc5q-39xc-vjpf"
+ignoreUntil = 2027-02-15
+# picomatch: no fixed release yet. Only dev tools use it (@angular/build, @angular-devkit/core,
+# Vite, Vitest, @parcel/watcher, tinyglobby, fdir), with patterns from this repository's
+# configuration, so the denial of service cannot be triggered. Drop this once a fixed release is out.
+reason = "Build-time only; patterns come from this repository's configuration."
