@@ -19,9 +19,18 @@ function render() {
 
 @Component({
   imports: [UiAlert],
-  template: `<ui-alert tone="success">Done.<button data-alert-action>Undo</button></ui-alert>`,
+  // As in the inbox: an action that comes and goes, beside one that stays.
+  template: `<ui-alert tone="success"
+    >Done.
+    @if (undoable) {
+      <button data-alert-action>Undo</button>
+    }
+    <button data-alert-action>Close</button></ui-alert
+  >`,
 })
-class WithAction {}
+class WithAction {
+  readonly undoable = true;
+}
 
 describe('UiAlert', () => {
   it('announces errors immediately and everything else politely', () => {
@@ -70,7 +79,12 @@ describe('UiAlert', () => {
     fixture.detectChanges();
     const alert: HTMLElement = fixture.nativeElement.querySelector('ui-alert');
 
-    expect(Array.from(alert.children, (child) => child.tagName)).toEqual(['svg', 'DIV', 'BUTTON']);
-    expect(alert.querySelector('div')!.textContent).toBe('Done.');
+    expect(Array.from(alert.children, (child) => child.tagName)).toEqual([
+      'svg',
+      'DIV',
+      'BUTTON',
+      'BUTTON',
+    ]);
+    expect(alert.querySelector('div')!.textContent?.trim()).toBe('Done.');
   });
 });
