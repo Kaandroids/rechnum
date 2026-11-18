@@ -25,7 +25,7 @@ import { DocumentResponse, DocumentsService, DocumentSummary } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { Organizations } from '../organization/organizations';
-import { StatusTone, UiAlert, UiButton, UiDialogs, UiIcon, UiStatus } from '../ui';
+import { CLOSE_ICON, StatusTone, UiAlert, UiButton, UiDialogs, UiIcon, UiStatus } from '../ui';
 import { confirmDeletion, fileSize, inDoubt, lastDayKept, personName } from './document-format';
 import { PdfPages } from './pdf-pages';
 
@@ -121,7 +121,7 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
         i18n-aria-label
         (click)="ref.close()"
       >
-        <ui-icon path="M4 4l8 8M12 4l-8 8" />
+        <ui-icon [path]="closeIcon" />
       </button>
     </div>
 
@@ -340,6 +340,7 @@ const DOWNLOAD_ICON = 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10';
   `,
 })
 export class DocumentWindow {
+  protected readonly closeIcon = CLOSE_ICON;
   protected readonly ref = inject<DialogRef<DocumentWindowResult>>(DialogRef);
   protected readonly document = inject<DocumentWindowData>(DIALOG_DATA).document;
   private readonly api = inject(DocumentsService);

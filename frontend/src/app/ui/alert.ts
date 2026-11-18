@@ -6,7 +6,7 @@ export type AlertTone = Tone;
 /**
  * A message about the page, such as a failed login. Errors interrupt the screen reader (`alert`),
  * everything else waits until it is idle (`status`). Elements marked `data-alert-action`, such as an
- * undo or a close button, go to its end. The icon shape differs per tone, so the meaning
+ * undo or a close button, follow the text, below it when it would otherwise get too narrow. The icon shape differs per tone, so the meaning
  * does not depend on color: red and green look alike with deuteranopia.
  */
 @Component({
