@@ -608,7 +608,12 @@ export class DocumentWindow {
     if (this.busy()) {
       return;
     }
-    const confirmed = await confirmDeletion(this.dialogs, this.document, this.locale);
+    const confirmed = await confirmDeletion(
+      this.dialogs,
+      this.document,
+      this.locale,
+      this.timezone,
+    );
     if (!confirmed || this.destroyRef.destroyed) {
       return;
     }
@@ -647,7 +652,7 @@ export class DocumentWindow {
     if (this.busy()) {
       return;
     }
-    const confirmed = await confirmDeletion(this.dialogs, original, this.locale);
+    const confirmed = await confirmDeletion(this.dialogs, original, this.locale, this.timezone);
     if (!confirmed || this.destroyRef.destroyed) {
       return;
     }

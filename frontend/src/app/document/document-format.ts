@@ -47,11 +47,12 @@ export function confirmDeletion(
   dialogs: UiDialogs,
   document: DocumentSummary,
   locale: string,
+  timezone: string | undefined,
 ): Promise<boolean> {
   const size = fileSize(document.size, locale);
   const checksum = document.sha256.slice(0, 8);
   const detail = document.discardedAt
-    ? $localize`${size}:size: · checksum ${checksum}:checksum:… · in the trash since ${formatDate(document.discardedAt, 'shortDate', locale)}:date:`
+    ? $localize`${size}:size: · checksum ${checksum}:checksum:… · in the trash since ${formatDate(document.discardedAt, 'mediumDate', locale, timezone)}:date:`
     : $localize`${size}:size: · checksum ${checksum}:checksum:…`;
   return dialogs.confirm({
     title: $localize`Delete for good?`,
