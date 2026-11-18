@@ -39,6 +39,7 @@ const ORIGINAL = summary('doc-1', 'RE-2026-11-4711.pdf', {
 /** Draws nothing: PDF.js needs a real browser. Counts what it was asked to draw. */
 class FakeRenderer {
   readonly drawn: number[] = [];
+  readonly widths: number[] = [];
   failing = false;
   failingPage: number | null = null;
 
@@ -48,12 +49,14 @@ class FakeRenderer {
     }
     return {
       pageCount: 2,
-      draw: async (page) => {
+      draw: async (page, _canvas, width) => {
         if (page === this.failingPage) {
           throw new Error('Bad page');
         }
         this.drawn.push(page);
+        this.widths.push(width);
       },
+      pageWidth: async () => 794,
       close: () => undefined,
     };
   }
@@ -235,55 +238,75 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('9:12 AM. The original is in the trash.');
   });
 
-  it('compares the copy with the original, each with its state and decisions', async () => {
-    const { http } = await open(COPY);
-    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
-    file(http, 'doc-3');
+  /** Picks an item of the menu for the existing file, as the member does. */
+  async function existing(label: string) {
+    window()
+      .querySelector<HTMLButtonElement>('button[aria-label="More on the existing file"]')!
+      .click();
     await settle();
-    await settle();
+    const item = Array.from(document.querySelectorAll<HTMLButtonElement>('ui-menu button')).find(
+      (each) => each.textContent?.trim() === label,
+    );
+    return item;
+  }
 
+  function menuItems(): string[] {
+    return Array.from(document.querySelectorAll('ui-menu button'), (each) =>
+      each.textContent!.trim(),
+    );
+  }
+
+  async function comparing(document: DocumentSummary, permissions: Permission[] = OWNER) {
+    const opened = await open(document, permissions);
+    opened.http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(opened.http, 'doc-3');
+    await settle();
+    await settle();
     button('Compare with the original')!.click();
     await settle();
-    file(http, 'doc-1');
+    file(opened.http, 'doc-1');
     await settle();
     await settle();
+    return opened;
+  }
 
-    expect(text()).toContain('Same checksum: the same file');
-    expect(text()).toContain(
-      'This document Duplicate Uploaded by Tobias Weber on 11/15/26, 5:03 PM Keep: a document of its own Put in the trash',
-    );
-    expect(text()).toContain(
-      'Already there Received Uploaded by Anna Neumann on 11/16/26, 9:12 AM Put in the trash',
-    );
+  it('compares the copy with the original side by side, with the decisions on the new file', async () => {
+    await comparing(COPY);
+
     const labels = Array.from(window().querySelectorAll('canvas')).map((canvas) =>
       canvas.getAttribute('aria-label'),
     );
     expect(labels).toEqual([
-      'This document, page 1 of 2',
-      'This document, page 2 of 2',
-      'Already there, page 1 of 2',
-      'Already there, page 2 of 2',
+      'New file, page 1 of 2',
+      'New file, page 2 of 2',
+      'Existing file, page 1 of 2',
+      'Existing file, page 2 of 2',
     ]);
-
+    // Named after the file: whether it is a voucher is not known yet.
+    const toolbar = window().querySelector('#comparison [role="toolbar"]')!;
+    expect(
+      Array.from(toolbar.querySelectorAll('button[id]'), (each) => each.textContent?.trim()),
+    ).toEqual(['Put the new file in the trash', 'Keep the new file']);
     expect(document.activeElement?.id).toBe('comparison');
-    button('Close comparison')!.click();
-    await settle();
-    expect(text()).not.toContain('Same checksum');
-    expect(document.activeElement).toBe(button('Compare with the original'));
+    // A decision or the window's cross ends it.
+    expect(button('Close comparison')).toBeUndefined();
+  });
+
+  it('names the existing file in its menu and offers what may be done with it', async () => {
+    await comparing(COPY);
+
+    await existing('Open the existing file');
+    expect(document.querySelector('ui-menu [aria-hidden="true"]')?.textContent?.trim()).toBe(
+      'Existing file · RE-2026-11-4711.pdf',
+    );
+    expect(menuItems()).toEqual(['Open the existing file', 'Put the existing file in the trash']);
   });
 
   // The copy stays in doubt while its original is in the trash (product owner, 2026-11-18).
-  it('puts the original in the trash from the comparison and stays open on the copy', async () => {
-    const { http, window: component } = await open(COPY);
-    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
-    file(http, 'doc-3');
-    await settle();
-    button('Compare with the original')!.click();
-    await settle();
-    file(http, 'doc-1');
-    await settle();
+  it('puts the original in the trash from the menu and stays open on the copy', async () => {
+    const { http, window: component } = await comparing(COPY);
 
-    document.getElementById('discard-original')!.click();
+    (await existing('Put the existing file in the trash'))!.click();
     await settle();
     http
       .expectOne({ url: `${DOCUMENTS}/doc-1/discard`, method: 'POST' })
@@ -299,22 +322,18 @@ describe('DocumentWindow', () => {
     expect(text()).toContain(
       '“RE-2026-11-4711.pdf” is in the trash. This copy is still a possible duplicate.',
     );
-    expect(text()).toContain('Already there In the trash');
-    // The button pressed gives way to its opposite, which takes focus.
-    expect(document.activeElement?.id).toBe('restore-original');
+    // The menu it was chosen in is gone: focus is on what says what happened.
+    expect(document.activeElement?.id).toBe('window-message');
     expect(component.changed()).toBe(true);
+    await existing('Restore the existing file');
+    expect(menuItems()).toContain('Restore the existing file');
   });
 
   // The discarding happened: a failed read after it must not say otherwise.
   it('shows the original in the trash even when reading it again fails', async () => {
-    const { http } = await open(COPY);
-    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
-    file(http, 'doc-3');
-    await settle();
-    button('Compare with the original')!.click();
-    await settle();
+    const { http } = await comparing(COPY);
 
-    document.getElementById('discard-original')!.click();
+    (await existing('Put the existing file in the trash'))!.click();
     await settle();
     http.expectOne(`${DOCUMENTS}/doc-1/discard`).flush(ORIGINAL);
     await settle();
@@ -323,19 +342,14 @@ describe('DocumentWindow', () => {
     await settle();
 
     expect(text()).toContain('“RE-2026-11-4711.pdf” is in the trash.');
-    expect(text()).toContain('Already there In the trash');
-    expect(window().querySelector('[role="alert"]')).toBeNull();
+    await existing('Restore the existing file');
+    expect(menuItems()).toContain('Restore the existing file');
   });
 
   it('names the original when someone else changed it first', async () => {
-    const { http, closed } = await open(COPY);
-    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
-    file(http, 'doc-3');
-    await settle();
-    button('Compare with the original')!.click();
-    await settle();
+    const { http, closed } = await comparing(COPY);
 
-    document.getElementById('discard-original')!.click();
+    (await existing('Put the existing file in the trash'))!.click();
     await settle();
     http
       .expectOne(`${DOCUMENTS}/doc-1/discard`)
@@ -359,7 +373,7 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('PDF · 182 KB · 2 pages');
   });
 
-  it('deletes the original for good from the comparison, which ends the doubt', async () => {
+  it('deletes the original for good from the menu, which ends the doubt', async () => {
     const { http, closed } = await open(COPY);
     http
       .expectOne(`${DOCUMENTS}/doc-1`)
@@ -371,7 +385,7 @@ describe('DocumentWindow', () => {
     file(http, 'doc-1');
     await settle();
 
-    document.getElementById('delete-original')!.click();
+    (await existing('Delete the existing file for good…'))!.click();
     await settle();
     const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement;
     expect(dialog.textContent).toContain('Delete for good?');
@@ -395,18 +409,18 @@ describe('DocumentWindow', () => {
     });
   });
 
-  it('names each card of the comparison, so its buttons say whose they are', async () => {
+  it('names each side of the comparison, so its pages say whose they are', async () => {
     const { http } = await open(COPY);
     http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
     await settle();
     button('Compare with the original')!.click();
     await settle();
 
-    const groups = Array.from(window().querySelectorAll('[role="group"]')).map(
-      (group) => document.getElementById(group.getAttribute('aria-labelledby')!)?.textContent,
+    const regions = Array.from(window().querySelectorAll('#comparison [role="region"]')).map(
+      (region) => region.getAttribute('aria-label'),
     );
-    expect(groups).toEqual(['This document', 'Already there']);
-    // Neither file there yet: each column says so.
+    expect(regions).toEqual(['New file', 'Existing file']);
+    // Neither file there yet: each side says so.
     expect(window().querySelectorAll('#comparison [role="status"]').length).toBe(2);
 
     http
@@ -457,23 +471,29 @@ describe('DocumentWindow', () => {
     button('Compare with the original')!.click();
     await settle();
 
-    expect(document.getElementById('restore-original')).not.toBeNull();
-    expect(document.getElementById('delete-original')).toBeNull();
+    await existing('Open the existing file');
+    expect(menuItems()).toEqual(['Open the existing file', 'Restore the existing file']);
   });
 
-  it('shows a viewer the comparison without decisions on either document', async () => {
-    const { http } = await open(COPY, VIEWER);
-    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
-    file(http, 'doc-3');
+  it('shows a viewer the comparison without decisions on either file', async () => {
+    await comparing(COPY, VIEWER);
+
+    expect(window().querySelectorAll('#comparison [role="toolbar"] button[id]').length).toBe(0);
+    await existing('Open the existing file');
+    expect(menuItems()).toEqual(['Open the existing file']);
+  });
+
+  it('opens the existing file in a window of its own, over this one', async () => {
+    const { http } = await comparing(COPY);
+
+    (await existing('Open the existing file'))!.click();
     await settle();
-    button('Compare with the original')!.click();
+    file(http, 'doc-1');
     await settle();
 
-    expect(text()).toContain('Already there Received Uploaded by Anna Neumann');
-    expect(window().querySelector('#comparison button:not([id])')?.textContent).toContain(
-      'Close comparison',
-    );
-    expect(window().querySelectorAll('#comparison button').length).toBe(1);
+    const windows = document.querySelectorAll('app-document-window');
+    expect(windows.length).toBe(2);
+    expect(windows[1].querySelector('h2')?.textContent?.trim()).toBe('RE-2026-11-4711.pdf');
   });
 
   it('says so when the other document cannot be loaded for comparing', async () => {
@@ -482,11 +502,6 @@ describe('DocumentWindow', () => {
     file(http, 'doc-3');
     await settle();
 
-    button('Compare with the original')!.click();
-    await settle();
-    // Once, though asked twice.
-    button('Close comparison')!.click();
-    await settle();
     button('Compare with the original')!.click();
     await settle();
     http
@@ -629,5 +644,167 @@ describe('DocumentWindow', () => {
     expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('doc-1.pdf');
     click.mockRestore();
     create.mockRestore();
+  });
+  // Zoom (#306): as wide as the room by default, set levels, keys and Ctrl + wheel.
+  describe('zoom', () => {
+    function toolbar() {
+      return window().querySelector('[role="toolbar"]')!;
+    }
+    function level(): string {
+      const select = toolbar().querySelector('select')!;
+      return select.options[select.selectedIndex].textContent!.trim();
+    }
+    function pages(): HTMLElement {
+      return window().querySelector('[data-pages]')!;
+    }
+
+    it('waits for the pages before it can zoom', async () => {
+      await open(ORIGINAL);
+
+      expect(button('Zoom in')).toBeUndefined();
+      expect(
+        toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!.disabled,
+      ).toBe(true);
+      expect(toolbar().querySelector('select')!.disabled).toBe(true);
+    });
+
+    it('zooms by steps, draws the pages anew at that size, says so, and fits again', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+      // jsdom has no layout: the room is the fallback of 640 pixels, 81 % of a page of 794.
+      expect(level()).toBe('Width (81 %)');
+      expect(text()).toContain('Page 1 of 2');
+
+      toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!.click();
+      await settle();
+      await settle();
+      expect(level()).toBe('100 %');
+      expect(renderer.widths.slice(-2)).toEqual([794, 794]);
+      expect(window().querySelector('canvas')!.style.width).toBe('794px');
+      expect(toolbar().querySelector('[aria-live]')?.textContent).toBe('Zoom: 100 %');
+
+      toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom out"]')!.click();
+      toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom out"]')!.click();
+      await settle();
+      expect(level()).toBe('50 %');
+      // The smallest step: no further.
+      expect(
+        toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom out"]')!.disabled,
+      ).toBe(true);
+
+      toolbar().querySelector<HTMLButtonElement>('button[aria-pressed]')!.click();
+      await settle();
+      await settle();
+      expect(level()).toBe('Width (81 %)');
+      expect(window().querySelector('canvas')!.style.width).toBe('');
+    });
+
+    it('takes a level from the list', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+
+      const select = toolbar().querySelector('select')!;
+      select.value = '200';
+      select.dispatchEvent(new Event('change'));
+      await settle();
+
+      expect(level()).toBe('200 %');
+      expect(window().querySelector('canvas')!.style.width).toBe('1588px');
+    });
+
+    it('zooms with + and − on the pages and fits with 0, leaving Ctrl + to the browser', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+      const key = (key: string, ctrlKey = false) => {
+        const event = new KeyboardEvent('keydown', {
+          key,
+          ctrlKey,
+          cancelable: true,
+          bubbles: true,
+        });
+        pages().dispatchEvent(event);
+        return event;
+      };
+
+      expect(key('+').defaultPrevented).toBe(true);
+      await settle();
+      expect(level()).toBe('100 %');
+      expect(key('+', true).defaultPrevented).toBe(false);
+      await settle();
+      expect(level()).toBe('100 %');
+      key('-');
+      await settle();
+      expect(level()).toBe('75 %');
+      key('0');
+      await settle();
+      expect(level()).toBe('Width (81 %)');
+    });
+
+    it('zooms with Ctrl and the wheel, as a trackpad pinches, but scrolls without', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+      const wheel = (deltaY: number, ctrlKey: boolean) => {
+        const event = new WheelEvent('wheel', { deltaY, ctrlKey, cancelable: true, bubbles: true });
+        pages().dispatchEvent(event);
+        return event;
+      };
+
+      expect(wheel(-30, false).defaultPrevented).toBe(false);
+      expect(wheel(-30, true).defaultPrevented).toBe(true);
+      await settle();
+      // A step once small movements add up.
+      expect(level()).toBe('Width (81 %)');
+      wheel(-30, true);
+      await settle();
+      expect(level()).toBe('100 %');
+    });
+
+    it('fills the screen for the pages and brings the decisions back after', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+
+      button('Full screen')!.click();
+      await settle();
+      expect(window().classList).toContain('w-screen');
+      expect(window().querySelector('aside')).toBeNull();
+      expect(button('Full screen')!.getAttribute('aria-pressed')).toBe('true');
+
+      button('Full screen')!.click();
+      await settle();
+      expect(window().classList).toContain('w-260');
+      expect(window().querySelector('aside')).not.toBeNull();
+    });
+
+    it('offers no zoom for a file that cannot be shown', async () => {
+      const { http } = await open(ORIGINAL);
+      http
+        .expectOne(`${DOCUMENTS}/doc-1/file`)
+        .flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle();
+      await settle();
+
+      expect(window().querySelector('[role="toolbar"]')).toBeNull();
+    });
+
+    it('zooms both sides of the comparison together', async () => {
+      await comparing(COPY);
+
+      toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!.click();
+      await settle();
+
+      expect(
+        Array.from(window().querySelectorAll('canvas'), (canvas) => canvas.style.width),
+      ).toEqual(['794px', '794px', '794px', '794px']);
+    });
   });
 });
