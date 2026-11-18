@@ -285,6 +285,47 @@ describe('Upload', () => {
     http.expectOne(`${DOCUMENTS}/doc-32/discard`).flush(summary('doc-32', 'a.pdf'));
     await settle(fixture);
     await settle(fixture);
+    http
+      .expectOne(`${DOCUMENTS}/doc-32`)
+      .flush(summary('doc-32', 'a.pdf', { discardedAt: '2026-11-18T15:00:00Z' }));
+    await settle(fixture);
+    await settle(fixture);
+
+    // Still opened from here, as it is now: to bring it back or delete it for good.
+    expect(rows(fixture)).toEqual(['PDF | a.pdf | 1 KB | “a.pdf” is in the trash. | View']);
+    findButton(fixture, 'View')!.click();
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-32/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    expect(
+      Array.from(document.querySelectorAll('app-document-window button')).map((button) =>
+        button.textContent?.trim(),
+      ),
+    ).toContain('Restore');
+  });
+
+  it('no longer opens a document that is gone when read again', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf')]);
+    uploadRequest(http).flush(summary('doc-33', 'a.pdf'));
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-33`).flush(summary('doc-33', 'a.pdf'));
+    await settle(fixture);
+
+    findButton(fixture, 'View')!.click();
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-33/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    Array.from(document.querySelectorAll('app-document-window button'))
+      .find((button) => button.textContent?.trim() === 'Put in the trash')!
+      .dispatchEvent(new Event('click'));
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-33/discard`).flush(summary('doc-33', 'a.pdf'));
+    await settle(fixture);
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-33`).flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    await settle(fixture);
 
     expect(rows(fixture)).toEqual(['PDF | a.pdf | 1 KB | “a.pdf” is in the trash.']);
   });
