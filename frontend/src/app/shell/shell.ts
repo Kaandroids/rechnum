@@ -24,7 +24,7 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { UserOrganization } from '../api';
 import { Organizations } from '../organization/organizations';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
-import { UiAlert, UiButton, UiIcon, UiLogo, UiPagePath, UiSkipLink } from '../ui';
+import { CLOSE_ICON, UiAlert, UiButton, UiIcon, UiLogo, UiPagePath, UiSkipLink } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
 import { NAVIGATION, visibleGroups } from './navigation';
 import { pagePath } from './page-path';
@@ -178,7 +178,7 @@ const WIDE = '(min-width: 80rem)';
             data-drawer-close
             (click)="drawerRef()?.close()"
           >
-            <ui-icon path="M4 4l8 8M12 4l-8 8" />
+            <ui-icon [path]="closeIcon" />
           </button>
         </div>
         <!-- Phones leave it out of the header; here the user still sees and switches it. -->
@@ -199,6 +199,7 @@ const WIDE = '(min-width: 80rem)';
   `,
 })
 export class Shell {
+  protected readonly closeIcon = CLOSE_ICON;
   protected readonly organizations = inject(Organizations);
   private readonly session = inject(Session);
   private readonly router = inject(Router);

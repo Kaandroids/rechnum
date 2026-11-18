@@ -17,6 +17,21 @@ function render() {
   return { fixture, alert };
 }
 
+@Component({
+  imports: [UiAlert],
+  // As in the inbox: an action that comes and goes, beside one that stays.
+  template: `<ui-alert tone="success"
+    >Done.
+    @if (undoable) {
+      <button data-alert-action>Undo</button>
+    }
+    <button data-alert-action>Close</button></ui-alert
+  >`,
+})
+class WithAction {
+  readonly undoable = true;
+}
+
 describe('UiAlert', () => {
   it('announces errors immediately and everything else politely', () => {
     const { fixture, alert } = render();
@@ -56,5 +71,20 @@ describe('UiAlert', () => {
     }
 
     expect(shapes.size).toBe(4);
+  });
+
+  // Beside the text, not inside it, so the text wraps and the buttons keep their place.
+  it('puts its actions after the text', () => {
+    const fixture = TestBed.createComponent(WithAction);
+    fixture.detectChanges();
+    const alert: HTMLElement = fixture.nativeElement.querySelector('ui-alert');
+
+    expect(Array.from(alert.children, (child) => child.tagName)).toEqual([
+      'svg',
+      'DIV',
+      'BUTTON',
+      'BUTTON',
+    ]);
+    expect(alert.querySelector('div')!.textContent?.trim()).toBe('Done.');
   });
 });

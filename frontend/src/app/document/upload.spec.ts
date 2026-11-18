@@ -107,7 +107,7 @@ describe('Upload', () => {
     const progress = fixture.nativeElement.querySelector('[role="progressbar"]') as HTMLElement;
     expect(progress.getAttribute('aria-valuenow')).toBe('40');
     expect(progress.getAttribute('aria-label')).toBe('Hosting_November_2026.pdf is being uploaded');
-    expect(rows(fixture)).toContain('PDF | Hosting_November_2026.pdf | 1 KB | Uploading… 40 %');
+    expect(rows(fixture)).toContain('Hosting_November_2026.pdf | 1 KB | Uploading… 40 %');
 
     first.flush({ ...summary('doc-9', 'Hosting_November_2026.pdf') });
     await settle(fixture);
@@ -131,8 +131,8 @@ describe('Upload', () => {
 
     expect(fixture.nativeElement.querySelector('h2')?.textContent).toBe('This visit · 2 files');
     expect(rows(fixture)).toEqual([
-      'PDF | RE-2026-11-4711.pdf | 1 KB | In the inbox, but possibly a duplicate: Anna Neumann on 11/18/26, 2:50 PM uploaded the same file. | Check',
-      'PDF | Hosting_November_2026.pdf | 1 KB | In the inbox. | View',
+      'RE-2026-11-4711.pdf | 1 KB | In the inbox, but possibly a duplicate: Anna Neumann on 11/18/26, 2:50 PM uploaded the same file. | Check',
+      'Hosting_November_2026.pdf | 1 KB | In the inbox. | View',
     ]);
     // Each result its own line, so results that come quickly are all read out.
     expect(fixture.nativeElement.querySelectorAll('[role="log"] p').length).toBe(2);
@@ -177,9 +177,9 @@ describe('Upload', () => {
 
     http.expectNone((request) => request.url === DOCUMENTS && request.method === 'POST');
     expect(rows(fixture)).toEqual([
-      'PDF | Jahresordner_2025.pdf | 21 MB | Not uploaded: larger than 20 MB. Split the file into single documents.',
-      '? | scan | 1 KB | In the inbox. | View',
-      'HEIC | Foto_Quittung.heic | 1 KB | Not uploaded: only PDF files are taken.',
+      'Jahresordner_2025.pdf | 21 MB | Not uploaded: larger than 20 MB. Split the file into single documents.',
+      'scan | 1 KB | In the inbox. | View',
+      'Foto_Quittung.heic | 1 KB | Not uploaded: only PDF files are taken.',
     ]);
   });
 
@@ -195,8 +195,8 @@ describe('Upload', () => {
     await settle(fixture);
 
     expect(rows(fixture)).toEqual([
-      'PDF | c.pdf | 1 KB | Not uploaded: something went wrong on our side. Please try again. | Try again',
-      'PDF | b.pdf | 1 KB | Not uploaded: only PDF files are taken.',
+      'c.pdf | 1 KB | Not uploaded: something went wrong on our side. Please try again. | Try again',
+      'b.pdf | 1 KB | Not uploaded: only PDF files are taken.',
     ]);
 
     findButton(fixture, 'Try again')!.click();
@@ -209,7 +209,7 @@ describe('Upload', () => {
     http.expectOne(`${DOCUMENTS}/doc-12`).flush(summary('doc-12', 'c.pdf'));
     await settle(fixture);
     await settle(fixture);
-    expect(rows(fixture)[0]).toBe('PDF | c.pdf | 1 KB | In the inbox. | View');
+    expect(rows(fixture)[0]).toBe('c.pdf | 1 KB | In the inbox. | View');
   });
 
   // Refused anyway until the limit lets go: sending them would cost time and count against it.
@@ -228,8 +228,8 @@ describe('Upload', () => {
 
     http.expectNone((request) => request.url === DOCUMENTS && request.method === 'POST');
     expect(rows(fixture)).toEqual([
-      'PDF | b.pdf | 1 KB | Not uploaded: many documents were uploaded in a short time. Please try again in 5 minutes. | Try again',
-      'PDF | a.pdf | 1 KB | Not uploaded: many documents were uploaded in a short time. Please try again in 5 minutes. | Try again',
+      'b.pdf | 1 KB | Not uploaded: many documents were uploaded in a short time. Please try again in 5 minutes. | Try again',
+      'a.pdf | 1 KB | Not uploaded: many documents were uploaded in a short time. Please try again in 5 minutes. | Try again',
     ]);
   });
 
@@ -244,7 +244,7 @@ describe('Upload', () => {
     await settle(fixture);
     await settle(fixture);
 
-    expect(rows(fixture)).toEqual(['PDF | a.pdf | 1 KB | In the inbox.']);
+    expect(rows(fixture)).toEqual(['a.pdf | 1 KB | In the inbox.']);
   });
 
   it('goes on with the next file when one cannot be read', async () => {
@@ -262,8 +262,8 @@ describe('Upload', () => {
     await settle(fixture);
 
     expect(rows(fixture)).toEqual([
-      'PDF | next.pdf | 1 KB | In the inbox. | View',
-      'PDF | moved.pdf | 1 KB | Not uploaded: only PDF files are taken.',
+      'next.pdf | 1 KB | In the inbox. | View',
+      'moved.pdf | 1 KB | Not uploaded: only PDF files are taken.',
     ]);
   });
 
@@ -290,7 +290,7 @@ describe('Upload', () => {
     await settle(fixture);
 
     // Still opened from here, as it is now: to bring it back or delete it for good.
-    expect(rows(fixture)).toEqual(['PDF | a.pdf | 1 KB | “a.pdf” is in the trash. | View']);
+    expect(rows(fixture)).toEqual(['a.pdf | 1 KB | “a.pdf” is in the trash. | View']);
     findButton(fixture, 'View')!.click();
     await settle(fixture);
     http.expectOne(`${DOCUMENTS}/doc-32/file`).flush(new Blob(['%PDF-1.7']));
@@ -325,7 +325,7 @@ describe('Upload', () => {
     await settle(fixture);
 
     expect(rows(fixture)).toEqual([
-      'PDF | a.pdf | 1 KB | “a.pdf” was changed by someone else meanwhile. The list shows it as it is now.',
+      'a.pdf | 1 KB | “a.pdf” was changed by someone else meanwhile. The list shows it as it is now.',
     ]);
     // Its button is gone: focus stays in its row, not on the page's start.
     expect(document.activeElement?.id).toMatch(/^upload-name-/);
@@ -359,7 +359,7 @@ describe('Upload', () => {
     await settle(fixture);
 
     expect(rows(fixture)).toEqual([
-      'PDF | copy.pdf | 1 KB | “copy.pdf” is now a document of its own. | View',
+      'copy.pdf | 1 KB | “copy.pdf” is now a document of its own. | View',
     ]);
   });
 

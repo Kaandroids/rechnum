@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
+  CLOSE_ICON,
   UiAlert,
   UiButton,
   UiCard,
   UiDialogs,
   UiFormField,
   UiHeading,
+  UiIcon,
   UiInput,
   UiMarker,
   UiMenu,
@@ -28,6 +30,7 @@ import {
     UiCard,
     UiFormField,
     UiHeading,
+    UiIcon,
     UiInput,
     UiMarker,
     UiMenu,
@@ -111,6 +114,19 @@ import {
         <ui-alert tone="attention">Three invoices need a check.</ui-alert>
         <ui-alert>Email or password is wrong.</ui-alert>
         <ui-alert tone="success">The invitation is on its way.</ui-alert>
+        <ui-alert tone="success">
+          “Newsletter.pdf” is in the trash.
+          <button data-alert-action uiButton="on-success" size="small" type="button">Undo</button>
+          <button
+            data-alert-action
+            uiButton="on-success-icon"
+            size="small"
+            type="button"
+            aria-label="Close"
+          >
+            <ui-icon [path]="closeIcon" [size]="16" />
+          </button>
+        </ui-alert>
       </section>
 
       <section class="flex flex-col gap-4">
@@ -210,6 +226,7 @@ import {
   `,
 })
 export class UiPreview {
+  protected readonly closeIcon = CLOSE_ICON;
   private readonly dialogs = inject(UiDialogs);
   protected readonly answer = signal('none');
   protected readonly picked = signal<string | undefined>('none');

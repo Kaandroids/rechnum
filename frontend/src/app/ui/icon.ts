@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
+/** A cross: closes a window, a notice or the menu. */
+export const CLOSE_ICON = 'M4 4l8 8M12 4l-8 8';
+
 /**
  * A 16×16 outline icon drawn from path data, in the text color. Decorative: the element around it
  * carries the name.
