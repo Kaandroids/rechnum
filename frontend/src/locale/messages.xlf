@@ -21,11 +21,6 @@
         <source>as <ph id="0" equiv="role" disp="roleLabel(entry.actorRole as Member.RoleEnum)"/></source>
       </segment>
     </unit>
-    <unit id="1133383174331985602">
-      <segment>
-        <source><pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong&gt;">Put it in the trash?</pc> The document leaves the inbox. You can restore it from the trash; after the end of the following year it is deleted.</source>
-      </segment>
-    </unit>
     <unit id="1144722711335201698">
       <segment>
         <source>Collapse sidebar</source>
@@ -46,9 +41,9 @@
         <source>A deleted account</source>
       </segment>
     </unit>
-    <unit id="1264452608181094927">
+    <unit id="7474872422942479084">
       <segment>
-        <source>PDF, <ph id="0" equiv="size" disp="size"/>, <ph id="1" equiv="pages" disp="pages"/> pages</source>
+        <source>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
       </segment>
     </unit>
     <unit id="1271279211440201969">
@@ -111,6 +106,11 @@
         <source>Set up your account</source>
       </segment>
     </unit>
+    <unit id="8990769651805334695">
+      <segment>
+        <source>On</source>
+      </segment>
+    </unit>
     <unit id="1431416938026210429">
       <segment>
         <source>Password</source>
@@ -131,9 +131,9 @@
         <source>Period</source>
       </segment>
     </unit>
-    <unit id="1509287945151478008">
+    <unit id="6470896244312163833">
       <segment>
-        <source><ph id="0" equiv="name" disp="name"/> uploaded exactly this file on <ph id="1" equiv="at" disp="at"/>.</source>
+        <source><ph id="0" equiv="name" disp="name"/> uploaded the same file on <ph id="1" equiv="at" disp="at"/>.</source>
       </segment>
     </unit>
     <unit id="1550778856107055522">
@@ -216,11 +216,6 @@
         <source>Create an organization · rechnum</source>
       </segment>
     </unit>
-    <unit id="1968423120890399505">
-      <segment>
-        <source>Discard</source>
-      </segment>
-    </unit>
     <unit id="204331462017240645">
       <segment>
         <source>Owners and administrators can manage members.</source>
@@ -291,11 +286,6 @@
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
       </segment>
     </unit>
-    <unit id="2272108517688823601">
-      <segment>
-        <source>Checksum (SHA-256)</source>
-      </segment>
-    </unit>
     <unit id="2273088133016853024">
       <segment>
         <source>Leave</source>
@@ -339,6 +329,11 @@
     <unit id="2372603041753074556">
       <segment>
         <source>Discarded documents stay here until the end of the following year and can be restored.</source>
+      </segment>
+    </unit>
+    <unit id="2386454470661352582">
+      <segment>
+        <source>Uploaded by <ph id="0" equiv="INTERPOLATION" disp="{{ uploader(document) }}"/> on <ph id="1" equiv="INTERPOLATION_1" disp="{{ document.uploadedAt | date: &apos;short&apos; }}"/></source>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -391,14 +386,9 @@
         <source>No entries for this selection.</source>
       </segment>
     </unit>
-    <unit id="2825093609304249365">
+    <unit id="7346198639162287455">
       <segment>
-        <source>Uploaded</source>
-      </segment>
-    </unit>
-    <unit id="2831863568437167660">
-      <segment>
-        <source>PDF, <ph id="0" equiv="size" disp="size"/>, 1 page</source>
+        <source>PDF · <ph id="0" equiv="size" disp="size"/> · 1 page</source>
       </segment>
     </unit>
     <unit id="3000432470224935270">
@@ -421,9 +411,9 @@
         <source>Audit log</source>
       </segment>
     </unit>
-    <unit id="3074705642020010209">
+    <unit id="6279799473546702884">
       <segment>
-        <source>Possibly a duplicate.</source>
+        <source>Possibly a duplicate</source>
       </segment>
     </unit>
     <unit id="3076687427621376223">
@@ -436,9 +426,9 @@
         <source>Same checksum: the same file</source>
       </segment>
     </unit>
-    <unit id="3155857988238394567">
+    <unit id="311237892335411584">
       <segment>
-        <source>Confirm discarding</source>
+        <source>Uploaded by</source>
       </segment>
     </unit>
     <unit id="3193976279273491157">
@@ -509,6 +499,11 @@
     <unit id="799485662157076328">
       <segment>
         <source>Inbox</source>
+      </segment>
+    </unit>
+    <unit id="7997497639597459089">
+      <segment>
+        <source>Undo</source>
       </segment>
     </unit>
     <unit id="3411805131914952915">
@@ -621,9 +616,9 @@
         <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
       </segment>
     </unit>
-    <unit id="6584589213844643073">
+    <unit id="4042923405598358183">
       <segment>
-        <source>In the trash since <ph id="0" equiv="INTERPOLATION" disp="{{ discardedAt | date: &apos;mediumDate&apos; }}"/>. Deleted for good after <ph id="1" equiv="INTERPOLATION_1" disp="{{ lastDay(discardedAt) }}"/>.</source>
+        <source>since <ph id="0" equiv="INTERPOLATION" disp="{{ discardedAt | date: &apos;mediumDate&apos; }}"/>, deleted after <ph id="1" equiv="INTERPOLATION_1" disp="{{ lastDay(discardedAt) }}"/></source>
       </segment>
     </unit>
     <unit id="6586970281585607273">
@@ -686,9 +681,9 @@
         <source>invited person, without an account</source>
       </segment>
     </unit>
-    <unit id="4330422142245526788">
+    <unit id="4872281702963524315">
       <segment>
-        <source>PDF, <ph id="0" equiv="size" disp="size"/></source>
+        <source>PDF · <ph id="0" equiv="size" disp="size"/></source>
       </segment>
     </unit>
     <unit id="434713590835818068">
@@ -764,11 +759,6 @@
     <unit id="4562125641075813387">
       <segment>
         <source>Declined on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></source>
-      </segment>
-    </unit>
-    <unit id="4564191063394382395">
-      <segment>
-        <source>The original is in the trash.</source>
       </segment>
     </unit>
     <unit id="4627138648210714018">
@@ -911,7 +901,7 @@
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
       </segment>
     </unit>
-    <unit id="5131829437056557148">
+    <unit id="1010483813445982792">
       <segment>
         <source>Keep: a document of its own</source>
       </segment>
@@ -961,7 +951,7 @@
         <source>About the document</source>
       </segment>
     </unit>
-    <unit id="5280167502256832498">
+    <unit id="8088802831666839985">
       <segment>
         <source>Put in the trash</source>
       </segment>
@@ -1051,9 +1041,9 @@
         <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
       </segment>
     </unit>
-    <unit id="6005337661677127647">
+    <unit id="5666649633482527922">
       <segment>
-        <source>Compare</source>
+        <source>Compare with the original</source>
       </segment>
     </unit>
     <unit id="6027148387537236943">
@@ -1085,6 +1075,11 @@
         <source>Check now</source>
       </segment>
     </unit>
+    <unit id="6097874316471916993">
+      <segment>
+        <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” is in the trash. This copy is still a possible duplicate.</source>
+      </segment>
+    </unit>
     <unit id="6118970704315403213">
       <segment>
         <source>Accept invitation</source>
@@ -1108,6 +1103,11 @@
     <unit id="6622426865738689274">
       <segment>
         <source>The document cannot be shown here. Download the original to open it.</source>
+      </segment>
+    </unit>
+    <unit id="6190177806233833263">
+      <segment>
+        <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. “<ph id="1" equiv="copy" disp="this.document.fileName"/>” is now a document of its own.</source>
       </segment>
     </unit>
     <unit id="6195145639963313026">
@@ -1205,6 +1205,11 @@
         <source>The organization always needs at least one owner.</source>
       </segment>
     </unit>
+    <unit id="6416811432811485385">
+      <segment>
+        <source>Checksum</source>
+      </segment>
+    </unit>
     <unit id="6418846808137145130">
       <segment>
         <source>Loading the document…</source>
@@ -1260,9 +1265,9 @@
         <source>Send again</source>
       </segment>
     </unit>
-    <unit id="6745156396217282500">
+    <unit id="6770769801335635194">
       <segment>
-        <source>Restore from the trash</source>
+        <source>Restore</source>
       </segment>
     </unit>
     <unit id="6786081264513699795">
@@ -1380,6 +1385,11 @@
         <source>An open invitation for this address is renewed with the role chosen here.</source>
       </segment>
     </unit>
+    <unit id="7153025548667153636">
+      <segment>
+        <source>Delete for good…</source>
+      </segment>
+    </unit>
     <unit id="7172702633032210797">
       <segment>
         <source>Former member</source>
@@ -1430,7 +1440,7 @@
         <source>You can now sign in with your email and password.</source>
       </segment>
     </unit>
-    <unit id="7429577215223479260">
+    <unit id="6114177037184002117">
       <segment>
         <source>Download the original</source>
       </segment>
@@ -1650,6 +1660,11 @@
         <source>This invitation is for another email address than the one you are signed in with.</source>
       </segment>
     </unit>
+    <unit id="8211733353755088775">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> uploaded the same file on <ph id="1" equiv="at" disp="at"/>. The original is in the trash.</source>
+      </segment>
+    </unit>
     <unit id="8212177249756365917">
       <segment>
         <source>Remove</source>
@@ -1673,11 +1688,6 @@
     <unit id="824247795922045716">
       <segment>
         <source>Create account and join</source>
-      </segment>
-    </unit>
-    <unit id="8260496761927371824">
-      <segment>
-        <source><pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong&gt;">This document</pc> · <ph id="1" equiv="INTERPOLATION" disp="{{ uploader(document) }}"/>, <ph id="2" equiv="INTERPOLATION_1" disp="{{ document.uploadedAt | date: &apos;short&apos; }}"/></source>
       </segment>
     </unit>
     <unit id="827200100431249089">
@@ -1713,11 +1723,6 @@
     <unit id="8442008627796740616">
       <segment>
         <source>An entry was changed or removed outside rechnum. Checked on <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
-      </segment>
-    </unit>
-    <unit id="8455204924704616723">
-      <segment>
-        <source>File</source>
       </segment>
     </unit>
     <unit id="8462417627724236320">
@@ -1815,6 +1820,11 @@
         <source>This member has left meanwhile.</source>
       </segment>
     </unit>
+    <unit id="880553482759388504">
+      <segment>
+        <source>In the trash</source>
+      </segment>
+    </unit>
     <unit id="8856905278208146821">
       <segment>
         <source><ph id="0" equiv="ICU" disp="{members.length, plural, =1 {1 member} other {{{ members.length }} members}}" subFlows="1966636891262262878"/></source>
@@ -1908,11 +1918,6 @@
     <unit id="9093313975676151461">
       <segment>
         <source>Invite a member</source>
-      </segment>
-    </unit>
-    <unit id="9101107565217772224">
-      <segment>
-        <source><pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong&gt;" dispEnd="&lt;/strong&gt;">Already there</pc> · <ph id="1" equiv="INTERPOLATION" disp="{{ uploader(original) }}"/>, <ph id="2" equiv="INTERPOLATION_1" disp="{{ original.uploadedAt | date: &apos;short&apos; }}"/></source>
       </segment>
     </unit>
     <unit id="97386998223718992">
