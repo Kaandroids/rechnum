@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -317,47 +318,71 @@ class DocumentReadingIntegrationTest {
         // Holds "an" without the spaces around it.
         fixtures.upload(anna, "Kanzlei.pdf", "%PDF- Kanzlei");
 
-        assertThat(search(anna, "view=INBOX&q=kAISer"))
+        assertThat(search(anna, "{\"filter\": {\"query\": \"kAISer\"}}"))
                 .bodyJson()
                 .extractingPath("$.documents[*].id")
                 .asArray()
                 .hasSize(3);
         // Not a wildcard: only the name with a percent sign in it.
-        assertThat(mvc.get()
-                        .uri("/api/organizations/current/documents?view=INBOX&q={q}", "%")
-                        .with(anna.accessToken())
-                        .exchange())
+        assertThat(search(anna, "{\"filter\": {\"query\": \"%\"}}"))
                 .bodyJson()
                 .extractingPath("$.documents[*].id")
                 .asArray()
                 .containsExactly(percent.toString());
-        assertThat(search(anna, "view=INBOX&q=_Kaiser"))
+        assertThat(search(anna, "{\"filter\": {\"query\": \"_Kaiser\"}}"))
                 .bodyJson()
                 .extractingPath("$.documents[*].id")
                 .asArray()
                 .containsExactly(percent.toString(), kaiser.toString());
-        assertThat(search(anna, "view=INBOX&q=" + "x".repeat(201))).hasStatus(HttpStatus.BAD_REQUEST);
-        // Text the database cannot hold: a bad request, not a server error.
-        assertThat(mvc.get()
-                        .uri("/api/organizations/current/documents?view=INBOX&q={q}", "a\u0000b")
-                        .with(anna.accessToken())
-                        .exchange())
+        assertThat(search(anna, "{\"filter\": {\"query\": \"" + "x".repeat(201) + "\"}}"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
+        // Text the database cannot hold: a bad request, not a server error.
+        assertThat(search(anna, "{\"filter\": {\"query\": \"a\u0000b\"}}")).hasStatus(HttpStatus.BAD_REQUEST);
         // Spaces typed on purpose are searched for.
-        assertThat(mvc.get()
-                        .uri("/api/organizations/current/documents?view=INBOX&q={q}", " an ")
-                        .with(anna.accessToken())
-                        .exchange())
+        assertThat(search(anna, "{\"filter\": {\"query\": \" an \"}}"))
                 .bodyJson()
                 .extractingPath("$.documents[*].fileName")
                 .asArray()
                 .containsExactly("Brief an Kaiser.pdf");
         // The counts say how many match in each view.
-        var counts = mvc.get()
-                .uri("/api/organizations/current/documents/counts?q={q}", "kaiser")
-                .with(anna.accessToken())
-                .exchange();
+        var counts = countSearch(anna, "{\"query\": \"kaiser\"}");
         assertThat(counts).bodyJson().extractingPath("$.inbox").isEqualTo(3);
+    }
+
+    @Test
+    void aSearchKeepsToItsViewAndPages() throws Exception {
+        var organization = fixtures.organization();
+        var anna = fixtures.member(organization, "ACCOUNTANT", "Anna", "Neumann");
+        var first = fixtures.upload(anna, "Kaiser_1.pdf", "%PDF- 1");
+        var second = fixtures.upload(anna, "Kaiser_2.pdf", "%PDF- 2");
+        var trashed = fixtures.upload(anna, "Kaiser_3.pdf", "%PDF- 3");
+        superuser
+                .sql("update documents set discarded_at = now() where id = ?")
+                .param(trashed)
+                .update();
+
+        var page = search(anna, "{\"view\": \"INBOX\", \"filter\": {\"query\": \"kaiser\"}, \"size\": 1}");
+        assertThat(page)
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(second.toString());
+        var next = search(
+                anna,
+                "{\"filter\": {\"query\": \"kaiser\"}, \"size\": 1, \"beforeUploadedAt\": \""
+                        + JsonPath.read(page.getResponse().getContentAsString(), "$.nextUploadedAt")
+                        + "\", \"beforeId\": \"" + second + "\"}");
+        assertThat(next)
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(first.toString());
+        assertThat(search(anna, "{\"view\": \"TRASH\", \"filter\": {\"query\": \"kaiser\"}}"))
+                .bodyJson()
+                .extractingPath("$.documents[*].id")
+                .asArray()
+                .containsExactly(trashed.toString());
+        assertThat(search(anna, "{\"view\": \"INBOX\"}")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -384,21 +409,18 @@ class DocumentReadingIntegrationTest {
                 .param(trashed)
                 .update();
 
-        assertThat(search(anna, "view=INBOX&uploadedBy=" + anna.userId()))
+        assertThat(search(anna, "{\"filter\": {\"uploadedBy\": \"" + anna.userId() + "\"}}"))
                 .bodyJson()
                 .extractingPath("$.documents[*].id")
                 .asArray()
                 .containsExactly(annas.toString(), old.toString());
-        assertThat(search(anna, "view=INBOX&uploadedSince=" + since))
+        assertThat(search(anna, "{\"filter\": {\"uploadedSince\": \"" + since + "\"}}"))
                 .bodyJson()
                 .extractingPath("$.documents[*].id")
                 .asArray()
                 .containsExactly(tobiass.toString(), annas.toString());
         // Each view says how many match, so a search shows where else it found something.
-        var counts = mvc.get()
-                .uri("/api/organizations/current/documents/counts?uploadedBy={id}", tobias.userId())
-                .with(anna.accessToken())
-                .exchange();
+        var counts = countSearch(anna, "{\"uploadedBy\": \"" + tobias.userId() + "\"}");
         assertThat(counts).bodyJson().extractingPath("$.inbox").isEqualTo(1);
         assertThat(counts).bodyJson().extractingPath("$.trash").isEqualTo(1);
     }
@@ -446,9 +468,21 @@ class DocumentReadingIntegrationTest {
                 .isEqualTo(anna.userId().toString());
     }
 
-    private MvcTestResult search(DocumentFixtures.Member member, String query) {
-        return mvc.get()
-                .uri("/api/organizations/current/documents?" + query)
+    // A search term is often personal data: in the body, never in the URL (ADR 0036).
+    private MvcTestResult search(DocumentFixtures.Member member, String body) {
+        return mvc.post()
+                .uri("/api/organizations/current/documents/search")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .with(member.accessToken())
+                .exchange();
+    }
+
+    private MvcTestResult countSearch(DocumentFixtures.Member member, String body) {
+        return mvc.post()
+                .uri("/api/organizations/current/documents/search/counts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
                 .with(member.accessToken())
                 .exchange();
     }
