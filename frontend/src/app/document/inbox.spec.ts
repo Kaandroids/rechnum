@@ -12,21 +12,12 @@ import {
   text,
 } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
-import { answerSelection, organization } from '../organization/testing';
+import { ACCOUNTANT, answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
 import { Inbox } from './inbox';
 import { PdfRenderer } from './pdf-renderer';
 
 const LIST = '/api/organizations/current/documents';
 const COUNTS = '/api/organizations/current/documents/counts';
-
-const OWNER: Permission[] = [
-  'VIEW_ORGANIZATION',
-  'VIEW_DOCUMENTS',
-  'EDIT_DOCUMENTS',
-  'DELETE_DOCUMENTS',
-];
-const ACCOUNTANT: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_DOCUMENTS', 'EDIT_DOCUMENTS'];
-const VIEWER: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_DOCUMENTS'];
 
 const ANNA = { firstName: 'Anna', lastName: 'Neumann', email: null };
 const FORMER = { firstName: null, lastName: null, email: null };

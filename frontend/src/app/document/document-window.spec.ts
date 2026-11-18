@@ -6,20 +6,11 @@ import { firstValueFrom } from 'rxjs';
 import { DocumentSummary, Permission } from '../api';
 import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
-import { answerSelection, organization } from '../organization/testing';
+import { ACCOUNTANT, answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
 import { DocumentWindow, DocumentWindowData, DocumentWindowResult } from './document-window';
 import { OpenedPdf, PdfRenderer } from './pdf-renderer';
 
 const DOCUMENTS = '/api/organizations/current/documents';
-
-const OWNER: Permission[] = [
-  'VIEW_ORGANIZATION',
-  'VIEW_DOCUMENTS',
-  'EDIT_DOCUMENTS',
-  'DELETE_DOCUMENTS',
-];
-const ACCOUNTANT: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_DOCUMENTS', 'EDIT_DOCUMENTS'];
-const VIEWER: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_DOCUMENTS'];
 
 function summary(id: string, fileName: string, details: Partial<DocumentSummary> = {}) {
   return {
