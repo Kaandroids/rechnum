@@ -206,6 +206,11 @@
         <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
       </segment>
     </unit>
+    <unit id="1834703338384488914">
+      <segment>
+        <source>or <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-bold text-accent underline&quot; &gt;" dispEnd="&lt;/span &gt;">choose them on your computer</pc></source>
+      </segment>
+    </unit>
     <unit id="1891099440805315549">
       <segment>
         <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
@@ -214,6 +219,11 @@
     <unit id="189231548076976720">
       <segment>
         <source>Create an organization · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="1952731229772601491">
+      <segment>
+        <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
       </segment>
     </unit>
     <unit id="204331462017240645">
@@ -371,6 +381,11 @@
         <source>(current)</source>
       </segment>
     </unit>
+    <unit id="2639609886554639609">
+      <segment>
+        <source>Not uploaded: larger than 20 MB. Split the file into single documents.</source>
+      </segment>
+    </unit>
     <unit id="2655432586386509438">
       <segment>
         <source>Member since</source>
@@ -436,6 +451,11 @@
         <source>Actions</source>
       </segment>
     </unit>
+    <unit id="320279034901158360">
+      <segment>
+        <source>Upload documents · rechnum</source>
+      </segment>
+    </unit>
     <unit id="3209433866980480523">
       <segment>
         <source>Sign out</source>
@@ -471,6 +491,16 @@
         <source>Go to sign in</source>
       </segment>
     </unit>
+    <unit id="3333620894534219587">
+      <segment>
+        <source>Waiting…</source>
+      </segment>
+    </unit>
+    <unit id="3374308331477418209">
+      <segment>
+        <source>Upload the first documents</source>
+      </segment>
+    </unit>
     <unit id="3382840356266395775">
       <segment>
         <source>Sign in. We take care of the rest.</source>
@@ -504,6 +534,11 @@
     <unit id="7997497639597459089">
       <segment>
         <source>Undo</source>
+      </segment>
+    </unit>
+    <unit id="3402055842664792382">
+      <segment>
+        <source>Upload documents</source>
       </segment>
     </unit>
     <unit id="3411805131914952915">
@@ -611,6 +646,11 @@
         <source>This link no longer works</source>
       </segment>
     </unit>
+    <unit id="6563969590415443945">
+      <segment>
+        <source>In the inbox, but possibly a duplicate: <ph id="0" equiv="original" disp="upload.original"/> uploaded the same file.</source>
+      </segment>
+    </unit>
     <unit id="6577620308005685178">
       <segment>
         <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
@@ -659,6 +699,11 @@
     <unit id="5824687338843931431">
       <segment>
         <source>You may no longer do this in this organization.</source>
+      </segment>
+    </unit>
+    <unit id="584777877857686118">
+      <segment>
+        <source>This visit · 1 file</source>
       </segment>
     </unit>
     <unit id="5911537720211374958">
@@ -726,6 +771,11 @@
         <source>Details</source>
       </segment>
     </unit>
+    <unit id="4437192881082642318">
+      <segment>
+        <source>In the inbox, but possibly a duplicate: the same file was uploaded before.</source>
+      </segment>
+    </unit>
     <unit id="4450934802002454072">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/>, page <ph id="1" equiv="page" disp="page"/> of <ph id="2" equiv="count" disp="count"/></source>
@@ -784,6 +834,16 @@
     <unit id="4713642194937656576">
       <segment>
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
+      </segment>
+    </unit>
+    <unit id="4719456157537195203">
+      <segment>
+        <source>Drag files here</source>
+      </segment>
+    </unit>
+    <unit id="4723878571592902233">
+      <segment>
+        <source>Not uploaded: only PDF files are taken.</source>
       </segment>
     </unit>
     <unit id="4732813507229734904">
@@ -864,6 +924,11 @@
     <unit id="4936168941490952397">
       <segment>
         <source>Discarded on <ph id="0" equiv="INTERPOLATION" disp="{{ document.discardedAt | date: &apos;mediumDate&apos; }}"/></source>
+      </segment>
+    </unit>
+    <unit id="4943266141791543248">
+      <segment>
+        <source>Not uploaded: many documents were uploaded in a short time. Please try again in <ph id="0" equiv="minutes" disp="upload.retryAfterMinutes"/> minutes.</source>
       </segment>
     </unit>
     <unit id="495011974381627717">
@@ -974,6 +1039,11 @@
     <unit id="5392455880983989413">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
+      </segment>
+    </unit>
+    <unit id="5429743833143988298">
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="at" disp="at"/></source>
       </segment>
     </unit>
     <unit id="5435200754481329493">
@@ -1093,6 +1163,11 @@
     <unit id="6132906779998108055">
       <segment>
         <source><ph id="0" equiv="count" disp="page.documents.length"/> documents</source>
+      </segment>
+    </unit>
+    <unit id="6613896939472627108">
+      <segment>
+        <source>PDF files up to 20 MB, several at once. Each file becomes a document in the inbox.</source>
       </segment>
     </unit>
     <unit id="6621329748219109148">
@@ -1300,6 +1375,11 @@
         <source>Comparison</source>
       </segment>
     </unit>
+    <unit id="6932865105766151309">
+      <segment>
+        <source>Upload</source>
+      </segment>
+    </unit>
     <unit id="6940667349875532018">
       <segment>
         <source>Already have an account? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
@@ -1363,6 +1443,11 @@
     <unit id="706270083777559326">
       <segment>
         <source>Until</source>
+      </segment>
+    </unit>
+    <unit id="7073052589297778080">
+      <segment>
+        <source><ph id="0" equiv="fileName" disp="upload.file.name"/> is being uploaded</source>
       </segment>
     </unit>
     <unit id="7105490533744744390">
@@ -1435,9 +1520,19 @@
         <source>All documents uploaded for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>. The original is archived as it was uploaded.</source>
       </segment>
     </unit>
+    <unit id="732918350765964074">
+      <segment>
+        <source>Not uploaded: something went wrong on our side. Please try again.</source>
+      </segment>
+    </unit>
     <unit id="7330031149496672638">
       <segment>
         <source>You can now sign in with your email and password.</source>
+      </segment>
+    </unit>
+    <unit id="6103338866465030014">
+      <segment>
+        <source>Not uploaded: you may no longer upload documents in this organization.</source>
       </segment>
     </unit>
     <unit id="6114177037184002117">
@@ -1555,6 +1650,11 @@
         <source>Check whether every entry still matches its checksum and the entry before it.</source>
       </segment>
     </unit>
+    <unit id="7876255344144259979">
+      <segment>
+        <source>This visit · <ph id="0" equiv="count" disp="count"/> files</source>
+      </segment>
+    </unit>
     <unit id="7915117690791247786">
       <segment>
         <source>VAT 19 %</source>
@@ -1623,6 +1723,11 @@
     <unit id="8006455418882168081">
       <segment>
         <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
+      </segment>
+    </unit>
+    <unit id="8007996830307447053">
+      <segment>
+        <source>Not uploaded: many documents were uploaded in a short time. Please try again in a minute.</source>
       </segment>
     </unit>
     <unit id="8041665575492452486">
@@ -1765,6 +1870,11 @@
         <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
       </segment>
     </unit>
+    <unit id="8585883062409657915">
+      <segment>
+        <source>Accountants, administrators and owners upload documents. You can see them in the inbox.</source>
+      </segment>
+    </unit>
     <unit id="8606505657067347661">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="subject"/>” was changed by someone else meanwhile. The list shows it as it is now.</source>
@@ -1823,6 +1933,20 @@
     <unit id="880553482759388504">
       <segment>
         <source>In the trash</source>
+      </segment>
+    </unit>
+    <unit id="882309810677639826">
+      <notes>
+        <note category="description">Opens an uploaded document</note>
+        <note category="meaning">open a document</note>
+      </notes>
+      <segment>
+        <source>View</source>
+      </segment>
+    </unit>
+    <unit id="8833236622039219611">
+      <segment>
+        <source>In the inbox.</source>
       </segment>
     </unit>
     <unit id="8856905278208146821">
@@ -1903,6 +2027,15 @@
     <unit id="9038296584036732466">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
+      </segment>
+    </unit>
+    <unit id="1444218700546317190">
+      <notes>
+        <note category="description">Opens an uploaded possible duplicate</note>
+        <note category="meaning">open a duplicate</note>
+      </notes>
+      <segment>
+        <source>Check</source>
       </segment>
     </unit>
     <unit id="906364785081741148">
