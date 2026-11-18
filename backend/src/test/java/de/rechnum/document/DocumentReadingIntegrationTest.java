@@ -268,6 +268,28 @@ class DocumentReadingIntegrationTest {
                 .contains("filename*=UTF-8''Rechnung%20M%C3%A4rz.bat.pdf");
     }
 
+    // The window of a copy names its original, which may be in another view, such as the trash.
+    @Test
+    void oneDocumentIsReadInWhicheverViewItIs() {
+        var organization = fixtures.organization();
+        var accountant = fixtures.member(organization, "ACCOUNTANT", "Lea", "Koch");
+        var viewer = fixtures.member(organization, "VIEWER", null, null);
+        var original = fixtures.upload(accountant, "RE-4711.pdf", "%PDF- RE-4711");
+        superuser
+                .sql("update documents set discarded_at = now(), discarded_by = ? where id = ?")
+                .params(accountant.userId(), original)
+                .update();
+
+        var read = get(viewer, original);
+
+        assertThat(read).hasStatus(HttpStatus.OK);
+        assertThat(read).bodyJson().extractingPath("$.fileName").isEqualTo("RE-4711.pdf");
+        assertThat(read).bodyJson().extractingPath("$.uploadedBy.firstName").isEqualTo("Lea");
+        assertThat(read).bodyJson().extractingPath("$.discardedAt").isNotNull();
+        assertThat(read).bodyJson().extractingPath("$.discardedBy.lastName").isEqualTo("Koch");
+        assertThat(get(viewer, UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
     @Test
     void anotherOrganizationsDocumentIsNotFound() {
         var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
@@ -275,6 +297,7 @@ class DocumentReadingIntegrationTest {
         var stranger = fixtures.member(fixtures.organization(), "OWNER", null, null);
 
         assertThat(download(stranger, document)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(stranger, document)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(list(stranger, "INBOX"))
                 .bodyJson()
                 .extractingPath("$.documents")
@@ -285,6 +308,13 @@ class DocumentReadingIntegrationTest {
     private MvcTestResult list(DocumentFixtures.Member member, String view) {
         return mvc.get()
                 .uri("/api/organizations/current/documents?view={view}", view)
+                .with(member.accessToken())
+                .exchange();
+    }
+
+    private MvcTestResult get(DocumentFixtures.Member member, UUID document) {
+        return mvc.get()
+                .uri("/api/organizations/current/documents/{id}", document)
                 .with(member.accessToken())
                 .exchange();
     }
