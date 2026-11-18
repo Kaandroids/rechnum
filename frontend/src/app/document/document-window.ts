@@ -191,24 +191,30 @@ interface Action {
                 <p role="status" class="text-sm text-muted" i18n>Loading the document…</p>
               }
             </div>
-            <div
-              data-pages
-              tabindex="0"
-              role="region"
-              [attr.aria-label]="existingTitle"
-              [class]="pagesRegionClasses"
-              (keydown)="zoomKey($event)"
-              (wheel)="zoomWheel($event)"
-            >
-              @if (originalFile(); as originalFile) {
-                <app-pdf-pages [file]="originalFile" [name]="existingTitle" [zoom]="zoom()" />
-              } @else if (originalFileFailed()) {
-                <p role="alert" class="text-sm text-muted" i18n>
-                  The other document could not be loaded.
-                </p>
-              } @else {
-                <p role="status" class="text-sm text-muted" i18n>Loading the document…</p>
+            <div class="flex min-w-0 flex-col gap-3">
+              <!-- Not decided on the new file believing the original is still in the inbox. -->
+              @if (original()?.discardedAt) {
+                <p class="text-sm font-bold" i18n>The existing file is in the trash.</p>
               }
+              <div
+                data-pages
+                tabindex="0"
+                role="region"
+                [attr.aria-label]="existingTitle"
+                [class]="pagesRegionClasses"
+                (keydown)="zoomKey($event)"
+                (wheel)="zoomWheel($event)"
+              >
+                @if (originalFile(); as originalFile) {
+                  <app-pdf-pages [file]="originalFile" [name]="existingTitle" [zoom]="zoom()" />
+                } @else if (originalFileFailed()) {
+                  <p role="alert" class="text-sm text-muted" i18n>
+                    The other document could not be loaded.
+                  </p>
+                } @else {
+                  <p role="status" class="text-sm text-muted" i18n>Loading the document…</p>
+                }
+              </div>
             </div>
           </div>
         </section>
@@ -341,7 +347,7 @@ interface Action {
          for the existing one (design canvas "Belegfenster A · Zoom", #306). -->
     <ng-template #toolbar>
       <div
-        role="toolbar"
+        role="group"
         aria-label="View of the pages"
         i18n-aria-label
         class="z-10 flex flex-wrap items-center gap-2 border-b border-subtle bg-surface px-4 py-2.5 [@media(min-height:32rem)]:sticky"
@@ -354,7 +360,9 @@ interface Action {
           class="w-10 px-0"
           aria-label="Zoom out"
           i18n-aria-label
-          [disabled]="!ready() || shownZoom() <= ZOOM_LEVELS[0]"
+          aria-keyshortcuts="-"
+          [disabled]="!ready()"
+          [attr.aria-disabled]="shownZoom() <= ZOOM_LEVELS[0] || null"
           (click)="zoomBy(-1)"
         >
           <ui-icon name="zoomOut" [size]="16" />
@@ -378,7 +386,9 @@ interface Action {
           class="w-10 px-0"
           aria-label="Zoom in"
           i18n-aria-label
-          [disabled]="!ready() || shownZoom() >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1]"
+          aria-keyshortcuts="+"
+          [disabled]="!ready()"
+          [attr.aria-disabled]="shownZoom() >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1] || null"
           (click)="zoomBy(1)"
         >
           <ui-icon name="zoomIn" [size]="16" />
@@ -388,6 +398,7 @@ interface Action {
           size="small"
           type="button"
           [attr.aria-pressed]="zoom() === null"
+          aria-keyshortcuts="0"
           [disabled]="!ready()"
           (click)="setZoom(null)"
         >
@@ -395,12 +406,12 @@ interface Action {
           <span class="max-sm:hidden" i18n>Fit width</span>
           <span class="sm:hidden" i18n>Width</span>
         </button>
-        <!-- A phone shows the window full screen already. -->
+        <!-- A phone shows the window full screen already; once on, it stays to turn it off. -->
         <button
           [uiButton]="full() ? 'primary' : 'secondary'"
           size="small"
           type="button"
-          class="max-sm:hidden"
+          [class.max-sm:hidden]="!full()"
           [attr.aria-pressed]="full()"
           [disabled]="!ready()"
           (click)="toggleFull()"
@@ -428,6 +439,7 @@ interface Action {
               uiButton="icon"
               size="small"
               type="button"
+              id="existing-menu"
               aria-label="More on the existing file"
               i18n-aria-label
               [uiMenuTrigger]="existingMenu"
@@ -438,6 +450,7 @@ interface Action {
               #existingMenu="ngMenu"
               edge="end"
               class="w-72"
+              [attr.aria-label]="existingMenuName()"
               (itemSelected)="onExisting($event)"
             >
               @if (original(); as original) {
@@ -734,9 +747,12 @@ export class DocumentWindow {
     event.preventDefault();
   }
 
-  /** Ctrl + wheel, and a pinch on a trackpad, zoom the pages rather than the whole app. */
+  /**
+   * A pinch on a trackpad zooms the pages: it comes as Ctrl + wheel in small steps. A mouse wheel
+   * with Ctrl, in steps of 100 or by lines, stays the browser's zoom of the whole app.
+   */
   protected zoomWheel(event: WheelEvent): void {
-    if (!event.ctrlKey) {
+    if (!event.ctrlKey || event.deltaMode !== 0 || Math.abs(event.deltaY) >= 50) {
       return;
     }
     event.preventDefault();
@@ -746,6 +762,11 @@ export class DocumentWindow {
       this.wheeled = 0;
     }
   }
+
+  protected readonly existingMenuName = computed(() => {
+    const original = this.original();
+    return original ? `${this.existingTitle} · ${original.fileName}` : this.existingTitle;
+  });
 
   protected onExisting(value: string): void {
     if (value === 'open') {
@@ -764,13 +785,23 @@ export class DocumentWindow {
       return;
     }
     const done = await firstValueFrom(openDocumentWindow(this.dialog, original).closed);
-    if (done && !this.destroyRef.destroyed) {
-      this.changed.set(true);
-      // Gone for good: nothing left to compare, and the copy is a document of its own then.
-      this.original.set(done.document === undefined ? original : done.document);
-      this.message.set({ text: done.notice, tone: 'success' });
-      this.focus('window-message');
+    if (!done || this.destroyRef.destroyed) {
+      return;
     }
+    if (done.document === null) {
+      // Gone for good: nothing left to compare, and the copy is a document of its own then.
+      this.ref.close({
+        notice: $localize`“${original.fileName}:fileName:” was deleted for good. “${this.document.fileName}:copy:” is now a document of its own.`,
+        document: { ...this.document, state: 'RECEIVED' },
+      });
+      return;
+    }
+    this.changed.set(true);
+    if (done.document) {
+      this.original.set(done.document);
+    }
+    this.message.set({ text: done.notice, tone: 'success' });
+    this.focus('window-message');
   }
 
   /**
@@ -782,14 +813,17 @@ export class DocumentWindow {
     const view = scroller.getBoundingClientRect();
     const middle =
       view.top + Math.min(view.height, this.page.defaultView?.innerHeight ?? view.height) / 2;
-    return Array.from(scroller.querySelectorAll<HTMLElement>('[data-pages]')).map((area) => {
+    // Side by side, the areas share the window's scrolling: the first keeps its spot up and down.
+    return Array.from(scroller.querySelectorAll<HTMLElement>('[data-pages]')).map((area, index) => {
       const box = area.getBoundingClientRect();
       const down = box.height > 0 ? (middle - box.top) / box.height : 0;
       const across =
         area.scrollWidth > 0 ? (area.scrollLeft + area.clientWidth / 2) / area.scrollWidth : 0.5;
       return () => {
-        const now = area.getBoundingClientRect();
-        scroller.scrollTop += now.top + down * now.height - middle;
+        if (index === 0) {
+          const now = area.getBoundingClientRect();
+          scroller.scrollTop += now.top + down * now.height - middle;
+        }
         area.scrollLeft = across * area.scrollWidth - area.clientWidth / 2;
       };
     });

@@ -676,6 +676,11 @@
         <source>Put the existing file in the trash</source>
       </segment>
     </unit>
+    <unit id="3655617566365004365">
+      <segment>
+        <source>The existing file is in the trash.</source>
+      </segment>
+    </unit>
     <unit id="3715596725146409911">
       <segment>
         <source>Owner</source>

@@ -810,6 +810,12 @@
         <target>Vorhandene Datei in den Papierkorb</target>
       </segment>
     </unit>
+    <unit id="3655617566365004365">
+      <segment state="translated">
+        <source>The existing file is in the trash.</source>
+        <target>Die vorhandene Datei liegt im Papierkorb.</target>
+      </segment>
+    </unit>
     <unit id="3715596725146409911">
       <segment state="translated">
         <source>Owner</source>
