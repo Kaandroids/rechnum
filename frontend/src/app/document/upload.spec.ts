@@ -505,6 +505,26 @@ describe('Upload', () => {
     await settle(fixture);
   });
 
+  // The route's guard asks the page.
+  it('may be left at once with nothing under way or after the session ended', async () => {
+    const { fixture, http } = await render();
+    const page = fixture.componentInstance as Upload;
+    expect(page.mayLeave()).toBe(true);
+
+    await choose(fixture, [pdf('a.pdf')]);
+    uploadRequest(http);
+    const asking = page.mayLeave();
+    expect(asking).toBeInstanceOf(Promise);
+    await settle(fixture);
+    Array.from(document.querySelectorAll('[role="alertdialog"] button'))
+      .find((button) => button.textContent?.trim() === 'Keep uploading')!
+      .dispatchEvent(new Event('click'));
+    expect(await asking).toBe(false);
+
+    TestBed.inject(Session).end();
+    expect(page.mayLeave()).toBe(true);
+  });
+
   it('lets the browser ask before a reload drops files still to upload', async () => {
     const { fixture, http } = await render();
     const idle = new Event('beforeunload', { cancelable: true });

@@ -550,9 +550,10 @@ describe('Shell', () => {
       pick(fixture, 'Zeta AG');
       await settle(fixture);
       TestBed.inject(Session).end();
-      await settle(fixture);
 
+      // At once: the login page may replace the shell before the next change detection.
       expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+      await settle(fixture);
       http.expectNone('/api/auth/organization');
       TestBed.inject(UploadsUnderWay).watch(null);
     });
