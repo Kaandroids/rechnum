@@ -14,5 +14,10 @@ final class DocumentRateLimits {
     static final RateLimit BYTES_PER_ORGANIZATION =
             new RateLimit("document-upload-bytes", 2L * 1024 * 1024 * 1024, Duration.ofDays(1));
 
+    // Every look at a document in its window downloads its file, so far more than uploads; bounded all the same, since
+    // each one streams the whole file through the backend from Cloud Storage.
+    static final RateLimit DOWNLOADS_PER_MEMBER = new RateLimit("document-download-member", 1_000, Duration.ofHours(1));
+    static final RateLimit DOWNLOADS_PER_ORGANIZATION = new RateLimit("document-download", 10_000, Duration.ofHours(1));
+
     private DocumentRateLimits() {}
 }

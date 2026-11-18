@@ -185,6 +185,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # A file stored with other line endings than .gitattributes asks for, such as mvnw.cmd from a
+      # Dependabot update (#288), shows as changed in every checkout.
+      - name: Check line endings
+        run: |
+          git add --renormalize .
+          git diff --cached --stat --exit-code
       # The whole history: a secret removed in a later commit is still in the repository.
       - name: Scan for secrets
         run: >-

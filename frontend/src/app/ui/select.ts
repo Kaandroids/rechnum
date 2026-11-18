@@ -1,5 +1,5 @@
-import { Directive } from '@angular/core';
-import { FIELD_CLASSES, UiFieldControl } from './field';
+import { computed, Directive, input } from '@angular/core';
+import { FIELD_CLASSES, FIELD_LOOK, UiFieldControl } from './field';
 
 /**
  * Styles a native `<select>` like a `uiInput`; inside a `ui-form-field` it takes the field's id and
@@ -10,10 +10,11 @@ import { FIELD_CLASSES, UiFieldControl } from './field';
   selector: 'select[uiSelect]',
   hostDirectives: [{ directive: UiFieldControl, inputs: ['id'] }],
   host: {
+    '[class]': 'sizeClasses()',
     class:
-      `${FIELD_CLASSES} cursor-pointer ` +
+      'cursor-pointer ' +
       // Our own arrow: browsers draw theirs at the edge, ignoring the padding, and each differently.
-      'appearance-none bg-(image:--select-arrow) bg-size-[1rem] bg-position-[right_1rem_center] bg-no-repeat pr-11 ' +
+      'appearance-none bg-(image:--select-arrow) bg-size-[1rem] bg-no-repeat ' +
       // With `multiple` or `size` it is a list box: as tall as its rows, and without an arrow.
       '[&[multiple]]:h-auto [&[multiple]]:bg-none [&[multiple]]:py-2 [&[multiple]]:pr-4 ' +
       '[&[size]]:h-auto [&[size]]:bg-none [&[size]]:py-2 [&[size]]:pr-4 ' +
@@ -21,4 +22,13 @@ import { FIELD_CLASSES, UiFieldControl } from './field';
       "has-[option[value='']:checked]:text-muted",
   },
 })
-export class UiSelect {}
+export class UiSelect {
+  /** `small`: as tall as a small button, as wide as its options, such as in a toolbar. */
+  readonly variant = input<'' | 'small'>('', { alias: 'uiSelect' });
+
+  protected readonly sizeClasses = computed(() =>
+    this.variant() === 'small'
+      ? `h-10 w-auto pr-9 pl-3 text-sm font-bold bg-position-[right_0.6rem_center] ${FIELD_LOOK}`
+      : `${FIELD_CLASSES} pr-11 bg-position-[right_1rem_center]`,
+  );
+}

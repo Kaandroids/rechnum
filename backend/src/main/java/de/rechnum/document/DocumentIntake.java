@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,7 +32,8 @@ class DocumentIntake {
     private final DocumentFiles files;
     private final DocumentRepository documents;
     private final CurrentMember member;
-    private final JdbcClient jdbc;
+    private final Duplicates duplicates;
+    private final DocumentFileTasks tasks;
     private final RateLimiter rateLimiter;
     private final TransactionTemplate transaction;
     private final ApplicationEventPublisher events;
@@ -43,7 +43,8 @@ class DocumentIntake {
             DocumentFiles files,
             DocumentRepository documents,
             CurrentMember member,
-            JdbcClient jdbc,
+            Duplicates duplicates,
+            DocumentFileTasks tasks,
             RateLimiter rateLimiter,
             TransactionTemplate transaction,
             ApplicationEventPublisher events,
@@ -51,7 +52,8 @@ class DocumentIntake {
         this.files = files;
         this.documents = documents;
         this.member = member;
-        this.jdbc = jdbc;
+        this.duplicates = duplicates;
+        this.tasks = tasks;
         this.rateLimiter = rateLimiter;
         this.transaction = transaction;
         this.events = events;
@@ -59,8 +61,8 @@ class DocumentIntake {
     }
 
     /**
-     * Stores the file, then commits its row with the audit entry (ADR 0034): a file whose row is never committed is
-     * removed later, never a row left without its file.
+     * Stores the file, then commits its row with the audit entry (ADR 0030, ADR 0034): a file whose row is never
+     * committed is removed later by its upload task, never a row left without its file.
      */
     DocumentResponse upload(UUID userId, MultipartFile file) throws IOException {
         if (file.getSize() > MAX_BYTES) {
@@ -81,20 +83,12 @@ class DocumentIntake {
             rateLimiter.consume(DocumentRateLimits.BYTES_PER_ORGANIZATION, organizationId.toString(), file.getSize());
 
             var id = UUID.randomUUID();
+            tasks.uploading(organizationId, id);
             var stored = files.store(organizationId, id, content);
             var fileName = fileName(file.getOriginalFilename());
             return transaction.execute(status -> {
-                // Held until the commit, so two uploads of the same file at once cannot both miss the other (ADR 0031).
-                // Per file, not the organization's audit lock: that is taken last, after the rows (AuditLog), and only
-                // copies of one file wait for each other.
-                jdbc.sql("select pg_advisory_xact_lock(hashtextextended('document:' || ? || ':' || ?, 0))")
-                        .params(organizationId.toString(), stored.sha256())
-                        .query()
-                        .singleValue();
-                var original = documents
-                        .findFirstBySha256AndDiscardedAtIsNullOrderByUploadedAt(stored.sha256())
-                        .map(Document::getId)
-                        .orElse(null);
+                tasks.uploaded(id);
+                var original = duplicates.lockAndFindOriginal(organizationId, stored.sha256(), id);
                 var document = documents.saveAndFlush(
                         new Document(id, fileName, stored.size(), stored.sha256(), userId, clock.instant(), original));
                 var recorded = new LinkedHashMap<String, Object>();

@@ -393,6 +393,54 @@ paths:
       tags:
       - audit-log
   /api/organizations/current/documents:
+    get:
+      operationId: listDocuments
+      parameters:
+      - in: query
+        name: view
+        required: false
+        schema:
+          type: string
+          default: INBOX
+          enum:
+          - INBOX
+          - ATTENTION
+          - TRASH
+      - in: query
+        name: beforeUploadedAt
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
+      - in: query
+        name: beforeId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentPage"
+          description: OK
+      summary: List the documents of a view of the inbox
+      tags:
+      - documents
     post:
       operationId: uploadDocument
       requestBody:
@@ -433,6 +481,195 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Too many uploads or too much volume; see Retry-After
       summary: Upload a PDF document
+      tags:
+      - documents
+  /api/organizations/current/documents/counts:
+    get:
+      operationId: countDocuments
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentCounts"
+          description: OK
+      summary: Count the documents of each view of the inbox
+      tags:
+      - documents
+  /api/organizations/current/documents/{documentId}:
+    delete:
+      operationId: deleteDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Deleted; the audit log keeps that it existed
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Not in the trash
+      summary: Delete a document in the trash for good
+      tags:
+      - documents
+    get:
+      operationId: getDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentSummary"
+          description: The document
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+      summary: "Read one document, in whichever view it is"
+      tags:
+      - documents
+  /api/organizations/current/documents/{documentId}/discard:
+    post:
+      operationId: discardDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+          description: The document as it is now
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Already in the trash, or changed by someone else meanwhile"
+      summary: Put a document in the trash
+      tags:
+      - documents
+  /api/organizations/current/documents/{documentId}/file:
+    get:
+      operationId: downloadDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+      summary: Download the original file of a document
+      tags:
+      - documents
+  /api/organizations/current/documents/{documentId}/keep:
+    post:
+      operationId: keepDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+          description: The document as it is now
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Nothing in doubt, or changed by someone else meanwhile"
+      summary: Keep a possible duplicate as a document of its own
+      tags:
+      - documents
+  /api/organizations/current/documents/{documentId}/restore:
+    post:
+      operationId: restoreDocument
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentResponse"
+          description: The document as it is now
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Not in the trash, or changed by someone else meanwhile"
+      summary: Restore a document from the trash
       tags:
       - documents
   /api/organizations/current/invitations:
@@ -699,11 +936,68 @@ components:
           minLength: 0
       required:
       - name
+    DocumentCounts:
+      type: object
+      properties:
+        attention:
+          type: integer
+          format: int64
+        inbox:
+          type: integer
+          format: int64
+        trash:
+          type: integer
+          format: int64
+      required:
+      - attention
+      - inbox
+      - trash
+    DocumentPage:
+      type: object
+      properties:
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentSummary"
+        nextId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        nextUploadedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+      required:
+      - documents
+    DocumentPerson:
+      type: object
+      properties:
+        email:
+          type:
+          - string
+          - "null"
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
     DocumentResponse:
       type: object
       properties:
+        discardedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
         duplicateOf:
-          type: string
+          type:
+          - string
+          - "null"
           format: uuid
         fileName:
           type: string
@@ -722,12 +1016,57 @@ components:
           type: string
           format: date-time
       required:
-      - duplicateOf
       - fileName
       - id
       - size
       - state
       - uploadedAt
+    DocumentSummary:
+      type: object
+      properties:
+        discardedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        discardedBy:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/DocumentPerson"
+        duplicateOf:
+          type:
+          - string
+          - "null"
+          format: uuid
+        fileName:
+          type: string
+        id:
+          type: string
+          format: uuid
+        sha256:
+          type: string
+        size:
+          type: integer
+          format: int64
+        state:
+          type: string
+          enum:
+          - RECEIVED
+          - NEEDS_ATTENTION
+        uploadedAt:
+          type: string
+          format: date-time
+        uploadedBy:
+          $ref: "#/components/schemas/DocumentPerson"
+      required:
+      - fileName
+      - id
+      - sha256
+      - size
+      - state
+      - uploadedAt
+      - uploadedBy
     InvitationPreview:
       type: object
       properties:

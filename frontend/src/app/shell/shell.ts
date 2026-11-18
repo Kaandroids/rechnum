@@ -32,6 +32,7 @@ import { SIDEBAR_SHORTCUT } from './shortcut';
 import { AccountMenu } from './account-menu';
 import { OrganizationSwitcher } from './organization-switcher';
 import { opensInPlace, Sidebar } from './sidebar';
+import { UploadsUnderWay } from '../document/uploads-under-way';
 
 const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
 
@@ -81,7 +82,7 @@ const WIDE = '(min-width: 80rem)';
         [attr.aria-expanded]="drawerOpen()"
         (click)="openDrawer()"
       >
-        <ui-icon path="M2.5 4h11M2.5 8h11M2.5 12h11" />
+        <ui-icon name="menu" />
       </button>
       <!--
         As wide as the sidebar below it, so the page path starts where the panel starts:
@@ -177,7 +178,7 @@ const WIDE = '(min-width: 80rem)';
             data-drawer-close
             (click)="drawerRef()?.close()"
           >
-            <ui-icon path="M4 4l8 8M12 4l-8 8" />
+            <ui-icon name="close" />
           </button>
         </div>
         <!-- Phones leave it out of the header; here the user still sees and switches it. -->
@@ -201,6 +202,7 @@ export class Shell {
   protected readonly organizations = inject(Organizations);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  private readonly uploadsUnderWay = inject(UploadsUnderWay);
   private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
   private readonly drawer = viewChild.required<TemplateRef<unknown>>('drawer');
@@ -257,7 +259,11 @@ export class Shell {
     const document = inject(DOCUMENT);
     const onKeydown = (event: KeyboardEvent) => this.onKeydown(event);
     document.addEventListener('keydown', onKeydown);
+    // Dialogs live outside the shell: nothing of an ended session stays on screen, such as a file
+    // name in an open question, and no answer to one is applied.
+    const stopClosing = this.session.onEnd(() => this.dialog.closeAll());
     inject(DestroyRef).onDestroy(() => {
+      stopClosing();
       this.destroyed = true;
       document.removeEventListener('keydown', onKeydown);
       // The drawer lives in the overlay container, outside the shell, e.g. when the session ends
@@ -379,6 +385,18 @@ export class Shell {
     // A second pick does not overtake the first; the card stays enabled, so focus can return to it.
     if (this.switching) {
       return;
+    }
+    // The page starts anew in the other organization: files still to upload would be dropped.
+    // Without any, the switch starts at once, not a turn later.
+    const mayLeave = this.uploadsUnderWay.mayLeave(organization.name);
+    if (mayLeave !== true) {
+      const current = this.session.organizationId();
+      const goOn = await mayLeave;
+      // The answer counts only for the organization it was asked in, not after another switch
+      // meanwhile. A sign-out closes the question unanswered (Session.end).
+      if (!goOn || this.switching || this.session.organizationId() !== current) {
+        return;
+      }
     }
     this.switching = true;
     this.switchFailed.set(null);

@@ -2,17 +2,17 @@ import { NAVIGATION, NavGroup, visibleGroups } from './navigation';
 
 describe('visibleGroups', () => {
   const groups: NavGroup[] = [
-    { items: [{ path: '/', label: 'Overview', icon: '' }] },
+    { items: [{ path: '/', label: 'Overview', icon: 'overview' }] },
     {
       label: 'Organisation',
       items: [
-        { path: '/members', label: 'Members', icon: '' },
-        { path: '/log', label: 'Audit log', icon: '', permission: 'MANAGE_OWNERS' },
+        { path: '/members', label: 'Members', icon: 'overview' },
+        { path: '/log', label: 'Audit log', icon: 'overview', permission: 'MANAGE_OWNERS' },
       ],
     },
     {
       label: 'Owners',
-      items: [{ path: '/owners', label: 'Owners', icon: '', permission: 'MANAGE_OWNERS' }],
+      items: [{ path: '/owners', label: 'Owners', icon: 'overview', permission: 'MANAGE_OWNERS' }],
     },
   ];
 
@@ -40,5 +40,16 @@ describe('visibleGroups', () => {
 
     expect(paths(['VIEW_ORGANIZATION', 'VIEW_AUDIT_LOG'])).toContain('/audit-log');
     expect(paths(['VIEW_ORGANIZATION'])).not.toContain('/audit-log');
+  });
+
+  // Every member views documents today (ADR 0031); the item follows the permission, not the role.
+  it('leads to the inbox those who may view documents', () => {
+    const paths = (permissions: string[]) =>
+      visibleGroups(NAVIGATION, permissions).flatMap((group) =>
+        group.items.map((item) => item.path),
+      );
+
+    expect(paths(['VIEW_ORGANIZATION', 'VIEW_DOCUMENTS'])).toContain('/inbox');
+    expect(paths(['VIEW_ORGANIZATION'])).not.toContain('/inbox');
   });
 });

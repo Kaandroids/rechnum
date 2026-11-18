@@ -1,5 +1,6 @@
 package de.rechnum.document;
 
+import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.BlobInfo;
 import com.google.cloud.storage.Storage;
 import de.rechnum.RechnumProperties;
@@ -62,7 +63,7 @@ class DocumentFiles {
         writer.close();
         var stored = storage.get(blob.getBlobId());
         if (stored == null || !base64BigEndian(crc32c.getValue()).equals(stored.getCrc32c())) {
-            // TODO(#264): remove files without a committed row, as ADR 0030 decides; until then they stay.
+            // Without a row the file is removed by its upload task (DocumentFileTasks, ADR 0030).
             throw new IOException("The stored file differs from the one received: " + blob.getName());
         }
         return new StoredFile(size, HexFormat.of().formatHex(sha256.digest()));
@@ -85,6 +86,26 @@ class DocumentFiles {
     private static String base64BigEndian(long crc32c) {
         return Base64.getEncoder()
                 .encodeToString(ByteBuffer.allocate(4).putInt((int) crc32c).array());
+    }
+
+    /**
+     * The file as it was stored, read as it is sent on; it never changes after it was stored. Looked up first, so a
+     * missing file fails before anything is answered, not halfway through a download.
+     */
+    InputStream open(UUID organizationId, UUID documentId) {
+        var blob = storage.get(BlobId.of(bucket, objectName(organizationId, documentId)));
+        if (blob == null) {
+            throw new IllegalStateException("No file for document " + documentId);
+        }
+        return Channels.newInputStream(blob.reader());
+    }
+
+    /**
+     * Deletes the file of a document deleted for good. Only a file without a retention can be deleted (ADR 0034); a
+     * file already gone counts as deleted.
+     */
+    void delete(UUID organizationId, UUID documentId) {
+        storage.delete(BlobId.of(bucket, objectName(organizationId, documentId)));
     }
 
     static String objectName(UUID organizationId, UUID documentId) {

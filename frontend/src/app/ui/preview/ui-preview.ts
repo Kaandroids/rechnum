@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
+  IconName,
+  ICONS,
   UiAlert,
   UiButton,
   UiCard,
   UiDialogs,
   UiFormField,
   UiHeading,
+  UiIcon,
   UiInput,
   UiMarker,
   UiMenu,
@@ -28,6 +31,7 @@ import {
     UiCard,
     UiFormField,
     UiHeading,
+    UiIcon,
     UiInput,
     UiMarker,
     UiMenu,
@@ -46,6 +50,19 @@ import {
       <h1 uiHeading>ui components</h1>
 
       <section class="flex flex-col gap-4">
+        <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Icon</h2>
+        <!-- Every icon of the app, with the name to use: look here before drawing a new one. -->
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
+          @for (icon of icons; track icon) {
+            <li class="flex items-center gap-2.5 rounded-md border border-line px-3 py-2.5">
+              <ui-icon [name]="icon" />
+              <span class="font-mono text-xs">{{ icon }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="flex flex-col gap-4">
         <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Button</h2>
         <div class="flex flex-wrap items-center gap-4">
           <button uiButton type="button">Primary</button>
@@ -59,6 +76,7 @@ import {
           <button uiButton="danger" type="button">Remove</button>
           <button uiButton="secondary" size="small" type="button">Resend</button>
           <button uiButton="danger-text" size="small" type="button">Revoke</button>
+          <button uiButton="danger-secondary" size="small" type="button">Delete for good</button>
           <button uiButton size="small" type="button" disabled>Disabled</button>
         </div>
       </section>
@@ -110,6 +128,19 @@ import {
         <ui-alert tone="attention">Three invoices need a check.</ui-alert>
         <ui-alert>Email or password is wrong.</ui-alert>
         <ui-alert tone="success">The invitation is on its way.</ui-alert>
+        <ui-alert tone="success">
+          “Newsletter.pdf” is in the trash.
+          <button data-alert-action uiButton="on-success" size="small" type="button">Undo</button>
+          <button
+            data-alert-action
+            uiButton="on-success-icon"
+            size="small"
+            type="button"
+            aria-label="Close"
+          >
+            <ui-icon name="close" [size]="16" />
+          </button>
+        </ui-alert>
       </section>
 
       <section class="flex flex-col gap-4">
@@ -157,16 +188,12 @@ import {
                 tooltipSide="end"
                 class="flex size-10 items-center justify-center rounded-sm text-muted hover:bg-subtle"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2" />
-                </svg>
+                <ui-icon name="overview" [size]="16" />
               </a>
             }
           </nav>
           <button uiButton="icon" size="small" type="button" aria-label="Help" uiTooltip="Help">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" />
-            </svg>
+            <ui-icon name="info" [size]="16" />
           </button>
           <button uiButton="secondary" size="small" type="button" uiTooltip="">No tooltip</button>
         </div>
@@ -209,6 +236,7 @@ import {
   `,
 })
 export class UiPreview {
+  protected readonly icons = Object.keys(ICONS) as IconName[];
   private readonly dialogs = inject(UiDialogs);
   protected readonly answer = signal('none');
   protected readonly picked = signal<string | undefined>('none');

@@ -1,0 +1,885 @@
+import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DocumentCounts, DocumentSummary, Permission } from '../api';
+import {
+  accessToken,
+  authPageProviders,
+  clickButton,
+  findButton,
+  settle,
+  signIn,
+  text,
+} from '../auth/testing';
+import { Organizations } from '../organization/organizations';
+import { ACCOUNTANT, answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
+import { Inbox } from './inbox';
+import { PdfRenderer } from './pdf-renderer';
+
+const LIST = '/api/organizations/current/documents';
+const COUNTS = '/api/organizations/current/documents/counts';
+
+const ANNA = { firstName: 'Anna', lastName: 'Neumann', email: null };
+const FORMER = { firstName: null, lastName: null, email: null };
+
+function document(
+  id: string,
+  fileName: string,
+  details: Partial<DocumentSummary> = {},
+): DocumentSummary {
+  return {
+    id,
+    fileName,
+    size: 182_000,
+    sha256: '9f2c41e8' + '0'.repeat(56),
+    uploadedBy: ANNA,
+    uploadedAt: '2026-11-16T09:12:00Z',
+    state: 'RECEIVED',
+    duplicateOf: null,
+    discardedAt: null,
+    ...details,
+  };
+}
+
+function discarded(id: string, fileName: string, details: Partial<DocumentSummary> = {}) {
+  return document(id, fileName, {
+    discardedAt: '2026-11-14T10:00:00Z',
+    discardedBy: { firstName: 'Lea', lastName: 'Koch', email: null },
+    ...details,
+  });
+}
+
+const COUNTED: DocumentCounts = { inbox: 5, attention: 1, trash: 3 };
+
+describe('Inbox', () => {
+  afterEach(() => {
+    // The dialog lives outside the fixture, in the CDK overlay container.
+    globalThis.document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
+  });
+
+  async function render(permissions: Permission[] = OWNER) {
+    TestBed.configureTestingModule({
+      // The times below are UTC; without this they would shift with the machine's time zone.
+      providers: [
+        ...authPageProviders,
+        { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { timezone: 'UTC' } },
+        // PDF.js needs a real browser; the window's own tests cover the drawing.
+        {
+          provide: PdfRenderer,
+          useValue: {
+            open: async () => ({
+              pageCount: 1,
+              draw: async () => undefined,
+              pageWidth: async () => 794,
+              close: () => undefined,
+            }),
+          },
+        },
+      ],
+    });
+    await signIn('user-1');
+    const http = TestBed.inject(HttpTestingController);
+    const selected = TestBed.inject(Organizations).selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions }]);
+    await Promise.resolve();
+    answerSelection('org-1');
+    await selected;
+    const fixture = TestBed.createComponent(Inbox);
+    fixture.detectChanges();
+    return { fixture, http };
+  }
+
+  function list(http: HttpTestingController): TestRequest {
+    return http.expectOne((request) => request.url === LIST && request.method === 'GET');
+  }
+
+  function counts(http: HttpTestingController, answer: DocumentCounts = COUNTED) {
+    http.expectOne(COUNTS).flush(answer);
+  }
+
+  // As the server reads it: the client encodes the values itself.
+  function param(request: TestRequest, name: string): string | null {
+    return new URL(request.request.urlWithParams, 'http://localhost').searchParams.get(name);
+  }
+
+  // Each piece of text on its own, as it is read: the PDF mark and the file name are two.
+  function words(element: Element): string {
+    const walker = globalThis.document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const pieces: string[] = [];
+    while (walker.nextNode()) {
+      pieces.push(walker.currentNode.textContent ?? '');
+    }
+    return pieces.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function rows(fixture: ComponentFixture<unknown>): string[] {
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li[id]')).map(
+      (row) =>
+        Array.from(row.children)
+          .filter((part) => !part.classList.contains('sr-only'))
+          .map(words)
+          .join(' | '),
+    );
+  }
+
+  function tabs(fixture: ComponentFixture<unknown>): string[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[aria-pressed]'),
+    ).map(
+      (tab) =>
+        `${tab.textContent?.replace(/\s+/g, ' ').trim()}${tab.getAttribute('aria-pressed') === 'true' ? ' (on)' : ''}`,
+    );
+  }
+
+  function status(fixture: ComponentFixture<unknown>): string {
+    return (
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('[role="status"].sr-only')
+        ?.textContent?.trim() ?? ''
+    );
+  }
+
+  async function trash(fixture: ComponentFixture<unknown>, http: HttpTestingController) {
+    clickButton(fixture, 'Trash 3');
+    fixture.detectChanges();
+    const request = list(http);
+    expect(param(request, 'view')).toBe('TRASH');
+    request.flush({
+      documents: [
+        discarded('doc-5', 'Newsletter_November.pdf', { size: 640_000 }),
+        discarded('doc-3', 'RE-2026-11-4711 (1).pdf'),
+        discarded('doc-7', 'Werbung_Bürobedarf.pdf', { size: 1_100_000 }),
+      ],
+    });
+    await settle(fixture);
+  }
+
+  function dialog(): HTMLElement {
+    return globalThis.document.querySelector('[role="alertdialog"]')!;
+  }
+
+  function dialogButton(label: string): HTMLButtonElement {
+    return Array.from(dialog().querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === label,
+    )!;
+  }
+
+  it('lists the inbox newest first, with who uploaded each document, when and its state', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+
+    const request = list(http);
+    expect(param(request, 'view')).toBe('INBOX');
+    request.flush({
+      documents: [
+        document('doc-1', 'RE-2026-11-4711.pdf'),
+        document('doc-3', 'RE-2026-11-4711 (1).pdf', {
+          state: 'NEEDS_ATTENTION',
+          duplicateOf: 'doc-1',
+          uploadedBy: { firstName: 'Tobias', lastName: 'Weber', email: null },
+          uploadedAt: '2026-11-15T17:03:00Z',
+        }),
+        document('doc-4', 'Tankquittung_Aral_14-11.pdf', {
+          size: 1_200_000,
+          uploadedBy: { firstName: null, lastName: null, email: 'tobias@muster.de' },
+          uploadedAt: '2025-12-30T11:26:00Z',
+        }),
+      ],
+    });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All 5 (on)', 'Needs attention 1', 'Trash 3']);
+    expect(rows(fixture)).toEqual([
+      'RE-2026-11-4711.pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Received',
+      'RE-2026-11-4711 (1).pdf 182 KB | Tobias Weber | 11/15, 05:03 PM | Duplicate',
+      // A current member without a name by address; another year with its year.
+      'Tankquittung_Aral_14-11.pdf 1.2 MB | tobias@muster.de | 12/30/2025, 11:26 AM | Received',
+    ]);
+    expect(status(fixture)).toBe('3 documents');
+    // Named by what it holds, in the list of regions as well.
+    expect(fixture.nativeElement.querySelector('section')?.getAttribute('aria-label')).toBe(
+      'Documents: All',
+    );
+    // The notices' live region is rendered before any notice, so the first one is read out.
+    const live = fixture.nativeElement.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(live.className).not.toContain('hidden');
+    expect(text(fixture)).toContain('All documents uploaded for Muster GmbH.');
+  });
+
+  it('shows the documents that need attention in their own view', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+
+    clickButton(fixture, 'Needs attention 1');
+    fixture.detectChanges();
+    const request = list(http);
+    expect(param(request, 'view')).toBe('ATTENTION');
+    request.flush({
+      documents: [document('doc-3', 'RE-2026-11-4711 (1).pdf', { state: 'NEEDS_ATTENTION' })],
+    });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All 5', 'Needs attention 1 (on)', 'Trash 3']);
+    expect(rows(fixture)).toEqual([
+      'RE-2026-11-4711 (1).pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Duplicate',
+    ]);
+  });
+
+  it('shows the views without counts while they load, and loading documents', async () => {
+    const { fixture, http } = await render();
+
+    expect(tabs(fixture)).toEqual(['All (on)', 'Needs attention', 'Trash']);
+    expect(text(fixture)).toContain('Loading documents…');
+    expect(status(fixture)).toBe('Loading documents…');
+    expect(fixture.nativeElement.querySelector('li[id]')).toBeNull();
+
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    expect(text(fixture)).not.toContain('Loading documents…');
+  });
+
+  it('says what each empty view holds, by what the member may do', async () => {
+    const { fixture, http } = await render();
+    counts(http, { inbox: 0, attention: 0, trash: 0 });
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    expect(text(fixture)).toContain('No documents yet');
+    expect(text(fixture)).toContain('Upload the first invoices.');
+    expect(status(fixture)).toBe('No documents yet');
+
+    clickButton(fixture, 'Needs attention 0');
+    fixture.detectChanges();
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    expect(text(fixture)).toContain('Nothing needs your attention');
+
+    clickButton(fixture, 'Trash 0');
+    fixture.detectChanges();
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    expect(text(fixture)).toContain('The trash is empty');
+    expect(text(fixture)).toContain(
+      'Discarded documents stay here until the end of the following year',
+    );
+  });
+
+  it('leads members who may upload to the upload page, from the header and an empty inbox', async () => {
+    const { fixture, http } = await render(ACCOUNTANT);
+    counts(http, { inbox: 0, attention: 0, trash: 0 });
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('a[href="/inbox/upload"]') as NodeListOf<HTMLElement>,
+    ).map((link) => link.textContent?.replace(/\s+/g, ' ').trim());
+    expect(links).toEqual(['Upload documents', 'Upload the first documents']);
+  });
+
+  it('tells a viewer that documents appear once someone uploads them', async () => {
+    const { fixture, http } = await render(VIEWER);
+    counts(http, { inbox: 0, attention: 0, trash: 0 });
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('As soon as someone uploads documents, they appear here.');
+    expect(fixture.nativeElement.querySelector('a[href="/inbox/upload"]')).toBeNull();
+    expect(text(fixture)).not.toContain('Upload the first invoices.');
+  });
+
+  it('says when the documents cannot be loaded and loads them again on request', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'The documents could not be loaded. Please try again in a few minutes.',
+    );
+
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    // Focus does not stay on the button that is gone.
+    expect(globalThis.document.activeElement?.id).toBe('document-doc-1');
+  });
+
+  it('breaks long names anywhere, so a row never gets wider than the page', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    const name =
+      'Eingangsrechnung_Generalunternehmer_Baustelle_Musterstraße_123_Abschlagszahlung_Nr_7_von_12.pdf';
+    list(http).flush({
+      documents: [
+        document('doc-1', name, {
+          size: 19_800_000,
+          uploadedBy: {
+            firstName: 'Maximiliane Wilhelmine',
+            lastName: 'von Hohenzollern-Sigmaringen',
+            email: null,
+          },
+        }),
+      ],
+    });
+    await settle(fixture);
+
+    const row = fixture.nativeElement.querySelector('li[id]') as HTMLElement;
+    const file = Array.from(row.querySelectorAll('span')).find(
+      (span) => span.textContent?.trim() === name,
+    )!;
+    expect(file.className).toContain('wrap-anywhere');
+    expect(rows(fixture)[0]).toContain(
+      '19.8 MB | Maximiliane Wilhelmine von Hohenzollern-Sigmaringen',
+    );
+  });
+
+  it('shows the trash with when, by whom and until when each document is kept', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    clickButton(fixture, 'Trash 3');
+    fixture.detectChanges();
+    list(http).flush({
+      documents: [
+        discarded('doc-5', 'Newsletter_November.pdf', { size: 640_000 }),
+        // Already 2027 in Germany: kept until the end of 2028 (ADR 0031).
+        discarded('doc-8', 'Silvester.pdf', {
+          discardedAt: '2026-12-31T23:30:00Z',
+          discardedBy: FORMER,
+          uploadedBy: FORMER,
+        }),
+      ],
+    });
+    await settle(fixture);
+
+    expect(rows(fixture)).toEqual([
+      'Newsletter_November.pdf 640 KB · uploaded by Anna Neumann | Discarded on Nov 14, 2026 by Lea Koch Will be deleted after Dec 31, 2027 | Restore Delete for good',
+      'Silvester.pdf 182 KB · uploaded by a former member | Discarded on Dec 31, 2026 by a former member Will be deleted after Dec 31, 2028 | Restore Delete for good',
+    ]);
+    // Rows alternate in tone (#263).
+    expect((fixture.nativeElement.querySelector('li[id]') as HTMLElement).className).toContain(
+      'even:bg-ground',
+    );
+    expect(text(fixture)).not.toContain('Only owners and administrators can delete for good.');
+  });
+
+  it('lets an accountant restore but not delete for good, and says who can', async () => {
+    const { fixture, http } = await render(ACCOUNTANT);
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    expect(findButton(fixture, 'Restore')).toBeDefined();
+    expect(findButton(fixture, 'Delete for good')).toBeUndefined();
+    expect(text(fixture)).toContain(
+      'Only owners and administrators can delete for good. What you do not restore is deleted on the day shown.',
+    );
+  });
+
+  it('shows a viewer the trash without actions', async () => {
+    const { fixture, http } = await render(VIEWER);
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    expect(findButton(fixture, 'Restore')).toBeUndefined();
+    expect(findButton(fixture, 'Delete for good')).toBeUndefined();
+    expect(text(fixture)).toContain(
+      'Accountants, administrators and owners can restore; only owners and administrators can delete for good.',
+    );
+  });
+
+  it('restores a document to the inbox and moves focus to the row that takes its place', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    const restore = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).filter((button) => button.textContent?.trim() === 'Restore')[1];
+    // Each row's button names its document as well.
+    const described = restore.getAttribute('aria-describedby')!;
+    expect(globalThis.document.getElementById(described)?.textContent).toBe(
+      'RE-2026-11-4711 (1).pdf',
+    );
+    restore.click();
+    fixture.detectChanges();
+    http
+      .expectOne({ url: `${LIST}/doc-3/restore`, method: 'POST' })
+      .flush(document('doc-3', 'RE-2026-11-4711 (1).pdf'));
+    await settle(fixture);
+    counts(http, { inbox: 6, attention: 1, trash: 2 });
+    await settle(fixture);
+
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual([
+      'Newsletter_November.pdf',
+      'Werbung_Bürobedarf.pdf',
+    ]);
+    expect(text(fixture)).toContain('“RE-2026-11-4711 (1).pdf” is back in the inbox.');
+    expect(tabs(fixture)).toEqual(['All 6', 'Needs attention 1', 'Trash 2 (on)']);
+    expect(globalThis.document.activeElement?.id).toBe('document-doc-7');
+
+    // The notice goes with its button; focus stays in the page.
+    fixture.nativeElement.querySelector('[role="status"] button[aria-label="Close"]').click();
+    await settle(fixture);
+    expect(text(fixture)).not.toContain('is back in the inbox');
+    expect(globalThis.document.activeElement?.id).toBe('documents');
+  });
+
+  it('deletes a document for good only once the member confirms it is no voucher', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Delete for good');
+    await settle(fixture);
+    // Focus starts on the safe choice (alertdialog pattern).
+    expect(globalThis.document.activeElement?.textContent?.trim()).toBe('Cancel');
+    expect(dialog().textContent).toContain('Delete for good?');
+    // Named in the dialog, so the member sees which file goes.
+    expect(dialog().querySelector('li')?.textContent).toContain('Newsletter_November.pdf');
+    expect(dialog().textContent).toContain(
+      '640 KB · checksum 9f2c41e8… · in the trash since Nov 14, 2026',
+    );
+    const remove = dialogButton('Delete for good');
+    expect(remove.disabled).toBe(true);
+
+    dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await settle(fixture);
+    expect(remove.disabled).toBe(false);
+    remove.click();
+    await settle(fixture);
+
+    http.expectOne({ url: `${LIST}/doc-5`, method: 'DELETE' }).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
+    await settle(fixture);
+    counts(http, { inbox: 5, attention: 1, trash: 2 });
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(2);
+    expect(text(fixture)).toContain(
+      '“Newsletter_November.pdf” was deleted for good. The audit log notes that the file existed.',
+    );
+  });
+
+  it('deletes nothing when the member cancels', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Delete for good');
+    await settle(fixture);
+    dialogButton('Cancel').click();
+    await settle(fixture);
+
+    http.expectNone({ method: 'DELETE' });
+    expect(rows(fixture).length).toBe(3);
+  });
+
+  it('takes a document out of the trash that someone else restored meanwhile', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-5/restore`).flush(null, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+    counts(http);
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(2);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      '“Newsletter_November.pdf” was changed by someone else meanwhile and is no longer in the trash.',
+    );
+  });
+
+  it('reloads the permissions when an action is no longer allowed, and says so', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-5/restore`).flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+    // Rights come with the list of organizations.
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+    await settle(fixture);
+    http
+      .match('/api/auth/organization')
+      .forEach((request) =>
+        request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+      );
+    await settle(fixture);
+    http.match(COUNTS).forEach((request) => request.flush(COUNTED));
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'You may no longer do this in this organization.',
+    );
+    expect(findButton(fixture, 'Restore')).toBeUndefined();
+  });
+
+  it('counts again when the member moved to another view during an action', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    const restore = http.expectOne(`${LIST}/doc-5/restore`);
+    clickButton(fixture, 'All 5');
+    fixture.detectChanges();
+    list(http).flush({ documents: [] });
+    restore.flush(document('doc-5', 'Newsletter_November.pdf'));
+    await settle(fixture);
+    counts(http, { inbox: 6, attention: 1, trash: 2 });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All 6 (on)', 'Needs attention 1', 'Trash 2']);
+  });
+
+  it('keeps the newest counts when an older answer arrives after them', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-5/restore`).flush(document('doc-5', 'Newsletter_November.pdf'));
+    await settle(fixture);
+    const older = http.expectOne(COUNTS);
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-3/restore`).flush(document('doc-3', 'RE-2026-11-4711 (1).pdf'));
+    await settle(fixture);
+    http.expectOne(COUNTS).flush({ inbox: 7, attention: 1, trash: 1 });
+    await settle(fixture);
+    older.flush({ inbox: 6, attention: 1, trash: 2 });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All 7', 'Needs attention 1', 'Trash 1 (on)']);
+  });
+
+  it('shows the next documents rather than an empty view when a page is emptied', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    clickButton(fixture, 'Trash 3');
+    fixture.detectChanges();
+    list(http).flush({
+      documents: [discarded('doc-5', 'Newsletter_November.pdf')],
+      nextUploadedAt: '2026-11-16T09:12:00Z',
+      nextId: 'doc-5',
+    });
+    await settle(fixture);
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-5/restore`).flush(document('doc-5', 'Newsletter_November.pdf'));
+    await settle(fixture);
+
+    expect(text(fixture)).not.toContain('The trash is empty');
+    const request = list(http);
+    expect(param(request, 'beforeId')).toBeNull();
+    request.flush({ documents: [discarded('doc-7', 'Werbung_Bürobedarf.pdf')] });
+    counts(http);
+    await settle(fixture);
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual(['Werbung_Bürobedarf.pdf']);
+  });
+
+  it('shows no failure of another view while the chosen one loads', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+
+    clickButton(fixture, 'Trash 3');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(text(fixture)).toContain('Loading documents…');
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+  });
+
+  it('opens a document in a window and shows the decision taken there in the list', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+
+    const open = fixture.nativeElement.querySelector(
+      'li[id] button[aria-haspopup="dialog"]',
+    ) as HTMLButtonElement;
+    expect(open.textContent).toContain('RE-2026-11-4711.pdf');
+    open.click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    const window = globalThis.document.querySelector('app-document-window') as HTMLElement;
+    const inWindow = (label: string) =>
+      Array.from(window.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === label,
+      )!;
+    inWindow('Put in the trash').click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+
+    expect(globalThis.document.querySelector('app-document-window')).toBeNull();
+    expect(text(fixture)).toContain('“RE-2026-11-4711.pdf” is in the trash.');
+    // While the list loads again, not only after: the row focus came back to is gone.
+    expect(globalThis.document.activeElement?.id).toBe('documents');
+    counts(http, { inbox: 4, attention: 1, trash: 4 });
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await settle(fixture);
+    expect(tabs(fixture)).toEqual(['All 4 (on)', 'Needs attention 1', 'Trash 4']);
+    expect(globalThis.document.activeElement?.id).toBe('documents');
+
+    // The trash kept it: the notice brings it back.
+    clickButton(fixture, 'Undo');
+    fixture.detectChanges();
+    http
+      .expectOne({ url: `${LIST}/doc-1/restore`, method: 'POST' })
+      .flush(document('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+    expect(text(fixture)).toContain('“RE-2026-11-4711.pdf” is back in the inbox.');
+    expect(findButton(fixture, 'Undo')).toBeUndefined();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    expect(rows(fixture).length).toBe(1);
+  });
+
+  it('says so when an undo fails, and keeps focus in the page', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    Array.from(
+      (globalThis.document.querySelector('app-document-window') as HTMLElement).querySelectorAll(
+        'button',
+      ),
+    )
+      .find((button) => button.textContent?.trim() === 'Put in the trash')!
+      .click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    // As a keyboard user presses it: focused first.
+    const undo = findButton(fixture, 'Undo')!;
+    undo.focus();
+    undo.click();
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-1/restore`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Something went wrong on our side.',
+    );
+    expect(globalThis.document.activeElement?.id).toBe('documents');
+  });
+
+  it('shows the list as it is when the undo finds the document gone from the trash', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    Array.from(
+      (globalThis.document.querySelector('app-document-window') as HTMLElement).querySelectorAll(
+        'button',
+      ),
+    )
+      .find((button) => button.textContent?.trim() === 'Put in the trash')!
+      .click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+
+    clickButton(fixture, 'Undo');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-1/restore`).flush(null, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      '“RE-2026-11-4711.pdf” is no longer in the trash.',
+    );
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+  });
+
+  it('shows the list as it is when the window changed only the original', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({
+      documents: [
+        document('doc-3', 'RE-2026-11-4711 (1).pdf', {
+          state: 'NEEDS_ATTENTION',
+          duplicateOf: 'doc-1',
+        }),
+        document('doc-1', 'RE-2026-11-4711.pdf'),
+      ],
+    });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1`).flush(document('doc-1', 'RE-2026-11-4711.pdf'));
+    http.expectOne(`${LIST}/doc-3/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    const window = globalThis.document.querySelector('app-document-window') as HTMLElement;
+    Array.from(window.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Compare with the original')!
+      .click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    (window.querySelector('button[aria-label="More on the existing file"]') as HTMLElement).click();
+    await settle(fixture);
+    Array.from(globalThis.document.querySelectorAll<HTMLButtonElement>('ui-menu button'))
+      .find((item) => item.textContent?.trim() === 'Put the existing file in the trash')!
+      .click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/discard`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1`).flush(discarded('doc-1', 'RE-2026-11-4711.pdf'));
+    await settle(fixture);
+
+    (window.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click();
+    await settle(fixture);
+
+    counts(http, { inbox: 4, attention: 1, trash: 4 });
+    list(http).flush({
+      documents: [
+        document('doc-3', 'RE-2026-11-4711 (1).pdf', {
+          state: 'NEEDS_ATTENTION',
+          duplicateOf: 'doc-1',
+        }),
+      ],
+    });
+    await settle(fixture);
+    expect(rows(fixture).length).toBe(1);
+  });
+
+  // The window lives outside the page: after a sign-out or a change of organization, no document
+  // of the one before may stay on screen.
+  it('closes the window when the page goes, as when the session ends', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    (
+      fixture.nativeElement.querySelector('li[id] button[aria-haspopup="dialog"]') as HTMLElement
+    ).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    expect(globalThis.document.querySelector('app-document-window')).not.toBeNull();
+
+    fixture.destroy();
+    await settle();
+
+    expect(globalThis.document.querySelector('app-document-window')).toBeNull();
+  });
+
+  it('loads further pages from where the last one ended', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({
+      documents: [document('doc-1', 'RE-2026-11-4711.pdf')],
+      nextUploadedAt: '2026-11-16T09:12:00Z',
+      nextId: 'doc-1',
+    });
+    await settle(fixture);
+
+    clickButton(fixture, 'Load more documents');
+    fixture.detectChanges();
+    const request = list(http);
+    expect(param(request, 'view')).toBe('INBOX');
+    expect(param(request, 'beforeUploadedAt')).toBe('2026-11-16T09:12:00Z');
+    expect(param(request, 'beforeId')).toBe('doc-1');
+    request.flush({ documents: [document('doc-2', 'Miete_Dezember_2026.pdf')] });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(2);
+    expect(findButton(fixture, 'Load more documents')).toBeUndefined();
+    expect(status(fixture)).toBe('More documents loaded: 1.');
+    expect(globalThis.document.activeElement?.id).toBe('document-doc-2');
+  });
+
+  it('never shows the answer for a view the member has left', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    const inbox = list(http);
+    await settle(fixture);
+
+    clickButton(fixture, 'Trash 3');
+    fixture.detectChanges();
+    const trashed = list(http);
+    inbox.flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+    expect(rows(fixture)).toEqual([]);
+
+    trashed.flush({ documents: [discarded('doc-5', 'Newsletter_November.pdf')] });
+    await settle(fixture);
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual(['Newsletter_November.pdf']);
+  });
+});

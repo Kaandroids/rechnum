@@ -1,9 +1,23 @@
 import { computed, Directive, input } from '@angular/core';
 import { FOCUS_OUTLINE } from './focus';
 
-/** `icon`: a square button with only an icon, such as the menu button; it needs an aria-label. */
+/**
+ * `danger-secondary`: a dangerous action beside others in a list, such as deleting for good next to
+ * restoring, which opens a dialog that asks first. `icon`: a square button with only an icon, such as
+ * the menu button; it needs an aria-label. `on-success`: an action inside a success notice, such as
+ * an undo; `on-success-icon` its icon button, such as closing it.
+ */
 export type ButtonVariant =
-  'primary' | 'accent' | 'secondary' | 'text' | 'danger' | 'danger-text' | 'icon';
+  | 'primary'
+  | 'accent'
+  | 'secondary'
+  | 'text'
+  | 'danger'
+  | 'danger-secondary'
+  | 'danger-text'
+  | 'on-success'
+  | 'on-success-icon'
+  | 'icon';
 export type ButtonSize = 'default' | 'small';
 
 const BASE =
@@ -18,7 +32,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: 'border border-line-strong bg-surface text-ink hover:bg-ground',
   text: 'bg-transparent text-accent hover:text-accent-strong',
   danger: 'bg-danger text-white hover:bg-danger-ink',
+  'danger-secondary': 'border border-danger bg-surface text-danger hover:bg-danger-surface',
   'danger-text': 'bg-transparent text-danger hover:text-danger-ink',
+  'on-success': 'border border-success-mark bg-surface text-success-ink hover:bg-success-surface',
+  'on-success-icon': 'shrink-0 bg-transparent text-success-ink hover:bg-success-line',
   icon: 'shrink-0 bg-transparent text-muted hover:bg-subtle hover:text-ink',
 };
 
@@ -47,7 +64,7 @@ export class UiButton {
   protected readonly classes = computed(() => {
     const variant = this.variant() || 'primary';
     const size = SIZES[this.size() || 'default'] ?? SIZES.default;
-    if (variant === 'icon') {
+    if (variant === 'icon' || variant === 'on-success-icon') {
       return `${BASE} ${size.square} ${VARIANTS.icon}`;
     }
     const textOnly = variant === 'text' || variant === 'danger-text';
