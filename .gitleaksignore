@@ -1,0 +1,4 @@
+# Findings that are no secrets, by fingerprint (commit:file:rule:line), so the same value elsewhere is still reported.
+# An unsigned test token ("header.e30.signature") in a test, replaced by the accessToken() helper in 7096391.
+# Gone from main once #296 is squashed; remove this line then.
+9badcbe57dd4bca14db0394a827acfe9b42e9079:frontend/src/app/document/inbox.spec.ts:generic-api-key:509
