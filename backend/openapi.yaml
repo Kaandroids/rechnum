@@ -1019,6 +1019,8 @@ components:
         id:
           type: string
           format: uuid
+        sha256:
+          type: string
         size:
           type: integer
           format: int64
@@ -1035,6 +1037,7 @@ components:
       required:
       - fileName
       - id
+      - sha256
       - size
       - state
       - uploadedAt
