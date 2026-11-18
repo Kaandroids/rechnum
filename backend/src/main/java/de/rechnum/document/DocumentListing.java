@@ -214,6 +214,8 @@ class DocumentListing {
             @Nullable UUID uploadedBy,
             @Nullable Instant uploadedSince) {
 
+        static final Filter NONE = new Filter(null, null, null);
+
         Filter {
             query = query == null || query.isBlank() ? null : query;
         }

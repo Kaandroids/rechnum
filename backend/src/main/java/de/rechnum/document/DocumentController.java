@@ -11,8 +11,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -47,9 +50,6 @@ import org.springframework.web.server.ResponseStatusException;
 class DocumentController {
 
     private final DocumentIntake intake;
-    // Text the database cannot store; refused as a bad request, not failed as a server error.
-    private static final String NO_NUL = "[^\\x00]*";
-
     private final DocumentListing listing;
     private final DocumentDecisions decisions;
     private final DocumentRepository documents;
@@ -175,19 +175,33 @@ class DocumentController {
             @RequestParam(defaultValue = "INBOX") DocumentView view,
             @RequestParam(required = false) @Nullable Instant beforeUploadedAt,
             @RequestParam(required = false) @Nullable UUID beforeId,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size,
-            @RequestParam(required = false)
-                    @Nullable
-                    @Size(max = 200)
-                    @Pattern(regexp = NO_NUL, message = "q holds a NUL")
-                    String q,
-            @RequestParam(required = false) @Nullable UUID uploadedBy,
-            @RequestParam(required = false) @Nullable Instant uploadedSince) {
+            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
         if ((beforeUploadedAt == null) != (beforeId == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "beforeUploadedAt and beforeId come together");
         }
         var before = beforeUploadedAt == null ? null : new DocumentListing.Cursor(beforeUploadedAt, beforeId);
-        return listing.page(view, new DocumentListing.Filter(q, uploadedBy, uploadedSince), before, size);
+        return listing.page(view, DocumentListing.Filter.NONE, before, size);
+    }
+
+    /**
+     * A view narrowed by a search and filters, newest first and paged like the list. A search term is often personal
+     * data: it travels in the body, never in a URL that request logs keep (ADR 0036).
+     */
+    @PostMapping("/search")
+    @RequiresPermission(Permission.VIEW_DOCUMENTS)
+    @Operation(summary = "Search a view of the inbox")
+    DocumentListing.DocumentPage searchDocuments(@RequestBody @Valid DocumentSearch search) {
+        if ((search.beforeUploadedAt() == null) != (search.beforeId() == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "beforeUploadedAt and beforeId come together");
+        }
+        var before = search.beforeUploadedAt() == null
+                ? null
+                : new DocumentListing.Cursor(search.beforeUploadedAt(), search.beforeId());
+        return listing.page(
+                search.view() == null ? DocumentView.INBOX : search.view(),
+                search.filter().toFilter(),
+                before,
+                search.size() == null ? 50 : search.size());
     }
 
     @GetMapping("/{documentId}")
@@ -204,16 +218,17 @@ class DocumentController {
 
     @GetMapping("/counts")
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
-    @Operation(summary = "Count the documents of each view of the inbox, those matching the filter if one is given")
-    DocumentListing.DocumentCounts countDocuments(
-            @RequestParam(required = false)
-                    @Nullable
-                    @Size(max = 200)
-                    @Pattern(regexp = NO_NUL, message = "q holds a NUL")
-                    String q,
-            @RequestParam(required = false) @Nullable UUID uploadedBy,
-            @RequestParam(required = false) @Nullable Instant uploadedSince) {
-        return listing.counts(new DocumentListing.Filter(q, uploadedBy, uploadedSince));
+    @Operation(summary = "Count the documents of each view of the inbox")
+    DocumentListing.DocumentCounts countDocuments() {
+        return listing.counts(DocumentListing.Filter.NONE);
+    }
+
+    /** How many match in each view, so a search shows where else it found something (ADR 0036). */
+    @PostMapping("/search/counts")
+    @RequiresPermission(Permission.VIEW_DOCUMENTS)
+    @Operation(summary = "Count the documents of each view of the inbox that match a search")
+    DocumentListing.DocumentCounts countSearch(@RequestBody @Valid DocumentFilter filter) {
+        return listing.counts(filter.toFilter());
     }
 
     @GetMapping("/uploaders")
@@ -265,4 +280,59 @@ class DocumentController {
     static String downloadName(String fileName) {
         return fileName.toLowerCase(Locale.ROOT).endsWith(".pdf") ? fileName : fileName + ".pdf";
     }
+
+    /**
+     * A search and filters of the inbox (#317).
+     *
+     * @param query a part of the file name, in any case, as typed
+     * @param uploadedBy who uploaded the documents
+     * @param uploadedSince uploaded at or after
+     */
+    record DocumentFilter(
+            // Text the database cannot store is refused as a bad request, not failed as a server error.
+            @Schema(types = {"string", "null"}) @Nullable @Size(max = 200) @Pattern(regexp = "[^\\x00]*")
+            String query,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "uuid")
+            @Nullable
+            UUID uploadedBy,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date-time")
+            @Nullable
+            Instant uploadedSince) {
+
+        DocumentListing.Filter toFilter() {
+            return new DocumentListing.Filter(query, uploadedBy, uploadedSince);
+        }
+    }
+
+    /**
+     * A view, its search and filters, and the page to read.
+     *
+     * @param view {@code INBOX} when none is given
+     * @param beforeUploadedAt with {@code beforeId}, the {@code nextUploadedAt} of the page before
+     * @param size 50 when none is given
+     */
+    record DocumentSearch(
+            @Nullable DocumentView view,
+            @NotNull @Valid DocumentFilter filter,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date-time")
+            @Nullable
+            Instant beforeUploadedAt,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "uuid")
+            @Nullable
+            UUID beforeId,
+
+            @Schema(types = {"integer", "null"}) @Nullable @Min(1) @Max(100)
+            Integer size) {}
 }
