@@ -1308,6 +1308,12 @@
         <target>Angaben zum Beleg</target>
       </segment>
     </unit>
+    <unit id="5294411145072380971">
+      <segment state="translated">
+        <source>, <ph id="0" equiv="INTERPOLATION" disp="{{ active() }}"/> active</source>
+        <target>, <ph id="0" equiv="INTERPOLATION" disp="{{ active() }}"/> aktiv</target>
+      </segment>
+    </unit>
     <unit id="8088802831666839985">
       <segment state="translated">
         <source>Put in the trash</source>
@@ -2257,6 +2263,12 @@
         <target>Ablehnen</target>
       </segment>
     </unit>
+    <unit id="8154358142763300729">
+      <segment state="translated">
+        <source>Remove filter: <ph id="0" equiv="filter" disp="this.label()"/></source>
+        <target>Filter entfernen: <ph id="0" equiv="filter" disp="this.label()"/></target>
+      </segment>
+    </unit>
     <unit id="8156019776222909513">
       <segment state="translated">
         <source>These are more entries than one export holds. Choose a shorter period and export period by period.</source>
@@ -2493,6 +2505,12 @@
       <segment state="translated">
         <source>View</source>
         <target>Ansehen</target>
+      </segment>
+    </unit>
+    <unit id="8829497237648100098">
+      <segment state="translated">
+        <source>Filter</source>
+        <target>Filter</target>
       </segment>
     </unit>
     <unit id="8833236622039219611">

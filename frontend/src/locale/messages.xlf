@@ -1091,6 +1091,11 @@
         <source>About the document</source>
       </segment>
     </unit>
+    <unit id="5294411145072380971">
+      <segment>
+        <source>, <ph id="0" equiv="INTERPOLATION" disp="{{ active() }}"/> active</source>
+      </segment>
+    </unit>
     <unit id="8088802831666839985">
       <segment>
         <source>Put in the trash</source>
@@ -1883,6 +1888,11 @@
         <source>Decline</source>
       </segment>
     </unit>
+    <unit id="8154358142763300729">
+      <segment>
+        <source>Remove filter: <ph id="0" equiv="filter" disp="this.label()"/></source>
+      </segment>
+    </unit>
     <unit id="8156019776222909513">
       <segment>
         <source>These are more entries than one export holds. Choose a shorter period and export period by period.</source>
@@ -2080,6 +2090,11 @@
       </notes>
       <segment>
         <source>View</source>
+      </segment>
+    </unit>
+    <unit id="8829497237648100098">
+      <segment>
+        <source>Filter</source>
       </segment>
     </unit>
     <unit id="8833236622039219611">

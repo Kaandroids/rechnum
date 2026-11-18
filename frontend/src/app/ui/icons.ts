@@ -19,6 +19,7 @@ export const ICONS = {
   menu: 'M2.5 4h11M2.5 8h11M2.5 12h11',
   add: 'M8 3v10M3 8h10',
   search: 'M7 12a5 5 0 100-10 5 5 0 000 10zM14 14l-3.5-3.5',
+  filter: 'M2 4h12M4.5 8h7M7 12h2',
   check: 'M3 8.5l3 3 7-7',
   expand: 'M4 6l4 4 4-4',
   choose: 'M5 6l3-3 3 3M5 10l3 3 3-3',
