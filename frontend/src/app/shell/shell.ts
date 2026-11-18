@@ -32,6 +32,7 @@ import { SIDEBAR_SHORTCUT } from './shortcut';
 import { AccountMenu } from './account-menu';
 import { OrganizationSwitcher } from './organization-switcher';
 import { opensInPlace, Sidebar } from './sidebar';
+import { UploadsUnderWay } from '../document/uploads-under-way';
 
 const COLLAPSED_KEY = 'rechnum.sidebar-collapsed';
 
@@ -201,6 +202,7 @@ export class Shell {
   protected readonly organizations = inject(Organizations);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
+  private readonly uploadsUnderWay = inject(UploadsUnderWay);
   private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
   private readonly drawer = viewChild.required<TemplateRef<unknown>>('drawer');
@@ -378,6 +380,14 @@ export class Shell {
   protected async switchTo(organization: UserOrganization) {
     // A second pick does not overtake the first; the card stays enabled, so focus can return to it.
     if (this.switching) {
+      return;
+    }
+    // The page starts anew in the other organization: files still to upload would be dropped.
+    // Without any, the switch starts at once, not a turn later.
+    if (
+      this.uploadsUnderWay.files().length > 0 &&
+      !(await this.uploadsUnderWay.mayLeave(organization.name))
+    ) {
       return;
     }
     this.switching = true;
