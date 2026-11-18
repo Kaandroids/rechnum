@@ -120,9 +120,8 @@ interface Cursor {
         <button [uiSegment]="view() === each" (click)="pick(each)">
           {{ viewLabel(each) }}
           @if (counts(); as counts) {
-            <span class="font-mono text-xs" [class.text-muted]="view() === each">{{
-              countOf(counts, each)
-            }}</span>
+            <!-- In the segment's own color: white on the chosen one. -->
+            <span class="font-mono text-xs">{{ countOf(counts, each) }}</span>
           }
         </button>
       }
