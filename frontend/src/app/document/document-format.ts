@@ -63,3 +63,8 @@ export function confirmDeletion(
     action: $localize`Delete for good`,
   });
 }
+
+/** In doubt as a possible duplicate, only while not in the trash: a discarded copy is out of the work. */
+export function inDoubt(document: DocumentSummary): boolean {
+  return document.state === 'NEEDS_ATTENTION' && !document.discardedAt;
+}
