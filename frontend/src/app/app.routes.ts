@@ -1,8 +1,7 @@
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './auth/guards';
 import { Session } from './auth/session';
-import { UploadsUnderWay } from './document/uploads-under-way';
 import { PATH_LABEL } from './shell/page-path';
 
 export const routes: Routes = [
@@ -86,8 +85,17 @@ export const routes: Routes = [
         loadComponent: () => import('./document/upload').then((m) => m.Upload),
         // Leaving drops the files still to upload: asked first (design canvas, W1). Not after the
         // session ended, which nothing could upload in anyway.
+        // Loaded when asked, like the page: the question's dialog stays out of the first download.
         canDeactivate: [
-          () => !inject(Session).authenticated() || inject(UploadsUnderWay).mayLeave(),
+          () => {
+            if (!inject(Session).authenticated()) {
+              return true;
+            }
+            const injector = inject(Injector);
+            return import('./document/uploads-under-way').then((m) =>
+              injector.get(m.UploadsUnderWay).mayLeave(),
+            );
+          },
         ],
       },
       {
