@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -53,10 +54,13 @@ class DocumentListing {
             from documents
             where tenant_id = :organization""";
 
-    /** Newest first; a page ends after {@code size} documents and names where the next one begins. */
+    /**
+     * Newest first, narrowed by the filter; a page ends after {@code size} documents and names where the next one
+     * begins.
+     */
     @Transactional(readOnly = true)
-    DocumentPage page(DocumentView view, @Nullable Cursor before, int size) {
-        var select = SELECT + " and " + view.condition;
+    DocumentPage page(DocumentView view, Filter filter, @Nullable Cursor before, int size) {
+        var select = SELECT + " and " + view.condition + filter.condition();
         // Two shapes, so the one with a cursor seeks in the index instead of reading every newer row.
         var query = before == null
                 ? jdbc.sql(select + " order by uploaded_at desc, id desc limit :limit")
@@ -64,7 +68,8 @@ class DocumentListing {
                                 + " order by uploaded_at desc, id desc limit :limit")
                         .param("beforeAt", before.uploadedAt().atOffset(ZoneOffset.UTC))
                         .param("beforeId", before.id());
-        var found = query.param("organization", member.organizationId())
+        var found = filter.bind(query)
+                .param("organization", member.organizationId())
                 .param("limit", size + 1)
                 .query(ROW)
                 .list();
@@ -111,20 +116,47 @@ class DocumentListing {
                 .toList();
     }
 
-    /** How many documents each view holds, for its tab. */
+    /**
+     * How many documents each view holds, for its tab; with a filter, how many of them match it, so a search shows
+     * where else it found something.
+     */
     @Transactional(readOnly = true)
-    DocumentCounts counts() {
-        return jdbc.sql("""
+    DocumentCounts counts(Filter filter) {
+        var query = jdbc.sql("""
                         select count(*) filter (where %s) as inbox,
                                count(*) filter (where %s) as attention,
                                count(*) filter (where %s) as trash
                         from documents
                         where tenant_id = :organization""".formatted(
-                        DocumentView.INBOX.condition, DocumentView.ATTENTION.condition, DocumentView.TRASH.condition))
+                        DocumentView.INBOX.condition, DocumentView.ATTENTION.condition, DocumentView.TRASH.condition)
+                + filter.condition());
+        return filter.bind(query)
                 .param("organization", member.organizationId())
                 .query((row, number) ->
                         new DocumentCounts(row.getLong("inbox"), row.getLong("attention"), row.getLong("trash")))
                 .single();
+    }
+
+    /**
+     * Who uploaded documents to the organization, to filter by: by name, as the documents show them. A deleted account
+     * is not among them: its documents keep no uploader.
+     */
+    @Transactional(readOnly = true)
+    List<DocumentUploader> uploaders() {
+        var people = jdbc.sql("select distinct uploaded_by from documents"
+                        + " where tenant_id = :organization and uploaded_by is not null")
+                .param("organization", member.organizationId())
+                .query(UUID.class)
+                .list();
+        var profiles = accounts.profilesOf(people);
+        var members = member.membersAmong(people);
+        return people.stream()
+                .map(userId -> {
+                    var person = person(userId, profiles, members);
+                    return new DocumentUploader(userId, person.firstName(), person.lastName(), person.email());
+                })
+                .sorted(Comparator.comparing(DocumentUploader::sortKey))
+                .toList();
     }
 
     /**
@@ -162,6 +194,45 @@ class DocumentListing {
 
     /** Where a page begins: after this document in the order of the list. */
     record Cursor(Instant uploadedAt, UUID id) {}
+
+    /**
+     * What the list and the counts are narrowed to (#317); all empty: every document of a view.
+     *
+     * @param query a part of the file name, in any case
+     * @param uploadedBy who uploaded it
+     * @param uploadedSince uploaded at or after
+     */
+    record Filter(
+            @Nullable String query,
+            @Nullable UUID uploadedBy,
+            @Nullable Instant uploadedSince) {
+
+        Filter {
+            query = query == null || query.isBlank() ? null : query.strip();
+        }
+
+        // Fixed SQL with named parameters, never built from the request's values.
+        String condition() {
+            return (query == null ? "" : " and file_name ilike :namePart escape '\\'")
+                    + (uploadedBy == null ? "" : " and uploaded_by = :uploadedBy")
+                    + (uploadedSince == null ? "" : " and uploaded_at >= :uploadedSince");
+        }
+
+        JdbcClient.StatementSpec bind(JdbcClient.StatementSpec statement) {
+            if (query != null) {
+                // A % or _ in a file name is searched for as itself.
+                var escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+                statement = statement.param("namePart", "%" + escaped + "%");
+            }
+            if (uploadedBy != null) {
+                statement = statement.param("uploadedBy", uploadedBy);
+            }
+            if (uploadedSince != null) {
+                statement = statement.param("uploadedSince", uploadedSince.atOffset(ZoneOffset.UTC));
+            }
+            return statement;
+        }
+    }
 
     /**
      * @param nextUploadedAt with {@code nextId}, pass as {@code beforeUploadedAt} and {@code beforeId} for the next
@@ -221,4 +292,20 @@ class DocumentListing {
             @Schema(types = {"string", "null"}) @Nullable String email) {}
 
     record DocumentCounts(long inbox, long attention, long trash) {}
+
+    /** Someone who uploaded documents to the organization, as the documents name them. */
+    record DocumentUploader(
+            UUID userId,
+            @Schema(types = {"string", "null"}) @Nullable String firstName,
+            @Schema(types = {"string", "null"}) @Nullable String lastName,
+            @Schema(types = {"string", "null"}) @Nullable String email) {
+
+        // By name; those known only by their email address after them.
+        private String sortKey() {
+            var name = Stream.of(firstName, lastName).filter(Objects::nonNull).reduce((a, b) -> a + " " + b);
+            return name.map(each -> "0 " + each)
+                    .orElse("1 " + Objects.requireNonNullElse(email, ""))
+                    .toLowerCase(java.util.Locale.ROOT);
+        }
+    }
 }

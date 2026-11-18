@@ -13,9 +13,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -169,12 +171,15 @@ class DocumentController {
             @RequestParam(defaultValue = "INBOX") DocumentView view,
             @RequestParam(required = false) @Nullable Instant beforeUploadedAt,
             @RequestParam(required = false) @Nullable UUID beforeId,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size,
+            @RequestParam(required = false) @Nullable @Size(max = 200) String q,
+            @RequestParam(required = false) @Nullable UUID uploadedBy,
+            @RequestParam(required = false) @Nullable Instant uploadedSince) {
         if ((beforeUploadedAt == null) != (beforeId == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "beforeUploadedAt and beforeId come together");
         }
         var before = beforeUploadedAt == null ? null : new DocumentListing.Cursor(beforeUploadedAt, beforeId);
-        return listing.page(view, before, size);
+        return listing.page(view, new DocumentListing.Filter(q, uploadedBy, uploadedSince), before, size);
     }
 
     @GetMapping("/{documentId}")
@@ -191,9 +196,19 @@ class DocumentController {
 
     @GetMapping("/counts")
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
-    @Operation(summary = "Count the documents of each view of the inbox")
-    DocumentListing.DocumentCounts countDocuments() {
-        return listing.counts();
+    @Operation(summary = "Count the documents of each view of the inbox, those matching the filter if one is given")
+    DocumentListing.DocumentCounts countDocuments(
+            @RequestParam(required = false) @Nullable @Size(max = 200) String q,
+            @RequestParam(required = false) @Nullable UUID uploadedBy,
+            @RequestParam(required = false) @Nullable Instant uploadedSince) {
+        return listing.counts(new DocumentListing.Filter(q, uploadedBy, uploadedSince));
+    }
+
+    @GetMapping("/uploaders")
+    @RequiresPermission(Permission.VIEW_DOCUMENTS)
+    @Operation(summary = "List who uploaded documents to the organization, to filter the inbox by")
+    List<DocumentListing.DocumentUploader> listUploaders() {
+        return listing.uploaders();
     }
 
     /**
