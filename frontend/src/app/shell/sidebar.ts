@@ -9,7 +9,7 @@ import {
   output,
 } from '@angular/core';
 import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
-import { UiIcon, UiTooltip } from '../ui';
+import { IconName, UiIcon, UiTooltip } from '../ui';
 import { FOCUS_OUTLINE } from '../ui/focus';
 import { NavGroup } from './navigation';
 import { SIDEBAR_SHORTCUT } from './shortcut';
@@ -77,7 +77,7 @@ const EXACT: IsActiveMatchOptions = { ...SUBTREE, paths: 'exact' };
               tooltipSide="end"
               (click)="followed($event)"
             >
-              <ui-icon [path]="entry.item.icon" />
+              <ui-icon [name]="entry.item.icon" />
               @if (!collapsed()) {
                 <span class="flex-1">{{ entry.item.label }}</span>
               }
@@ -106,7 +106,7 @@ const EXACT: IsActiveMatchOptions = { ...SUBTREE, paths: 'exact' };
         tooltipSide="end"
         (click)="toggled.emit()"
       >
-        <ui-icon [path]="icon()" />
+        <ui-icon [name]="icon()" />
         @if (!collapsed()) {
           <span i18n>Collapse</span>
         }
@@ -136,10 +136,8 @@ export class Sidebar {
   protected readonly keyShortcut = SIDEBAR_SHORTCUT.aria;
   private readonly keyHint = SIDEBAR_SHORTCUT.hint;
 
-  protected readonly icon = computed(() =>
-    this.collapsed()
-      ? 'M2.5 2.5h11v11h-11zM6 2.5v11M8.5 6l2 2-2 2'
-      : 'M2.5 2.5h11v11h-11zM6 2.5v11M10.5 6L8.5 8l2 2',
+  protected readonly icon = computed<IconName>(() =>
+    this.collapsed() ? 'expandSidebar' : 'collapseSidebar',
   );
   protected readonly label = computed(() =>
     this.collapsed() ? $localize`Expand sidebar` : $localize`Collapse sidebar`,

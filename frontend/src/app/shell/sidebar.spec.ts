@@ -19,13 +19,13 @@ class Host {
   readonly collapsed = signal(false);
   followed = 0;
   readonly groups: NavGroup[] = [
-    { items: [{ path: '/', label: 'Overview', icon: '', exact: true }] },
+    { items: [{ path: '/', label: 'Overview', icon: 'overview', exact: true }] },
     {
       label: 'Accounting',
       items: [
-        { path: '/inbox', label: 'Inbox', icon: '', count: 4 },
-        { path: '/bank', label: 'Bank', icon: '' },
-        { path: '/documents', label: 'Documents', icon: '', count: 1500 },
+        { path: '/inbox', label: 'Inbox', icon: 'overview', count: 4 },
+        { path: '/bank', label: 'Bank', icon: 'overview' },
+        { path: '/documents', label: 'Documents', icon: 'overview', count: 1500 },
       ],
     },
   ];

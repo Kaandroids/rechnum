@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { Tone, TONE_CLASSES } from './tone';
+import { UiIcon } from './icon';
+import { Tone, TONE_CLASSES, TONE_ICONS } from './tone';
 
 export type AlertTone = Tone;
 
@@ -11,42 +12,14 @@ export type AlertTone = Tone;
  */
 @Component({
   selector: 'ui-alert',
+  imports: [UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class]': 'classes()',
     '[attr.role]': "tone() === 'danger' ? 'alert' : 'status'",
   },
   template: `
-    <svg
-      class="mt-px shrink-0"
-      width="18"
-      height="18"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      @switch (tone()) {
-        @case ('attention') {
-          <path d="M8 1.8l6.6 11.7H1.4z" />
-          <path d="M8 6.2v3.3M8 11.4v.4" />
-        }
-        @case ('danger') {
-          <circle cx="8" cy="8" r="6.5" />
-          <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" />
-        }
-        @case ('success') {
-          <circle cx="8" cy="8" r="6.5" />
-          <path d="M5 8.3l2 2 4-4.3" />
-        }
-        @default {
-          <circle cx="8" cy="8" r="6.5" />
-          <path d="M8 7.5v4M8 4.5V5" />
-        }
-      }
-    </svg>
+    <ui-icon class="mt-px" [name]="mark()" [strokeWidth]="2" />
     <!-- At least 12rem wide: on a phone the actions go below rather than squeeze the text. -->
     <div class="min-w-0 flex-1 basis-48"><ng-content /></div>
     <ng-content select="[data-alert-action]" />
@@ -54,6 +27,8 @@ export type AlertTone = Tone;
 })
 export class UiAlert {
   readonly tone = input<AlertTone>('danger');
+
+  protected readonly mark = computed(() => TONE_ICONS[this.tone()]);
 
   protected readonly classes = computed(
     () =>
