@@ -1,5 +1,5 @@
 import { Permission } from '../api';
-import { IconName } from '../ui';
+import type { IconName } from '../ui/icons';
 
 export interface NavItem {
   path: string;

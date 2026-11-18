@@ -188,16 +188,12 @@ import {
                 tooltipSide="end"
                 class="flex size-10 items-center justify-center rounded-sm text-muted hover:bg-subtle"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2" />
-                </svg>
+                <ui-icon name="overview" [size]="16" />
               </a>
             }
           </nav>
           <button uiButton="icon" size="small" type="button" aria-label="Help" uiTooltip="Help">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" />
-            </svg>
+            <ui-icon name="info" [size]="16" />
           </button>
           <button uiButton="secondary" size="small" type="button" uiTooltip="">No tooltip</button>
         </div>
