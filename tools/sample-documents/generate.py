@@ -3,7 +3,7 @@
 business, and files that test what uploading and the document window do with them.
 
 Python 3.9+, standard library only. The output is the same bytes on every run, so a file uploaded
-again is always found to be a copy. Usage: python3 tools/sample-documents/generate.py [out-dir]
+again is always found to be a copy. Usage: python3 tools/sample-documents/generate.py [new-or-empty-out-dir]
 """
 
 import hashlib
@@ -16,8 +16,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 # All of it is invented: names, addresses, VAT ids and bank accounts are examples, not real ones.
+# The VAT ids and IBANs carry valid check digits, so a check of their form takes them.
 CUSTOMER = ["Muster GmbH", "z. Hd. Buchhaltung", "Musterstraße 1", "10115 Berlin"]
-CUSTOMER_VAT_ID = "DE123456789"
+CUSTOMER_VAT_ID = "DE123456788"
 
 # A4 in points.
 A4 = (595, 842)
@@ -40,24 +41,24 @@ class Supplier:
 
 
 KAISER = Supplier(
-    "Kaiser Bürobedarf GmbH", "Spitalerstraße 12", "20095 Hamburg", "DE811111111",
+    "Kaiser Bürobedarf GmbH", "Spitalerstraße 12", "20095 Hamburg", "DE811111113",
     "DE89 3704 0044 0532 0130 00", "COBADEFFXXX", "Commerzbank Hamburg",
     "Amtsgericht Hamburg HRB 123456", "Martina Kaiser", "040 1234567", "rechnung@kaiser-buerobedarf.example",
 )
 NETHOST = Supplier(
-    "NetHost Rechenzentrum AG", "Hanauer Landstraße 300", "60314 Frankfurt am Main", "DE822222222",
+    "NetHost Rechenzentrum AG", "Hanauer Landstraße 300", "60314 Frankfurt am Main", "DE822222228",
     "DE02 1203 0000 0000 2020 51", "BYLADEM1001", "DKB Berlin",
     "Amtsgericht Frankfurt am Main HRB 98765", "Vorstand: Dr. Jonas Brandt", "069 9876543",
     "billing@nethost.example",
 )
 WEBER = Supplier(
-    "Fachverlag Weber KG", "Leopoldstraße 44", "80802 München", "DE833333333",
-    "DE12 7015 0000 0012 3456 78", "SSKMDEMMXXX", "Stadtsparkasse München",
+    "Fachverlag Weber KG", "Leopoldstraße 44", "80802 München", "DE833333336",
+    "DE66 7015 0000 0001 2345 67", "SSKMDEMMXXX", "Stadtsparkasse München",
     "Amtsgericht München HRA 54321", "Klaus Weber", "089 5550123", "vertrieb@fachverlag-weber.example",
 )
 SCHULZ = Supplier(
-    "Elektro Schulz e.K.", "Sonnenallee 210", "12059 Berlin", "DE844444444",
-    "DE75 1005 0000 0190 0000 44", "BELADEBEXXX", "Berliner Sparkasse",
+    "Elektro Schulz e.K.", "Sonnenallee 210", "12059 Berlin", "DE844444446",
+    "DE82 1005 0000 0190 0000 44", "BELADEBEXXX", "Berliner Sparkasse",
     "Amtsgericht Charlottenburg HRA 44556 B", "Inhaber: Peter Schulz", "030 6123456",
     "buero@elektro-schulz.example",
 )
@@ -86,6 +87,7 @@ class Invoice:
     items: list
     due: str
     note: str = ""
+    direct_debit: bool = False
     title: str = "Rechnung"
     extra_lines: list = field(default_factory=list)
 
@@ -346,23 +348,24 @@ def invoice_pages(invoice: Invoice, rows_per_page: int = 18):
             page.text(330, y - 4, "Summe netto", 9.5)
             page.right(A4[0] - 60, y - 4, money(net), 9.5)
             y -= 18
+            gross = net
             for rate in sorted({item.rate for item in invoice.items}):
                 base = sum((item.net for item in invoice.items if item.rate == rate), Decimal("0"))
                 tax = (base * rate / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
+                gross += tax
                 page.text(330, y - 4, f"zzgl. {rate} % USt auf {money(base)}", 9.5)
                 page.right(A4[0] - 60, y - 4, money(tax), 9.5)
                 y -= 16
-            gross = net + sum(
-                ((sum((i.net for i in invoice.items if i.rate == r), Decimal("0")) * r / 100)
-                 .quantize(Decimal("0.01"), ROUND_HALF_UP) for r in {i.rate for i in invoice.items}),
-                Decimal("0"),
-            )
             page.line(330, y + 6, A4[0] - 56, y + 6, width=1, gray=0)
             page.text(330, y - 8, "Rechnungsbetrag", 11, bold=True)
             page.right(A4[0] - 60, y - 8, money(gross), 11, bold=True)
             y -= 40
-            page.text(56, y, f"Zahlbar ohne Abzug bis zum {invoice.due} auf das unten genannte Konto.", 9.5)
-            page.text(56, y - 13, f"Bitte geben Sie als Verwendungszweck die Rechnungsnummer {invoice.number} an.", 9.5)
+            if invoice.direct_debit:
+                page.text(56, y, f"Der Betrag wird am {invoice.due} per SEPA-Lastschrift von Ihrem Konto eingezogen.", 9.5)
+                page.text(56, y - 13, "Mandatsreferenz NH-55021-01 · Gläubiger-ID DE98ZZZ09999999999", 9.5)
+            else:
+                page.text(56, y, f"Zahlbar ohne Abzug bis zum {invoice.due} auf das unten genannte Konto.", 9.5)
+                page.text(56, y - 13, f"Bitte geben Sie als Verwendungszweck die Rechnungsnummer {invoice.number} an.", 9.5)
             if invoice.note:
                 page.text(56, y - 32, invoice.note, 9.5)
         footer(page, supplier, page_index + 1, len(chunks))
@@ -394,7 +397,7 @@ def invoices():
                 Item("Tägliches Backup, 30 Tage", d(1), "Mon.", d("9.50"), 19),
             ],
             "15.11.2026",
-            note="Der Betrag wird per SEPA-Lastschrift von Ihrem Konto eingezogen.",
+            direct_debit=True,
         ),
         "Fachverlag_Weber_RE-88213.pdf": Invoice(
             WEBER, "88213", "10.11.2026", "Lieferung am 10.11.2026", "W-7781",
@@ -517,20 +520,30 @@ def delivery_note(path: Path):
     write_pdf(path, [page], "Lieferschein")
 
 
-def scanned(path: Path, title: str, megabytes: float):
-    """A scanned bundle of the given size: one page image, as a scanner stores it."""
-    rng = random.Random(title)
+# The upload limit of the app (frontend upload.ts, backend DocumentIntake): 20 MiB.
+LIMIT = 20 * 1024 * 1024
+
+
+def scanned(path: Path, title: str, size: int, over: bool = False):
+    """A scanned bundle, one page image as a scanner stores it: the largest file of at most `size`
+    bytes, or with `over` the smallest one larger than it."""
     width = 2480
-    rows = int(megabytes * 1_000_000 / (width * 3)) + 1
-    # Paper-coloured noise compresses no better than a real scan.
-    data = bytes(min(255, 235 + rng.randrange(20)) for _ in range(width * 3 * rows))
-    page = Page()
-    # Stored as is: compressed, the noise would come out smaller than a scan of that size.
-    page.image("Scan", 0, 0, A4[0], A4[1], width, rows, data, compress=False)
-    page.text(56, 780, title, 14, bold=True)
-    pdf = Pdf(path.name.encode())
-    pdf_bytes = pdf.build([page], {"Title": title, "Producer": "rechnum sample documents"})
-    path.write_bytes(pdf_bytes)
+    row = width * 3
+    # Paper-coloured noise compresses no better than a real scan; stored as is, compressed it
+    # would come out smaller than a scan of that size.
+    noise = random.Random(title).randbytes(size + 2 * row).translate(bytes(235 + b % 20 for b in range(256)))
+
+    def build(rows):
+        page = Page()
+        page.image("Scan", 0, 0, A4[0], A4[1], width, rows, noise[: rows * row], compress=False)
+        page.text(56, 780, title, 14, bold=True)
+        return write_pdf(path, [page], title)
+
+    rows = max(1, (size - len(build(1))) // row + 1)
+    while len(build(rows)) > size:
+        rows -= 1
+    if over:
+        build(rows + 1)
 
 
 def jpeg(path: Path):
@@ -546,15 +559,21 @@ def jpeg(path: Path):
     ))
 
 
+DEFAULT_OUT = Path(__file__).parent / "out"
+
+
 def main(out: Path):
-    if out.exists():
+    if out.exists() and any(out.iterdir()):
+        # Cleared only when it is our own folder: a folder given by mistake keeps its files.
+        if out.resolve() != DEFAULT_OUT.resolve():
+            sys.exit(f"{out} is not empty: give a new or empty folder.")
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
     # A. Invoices of the suppliers to Muster GmbH.
     for name, invoice in invoices().items():
         write_pdf(out / name, invoice_pages(invoice), f"{invoice.title} {invoice.number}")
-    receipt(out / "Tankquittung_Aral_14-11.pdf")
+    receipt(out / "Tankquittung_Suedkreuz_14-11.pdf")
 
     # B. What uploading checks.
     original = out / "RE-2026-11-4711_Kaiser_Buerobedarf.pdf"
@@ -564,8 +583,9 @@ def main(out: Path):
     again = invoices()["RE-2026-11-4711_Kaiser_Buerobedarf.pdf"]
     write_pdf(out / "RE-2026-11-4711_Kaiser_Buerobedarf_neu_gescannt.pdf", invoice_pages(again),
               f"{again.title} {again.number}", salt="neu gescannt")
-    scanned(out / "Jahresordner_2025_gescannt.pdf", "Jahresordner 2025, gescannt", 22)
-    scanned(out / "Sammelscan_19MB.pdf", "Sammelscan, knapp unter 20 MB", 19.5)
+    scanned(out / "Jahresordner_2025_gescannt.pdf", "Jahresordner 2025, gescannt", 22_000_000)
+    scanned(out / "Sammelscan_knapp_unter_20MB.pdf", "Sammelscan, knapp unter 20 MB", LIMIT)
+    scanned(out / "Sammelscan_knapp_ueber_20MB.pdf", "Sammelscan, knapp über 20 MB", LIMIT, over=True)
     jpeg(out / "Foto_Quittung.jpg")
     (out / "Rechnung_angeblich.pdf").write_text(
         "Dies ist keine PDF-Datei, sondern Text mit der Endung .pdf.\n", encoding="utf-8")
@@ -582,11 +602,15 @@ def main(out: Path):
             "im November erhalten Sie 15 % Rabatt auf alle Ordner und Schreibwaren.",
             "Der Gutschein gilt bis zum 30.11.2026 im Onlineshop.", "",
             "Dies ist ein Newsletter und keine Rechnung."])
-    broken = write_pdf(out / "Defekt_abgeschnitten.pdf",
-                       invoice_pages(invoices()["Fachverlag_Weber_RE-88213.pdf"]), "Rechnung 88213")
+    # Numbers of their own, so they are never taken for a copy of another sample invoice.
+    cut = invoices()["Fachverlag_Weber_RE-88213.pdf"]
+    cut.number = "88290"
+    broken = write_pdf(out / "Defekt_abgeschnitten.pdf", invoice_pages(cut), "Rechnung 88290")
     (out / "Defekt_abgeschnitten.pdf").write_bytes(broken[: len(broken) * 6 // 10])
-    write_pdf(out / "Verschluesselt_Passwort.pdf", invoice_pages(invoices()["NetHost_Rechnung_2026-11.pdf"]),
-              "Rechnung NH-2026-118204", password="rechnum")
+    locked = invoices()["NetHost_Rechnung_2026-11.pdf"]
+    locked.number = "NH-2026-118650"
+    write_pdf(out / "Verschluesselt_Passwort.pdf", invoice_pages(locked), "Rechnung NH-2026-118650",
+              password="rechnum")
     delivery_note(out / "Lieferschein_quer.pdf")
 
     for path in sorted(out.iterdir()):
@@ -594,4 +618,4 @@ def main(out: Path):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "out")
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_OUT)
