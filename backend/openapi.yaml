@@ -440,6 +440,7 @@ paths:
           - "null"
           maxLength: 200
           minLength: 0
+          pattern: "[^\\x00]*"
       - in: query
         name: uploadedBy
         required: false
@@ -521,6 +522,7 @@ paths:
           - "null"
           maxLength: 200
           minLength: 0
+          pattern: "[^\\x00]*"
       - in: query
         name: uploadedBy
         required: false
