@@ -7,6 +7,8 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.ratelimit.RateLimiter;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,7 +41,7 @@ class DocumentReadingIntegrationTest {
     private RateLimiter rateLimiter;
 
     @Test
-    void eachViewListsItsDocumentsNewestFirstWithWhoUploadedThem() {
+    void eachViewListsItsDocumentsNewestFirstWithWhoUploadedThem() throws Exception {
         var organization = fixtures.organization();
         var accountant = fixtures.member(organization, "ACCOUNTANT", "Lea", "Koch");
         var viewer = fixtures.member(organization, "VIEWER", null, null);
@@ -69,6 +71,12 @@ class DocumentReadingIntegrationTest {
                 .extractingPath("$.documents[0].uploadedBy.firstName")
                 .isEqualTo("Lea");
         assertThat(inbox).bodyJson().extractingPath("$.documents[0].size").isEqualTo(13);
+        // The checksum the audit log keeps, so a person deleting the file can tell which one it was.
+        assertThat(inbox)
+                .bodyJson()
+                .extractingPath("$.documents[0].sha256")
+                .isEqualTo(HexFormat.of()
+                        .formatHex(MessageDigest.getInstance("SHA-256").digest("%PDF- RE-4711".getBytes())));
         assertThat(list(viewer, "ATTENTION"))
                 .bodyJson()
                 .extractingPath("$.documents[*].id")

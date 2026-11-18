@@ -29,6 +29,7 @@ class DocumentListing {
             row.getObject("id", UUID.class),
             row.getString("file_name"),
             row.getLong("size_bytes"),
+            row.getString("sha256"),
             row.getObject("uploaded_by", UUID.class),
             row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
             DocumentState.valueOf(row.getString("state")),
@@ -50,7 +51,7 @@ class DocumentListing {
     @Transactional(readOnly = true)
     DocumentPage page(DocumentView view, @Nullable Cursor before, int size) {
         var select = """
-                select id, file_name, size_bytes, uploaded_by, uploaded_at, state, duplicate_of, discarded_at,
+                select id, file_name, size_bytes, sha256, uploaded_by, uploaded_at, state, duplicate_of, discarded_at,
                        discarded_by
                 from documents
                 where tenant_id = :organization and %s""".formatted(view.condition);
@@ -79,6 +80,7 @@ class DocumentListing {
                             row.id(),
                             row.fileName(),
                             row.size(),
+                            row.sha256(),
                             person(row.uploadedBy(), profiles, members),
                             row.uploadedAt(),
                             row.state(),
@@ -132,6 +134,7 @@ class DocumentListing {
             UUID id,
             String fileName,
             long size,
+            String sha256,
             @Nullable UUID uploadedBy,
             Instant uploadedAt,
             DocumentState state,
@@ -164,6 +167,7 @@ class DocumentListing {
     /**
      * A document as the inbox lists it.
      *
+     * @param sha256 the SHA-256 hash of the file, in lowercase hex: the checksum the audit log keeps of it
      * @param duplicateOf the document this one was found to be an exact copy of; in doubt while the state is
      *     {@code NEEDS_ATTENTION}, and kept as the record once a person keeps it as a document of its own
      * @param discardedAt when it was put in the trash
@@ -173,6 +177,7 @@ class DocumentListing {
             UUID id,
             String fileName,
             long size,
+            String sha256,
             DocumentPerson uploadedBy,
             Instant uploadedAt,
             DocumentState state,

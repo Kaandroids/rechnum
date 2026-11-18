@@ -41,4 +41,15 @@ describe('visibleGroups', () => {
     expect(paths(['VIEW_ORGANIZATION', 'VIEW_AUDIT_LOG'])).toContain('/audit-log');
     expect(paths(['VIEW_ORGANIZATION'])).not.toContain('/audit-log');
   });
+
+  // Every member views documents today (ADR 0031); the item follows the permission, not the role.
+  it('leads to the inbox those who may view documents', () => {
+    const paths = (permissions: string[]) =>
+      visibleGroups(NAVIGATION, permissions).flatMap((group) =>
+        group.items.map((item) => item.path),
+      );
+
+    expect(paths(['VIEW_ORGANIZATION', 'VIEW_DOCUMENTS'])).toContain('/inbox');
+    expect(paths(['VIEW_ORGANIZATION'])).not.toContain('/inbox');
+  });
 });

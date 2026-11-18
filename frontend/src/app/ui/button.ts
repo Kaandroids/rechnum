@@ -1,9 +1,20 @@
 import { computed, Directive, input } from '@angular/core';
 import { FOCUS_OUTLINE } from './focus';
 
-/** `icon`: a square button with only an icon, such as the menu button; it needs an aria-label. */
+/**
+ * `danger-secondary`: a dangerous action beside others in a list, such as deleting for good next to
+ * restoring, which opens a dialog that asks first. `icon`: a square button with only an icon, such as
+ * the menu button; it needs an aria-label.
+ */
 export type ButtonVariant =
-  'primary' | 'accent' | 'secondary' | 'text' | 'danger' | 'danger-text' | 'icon';
+  | 'primary'
+  | 'accent'
+  | 'secondary'
+  | 'text'
+  | 'danger'
+  | 'danger-secondary'
+  | 'danger-text'
+  | 'icon';
 export type ButtonSize = 'default' | 'small';
 
 const BASE =
@@ -18,6 +29,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: 'border border-line-strong bg-surface text-ink hover:bg-ground',
   text: 'bg-transparent text-accent hover:text-accent-strong',
   danger: 'bg-danger text-white hover:bg-danger-ink',
+  'danger-secondary': 'border border-danger bg-surface text-danger hover:bg-danger-surface',
   'danger-text': 'bg-transparent text-danger hover:text-danger-ink',
   icon: 'shrink-0 bg-transparent text-muted hover:bg-subtle hover:text-ink',
 };

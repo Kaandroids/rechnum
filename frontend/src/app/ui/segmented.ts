@@ -12,7 +12,9 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-1.5' },
   template: `
-    <span [id]="labelId" class="text-sm font-semibold">{{ label() }}</span>
+    <span [id]="labelId" class="text-sm font-semibold" [class.sr-only]="hideLabel()">{{
+      label()
+    }}</span>
     <div
       role="group"
       [attr.aria-labelledby]="labelId"
@@ -24,6 +26,8 @@ let nextId = 0;
 })
 export class UiSegmented {
   readonly label = input.required<string>();
+  /** For screen readers only, where the choices name themselves, such as the views of a list. */
+  readonly hideLabel = input(false);
   protected readonly labelId = `ui-segmented-${nextId++}`;
 }
 
