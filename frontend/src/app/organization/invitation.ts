@@ -141,9 +141,8 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined' | 'register
                   {{ invitation.organizationName }} invites <mark uiMarker>you.</mark>
                 </h1>
                 <p class="text-muted" i18n>
-                  As <strong class="text-ink">{{ role(invitation.role) }}</strong
-                  >, for <strong class="break-all text-ink">{{ invitation.email }}</strong
-                  >.
+                  As <strong class="text-ink">{{ role(invitation.role) }}</strong>, for
+                  <strong class="break-all text-ink">{{ invitation.email }}</strong>.
                 </p>
                 <!-- Also on the right, but that side is decoration and missing on small screens. -->
                 @if (hint(invitation.role); as hint) {
@@ -160,10 +159,8 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined' | 'register
                     @if (account.current(); as current) {
                       <ui-alert tone="attention" i18n
                         >This invitation is for
-                        <strong class="break-all">{{ invitation.email }}</strong
-                        >. You are signed in as
-                        <strong class="break-all">{{ current.email }}</strong
-                        >.</ui-alert
+                        <strong class="break-all">{{ invitation.email }}</strong>. You are signed in
+                        as <strong class="break-all">{{ current.email }}</strong>.</ui-alert
                       >
                     } @else {
                       <!-- The page could not load the account; the backend said it is another. -->
@@ -192,9 +189,8 @@ type State = 'loading' | 'ready' | 'invalid' | 'failed' | 'declined' | 'register
                   <div class="flex flex-col gap-5">
                     @if (account.name(); as name) {
                       <p i18n>
-                        You are signed in as <strong class="break-words">{{ name }}</strong
-                        >. Once you accept, you work in {{ invitation.organizationName }} straight
-                        away.
+                        You are signed in as <strong class="break-words">{{ name }}</strong>. Once
+                        you accept, you work in {{ invitation.organizationName }} straight away.
                       </p>
                     }
                     @if (answerFailure(); as message) {
