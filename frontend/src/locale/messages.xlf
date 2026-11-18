@@ -676,7 +676,7 @@
         <source>Results</source>
       </segment>
     </unit>
-    <unit id="5973760187005678261">
+    <unit id="6025304043847581648">
       <segment>
         <source>The other document could not be loaded.</source>
       </segment>
@@ -1303,6 +1303,11 @@
     <unit id="6964159410783312048">
       <segment>
         <source>You are no longer a member of <ph id="0" equiv="organization" disp="organization"/>.</source>
+      </segment>
+    </unit>
+    <unit id="6966732682702822696">
+      <segment>
+        <source>Shown as an image. Download the original to read its text.</source>
       </segment>
     </unit>
     <unit id="6988163642565549513">

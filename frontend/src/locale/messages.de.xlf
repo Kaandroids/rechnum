@@ -810,7 +810,7 @@
         <target>Treffer</target>
       </segment>
     </unit>
-    <unit id="5973760187005678261">
+    <unit id="6025304043847581648">
       <segment state="translated">
         <source>The other document could not be loaded.</source>
         <target>Der andere Beleg konnte nicht geladen werden.</target>
@@ -1562,6 +1562,12 @@
       <segment state="translated">
         <source>You are no longer a member of <ph id="0" equiv="organization" disp="organization"/>.</source>
         <target>Sie sind kein Mitglied von <ph id="0" equiv="organization" disp="organization"/> mehr.</target>
+      </segment>
+    </unit>
+    <unit id="6966732682702822696">
+      <segment state="translated">
+        <source>Shown as an image. Download the original to read its text.</source>
+        <target>Als Bild angezeigt. Laden Sie das Original herunter, um seinen Text zu lesen.</target>
       </segment>
     </unit>
     <unit id="6988163642565549513">

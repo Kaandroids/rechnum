@@ -1,4 +1,4 @@
-import { Dialog } from '@angular/cdk/dialog';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { DATE_PIPE_DEFAULT_OPTIONS, DatePipe, DOCUMENT } from '@angular/common';
 import { HttpStatusCode } from '@angular/common/http';
 import {
@@ -325,11 +325,16 @@ export class Inbox {
 
   // Counts the views chosen: an answer for an earlier one is not shown under a later one.
   private version = 0;
+  private window: DialogRef<DocumentWindowResult, DocumentWindow> | null = null;
   private countsVersion = 0;
 
   constructor() {
     void this.reload();
     void this.loadCounts();
+    // The window lives outside the page, and the CDK closes it on the browser's back button only:
+    // when the session ends or the organization changes, it goes with the page, so no document of
+    // the one before stays on screen.
+    this.destroyRef.onDestroy(() => this.window?.close(null));
   }
 
   protected viewLabel(view: View): string {
@@ -412,28 +417,31 @@ export class Inbox {
   /** Opens the document in a window; a decision taken there shows in the list and its counts. */
   protected async open(document: DocumentSummary): Promise<void> {
     const version = this.version;
-    const ref = this.dialog.open<DocumentWindowResult, DocumentWindowData, DocumentWindow>(
-      DocumentWindow,
-      {
-        data: { document },
-        ariaModal: true,
-        ariaLabelledBy: 'document-window-title',
-        autoFocus: 'first-tabbable',
-        restoreFocus: true,
-        backdropClass: 'bg-ink/45',
-        // The window sizes itself; the CDK would otherwise cap it at 80vw.
-        maxWidth: 'none',
-      },
-    );
+    const ref = (this.window = this.dialog.open<
+      DocumentWindowResult,
+      DocumentWindowData,
+      DocumentWindow
+    >(DocumentWindow, {
+      data: { document },
+      ariaModal: true,
+      ariaLabelledBy: 'document-window-title',
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+      backdropClass: 'bg-ink/45',
+      // The window sizes itself; the CDK would otherwise cap it at 80vw.
+      maxWidth: 'none',
+    }));
     const done = await firstValueFrom(ref.closed);
+    this.window = null;
     if (!done || this.destroyRef.destroyed) {
       return;
     }
     this.notice.set(done);
     void this.loadCounts();
+    // At once: the row it was opened from, where focus came back, goes with the reload.
+    this.focus('documents');
     if (version === this.version) {
       await this.reload();
-      // The row it was opened from may be gone or elsewhere now.
       this.focus('documents');
     }
   }

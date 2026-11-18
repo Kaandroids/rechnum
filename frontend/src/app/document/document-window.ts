@@ -2,11 +2,13 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { DATE_PIPE_DEFAULT_OPTIONS, DatePipe, DOCUMENT, formatDate } from '@angular/common';
 import { HttpResponse, HttpStatusCode } from '@angular/common/http';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   inject,
+  Injector,
   LOCALE_ID,
   signal,
 } from '@angular/core';
@@ -37,11 +39,15 @@ export type DocumentWindowResult = string | null;
   // 1040px wide as designed; on small or zoomed screens it keeps a gutter and scrolls inside.
   host: {
     class:
-      'flex w-260 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden ' +
+      'flex w-260 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] flex-col overflow-y-auto ' +
       'rounded-lg bg-surface shadow-card',
   },
   template: `
-    <div class="flex items-start gap-3 border-b border-subtle py-3 pr-3 pl-5">
+    <!-- Stays in view while the pages scroll, unless the screen is so short (zoomed) that it would
+         take the whole window: then it scrolls away with them. -->
+    <div
+      class="z-10 flex items-start gap-3 border-b border-subtle bg-surface py-3 pr-3 pl-5 [@media(min-height:32rem)]:sticky [@media(min-height:32rem)]:top-0"
+    >
       <h2
         id="document-window-title"
         class="flex-1 py-2 font-display text-xl font-extrabold wrap-anywhere"
@@ -58,22 +64,18 @@ export type DocumentWindowResult = string | null;
         <ui-icon path="M4 4l8 8M12 4l-8 8" />
       </button>
     </div>
-    <div class="flex min-h-0 flex-1 flex-wrap overflow-auto">
+    <div class="flex flex-wrap">
       @if (comparing()) {
         <section
+          id="comparison"
+          tabindex="-1"
           aria-label="Comparison"
           i18n-aria-label
-          class="flex basis-full flex-col gap-3.5 bg-ground p-5"
+          class="flex basis-full flex-col gap-3.5 bg-ground p-5 outline-none"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <span class="text-sm font-bold" i18n>Same checksum: the same file</span>
-            <button
-              uiButton="secondary"
-              size="small"
-              type="button"
-              (click)="comparing.set(false)"
-              i18n
-            >
+            <button uiButton="secondary" size="small" type="button" (click)="endComparison()" i18n>
               Close comparison
             </button>
           </div>
@@ -97,7 +99,9 @@ export type DocumentWindowResult = string | null;
               @if (originalFile(); as originalFile) {
                 <app-pdf-pages [file]="originalFile" name="Already there" i18n-name />
               } @else if (originalFileFailed()) {
-                <p class="text-sm text-muted" i18n>The other document could not be loaded.</p>
+                <p role="alert" class="text-sm text-muted" i18n>
+                  The other document could not be loaded.
+                </p>
               } @else {
                 <p role="status" class="text-sm text-muted" i18n>Loading the document…</p>
               }
@@ -110,7 +114,10 @@ export type DocumentWindowResult = string | null;
             @if (file(); as file) {
               <app-pdf-pages [file]="file" (pageCount)="pageCount.set($event)" />
             } @else if (fileFailure(); as message) {
-              <p class="rounded-md border border-line bg-surface p-4 text-sm text-muted">
+              <p
+                role="alert"
+                class="rounded-md border border-line bg-surface p-4 text-sm text-muted"
+              >
                 {{ message }}
               </p>
             } @else {
@@ -122,7 +129,7 @@ export type DocumentWindowResult = string | null;
       <aside
         aria-label="About the document"
         i18n-aria-label
-        class="flex max-w-90 min-w-0 flex-[1_1_17.5rem] flex-col gap-4 p-5"
+        class="flex max-w-90 min-w-0 flex-[1_1_17.5rem] flex-col gap-4 self-start p-5 md:sticky md:top-16"
       >
         @if (inDoubt()) {
           <ui-alert tone="attention">
@@ -133,15 +140,29 @@ export type DocumentWindowResult = string | null;
               </span>
               @if (canEdit()) {
                 <div class="flex flex-wrap gap-2">
-                  <button uiButton="secondary" size="small" type="button" (click)="compare()" i18n>
-                    Compare
-                  </button>
+                  @if (document.duplicateOf) {
+                    <button
+                      id="compare"
+                      uiButton="secondary"
+                      size="small"
+                      type="button"
+                      [attr.aria-expanded]="comparing()"
+                      [attr.aria-controls]="comparing() ? 'comparison' : null"
+                      (click)="compare()"
+                      i18n
+                    >
+                      Compare
+                    </button>
+                  }
                   <button
                     uiButton="danger"
                     size="small"
                     type="button"
+                    id="discard"
                     [attr.aria-disabled]="busy() || null"
-                    (click)="confirming.set(true)"
+                    [attr.aria-expanded]="confirming()"
+                    [attr.aria-controls]="confirming() ? 'discard-confirmation' : null"
+                    (click)="askDiscard()"
                     i18n
                   >
                     Discard
@@ -190,12 +211,13 @@ export type DocumentWindowResult = string | null;
         }
         @if (confirming()) {
           <div
+            id="discard-confirmation"
             role="group"
             aria-label="Confirm discarding"
             i18n-aria-label
             class="flex flex-col gap-3 rounded-md border border-danger-line bg-danger-surface p-3.5 text-sm text-danger-ink"
           >
-            <span i18n
+            <span id="discard-question" tabindex="-1" class="outline-none" i18n
               ><strong>Put it in the trash?</strong> The document leaves the inbox. You can restore
               it from the trash; after the end of the following year it is deleted.</span
             >
@@ -214,7 +236,7 @@ export type DocumentWindowResult = string | null;
                 uiButton="secondary"
                 size="small"
                 type="button"
-                (click)="confirming.set(false)"
+                (click)="cancelDiscard()"
                 i18n
               >
                 Cancel
@@ -222,12 +244,12 @@ export type DocumentWindowResult = string | null;
             </div>
           </div>
         }
-        <div aria-live="polite" class="empty:hidden">
+        <div id="action-failure" tabindex="-1" aria-live="polite" class="outline-none empty:hidden">
           @if (actionFailure(); as message) {
             <ui-alert>{{ message }}</ui-alert>
           }
         </div>
-        <div class="mt-auto flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2">
           <button
             uiButton="secondary"
             size="small"
@@ -243,8 +265,11 @@ export type DocumentWindowResult = string | null;
               uiButton="danger-text"
               size="small"
               type="button"
+              id="discard"
               [attr.aria-disabled]="busy() || null"
-              (click)="confirming.set(true)"
+              [attr.aria-expanded]="confirming()"
+              [attr.aria-controls]="confirming() ? 'discard-confirmation' : null"
+              (click)="askDiscard()"
               i18n
             >
               Discard
@@ -290,6 +315,7 @@ export class DocumentWindow {
   private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
   private readonly page = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   protected readonly shortChecksum = `${this.document.sha256.slice(0, 8)}…${this.document.sha256.slice(-8)}`;
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
@@ -338,8 +364,12 @@ export class DocumentWindow {
       : $localize`PDF, ${size}:size:, ${pages}:pages: pages`;
   });
 
+  // Settles once the file shown has loaded or failed to; a download waits for it.
+  private readonly fileLoaded: Promise<void>;
+  private loadingOriginalFile = false;
+
   constructor() {
-    void this.loadFile();
+    this.fileLoaded = this.loadFile();
     if (this.document.duplicateOf && this.inDoubt()) {
       void this.loadOriginal(this.document.duplicateOf);
     }
@@ -353,10 +383,27 @@ export class DocumentWindow {
     return lastDayKept(discardedAt, this.locale);
   }
 
+  protected askDiscard(): void {
+    this.confirming.set(true);
+    // To the question, not straight to the button that discards.
+    this.focus('discard-question');
+  }
+
+  protected cancelDiscard(): void {
+    this.confirming.set(false);
+    this.focus('discard');
+  }
+
+  protected endComparison(): void {
+    this.comparing.set(false);
+    this.focus('compare');
+  }
+
   protected compare(): void {
     this.comparing.set(true);
+    this.focus('comparison');
     const original = this.document.duplicateOf;
-    if (original && !this.originalFile()) {
+    if (original && !this.originalFile() && !this.loadingOriginalFile) {
       void this.loadOriginalFile(original);
     }
   }
@@ -366,7 +413,11 @@ export class DocumentWindow {
       return;
     }
     // The file shown is the original as it was uploaded; it is fetched again only if it could not be.
+    await this.fileLoaded;
     const shown = this.response();
+    if (this.destroyRef.destroyed) {
+      return;
+    }
     if (shown) {
       saveDownload(this.page, shown, this.document.fileName);
       return;
@@ -432,6 +483,8 @@ export class DocumentWindow {
       return;
     }
     this.busy.set(true);
+    // Not closed by Esc or a click outside meanwhile: the list would miss the change.
+    this.ref.disableClose = true;
     this.actionFailure.set(null);
     try {
       await call();
@@ -460,15 +513,23 @@ export class DocumentWindow {
         if (!this.destroyRef.destroyed) {
           this.confirming.set(false);
           this.actionFailure.set($localize`You may no longer do this in this organization.`);
+          // The button pressed may be gone with the permission.
+          this.focus('action-failure');
         }
         return;
       }
       this.actionFailure.set(apiFailureMessage(failure));
     } finally {
+      this.ref.disableClose = false;
       if (!this.destroyRef.destroyed) {
         this.busy.set(false);
       }
     }
+  }
+
+  /** Once the change is drawn, so focus never falls back to the page behind the window. */
+  private focus(id: string): void {
+    afterNextRender(() => this.page.getElementById(id)?.focus(), { injector: this.injector });
   }
 
   private async loadFile(): Promise<void> {
@@ -503,6 +564,7 @@ export class DocumentWindow {
   }
 
   private async loadOriginalFile(id: string): Promise<void> {
+    this.loadingOriginalFile = true;
     this.originalFileFailed.set(false);
     try {
       const file = await firstValueFrom(this.api.downloadDocument(id));
@@ -513,6 +575,8 @@ export class DocumentWindow {
       if (!this.destroyRef.destroyed) {
         this.originalFileFailed.set(true);
       }
+    } finally {
+      this.loadingOriginalFile = false;
     }
   }
 }
