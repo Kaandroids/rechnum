@@ -282,11 +282,8 @@ describe('Upload', () => {
       .find((button) => button.textContent?.trim() === 'Put in the trash')!
       .dispatchEvent(new Event('click'));
     await settle(fixture);
-    http.expectOne(`${DOCUMENTS}/doc-32/discard`).flush(summary('doc-32', 'a.pdf'));
-    await settle(fixture);
-    await settle(fixture);
     http
-      .expectOne(`${DOCUMENTS}/doc-32`)
+      .expectOne(`${DOCUMENTS}/doc-32/discard`)
       .flush(summary('doc-32', 'a.pdf', { discardedAt: '2026-11-18T15:00:00Z' }));
     await settle(fixture);
     await settle(fixture);
@@ -304,7 +301,7 @@ describe('Upload', () => {
     ).toContain('Restore');
   });
 
-  it('no longer opens a document that is gone when read again', async () => {
+  it('no longer opens a document whose state is unknown after someone else changed it', async () => {
     const { fixture, http } = await render();
     await choose(fixture, [pdf('a.pdf')]);
     uploadRequest(http).flush(summary('doc-33', 'a.pdf'));
@@ -320,14 +317,49 @@ describe('Upload', () => {
       .find((button) => button.textContent?.trim() === 'Put in the trash')!
       .dispatchEvent(new Event('click'));
     await settle(fixture);
-    http.expectOne(`${DOCUMENTS}/doc-33/discard`).flush(summary('doc-33', 'a.pdf'));
-    await settle(fixture);
-    await settle(fixture);
-    http.expectOne(`${DOCUMENTS}/doc-33`).flush(null, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne(`${DOCUMENTS}/doc-33/discard`)
+      .flush(null, { status: 409, statusText: 'Conflict' });
     await settle(fixture);
     await settle(fixture);
 
-    expect(rows(fixture)).toEqual(['PDF | a.pdf | 1 KB | “a.pdf” is in the trash.']);
+    expect(rows(fixture)).toEqual([
+      'PDF | a.pdf | 1 KB | “a.pdf” was changed by someone else meanwhile. The list shows it as it is now.',
+    ]);
+    // Its button is gone: focus stays in its row, not on the page's start.
+    expect(document.activeElement?.id).toMatch(/^upload-name-/);
+  });
+
+  it('opens a kept copy as a document of its own', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('copy.pdf')]);
+    uploadRequest(http).flush(summary('doc-34', 'copy.pdf', { duplicateOf: 'doc-1' }));
+    await settle(fixture);
+    const copy = summary('doc-34', 'copy.pdf', { state: 'NEEDS_ATTENTION', duplicateOf: 'doc-1' });
+    http.expectOne(`${DOCUMENTS}/doc-34`).flush(copy);
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(summary('doc-1', 'original.pdf'));
+    await settle(fixture);
+    await settle(fixture);
+
+    findButton(fixture, 'Check')!.click();
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(summary('doc-1', 'original.pdf'));
+    http.expectOne(`${DOCUMENTS}/doc-34/file`).flush(new Blob(['%PDF-1.7']));
+    await settle(fixture);
+    await settle(fixture);
+    Array.from(document.querySelectorAll('app-document-window button'))
+      .find((button) => button.textContent?.trim() === 'Keep: a document of its own')!
+      .dispatchEvent(new Event('click'));
+    await settle(fixture);
+    // Still marked as a copy of doc-1, as the record keeps it: no longer in doubt all the same.
+    http.expectOne(`${DOCUMENTS}/doc-34/keep`).flush({ ...copy, state: 'RECEIVED' });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(rows(fixture)).toEqual([
+      'PDF | copy.pdf | 1 KB | “copy.pdf” is now a document of its own. | View',
+    ]);
   });
 
   it('breaks a long file name anywhere, so a row never gets wider than the page', async () => {
