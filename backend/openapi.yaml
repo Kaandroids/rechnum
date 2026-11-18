@@ -431,32 +431,6 @@ paths:
           default: 50
           maximum: 100
           minimum: 1
-      - in: query
-        name: q
-        required: false
-        schema:
-          type:
-          - string
-          - "null"
-          maxLength: 200
-          minLength: 0
-          pattern: "[^\\x00]*"
-      - in: query
-        name: uploadedBy
-        required: false
-        schema:
-          type:
-          - string
-          - "null"
-          format: uuid
-      - in: query
-        name: uploadedSince
-        required: false
-        schema:
-          type:
-          - string
-          - "null"
-          format: date-time
       responses:
         "200":
           content:
@@ -512,33 +486,6 @@ paths:
   /api/organizations/current/documents/counts:
     get:
       operationId: countDocuments
-      parameters:
-      - in: query
-        name: q
-        required: false
-        schema:
-          type:
-          - string
-          - "null"
-          maxLength: 200
-          minLength: 0
-          pattern: "[^\\x00]*"
-      - in: query
-        name: uploadedBy
-        required: false
-        schema:
-          type:
-          - string
-          - "null"
-          format: uuid
-      - in: query
-        name: uploadedSince
-        required: false
-        schema:
-          type:
-          - string
-          - "null"
-          format: date-time
       responses:
         "200":
           content:
@@ -546,8 +493,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/DocumentCounts"
           description: OK
-      summary: "Count the documents of each view of the inbox, those matching the\
-        \ filter if one is given"
+      summary: Count the documents of each view of the inbox
+      tags:
+      - documents
+  /api/organizations/current/documents/search:
+    post:
+      operationId: searchDocuments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentSearch"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentPage"
+          description: OK
+      summary: Search a view of the inbox
+      tags:
+      - documents
+  /api/organizations/current/documents/search/counts:
+    post:
+      operationId: countSearch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentFilter"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentCounts"
+          description: OK
+      summary: Count the documents of each view of the inbox that match a search
       tags:
       - documents
   /api/organizations/current/documents/uploaders:
@@ -1022,6 +1006,26 @@ components:
       - attention
       - inbox
       - trash
+    DocumentFilter:
+      type: object
+      properties:
+        query:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+          pattern: "[^\\x00]*"
+        uploadedBy:
+          type:
+          - string
+          - "null"
+          format: uuid
+        uploadedSince:
+          type:
+          - string
+          - "null"
+          format: date-time
     DocumentPage:
       type: object
       properties:
@@ -1091,6 +1095,37 @@ components:
       - size
       - state
       - uploadedAt
+    DocumentSearch:
+      type: object
+      properties:
+        beforeId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        beforeUploadedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        filter:
+          $ref: "#/components/schemas/DocumentFilter"
+        size:
+          type:
+          - integer
+          - "null"
+          format: int32
+          maximum: 100
+          minimum: 1
+        view:
+          type: string
+          enum:
+          - INBOX
+          - ATTENTION
+          - TRASH
+      required:
+      - filter
+      - view
     DocumentSummary:
       type: object
       properties:
