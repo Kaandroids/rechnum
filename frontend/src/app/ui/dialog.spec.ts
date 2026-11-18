@@ -174,6 +174,43 @@ describe('UiDialogs.confirm', () => {
     expect(danger).not.toBe(consequential);
   });
 
+  // Such as leaving while files upload: staying is the main button, and focus starts on it.
+  it('makes staying the main choice of a warning', async () => {
+    const result = TestBed.inject(UiDialogs).confirm({
+      tone: 'warning',
+      title: '2 files are still being uploaded',
+      text: 'If you leave the page now, they will not be uploaded.',
+      action: 'Leave anyway',
+      stay: 'Keep uploading',
+    });
+    await settle();
+    const [leave, stay] = buttons();
+
+    expect([leave.textContent?.trim(), stay.textContent?.trim()]).toEqual([
+      'Leave anyway',
+      'Keep uploading',
+    ]);
+    expect(stay.classList).toContain('bg-ink');
+    expect(leave.classList).not.toContain('bg-danger');
+    expect(document.activeElement).toBe(stay);
+    stay.click();
+    expect(await result).toBe(false);
+  });
+
+  it('takes the action of a warning only when the member goes on anyway', async () => {
+    const result = TestBed.inject(UiDialogs).confirm({
+      tone: 'warning',
+      title: '2 files are still being uploaded',
+      text: 'If you leave the page now, they will not be uploaded.',
+      action: 'Leave anyway',
+      stay: 'Keep uploading',
+    });
+    await settle();
+
+    buttons()[0].click();
+    expect(await result).toBe(true);
+  });
+
   it('resolves false on Escape', async () => {
     const result = open();
     await settle();

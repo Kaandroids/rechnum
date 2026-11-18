@@ -9,6 +9,7 @@ import { Organizations } from '../organization/organizations';
 import { answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
 import { PdfRenderer } from './pdf-renderer';
 import { Upload } from './upload';
+import { UploadsUnderWay } from './uploads-under-way';
 
 const DOCUMENTS = '/api/organizations/current/documents';
 
@@ -447,6 +448,67 @@ describe('Upload', () => {
     ]);
     // The drop field went with the right: focus is on what says so.
     expect(document.activeElement?.id).toBe('upload-viewer');
+  });
+
+  it('asks before files still to upload are dropped, listing them as they are', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf'), pdf('b.pdf')]);
+    const request = uploadRequest(http);
+    request.event({ type: HttpEventType.UploadProgress, loaded: 40, total: 100 });
+    await settle(fixture);
+
+    const leaving = TestBed.inject(UploadsUnderWay).mayLeave();
+    await settle(fixture);
+    const warning = document.querySelector('[role="alertdialog"]')!;
+    expect(warning.querySelector('h2')?.textContent?.trim()).toBe(
+      '2 files are still being uploaded',
+    );
+    expect(
+      Array.from(warning.querySelectorAll('li'), (item) =>
+        Array.from(item.querySelectorAll('span span'), (part) => part.textContent).join(' | '),
+      ),
+    ).toEqual(['b.pdf | Waiting…', 'a.pdf | Uploading… 40 %']);
+    Array.from(warning.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Keep uploading')!
+      .click();
+    expect(await leaving).toBe(false);
+
+    // Nothing left to drop once they are done: no question.
+    request.flush(summary('doc-40', 'a.pdf'));
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-40`).flush(summary('doc-40', 'a.pdf'));
+    await settle(fixture);
+    await settle(fixture);
+    uploadRequest(http).flush(summary('doc-41', 'b.pdf'));
+    await settle(fixture);
+    http.expectOne(`${DOCUMENTS}/doc-41`).flush(summary('doc-41', 'b.pdf'));
+    await settle(fixture);
+    await settle(fixture);
+    expect(await TestBed.inject(UploadsUnderWay).mayLeave()).toBe(true);
+  });
+
+  it('lets the browser ask before a reload drops files still to upload', async () => {
+    const { fixture, http } = await render();
+    const idle = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(idle);
+    expect(idle.defaultPrevented).toBe(false);
+
+    await choose(fixture, [pdf('a.pdf')]);
+    uploadRequest(http);
+    const busy = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(busy);
+
+    expect(busy.defaultPrevented).toBe(true);
+  });
+
+  it('stops listing its files once the page is left', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf')]);
+    uploadRequest(http);
+
+    fixture.destroy();
+
+    expect(TestBed.inject(UploadsUnderWay).files()).toEqual([]);
   });
 
   it('keeps the browser from opening a file dropped outside the field', async () => {
