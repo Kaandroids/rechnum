@@ -71,6 +71,7 @@ export function openDocumentWindow(
     autoFocus: 'first-tabbable',
     restoreFocus: true,
     backdropClass: 'bg-ink/45',
+    panelClass: ['rounded-lg', 'shadow-card'],
     // The window sizes itself; the CDK would otherwise cap it at 80vw.
     maxWidth: 'none',
   });
@@ -107,12 +108,14 @@ interface Action {
     UiStatus,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // 1040px wide as designed; on small or zoomed screens it keeps a gutter and scrolls inside. In
-  // full screen it fills the screen, for the pages (#306).
+  // 1280px wide (#324); on small or zoomed screens it keeps a gutter and scrolls inside. In full
+  // screen it fills the screen, for the pages (#306). Its scrollbar is clipped to the round
+  // corners, which it would square off otherwise; the shadow is on the overlay pane, outside the
+  // clip.
   host: {
-    class: 'flex flex-col overflow-y-auto bg-surface shadow-card',
+    class: 'flex flex-col overflow-y-auto bg-surface',
     '[class]':
-      "full() ? 'h-dvh w-screen' : 'w-260 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] rounded-lg'",
+      "full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] rounded-lg [clip-path:inset(0_round_var(--radius-lg))]'",
     '[style.scroll-padding-top.px]': 'headerHeight()',
   },
   template: `
@@ -237,7 +240,7 @@ interface Action {
             <!-- As wide as there is room, up to a readable page; zoomed, as wide as the zoom asks. -->
             <div
               class="mx-auto w-full"
-              [class.max-w-130]="zoom() === null && !full()"
+              [class.max-w-160]="zoom() === null && !full()"
               [class.max-w-240]="zoom() === null && full()"
             >
               @if (file(); as file) {
