@@ -87,6 +87,20 @@ describe('Invitation', () => {
     expect(aside()).toContain('Beispiel GmbH');
   });
 
+  // A token cut short, as when a mail program breaks the link, is refused as malformed.
+  it('says the same for a link the backend refuses as malformed', async () => {
+    const { harness, http, main } = await open('/invitations?token=cut');
+
+    http
+      .expectOne('/api/invitations/preview')
+      .flush(null, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    harness.detectChanges();
+
+    expect(main()).toContain('This link no longer works');
+    expect(main()).not.toContain('Try again');
+  });
+
   it('says the same for a link without a token, without asking the backend', async () => {
     const { http, main } = await open('/invitations');
 

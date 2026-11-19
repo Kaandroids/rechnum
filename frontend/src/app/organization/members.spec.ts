@@ -391,6 +391,41 @@ describe('Members', () => {
       expect(button('Remove Tobias Weber')!.getAttribute('aria-disabled')).toBeNull();
     });
 
+    it('says when the member to remove has left meanwhile', async () => {
+      const { fixture, http, button, press, root } = await page(ADMIN, [anna, lea, tobias]);
+
+      button('Remove Tobias Weber')!.click();
+      await settle(fixture);
+      press('Remove');
+      await settle(fixture);
+      http
+        .expectOne({ method: 'DELETE', url: '/api/organizations/current/members/user-3' })
+        .flush(null, { status: 404, statusText: 'Not Found' });
+      await settle(fixture);
+      http.expectOne('/api/organizations/current/members').flush([anna, lea]);
+      await settle(fixture);
+      await settle(fixture);
+
+      expect(root.textContent).toContain('This member has left meanwhile.');
+    });
+
+    it('tells the last owner to name another before leaving, when the server says so', async () => {
+      const { fixture, root, button, press } = await page(['VIEW_ORGANIZATION'], [anna, lea]);
+      vi.spyOn(TestBed.inject(Organizations), 'leaveCurrent').mockRejectedValue(
+        new HttpErrorResponse({ status: 409, statusText: 'Conflict' }),
+      );
+
+      button('Leave Muster GmbH')!.click();
+      await settle(fixture);
+      press('Leave');
+      await settle(fixture);
+      await settle(fixture);
+
+      expect(root.querySelector('[aria-live="assertive"] ui-alert')?.textContent).toContain(
+        'You are the last owner of Muster GmbH: make another member an owner before you leave.',
+      );
+    });
+
     it('lets a member leave after asking, leaving the next step to the shell', async () => {
       const { fixture, button, dialog, press } = await page(['VIEW_ORGANIZATION'], [anna, lea]);
       const leave = vi.spyOn(TestBed.inject(Organizations), 'leaveCurrent').mockResolvedValue();

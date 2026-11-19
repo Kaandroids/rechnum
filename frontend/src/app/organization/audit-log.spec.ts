@@ -213,6 +213,32 @@ describe('AuditLog', () => {
   });
 
   // An invitee declines through the link, without an account; a deleted account is not named (ADR 0024).
+  it('says what happened to an invitation, and names an action this client does not know as recorded', async () => {
+    const { fixture, http } = await render();
+    list(http).flush({
+      entries: [
+        entry(4, '2026-11-13T16:00:00Z', 'invitation.renewed', {
+          newValue: { email: 'm.schulz@muster.de' },
+        }),
+        entry(3, '2026-11-13T15:00:00Z', 'invitation.resent', {
+          newValue: { email: 'm.schulz@muster.de' },
+        }),
+        entry(2, '2026-11-13T14:00:00Z', 'member.left'),
+        entry(1, '2026-11-13T13:00:00Z', 'document.uploaded'),
+      ],
+      next: null,
+    });
+    await settle(fixture);
+
+    expect(entries(fixture)).toEqual([
+      '4:00 PM | AN | Anna Neumann renewed the invitation for m.schulz@muster.de. | as Owner | Invitations',
+      '3:00 PM | AN | Anna Neumann sent the invitation to m.schulz@muster.de again. | as Owner | Invitations',
+      '2:00 PM | AN | Anna Neumann left the organization. | as Owner | Members',
+      // Shown by its name rather than hidden: the log keeps every entry (GoBD), #326 names it.
+      '1:00 PM | AN | Anna Neumann document.uploaded | as Owner | document',
+    ]);
+  });
+
   it('shows who has no account by address and a deleted account without a name', async () => {
     const { fixture, http } = await render();
 
@@ -378,6 +404,34 @@ describe('AuditLog', () => {
         ['Person', 'none', 'Lea Koch'],
         ['Entries', 'none', '4'],
         ['Newest entry then', 'none', `no. 8, checksum ${'b'.repeat(64)}`],
+      ]);
+    });
+
+    it('shows the period an export covered, and values this client does not know as recorded', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(9, '2026-11-13T15:00:00Z', 'audit_log.exported', {
+            newValue: {
+              from: '2026-10-01T00:00:00Z',
+              until: '2026-11-01T00:00:00Z',
+              head: 'unknown',
+              format: { kind: 'csv' },
+            },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      details(fixture, 9).button.click();
+      await settle(fixture);
+
+      expect(details(fixture, 9).rows).toEqual([
+        ['From', 'none', 'Oct 1, 2026, 12:00:00\u202fAM'],
+        ['Until', 'none', 'Nov 1, 2026, 12:00:00\u202fAM'],
+        ['Newest entry then', 'none', '"unknown"'],
+        ['format', 'none', '{"kind":"csv"}'],
       ]);
     });
 
