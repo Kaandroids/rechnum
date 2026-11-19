@@ -520,6 +520,84 @@ describe('Inbox', () => {
     );
   });
 
+  it('takes a document out of the trash that someone else deleted meanwhile, and says so', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http.expectOne(`${LIST}/doc-5/restore`).flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    counts(http);
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(2);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      '“Newsletter_November.pdf” is no longer in the trash.',
+    );
+  });
+
+  it('keeps a document in the trash when restoring it fails, and says so', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [] });
+    await settle(fixture);
+    await trash(fixture, http);
+
+    clickButton(fixture, 'Restore');
+    fixture.detectChanges();
+    http
+      .expectOne(`${LIST}/doc-5/restore`)
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle(fixture);
+    counts(http);
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(3);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Something went wrong on our side.',
+    );
+    // The buttons work again.
+    expect(findButton(fixture, 'Restore')?.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('asks nothing again when the member picks the view already shown', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+    await settle(fixture);
+
+    clickButton(fixture, 'All 5');
+    await settle(fixture);
+
+    http.expectNone((request) => request.url === LIST);
+    expect(rows(fixture).length).toBe(1);
+  });
+
+  it('reloads the permissions when the list is no longer allowed', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+
+    // Rights come with the list of organizations, loaded again so the navigation follows them.
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+    await settle(fixture);
+    http
+      .match('/api/auth/organization')
+      .forEach((request) =>
+        request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+      );
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('The documents could not be loaded.');
+  });
+
   it('reloads the permissions when an action is no longer allowed, and says so', async () => {
     const { fixture, http } = await render();
     counts(http);
@@ -866,6 +944,49 @@ describe('Inbox', () => {
     expect(findButton(fixture, 'Load more documents')).toBeUndefined();
     expect(status(fixture)).toBe('More documents loaded: 1.');
     expect(globalThis.document.activeElement?.id).toBe('document-doc-2');
+  });
+
+  it('says when further documents cannot be loaded, and keeps those shown', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({
+      documents: [document('doc-1', 'RE-2026-11-4711.pdf')],
+      nextUploadedAt: '2026-11-16T09:12:00Z',
+      nextId: 'doc-1',
+    });
+    await settle(fixture);
+
+    clickButton(fixture, 'Load more documents');
+    fixture.detectChanges();
+    list(http).flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(1);
+    expect(text(fixture)).toContain('Something went wrong on our side.');
+    expect(findButton(fixture, 'Load more documents')).toBeDefined();
+  });
+
+  it('drops a further page that arrives after the member moved to another view', async () => {
+    const { fixture, http } = await render();
+    counts(http);
+    list(http).flush({
+      documents: [document('doc-1', 'RE-2026-11-4711.pdf')],
+      nextUploadedAt: '2026-11-16T09:12:00Z',
+      nextId: 'doc-1',
+    });
+    await settle(fixture);
+
+    clickButton(fixture, 'Load more documents');
+    fixture.detectChanges();
+    const more = list(http);
+    clickButton(fixture, 'Trash 3');
+    fixture.detectChanges();
+    const trashed = list(http);
+    more.flush({ documents: [document('doc-2', 'Miete_Dezember_2026.pdf')] });
+    trashed.flush({ documents: [discarded('doc-5', 'Newsletter_November.pdf')] });
+    await settle(fixture);
+
+    expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual(['Newsletter_November.pdf']);
   });
 
   it('never shows the answer for a view the member has left', async () => {

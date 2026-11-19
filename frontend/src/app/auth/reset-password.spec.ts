@@ -44,6 +44,22 @@ describe('ResetPassword', () => {
     expect(text(fixture)).toContain('This link no longer works');
   });
 
+  it('says when the password cannot be saved, and keeps the form to try again', async () => {
+    const { fixture, http, end } = render('reset-token');
+
+    type(fixture, 'input', 'correct horse battery');
+    clickButton(fixture, 'Save password');
+    http
+      .expectOne('/api/auth/reset-password')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Something went wrong on our side.');
+    expect(text(fixture)).not.toContain('This link no longer works');
+    expect(end).not.toHaveBeenCalled();
+  });
+
   it('rejects a password that is too short', async () => {
     const { fixture, http } = render('reset-token');
 

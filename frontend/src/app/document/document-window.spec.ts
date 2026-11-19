@@ -680,6 +680,52 @@ describe('DocumentWindow', () => {
     expect(document.activeElement?.id).toBe('window-message');
   });
 
+  it('fetches the file again to download it when it could not be loaded to show', async () => {
+    const { http } = await open(ORIGINAL);
+    http
+      .expectOne(`${DOCUMENTS}/doc-1/file`)
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
+
+    try {
+      button('Download the original')!.click();
+      await settle();
+      http.expectOne(`${DOCUMENTS}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+      await settle();
+
+      expect(click).toHaveBeenCalledOnce();
+      // Without a name from the server, by the name it was uploaded with.
+      expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('RE-2026-11-4711.pdf');
+    } finally {
+      // Mocked on the prototype: left in place, they would act in every later test.
+      click.mockRestore();
+      create.mockRestore();
+    }
+  });
+
+  it('says so when the download fails as well', async () => {
+    const { http } = await open(ORIGINAL);
+    http
+      .expectOne(`${DOCUMENTS}/doc-1/file`)
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+
+    button('Download the original')!.click();
+    await settle();
+    http
+      .expectOne(`${DOCUMENTS}/doc-1/file`)
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    await settle();
+
+    expect(text()).toContain('Something went wrong on our side.');
+    expect(button('Download the original')!.getAttribute('aria-disabled')).toBeNull();
+  });
+
   it('downloads the file it shows without fetching it again', async () => {
     const { http } = await open(ORIGINAL);
     file(http, 'doc-1');
@@ -800,6 +846,14 @@ describe('DocumentWindow', () => {
       key('0');
       await settle();
       expect(level()).toBe('Width (81 %)');
+      // = zooms in as + does, where + needs Shift on many keyboards.
+      expect(key('=').defaultPrevented).toBe(true);
+      await settle();
+      expect(level()).toBe('100 %');
+      // Other keys keep what they do, such as moving through the pages.
+      expect(key('ArrowDown').defaultPrevented).toBe(false);
+      await settle();
+      expect(level()).toBe('100 %');
     });
 
     it('zooms with a pinch on a trackpad, leaving Ctrl and the mouse wheel to the browser', async () => {

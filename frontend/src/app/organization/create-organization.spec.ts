@@ -67,6 +67,17 @@ describe('CreateOrganization', () => {
     expect(http.expectOne('/api/organizations').request.body).toEqual({ name: 'a'.repeat(200) });
   });
 
+  it('refuses a name longer than 200 characters without sending it', async () => {
+    const { fixture, http } = await render();
+
+    type(fixture, 'input', 'a'.repeat(201));
+    clickButton(fixture, 'Create organization');
+    await settle(fixture);
+
+    http.expectNone('/api/organizations');
+    expect(text(fixture)).toContain('This name is too long.');
+  });
+
   it('does not create a second organization when it tries again', async () => {
     const { fixture, http, navigate } = await render();
     type(fixture, 'input', 'Muster GmbH');

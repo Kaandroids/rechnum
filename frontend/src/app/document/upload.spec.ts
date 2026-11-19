@@ -550,6 +550,52 @@ describe('Upload', () => {
     expect(TestBed.inject(UploadsUnderWay).files()).toEqual([]);
   });
 
+  it('takes files dropped on the field, which shows where they go while they are dragged', async () => {
+    const { fixture, http } = await render();
+    const field = (fixture.nativeElement as HTMLElement).querySelector('label')!;
+    const drag = (type: string, files: File[] = []) => {
+      const event = new Event(type, { cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { files } });
+      field.dispatchEvent(event);
+      fixture.detectChanges();
+      return event;
+    };
+
+    expect(drag('dragover').defaultPrevented).toBe(true);
+    expect(field.className).toContain('border-accent');
+    drag('dragleave');
+    expect(field.className).not.toContain('border-accent');
+
+    drag('dragover');
+    expect(drag('drop', [pdf('a.pdf')]).defaultPrevented).toBe(true);
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(field.className).not.toContain('border-accent');
+    expect(uploadRequest(http).request.body.get('file').name).toBe('a.pdf');
+  });
+
+  it('says when the server finds a file too large, or asks to wait a minute', async () => {
+    const { fixture, http } = await render();
+    await choose(fixture, [pdf('a.pdf'), pdf('b.pdf')]);
+
+    uploadRequest(http).flush(null, { status: 413, statusText: 'Payload Too Large' });
+    await settle(fixture);
+    await settle(fixture);
+    uploadRequest(http).flush(null, {
+      status: 429,
+      statusText: 'Too Many Requests',
+      headers: { 'Retry-After': '60' },
+    });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(rows(fixture)).toEqual([
+      'b.pdf | 1 KB | Not uploaded: many documents were uploaded in a short time. Please try again in a minute. | Try again',
+      'a.pdf | 1 KB | Not uploaded: larger than 20 MB. Split the file into single documents.',
+    ]);
+  });
+
   it('keeps the browser from opening a file dropped outside the field', async () => {
     await render();
     const drop = new Event('drop', { cancelable: true });
