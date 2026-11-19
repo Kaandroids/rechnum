@@ -71,18 +71,27 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: IconNam
   },
 };
 
+/**
+ * The round corners of an overlay that scrolls itself: clipped, so its scrollbar does not square
+ * them off (#324). The clip would cut a shadow too, so that goes on the pane around it,
+ * `ROUND_OVERLAY_PANE`, given as the dialog's `panelClass`.
+ */
+export const ROUND_OVERLAY = '[clip-path:inset(0_round_var(--radius-lg))]';
+export const ROUND_OVERLAY_PANE = ['rounded-lg', 'shadow-card'];
+
 @Component({
   selector: 'ui-confirm-dialog',
   imports: [UiButton, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Three parts as agreed on the design canvas ("Dialoge · S2"): a header in the tone's color, the
-  // content, and the buttons. 600px wide (#324), so a file name rarely breaks; on small or zoomed screens it keeps a 16px gutter and
-  // scrolls as a whole: pinned, the title and the buttons would leave no room for the content at
-  // 400 % zoom, and the buttons stay within the scrolling area for the keyboard.
+  // content, and the buttons. 600px wide (#324), so a file name rarely breaks; on small or zoomed
+  // screens it keeps a 16px gutter and scrolls as a whole: pinned, the title and the buttons would
+  // leave no room for the content at 400 % zoom, and the buttons stay within the scrolling area for
+  // the keyboard.
   host: {
     class:
       'flex w-150 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto ' +
-      'rounded-lg bg-surface shadow-card',
+      `bg-surface ${ROUND_OVERLAY}`,
   },
   template: `
     <div class="flex items-center gap-3 border-b py-3 pr-3 pl-6" [class]="header.classes">
@@ -213,6 +222,7 @@ export class UiDialogs {
       autoFocus: '[data-initial-focus]',
       restoreFocus: true,
       backdropClass: 'bg-ink/45',
+      panelClass: ROUND_OVERLAY_PANE,
       // The component sizes itself; the CDK would otherwise cap the pane at 80vw.
       maxWidth: 'none',
     });

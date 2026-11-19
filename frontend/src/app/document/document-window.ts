@@ -26,6 +26,8 @@ import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { Organizations } from '../organization/organizations';
 import {
+  ROUND_OVERLAY,
+  ROUND_OVERLAY_PANE,
   StatusTone,
   UiAlert,
   UiButton,
@@ -71,7 +73,7 @@ export function openDocumentWindow(
     autoFocus: 'first-tabbable',
     restoreFocus: true,
     backdropClass: 'bg-ink/45',
-    panelClass: ['rounded-lg', 'shadow-card'],
+    panelClass: ROUND_OVERLAY_PANE,
     // The window sizes itself; the CDK would otherwise cap it at 80vw.
     maxWidth: 'none',
   });
@@ -109,13 +111,11 @@ interface Action {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // 1280px wide (#324); on small or zoomed screens it keeps a gutter and scrolls inside. In full
-  // screen it fills the screen, for the pages (#306). Its scrollbar is clipped to the round
-  // corners, which it would square off otherwise; the shadow is on the overlay pane, outside the
-  // clip.
+  // screen it fills the screen, for the pages (#306).
   host: {
     class: 'flex flex-col overflow-y-auto bg-surface',
     '[class]':
-      "full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] rounded-lg [clip-path:inset(0_round_var(--radius-lg))]'",
+      "full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] ' + round",
     '[style.scroll-padding-top.px]': 'headerHeight()',
   },
   template: `
@@ -480,6 +480,7 @@ interface Action {
 })
 export class DocumentWindow {
   protected readonly ref = inject<DialogRef<DocumentWindowResult>>(DialogRef);
+  protected readonly round = ROUND_OVERLAY;
   protected readonly document = inject<DocumentWindowData>(DIALOG_DATA).document;
   private readonly api = inject(DocumentsService);
   private readonly organizations = inject(Organizations);
