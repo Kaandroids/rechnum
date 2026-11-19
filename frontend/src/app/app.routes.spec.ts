@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, Routes } from '@angular/router';
 import { provideApi } from './api';
 import { routes } from './app.routes';
 import { Session } from './auth/session';
@@ -40,5 +40,49 @@ describe('routes', () => {
 
   it('sends unknown pages to the start', async () => {
     expect(await navigate('/unknown', true)).toBe('/');
+  });
+
+  // Each page is loaded on demand: a wrong import would only show when someone opens the page.
+  it('loads the page each path names', async () => {
+    const pages: Record<string, unknown> = {};
+    const collect = async (list: Routes, prefix: string) => {
+      for (const route of list) {
+        const path = [prefix, route.path].filter(Boolean).join('/');
+        if (route.loadComponent) {
+          // A page with pages inside it is their frame.
+          pages[(path || '/') + (route.children ? ' frame' : '')] = await route.loadComponent();
+        }
+        await collect(route.children ?? [], path);
+      }
+    };
+    await collect(routes, '');
+
+    expect(pages).toEqual({
+      login: (await import('./auth/login')).Login,
+      'sign-up': (await import('./auth/sign-up')).SignUp,
+      'forgot-password': (await import('./auth/forgot-password')).ForgotPassword,
+      'reset-password': (await import('./auth/reset-password')).ResetPassword,
+      'complete-registration': (await import('./auth/complete-registration')).CompleteRegistration,
+      invitations: (await import('./organization/invitation')).Invitation,
+      'organizations/new': (await import('./organization/create-organization')).CreateOrganization,
+      'ui-preview': (await import('./ui/preview/ui-preview')).UiPreview,
+      '/ frame': (await import('./shell/shell')).Shell,
+      '/': (await import('./home')).Home,
+      inbox: (await import('./document/inbox')).Inbox,
+      'inbox/upload': (await import('./document/upload')).Upload,
+      members: (await import('./organization/members')).Members,
+      'audit-log': (await import('./organization/audit-log')).AuditLog,
+    });
+  });
+
+  // Leaving the upload page while files are still to upload asks first (design canvas, W1).
+  it('asks the upload page before leaving it', () => {
+    const upload = routes
+      .flatMap((route) => route.children ?? [])
+      .find((route) => route.path === 'inbox/upload')!;
+    const leave = upload.canDeactivate![0] as (page: { mayLeave: () => boolean }) => boolean;
+
+    expect(leave({ mayLeave: () => false })).toBe(false);
+    expect(leave({ mayLeave: () => true })).toBe(true);
   });
 });
