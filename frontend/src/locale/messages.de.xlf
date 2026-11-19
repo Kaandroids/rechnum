@@ -54,6 +54,12 @@
         <target>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> Seiten</target>
       </segment>
     </unit>
+    <unit id="1269946983345336783">
+      <segment state="translated">
+        <source>Reset filters</source>
+        <target>Filter zurücksetzen</target>
+      </segment>
+    </unit>
     <unit id="1271279211440201969">
       <segment state="translated">
         <source>Name of the organization</source>
@@ -244,6 +250,12 @@
       <segment state="translated">
         <source>invited <ph id="0" equiv="email" disp="email"/>.</source>
         <target>hat <ph id="0" equiv="email" disp="email"/> eingeladen.</target>
+      </segment>
+    </unit>
+    <unit id="176582944453303482">
+      <segment state="translated">
+        <source>Filter the audit log</source>
+        <target>Protokoll filtern</target>
       </segment>
     </unit>
     <unit id="1778341963222054573">
@@ -1380,6 +1392,12 @@
         <target><ph id="0" equiv="name" disp="name"/> verliert sofort den Zugang zu <ph id="1" equiv="organization" disp="organization"/>.</target>
       </segment>
     </unit>
+    <unit id="542783023966474099">
+      <segment state="translated">
+        <source>No entries found</source>
+        <target>Keine Einträge gefunden</target>
+      </segment>
+    </unit>
     <unit id="5429743833143988298">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="at" disp="at"/></source>
@@ -1799,12 +1817,6 @@
       <segment state="translated">
         <source>Restore</source>
         <target>Zurückholen</target>
-      </segment>
-    </unit>
-    <unit id="6786081264513699795">
-      <segment state="translated">
-        <source>No entries for this selection.</source>
-        <target>Keine Einträge für diese Auswahl.</target>
       </segment>
     </unit>
     <unit id="6790221365411285055">
