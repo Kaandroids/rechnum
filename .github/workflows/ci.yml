@@ -73,7 +73,7 @@ jobs:
           name: backend-test-reports
           path: backend/target/surefire-reports/
           retention-days: 7
-      # No threshold yet (#78): the numbers are shown so that a drop is visible in review.
+      # The build above fails below 90 % (ADR 0037); the numbers show how close a change comes.
       - name: Summarize coverage
         run: |
           python3 - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
