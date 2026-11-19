@@ -16,7 +16,8 @@ CI has reported test coverage since #78, without a threshold, so that a drop wou
 - **Each tool enforces its own threshold:**
   - backend: JaCoCo's `check` goal in `backend/pom.xml`, so `./mvnw verify` fails locally as in CI;
   - frontend: `coverageThresholds` in `frontend/angular.json`, applied whenever tests run with coverage (`npm test -- --watch=false --coverage`, as CI runs them).
-- **What is left out stays as it is:** the generated API client, test helpers and the UI preview in the frontend (`coverageExclude`). Nothing new is left out to meet a threshold.
+- **Every source file counts**, also one that no test loads: the frontend lists them with `coverageInclude`, as JaCoCo does with every compiled class. Left out, as before, are the generated API client, test helpers and the UI preview (`coverageExclude`). Nothing new is left out to meet a threshold.
+- **Each run counts by itself:** the backend does not add data of earlier runs (`append` off), so a local run without `clean` judges as CI does.
 - **The threshold is never lowered to make a change pass.** A change that drops below it brings the tests it lacks. Lowering a threshold is a decision of its own, recorded here.
 
 ## Consequences
