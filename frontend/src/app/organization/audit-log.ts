@@ -232,12 +232,8 @@ interface Day {
             (valueChange)="pickPeriod($any($event))"
           />
         </ui-filter-menu>
-        @if (actor()) {
-          <ui-filter-chip chips [label]="actorLabel()" (remove)="pickActor(ANYONE)" />
-        }
-        <!-- The last 30 days are the default, yet they hide older entries: shown as a chip as well. -->
-        @if (period() !== 'all') {
-          <ui-filter-chip chips [label]="periodLabel()" (remove)="pickPeriod('all')" />
+        @for (chip of chips(); track chip.label) {
+          <ui-filter-chip chips [label]="chip.label" (remove)="chip.remove()" />
         }
       </ui-filter-bar>
 
@@ -245,6 +241,7 @@ interface Day {
         id="entries"
         tabindex="-1"
         aria-labelledby="entries-heading"
+        [class]="focusOutline"
         class="overflow-hidden rounded-lg border border-subtle bg-surface"
       >
         <h2 id="entries-heading" class="sr-only" i18n>Entries</h2>
@@ -459,16 +456,24 @@ export class AuditLog {
     { value: 'this-year', label: $localize`This year` },
     { value: 'all', label: $localize`Any time` },
   ];
-  protected readonly actorLabel = computed(
-    () => this.personChoices().find((choice) => choice.value === this.actor())?.label ?? '',
-  );
-  protected readonly periodLabel = computed(
-    () => this.periodChoices.find((choice) => choice.value === this.period())?.label ?? '',
-  );
-  /** Anything narrows the log: an area, a person or a period. */
-  protected readonly filtered = computed(
-    () => this.area() !== null || this.actor() !== null || this.period() !== 'all',
-  );
+  /**
+   * The filters on, each a chip that takes it off. The last 30 days are the default, yet they hide
+   * older entries: a chip as well.
+   */
+  protected readonly chips = computed(() => {
+    const chips: { label: string; remove: () => void }[] = [];
+    if (this.actor() !== null) {
+      const person = this.personChoices().find((choice) => choice.value === this.actor());
+      chips.push({ label: person?.label ?? '', remove: () => this.pickActor(ANYONE) });
+    }
+    if (this.period() !== 'all') {
+      const period = this.periodChoices.find((choice) => choice.value === this.period());
+      chips.push({ label: period?.label ?? '', remove: () => this.pickPeriod('all') });
+    }
+    return chips;
+  });
+  /** Anything narrows the log: an area or a filter. */
+  protected readonly filtered = computed(() => this.area() !== null || this.chips().length > 0);
   // Fixed when the period is chosen, so that later pages and midnight do not move it.
   private since = periodStart('last-30-days', new Date())?.toISOString();
 
