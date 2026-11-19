@@ -2,6 +2,7 @@
 
 - Dev server: `npm start` (English, the source locale) or `npm run start:de` (German); proxies `/api` to the backend on `localhost:8080`.
 - Build: `npm run build` · tests: `npm test` (Vitest) · lint: `npm run lint` (angular-eslint).
+- Coverage: `npm test -- --watch=false --coverage` fails below 90 % of lines, statements, branches or functions, as CI does (ADR 0037). Every file in `src/app` counts, also one no test loads. The threshold is over all tests: a run of some of them with coverage fails on it.
 - Format: `npm run format` / check: `npm run format:check` (Prettier).
 - Standalone components and signals; no NgModules.
 - UI components live in `src/app/ui` (`ui-*`, `uiButton`, `uiInput`); feature code uses them instead of styling native elements itself. Preview: `localhost:4200/ui-preview` (development builds only).
