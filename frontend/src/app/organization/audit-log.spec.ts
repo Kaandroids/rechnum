@@ -527,6 +527,8 @@ describe('AuditLog', () => {
     await settle(fixture);
     expect(chips(fixture)).toEqual(['Remove filter: Last 30 days']);
     expect(menu(fixture).textContent?.replace(/\s+/g, ' ').trim()).toBe('Filter1, 1 active');
+    // Only the default period hides older entries, yet that is a filter to reset too.
+    expect(findButton(fixture, 'Reset filters')).toBeDefined();
 
     await choose(fixture, 'Person', 'Lea Koch');
     list(http).flush({ entries: [], next: null });
@@ -557,6 +559,8 @@ describe('AuditLog', () => {
     clickButton(fixture, 'Members');
     await settle(fixture);
     list(http).flush({ entries: [], next: null });
+    await choose(fixture, 'Person', 'Lea Koch');
+    list(http).flush({ entries: [], next: null });
     await settle(fixture);
 
     expect(text(fixture)).toContain('No entries found');
@@ -572,7 +576,11 @@ describe('AuditLog', () => {
     await settle(fixture);
     await settle(fixture);
 
-    expect(globalThis.document.activeElement?.id).toBe('entries');
+    const entriesRegion = globalThis.document.activeElement!;
+    expect(entriesRegion.id).toBe('entries');
+    // Focus shows where it went, as everywhere else in the app.
+    expect(entriesRegion.className).toContain('focus-visible:outline');
+    expect(chips(fixture)).toEqual([]);
     expect(findButton(fixture, 'All')!.getAttribute('aria-pressed')).toBe('true');
     // Nothing narrows the log any more: nothing to reset.
     expect(findButton(fixture, 'Reset filters')).toBeUndefined();
