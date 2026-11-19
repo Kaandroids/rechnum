@@ -50,6 +50,11 @@ const LEA = {
 const DELETED = { userId: null, email: null, firstName: null, lastName: null, deleted: true };
 
 describe('AuditLog', () => {
+  afterEach(() => {
+    // The Filter panel lives outside the fixture, in the CDK overlay container.
+    globalThis.document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
+  });
+
   async function render(
     permissions: Permission[] = ['VIEW_ORGANIZATION', 'VIEW_AUDIT_LOG'],
     allowed = true,
@@ -145,13 +150,37 @@ describe('AuditLog', () => {
     );
   }
 
-  async function choose(fixture: ComponentFixture<unknown>, id: string, value: string) {
-    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
-      `#${id}`,
+  function menu(fixture: ComponentFixture<unknown>): HTMLButtonElement {
+    return (fixture.nativeElement as HTMLElement).querySelector('ui-filter-menu button')!;
+  }
+
+  /** The choices of a group in the Filter panel, which lives in the CDK overlay container. */
+  async function choices(
+    fixture: ComponentFixture<unknown>,
+    legend: string,
+  ): Promise<HTMLLabelElement[]> {
+    if (menu(fixture).getAttribute('aria-expanded') !== 'true') {
+      menu(fixture).click();
+      await settle(fixture);
+    }
+    const group = Array.from(
+      globalThis.document.querySelectorAll('.cdk-overlay-container fieldset'),
+    ).find((fieldset) => fieldset.querySelector('legend')?.textContent?.trim() === legend)!;
+    return Array.from(group.querySelectorAll('label'));
+  }
+
+  async function choose(fixture: ComponentFixture<unknown>, legend: string, label: string) {
+    const choice = (await choices(fixture, legend)).find(
+      (each) => each.textContent?.trim() === label,
     )!;
-    select.value = value;
-    select.dispatchEvent(new Event('change'));
+    choice.querySelector('input')!.click();
     await settle(fixture);
+  }
+
+  function chips(fixture: ComponentFixture<unknown>): string[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('ui-filter-chip button'),
+    ).map((chip) => chip.getAttribute('aria-label') ?? '');
   }
 
   it('lists the entries by day, newest first, with who acted in which role and what happened', async () => {
@@ -466,13 +495,13 @@ describe('AuditLog', () => {
       expect(findButton(fixture, 'Members')!.getAttribute('aria-pressed')).toBe('true');
       byArea.flush({ entries: [], next: null });
 
-      await choose(fixture, 'log-person', 'user-3');
+      await choose(fixture, 'Person', 'Lea Koch');
       const byPerson = list(http);
       expect(param(byPerson, 'actor')).toBe('user-3');
       expect(param(byPerson, 'area')).toBe('member');
       byPerson.flush({ entries: [], next: null });
 
-      await choose(fixture, 'log-period', 'all');
+      await choose(fixture, 'Period', 'Any time');
       const all = list(http);
       expect(param(all, 'from') !== null).toBe(false);
       expect(param(all, 'before') !== null).toBe(false);
@@ -487,10 +516,66 @@ describe('AuditLog', () => {
     list(http).flush({ entries: [], next: null });
     await settle(fixture);
 
-    const options = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('#log-person option'),
-    ).map((option) => option.textContent?.trim());
+    const options = (await choices(fixture, 'Person')).map((label) => label.textContent?.trim());
     expect(options).toEqual(['All people', 'anna@muster.de', 'Lea Koch']);
+  });
+
+  // The last 30 days are the default, yet hide older entries: they show as a filter too.
+  it('shows the chosen person and period as chips that take them off', async () => {
+    const { fixture, http } = await render();
+    list(http).flush({ entries: [], next: null });
+    await settle(fixture);
+    expect(chips(fixture)).toEqual(['Remove filter: Last 30 days']);
+    expect(menu(fixture).textContent?.replace(/\s+/g, ' ').trim()).toBe('Filter1, 1 active');
+
+    await choose(fixture, 'Person', 'Lea Koch');
+    list(http).flush({ entries: [], next: null });
+    await settle(fixture);
+    expect(chips(fixture)).toEqual(['Remove filter: Lea Koch', 'Remove filter: Last 30 days']);
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('ui-filter-chip button')!
+      .click();
+    await settle(fixture);
+    const all = list(http);
+    expect(param(all, 'actor')).toBeNull();
+    expect(param(all, 'from') !== null).toBe(true);
+    all.flush({ entries: [], next: null });
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('ui-filter-chip button')!
+      .click();
+    await settle(fixture);
+    expect(param(list(http), 'from')).toBeNull();
+    expect(chips(fixture)).toEqual([]);
+  });
+
+  it('says when nothing matches and resets every filter, focus moving to the list', async () => {
+    const { fixture, http } = await render();
+    list(http).flush({ entries: [], next: null });
+    await settle(fixture);
+    clickButton(fixture, 'Members');
+    await settle(fixture);
+    list(http).flush({ entries: [], next: null });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('No entries found');
+    clickButton(fixture, 'Reset filters');
+    await settle(fixture);
+    const all = list(http);
+    expect([param(all, 'area'), param(all, 'actor'), param(all, 'from')]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    all.flush({ entries: [], next: null });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(globalThis.document.activeElement?.id).toBe('entries');
+    expect(findButton(fixture, 'All')!.getAttribute('aria-pressed')).toBe('true');
+    // Nothing narrows the log any more: nothing to reset.
+    expect(findButton(fixture, 'Reset filters')).toBeUndefined();
   });
 
   it('drops the entries of the previous filter while the new one loads', async () => {
