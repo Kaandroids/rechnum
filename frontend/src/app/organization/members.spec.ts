@@ -393,6 +393,7 @@ describe('Members', () => {
 
     it('says when the member to remove has left meanwhile', async () => {
       const { fixture, http, button, press, root } = await page(ADMIN, [anna, lea, tobias]);
+      button('Remove Tobias Weber')!.focus();
 
       button('Remove Tobias Weber')!.click();
       await settle(fixture);
@@ -407,6 +408,9 @@ describe('Members', () => {
       await settle(fixture);
 
       expect(root.textContent).toContain('This member has left meanwhile.');
+      expect(button('Remove Tobias Weber')).toBeNull();
+      // Their button went with them: focus does not fall back to the page.
+      expect(document.activeElement).not.toBe(document.body);
     });
 
     it('tells the last owner to name another before leaving, when the server says so', async () => {

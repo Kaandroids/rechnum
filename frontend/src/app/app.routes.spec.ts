@@ -76,13 +76,17 @@ describe('routes', () => {
   });
 
   // Leaving the upload page while files are still to upload asks first (design canvas, W1).
-  it('asks the upload page before leaving it', () => {
+  it('asks the upload page before leaving it, waiting for its answer', async () => {
     const upload = routes
       .flatMap((route) => route.children ?? [])
       .find((route) => route.path === 'inbox/upload')!;
-    const leave = upload.canDeactivate![0] as (page: { mayLeave: () => boolean }) => boolean;
+    const leave = upload.canDeactivate![0] as (page: {
+      mayLeave: () => boolean | Promise<boolean>;
+    }) => boolean | Promise<boolean>;
 
-    expect(leave({ mayLeave: () => false })).toBe(false);
     expect(leave({ mayLeave: () => true })).toBe(true);
+    // While the page asks, the answer is a promise: staying must not count as leaving.
+    expect(await leave({ mayLeave: () => Promise.resolve(false) })).toBe(false);
+    expect(await leave({ mayLeave: () => Promise.resolve(true) })).toBe(true);
   });
 });

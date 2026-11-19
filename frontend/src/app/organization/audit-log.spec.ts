@@ -212,7 +212,6 @@ describe('AuditLog', () => {
     ]);
   });
 
-  // An invitee declines through the link, without an account; a deleted account is not named (ADR 0024).
   it('says what happened to an invitation, and names an action this client does not know as recorded', async () => {
     const { fixture, http } = await render();
     list(http).flush({
@@ -224,7 +223,7 @@ describe('AuditLog', () => {
           newValue: { email: 'm.schulz@muster.de' },
         }),
         entry(2, '2026-11-13T14:00:00Z', 'member.left'),
-        entry(1, '2026-11-13T13:00:00Z', 'document.uploaded'),
+        entry(1, '2026-11-13T13:00:00Z', 'example.future'),
       ],
       next: null,
     });
@@ -234,11 +233,12 @@ describe('AuditLog', () => {
       '4:00 PM | AN | Anna Neumann renewed the invitation for m.schulz@muster.de. | as Owner | Invitations',
       '3:00 PM | AN | Anna Neumann sent the invitation to m.schulz@muster.de again. | as Owner | Invitations',
       '2:00 PM | AN | Anna Neumann left the organization. | as Owner | Members',
-      // Shown by its name rather than hidden: the log keeps every entry (GoBD), #326 names it.
-      '1:00 PM | AN | Anna Neumann document.uploaded | as Owner | document',
+      // Shown by its name rather than hidden: the log keeps every entry (GoBD).
+      '1:00 PM | AN | Anna Neumann example.future | as Owner | example',
     ]);
   });
 
+  // An invitee declines through the link, without an account; a deleted account is not named (ADR 0024).
   it('shows who has no account by address and a deleted account without a name', async () => {
     const { fixture, http } = await render();
 

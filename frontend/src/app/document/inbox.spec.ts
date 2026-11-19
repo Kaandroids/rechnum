@@ -583,7 +583,7 @@ describe('Inbox', () => {
     list(http).flush(null, { status: 403, statusText: 'Forbidden' });
     await settle(fixture);
 
-    // Rights come with the list of organizations; the navigation then leaves the page out.
+    // Rights come with the list of organizations, loaded again so the navigation follows them.
     http
       .expectOne('/api/organizations')
       .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
