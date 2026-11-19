@@ -7,7 +7,7 @@ import { DocumentSummary, Permission } from '../api';
 import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
-import { DocumentWindow, DocumentWindowData, DocumentWindowResult } from './document-window';
+import { openDocumentWindow } from './document-window';
 import { OpenedPdf, PdfRenderer } from './pdf-renderer';
 
 const DOCUMENTS = '/api/organizations/current/documents';
@@ -87,11 +87,8 @@ describe('DocumentWindow', () => {
     await Promise.resolve();
     answerSelection('org-1');
     await selected;
-    const ref = TestBed.inject(Dialog).open<
-      DocumentWindowResult,
-      DocumentWindowData,
-      DocumentWindow
-    >(DocumentWindow, { data: { document } });
+    // As the inbox opens it, with its overlay's settings.
+    const ref = openDocumentWindow(TestBed.inject(Dialog), document);
     const closed = firstValueFrom(ref.closed);
     await settle();
     return { http, closed, window: ref.componentInstance! };
@@ -848,6 +845,11 @@ describe('DocumentWindow', () => {
       button('Full screen')!.click();
       await settle();
       expect(window().classList).toContain('w-320');
+      // Round, its scrollbar clipped to the corners, and its shadow on the pane outside the clip.
+      expect(window().className).toContain('[clip-path:inset(0_round_var(--radius-lg))]');
+      expect(window().parentElement!.closest('.cdk-overlay-pane')!.classList).toContain(
+        'shadow-card',
+      );
       expect(window().querySelector('aside')).not.toBeNull();
     });
 
