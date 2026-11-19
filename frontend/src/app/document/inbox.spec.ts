@@ -18,6 +18,9 @@ import { PdfRenderer } from './pdf-renderer';
 
 const LIST = '/api/organizations/current/documents';
 const COUNTS = '/api/organizations/current/documents/counts';
+const SEARCH = `${LIST}/search`;
+const SEARCH_COUNTS = `${LIST}/search/counts`;
+const UPLOADERS = `${LIST}/uploaders`;
 
 const ANNA = { firstName: 'Anna', lastName: 'Neumann', email: null };
 const FORMER = { firstName: null, lastName: null, email: null };
@@ -881,5 +884,364 @@ describe('Inbox', () => {
     trashed.flush({ documents: [discarded('doc-5', 'Newsletter_November.pdf')] });
     await settle(fixture);
     expect(rows(fixture).map((row) => row.split(' ')[0])).toEqual(['Newsletter_November.pdf']);
+  });
+
+  describe('search', () => {
+    // Longer than the pause the field waits before it searches.
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 350));
+
+    async function opened() {
+      const rendered = await render();
+      const { fixture, http } = rendered;
+      http.expectOne(UPLOADERS).flush([
+        { userId: 'user-1', firstName: 'Anna', lastName: 'Neumann', email: null },
+        { userId: 'user-2', firstName: 'Tobias', lastName: 'Weber', email: null },
+      ]);
+      counts(http);
+      list(http).flush({
+        documents: [
+          document('doc-1', 'RE-2026-11-4711.pdf'),
+          document('doc-2', 'Miete_Dezember_2026.pdf'),
+        ],
+      });
+      await settle(fixture);
+      return rendered;
+    }
+
+    function field(fixture: ComponentFixture<unknown>): HTMLInputElement {
+      return fixture.nativeElement.querySelector('ui-search-field input');
+    }
+
+    async function type(fixture: ComponentFixture<unknown>, value: string) {
+      const input = field(fixture);
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await pause();
+    }
+
+    function searched(http: HttpTestingController): TestRequest {
+      return http.expectOne({ url: SEARCH, method: 'POST' });
+    }
+
+    async function choose(fixture: ComponentFixture<unknown>, label: string) {
+      const menu = fixture.nativeElement.querySelector('ui-filter-menu button') as HTMLElement;
+      // A choice leaves the panel open, for the next one.
+      if (menu.getAttribute('aria-expanded') !== 'true') {
+        menu.click();
+        fixture.detectChanges();
+        await settle(fixture);
+      }
+      const choice = Array.from(
+        globalThis.document.querySelectorAll<HTMLLabelElement>('.cdk-overlay-container label'),
+      ).find((each) => each.textContent?.trim() === label)!;
+      choice.querySelector('input')!.click();
+      fixture.detectChanges();
+    }
+
+    // ADR 0036: what is searched for never appears in a URL, where logs and history keep it.
+    it('searches the view by POST once typing pauses, and counts the matches in each view', async () => {
+      const { fixture, http } = await opened();
+
+      await type(fixture, 'RE-2026');
+      const request = searched(http);
+      expect(request.request.urlWithParams).toBe(SEARCH);
+      expect(request.request.body).toEqual({
+        view: 'INBOX',
+        filter: { query: 'RE-2026', uploadedBy: null, uploadedSince: null },
+        beforeUploadedAt: null,
+        beforeId: null,
+        size: 50,
+      });
+      const counted = http.expectOne({ url: SEARCH_COUNTS, method: 'POST' });
+      expect(counted.request.body).toEqual({
+        query: 'RE-2026',
+        uploadedBy: null,
+        uploadedSince: null,
+      });
+      counted.flush({ inbox: 1, attention: 0, trash: 2 });
+      request.flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+      await settle(fixture);
+
+      expect(tabs(fixture)).toEqual(['All 1 (on)', 'Needs attention 0', 'Trash 2']);
+      expect(text(fixture)).toContain('1 document in “All”');
+      // Read out as it is shown: the total in the view.
+      expect(status(fixture)).toBe('1 document in “All”');
+      expect(rows(fixture).length).toBe(1);
+      // The match is marked, the name still reads as one.
+      const name = fixture.nativeElement.querySelector('#name-doc-1') as HTMLElement;
+      expect(name.textContent?.replace(/\s+/g, '')).toBe('RE-2026-11-4711.pdf');
+      expect(Array.from(name.querySelectorAll('mark'), (mark) => mark.textContent)).toEqual([
+        'RE-2026',
+      ]);
+      // Not by its color alone.
+      expect(name.querySelector('mark')!.classList).toContain('underline');
+    });
+
+    it('sends one search for a word typed quickly, the last one', async () => {
+      const { fixture, http } = await opened();
+
+      const input = field(fixture);
+      for (const value of ['R', 'RE', 'RE-']) {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      await pause();
+
+      expect(searched(http).request.body.filter.query).toBe('RE-');
+      http.expectOne(SEARCH_COUNTS);
+    });
+
+    it('marks the match after a letter that grows when lower-cased', async () => {
+      const { fixture, http } = await opened();
+
+      await type(fixture, 'rechnung');
+      http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+      searched(http).flush({ documents: [document('doc-9', 'İstanbul_Rechnung.pdf')] });
+      await settle(fixture);
+
+      const name = fixture.nativeElement.querySelector('#name-doc-9') as HTMLElement;
+      expect(name.querySelector('mark')?.textContent).toBe('Rechnung');
+    });
+
+    it('takes no longer terms than the server', async () => {
+      const { fixture } = await opened();
+
+      expect(field(fixture).maxLength).toBe(200);
+    });
+
+    it('shows no counts of the search before while the next one loads', async () => {
+      const { fixture, http } = await opened();
+      await type(fixture, 'RE');
+      http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+      searched(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+      await settle(fixture);
+
+      await type(fixture, 'REX');
+      fixture.detectChanges();
+      expect(tabs(fixture)).toEqual(['All (on)', 'Needs attention', 'Trash']);
+      expect(text(fixture)).toContain('Loading documents…');
+      expect(text(fixture)).not.toContain('documents in “All”');
+      expect(fixture.nativeElement.querySelector('li[id]')).toBeNull();
+
+      searched(http).flush({ documents: [] });
+      await settle(fixture);
+      expect(text(fixture)).not.toContain('documents in “All”');
+      http.expectOne(SEARCH_COUNTS);
+    });
+
+    // Typed but not yet sent: the list still shows the search before, and pages and marks by it.
+    it('pages and marks by the search shown, not by what is typed meanwhile', async () => {
+      const { fixture, http } = await opened();
+      await type(fixture, 'RE');
+      http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+      searched(http).flush({
+        documents: [document('doc-1', 'RE-2026-11-4711.pdf')],
+        nextUploadedAt: '2026-11-16T09:12:00Z',
+        nextId: 'doc-1',
+      });
+      await settle(fixture);
+
+      const input = field(fixture);
+      input.value = 'RE-2026-12';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(
+        Array.from(
+          fixture.nativeElement.querySelectorAll('#name-doc-1 mark'),
+          (mark: Element) => mark.textContent,
+        ),
+      ).toEqual(['RE']);
+      clickButton(fixture, 'Load more documents');
+      fixture.detectChanges();
+
+      expect(searched(http).request.body.filter.query).toBe('RE');
+    });
+
+    it('keeps where a period starts for all pages of its result, past midnight too', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(new Date(2026, 10, 18, 23, 59));
+        const { fixture, http } = await opened();
+        await choose(fixture, 'Last 7 days');
+        const first = searched(http);
+        // Whole days: today and the 6 before it, from midnight.
+        expect(first.request.body.filter.uploadedSince).toBe(new Date(2026, 10, 12).toISOString());
+        http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+        first.flush({
+          documents: [document('doc-1', 'RE-2026-11-4711.pdf')],
+          nextUploadedAt: '2026-11-16T09:12:00Z',
+          nextId: 'doc-1',
+        });
+        await settle(fixture);
+
+        vi.setSystemTime(new Date(2026, 10, 19, 0, 1));
+        clickButton(fixture, 'Load more documents');
+        fixture.detectChanges();
+        expect(searched(http).request.body.filter.uploadedSince).toBe(
+          new Date(2026, 10, 12).toISOString(),
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('moves focus to the list when a search replaces the rows focus moved on to', async () => {
+      const { fixture } = await opened();
+
+      const input = field(fixture);
+      input.value = 'RE';
+      input.dispatchEvent(new Event('input'));
+      globalThis.document.getElementById('document-doc-1')!.focus();
+      await pause();
+      fixture.detectChanges();
+      await settle(fixture);
+
+      expect(globalThis.document.activeElement?.id).toBe('documents');
+    });
+
+    it('offers everyone only when the uploaders cannot be loaded', async () => {
+      const { fixture, http } = await render();
+      http.expectOne(UPLOADERS).flush(null, { status: 503, statusText: 'Unavailable' });
+      counts(http);
+      list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+      await settle(fixture);
+
+      fixture.nativeElement.querySelector('ui-filter-menu button').click();
+      fixture.detectChanges();
+      await settle(fixture);
+      const people = Array.from(
+        globalThis.document.querySelectorAll('.cdk-overlay-container fieldset'),
+      )[0];
+      expect(
+        Array.from(people.querySelectorAll('label'), (label) => label.textContent?.trim()),
+      ).toEqual(['Everyone']);
+      expect(rows(fixture).length).toBe(1);
+    });
+
+    it('marks every match in a name, whatever its case', async () => {
+      const { fixture, http } = await opened();
+
+      await type(fixture, 're');
+      http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+      searched(http).flush({ documents: [document('doc-9', 'Rechnung_Reparatur.pdf')] });
+      await settle(fixture);
+
+      const name = fixture.nativeElement.querySelector('#name-doc-9') as HTMLElement;
+      expect(Array.from(name.querySelectorAll('mark'), (mark) => mark.textContent)).toEqual([
+        'Re',
+        'Re',
+      ]);
+    });
+
+    it('says when nothing matches, and goes back to the whole view on reset', async () => {
+      const { fixture, http } = await opened();
+      const long = 'Lieferschein_' + 'x'.repeat(120);
+
+      await type(fixture, long);
+      http.expectOne(SEARCH_COUNTS).flush({ inbox: 0, attention: 0, trash: 1 });
+      searched(http).flush({ documents: [] });
+      await settle(fixture);
+
+      expect(text(fixture)).toContain('No documents found');
+      expect(text(fixture)).toContain(`No file name in “All” contains “${long}”.`);
+      expect(status(fixture)).toBe('No documents found');
+      // A long term breaks anywhere rather than widening the page.
+      const empty = fixture.nativeElement.querySelector('#documents-empty p.text-muted');
+      expect(empty.classList).toContain('wrap-anywhere');
+      expect(findButton(fixture, 'Upload the first documents')).toBeUndefined();
+
+      clickButton(fixture, 'Reset search and filters');
+      fixture.detectChanges();
+      counts(http);
+      list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
+      await settle(fixture);
+      await settle(fixture);
+
+      expect(field(fixture).value).toBe('');
+      expect(globalThis.document.activeElement).toBe(field(fixture));
+      expect(text(fixture)).not.toContain('documents in “All”');
+      expect(rows(fixture).length).toBe(1);
+    });
+
+    it('filters by who uploaded, shown as a chip that takes the filter off', async () => {
+      const { fixture, http } = await opened();
+
+      await choose(fixture, 'Tobias Weber');
+      const request = searched(http);
+      expect(request.request.body.filter).toEqual({
+        query: null,
+        uploadedBy: 'user-2',
+        uploadedSince: null,
+      });
+      request.flush({ documents: [] });
+      http.expectOne(SEARCH_COUNTS).flush({ inbox: 0, attention: 0, trash: 0 });
+      await settle(fixture);
+
+      expect(text(fixture)).toContain('No documents match these filters.');
+      const chip = fixture.nativeElement.querySelector('ui-filter-chip button') as HTMLElement;
+      expect(chip.getAttribute('aria-label')).toBe('Remove filter: Tobias Weber');
+      expect(fixture.nativeElement.querySelector('ui-filter-menu button').textContent).toContain(
+        '1 active',
+      );
+
+      chip.click();
+      fixture.detectChanges();
+      counts(http);
+      list(http).flush({ documents: [] });
+      await settle(fixture);
+      expect(fixture.nativeElement.querySelector('ui-filter-chip')).toBeNull();
+    });
+
+    // "Today" is the member's day, from their midnight, not the server's.
+    it('filters by period from the start of the day or month', async () => {
+      const { fixture, http } = await opened();
+      const now = new Date();
+
+      await choose(fixture, 'Today');
+      expect(searched(http).request.body.filter.uploadedSince).toBe(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString(),
+      );
+      http.expectOne(SEARCH_COUNTS);
+
+      await choose(fixture, 'This month');
+      expect(searched(http).request.body.filter.uploadedSince).toBe(
+        new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+      );
+      http.expectOne(SEARCH_COUNTS);
+    });
+
+    it('searches the further pages of a result as well', async () => {
+      const { fixture, http } = await opened();
+
+      await type(fixture, 'RE');
+      http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+      searched(http).flush({
+        documents: [document('doc-1', 'RE-2026-11-4711.pdf')],
+        nextUploadedAt: '2026-11-16T09:12:00Z',
+        nextId: 'doc-1',
+      });
+      await settle(fixture);
+
+      clickButton(fixture, 'Load more documents');
+      fixture.detectChanges();
+      const next = searched(http).request.body;
+      expect(next.filter.query).toBe('RE');
+      expect([next.beforeUploadedAt, next.beforeId]).toEqual(['2026-11-16T09:12:00Z', 'doc-1']);
+    });
+
+    it('says when the search fails', async () => {
+      const { fixture, http } = await opened();
+
+      await type(fixture, 'RE');
+      http.expectOne(SEARCH_COUNTS).flush(null, { status: 503, statusText: 'Unavailable' });
+      searched(http).flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle(fixture);
+
+      expect(text(fixture)).toContain('The documents could not be loaded.');
+      // No count is known: no "0 documents" that would read as no match.
+      expect(text(fixture)).not.toContain('documents in “All”');
+      expect(findButton(fixture, 'Reset search')).toBeDefined();
+    });
   });
 });

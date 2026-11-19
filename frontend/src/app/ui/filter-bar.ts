@@ -8,6 +8,7 @@ import {
   input,
   model,
   output,
+  viewChild,
 } from '@angular/core';
 import { UiButton } from './button';
 import { FIELD_LOOK } from './field';
@@ -83,10 +84,12 @@ export class UiFilterBar {
       class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
     />
     <input
+      #field
       type="search"
       [class]="inputClasses"
       [attr.aria-label]="label()"
       [placeholder]="placeholder()"
+      [attr.maxlength]="maxLength()"
       [value]="value()"
       (input)="value.set($any($event.target).value)"
     />
@@ -96,9 +99,16 @@ export class UiSearchField {
   /** The field's name for screen readers, such as "Search file names". */
   readonly label = input.required<string>();
   readonly placeholder = input('');
+  /** As long as the server takes a term, so a longer one cannot be typed rather than fail. */
+  readonly maxLength = input<number | null>(null);
   readonly value = model('');
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
   // As every field looks, as tall as a small button, with room for the icon.
   protected readonly inputClasses = `h-10 w-full min-w-0 pr-3 pl-9 text-sm placeholder:text-muted ${FIELD_LOOK}`;
+
+  focus(): void {
+    this.field().nativeElement.focus();
+  }
 }
 
 /**

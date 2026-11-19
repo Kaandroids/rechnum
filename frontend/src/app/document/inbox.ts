@@ -11,17 +11,31 @@ import {
   Injector,
   LOCALE_ID,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DocumentCounts, DocumentsService, DocumentSummary } from '../api';
+import {
+  DocumentCounts,
+  DocumentFilter,
+  DocumentsService,
+  DocumentSummary,
+  DocumentUploader,
+} from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import {
+  Choice,
   UiAlert,
   UiButton,
+  UiChoiceGroup,
   UiDialogs,
+  UiFilterBar,
+  UiFilterChip,
+  UiFilterMenu,
   UiHeading,
   UiIcon,
+  UiMarker,
+  UiSearchField,
   UiSegment,
   UiSegmented,
   UiStatus,
@@ -35,6 +49,11 @@ type View = 'INBOX' | 'ATTENTION' | 'TRASH';
 
 const VIEWS: readonly View[] = ['INBOX', 'ATTENTION', 'TRASH'];
 const PAGE_SIZE = 50;
+const SEARCH_DELAY_MS = 300;
+const ANYONE = 'anyone';
+// The longest term the server takes.
+const MAX_QUERY_LENGTH = 200;
+type Period = 'any' | 'today' | 'week' | 'month';
 
 /** Where the next page begins. */
 interface Cursor {
@@ -54,8 +73,14 @@ interface Cursor {
     RouterLink,
     UiAlert,
     UiButton,
+    UiChoiceGroup,
+    UiFilterBar,
+    UiFilterChip,
+    UiFilterMenu,
     UiHeading,
     UiIcon,
+    UiMarker,
+    UiSearchField,
     UiSegment,
     UiSegmented,
     UiStatus,
@@ -115,17 +140,62 @@ interface Cursor {
       }
     </div>
 
-    <ui-segmented label="View" i18n-label [hideLabel]="true" class="self-start">
-      @for (each of views; track each) {
-        <button [uiSegment]="view() === each" (click)="pick(each)">
-          {{ viewLabel(each) }}
-          @if (counts(); as counts) {
-            <!-- In the segment's own color: white on the chosen one. -->
-            <span class="font-mono text-xs">{{ countOf(counts, each) }}</span>
-          }
-        </button>
+    <!-- Views, search and filters in one bar (#317, design canvas "Eingang · Suche V2"). -->
+    <ui-filter-bar label="Search documents" i18n-label>
+      <ui-segmented label="View" i18n-label [hideLabel]="true">
+        @for (each of views; track each) {
+          <button [uiSegment]="view() === each" (click)="pick(each)">
+            {{ viewLabel(each) }}
+            @if (counts(); as counts) {
+              <!-- In the segment's own color: white on the chosen one. With a search, how many
+                   match in each view, so it shows where else it found something. -->
+              <span class="font-mono text-xs">{{ countOf(counts, each) }}</span>
+            }
+          </button>
+        }
+      </ui-segmented>
+      <ui-search-field
+        label="Search file names"
+        i18n-label
+        placeholder="Search…"
+        i18n-placeholder
+        [maxLength]="MAX_QUERY_LENGTH"
+        [value]="query()"
+        (valueChange)="type($event)"
+      />
+      <ui-filter-menu>
+        <ui-choice-group
+          label="Uploaded by"
+          i18n-label
+          [choices]="uploaderChoices()"
+          [value]="uploadedBy()"
+          (valueChange)="pickUploader($event)"
+        />
+        <ui-choice-group
+          label="Period"
+          i18n-label
+          [choices]="periodChoices"
+          [value]="period()"
+          (valueChange)="pickPeriod($event)"
+        />
+      </ui-filter-menu>
+      @if (uploadedBy() !== ANYONE) {
+        <ui-filter-chip chips [label]="uploaderLabel()" (remove)="pickUploader(ANYONE)" />
       }
-    </ui-segmented>
+      @if (period() !== 'any') {
+        <ui-filter-chip chips [label]="periodLabel()" (remove)="pickPeriod('any')" />
+      }
+    </ui-filter-bar>
+    @if (searching()) {
+      <div class="-mt-2 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+        @if (resultLine()) {
+          <span>{{ resultLine() }}</span>
+        }
+        <button uiButton="text" size="small" type="button" (click)="resetSearch()" i18n>
+          Reset search
+        </button>
+      </div>
+    }
 
     <section
       id="documents"
@@ -135,7 +205,7 @@ interface Cursor {
       [class]="focusOutline"
     >
       <!-- What a view or a further page brought, for those who cannot see the list change. -->
-      <p role="status" class="sr-only">{{ listStatus() }}</p>
+      <p role="status" class="sr-only">{{ status() }}</p>
       @if (failed()) {
         <div class="flex flex-col items-start gap-3 p-6 sm:p-8">
           <ui-alert class="self-stretch">{{ failureMessage() }}</ui-alert>
@@ -158,8 +228,19 @@ interface Cursor {
             class="flex flex-col gap-2 p-6 outline-none sm:p-10"
           >
             <p class="font-extrabold">{{ emptyTitle() }}</p>
-            <p class="max-w-xl text-sm text-muted">{{ emptyText() }}</p>
-            @if (canEdit() && view() === 'INBOX') {
+            <p class="max-w-xl text-sm text-muted wrap-anywhere">{{ emptyText() }}</p>
+            @if (searching()) {
+              <button
+                uiButton="secondary"
+                size="small"
+                type="button"
+                class="mt-2 self-start"
+                (click)="resetSearch()"
+                i18n
+              >
+                Reset search and filters
+              </button>
+            } @else if (canEdit() && view() === 'INBOX') {
               <a uiButton routerLink="/inbox/upload" class="mt-2 self-start" i18n>
                 Upload the first documents
               </a>
@@ -187,9 +268,21 @@ interface Cursor {
                     <ui-icon name="document" [size]="20" />
                   </span>
                   <span class="flex min-w-0 flex-col gap-0.5">
-                    <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">{{
-                      document.fileName
-                    }}</span>
+                    <!-- What the search found in the name is marked; each part its own element, so no space
+                         comes between them. -->
+                    <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">
+                      @for (part of names().get(document.id); track $index) {
+                        @if (part.hit) {
+                          <!-- Without the marker's padding, which would read as a space in the name; underlined,
+                               so the match shows without its color too. -->
+                          <mark uiMarker class="px-0! underline decoration-2 underline-offset-2">{{
+                            part.text
+                          }}</mark>
+                        } @else {
+                          <span>{{ part.text }}</span>
+                        }
+                      }
+                    </span>
                     <span class="text-sm text-muted">
                       {{ view() === 'TRASH' ? sizeAndUploader(document) : size(document.size) }}
                     </span>
@@ -354,7 +447,76 @@ export class Inbox {
   /** A restore or deletion is under way; one at a time. */
   protected readonly busy = signal(false);
 
+  // Search and filters (#317). The term goes in a POST body, never in a URL (ADR 0036).
+  protected readonly ANYONE = ANYONE;
+  protected readonly MAX_QUERY_LENGTH = MAX_QUERY_LENGTH;
+  // What the member has typed and chosen…
+  protected readonly query = signal('');
+  protected readonly uploadedBy = signal(ANYONE);
+  protected readonly period = signal<Period>('any');
+  /**
+   * …and the search the list shows, taken from it when it is sent: the term typed meanwhile does not
+   * mark or page a list it did not find, and the period's start stays put for all its pages.
+   */
+  private readonly applied = signal<DocumentFilter | null>(null);
+  private readonly uploaders = signal<DocumentUploader[]>([]);
+  private readonly searchField = viewChild.required(UiSearchField);
+  protected readonly searching = computed(() => this.applied() !== null);
+  /** Each name in parts, those the search found marked; split again only when list or term change. */
+  protected readonly names = computed(() => {
+    const query = this.applied()?.query ?? null;
+    return new Map(
+      (this.documents() ?? []).map((document) => [
+        document.id,
+        nameParts(document.fileName, query),
+      ]),
+    );
+  });
+  protected readonly uploaderChoices = computed<Choice[]>(() => [
+    { value: ANYONE, label: $localize`Everyone` },
+    ...this.uploaders().map((uploader) => ({
+      value: uploader.userId,
+      label: personName(uploader) ?? '',
+    })),
+  ]);
+  protected readonly periodChoices: Choice[] = [
+    { value: 'any', label: $localize`Any time` },
+    { value: 'today', label: $localize`Today` },
+    { value: 'week', label: $localize`Last 7 days` },
+    { value: 'month', label: $localize`This month` },
+  ];
+  protected readonly uploaderLabel = computed(
+    () => this.uploaderChoices().find((choice) => choice.value === this.uploadedBy())?.label ?? '',
+  );
+  protected readonly periodLabel = computed(
+    () => this.periodChoices.find((choice) => choice.value === this.period())?.label ?? '',
+  );
+  /**
+   * How many the search found in the view: the view's count, not only the page shown. Nothing
+   * while it is unknown, rather than a "0" that reads as no match.
+   */
+  protected readonly resultLine = computed(() => {
+    const counts = this.counts();
+    if (!counts || this.failed()) {
+      return '';
+    }
+    const found = this.countOf(counts, this.view());
+    const view = this.viewLabel(this.view());
+    return found === 1
+      ? $localize`1 document in “${view}:view:”`
+      : $localize`${found}:count: documents in “${view}:view:”`;
+  });
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  // Once a search's page is there, its result line is what is read out; until the next change.
+  private readonly announceResult = signal(false);
+  protected readonly status = computed(() =>
+    this.announceResult() && this.resultLine() ? this.resultLine() : this.listStatus(),
+  );
+
   protected readonly emptyTitle = computed(() => {
+    if (this.searching()) {
+      return $localize`No documents found`;
+    }
     switch (this.view()) {
       case 'INBOX':
         return $localize`No documents yet`;
@@ -366,6 +528,14 @@ export class Inbox {
   });
 
   protected readonly emptyText = computed(() => {
+    const applied = this.applied();
+    if (applied) {
+      const query = applied.query;
+      const view = this.viewLabel(this.view());
+      return query
+        ? $localize`No file name in “${view}:view:” contains “${query}:query:”. The other views show their matches in their counts.`
+        : $localize`No documents match these filters.`;
+    }
     switch (this.view()) {
       case 'INBOX':
         return this.canEdit()
@@ -386,6 +556,8 @@ export class Inbox {
   constructor() {
     void this.reload();
     void this.loadCounts();
+    void this.loadUploaders();
+    this.destroyRef.onDestroy(() => clearTimeout(this.searchTimer));
     // The window lives outside the page, and the CDK closes it on the browser's back button only:
     // when the session ends or the organization changes, it goes with the page, so no document of
     // the one before stays on screen.
@@ -436,6 +608,41 @@ export class Inbox {
     this.undoable.set(null);
     this.actionFailure.set(null);
     void this.reload();
+  }
+
+  /** Typing waits a moment before it searches, so not every key sends a request. */
+  protected type(value: string): void {
+    this.query.set(value);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      // Moved on into the list meanwhile: it goes with the old result, so focus waits on the list.
+      const inList = this.document
+        .getElementById('documents')
+        ?.contains(this.document.activeElement);
+      this.search();
+      if (inList) {
+        this.focus('documents');
+      }
+    }, SEARCH_DELAY_MS);
+  }
+
+  protected pickUploader(value: string): void {
+    this.uploadedBy.set(value);
+    this.search();
+  }
+
+  protected pickPeriod(value: string): void {
+    this.period.set(value as Period);
+    this.search();
+  }
+
+  /** Back to the whole view; the button goes with the search, so focus moves to the search field. */
+  protected resetSearch(): void {
+    this.query.set('');
+    this.uploadedBy.set(ANYONE);
+    this.period.set('any');
+    this.search();
+    afterNextRender(() => this.searchField().focus(), { injector: this.injector });
   }
 
   protected size(bytes: number): string {
@@ -657,6 +864,7 @@ export class Inbox {
       }
       this.documents.set([...(this.documents() ?? []), ...page.documents]);
       this.next.set(cursor(page.nextUploadedAt, page.nextId));
+      this.announceResult.set(false);
       this.listStatus.set($localize`More documents loaded: ${page.documents.length}:count:.`);
       // The button goes with the last page: focus moves on to the first document it brought.
       if (this.next() === null) {
@@ -697,6 +905,7 @@ export class Inbox {
     this.moreFailure.set(null);
     this.loadingMore.set(false);
     this.busy.set(false);
+    this.announceResult.set(false);
     this.listStatus.set($localize`Loading documents…`);
     try {
       const page = await firstValueFrom(this.list());
@@ -713,6 +922,9 @@ export class Inbox {
             ? $localize`1 document`
             : $localize`${page.documents.length}:count: documents`,
       );
+      // With a search, the total in the view, as the result line shows it, once its count is there.
+      // Nothing found reads better as such than as "0 documents".
+      this.announceResult.set(this.searching() && page.documents.length > 0);
     } catch (error) {
       if (this.outdated(version)) {
         return;
@@ -740,12 +952,46 @@ export class Inbox {
     }
   }
 
+  private search(): void {
+    clearTimeout(this.searchTimer);
+    const query = this.query();
+    const filter: DocumentFilter = {
+      // As typed, spaces included; nothing when blank.
+      query: query.trim() ? query : null,
+      uploadedBy: this.uploadedBy() === ANYONE ? null : this.uploadedBy(),
+      uploadedSince: since(this.period(), new Date()),
+    };
+    this.applied.set(filter.query || filter.uploadedBy || filter.uploadedSince ? filter : null);
+    // The counts of the search before are not those of this one.
+    this.counts.set(null);
+    this.notice.set(null);
+    this.undoable.set(null);
+    this.actionFailure.set(null);
+    void this.reload();
+    void this.loadCounts();
+  }
+
+  /** Who uploaded documents, to filter by. Without them, the filter offers everyone only. */
+  private async loadUploaders(): Promise<void> {
+    try {
+      const uploaders = await firstValueFrom(this.api.listUploaders());
+      if (!this.destroyRef.destroyed) {
+        this.uploaders.set(uploaders);
+      }
+    } catch {
+      // The list and its search work without them; only the choice of a person is missing.
+    }
+  }
+
   private async loadCounts(): Promise<void> {
     // Only the latest answer counts: an earlier one may arrive after it.
     const version = ++this.countsVersion;
     const current = () => !this.destroyRef.destroyed && version === this.countsVersion;
     try {
-      const counts = await firstValueFrom(this.api.countDocuments());
+      const applied = this.applied();
+      const counts = await firstValueFrom(
+        applied ? this.api.countSearch(applied) : this.api.countDocuments(),
+      );
       if (current()) {
         this.counts.set(counts);
       }
@@ -758,7 +1004,17 @@ export class Inbox {
   }
 
   private list(before?: Cursor) {
-    return this.api.listDocuments(this.view(), before?.uploadedAt, before?.id, PAGE_SIZE);
+    const applied = this.applied();
+    if (!applied) {
+      return this.api.listDocuments(this.view(), before?.uploadedAt, before?.id, PAGE_SIZE);
+    }
+    return this.api.searchDocuments({
+      view: this.view(),
+      filter: applied,
+      beforeUploadedAt: before?.uploadedAt ?? null,
+      beforeId: before?.id ?? null,
+      size: PAGE_SIZE,
+    });
   }
 
   private focus(id: string): void {
@@ -768,6 +1024,49 @@ export class Inbox {
   private outdated(version: number): boolean {
     return this.destroyRef.destroyed || version !== this.version;
   }
+}
+
+/**
+ * Where a period begins, in whole days of the member's own time, as the audit log counts them:
+ * today from midnight, the last 7 days as today and the 6 before it, this month from its first.
+ */
+function since(period: Period, now: Date): string | null {
+  switch (period) {
+    case 'any':
+      return null;
+    case 'today':
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+    case 'week':
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).toISOString();
+    case 'month':
+      return new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  }
+}
+
+/**
+ * The parts of a name, those matching the term marked, case aside. Compared in place on the name
+ * itself: lower-casing can change a name's length ("İ"), which would shift every mark after it.
+ */
+function nameParts(name: string, query: string | null): { text: string; hit: boolean }[] {
+  if (!query) {
+    return [{ text: name, hit: false }];
+  }
+  const wanted = query.toLowerCase();
+  const parts: { text: string; hit: boolean }[] = [];
+  let start = 0;
+  let at = 0;
+  while (at + query.length <= name.length) {
+    if (name.slice(at, at + query.length).toLowerCase() === wanted) {
+      parts.push({ text: name.slice(start, at), hit: false });
+      parts.push({ text: name.slice(at, at + query.length), hit: true });
+      at += query.length;
+      start = at;
+    } else {
+      at++;
+    }
+  }
+  parts.push({ text: name.slice(start), hit: false });
+  return parts.filter((part) => part.text !== '');
 }
 
 function cursor(
