@@ -53,6 +53,11 @@ describe('UiDialogs.confirm', () => {
     await settle();
 
     expect(dialog().getAttribute('aria-modal')).toBe('true');
+    // Round, its scrollbar clipped to the corners, and its shadow on the pane outside the clip.
+    expect(dialog().querySelector('ui-confirm-dialog')!.className).toContain(
+      '[clip-path:inset(0_round_var(--radius-lg))]',
+    );
+    expect(dialog().closest('.cdk-overlay-pane')!.classList).toContain('shadow-card');
     expect(
       document.getElementById(dialog().getAttribute('aria-labelledby')!)?.textContent?.trim(),
     ).toBe('Remove Lea Koch?');

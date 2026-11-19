@@ -26,6 +26,8 @@ import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { Organizations } from '../organization/organizations';
 import {
+  ROUND_OVERLAY,
+  ROUND_OVERLAY_PANE,
   StatusTone,
   UiAlert,
   UiButton,
@@ -71,6 +73,7 @@ export function openDocumentWindow(
     autoFocus: 'first-tabbable',
     restoreFocus: true,
     backdropClass: 'bg-ink/45',
+    panelClass: ROUND_OVERLAY_PANE,
     // The window sizes itself; the CDK would otherwise cap it at 80vw.
     maxWidth: 'none',
   });
@@ -107,12 +110,12 @@ interface Action {
     UiStatus,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // 1040px wide as designed; on small or zoomed screens it keeps a gutter and scrolls inside. In
-  // full screen it fills the screen, for the pages (#306).
+  // 1280px wide (#324); on small or zoomed screens it keeps a gutter and scrolls inside. In full
+  // screen it fills the screen, for the pages (#306).
   host: {
-    class: 'flex flex-col overflow-y-auto bg-surface shadow-card',
+    class: 'flex flex-col overflow-y-auto bg-surface',
     '[class]':
-      "full() ? 'h-dvh w-screen' : 'w-260 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] rounded-lg'",
+      "full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] ' + round",
     '[style.scroll-padding-top.px]': 'headerHeight()',
   },
   template: `
@@ -237,7 +240,7 @@ interface Action {
             <!-- As wide as there is room, up to a readable page; zoomed, as wide as the zoom asks. -->
             <div
               class="mx-auto w-full"
-              [class.max-w-130]="zoom() === null && !full()"
+              [class.max-w-160]="zoom() === null && !full()"
               [class.max-w-240]="zoom() === null && full()"
             >
               @if (file(); as file) {
@@ -477,6 +480,7 @@ interface Action {
 })
 export class DocumentWindow {
   protected readonly ref = inject<DialogRef<DocumentWindowResult>>(DialogRef);
+  protected readonly round = ROUND_OVERLAY;
   protected readonly document = inject<DocumentWindowData>(DIALOG_DATA).document;
   private readonly api = inject(DocumentsService);
   private readonly organizations = inject(Organizations);
