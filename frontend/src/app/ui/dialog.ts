@@ -76,12 +76,12 @@ const HEADER: Record<ConfirmTone, { classes: string; mark: string; icon: IconNam
   imports: [UiButton, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Three parts as agreed on the design canvas ("Dialoge · S2"): a header in the tone's color, the
-  // content, and the buttons. 480px wide; on small or zoomed screens it keeps a 16px gutter and
+  // content, and the buttons. 600px wide (#324), so a file name rarely breaks; on small or zoomed screens it keeps a 16px gutter and
   // scrolls as a whole: pinned, the title and the buttons would leave no room for the content at
   // 400 % zoom, and the buttons stay within the scrolling area for the keyboard.
   host: {
     class:
-      'flex w-120 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto ' +
+      'flex w-150 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto ' +
       'rounded-lg bg-surface shadow-card',
   },
   template: `
