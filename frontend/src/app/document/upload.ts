@@ -93,7 +93,7 @@ interface FileUpload {
         class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-6 py-12 text-center transition-colors"
         [class]="dropClasses()"
         (dragover)="dragOver($event)"
-        (dragleave)="dragging.set(false)"
+        (dragleave)="dragLeave($event)"
         (drop)="drop($event)"
       >
         <ui-icon name="upload" [size]="32" class="text-muted" />
@@ -284,6 +284,17 @@ export class Upload {
   protected dragOver(event: DragEvent): void {
     event.preventDefault();
     this.dragging.set(true);
+  }
+
+  /**
+   * Browsers also send dragleave when the pointer moves onto the field's icon or text: only leaving
+   * the field itself ends the highlight, which would flicker otherwise (#329).
+   */
+  protected dragLeave(event: DragEvent): void {
+    const field = event.currentTarget as HTMLElement;
+    if (!field.contains(event.relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
   }
 
   protected drop(event: DragEvent): void {
