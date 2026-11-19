@@ -46,6 +46,11 @@
         <source>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
       </segment>
     </unit>
+    <unit id="1269946983345336783">
+      <segment>
+        <source>Reset filters</source>
+      </segment>
+    </unit>
     <unit id="1271279211440201969">
       <segment>
         <source>Name of the organization</source>
@@ -204,6 +209,11 @@
     <unit id="1720218092433163323">
       <segment>
         <source>invited <ph id="0" equiv="email" disp="email"/>.</source>
+      </segment>
+    </unit>
+    <unit id="176582944453303482">
+      <segment>
+        <source>Filter the audit log</source>
       </segment>
     </unit>
     <unit id="1778341963222054573">
@@ -1151,6 +1161,11 @@
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
       </segment>
     </unit>
+    <unit id="542783023966474099">
+      <segment>
+        <source>No entries found</source>
+      </segment>
+    </unit>
     <unit id="5429743833143988298">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="at" disp="at"/></source>
@@ -1501,11 +1516,6 @@
     <unit id="6770769801335635194">
       <segment>
         <source>Restore</source>
-      </segment>
-    </unit>
-    <unit id="6786081264513699795">
-      <segment>
-        <source>No entries for this selection.</source>
       </segment>
     </unit>
     <unit id="6790221365411285055">
