@@ -73,8 +73,10 @@ jobs:
           name: backend-test-reports
           path: backend/target/surefire-reports/
           retention-days: 7
-      # No threshold yet (#78): the numbers are shown so that a drop is visible in review.
+      # The build above fails below 90 % (ADR 0037); the numbers show how close a change comes, and
+      # which counter failed. Also when it failed: that is when they are needed.
       - name: Summarize coverage
+        if: ${{ !cancelled() && hashFiles('backend/target/site/jacoco/jacoco.csv') != '' }}
         run: |
           python3 - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
           import csv
@@ -84,9 +86,11 @@ jobs:
               missed = sum(int(r[kind + '_MISSED']) for r in rows)
               return f'{100 * covered / (covered + missed):.1f} %'
           print('### Backend coverage')
-          print(f"Lines {percent('LINE')}, branches {percent('BRANCH')}")
+          print(f"Lines {percent('LINE')}, branches {percent('BRANCH')}, "
+                f"methods {percent('METHOD')}, instructions {percent('INSTRUCTION')}")
           EOF
       - name: Upload coverage report
+        if: ${{ !cancelled() && hashFiles('backend/target/site/jacoco/jacoco.csv') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backend-coverage
@@ -121,26 +125,36 @@ jobs:
         run: npm run lint
       - name: Test
         run: npm test -- --watch=false --coverage
+      # Also when the tests failed, such as on coverage below 90 % (ADR 0037).
       - name: Summarize coverage
+        if: ${{ !cancelled() && hashFiles('frontend/coverage/rechnum/coverage-summary.json') != '' }}
         run: |
           node >> "$GITHUB_STEP_SUMMARY" <<'EOF'
           const { total } = require('./coverage/rechnum/coverage-summary.json');
           console.log('### Frontend coverage');
-          console.log(`Lines ${total.lines.pct} %, branches ${total.branches.pct} %`);
+          console.log(
+            `Lines ${total.lines.pct} %, branches ${total.branches.pct} %, ` +
+              `functions ${total.functions.pct} %, statements ${total.statements.pct} %`,
+          );
           EOF
       - name: Upload coverage report
+        if: ${{ !cancelled() && hashFiles('frontend/coverage/rechnum/coverage-summary.json') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-coverage
           path: frontend/coverage/rechnum/
           retention-days: 7
+      # The checks below run after failed tests as well, so one run shows every failure.
       - name: Build
+        if: ${{ !cancelled() }}
         run: npm run build
       - name: Check that extracted messages are committed
+        if: ${{ !cancelled() }}
         run: |
           npm run i18n:extract
           git diff --exit-code -- src/locale
       - name: Check German translations
+        if: ${{ !cancelled() }}
         run: npm run i18n:check
 
   # A breaking change breaks frontends already open in a browser, which still run the old client (ADR 0002).
