@@ -89,8 +89,10 @@ interface FileUpload {
     </div>
 
     @if (canEdit()) {
+      <!-- Its children take no pointer: a drag over its icon or text stays a drag over the field,
+           without a dragleave that would make the highlight flicker (#329). -->
       <label
-        class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-6 py-12 text-center transition-colors"
+        class="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-6 py-12 text-center transition-colors *:pointer-events-none"
         [class]="dropClasses()"
         (dragover)="dragOver($event)"
         (dragleave)="dragging.set(false)"
@@ -281,7 +283,11 @@ export class Upload {
     }
   }
 
+  /** Only files: dragged text or a link is no upload, and the field does not offer to take it. */
   protected dragOver(event: DragEvent): void {
+    if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) {
+      return;
+    }
     event.preventDefault();
     this.dragging.set(true);
   }
