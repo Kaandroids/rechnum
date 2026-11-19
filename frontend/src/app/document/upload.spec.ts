@@ -553,15 +553,19 @@ describe('Upload', () => {
   it('takes files dropped on the field, which shows where they go while they are dragged', async () => {
     const { fixture, http } = await render();
     const field = (fixture.nativeElement as HTMLElement).querySelector('label')!;
-    const drag = (type: string, files: File[] = []) => {
+    const drag = (type: string, files: File[] = [], relatedTarget: Element | null = null) => {
       const event = new Event(type, { cancelable: true });
       Object.defineProperty(event, 'dataTransfer', { value: { files } });
+      Object.defineProperty(event, 'relatedTarget', { value: relatedTarget });
       field.dispatchEvent(event);
       fixture.detectChanges();
       return event;
     };
 
     expect(drag('dragover').defaultPrevented).toBe(true);
+    expect(field.className).toContain('border-accent');
+    // Onto the field's own text: still over the field, so the highlight stays (#329).
+    drag('dragleave', [], field.querySelector('span'));
     expect(field.className).toContain('border-accent');
     drag('dragleave');
     expect(field.className).not.toContain('border-accent');
