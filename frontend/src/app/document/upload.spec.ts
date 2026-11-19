@@ -553,10 +553,9 @@ describe('Upload', () => {
   it('takes files dropped on the field, which shows where they go while they are dragged', async () => {
     const { fixture, http } = await render();
     const field = (fixture.nativeElement as HTMLElement).querySelector('label')!;
-    const drag = (type: string, files: File[] = [], relatedTarget: Element | null = null) => {
+    const drag = (type: string, files: File[] = [], types = ['Files']) => {
       const event = new Event(type, { cancelable: true });
-      Object.defineProperty(event, 'dataTransfer', { value: { files } });
-      Object.defineProperty(event, 'relatedTarget', { value: relatedTarget });
+      Object.defineProperty(event, 'dataTransfer', { value: { files, types } });
       field.dispatchEvent(event);
       fixture.detectChanges();
       return event;
@@ -564,9 +563,8 @@ describe('Upload', () => {
 
     expect(drag('dragover').defaultPrevented).toBe(true);
     expect(field.className).toContain('border-accent');
-    // Onto the field's own text: still over the field, so the highlight stays (#329).
-    drag('dragleave', [], field.querySelector('span'));
-    expect(field.className).toContain('border-accent');
+    // Its icon and text take no pointer, so moving onto them sends no dragleave (#329).
+    expect(field.className).toContain('*:pointer-events-none');
     drag('dragleave');
     expect(field.className).not.toContain('border-accent');
 
@@ -577,6 +575,19 @@ describe('Upload', () => {
 
     expect(field.className).not.toContain('border-accent');
     expect(uploadRequest(http).request.body.get('file').name).toBe('a.pdf');
+  });
+
+  it('offers to take files only, not dragged text or links', async () => {
+    const { fixture } = await render();
+    const field = (fixture.nativeElement as HTMLElement).querySelector('label')!;
+    const event = new Event('dragover', { cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: { files: [], types: ['text/plain'] } });
+
+    field.dispatchEvent(event);
+    fixture.detectChanges();
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(field.className).not.toContain('border-accent');
   });
 
   it('says when the server finds a file too large, or asks to wait a minute', async () => {
