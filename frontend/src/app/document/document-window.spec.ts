@@ -847,7 +847,7 @@ describe('DocumentWindow', () => {
 
       button('Full screen')!.click();
       await settle();
-      expect(window().classList).toContain('w-260');
+      expect(window().classList).toContain('w-320');
       expect(window().querySelector('aside')).not.toBeNull();
     });
 
