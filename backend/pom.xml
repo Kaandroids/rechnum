@@ -248,6 +248,11 @@
 						<goals>
 							<goal>prepare-agent</goal>
 						</goals>
+						<!-- Counts this run only: data of earlier runs would let verify pass locally where
+						     CI, from a clean checkout, fails. -->
+						<configuration>
+							<append>false</append>
+						</configuration>
 					</execution>
 					<execution>
 						<id>report</id>
