@@ -111,7 +111,8 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "coverageExclude": ["src/app/api/**", "src/app/**/testing.ts", "src/app/ui/preview/**"],
-            "coverageReporters": ["html", "json-summary", "text-summary"]
+            "coverageReporters": ["html", "json-summary", "text-summary"],
+            "coverageThresholds": { "lines": 90, "statements": 90, "branches": 90, "functions": 90 }
           }
         },
         "lint": {
