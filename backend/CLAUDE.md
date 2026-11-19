@@ -1,6 +1,6 @@
 # Backend
 
-- Build and test: `./mvnw verify` (needs Docker for Testcontainers). Fails on unformatted code.
+- Build and test: `./mvnw verify` (needs Docker for Testcontainers). Fails on unformatted code and below 90 % coverage (ADR 0037).
 - Format: `./mvnw spotless:apply` (palantir-java-format).
 - API changes: regenerate the committed spec with `./mvnw test -Dtest=OpenApiSpecTest -Dopenapi.update=true` (ADR 0002). Swagger UI runs locally at `localhost:8080/swagger-ui.html`.
 - Run locally: `SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` from this directory.
