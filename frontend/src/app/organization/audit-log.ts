@@ -29,7 +29,18 @@ import {
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { avatarLetters, displayName } from '../auth/person';
-import { UiAlert, UiButton, UiHeading, UiSegment, UiSegmented, UiSelect } from '../ui';
+import {
+  Choice,
+  UiAlert,
+  UiButton,
+  UiChoiceGroup,
+  UiFilterBar,
+  UiFilterChip,
+  UiFilterMenu,
+  UiHeading,
+  UiSegment,
+  UiSegmented,
+} from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from './organizations';
 import { roleLabel } from './roles';
@@ -39,6 +50,8 @@ type Period = 'last-30-days' | 'this-year' | 'all';
 
 const AREAS: readonly Area[] = ['member', 'invitation', 'organization', 'audit_log'];
 const PAGE_SIZE = 50;
+// The choice of every person in the filter.
+const ANYONE = 'anyone';
 
 /** A value an entry recorded, as the details show it; null where it had none. */
 interface Change {
@@ -86,10 +99,13 @@ interface Day {
     NgTemplateOutlet,
     UiAlert,
     UiButton,
+    UiChoiceGroup,
+    UiFilterBar,
+    UiFilterChip,
+    UiFilterMenu,
     UiHeading,
     UiSegment,
     UiSegmented,
-    UiSelect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-7' },
@@ -189,8 +205,10 @@ interface Day {
         </div>
       </div>
 
-      <div class="flex flex-wrap items-end gap-4">
-        <ui-segmented label="Area" i18n-label>
+      <!-- The shared filter bar (#319, design canvas "Protokoll · Filterleiste"): the areas as
+           views, person and period in the Filter panel. No search field: entries cannot be searched. -->
+      <ui-filter-bar label="Filter the audit log" i18n-label>
+        <ui-segmented label="Area" i18n-label [hideLabel]="true">
           <button [uiSegment]="area() === null" (click)="pickArea(null)" i18n>All</button>
           @for (each of areas; track each) {
             <button [uiSegment]="area() === each" (click)="pickArea(each)">
@@ -198,36 +216,34 @@ interface Day {
             </button>
           }
         </ui-segmented>
-        <div class="flex flex-col gap-1.5">
-          <label for="log-person" class="text-sm font-semibold" i18n>Person</label>
-          <select
-            id="log-person"
-            uiSelect
-            [value]="actor() ?? ''"
-            (change)="pickActor($any($event.target).value)"
-          >
-            <option value="" i18n>All people</option>
-            @for (member of people() ?? []; track member.userId) {
-              <option [value]="member.userId">{{ name(member) }}</option>
-            }
-          </select>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label for="log-period" class="text-sm font-semibold" i18n>Period</label>
-          <select
-            id="log-period"
-            uiSelect
+        <ui-filter-menu class="ml-auto">
+          <ui-choice-group
+            label="Person"
+            i18n-label
+            [choices]="personChoices()"
+            [value]="actor() ?? ANYONE"
+            (valueChange)="pickActor($event)"
+          />
+          <ui-choice-group
+            label="Period"
+            i18n-label
+            [choices]="periodChoices"
             [value]="period()"
-            (change)="pickPeriod($any($event.target).value)"
-          >
-            <option value="last-30-days" i18n>Last 30 days</option>
-            <option value="this-year" i18n>This year</option>
-            <option value="all" i18n>All</option>
-          </select>
-        </div>
-      </div>
+            (valueChange)="pickPeriod($any($event))"
+          />
+        </ui-filter-menu>
+        @if (actor()) {
+          <ui-filter-chip chips [label]="actorLabel()" (remove)="pickActor(ANYONE)" />
+        }
+        <!-- The last 30 days are the default, yet they hide older entries: shown as a chip as well. -->
+        @if (period() !== 'all') {
+          <ui-filter-chip chips [label]="periodLabel()" (remove)="pickPeriod('all')" />
+        }
+      </ui-filter-bar>
 
       <section
+        id="entries"
+        tabindex="-1"
         aria-labelledby="entries-heading"
         class="overflow-hidden rounded-lg border border-subtle bg-surface"
       >
@@ -250,9 +266,26 @@ interface Day {
           </div>
         } @else if (days(); as days) {
           @if (days.length === 0) {
-            <p id="entries-empty" tabindex="-1" class="p-8 text-muted outline-none" i18n>
-              No entries for this selection.
-            </p>
+            <div
+              id="entries-empty"
+              tabindex="-1"
+              class="flex flex-col items-start gap-2 p-6 outline-none sm:p-8"
+            >
+              <p class="font-extrabold" i18n>No entries found</p>
+              <p class="text-sm text-muted" i18n>No entries for this selection.</p>
+              @if (filtered()) {
+                <button
+                  uiButton="secondary"
+                  size="small"
+                  type="button"
+                  class="mt-2"
+                  (click)="resetFilters()"
+                  i18n
+                >
+                  Reset filters
+                </button>
+              }
+            </div>
           }
           @for (day of days; track day.label) {
             <div>
@@ -416,6 +449,26 @@ export class AuditLog {
   protected readonly area = signal<Area | null>(null);
   protected readonly actor = signal<string | null>(null);
   protected readonly period = signal<Period>('last-30-days');
+  protected readonly ANYONE = ANYONE;
+  protected readonly personChoices = computed<Choice[]>(() => [
+    { value: ANYONE, label: $localize`All people` },
+    ...(this.people() ?? []).map((member) => ({ value: member.userId, label: this.name(member) })),
+  ]);
+  protected readonly periodChoices: Choice[] = [
+    { value: 'last-30-days', label: $localize`Last 30 days` },
+    { value: 'this-year', label: $localize`This year` },
+    { value: 'all', label: $localize`Any time` },
+  ];
+  protected readonly actorLabel = computed(
+    () => this.personChoices().find((choice) => choice.value === this.actor())?.label ?? '',
+  );
+  protected readonly periodLabel = computed(
+    () => this.periodChoices.find((choice) => choice.value === this.period())?.label ?? '',
+  );
+  /** Anything narrows the log: an area, a person or a period. */
+  protected readonly filtered = computed(
+    () => this.area() !== null || this.actor() !== null || this.period() !== 'all',
+  );
   // Fixed when the period is chosen, so that later pages and midnight do not move it.
   private since = periodStart('last-30-days', new Date())?.toISOString();
 
@@ -524,7 +577,7 @@ export class AuditLog {
   }
 
   protected pickActor(actor: string): void {
-    this.actor.set(actor || null);
+    this.actor.set(actor === ANYONE ? null : actor);
     void this.reload();
   }
 
@@ -532,6 +585,14 @@ export class AuditLog {
     this.period.set(period);
     this.since = periodStart(period, new Date())?.toISOString();
     void this.reload();
+  }
+
+  /** The whole log; the button goes with the empty list, so focus moves to the list. */
+  protected resetFilters(): void {
+    this.area.set(null);
+    this.actor.set(null);
+    this.pickPeriod('all');
+    this.focus('entries');
   }
 
   /** Whether the entry names an account that still exists. */
