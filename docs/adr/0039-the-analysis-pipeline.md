@@ -23,7 +23,9 @@ The product owner's requirements for rechnum: the pipeline is well documented, e
 - An analysis is a **run** of ordered **steps**, in a module of its own that uses the documents only through their service. A step has an id and a version, gets the outputs of the steps before it and records its own output, status, attempts, duration and error.
 - A step that calls no AI gives the same output for the same input. A step that calls the AI keeps the raw answer, so everything after it can be repeated without calling again.
 - A run can start again from any step: after a rule changed, only the checks run again, at no cost; a new prompt or model starts a new run, and the old one is kept to compare.
-- Runs wait in the database and are worked outside requests, so none is lost by a restart; a run goes on at its first unfinished step. Only one run of a document is active at a time. A step that fails is tried again a limited number of times; then the run has failed and a person can start it again.
+- Runs wait in the database and are worked outside requests, so none is lost by a restart; a run goes on at its first unfinished step. Only one run of a document is active at a time.
+- The worker finds waiting runs across organizations through a queue table that holds ids only and has no row-level security, as the file tasks do (ADR 0035). Everything a run reads and writes sits under its organization's row-level security, and the worker works on a run in that organization's context (ADR 0020).
+- An attempt is recorded before a step starts. A failure that may pass (the model not answering, the worker stopping) is tried again a limited number of times; then the run has failed and a person can start it again. A failure that trying again does not cure (a file that cannot be read, ADR 0040) ends the run at once, without a retry.
 
 **The AI reads, code decides**
 
@@ -36,16 +38,21 @@ The product owner's requirements for rechnum: the pipeline is well documented, e
 
 1. *File inspection* (code): does the file open, how many pages, which carry text (ADR 0040).
 2. *Call A* (AI): kind of document, its identity (number, dates, references), sender and recipient, and a short description.
-3. *Gate* (code): the values are normalised and found on the page. Then: is the kind an invoice? Does the file hold several documents? Does the organization already have an invoice with the same sender, number and date? Any of these ends the run, and call B is never made.
+3. *Gate* (code): the values are normalised and found on the page. Then: is the kind an invoice? Does the file hold several documents? Does the organization already have an invoice with the same sender, number and date, belonging to another document that is not in the trash? Any of these stops the run before call B.
 4. *Call B* (AI): amounts with the VAT breakdown, payment and the tax notes as printed. Built after call A.
 
-Checks of the content (§ 14 UStG, arithmetic, VAT rates) follow as further steps in code.
+**A person can overrule the gate.** The kind comes from the model, and a wrong kind must not shut a real invoice out. A document the gate stopped says why in the inbox, and a person who may edit can let it through as an invoice all the same; the run then goes on from the gate with that decision recorded, and it is not asked again in later runs.
+
+**What follows, each with its own decision or issue:** e-invoices are read from their data before call A, without AI (#354). Line items are a further call. The direction (incoming or outgoing) and whether the invoice is addressed to this organization are found in code once an organization records its own name, address and VAT id. Checks of the content (§ 14 UStG, arithmetic, VAT rates) are further steps in code. The steps above are built so that these slot in between them.
 
 **Document and invoice**
 
-- A run that passes the gate creates an **invoice**, linked to its document. A document that is no invoice, holds several documents or repeats an invoice gets none and asks for a person's action in the inbox, saying why.
-- An invoice is *Wird analysiert* while a call is outstanding, then *Analysiert*, or *Aktion nötig* when a value that matters is doubtful, and *Geprüft* once a person marked it as checked. While it is checked, neither the invoice nor its document can be changed, discarded or deleted; a member who may edit can withdraw the check until the invoice is released, which is the final lock (ADR 0034).
-- **A document's fate decides its run.** Discarding a document cancels its run, and an answer arriving afterwards is dropped; restoring it starts a new run; deleting it for good removes its runs, the stored answers and its invoice. A file that is an exact copy of another (ADR 0031) is not analysed; kept as a document of its own, it takes over the other's result.
+- **Before the gate, the document carries the analysis.** The inbox shows it under the document: being analysed, failed (with a retry), or cannot be analysed (with the reason, no retry). A document that is no invoice, holds several documents or repeats an invoice gets no invoice and asks for a person's action in the inbox, saying why.
+- **A run that passes the gate creates the document's invoice.** A document has at most one invoice; a later run of the same document updates it and never creates a second.
+- **An invoice's status**, with the name people read: *analysing* ("Wird analysiert") while call B is outstanding; *analysed* ("Analysiert"); *action needed* ("Aktion nötig") when a value that matters is doubtful or a call failed for good, in which case the invoice says so and offers the retry; *checked* ("Geprüft") once a person marked it. A doubtful value is the one shown with "bitte prüfen".
+- **Checked means locked.** While an invoice is checked, neither it nor its document can be changed, discarded or deleted; a member who may edit can withdraw the check until the invoice is released, which is the final lock (ADR 0034). So a document can be discarded until its invoice is checked, not until its export as the product definition said before.
+- **A document's fate decides its run.** Discarding a document cancels its run, and an answer arriving afterwards is dropped; its invoice, if it has one, leaves the list with it and comes back when the document is restored. Restoring a document whose run was cancelled starts a new run. Deleting a document for good removes its runs, the stored answers and its invoice.
+- **An exact copy is not analysed while it is in doubt** (ADR 0031): most copies are discarded, and reading them would be paid for nothing. Once its doubt is cleared, because a person kept it as a document of its own or the other file is gone, it gets a run like any document. That run reuses the answer recorded for the same bytes and prompt version in the organization, if there still is one, instead of calling the model; if both files are kept, the gate finds the second to repeat the first's invoice.
 - A person's correction wins over the analysis, now and in later runs.
 
 **Testing and debugging**
