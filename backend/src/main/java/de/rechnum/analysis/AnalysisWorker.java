@@ -1,12 +1,18 @@
 package de.rechnum.analysis;
 
 import de.rechnum.tenancy.RowLevelSecurity;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,20 +26,29 @@ import tools.jackson.databind.json.JsonMapper;
  * Works the runs that wait (ADR 0039). It takes a run by holding it for a while rather than by keeping a transaction
  * open, so a step may take as long as a model's answer; a worker that stops lets go of the run when its hold runs out,
  * and the run goes on at its first unfinished step. Several workers take different runs.
+ *
+ * <p>A step has to finish within the hold. One that does not loses its run to another worker, and whatever it writes
+ * afterwards is dropped: every write is kept only if this worker still holds the run.
  */
 @Component
 class AnalysisWorker {
 
     private static final Logger log = LoggerFactory.getLogger(AnalysisWorker.class);
 
-    // How long a worker holds a run without a sign of life; renewed before every step.
+    // How long a worker holds a run without a sign of life; renewed before and after every step.
     static final Duration HOLD = Duration.ofMinutes(5);
 
     // Counted before a step starts, so a step that takes the worker down uses them up too (ADR 0040).
     static final int MAX_ATTEMPTS = 3;
 
+    // Runs worked per look, so the jobs that share the scheduler's thread get their turn.
+    static final int BATCH = 20;
+
     // Before the next attempt of a failed step, longer each time.
-    private static final Duration PAUSE = Duration.ofSeconds(30);
+    private static final int PAUSE_SECONDS = 30;
+
+    // Enough for a failure's message and the frames that locate it.
+    private static final int MAX_ERROR_LENGTH = 8000;
 
     private final JdbcClient jdbc;
     private final RowLevelSecurity rowLevelSecurity;
@@ -58,18 +73,33 @@ class AnalysisWorker {
     // and gives no CPU outside requests, so the worker will be triggered from outside (#294).
     @Scheduled(initialDelayString = "${rechnum.analysis.poll:PT5S}", fixedDelayString = "${rechnum.analysis.poll:PT5S}")
     void scheduled() {
-        work();
+        try {
+            work();
+        } catch (RuntimeException | Error e) {
+            // Whatever stops the worker may quote a document: only its kind reaches the log (GDPR).
+            log.error("The analysis worker stopped: {}", kind(e));
+        }
     }
 
     /**
-     * Works every run that waits now.
+     * Works the runs that wait now, at most {@value BATCH} of them.
      *
      * @return how many runs were worked on
      */
     int work() {
         var worked = 0;
-        for (var run = take(); run.isPresent(); run = take()) {
-            work(run.get());
+        while (worked < BATCH) {
+            var run = take();
+            if (run.isEmpty()) {
+                break;
+            }
+            try {
+                work(run.get());
+            } catch (RuntimeException e) {
+                // The run keeps its place in the queue and is taken again once its hold has run out. The failure
+                // may quote the document: its kind only.
+                log.error("Run {} could not be worked on: {}", run.get().runId(), kind(e));
+            }
             worked++;
         }
         return worked;
@@ -77,159 +107,256 @@ class AnalysisWorker {
 
     /** Takes the run that waits longest and holds it, so no other worker takes it before its first step. */
     Optional<Waiting> take() {
-        return transaction.execute(status -> {
-            var waiting = jdbc.sql("""
-                            select run_id, organization_id from analysis_queue
+        var claim = UUID.randomUUID();
+        return transaction.execute(status -> jdbc.sql("""
+                        update analysis_queue set available_at = now() + cast(? as interval), claimed_by = ?
+                        where run_id = (
+                            select run_id from analysis_queue
                             where available_at <= now()
                             order by available_at
                             limit 1
-                            for update skip locked""")
-                    .query((row, number) -> new Waiting(
-                            row.getObject("run_id", UUID.class), row.getObject("organization_id", UUID.class)))
-                    .optional();
-            waiting.ifPresent(this::hold);
-            return waiting;
-        });
+                            for update skip locked)
+                        returning run_id, organization_id""")
+                .params(HOLD.toSeconds() + " seconds", claim)
+                .query((row, number) -> new Waiting(
+                        row.getObject("run_id", UUID.class), row.getObject("organization_id", UUID.class), claim))
+                .optional());
     }
 
     private void work(Waiting waiting) {
-        var documentId = inOrganization(
+        var documentId = holding(
                 waiting,
                 () -> jdbc.sql("""
-                        update analysis_runs set status = 'RUNNING', started_at = coalesce(started_at, now())
-                        where id = ? returning document_id""").param(waiting.runId()).query(UUID.class).optional());
-        // Gone with its document meanwhile; so is its place in the queue, unless something else left it behind.
+                                update analysis_runs set status = 'RUNNING', started_at = coalesce(started_at, now())
+                                where id = ? returning document_id""")
+                        .param(waiting.runId())
+                        .query(UUID.class)
+                        .optional()
+                        .orElse(null),
+                this::renew);
         if (documentId.isEmpty()) {
-            transaction.executeWithoutResult(status -> jdbc.sql("delete from analysis_queue where run_id = ?")
-                    .param(waiting.runId())
+            // Gone with its document meanwhile; so is its place in the queue, unless something else left it behind.
+            transaction.executeWithoutResult(status -> jdbc.sql(
+                            "delete from analysis_queue where run_id = ? and not exists (select from analysis_runs where id = ?)")
+                    .params(waiting.runId(), waiting.runId())
                     .update());
             return;
         }
-        var outputs = outputsSoFar(waiting);
+        var done = doneSoFar(waiting);
+        var given = new LinkedHashMap<String, JsonNode>();
         for (var step : pipeline.steps()) {
-            if (outputs.containsKey(step.id())) {
+            var before = done.get(step.id());
+            // Only what this version of the step gave: another version gives something else for the same input.
+            if (before != null && before.version() == step.version()) {
+                given.put(step.id(), before.output());
                 continue;
             }
-            var attempt = begin(waiting, step);
-            if (attempt == Attempt.USED_UP) {
-                finish(waiting, "FAILED");
+            var started = begin(waiting, step);
+            if (started.isEmpty()) {
+                return;
+            }
+            if (!started.get()) {
+                giveUp(waiting, step, "The worker stopped during the step, on each of its attempts.");
                 log.warn("Run {} failed: step {} used up its attempts", waiting.runId(), step.id());
                 return;
             }
-            if (attempt == Attempt.RUN_GONE) {
-                return;
-            }
-            Object output;
+            JsonNode recorded;
             try {
-                output =
-                        step.run(new StepContext(waiting.runId(), waiting.organizationId(), documentId.get(), outputs));
+                // A copy: what a step does to it reaches neither the record nor the steps after it.
+                var output = step.run(
+                        new StepContext(waiting.runId(), waiting.organizationId(), documentId.get(), copyOf(given)));
+                // Recording belongs to the attempt: an output the database refuses is the step's failure, kept with
+                // the step and not thrown into the log.
+                recorded = json.valueToTree(output);
+                if (!record(waiting, step, recorded)) {
+                    return;
+                }
             } catch (RuntimeException e) {
                 failed(waiting, step, e);
                 return;
             }
-            var recorded = json.valueToTree(output);
-            inOrganization(
-                    waiting,
-                    () -> jdbc.sql("""
-                            update analysis_steps set status = 'DONE', finished_at = now(), output = cast(? as jsonb),
-                                error = null
-                            where run_id = ? and step = ?""")
-                            .params(recorded.toString(), waiting.runId(), step.id())
-                            .update());
-            outputs.put(step.id(), recorded);
+            given.put(step.id(), recorded);
         }
-        finish(waiting, "DONE");
-    }
-
-    private Map<String, JsonNode> outputsSoFar(Waiting waiting) {
-        var outputs = new LinkedHashMap<String, JsonNode>();
-        inOrganization(
+        holding(
                 waiting,
-                () -> jdbc.sql(
-                                "select step, output from analysis_steps where run_id = ? and status = 'DONE' order by started_at")
+                () -> jdbc.sql("update analysis_runs set status = 'DONE', finished_at = now() where id = ?")
                         .param(waiting.runId())
-                        .query((row, number) ->
-                                outputs.put(row.getString("step"), json.readTree(row.getString("output"))))
-                        .list());
-        return outputs;
+                        .update(),
+                this::release);
     }
 
-    /** Counts the attempt before the step starts, and renews the hold. */
-    private Attempt begin(Waiting waiting, AnalysisStep step) {
-        return inOrganization(waiting, () -> {
-            hold(waiting);
-            // From the run's own row: a run deleted with its document meanwhile starts no step.
-            var started = jdbc.sql("""
-                            insert into analysis_steps
-                                (tenant_id, run_id, step, step_version, status, attempt, started_at)
-                            select tenant_id, id, ?, ?, 'RUNNING', 1, now() from analysis_runs where id = ?
-                            on conflict (run_id, step) do update
-                                set status = 'RUNNING', attempt = analysis_steps.attempt + 1,
-                                    step_version = excluded.step_version, started_at = now(),
-                                    finished_at = null
-                                where analysis_steps.attempt < ?""")
-                    .params(step.id(), step.version(), waiting.runId(), MAX_ATTEMPTS)
-                    .update();
-            if (started == 1) {
-                return Attempt.STARTED;
-            }
-            var exists = jdbc.sql("select count(*) from analysis_runs where id = ?")
-                    .param(waiting.runId())
-                    .query(Integer.class)
-                    .single();
-            return exists == 1 ? Attempt.USED_UP : Attempt.RUN_GONE;
-        });
+    private Map<String, Done> doneSoFar(Waiting waiting) {
+        var done = new LinkedHashMap<String, Done>();
+        transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(
+                waiting.organizationId(),
+                () -> jdbc.sql(
+                                "select step, step_version, output from analysis_steps where run_id = ? and status = 'DONE'")
+                        .param(waiting.runId())
+                        .query((row, number) -> done.put(
+                                row.getString("step"),
+                                new Done(row.getInt("step_version"), json.readTree(row.getString("output")))))
+                        .list()));
+        return done;
     }
 
-    /** Left in the queue for another attempt after a pause, which the next attempt counts against the limit. */
-    private void failed(Waiting waiting, AnalysisStep step, RuntimeException failure) {
-        var attempt = inOrganization(
+    private static Map<String, JsonNode> copyOf(Map<String, JsonNode> outputs) {
+        var copy = new LinkedHashMap<String, JsonNode>();
+        outputs.forEach((step, output) -> copy.put(step, output.deepCopy()));
+        return Collections.unmodifiableMap(copy);
+    }
+
+    /**
+     * Counts the attempt before the step starts.
+     *
+     * @return whether an attempt was left; empty if the run is no longer this worker's
+     */
+    private Optional<Boolean> begin(Waiting waiting, AnalysisStep step) {
+        // From the run's own row: a run deleted with its document meanwhile starts no step.
+        return holding(
                 waiting,
                 () -> jdbc.sql("""
-                        update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
-                        where run_id = ? and step = ? returning attempt""")
-                        .params(String.valueOf(failure), waiting.runId(), step.id())
+                                insert into analysis_steps
+                                    (tenant_id, run_id, step, step_version, status, attempt, started_at)
+                                select tenant_id, id, ?, ?, 'RUNNING', 1, now() from analysis_runs where id = ?
+                                on conflict (run_id, step) do update
+                                    set status = 'RUNNING',
+                                        attempt = case when analysis_steps.step_version = excluded.step_version
+                                            then analysis_steps.attempt + 1 else 1 end,
+                                        step_version = excluded.step_version, started_at = now(),
+                                        finished_at = null, output = null, error = null
+                                    where analysis_steps.attempt < ?
+                                        or analysis_steps.step_version <> excluded.step_version""")
+                                .params(step.id(), step.version(), waiting.runId(), MAX_ATTEMPTS)
+                                .update()
+                        == 1,
+                this::renew);
+    }
+
+    /** False if the run is no longer this worker's: the output is dropped then. */
+    private boolean record(Waiting waiting, AnalysisStep step, JsonNode output) {
+        return holding(
+                        waiting,
+                        () -> jdbc.sql("""
+                                        update analysis_steps
+                                        set status = 'DONE', finished_at = now(), output = cast(? as jsonb), error = null
+                                        where run_id = ? and step = ?""")
+                                .params(output.toString(), waiting.runId(), step.id())
+                                .update(),
+                        this::renew)
+                .isPresent();
+    }
+
+    /** Leaves the run in the queue for another attempt after a pause, or ends it after the last one. */
+    private void failed(Waiting waiting, AnalysisStep step, RuntimeException failure) {
+        var attempt = holding(
+                waiting,
+                () -> jdbc.sql("""
+                                update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
+                                where run_id = ? and step = ? returning attempt""")
+                        .params(describe(failure), waiting.runId(), step.id())
                         .query(Integer.class)
-                        .single());
-        transaction.executeWithoutResult(status -> jdbc.sql(
-                        "update analysis_queue set available_at = now() + cast(? as interval) where run_id = ?")
-                .params(PAUSE.multipliedBy(attempt).toSeconds() + " seconds", waiting.runId())
-                .update());
+                        .optional()
+                        .orElse(null),
+                held -> jdbc.sql("""
+                                update analysis_queue
+                                set available_at = now() + ? * interval '1 second'
+                                    * (select attempt from analysis_steps where run_id = ? and step = ?)
+                                where run_id = ? and claimed_by = ?""")
+                        .params(PAUSE_SECONDS, held.runId(), step.id(), held.runId(), held.claim())
+                        .update());
+        if (attempt.isEmpty()) {
+            // Deleted with its document, or taken by another worker: nothing of this attempt is kept.
+            return;
+        }
         // The failure itself may quote the document: its kind only, the rest is with the step.
         log.warn(
-                "Step {} of run {} failed on attempt {}: {}",
-                step.id(),
-                waiting.runId(),
-                attempt,
-                failure.getClass().getName());
+                "Step {} of run {} failed on attempt {}: {}", step.id(), waiting.runId(), attempt.get(), kind(failure));
+        if (attempt.get() >= MAX_ATTEMPTS) {
+            giveUp(waiting, step, null);
+            log.warn("Run {} failed: step {} used up its attempts", waiting.runId(), step.id());
+        }
     }
 
-    private void finish(Waiting waiting, String status) {
-        transaction.executeWithoutResult(done -> rowLevelSecurity.inTenant(waiting.organizationId(), () -> {
-            jdbc.sql("update analysis_runs set status = ?, finished_at = now() where id = ?")
-                    .params(status, waiting.runId())
-                    .update();
-            return jdbc.sql("delete from analysis_queue where run_id = ?")
-                    .param(waiting.runId())
-                    .update();
-        }));
+    /** Ends the run as failed; a step still marked as running says why it never finished. */
+    private void giveUp(Waiting waiting, AnalysisStep step, @Nullable String reason) {
+        holding(
+                waiting,
+                () -> {
+                    jdbc.sql("""
+                                    update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
+                                    where run_id = ? and step = ? and status = 'RUNNING'""").params(reason, waiting.runId(), step.id()).update();
+                    return jdbc.sql("update analysis_runs set status = 'FAILED', finished_at = now() where id = ?")
+                            .param(waiting.runId())
+                            .update();
+                },
+                this::release);
     }
 
-    private void hold(Waiting waiting) {
-        jdbc.sql("update analysis_queue set available_at = now() + cast(? as interval) where run_id = ?")
-                .params(HOLD.toSeconds() + " seconds", waiting.runId())
+    /**
+     * Does the work in the run's organization and keeps it only if this worker still holds the run. The run's rows come
+     * first and its place in the queue last, the order in which a document's deletion takes them, so the two never wait
+     * for each other.
+     *
+     * @return what the work gave; empty if it gave nothing, or the run is no longer this worker's
+     */
+    private <T> Optional<T> holding(Waiting waiting, Supplier<@Nullable T> work, ToIntFunction<Waiting> queue) {
+        return Optional.ofNullable(transaction.execute(status ->
+                rowLevelSecurity.inTenant(waiting.organizationId(), () -> {
+                    var result = work.get();
+                    if (result != null && queue.applyAsInt(waiting) != 1) {
+                        status.setRollbackOnly();
+                        return null;
+                    }
+                    return result;
+                })));
+    }
+
+    private int renew(Waiting waiting) {
+        return jdbc.sql("""
+                        update analysis_queue set available_at = now() + cast(? as interval)
+                        where run_id = ? and claimed_by = ?""")
+                .params(HOLD.toSeconds() + " seconds", waiting.runId(), waiting.claim())
                 .update();
     }
 
-    private <T> T inOrganization(Waiting waiting, Supplier<T> work) {
-        return transaction.execute(status -> rowLevelSecurity.inTenant(waiting.organizationId(), work));
+    private int release(Waiting waiting) {
+        return jdbc.sql("delete from analysis_queue where run_id = ? and claimed_by = ?")
+                .params(waiting.runId(), waiting.claim())
+                .update();
     }
 
-    record Waiting(UUID runId, UUID organizationId) {}
-
-    private enum Attempt {
-        STARTED,
-        USED_UP,
-        RUN_GONE
+    /**
+     * What failed and what caused it first, then the frames that locate it, as far as they fit; without a zero
+     * character, which a text column refuses.
+     */
+    private static String describe(Throwable failure) {
+        var text = new StringWriter();
+        var causes = new HashSet<Throwable>();
+        for (var cause = failure; cause != null && causes.add(cause); cause = cause.getCause()) {
+            text.append(cause == failure ? "" : "Caused by: ")
+                    .append(String.valueOf(cause))
+                    .append('\n');
+        }
+        failure.printStackTrace(new PrintWriter(text));
+        var described = text.toString().replace("\u0000", "");
+        return described.length() <= MAX_ERROR_LENGTH ? described : described.substring(0, MAX_ERROR_LENGTH);
     }
+
+    /** The class of a failure and of what caused it: never its message, which may quote a document. */
+    private static String kind(Throwable failure) {
+        var cause = failure;
+        var seen = new HashSet<Throwable>();
+        while (cause.getCause() != null && seen.add(cause)) {
+            cause = cause.getCause();
+        }
+        return cause == failure
+                ? failure.getClass().getName()
+                : failure.getClass().getName() + " caused by "
+                        + cause.getClass().getName();
+    }
+
+    /** @param claim what marks the run as taken by this worker */
+    record Waiting(UUID runId, UUID organizationId, UUID claim) {}
+
+    private record Done(int version, JsonNode output) {}
 }

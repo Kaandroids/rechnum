@@ -82,10 +82,13 @@ create table analysis_queue (
     organization_id uuid        not null,
     -- From when a worker may take the run: now, after a pause following a failure, or once the hold of
     -- a worker that stopped has run out.
-    available_at    timestamptz not null default now()
+    available_at    timestamptz not null default now(),
+    -- The worker that took the run last. One whose hold ran out finds another here and drops what it
+    -- was about to write.
+    claimed_by      uuid
 );
 
 create index analysis_queue_available on analysis_queue (available_at);
 
 grant select, insert, delete on analysis_queue to rechnum_app;
-grant update (available_at) on analysis_queue to rechnum_app;
+grant update (available_at, claimed_by) on analysis_queue to rechnum_app;
