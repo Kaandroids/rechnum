@@ -3,7 +3,7 @@
 - Build and test: `./mvnw verify` (needs Docker for Testcontainers). Fails on unformatted code and below 90 % coverage of the whole run (ADR 0037), so a run of some tests (`-Dtest=…`) fails on it too.
 - Format: `./mvnw spotless:apply` (palantir-java-format).
 - API changes: regenerate the committed spec with `./mvnw test -Dtest=OpenApiSpecTest -Dopenapi.update=true` (ADR 0002). Swagger UI runs locally at `localhost:8080/swagger-ui.html`.
-- Analysis steps: each step declares what it is (`StepDescription`), and `docs/flows/analysis.md` is generated from that. After changing a step, regenerate it with `./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true -Djacoco.skip=true` (ADR 0039).
+- Analysis steps: each step declares what it is (`StepDescription`), and `docs/flows/analysis.md` is generated from that. After changing a step, regenerate it with `./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true` (ADR 0039).
 - Run locally: `SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` from this directory.
 - Package-by-feature under `de.rechnum.<module>`; modules only use each other's public API (ADR 0001).
 - Every tenant-owned table has `tenant_id`, its entity a Hibernate `@TenantId` and its migration row-level security policies that check the tenant (ADR 0003, ADR 0020); `TenantIsolationTest` fails otherwise. The only exception are tables read across tenants, like memberships before an organization is selected or invitations read through their emailed link (`RowLevelSecurity.asLinkHolder`): they have no `@TenantId`, row-level security alone isolates them, and the test lists them. Both layers take the tenant from the access token; work in another tenant goes through `RowLevelSecurity`.
