@@ -76,7 +76,7 @@ import {
         <h2 class="font-mono text-xs tracking-widest text-muted uppercase">Filter bar</h2>
         <ui-filter-bar label="Search documents">
           <ui-segmented label="View" [hideLabel]="true">
-            @for (view of ['All', 'Needs attention', 'Trash']; track view) {
+            @for (view of ['All', 'Action needed', 'Trash']; track view) {
               <button [uiSegment]="previewView() === view" (click)="previewView.set(view)">
                 {{ view }}
               </button>
