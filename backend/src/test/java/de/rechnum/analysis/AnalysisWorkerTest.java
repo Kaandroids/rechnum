@@ -75,7 +75,7 @@ class AnalysisWorkerTest {
                 }),
                 step("read", 1, List.of("inspect"), context -> {
                     seen.add("read sees pages "
-                            + context.outputs().get("inspect").get("pages").asInt());
+                            + context.output("inspect").get("pages").asInt());
                     return Map.of("kind", "Rechnung");
                 }));
 
@@ -382,7 +382,7 @@ class AnalysisWorkerTest {
         var seen = new ArrayList<String>();
 
         worker(step("inspect", 2, context -> Map.of("pageCount", 3)), step("read", 1, List.of("inspect"), context -> {
-                    seen.add(context.outputs().get("inspect").toString());
+                    seen.add(context.output("inspect").toString());
                     return Map.of();
                 }))
                 .work();
@@ -412,6 +412,79 @@ class AnalysisWorkerTest {
         assertThat(statusOf(run)).isEqualTo("DONE");
     }
 
+    @Test
+    void aStepAskingForAnOutputItDidNotDeclareFailsSayingSo() {
+        var run = queuedRun();
+        var worker = worker(
+                step("inspect", 1, context -> Map.of("pages", 3)),
+                step("gate", 1, context -> context.output("inspect").get("pages")));
+
+        worker.work();
+
+        assertThat(errorOf(run, "gate")).contains("inspect").contains("does not declare that it needs it");
+    }
+
+    // A step never works on an output that its own input no longer matches.
+    @Test
+    void aStepRunsAgainWhenAStepItNeedsRanAgain() {
+        var run = queuedRun();
+        var readings = new AtomicInteger();
+        AnalysisStep read = step(
+                "read",
+                1,
+                List.of("inspect"),
+                context -> Map.of("reading", readings.incrementAndGet(), "of", context.output("inspect")));
+        AnalysisStep gate = step("gate", 1, List.of("inspect", "read"), context -> {
+            if (context.output("inspect").has("pages")) {
+                throw new IllegalStateException("Not yet");
+            }
+            return Map.of("read", context.output("read"));
+        });
+        worker(step("inspect", 1, context -> Map.of("pages", 3)), read, gate).work();
+        pauseIsOver(run);
+
+        worker(step("inspect", 2, context -> Map.of("pageCount", 3)), read, gate)
+                .work();
+
+        assertThat(readings).hasValue(2);
+        assertThat(steps(run))
+                .contains("gate v1 DONE attempt 2 {\"read\": {\"of\": {\"pageCount\": 3}, \"reading\": 2}}");
+    }
+
+    // The worker may stop between a step that ran again and the steps that need it: what those gave before is older
+    // than their input and is not used, however many attempts they had used.
+    @Test
+    void anOutputOlderThanItsInputIsNotUsedAgain() {
+        var run = queuedRun();
+        var readings = new AtomicInteger();
+        AnalysisStep inspect = step("inspect", 1, context -> Map.of("pages", 3));
+        AnalysisStep read =
+                step("read", 1, List.of("inspect"), context -> Map.of("reading", readings.incrementAndGet()));
+        var gates = new AtomicInteger();
+        AnalysisStep gate = step("gate", 1, List.of("read"), context -> {
+            if (gates.incrementAndGet() == 1) {
+                throw new IllegalStateException("Not yet");
+            }
+            return Map.of();
+        });
+        worker(inspect, read, gate).work();
+        superuser.sql("""
+                        update analysis_steps set started_at = now() + interval '1 minute',
+                            finished_at = now() + interval '1 minute'
+                        where run_id = ? and step = 'inspect'""").param(run).update();
+        superuser
+                .sql("update analysis_steps set attempt = 3 where run_id = ? and step = 'read'")
+                .param(run)
+                .update();
+        pauseIsOver(run);
+
+        worker(inspect, read, gate).work();
+
+        assertThat(readings).hasValue(2);
+        assertThat(steps(run)).contains("read v1 DONE attempt 1 {\"reading\": 2}");
+        assertThat(statusOf(run)).isEqualTo("DONE");
+    }
+
     // What a step does to the outputs it is handed reaches neither the record nor the steps after it.
     @Test
     void aStepCannotChangeWhatTheStepsBeforeItGave() {
@@ -420,13 +493,13 @@ class AnalysisWorkerTest {
         var worker = worker(
                 step("inspect", 1, context -> Map.of("pages", 3)),
                 step("read", 1, List.of("inspect"), context -> {
-                    ((ObjectNode) context.outputs().get("inspect")).put("pages", 99);
+                    ((ObjectNode) context.output("inspect")).put("pages", 99);
                     assertThatThrownBy(() -> context.outputs().remove("inspect"))
                             .isInstanceOf(UnsupportedOperationException.class);
                     return Map.of();
                 }),
                 step("gate", 1, List.of("inspect"), context -> {
-                    seen.add(context.outputs().get("inspect").toString());
+                    seen.add(context.output("inspect").toString());
                     return Map.of();
                 }));
 
