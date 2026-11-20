@@ -211,7 +211,7 @@ describe('Inbox', () => {
     expect(text(fixture)).toContain('All documents uploaded for Muster GmbH.');
   });
 
-  it('shows the documents that need attention in their own view', async () => {
+  it('shows the documents that need action in their own view', async () => {
     const { fixture, http } = await render();
     counts(http);
     list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
