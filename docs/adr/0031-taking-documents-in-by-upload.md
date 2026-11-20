@@ -1,6 +1,6 @@
 # 0031. Taking documents in by upload
 
-- Status: Accepted (screens agreed as prototypes by [0033](0033-agreeing-screens-as-prototypes.md); the duplicate check locks per file instead of on the audit chain, #284; PDF.js 6 has no `isEvalSupported` and no scripting outside its viewer, so the two options are gone and their protection is built in, #267)
+- Status: Accepted (files are read on the server for the analysis, by [0040](0040-reading-document-files-on-the-server.md); screens agreed as prototypes by [0033](0033-agreeing-screens-as-prototypes.md); the duplicate check locks per file instead of on the audit chain, #284; PDF.js 6 has no `isEvalSupported` and no scripting outside its viewer, so the two options are gone and their protection is built in, #267)
 - Date: 2026-11-16
 
 ## Context
