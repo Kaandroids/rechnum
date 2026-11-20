@@ -193,7 +193,7 @@ describe('Inbox', () => {
     });
     await settle(fixture);
 
-    expect(tabs(fixture)).toEqual(['All 5 (on)', 'Needs attention 1', 'Trash 3']);
+    expect(tabs(fixture)).toEqual(['All 5 (on)', 'Action needed 1', 'Trash 3']);
     expect(rows(fixture)).toEqual([
       'RE-2026-11-4711.pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Received',
       'RE-2026-11-4711 (1).pdf 182 KB | Tobias Weber | 11/15, 05:03 PM | Duplicate',
@@ -217,7 +217,7 @@ describe('Inbox', () => {
     list(http).flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
     await settle(fixture);
 
-    clickButton(fixture, 'Needs attention 1');
+    clickButton(fixture, 'Action needed 1');
     fixture.detectChanges();
     const request = list(http);
     expect(param(request, 'view')).toBe('ATTENTION');
@@ -226,7 +226,7 @@ describe('Inbox', () => {
     });
     await settle(fixture);
 
-    expect(tabs(fixture)).toEqual(['All 5', 'Needs attention 1 (on)', 'Trash 3']);
+    expect(tabs(fixture)).toEqual(['All 5', 'Action needed 1 (on)', 'Trash 3']);
     expect(rows(fixture)).toEqual([
       'RE-2026-11-4711 (1).pdf 182 KB | Anna Neumann | 11/16, 09:12 AM | Duplicate',
     ]);
@@ -235,7 +235,7 @@ describe('Inbox', () => {
   it('shows the views without counts while they load, and loading documents', async () => {
     const { fixture, http } = await render();
 
-    expect(tabs(fixture)).toEqual(['All (on)', 'Needs attention', 'Trash']);
+    expect(tabs(fixture)).toEqual(['All (on)', 'Action needed', 'Trash']);
     expect(text(fixture)).toContain('Loading documents…');
     expect(status(fixture)).toBe('Loading documents…');
     expect(fixture.nativeElement.querySelector('li[id]')).toBeNull();
@@ -255,11 +255,11 @@ describe('Inbox', () => {
     expect(text(fixture)).toContain('Upload the first invoices.');
     expect(status(fixture)).toBe('No documents yet');
 
-    clickButton(fixture, 'Needs attention 0');
+    clickButton(fixture, 'Action needed 0');
     fixture.detectChanges();
     list(http).flush({ documents: [] });
     await settle(fixture);
-    expect(text(fixture)).toContain('Nothing needs your attention');
+    expect(text(fixture)).toContain('No action needed');
 
     clickButton(fixture, 'Trash 0');
     fixture.detectChanges();
@@ -434,7 +434,7 @@ describe('Inbox', () => {
       'Werbung_Bürobedarf.pdf',
     ]);
     expect(text(fixture)).toContain('“RE-2026-11-4711 (1).pdf” is back in the inbox.');
-    expect(tabs(fixture)).toEqual(['All 6', 'Needs attention 1', 'Trash 2 (on)']);
+    expect(tabs(fixture)).toEqual(['All 6', 'Action needed 1', 'Trash 2 (on)']);
     expect(globalThis.document.activeElement?.id).toBe('document-doc-7');
 
     // The notice goes with its button; focus stays in the page.
@@ -647,7 +647,7 @@ describe('Inbox', () => {
     counts(http, { inbox: 6, attention: 1, trash: 2 });
     await settle(fixture);
 
-    expect(tabs(fixture)).toEqual(['All 6 (on)', 'Needs attention 1', 'Trash 2']);
+    expect(tabs(fixture)).toEqual(['All 6 (on)', 'Action needed 1', 'Trash 2']);
   });
 
   it('keeps the newest counts when an older answer arrives after them', async () => {
@@ -671,7 +671,7 @@ describe('Inbox', () => {
     older.flush({ inbox: 6, attention: 1, trash: 2 });
     await settle(fixture);
 
-    expect(tabs(fixture)).toEqual(['All 7', 'Needs attention 1', 'Trash 1 (on)']);
+    expect(tabs(fixture)).toEqual(['All 7', 'Action needed 1', 'Trash 1 (on)']);
   });
 
   it('shows the next documents rather than an empty view when a page is emptied', async () => {
@@ -749,7 +749,7 @@ describe('Inbox', () => {
     list(http).flush({ documents: [] });
     await settle(fixture);
     await settle(fixture);
-    expect(tabs(fixture)).toEqual(['All 4 (on)', 'Needs attention 1', 'Trash 4']);
+    expect(tabs(fixture)).toEqual(['All 4 (on)', 'Action needed 1', 'Trash 4']);
     expect(globalThis.document.activeElement?.id).toBe('documents');
 
     // The trash kept it: the notice brings it back.
@@ -1084,7 +1084,7 @@ describe('Inbox', () => {
       request.flush({ documents: [document('doc-1', 'RE-2026-11-4711.pdf')] });
       await settle(fixture);
 
-      expect(tabs(fixture)).toEqual(['All 1 (on)', 'Needs attention 0', 'Trash 2']);
+      expect(tabs(fixture)).toEqual(['All 1 (on)', 'Action needed 0', 'Trash 2']);
       expect(text(fixture)).toContain('1 document in “All”');
       // Read out as it is shown: the total in the view.
       expect(status(fixture)).toBe('1 document in “All”');
@@ -1140,7 +1140,7 @@ describe('Inbox', () => {
 
       await type(fixture, 'REX');
       fixture.detectChanges();
-      expect(tabs(fixture)).toEqual(['All (on)', 'Needs attention', 'Trash']);
+      expect(tabs(fixture)).toEqual(['All (on)', 'Action needed', 'Trash']);
       expect(text(fixture)).toContain('Loading documents…');
       expect(text(fixture)).not.toContain('documents in “All”');
       expect(fixture.nativeElement.querySelector('li[id]')).toBeNull();
