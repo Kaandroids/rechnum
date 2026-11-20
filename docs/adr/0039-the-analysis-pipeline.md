@@ -20,7 +20,7 @@ The product owner's requirements for rechnum: the pipeline is well documented, e
 
 **Runs and steps**
 
-- An analysis is a **run** of ordered **steps**, in a module of its own that uses the documents only through their service. A step has an id and a version, gets the outputs of the steps before it and records its own output, status, attempts, duration and error.
+- An analysis is a **run** of ordered **steps**, in a module of its own that uses the documents only through their service. A step has an id and a version, gets the outputs of the steps before it that it declares it needs, and records its own output, status, attempts, duration and error. Each step also declares its kind (code, AI, another service), what it does and what it gives; the page of the flow (`docs/flows/analysis.md`) is generated from these declarations (#361). When a run goes on, a finished step's output is used again only if the step has the same version and the steps it needs have not run again since.
 - A step that calls no AI gives the same output for the same input. A step that calls the AI keeps the raw answer, so everything after it can be repeated without calling again.
 - A run can start again from any step: after a rule changed, only the checks run again, at no cost; a new prompt or model starts a new run, and the old one is kept to compare.
 - Runs wait in the database and are worked outside requests, so none is lost by a restart; a run goes on at its first unfinished step. Only one run of a document is active at a time.

@@ -4,7 +4,9 @@ import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -144,10 +146,11 @@ class AnalysisWorker {
         }
         var done = doneSoFar(waiting);
         var given = new LinkedHashMap<String, JsonNode>();
+        var kept = new HashMap<String, Done>();
         for (var step : pipeline.steps()) {
             var before = done.get(step.id());
-            // Only what this version of the step gave: another version gives something else for the same input.
-            if (before != null && before.version() == step.version()) {
+            if (before != null && stillHolds(before, step, kept)) {
+                kept.put(step.id(), before);
                 given.put(step.id(), before.output());
                 continue;
             }
@@ -162,9 +165,8 @@ class AnalysisWorker {
             }
             JsonNode recorded;
             try {
-                // A copy: what a step does to it reaches neither the record nor the steps after it.
-                var output = step.run(
-                        new StepContext(waiting.runId(), waiting.organizationId(), documentId.get(), copyOf(given)));
+                var output = step.run(new StepContext(
+                        waiting.runId(), waiting.organizationId(), documentId.get(), needed(step, given)));
                 // Recording belongs to the attempt: an output the database refuses is the step's failure, kept with
                 // the step and not thrown into the log.
                 recorded = json.valueToTree(output);
@@ -185,23 +187,47 @@ class AnalysisWorker {
                 this::release);
     }
 
+    /**
+     * Whether what a step gave earlier in this run can be used again: only if this version of the step gave it, since
+     * another version gives something else for the same input, and only if it was made from what the steps it needs
+     * give now, so a step never works on an output that its own input no longer matches.
+     */
+    private static boolean stillHolds(Done before, AnalysisStep step, Map<String, Done> kept) {
+        return before.version() == step.version()
+                && step.description().needs().stream().allMatch(needed -> {
+                    var input = kept.get(needed);
+                    return input != null && !input.finishedAt().isAfter(before.startedAt());
+                });
+    }
+
     private Map<String, Done> doneSoFar(Waiting waiting) {
         var done = new LinkedHashMap<String, Done>();
         transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(
                 waiting.organizationId(),
-                () -> jdbc.sql(
-                                "select step, step_version, output from analysis_steps where run_id = ? and status = 'DONE'")
+                () -> jdbc.sql("""
+                        select step, step_version, output, started_at, finished_at from analysis_steps
+                        where run_id = ? and status = 'DONE'""")
                         .param(waiting.runId())
                         .query((row, number) -> done.put(
                                 row.getString("step"),
-                                new Done(row.getInt("step_version"), json.readTree(row.getString("output")))))
+                                new Done(
+                                        row.getInt("step_version"),
+                                        json.readTree(row.getString("output")),
+                                        row.getObject("started_at", OffsetDateTime.class),
+                                        row.getObject("finished_at", OffsetDateTime.class))))
                         .list()));
         return done;
     }
 
-    private static Map<String, JsonNode> copyOf(Map<String, JsonNode> outputs) {
+    /**
+     * Only the outputs the step says it needs, so what it declares is what it works on. Copies: what a step does to
+     * them reaches neither the record nor the steps after it.
+     */
+    private static Map<String, JsonNode> needed(AnalysisStep step, Map<String, JsonNode> given) {
         var copy = new LinkedHashMap<String, JsonNode>();
-        outputs.forEach((step, output) -> copy.put(step, output.deepCopy()));
+        step.description()
+                .needs()
+                .forEach(needed -> copy.put(needed, given.get(needed).deepCopy()));
         return Collections.unmodifiableMap(copy);
     }
 
@@ -221,11 +247,13 @@ class AnalysisWorker {
                                 on conflict (run_id, step) do update
                                     set status = 'RUNNING',
                                         attempt = case when analysis_steps.step_version = excluded.step_version
+                                                and analysis_steps.status <> 'DONE'
                                             then analysis_steps.attempt + 1 else 1 end,
                                         step_version = excluded.step_version, started_at = now(),
                                         finished_at = null, output = null, error = null
                                     where analysis_steps.attempt < ?
-                                        or analysis_steps.step_version <> excluded.step_version""")
+                                        or analysis_steps.step_version <> excluded.step_version
+                                        or analysis_steps.status = 'DONE'""")
                                 .params(step.id(), step.version(), waiting.runId(), MAX_ATTEMPTS)
                                 .update()
                         == 1,
@@ -358,5 +386,5 @@ class AnalysisWorker {
     /** @param claim what marks the run as taken by this worker */
     record Waiting(UUID runId, UUID organizationId, UUID claim) {}
 
-    private record Done(int version, JsonNode output) {}
+    private record Done(int version, JsonNode output, OffsetDateTime startedAt, OffsetDateTime finishedAt) {}
 }

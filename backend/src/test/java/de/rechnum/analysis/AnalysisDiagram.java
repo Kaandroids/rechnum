@@ -1,0 +1,148 @@
+package de.rechnum.analysis;
+
+import de.rechnum.analysis.StepDescription.Kind;
+import java.util.List;
+
+/**
+ * Writes {@code docs/flows/analysis.md} from what the steps declare, so the page cannot say something else than the
+ * code does (#361). Only {@link AnalysisDiagramTest} uses it, which is why it lives with the tests.
+ */
+final class AnalysisDiagram {
+
+    static final String UPDATE = "./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true";
+
+    private AnalysisDiagram() {}
+
+    static String of(AnalysisPipeline pipeline) {
+        var steps = pipeline.steps();
+        var page = new StringBuilder();
+        page.append("# Analysis\n\n");
+        page.append("<!-- Generated. Do not edit: change the step, or the frame in AnalysisDiagram, then run `")
+                .append(UPDATE)
+                .append("` in `backend/`. -->\n\n");
+        page.append("How a document is analysed (ADR 0039). The steps, their order and their table are generated from ")
+                .append("what the steps declare in the code, and a test fails when they are out of date. The frame ")
+                .append("around them (how a run starts, ends and fails) is written by hand in `AnalysisDiagram`.\n\n");
+        page.append("```mermaid\nflowchart TD\n");
+        // The frame is written here, not derived: it mirrors AnalysisRuns.on (no run for an exact copy, queued in
+        // the document's transaction) and AnalysisWorker.failed (a run fails once a step used up its attempts).
+        page.append("    taken([Document taken in]) -->|exact copy of another file| none([No run])\n");
+        page.append("    taken --> queued[Run queued<br/>in the document's transaction]\n");
+        if (steps.isEmpty()) {
+            page.append("    queued --> done([Run done])\n");
+        } else {
+            page.append("    queued --> ").append(node(1)).append('\n');
+            page.append("    subgraph steps [\"Steps, each tried up to ")
+                    .append(AnalysisWorker.MAX_ATTEMPTS)
+                    .append(" times\"]\n");
+            for (var number = 1; number <= steps.size(); number++) {
+                var step = steps.get(number - 1);
+                page.append("        ")
+                        .append(node(number))
+                        .append("[\"")
+                        .append(number)
+                        .append(" · ")
+                        .append(label(step.id()))
+                        .append(" v")
+                        .append(step.version())
+                        .append("<br/>")
+                        .append(label(step.description().does()))
+                        .append("\"]:::")
+                        .append(style(step.description().kind()))
+                        .append('\n');
+                if (number > 1) {
+                    page.append("        ")
+                            .append(node(number - 1))
+                            .append(" --> ")
+                            .append(node(number))
+                            .append('\n');
+                }
+            }
+            page.append("    end\n");
+            page.append("    ").append(node(steps.size())).append(" --> done([Run done])\n");
+            page.append("    steps -.->|a step failed on every attempt| failed([Run failed])\n");
+            page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
+            page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
+            page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");
+        }
+        page.append("```\n\n");
+        if (steps.isEmpty()) {
+            page.append("There are no steps yet: a run is done as soon as it is worked.\n");
+            return page.toString();
+        }
+        page.append("Blue steps are rules in code, orange steps call a model, green steps call another service.\n\n");
+        page.append("| # | Step | Version | Kind | Does | Needs | Gives |\n");
+        page.append("|---|------|---------|------|------|-------|-------|\n");
+        for (var number = 1; number <= steps.size(); number++) {
+            var step = steps.get(number - 1);
+            var description = step.description();
+            page.append("| ")
+                    .append(number)
+                    .append(" | `")
+                    .append(step.id())
+                    .append("` | ")
+                    .append(step.version())
+                    .append(" | ")
+                    .append(name(description.kind()))
+                    .append(" | ")
+                    .append(cell(description.does()))
+                    .append(" | ")
+                    .append(listed(
+                            description.needs().stream()
+                                    .map(id -> "`" + id + "`")
+                                    .toList(),
+                            "the document"))
+                    .append(" | ")
+                    .append(listed(
+                            description.gives().stream()
+                                    .map(AnalysisDiagram::cell)
+                                    .toList(),
+                            "nothing"))
+                    .append(" |\n");
+        }
+        return page.toString();
+    }
+
+    private static String node(int number) {
+        return "step" + number;
+    }
+
+    private static String style(Kind kind) {
+        return switch (kind) {
+            case CODE -> "code";
+            case AI -> "ai";
+            case EXTERNAL_SERVICE -> "service";
+        };
+    }
+
+    private static String name(Kind kind) {
+        return switch (kind) {
+            case CODE -> "Code";
+            case AI -> "AI";
+            case EXTERNAL_SERVICE -> "Other service";
+        };
+    }
+
+    private static String listed(List<String> parts, String none) {
+        return parts.isEmpty() ? none : String.join(", ", parts);
+    }
+
+    // Mermaid reads a quote as the label's end, a hash as the start of a character code and angle brackets as a tag.
+    private static String label(String text) {
+        return oneLine(text)
+                .replace("#", "#35;")
+                .replace("\"", "#quot;")
+                .replace("<", "#lt;")
+                .replace(">", "#gt;");
+    }
+
+    // A bar would start a new cell, and an angle bracket a tag.
+    private static String cell(String text) {
+        return oneLine(text).replace("|", "\\|").replace("<", "&lt;");
+    }
+
+    // A line break would end the node or the row.
+    private static String oneLine(String text) {
+        return text.strip().replaceAll("\\s+", " ");
+    }
+}
