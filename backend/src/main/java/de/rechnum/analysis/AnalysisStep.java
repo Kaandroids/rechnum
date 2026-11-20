@@ -12,10 +12,13 @@ interface AnalysisStep {
     /** Raised when the step gives something else for the same input. */
     int version();
 
+    /** What the step is, for the flow's diagram and for what the worker hands it. */
+    StepDescription description();
+
     /**
      * Does the step's work, outside a transaction: a step may take as long as a model's answer.
      *
-     * @return what the step gave, kept as JSON and handed to the steps after it
+     * @return what the step gave, kept as JSON and handed to the steps after it that need it
      */
     Object run(StepContext context);
 }

@@ -162,9 +162,8 @@ class AnalysisWorker {
             }
             JsonNode recorded;
             try {
-                // A copy: what a step does to it reaches neither the record nor the steps after it.
-                var output = step.run(
-                        new StepContext(waiting.runId(), waiting.organizationId(), documentId.get(), copyOf(given)));
+                var output = step.run(new StepContext(
+                        waiting.runId(), waiting.organizationId(), documentId.get(), needed(step, given)));
                 // Recording belongs to the attempt: an output the database refuses is the step's failure, kept with
                 // the step and not thrown into the log.
                 recorded = json.valueToTree(output);
@@ -199,9 +198,15 @@ class AnalysisWorker {
         return done;
     }
 
-    private static Map<String, JsonNode> copyOf(Map<String, JsonNode> outputs) {
+    /**
+     * Only the outputs the step says it needs, so what it declares is what it works on. Copies: what a step does to
+     * them reaches neither the record nor the steps after it.
+     */
+    private static Map<String, JsonNode> needed(AnalysisStep step, Map<String, JsonNode> given) {
         var copy = new LinkedHashMap<String, JsonNode>();
-        outputs.forEach((step, output) -> copy.put(step, output.deepCopy()));
+        step.description()
+                .needs()
+                .forEach(needed -> copy.put(needed, given.get(needed).deepCopy()));
         return Collections.unmodifiableMap(copy);
     }
 

@@ -7,6 +7,6 @@ import tools.jackson.databind.JsonNode;
 /**
  * What a step works on.
  *
- * @param outputs what the steps before it gave, by step id
+ * @param outputs what the steps it needs gave, by step id
  */
 record StepContext(UUID runId, UUID organizationId, UUID documentId, Map<String, JsonNode> outputs) {}
