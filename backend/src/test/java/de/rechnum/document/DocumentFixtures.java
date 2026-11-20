@@ -15,24 +15,24 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** Organizations, their members and their uploads, as the document tests set them up. */
-final class DocumentFixtures {
+public final class DocumentFixtures {
 
     private final MockMvcTester mvc;
     private final Superuser superuser;
 
-    DocumentFixtures(MockMvcTester mvc, Superuser superuser) {
+    public DocumentFixtures(MockMvcTester mvc, Superuser superuser) {
         this.mvc = mvc;
         this.superuser = superuser;
     }
 
-    UUID organization() {
+    public UUID organization() {
         return superuser
                 .sql("insert into organizations (name, type) values ('Muster GmbH', 'COMPANY') returning id")
                 .query(UUID.class)
                 .single();
     }
 
-    Member member(UUID organizationId, String role) {
+    public Member member(UUID organizationId, String role) {
         return member(organizationId, role, null, null);
     }
 
@@ -61,7 +61,7 @@ final class DocumentFixtures {
     }
 
     /** Uploads and answers the new document's id. */
-    UUID upload(Member member, String fileName, String content) {
+    public UUID upload(Member member, String fileName, String content) {
         var result = post(member, fileName, content.getBytes(StandardCharsets.US_ASCII));
         assertThat(result).hasStatus(HttpStatus.CREATED);
         return idOf(result);
@@ -79,7 +79,7 @@ final class DocumentFixtures {
         }
     }
 
-    record Member(UUID userId, String email, UUID organizationId) {
+    public record Member(UUID userId, String email, UUID organizationId) {
 
         RequestPostProcessor accessToken() {
             return jwt().jwt(token -> token.subject(userId.toString())
