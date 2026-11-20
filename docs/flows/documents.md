@@ -31,7 +31,7 @@ sequenceDiagram
 
 | Step | Who | Endpoint |
 |---|---|---|
-| List a view of the inbox (inbox, needs attention, trash), newest first, paged | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/documents?view=…` |
+| List a view of the inbox (inbox, action needed, trash), newest first, paged. "Action needed" is what people read for the state `NEEDS_ATTENTION` and the view `ATTENTION` | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/documents?view=…` |
 | Search a view: a part of the file name, who uploaded it, since when (#317); paged like the list | Same | `POST …/documents/search` |
 | Count the documents of each view, for the tabs; with a search, how many match in each | Same | `GET …/documents/counts`, `POST …/documents/search/counts` |
 | List who uploaded documents, to filter by, named as the documents name them | Same | `GET …/documents/uploaders` |

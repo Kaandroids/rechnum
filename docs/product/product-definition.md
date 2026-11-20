@@ -61,7 +61,7 @@ Client and advisor firm share a structured folder per mandate for everything tha
 
 ## Document statuses
 
-`Received → Needs attention → Checked → Released → Exported`, with `Discarded` reachable from any status before export. The client checks; the advisor or a client member with the permission releases. _Needs attention_ collects everything a person must look at: a flagged duplicate, low confidence, a failed check, a document not addressed to this organization. Exported documents are final (GoBD); corrections are new entries.
+`Received → Action needed → Checked → Released → Exported`, with `Discarded` reachable from any status before export. The client checks; the advisor or a client member with the permission releases. _Action needed_ collects everything a person must look at: a flagged duplicate, low confidence, a failed check, a document not addressed to this organization. Exported documents are final (GoBD); corrections are new entries.
 
 ## AI assistant
 
@@ -87,7 +87,7 @@ Per organization, by subscription. A client pays for itself, or an advisor firm 
 rechnum is the professional successor of two earlier projects of the author. What carries over:
 
 - The analysis pipeline: e-invoice data first, AI extraction with per-field confidence and reason, confidence gates that route to review, HyDE plus embeddings to choose SKR accounts, rule-based tax keys, § 14 UStG checks.
-- Recipient check: the invoice must be addressed to the organization (name and address), else it needs attention.
+- Recipient check: the invoice must be addressed to the organization (name and address), else it needs action.
 - Learning from corrections: a user's correction (this supplier always books to that account) is preferred the next time.
 - Bank matching rules with scores, collective payments and Skonto, starting from CSV statements.
 - Comments on invoices and transactions, split into internal and shared.
