@@ -6,6 +6,11 @@
         <source><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="count"/> open</source>
       </segment>
     </unit>
+    <unit id="1026675581331992258">
+      <segment>
+        <source>Action needed</source>
+      </segment>
+    </unit>
     <unit id="1116292907767978556">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -1171,11 +1176,6 @@
         <source><ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="at" disp="at"/></source>
       </segment>
     </unit>
-    <unit id="5435200754481329493">
-      <segment>
-        <source>Nothing needs your attention</source>
-      </segment>
-    </unit>
     <unit id="5461568368723854398">
       <segment>
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
@@ -1588,11 +1588,6 @@
         <source>Last 30 days</source>
       </segment>
     </unit>
-    <unit id="2952127331314675199">
-      <segment>
-        <source>Needs attention</source>
-      </segment>
-    </unit>
     <unit id="2992983265761686670">
       <segment>
         <source>Page <ph id="0" equiv="page" disp="page"/> of <ph id="1" equiv="count" disp="count"/></source>
@@ -1816,6 +1811,11 @@
     <unit id="5576304735275207740">
       <segment>
         <source>Invitation · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="780431528326221321">
+      <segment>
+        <source>No action needed</source>
       </segment>
     </unit>
     <unit id="7819314041543176992">

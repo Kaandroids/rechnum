@@ -521,7 +521,7 @@ export class Inbox {
       case 'INBOX':
         return $localize`No documents yet`;
       case 'ATTENTION':
-        return $localize`Nothing needs your attention`;
+        return $localize`No action needed`;
       case 'TRASH':
         return $localize`The trash is empty`;
     }
@@ -570,7 +570,7 @@ export class Inbox {
         // Its own text: the audit log's "All" reads "Alles" in German, a view of documents "Alle".
         return $localize`:document view|All documents of the inbox:All`;
       case 'ATTENTION':
-        return $localize`Needs attention`;
+        return $localize`Action needed`;
       case 'TRASH':
         return $localize`Trash`;
     }
