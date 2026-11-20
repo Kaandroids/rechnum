@@ -173,6 +173,9 @@ class AnalysisWorker {
                 if (!record(waiting, step, recorded)) {
                     return;
                 }
+            } catch (CannotBeAnalysed e) {
+                refuse(waiting, step, e);
+                return;
             } catch (RuntimeException e) {
                 failed(waiting, step, e);
                 return;
@@ -302,6 +305,29 @@ class AnalysisWorker {
         if (attempt.get() >= MAX_ATTEMPTS) {
             giveUp(waiting, step, null);
             log.warn("Run {} failed: step {} used up its attempts", waiting.runId(), step.id());
+        }
+    }
+
+    /** Ends the run for good: trying again would not make its document readable, so none is offered (ADR 0040). */
+    private void refuse(Waiting waiting, AnalysisStep step, CannotBeAnalysed refusal) {
+        var refused = holding(
+                waiting,
+                () -> {
+                    jdbc.sql("""
+                                    update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
+                                    where run_id = ? and step = ?""")
+                            .params("Cannot be analysed: " + refusal.reason(), waiting.runId(), step.id())
+                            .update();
+                    return jdbc.sql("""
+                                    update analysis_runs
+                                    set status = 'FAILED', finished_at = now(), cannot_be_analysed = ?
+                                    where id = ?""")
+                            .params(refusal.reason().name(), waiting.runId())
+                            .update();
+                },
+                this::release);
+        if (refused.isPresent()) {
+            log.info("Run {} cannot be analysed: {}", waiting.runId(), refusal.reason());
         }
     }
 

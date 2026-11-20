@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
  * id, never by the file's own name; never public, and read only through the backend.
  */
 @Component
-class DocumentFiles {
+public class DocumentFiles {
 
     static final int UPLOAD_CHUNK_BYTES = 1024 * 1024;
 
@@ -90,9 +90,10 @@ class DocumentFiles {
 
     /**
      * The file as it was stored, read as it is sent on; it never changes after it was stored. Looked up first, so a
-     * missing file fails before anything is answered, not halfway through a download.
+     * missing file fails before anything is answered, not halfway through a download. The one thing other modules do
+     * with a file: the analysis reads it (ADR 0040).
      */
-    InputStream open(UUID organizationId, UUID documentId) {
+    public InputStream open(UUID organizationId, UUID documentId) {
         var blob = storage.get(BlobId.of(bucket, objectName(organizationId, documentId)));
         if (blob == null) {
             throw new IllegalStateException("No file for document " + documentId);
