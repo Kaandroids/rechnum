@@ -62,7 +62,11 @@ public final class DocumentFixtures {
 
     /** Uploads and answers the new document's id. */
     public UUID upload(Member member, String fileName, String content) {
-        var result = post(member, fileName, content.getBytes(StandardCharsets.US_ASCII));
+        return upload(member, fileName, content.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    public UUID upload(Member member, String fileName, byte[] content) {
+        var result = post(member, fileName, content);
         assertThat(result).hasStatus(HttpStatus.CREATED);
         return idOf(result);
     }
