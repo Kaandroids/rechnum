@@ -10,14 +10,15 @@ ADR 0031 kept the server from ever opening an uploaded file: a PDF is untrusted 
 ## Decision
 
 - **The backend reads PDFs, and only reads them.** It uses Apache PDFBox, kept current like every dependency. Nothing is rendered to an image, no script in the file runs, no form is filled, and nothing a file refers to is fetched.
-- **Reading is bounded**, so that a crafted file cannot take the service down: a limit on pages, on the time one file may take and on the memory it may use, besides the 20 MB a file may have (ADR 0031). A file over a limit ends as "cannot be analysed"; it stays stored and can be shown and downloaded as before.
-- **Outside requests.** Files are read in the analysis, never while a user waits for an answer, so a slow file delays no one.
-- **What cannot be read is said plainly.** An encrypted or broken file gets no analysis and no retry; the document says why.
+- **Reading is bounded where it can be:** a limit on pages and on the size of what a file unpacks to, besides the 20 MB a file may have (ADR 0031). A file over a limit ends as "cannot be analysed"; it stays stored and can be shown and downloaded as before.
+- **A file that breaks the reader breaks only the analysis.** No limit inside one process stops every crafted file: a parser cannot be made to give up on time or memory reliably. So files are read by the analysis worker, which in production runs apart from the instances that answer users (#294), and a step's attempt is recorded before the step starts. A file that takes the worker down has used an attempt when the worker comes back, and after the last attempt it ends as "cannot be analysed" instead of being read forever.
+- **What cannot be read is said plainly.** An encrypted or broken file, or one over a limit, is a failure that trying again does not cure: it gets no analysis and no retry is offered, and the document says why. A failure that may pass, such as the worker stopping, is tried again (ADR 0039).
 - **No password is ever asked for or stored** to open a file.
 
 ## Consequences
 
 - ADR 0031's rule that files are never opened on the server ends; its rules for showing a PDF in the browser stay.
 - A parser of untrusted files is now part of the backend. Its updates matter as security fixes, and the limits are covered by tests with files made to break them.
+- The worker needs a deployment of its own, the same image started for the analysis only. Locally and in tests it runs inside the backend.
 - Files are still not scanned for malware; that stays a decision for go-live.
 - Pages without text, such as scans, give no positions. Reading their text is a decision of its own (#353).
