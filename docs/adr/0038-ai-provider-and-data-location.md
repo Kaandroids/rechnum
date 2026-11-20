@@ -21,7 +21,7 @@ Processing in the EU is enough under the GDPR, which treats the EU as one area, 
 
 - **Gemini through Google Cloud**, not the Gemini Developer API: the same cloud, contract and data processing terms as the rest of rechnum. The backend signs in with its service account; there is no API key.
 - **Stored in Germany, AI processing in the EU.** Documents, database and application stay in `europe-west3`. AI calls go to the `eu` multi-region endpoint (`aiplatform.eu.rep.googleapis.com`, location `eu`) and never to `global`. To customers: "Gespeichert in Deutschland, KI-Verarbeitung in der EU."
-- **Nothing is kept at Google.** Implicit caching is switched off for the project. Features that store requests (request logging, grounding with search) are not used.
+- **rechnum stores nothing at Google.** Implicit caching is switched off for the project, and features that store requests (request logging, grounding with search) are not used. What Google may keep on its own, prompts flagged by its automatic check under the standard online terms, is excluded by contract before customers' documents are processed (#360); until then only sample documents are.
 - **The model is configuration.** `gemini-3.5-flash-lite` to start, the cheapest current model. Models are retired on short notice, so its name is not in code, and a change of model is checked against the sample documents before it goes live.
 - **Cost is part of the design.** The model is called only where no rule can decide, answers are kept short, and the token counts of every call are recorded.
 - **Embeddings** use a Google model on the same `eu` endpoint, chosen when they are built.
@@ -29,6 +29,6 @@ Processing in the EU is enough under the GDPR, which treats the EU as one area, 
 ## Consequences
 
 - The newest and cheapest models can be used, and no single model is a dependency. The promise is the EU, not Germany, and the terms and the privacy policy say so.
-- Google Cloud is named as a sub-processor for AI in the AVV. The contract type with Google, which decides whether flagged prompts may be logged, is settled before go-live with the legal review (#104).
+- Google Cloud is named as a sub-processor for AI in the AVV. The contract type with Google, which decides whether flagged prompts may be logged, is a condition for go-live (#360, with the legal review #104). Tax advisors' secrecy (§ 203 StGB) allows a provider bound to confidentiality; that binding is part of the same contract.
 - A model that is retired means work: a new model is measured and configured. The analysis keeps the model and the version of each call, so results stay traceable (ADR 0039).
-- The infrastructure sets up the service account with only the role it needs and switches the cache off (#86).
+- The infrastructure sets up the service account with only the role it needs and switches the cache off (#360).
