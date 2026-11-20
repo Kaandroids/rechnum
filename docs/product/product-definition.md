@@ -24,7 +24,7 @@ The company is the customer of record and owns its data and archive (ADR 0016, 0
 ## Principles
 
 - **Human in the loop.** AI proposes, a person confirms. Low confidence is shown as a warning with its reason, never decided silently. rechnum flags duplicates and irrelevant documents; the user discards them.
-- **Explainable.** Every AI result carries a reason and a confidence. Edited values are marked as edited by a person.
+- **Explainable.** Every value the AI read carries its confidence and shows where on the document it stands; a doubtful value says why (ADR 0039). Edited values are marked as edited by a person.
 - **Nothing disappears.** Discarding is a soft delete: the item leaves the working views but stays in the archive and the audit log (ADR 0016, 0017).
 - **The client owns its data.** Advisors work through mandates within the scope the client granted (ADR 0004, 0021); changing advisors never costs the client its archive.
 - **Compliant by design.** GoBD archive and audit trail, GDPR, data in the EU.
@@ -37,7 +37,7 @@ Intake ─► Triage ─► Extraction ─► Checks ─► Booking proposal ─
 
 1. **Intake.** Users upload PDFs in the app. Each organization also gets its own rechnum email address; PDFs attached to emails sent or forwarded there are taken in. Upload is built first, email follows with its own decision (ADR 0031, #270). XML e-invoices and photos are not taken in yet; each needs its own decision. The original file is archived as received.
 2. **Triage.** rechnum recognizes exact and content duplicates and documents that are not invoices (newsletters, terms of service, reminders without a new invoice) and flags them. The user discards or keeps them.
-3. **Extraction.** E-invoices (XRechnung, ZUGFeRD, Factur-X) are read from their structured data without AI. Other PDFs are read by AI: header, parties, line items and VAT, each field with confidence and reason. rechnum also decides whether the invoice is incoming or outgoing and whether it is addressed to this organization at all.
+3. **Extraction.** E-invoices (XRechnung, ZUGFeRD, Factur-X) are read from their structured data without AI. Other PDFs are read by AI, processed in the EU (ADR 0038): header, parties, line items and VAT, each field with its confidence and its place on the document, checked by rules wherever a rule can decide (ADR 0039). rechnum also decides whether the invoice is incoming or outgoing and whether it is addressed to this organization at all.
 4. **Checks.** Mandatory contents (§ 14 UStG, relaxed for small invoices, § 33 UStDV), arithmetic and VAT rates, VAT ID (BZSt/VIES), reverse charge (§ 13b UStG), plausibility (dates, amounts, known supplier with a changed IBAN).
 5. **Booking proposal.** Double-entry booking per invoice on the organization's chart of accounts (SKR03 or SKR04): accounts per line, tax key (BU-Schlüssel), counter account with supplier and customer accounts (Kreditoren, Debitoren), booking text. Assets are recognized and get a depreciation plan (AfA: straight-line, GWG, pool, special depreciation). Entertainment and gifts get their special treatment.
 6. **Bank matching.** Bank statements are imported as CSV files at first; a live bank connection follows later. Transactions are matched with invoices by reference, invoice number, amount, IBAN and name, including partial and collective payments and cash discounts (Skonto). Each invoice gets a payment status: open, partly paid, paid, overpaid or paid twice. The client, or its advisor if the mandate scope allows it, imports statements; only the client's owner or admin will connect accounts live, because under PSD2 only the account holder can consent and authenticate. Mismatches are flagged. Matches are proposed with their confidence and confirmed by a person, many at once where they are certain.
@@ -120,7 +120,6 @@ What rechnum does differently: tenant isolation in the database (ADR 0020), an i
 - Intake beyond PDF: XML e-invoices (XRechnung) and photos of receipts (ADR 0031 leaves each to its own decision).
 - Bank: the CSV formats to support first (bank exports, CAMT); later the provider of a live connection (PSD2/FinTS aggregator) and its cost (ADR).
 - Where an advisor firm's internal notes on a client's invoice are stored: in the firm, not in the client's archive (ADR).
-- AI provider and EU data processing for documents (ADR, AVV).
 - DATEV: CSV/EXTF import first or DATEV partner interfaces (Belegtransfer, Buchungsdatenservice) right away.
 - AI assistant: search design (semantic search over summaries combined with queries on bookings), and which questions it answers in the first version.
 - Signatures: text form inside rechnum or a qualified electronic signature through a trust service provider, and which provider (#123).
