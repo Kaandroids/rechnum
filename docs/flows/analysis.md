@@ -8,7 +8,20 @@ How a document is analysed (ADR 0039). The steps, their order and their table ar
 flowchart TD
     taken([Document taken in]) -->|exact copy of another file| none([No run])
     taken --> queued[Run queued<br/>in the document's transaction]
-    queued --> done([Run done])
+    queued --> step1
+    subgraph steps ["Steps, each tried up to 3 times"]
+        step1["1 · inspect v1<br/>Opens the file: does it open, how many pages, which carry text."]:::code
+    end
+    step1 --> done([Run done])
+    steps -.->|a step failed on every attempt| failed([Run failed])
+    steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])
+    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d
+    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d
+    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d
 ```
 
-There are no steps yet: a run is done as soon as it is worked.
+Blue steps are rules in code, orange steps call a model, green steps call another service.
+
+| # | Step | Version | Kind | Does | Needs | Gives |
+|---|------|---------|------|------|-------|-------|
+| 1 | `inspect` | 1 | Code | Opens the file: does it open, how many pages, which carry text. | the document | page count, pages with text, whether the file is encrypted |
