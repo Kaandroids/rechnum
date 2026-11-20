@@ -19,13 +19,14 @@ sequenceDiagram
     App->>DB: commit a task for the file (UPLOAD)
     App->>GCS: store documents/<organization>/<document><br/>(SHA-256 and CRC32C while it streams, never overwrites)
     GCS-->>App: checksum compared with the bytes sent
-    App->>DB: in one transaction: take the task (else the job removed the file: 500),<br/>lock for this file's hash,<br/>look for the same file outside the trash,<br/>insert the row, audit entry document.uploaded
+    App->>DB: in one transaction: take the task (else the job removed the file: 500),<br/>lock for this file's hash,<br/>look for the same file outside the trash,<br/>insert the row, audit entry document.uploaded,<br/>queue its analysis run (none for an exact copy)
     App-->>Person: 201 with the document, RECEIVED or NEEDS_ATTENTION
 ```
 
 - The file is stored before its row is committed: a failure in between leaves a file nobody knows of, never a row without its file. So each upload first commits a task for its file, and the row's transaction removes it again: a task still there after an hour means the row never came, and a job deletes the file. A file is removed only on such a task, never because no row was found for it (`DocumentFileTasks`, every five minutes; triggered from Cloud Scheduler in production, #294).
 - Two uploads of the same file at once wait for each other on a lock for that file's hash in the organization, so the second sees the first and is marked as its possible duplicate. The organization's audit lock is taken last, as for every change.
 - What is recorded at receipt (name, size, hash, uploader, time, end of the retention period) is never changed afterwards; the database refuses it too.
+- The run of the document's analysis is queued in the same transaction (ADR 0039): a document that is committed has its run, and a failure to queue it fails the upload. A file marked as an exact copy gets no run.
 
 ## Reading
 
@@ -71,7 +72,7 @@ sequenceDiagram
     participant GCS as Cloud Storage
     Person->>App: DELETE /api/organizations/current/documents/{id}
     App->>App: permission DELETE_DOCUMENTS, else 403
-    App->>DB: in one transaction: in the trash (else 409),<br/>clear the doubt of each copy (document.doubt_cleared),<br/>delete the row (allowed from the trash only),<br/>a task for its file,<br/>audit entry document.deleted (name, size, hash, copies)
+    App->>DB: in one transaction: in the trash (else 409),<br/>clear the doubt of each copy (document.doubt_cleared),<br/>delete the row (allowed from the trash only),<br/>its analysis runs go with it,<br/>a task for its file,<br/>audit entry document.deleted (name, size, hash, copies)
     App->>GCS: delete documents/<organization>/<document>
     App->>DB: remove the task once the file is gone
     GCS-->>App: on a failure the task stays,<br/>and the job deletes the file later

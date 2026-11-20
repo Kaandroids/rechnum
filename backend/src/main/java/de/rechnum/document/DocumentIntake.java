@@ -106,6 +106,7 @@ class DocumentIntake {
                         new AuditEvent.Target("document", id),
                         null,
                         recorded));
+                events.publishEvent(new DocumentTakenIn(organizationId, id, original != null));
                 return DocumentResponse.of(document);
             });
         }
