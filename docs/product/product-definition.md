@@ -6,7 +6,7 @@ What rechnum is, who it is for and what it does. Architecture decisions live in 
 
 rechnum turns the documents a German business receives into bookkeeping that its tax advisor can trust. Invoices arrive by email or upload, rechnum reads, checks and pre-books them, matches them with the bank, and hands the advisor a clean month together with a report the advisor can pass on to the client.
 
-AI does the work, people decide: every proposal comes with its reason and how certain it is, and nothing is final until a person confirmed it.
+AI does the work, people decide: every proposal shows how certain it is and what it rests on, and nothing is final until a person confirmed it.
 
 ## Who it is for
 
@@ -63,6 +63,8 @@ Client and advisor firm share a structured folder per mandate for everything tha
 
 `Received → Needs attention → Checked → Released → Exported`, with `Discarded` reachable from any status before export. The client checks; the advisor or a client member with the permission releases. _Needs attention_ collects everything a person must look at: a flagged duplicate, low confidence, a failed check, a document not addressed to this organization. Exported documents are final (GoBD); corrections are new entries.
 
+An invoice read from a document has its own status while it is worked on: analysing, analysed, action needed and checked (ADR 0039). While an invoice is checked, its document can no longer be discarded; the check can be withdrawn until the release.
+
 ## AI assistant
 
 Users ask questions about their own books in plain language: "When did we buy the new laptop?", "What did we pay Telekom last year?", "Which invoices from Müller are still open?". Every document is stored with a short summary of what it is about, and summaries, extracted data and bookings are searchable by meaning, not only by words. The assistant answers from the organization's own data only and always links the documents it relied on.
@@ -86,7 +88,7 @@ Per organization, by subscription. A client pays for itself, or an advisor firm 
 
 rechnum is the professional successor of two earlier projects of the author. What carries over:
 
-- The analysis pipeline: e-invoice data first, AI extraction with per-field confidence and reason, confidence gates that route to review, HyDE plus embeddings to choose SKR accounts, rule-based tax keys, § 14 UStG checks.
+- The analysis pipeline: e-invoice data first, AI extraction with a confidence per field, doubtful values routed to review (in rechnum by evidence, not by the confidence alone, ADR 0039), HyDE plus embeddings to choose SKR accounts, rule-based tax keys, § 14 UStG checks.
 - Recipient check: the invoice must be addressed to the organization (name and address), else it needs attention.
 - Learning from corrections: a user's correction (this supplier always books to that account) is preferred the next time.
 - Bank matching rules with scores, collective payments and Skonto, starting from CSV statements.
