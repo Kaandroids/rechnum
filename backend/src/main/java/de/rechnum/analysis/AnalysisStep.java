@@ -1,0 +1,21 @@
+package de.rechnum.analysis;
+
+/**
+ * One step of a run (ADR 0039). A step that calls no AI gives the same output for the same input; one that does keeps
+ * the answer in its output, so everything after it can be repeated without calling again.
+ */
+interface AnalysisStep {
+
+    /** Names the step in its run; never changed once runs carry it. */
+    String id();
+
+    /** Raised when the step gives something else for the same input. */
+    int version();
+
+    /**
+     * Does the step's work, outside a transaction: a step may take as long as a model's answer.
+     *
+     * @return what the step gave, kept as JSON and handed to the steps after it
+     */
+    Object run(StepContext context);
+}
