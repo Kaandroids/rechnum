@@ -1,6 +1,7 @@
 package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
@@ -14,18 +15,23 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AnalysisWorkerTest {
 
     @Autowired
@@ -166,13 +172,17 @@ class AnalysisWorkerTest {
             throw new IllegalStateException("The model did not answer");
         }));
 
-        for (var round = 0; round <= AnalysisWorker.MAX_ATTEMPTS; round++) {
+        for (var round = 1; round < AnalysisWorker.MAX_ATTEMPTS; round++) {
             worker.work();
+            assertThat(statusOf(run)).isEqualTo("RUNNING");
             pauseIsOver(run);
         }
+        // The last attempt ends the run at once: no pause for an attempt that will not come.
+        worker.work();
 
         assertThat(attempts).hasValue(AnalysisWorker.MAX_ATTEMPTS);
         assertThat(statusOf(run)).isEqualTo("FAILED");
+        assertThat(steps(run)).containsExactly("read v1 FAILED attempt 3 null");
         assertThat(waiting(run)).isFalse();
     }
 
@@ -198,6 +208,10 @@ class AnalysisWorkerTest {
 
         assertThat(attempts).hasValue(AnalysisWorker.MAX_ATTEMPTS);
         assertThat(statusOf(run)).isEqualTo("FAILED");
+        // The step says why it never finished, rather than looking as if it still ran.
+        assertThat(steps(run)).containsExactly("inspect v1 FAILED attempt 3 null");
+        assertThat(errorOf(run, "inspect")).contains("worker stopped");
+        assertThat(waiting(run)).isFalse();
     }
 
     @Test
@@ -213,6 +227,193 @@ class AnalysisWorkerTest {
         worker.work();
 
         assertThat(takenByOthers).containsExactly(0);
+        assertThat(statusOf(run)).isEqualTo("DONE");
+    }
+
+    // Text read from a PDF can carry what the database refuses, such as a zero character.
+    @Test
+    void anOutputTheDatabaseRefusesFailsTheStepWithoutReachingTheLog(CapturedOutput output) {
+        var run = queuedRun();
+        var worker = worker(step("read", 1, context -> Map.of("sender", "Geheim GmbH\u0000")));
+
+        assertThat(worker.work()).isOne();
+
+        assertThat(steps(run)).containsExactly("read v1 FAILED attempt 1 null");
+        assertThat(errorOf(run, "read")).isNotBlank();
+        assertThat(statusOf(run)).isEqualTo("RUNNING");
+        assertThat(output).doesNotContain("Geheim GmbH");
+    }
+
+    @Test
+    void aFailureQuotingTextTheDatabaseRefusesIsStillRecorded() {
+        var run = queuedRun();
+        var worker = worker(step("read", 1, context -> {
+            throw new IllegalStateException("Unreadable page text\u0000 after the zero character");
+        }));
+
+        worker.work();
+
+        assertThat(steps(run)).containsExactly("read v1 FAILED attempt 1 null");
+        assertThat(errorOf(run, "read")).contains("Unreadable page text after the zero character");
+    }
+
+    @Test
+    void whatStopsTheWorkerIsLoggedByItsKindOnly(CapturedOutput output) {
+        queuedRun();
+        var worker = worker(step("read", 1, context -> {
+            throw new StoppedWorker("while reading Geheim GmbH");
+        }));
+
+        worker.scheduled();
+
+        assertThat(output).contains("StoppedWorker").doesNotContain("Geheim GmbH");
+    }
+
+    // A step that outlasts the hold loses its run to another worker; what it gives afterwards is dropped.
+    @Test
+    void aWorkerWhoseHoldRanOutDropsTheOutputOfItsStep() {
+        var run = queuedRun();
+        var later = new AtomicInteger();
+        var other = worker();
+        var worker = worker(
+                step("inspect", 1, context -> {
+                    pauseIsOver(run);
+                    assertThat(other.take()).isPresent();
+                    return Map.of("pages", 3);
+                }),
+                step("read", 1, context -> later.incrementAndGet()));
+
+        worker.work();
+
+        assertThat(later).hasValue(0);
+        assertThat(steps(run)).containsExactly("inspect v1 RUNNING attempt 1 null");
+        assertThat(statusOf(run)).isEqualTo("RUNNING");
+        assertThat(waiting(run)).isTrue();
+    }
+
+    @Test
+    void aWorkerWhoseHoldRanOutDropsTheFailureOfItsStep() {
+        var run = queuedRun();
+        var other = worker();
+        var worker = worker(step("inspect", 1, context -> {
+            pauseIsOver(run);
+            assertThat(other.take()).isPresent();
+            throw new IllegalStateException("The model did not answer");
+        }));
+
+        worker.work();
+
+        assertThat(steps(run)).containsExactly("inspect v1 RUNNING attempt 1 null");
+        // The other worker's hold stands: the run is not taken a third time.
+        assertThat(worker.take()).isEmpty();
+    }
+
+    @Test
+    void aStepFailingBecauseItsDocumentWasDeletedMeanwhileIsNoError(CapturedOutput output) {
+        queuedRun();
+        var worker = worker(step("inspect", 1, context -> {
+            superuser
+                    .sql("delete from documents where id = ?")
+                    .param(context.documentId())
+                    .update();
+            throw new IllegalStateException("The file is gone");
+        }));
+
+        assertThat(worker.work()).isOne();
+
+        assertThat(output).doesNotContain("could not be worked on").doesNotContain("failed on attempt");
+    }
+
+    // The jobs that share the scheduler's thread get their turn between two looks.
+    @Test
+    void worksNoMoreThanABatchOfRunsPerLook() {
+        var organization = fixtures.organization();
+        for (var place = 0; place <= AnalysisWorker.BATCH; place++) {
+            superuser.tamper(
+                    "insert into analysis_queue (run_id, organization_id) values (?, ?)",
+                    UUID.randomUUID(),
+                    organization);
+        }
+        var worker = worker();
+
+        assertThat(worker.work()).isEqualTo(AnalysisWorker.BATCH);
+        assertThat(worker.work()).isOne();
+    }
+
+    @Test
+    void aFailureIsKeptWithItsFramesAndLoggedByItsKindAndCause(CapturedOutput output) {
+        var run = queuedRun();
+        var worker = worker(step("read", 1, context -> {
+            throw new IllegalStateException("Reading Geheim GmbH", new IllegalArgumentException("Geheim GmbH"));
+        }));
+
+        worker.work();
+
+        assertThat(errorOf(run, "read"))
+                .contains("Reading Geheim GmbH")
+                .contains("at de.rechnum.analysis.AnalysisWorkerTest")
+                .contains("Caused by: java.lang.IllegalArgumentException");
+        assertThat(output)
+                .contains("java.lang.IllegalStateException caused by java.lang.IllegalArgumentException")
+                .doesNotContain("Geheim GmbH");
+    }
+
+    @Test
+    void aVeryLongFailureIsCut() {
+        var run = queuedRun();
+        var worker = worker(step("read", 1, context -> {
+            throw new IllegalStateException("x".repeat(20_000));
+        }));
+
+        worker.work();
+
+        assertThat(errorOf(run, "read")).hasSize(8000);
+    }
+
+    // Another version of a step gives something else for the same input: its old output is not reused.
+    @Test
+    void aStepOfAnotherVersionRunsAgainWhenTheRunGoesOn() {
+        var run = queuedRun();
+        worker(step("inspect", 1, context -> Map.of("pages", 3)), step("read", 1, context -> {
+                    throw new IllegalStateException("The model did not answer");
+                }))
+                .work();
+        pauseIsOver(run);
+        var seen = new ArrayList<String>();
+
+        worker(step("inspect", 2, context -> Map.of("pageCount", 3)), step("read", 1, context -> {
+                    seen.add(context.outputs().get("inspect").toString());
+                    return Map.of();
+                }))
+                .work();
+
+        assertThat(seen).containsExactly("{\"pageCount\":3}");
+        // Its attempts start again with the new version.
+        assertThat(steps(run)).contains("inspect v2 DONE attempt 1 {\"pageCount\": 3}");
+        assertThat(statusOf(run)).isEqualTo("DONE");
+    }
+
+    // What a step does to the outputs it is handed reaches neither the record nor the steps after it.
+    @Test
+    void aStepCannotChangeWhatTheStepsBeforeItGave() {
+        var run = queuedRun();
+        var seen = new ArrayList<String>();
+        var worker = worker(
+                step("inspect", 1, context -> Map.of("pages", 3)),
+                step("read", 1, context -> {
+                    ((ObjectNode) context.outputs().get("inspect")).put("pages", 99);
+                    assertThatThrownBy(() -> context.outputs().remove("inspect"))
+                            .isInstanceOf(UnsupportedOperationException.class);
+                    return Map.of();
+                }),
+                step("gate", 1, context -> {
+                    seen.add(context.outputs().get("inspect").toString());
+                    return Map.of();
+                }));
+
+        worker.work();
+
+        assertThat(seen).containsExactly("{\"pages\":3}");
         assertThat(statusOf(run)).isEqualTo("DONE");
     }
 
@@ -340,5 +541,12 @@ class AnalysisWorkerTest {
     }
 
     /** Stands for the worker's process ending in the middle of a step. */
-    private static final class StoppedWorker extends Error {}
+    private static final class StoppedWorker extends Error {
+
+        StoppedWorker() {}
+
+        StoppedWorker(String message) {
+            super(message);
+        }
+    }
 }
