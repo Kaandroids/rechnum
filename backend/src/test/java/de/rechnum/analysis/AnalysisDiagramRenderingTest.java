@@ -1,0 +1,90 @@
+package de.rechnum.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.rechnum.analysis.StepDescription.Kind;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class AnalysisDiagramRenderingTest {
+
+    @Test
+    void drawsTheStepsInOrderWithTheirKindAndListsWhatTheyNeedAndGive() {
+        var page = AnalysisDiagram.of(new AnalysisPipeline(List.of(
+                step("inspect", 2, Kind.CODE, "Reads the file's text.", List.of(), List.of("page texts", "page count")),
+                step("read", 1, Kind.AI, "Asks for the \"kind\" | parties.", List.of("inspect"), List.of("kind")),
+                step(
+                        "register",
+                        3,
+                        Kind.EXTERNAL_SERVICE,
+                        "Looks the VAT id up.",
+                        List.of("inspect", "read"),
+                        List.of()))));
+
+        assertThat(page)
+                .contains("queued --> step1\n")
+                .contains("step1[\"1 · inspect v2<br/>Reads the file's text.\"]:::code\n")
+                .contains("step2[\"2 · read v1<br/>Asks for the #quot;kind#quot; | parties.\"]:::ai\n")
+                .contains("step3[\"3 · register v3<br/>Looks the VAT id up.\"]:::service\n")
+                .contains("step1 --> step2\n")
+                .contains("step2 --> step3\n")
+                .contains("step3 --> done([Run done])\n")
+                .contains("each tried up to 3 times")
+                .contains(
+                        "| 1 | `inspect` | 2 | Code | Reads the file's text. | the document | page texts, page count |\n")
+                .contains("| 2 | `read` | 1 | AI | Asks for the \"kind\" \\| parties. | `inspect` | kind |\n")
+                .contains(
+                        "| 3 | `register` | 3 | Other service | Looks the VAT id up. | `inspect`, `read` | nothing |\n");
+    }
+
+    // The page is written without being drawn: text that Mermaid or Markdown would read as markup must not break it.
+    @Test
+    void keepsTextThatLooksLikeMarkupFromBreakingThePage() {
+        var page = AnalysisDiagram.of(new AnalysisPipeline(List.of(step(
+                "gate",
+                1,
+                Kind.CODE,
+                "Stops when confidence<threshold,\n  see #343; then goes on.",
+                List.of(),
+                List.of("a<b\nor not")))));
+
+        assertThat(page)
+                .contains("<br/>Stops when confidence#lt;threshold, see #35;343; then goes on.\"]:::code\n")
+                .contains(
+                        "| Stops when confidence&lt;threshold, see #343; then goes on. | the document | a&lt;b or not |\n");
+    }
+
+    @Test
+    void saysSoWhenThereAreNoSteps() {
+        assertThat(AnalysisDiagram.of(new AnalysisPipeline(List.of())))
+                .contains("queued --> done([Run done])\n")
+                .contains("There are no steps yet")
+                .doesNotContain("subgraph")
+                .doesNotContain("| # |");
+    }
+
+    private static AnalysisStep step(
+            String id, int version, Kind kind, String does, List<String> needs, List<String> gives) {
+        return new AnalysisStep() {
+            @Override
+            public String id() {
+                return id;
+            }
+
+            @Override
+            public int version() {
+                return version;
+            }
+
+            @Override
+            public StepDescription description() {
+                return new StepDescription(kind, does, needs, gives);
+            }
+
+            @Override
+            public Object run(StepContext context) {
+                return List.of();
+            }
+        };
+    }
+}

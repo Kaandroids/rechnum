@@ -1,8 +1,8 @@
 # Analysis
 
-<!-- Generated from the steps in the code. Do not edit: change the step, then run `./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true -Djacoco.skip=true` in `backend/`. -->
+<!-- Generated. Do not edit: change the step, or the frame in AnalysisDiagram, then run `./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true` in `backend/`. -->
 
-How a document is analysed (ADR 0039). This page is generated from what the steps declare in the code; a test fails when it is out of date.
+How a document is analysed (ADR 0039). The steps, their order and their table are generated from what the steps declare in the code, and a test fails when they are out of date. The frame around them (how a run starts, ends and fails) is written by hand in `AnalysisDiagram`.
 
 ```mermaid
 flowchart TD

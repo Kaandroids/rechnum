@@ -2,7 +2,6 @@ package de.rechnum.analysis;
 
 import de.rechnum.analysis.StepDescription.Kind;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Writes {@code docs/flows/analysis.md} from what the steps declare, so the page cannot say something else than the
@@ -10,8 +9,7 @@ import java.util.stream.Collectors;
  */
 final class AnalysisDiagram {
 
-    static final String UPDATE =
-            "./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true -Djacoco.skip=true";
+    static final String UPDATE = "./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true";
 
     private AnalysisDiagram() {}
 
@@ -19,12 +17,15 @@ final class AnalysisDiagram {
         var steps = pipeline.steps();
         var page = new StringBuilder();
         page.append("# Analysis\n\n");
-        page.append("<!-- Generated from the steps in the code. Do not edit: change the step, then run `")
+        page.append("<!-- Generated. Do not edit: change the step, or the frame in AnalysisDiagram, then run `")
                 .append(UPDATE)
                 .append("` in `backend/`. -->\n\n");
-        page.append("How a document is analysed (ADR 0039). This page is generated from what the steps declare in ")
-                .append("the code; a test fails when it is out of date.\n\n");
+        page.append("How a document is analysed (ADR 0039). The steps, their order and their table are generated from ")
+                .append("what the steps declare in the code, and a test fails when they are out of date. The frame ")
+                .append("around them (how a run starts, ends and fails) is written by hand in `AnalysisDiagram`.\n\n");
         page.append("```mermaid\nflowchart TD\n");
+        // The frame is written here, not derived: it mirrors AnalysisRuns.on (no run for an exact copy, queued in
+        // the document's transaction) and AnalysisWorker.failed (a run fails once a step used up its attempts).
         page.append("    taken([Document taken in]) -->|exact copy of another file| none([No run])\n");
         page.append("    taken --> queued[Run queued<br/>in the document's transaction]\n");
         if (steps.isEmpty()) {
@@ -123,16 +124,25 @@ final class AnalysisDiagram {
     }
 
     private static String listed(List<String> parts, String none) {
-        return parts.isEmpty() ? none : parts.stream().collect(Collectors.joining(", "));
+        return parts.isEmpty() ? none : String.join(", ", parts);
     }
 
-    // Mermaid ends a label at a quote.
+    // Mermaid reads a quote as the label's end, a hash as the start of a character code and angle brackets as a tag.
     private static String label(String text) {
-        return text.replace("\"", "#quot;");
+        return oneLine(text)
+                .replace("#", "#35;")
+                .replace("\"", "#quot;")
+                .replace("<", "#lt;")
+                .replace(">", "#gt;");
     }
 
-    // A bar would start a new cell.
+    // A bar would start a new cell, and an angle bracket a tag.
     private static String cell(String text) {
-        return text.replace("|", "\\|");
+        return oneLine(text).replace("|", "\\|").replace("<", "&lt;");
+    }
+
+    // A line break would end the node or the row.
+    private static String oneLine(String text) {
+        return text.strip().replaceAll("\\s+", " ");
     }
 }
