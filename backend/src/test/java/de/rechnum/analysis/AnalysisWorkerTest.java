@@ -73,7 +73,7 @@ class AnalysisWorkerTest {
                     seen.add("inspect sees " + context.outputs().keySet());
                     return Map.of("pages", 3);
                 }),
-                step("read", 1, context -> {
+                step("read", 1, List.of("inspect"), context -> {
                     seen.add("read sees pages "
                             + context.outputs().get("inspect").get("pages").asInt());
                     return Map.of("kind", "Rechnung");
@@ -381,7 +381,7 @@ class AnalysisWorkerTest {
         pauseIsOver(run);
         var seen = new ArrayList<String>();
 
-        worker(step("inspect", 2, context -> Map.of("pageCount", 3)), step("read", 1, context -> {
+        worker(step("inspect", 2, context -> Map.of("pageCount", 3)), step("read", 1, List.of("inspect"), context -> {
                     seen.add(context.outputs().get("inspect").toString());
                     return Map.of();
                 }))
@@ -393,6 +393,25 @@ class AnalysisWorkerTest {
         assertThat(statusOf(run)).isEqualTo("DONE");
     }
 
+    // What a step declares it needs is all it can read: the generated diagram cannot say less than the code does.
+    @Test
+    void aStepIsHandedOnlyTheOutputsItSaysItNeeds() {
+        var run = queuedRun();
+        var seen = new ArrayList<String>();
+        var worker = worker(
+                step("inspect", 1, context -> Map.of("pages", 3)),
+                step("read", 1, context -> Map.of("kind", "Rechnung")),
+                step("gate", 1, List.of("read"), context -> {
+                    seen.add(context.outputs().keySet().toString());
+                    return Map.of();
+                }));
+
+        worker.work();
+
+        assertThat(seen).containsExactly("[read]");
+        assertThat(statusOf(run)).isEqualTo("DONE");
+    }
+
     // What a step does to the outputs it is handed reaches neither the record nor the steps after it.
     @Test
     void aStepCannotChangeWhatTheStepsBeforeItGave() {
@@ -400,13 +419,13 @@ class AnalysisWorkerTest {
         var seen = new ArrayList<String>();
         var worker = worker(
                 step("inspect", 1, context -> Map.of("pages", 3)),
-                step("read", 1, context -> {
+                step("read", 1, List.of("inspect"), context -> {
                     ((ObjectNode) context.outputs().get("inspect")).put("pages", 99);
                     assertThatThrownBy(() -> context.outputs().remove("inspect"))
                             .isInstanceOf(UnsupportedOperationException.class);
                     return Map.of();
                 }),
-                step("gate", 1, context -> {
+                step("gate", 1, List.of("inspect"), context -> {
                     seen.add(context.outputs().get("inspect").toString());
                     return Map.of();
                 }));
@@ -472,7 +491,16 @@ class AnalysisWorkerTest {
     }
 
     private static AnalysisStep step(String id, int version, Function<StepContext, Object> work) {
+        return step(id, version, List.of(), work);
+    }
+
+    private static AnalysisStep step(String id, int version, List<String> needs, Function<StepContext, Object> work) {
         return new AnalysisStep() {
+            @Override
+            public StepDescription description() {
+                return new StepDescription(StepDescription.Kind.CODE, "Stands for a step.", needs, List.of());
+            }
+
             @Override
             public String id() {
                 return id;

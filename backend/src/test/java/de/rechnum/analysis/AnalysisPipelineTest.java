@@ -1,5 +1,6 @@
 package de.rechnum.analysis;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
@@ -11,10 +12,28 @@ class AnalysisPipelineTest {
     @Test
     void refusesTwoStepsWithTheSameId() {
         assertThatThrownBy(() -> new AnalysisPipeline(List.of(step("read"), step("inspect"), step("read"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("read");
+    }
+
+    // A step can only be handed what was given before it runs.
+    @Test
+    void refusesAStepThatNeedsAStepAfterItOrNone() {
+        assertThatThrownBy(() -> new AnalysisPipeline(List.of(step("gate", "read"), step("read"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("gate needs read");
+        assertThatThrownBy(() -> new AnalysisPipeline(List.of(step("gate", "gate"))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    private static AnalysisStep step(String id) {
+    @Test
+    void keepsTheStepsInTheirOrder() {
+        var pipeline = new AnalysisPipeline(List.of(step("inspect"), step("read", "inspect"), step("gate", "read")));
+
+        assertThat(pipeline.steps()).extracting(AnalysisStep::id).containsExactly("inspect", "read", "gate");
+    }
+
+    private static AnalysisStep step(String id, String... needs) {
         return new AnalysisStep() {
             @Override
             public String id() {
@@ -24,6 +43,11 @@ class AnalysisPipelineTest {
             @Override
             public int version() {
                 return 1;
+            }
+
+            @Override
+            public StepDescription description() {
+                return new StepDescription(StepDescription.Kind.CODE, "Stands for a step.", List.of(needs), List.of());
             }
 
             @Override
