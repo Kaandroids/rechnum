@@ -130,19 +130,19 @@ class AnalysisWorkerTest {
         var worker = worker(
                 step("inspect", 1, context -> {
                     attempts.incrementAndGet();
-                    throw new CannotBeAnalysed(CannotBeAnalysed.Reason.TOO_MANY_PAGES);
+                    throw new CannotBeAnalysed(CannotBeAnalysed.Reason.TOO_LARGE);
                 }),
                 step("read", 1, context -> later.incrementAndGet()));
 
         worker.work();
 
         assertThat(statusOf(run)).isEqualTo("FAILED");
-        assertThat(cannotBeAnalysed(run)).isEqualTo("TOO_MANY_PAGES");
+        assertThat(cannotBeAnalysed(run)).isEqualTo("TOO_LARGE");
         assertThat(steps(run)).containsExactly("inspect v1 FAILED attempt 1 null");
-        assertThat(errorOf(run, "inspect")).isEqualTo("Cannot be analysed: TOO_MANY_PAGES");
+        assertThat(errorOf(run, "inspect")).isEqualTo("Cannot be analysed: TOO_LARGE");
         assertThat(waiting(run)).isFalse();
         assertThat(later).hasValue(0);
-        assertThat(output).contains("cannot be analysed: TOO_MANY_PAGES");
+        assertThat(output).contains("cannot be analysed: TOO_LARGE");
     }
 
     @Test

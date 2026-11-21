@@ -51,13 +51,10 @@ class FileInspectionTest {
                 Reason.BROKEN);
     }
 
+    // The upload's 20 MB are the only limit on a document: a long one is read like any other.
     @Test
-    void readsAFileUpToThePageLimitAndNoFurther() {
-        assertThat(FileInspection.inspect(TestPdfs.withPages(FileInspection.MAX_PAGES))
-                        .pages())
-                .isEqualTo(FileInspection.MAX_PAGES);
-        assertRefused(
-                () -> FileInspection.inspect(TestPdfs.withPages(FileInspection.MAX_PAGES + 1)), Reason.TOO_MANY_PAGES);
+    void aFileOfManyPagesIsRead() {
+        assertThat(FileInspection.inspect(TestPdfs.withPages(500)).pages()).isEqualTo(500);
     }
 
     // A small file made to exhaust whoever unpacks it.
@@ -133,6 +130,12 @@ class FileInspectionTest {
         assertRefused(() -> FileInspection.inspect(file, Duration.ofSeconds(-1)), Reason.TOO_LARGE);
     }
 
+    // Empty pages have no instruction to count, and a file can hold very many of them.
+    @Test
+    void emptyPagesCountAgainstTheTimeAllowedToo() {
+        assertRefused(() -> FileInspection.inspect(TestPdfs.withPages(3), Duration.ofSeconds(-1)), Reason.TOO_LARGE);
+    }
+
     @Test
     void aPageOfBlanksCarriesNoText() {
         assertThat(FileInspection.inspect(TestPdfs.withPages(List.of("   ", "x"))))
@@ -146,9 +149,6 @@ class FileInspectionTest {
                 .isEqualTo(new FileInspection.Inspection(3, List.of(1, 2, 3), false));
         assertThat(FileInspection.inspect(TestPdfs.withPagesButStating(2, -5)).pages())
                 .isEqualTo(2);
-        assertRefused(
-                () -> FileInspection.inspect(TestPdfs.withPagesButStating(FileInspection.MAX_PAGES + 1, 1)),
-                Reason.TOO_MANY_PAGES);
     }
 
     // Such a file fails in the reader as a damaged one does; the user is told what it is.
