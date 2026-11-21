@@ -16,7 +16,7 @@
       "confidence" : 100
     },
     "readability" : "GOOD",
-    "description" : "Rechnung der Firma Elektro Schulz e.K. an Muster GmbH für Elektroarbeiten im Rahmen des Umbaus einer Büroetage."
+    "description" : "Rechnung der Firma Elektro Schulz e.K. an Muster GmbH für Elektroinstallationsarbeiten und Material beim Umbau einer Büroetage."
   },
   "identity" : {
     "invoiceNumber" : {
@@ -41,7 +41,7 @@
     "servicePeriodEnd" : {
       "text" : "07.11.2026",
       "page" : 1,
-      "label" : null,
+      "label" : "Leistungszeitraum",
       "confidence" : 100
     },
     "serviceDateNote" : null,

@@ -16,7 +16,7 @@
       "confidence" : 100
     },
     "readability" : "GOOD",
-    "description" : "Rechnung von Kaiser Bürobedarf GmbH an Muster GmbH über Bürobedarf und eine Lieferpauschale."
+    "description" : "Die Kaiser Bürobedarf GmbH stellt der Muster GmbH Büromaterial und eine Lieferpauschale in Rechnung."
   },
   "identity" : {
     "invoiceNumber" : {
@@ -41,7 +41,7 @@
     "servicePeriodEnd" : {
       "text" : "13.11.2026",
       "page" : 1,
-      "label" : null,
+      "label" : "Leistungszeitraum",
       "confidence" : 100
     },
     "serviceDateNote" : null,

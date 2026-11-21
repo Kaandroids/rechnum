@@ -2,13 +2,13 @@
   "document" : {
     "kind" : {
       "value" : "SONSTIGES",
-      "confidence" : 100
+      "confidence" : 95
     },
     "title" : {
       "text" : "Unsere Angebote im November",
       "page" : 1,
       "label" : null,
-      "confidence" : 100
+      "confidence" : 95
     },
     "language" : "de",
     "severalDocuments" : {
@@ -16,7 +16,7 @@
       "confidence" : 100
     },
     "readability" : "GOOD",
-    "description" : "Ein Newsletter von Kaiser Bürobedarf GmbH an die Kunden mit dem Hinweis auf Rabatte im November."
+    "description" : "Ein Newsletter von Kaiser Bürobedarf GmbH mit Informationen zu November-Rabatten."
   },
   "identity" : {
     "invoiceNumber" : null,
@@ -34,7 +34,7 @@
       "text" : "Kaiser Bürobedarf GmbH",
       "page" : 1,
       "label" : null,
-      "confidence" : 100
+      "confidence" : 95
     },
     "street" : null,
     "postcode" : null,

@@ -16,7 +16,7 @@
       "confidence" : 100
     },
     "readability" : "GOOD",
-    "description" : "NetHost Rechenzentrum AG stellt Muster GmbH ein SSL-Zertifikat Wildcard für 1 Jahr in Rechnung."
+    "description" : "NetHost Rechenzentrum AG stellt der Muster GmbH ein SSL-Zertifikat Wildcard in Rechnung."
   },
   "identity" : {
     "invoiceNumber" : {
@@ -35,7 +35,7 @@
       "text" : "17.11.2026",
       "page" : 1,
       "label" : "Leistungszeitraum",
-      "confidence" : 100
+      "confidence" : 95
     },
     "servicePeriodStart" : null,
     "servicePeriodEnd" : null,

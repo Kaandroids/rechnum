@@ -16,7 +16,7 @@
       "confidence" : 100
     },
     "readability" : "GOOD",
-    "description" : "Lieferschein für Bürobedarf (Kopierpapier, Ordner, Toner, Haftnotizen) von Kaiser Bürobedarf GmbH an Muster GmbH."
+    "description" : "Ein Lieferschein über Bürobedarf wie Kopierpapier, Ordner, Toner und Haftnotizen von Kaiser Bürobedarf GmbH an Muster GmbH."
   },
   "identity" : {
     "invoiceNumber" : null,
@@ -25,7 +25,7 @@
       "text" : "13.11.2026",
       "page" : 1,
       "label" : "Lieferdatum",
-      "confidence" : 100
+      "confidence" : 95
     },
     "servicePeriodStart" : null,
     "servicePeriodEnd" : null,
@@ -34,8 +34,8 @@
     "orderNumber" : {
       "text" : "A-77120",
       "page" : 1,
-      "label" : "zu Auftrag",
-      "confidence" : 100
+      "label" : "Auftrag",
+      "confidence" : 95
     },
     "customerNumber" : null
   },
@@ -50,19 +50,19 @@
       "text" : "Spitalerstraße 12",
       "page" : 1,
       "label" : null,
-      "confidence" : 100
+      "confidence" : 90
     },
     "postcode" : {
       "text" : "20095",
       "page" : 1,
       "label" : null,
-      "confidence" : 100
+      "confidence" : 90
     },
     "city" : {
       "text" : "Hamburg",
       "page" : 1,
       "label" : null,
-      "confidence" : 100
+      "confidence" : 90
     },
     "country" : null,
     "vatId" : null,
@@ -73,25 +73,25 @@
       "text" : "Muster GmbH",
       "page" : 1,
       "label" : "Lieferung an:",
-      "confidence" : 100
+      "confidence" : 90
     },
     "street" : {
       "text" : "Musterstraße 1",
       "page" : 1,
-      "label" : "Lieferung an:",
-      "confidence" : 100
+      "label" : null,
+      "confidence" : 90
     },
     "postcode" : {
       "text" : "10115",
       "page" : 1,
-      "label" : "Lieferung an:",
-      "confidence" : 100
+      "label" : null,
+      "confidence" : 90
     },
     "city" : {
       "text" : "Berlin",
       "page" : 1,
-      "label" : "Lieferung an:",
-      "confidence" : 100
+      "label" : null,
+      "confidence" : 90
     },
     "country" : null,
     "vatId" : null
