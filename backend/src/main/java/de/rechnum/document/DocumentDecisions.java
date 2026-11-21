@@ -55,7 +55,9 @@ class DocumentDecisions {
     DocumentResponse discard(UUID userId, UUID documentId) {
         var document = find(documentId);
         document.discard(clock.instant(), userId);
-        return recorded(userId, document, "document.discarded", Map.of("fileName", document.getFileName()));
+        var recorded = recorded(userId, document, "document.discarded", Map.of("fileName", document.getFileName()));
+        events.publishEvent(new DocumentDiscarded(member.organizationId(), documentId));
+        return recorded;
     }
 
     @Transactional
@@ -72,14 +74,19 @@ class DocumentDecisions {
         if (marked != null) {
             values.put("duplicateOf", marked);
         }
-        return recorded(userId, document, "document.restored", values);
+        var recorded = recorded(userId, document, "document.restored", values);
+        events.publishEvent(new DocumentRestored(
+                member.organizationId(), documentId, document.getState() == DocumentState.NEEDS_ATTENTION));
+        return recorded;
     }
 
     @Transactional
     DocumentResponse keep(UUID userId, UUID documentId) {
         var document = find(documentId);
         document.keep();
-        return recorded(userId, document, "document.kept", Map.of("fileName", document.getFileName()));
+        var recorded = recorded(userId, document, "document.kept", Map.of("fileName", document.getFileName()));
+        events.publishEvent(new DocumentDoubtCleared(member.organizationId(), documentId, false));
+        return recorded;
     }
 
     /**
@@ -101,6 +108,8 @@ class DocumentDecisions {
                             copy,
                             "document.doubt_cleared",
                             Map.of("fileName", copy.getFileName(), "deletedOriginal", documentId));
+                    events.publishEvent(
+                            new DocumentDoubtCleared(organizationId, copy.getId(), copy.getDiscardedAt() != null));
                 }
             }
             var values = new LinkedHashMap<String, Object>();
