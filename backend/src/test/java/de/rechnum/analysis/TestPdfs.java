@@ -18,6 +18,7 @@ import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
+import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 
 /** PDF files made for the tests of the analysis: nothing in them is a real document. */
@@ -79,6 +80,34 @@ final class TestPdfs {
             throw new IllegalStateException("The file does not name its encryption as expected");
         }
         return locked.replace("/Standard", "/Standarx").getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+    }
+
+    /**
+     * One page with a see-through picture, as a logo often is: the picture comes with a second one saying where it is
+     * see-through. Packed as a photo, or without loss.
+     */
+    static byte[] withSeeThroughPicture(int side, boolean asPhoto) {
+        return write(
+                pdf -> {
+                    var page = new PDPage();
+                    pdf.addPage(page);
+                    try (var content = new PDPageContentStream(pdf, page)) {
+                        var picture = new java.awt.image.BufferedImage(
+                                side, side, java.awt.image.BufferedImage.TYPE_4BYTE_ABGR);
+                        content.drawImage(
+                                asPhoto
+                                        ? JPEGFactory.createFromImage(pdf, picture)
+                                        : LosslessFactory.createFromImage(pdf, picture),
+                                0,
+                                0,
+                                200,
+                                200);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                },
+                null,
+                null);
     }
 
     /** Asks for a password before it opens. */

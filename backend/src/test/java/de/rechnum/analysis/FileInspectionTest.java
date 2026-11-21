@@ -186,6 +186,18 @@ class FileInspectionTest {
                 .isEqualTo(new FileInspection.Inspection(1, List.of(), false));
     }
 
+    // A logo with see-through parts comes as two pictures, the second hanging on the first. Neither is unpacked here.
+    @Test
+    void aSeeThroughPictureIsAPictureToo() {
+        var side = 4800;
+        assertThat(4L * side * side).isGreaterThan(FileInspection.MAX_UNPACKED_BYTES);
+
+        assertThat(FileInspection.inspect(TestPdfs.withSeeThroughPicture(side, false)))
+                .isEqualTo(new FileInspection.Inspection(1, List.of(), false));
+        assertThat(FileInspection.inspect(TestPdfs.withSeeThroughPicture(64, true)))
+                .isEqualTo(new FileInspection.Inspection(1, List.of(), false));
+    }
+
     private static void assertRefused(ThrowingCallable inspection, Reason reason) {
         assertThatThrownBy(inspection)
                 .isInstanceOfSatisfying(
