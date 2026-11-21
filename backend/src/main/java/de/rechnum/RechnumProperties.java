@@ -49,14 +49,14 @@ public record RechnumProperties(
     public record Analysis(@Valid @NotNull Model model) {
 
         /**
+         * Where Google processes the calls is no setting: it is the EU, fixed in the code (ADR 0038).
+         *
          * @param provider who answers: Gemini on Google Cloud, or answers recorded beforehand, which is for development
          *     and tests only and calls nobody
-         * @param project the Google Cloud project the calls are made and billed in; for Gemini only, as the rest
-         * @param location where Google processes the calls: {@code eu}, never {@code global} (ADR 0038)
-         * @param endpoint the endpoint of that location
+         * @param project the Google Cloud project the calls are made and billed in; for Gemini only, as the name
          * @param name the model, such as {@code gemini-3.5-flash-lite}
          */
-        public record Model(@NotNull Provider provider, String project, String location, URI endpoint, String name) {
+        public record Model(@NotNull Provider provider, String project, String name) {
 
             public enum Provider {
                 GEMINI,

@@ -184,6 +184,16 @@ class AnalysisWorker {
             } catch (CannotBeAnalysed e) {
                 refuse(waiting, step, e);
                 return;
+            } catch (NoUseTryingAgain e) {
+                // The same attempt would fail the same way: the run fails now, and a person may start it again.
+                if (giveUp(waiting, step, describe(e), null)) {
+                    log.warn(
+                            "Run {} failed: step {} failed in a way not worth trying again: {}",
+                            waiting.runId(),
+                            step.id(),
+                            kind(e));
+                }
+                return;
             } catch (RuntimeException e) {
                 failed(waiting, step, e);
                 return;

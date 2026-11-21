@@ -4,6 +4,8 @@ import de.rechnum.tenancy.RowLevelSecurity;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -26,12 +28,14 @@ class ModelCalls {
             AnalysisModel model,
             JdbcClient jdbc,
             RowLevelSecurity rowLevelSecurity,
-            TransactionTemplate transaction,
+            PlatformTransactionManager transactions,
             JsonMapper json) {
         this.model = model;
         this.jdbc = jdbc;
         this.rowLevelSecurity = rowLevelSecurity;
-        this.transaction = transaction;
+        // Its own transaction, whatever the caller is in: the record of a paid call stays when the step fails.
+        this.transaction = new TransactionTemplate(transactions);
+        this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.json = json;
     }
 
@@ -46,31 +50,36 @@ class ModelCalls {
         try {
             answer = model.ask(question);
         } catch (RuntimeException e) {
-            // What the provider says about a failure is about the call, not the document: kept as it is.
-            record(context, step, question, null, (System.nanoTime() - started) / 1_000_000, String.valueOf(e));
+            try {
+                // What the provider says about a failure is about the call, not the document: kept as it is.
+                record(context, step, question, null, (System.nanoTime() - started) / 1_000_000, String.valueOf(e));
+            } catch (RuntimeException notRecorded) {
+                // The call's own failure is the one to report.
+                e.addSuppressed(notRecorded);
+            }
             throw e;
         }
-        var unusable = unusable(answer);
+        JsonNode read = null;
+        String unusable;
+        if (!ModelAnswer.COMPLETE.equals(answer.finishReason())) {
+            unusable = "The answer ended with " + answer.finishReason();
+        } else {
+            try {
+                read = json.readTree(answer.text());
+                unusable = read.isObject() ? null : "The answer is no JSON object";
+            } catch (JacksonException e) {
+                // Not its message: it quotes the answer, which is the document's content.
+                unusable = "The answer is no JSON";
+            }
+        }
         record(context, step, question, answer, answer.took().toMillis(), unusable);
         if (unusable != null) {
             throw new ModelAnswerUnusable(unusable);
         }
-        return json.readTree(answer.text());
+        return read;
     }
 
-    private @Nullable String unusable(ModelAnswer answer) {
-        if (!ModelAnswer.COMPLETE.equals(answer.finishReason())) {
-            return "The answer ended with " + answer.finishReason();
-        }
-        try {
-            return json.readTree(answer.text()).isObject() ? null : "The answer is no JSON object";
-        } catch (JacksonException e) {
-            // Not its message: it quotes the answer, which is the document's content.
-            return "The answer is no JSON";
-        }
-    }
-
-    // In a transaction of its own, so the record stays when the step fails. From the run's own row: for a run deleted
+    // From the run's own row: for a run deleted
     // with its document meanwhile nothing is kept.
     private void record(
             StepContext context,
