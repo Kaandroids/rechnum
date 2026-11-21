@@ -35,7 +35,8 @@ class DocumentStorageRequestsTest {
                     new RechnumProperties.Mail("no-reply@rechnum.test"),
                     new RechnumProperties.Jwt("unused"),
                     new RechnumProperties.RateLimit("unused"),
-                    new RechnumProperties.Documents("rechnum-documents", null)));
+                    new RechnumProperties.Documents("rechnum-documents", null),
+                    null));
 
     @Test
     void locksAReleasedDocumentSoNobodyCanLiftOrShortenIt() {

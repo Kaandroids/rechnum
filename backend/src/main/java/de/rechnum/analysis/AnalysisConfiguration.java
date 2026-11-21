@@ -1,11 +1,23 @@
 package de.rechnum.analysis;
 
+import de.rechnum.RechnumProperties;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.json.JsonMapper;
 
 @Configuration(proxyBeanMethods = false)
 class AnalysisConfiguration {
+
+    @Bean
+    AnalysisModel analysisModel(RechnumProperties properties, JsonMapper json) {
+        var model = properties.analysis().model();
+        return switch (model.provider()) {
+            case RECORDED -> new RecordedModel();
+            // With the credentials of the environment: the application does not start without them.
+            case GEMINI -> GeminiModel.configured(model, null, json);
+        };
+    }
 
     // The order of a run (ADR 0039). The steps after the file's inspection follow with their own issues.
     @Bean

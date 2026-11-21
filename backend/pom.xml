@@ -44,6 +44,7 @@
 		<springdoc.version>3.2.0</springdoc.version>
 		<google-cloud-storage.version>2.78.0</google-cloud-storage.version>
 		<pdfbox.version>3.0.8</pdfbox.version>
+		<google-genai.version>2.6.0</google-genai.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<spotless.version>3.11.0</spotless.version>
 		<palantir-java-format.version>2.102.0</palantir-java-format.version>
@@ -104,6 +105,12 @@
 			<groupId>org.apache.pdfbox</groupId>
 			<artifactId>pdfbox</artifactId>
 			<version>${pdfbox.version}</version>
+		</dependency>
+		<!-- The model that reads documents (ADR 0038). Still marked preview by Google: used in one class only. -->
+		<dependency>
+			<groupId>com.google.genai</groupId>
+			<artifactId>google-genai</artifactId>
+			<version>${google-genai.version}</version>
 		</dependency>
 		<!-- Document originals (ADR 0030) -->
 		<dependency>

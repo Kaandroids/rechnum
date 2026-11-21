@@ -17,6 +17,7 @@ import org.springframework.validation.annotation.Validated;
  * @param jwt access token signing settings
  * @param rateLimit rate limiting settings
  * @param documents where document originals are stored (ADR 0030)
+ * @param analysis how documents are analysed (ADR 0038)
  */
 @Validated
 @ConfigurationProperties("rechnum")
@@ -25,7 +26,8 @@ public record RechnumProperties(
         @Valid @NotNull Mail mail,
         @Valid @NotNull Jwt jwt,
         @Valid @NotNull RateLimit rateLimit,
-        @Valid @NotNull Documents documents) {
+        @Valid @NotNull Documents documents,
+        @Valid @NotNull Analysis analysis) {
 
     /** @param from sender address of all outgoing emails */
     public record Mail(@NotBlank String from) {}
@@ -42,4 +44,24 @@ public record RechnumProperties(
      * @param storageHost a Cloud Storage emulator to use instead of Google Cloud, locally and in tests only
      */
     public record Documents(@NotBlank String bucket, URI storageHost) {}
+
+    /** @param model the model that reads documents */
+    public record Analysis(@Valid @NotNull Model model) {
+
+        /**
+         * Where Google processes the calls is no setting: it is the EU, fixed in the code (ADR 0038).
+         *
+         * @param provider who answers: Gemini on Google Cloud, or answers recorded beforehand, which is for development
+         *     and tests only and calls nobody
+         * @param project the Google Cloud project the calls are made and billed in; for Gemini only, as the name
+         * @param name the model, such as {@code gemini-3.5-flash-lite}
+         */
+        public record Model(@NotNull Provider provider, String project, String name) {
+
+            public enum Provider {
+                GEMINI,
+                RECORDED
+            }
+        }
+    }
 }

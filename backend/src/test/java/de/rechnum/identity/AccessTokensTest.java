@@ -22,7 +22,8 @@ class AccessTokensTest {
             new RechnumProperties.Mail("no-reply@rechnum.test"),
             new RechnumProperties.Jwt(Base64.getEncoder().encodeToString(new byte[32])),
             new RechnumProperties.RateLimit("unused"),
-            new RechnumProperties.Documents("unused", null)));
+            new RechnumProperties.Documents("unused", null),
+            null));
     private final AccessTokens accessTokens = new AccessTokens(jwt.jwtEncoder());
 
     // JWT timestamps have whole seconds.

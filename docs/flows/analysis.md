@@ -14,7 +14,7 @@ flowchart TD
         step1["1 · inspect v1<br/>Opens the file: does it open, how many pages, which carry text."]:::code
     end
     step1 --> done([Run done])
-    steps -.->|a step failed on every attempt| failed([Run failed])
+    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
     steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])
     steps -.->|the document is put in the trash| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
     queued -.->|the document is put in the trash| cancelled
