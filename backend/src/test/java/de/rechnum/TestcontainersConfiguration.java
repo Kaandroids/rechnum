@@ -85,6 +85,8 @@ public class TestcontainersConfiguration {
             // The analysis worker does not look by itself: every test context stays up and shares the database, so
             // one would take the runs another test is about to work. Tests call the worker.
             registry.add("rechnum.analysis.poll", () -> "PT24H");
+            // Tests never call Google.
+            registry.add("rechnum.analysis.model.provider", () -> "recorded");
             registry.add("rechnum.mail.from", () -> "rechnum <no-reply@rechnum.test>");
             registry.add("rechnum.jwt.secret", () -> "dGVzdC1vbmx5LWp3dC1zZWNyZXQtd2l0aC0yNTYtYml0cw==");
             registry.add("rechnum.rate-limit.key", () -> "7ebbqrOkPIvsfBHfJEFDnoFDHuQKgVBeDeSVbjkZQ8U=");

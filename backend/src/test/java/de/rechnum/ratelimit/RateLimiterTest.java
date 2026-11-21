@@ -48,6 +48,7 @@ class RateLimiterTest {
                 new RechnumProperties.Mail("no-reply@rechnum.test"),
                 new RechnumProperties.Jwt("unused"),
                 new RechnumProperties.RateLimit(rateLimitKey),
-                new RechnumProperties.Documents("unused", null));
+                new RechnumProperties.Documents("unused", null),
+                null);
     }
 }

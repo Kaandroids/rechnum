@@ -1,0 +1,218 @@
+package de.rechnum.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.google.auth.oauth2.AccessToken;
+import com.google.auth.oauth2.GoogleCredentials;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Date;
+import java.util.List;
+import java.util.Queue;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The client against a server that stands in for Google's: what is sent, what is read back, what is tried again. */
+class GeminiModelTest {
+
+    private static final byte[] PDF = "%PDF-1.7 Rechnung RE-2026-11-4711".getBytes(StandardCharsets.US_ASCII);
+    private static final String ANSWER = """
+            {"candidates": [{"content": {"role": "model", "parts": [{"text": "{\\"number\\": \\"RE-2026-11-4711\\"}"}]},
+                             "finishReason": "STOP"}],
+             "usageMetadata": {"promptTokenCount": 578, "candidatesTokenCount": 24, "thoughtsTokenCount": 3},
+             "modelVersion": "gemini-3.5-flash-lite-001"}""";
+
+    private final JsonMapper json = JsonMapper.builder().build();
+    private final Queue<Reply> replies = new ArrayDeque<>();
+    private final List<Request> requests = new ArrayList<>();
+    private HttpServer google;
+
+    @BeforeEach
+    void start() throws IOException {
+        google = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        google.createContext("/", this::answer);
+        google.start();
+    }
+
+    @AfterEach
+    void stop() {
+        google.stop(0);
+    }
+
+    @Test
+    void sendsTheFileApartFromTheInstructionsAndAsksForJsonFollowingTheSchema() {
+        replies.add(new Reply(200, ANSWER));
+
+        model().ask(question());
+
+        var request = requests.getFirst();
+        assertThat(request.path())
+                .isEqualTo("/v1/projects/rechnum-test/locations/eu/publishers/google/models/"
+                        + "gemini-3.5-flash-lite:generateContent");
+        assertThat(request.authorization()).isEqualTo("Bearer token-of-the-service");
+        var body = json.readTree(request.body());
+        // The document is data: it is the only content of the turn, and the instructions are the system's.
+        assertThat(body.at("/systemInstruction/parts/0/text").asString()).isEqualTo("Read the invoice's number.");
+        assertThat(body.at("/contents").size()).isOne();
+        assertThat(body.at("/contents/0/parts").size()).isOne();
+        assertThat(body.at("/contents/0/parts/0/inlineData/mimeType").asString())
+                .isEqualTo("application/pdf");
+        assertThat(Base64.getDecoder()
+                        .decode(body.at("/contents/0/parts/0/inlineData/data").asString()))
+                .isEqualTo(PDF);
+        assertThat(body.at("/generationConfig/responseMimeType").asString()).isEqualTo("application/json");
+        assertThat(body.at("/generationConfig/responseJsonSchema"))
+                .isEqualTo(question().schema());
+        // Reading what is printed needs no reasoning, and thinking is paid as output.
+        assertThat(body.at("/generationConfig/thinkingConfig/thinkingLevel").asString())
+                .isEqualTo("MINIMAL");
+    }
+
+    @Test
+    void givesTheAnswerWithWhatItTook() {
+        replies.add(new Reply(200, ANSWER));
+
+        var answer = model().ask(question());
+
+        assertThat(json.readTree(answer.text()).get("number").asString()).isEqualTo("RE-2026-11-4711");
+        assertThat(answer.model()).isEqualTo("gemini-3.5-flash-lite");
+        assertThat(answer.modelVersion()).isEqualTo("gemini-3.5-flash-lite-001");
+        assertThat(answer.location()).isEqualTo("eu");
+        assertThat(answer.finishReason()).isEqualTo("STOP");
+        assertThat(answer.inputTokens()).isEqualTo(578);
+        assertThat(answer.outputTokens()).isEqualTo(24);
+        assertThat(answer.thinkingTokens()).isEqualTo(3);
+        assertThat(answer.took()).isPositive();
+    }
+
+    // Cut off at the limit of its length: what came is kept for the record, and the reason says it is not complete.
+    @Test
+    void anAnswerThatWasCutOffOrWithheldSaysSo() {
+        replies.add(new Reply(200, """
+                {"candidates": [{"content": {"role": "model", "parts": [{"text": "{\\"number\\": \\"RE-20"}]},
+                                 "finishReason": "MAX_TOKENS"}]}"""));
+        replies.add(new Reply(200, "{\"promptFeedback\": {\"blockReason\": \"SAFETY\"}}"));
+
+        var cutOff = model().ask(question());
+        var withheld = model().ask(question());
+
+        assertThat(cutOff.finishReason()).isEqualTo("MAX_TOKENS");
+        assertThat(cutOff.text()).isEqualTo("{\"number\": \"RE-20");
+        assertThat(cutOff.inputTokens()).isZero();
+        assertThat(cutOff.modelVersion()).isEqualTo("gemini-3.5-flash-lite");
+        assertThat(withheld.finishReason()).isEqualTo("NONE");
+        assertThat(withheld.text()).isEmpty();
+    }
+
+    @Test
+    void triesAgainWhenGoogleIsBusyOrFails() {
+        replies.add(new Reply(429, "{\"error\": {\"code\": 429, \"status\": \"RESOURCE_EXHAUSTED\"}}"));
+        replies.add(new Reply(503, "{\"error\": {\"code\": 503, \"status\": \"UNAVAILABLE\"}}"));
+        replies.add(new Reply(200, ANSWER));
+
+        var answer = model().ask(question());
+
+        assertThat(answer.finishReason()).isEqualTo("STOP");
+        assertThat(requests).hasSize(3);
+    }
+
+    @Test
+    void givesUpAfterItsAttempts() {
+        for (var attempt = 0; attempt < GeminiModel.ATTEMPTS + 1; attempt++) {
+            replies.add(new Reply(503, "{\"error\": {\"code\": 503, \"status\": \"UNAVAILABLE\"}}"));
+        }
+
+        assertThatThrownBy(() -> model().ask(question())).isInstanceOf(RuntimeException.class);
+
+        assertThat(requests).hasSize(GeminiModel.ATTEMPTS);
+    }
+
+    // A question Google refuses is refused again: asking once more is paid for nothing.
+    @Test
+    void doesNotTryAgainWhatGoogleRefuses() {
+        replies.add(new Reply(400, "{\"error\": {\"code\": 400, \"status\": \"INVALID_ARGUMENT\"}}"));
+        replies.add(new Reply(200, ANSWER));
+
+        assertThatThrownBy(() -> model().ask(question())).isInstanceOf(RuntimeException.class);
+
+        assertThat(requests).hasSize(1);
+    }
+
+    @Test
+    void doesNotWaitForAnAnswerLongerThanItsTimeout() {
+        replies.add(new Reply(200, ANSWER, Duration.ofSeconds(3)));
+        var impatient = model(Duration.ofMillis(300));
+        var started = System.nanoTime();
+
+        assertThatThrownBy(() -> impatient.ask(question())).isInstanceOf(RuntimeException.class);
+
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(3));
+    }
+
+    private GeminiModel model() {
+        return model(Duration.ofSeconds(5));
+    }
+
+    private GeminiModel model(Duration timeout) {
+        return new GeminiModel(
+                "rechnum-test",
+                "eu",
+                URI.create("http://localhost:" + google.getAddress().getPort()),
+                "gemini-3.5-flash-lite",
+                GoogleCredentials.create(new AccessToken(
+                        "token-of-the-service", Date.from(Instant.now().plusSeconds(3600)))),
+                timeout,
+                Duration.ofMillis(10),
+                json);
+    }
+
+    private ModelQuestion question() {
+        JsonNode schema = json.readTree("""
+                {"type": "object", "properties": {"number": {"type": "string"}}, "required": ["number"]}""");
+        return new ModelQuestion("sample", 1, "Read the invoice's number.", 1, schema, PDF);
+    }
+
+    private void answer(HttpExchange exchange) throws IOException {
+        Reply reply;
+        synchronized (this) {
+            requests.add(new Request(
+                    exchange.getRequestURI().getPath(),
+                    exchange.getRequestHeaders().getFirst("Authorization"),
+                    new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
+            reply = replies.remove();
+        }
+        try {
+            Thread.sleep(reply.after());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        var body = reply.body().getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+        exchange.sendResponseHeaders(reply.status(), body.length);
+        try (var out = exchange.getResponseBody()) {
+            out.write(body);
+        }
+    }
+
+    private record Reply(int status, String body, Duration after) {
+
+        Reply(int status, String body) {
+            this(status, body, Duration.ZERO);
+        }
+    }
+
+    private record Request(String path, String authorization, String body) {}
+}

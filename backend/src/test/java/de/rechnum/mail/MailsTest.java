@@ -35,7 +35,8 @@ class MailsTest {
                 new RechnumProperties.Mail("rechnum <no-reply@rechnum.local>"),
                 new RechnumProperties.Jwt("unused"),
                 new RechnumProperties.RateLimit("unused"),
-                new RechnumProperties.Documents("unused", null));
+                new RechnumProperties.Documents("unused", null),
+                null);
         var mails = new Mails(mailSender, messages, properties);
 
         mails.send(UUID.randomUUID(), "anna@example.com", "mail.password-changed");
