@@ -11,6 +11,11 @@ python3 tools/sample-documents/generate.py   # writes them to tools/sample-docum
 Python 3.9 or later, standard library only. Every run writes the same bytes, so a file uploaded
 again is always found to be a copy.
 
+The backend holds the model's recorded answers for these files, found by their bytes
+(`backend/src/main/resources/analysis/recorded/`): locally the analysis of a sample document
+answers without calling Google. A change to the generator that changes a file's bytes needs its
+answer recorded again (`tools/ask-model.sh <pdf> --record`).
+
 The business they are addressed to is **Muster GmbH**, Musterstraße 1, 10115 Berlin
 (USt-IdNr. DE123456788). VAT ids and IBANs carry valid check digits.
 
