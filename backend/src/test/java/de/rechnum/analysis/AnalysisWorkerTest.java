@@ -52,9 +52,6 @@ class AnalysisWorkerTest {
     @Autowired
     private JsonMapper json;
 
-    @Autowired
-    private AnalysisWorker productionWorker;
-
     private DocumentFixtures fixtures;
 
     @BeforeEach
@@ -114,15 +111,74 @@ class AnalysisWorkerTest {
                 .isEqualTo(organization);
     }
 
-    // Until the steps are built (#337 and after), the pipeline is empty.
     @Test
     void withoutStepsARunIsDoneAtOnce() {
         var run = queuedRun();
 
-        productionWorker.scheduled();
+        worker().scheduled();
 
         assertThat(statusOf(run)).isEqualTo("DONE");
         assertThat(waiting(run)).isFalse();
+    }
+
+    // Trying again would not make the document readable: no further attempt, and the run says why (ADR 0040).
+    @Test
+    void aDocumentThatCannotBeAnalysedEndsItsRunForGoodAtOnce(CapturedOutput output) {
+        var run = queuedRun();
+        var attempts = new AtomicInteger();
+        var later = new AtomicInteger();
+        var worker = worker(
+                step("inspect", 1, context -> {
+                    attempts.incrementAndGet();
+                    throw new CannotBeAnalysed(CannotBeAnalysed.Reason.TOO_LARGE);
+                }),
+                step("read", 1, context -> later.incrementAndGet()));
+
+        worker.work();
+
+        assertThat(statusOf(run)).isEqualTo("FAILED");
+        assertThat(cannotBeAnalysed(run)).isEqualTo("TOO_LARGE");
+        assertThat(steps(run)).containsExactly("inspect v1 FAILED attempt 1 null");
+        assertThat(errorOf(run, "inspect")).isEqualTo("Cannot be analysed: TOO_LARGE");
+        assertThat(waiting(run)).isFalse();
+        assertThat(later).hasValue(0);
+        assertThat(output).contains("cannot be analysed: TOO_LARGE");
+    }
+
+    @Test
+    void whatTheReaderSaidAboutAnUnreadableDocumentIsKeptWithTheStepAndNotLogged(CapturedOutput output) {
+        var run = queuedRun();
+        var worker = worker(step("inspect", 1, context -> {
+            throw new CannotBeAnalysed(
+                    CannotBeAnalysed.Reason.BROKEN, new java.io.IOException("Unexpected token near Geheim GmbH"));
+        }));
+
+        worker.work();
+
+        assertThat(cannotBeAnalysed(run)).isEqualTo("BROKEN");
+        assertThat(errorOf(run, "inspect"))
+                .startsWith("Cannot be analysed: BROKEN\n")
+                .contains("java.io.IOException: Unexpected token near Geheim GmbH");
+        assertThat(output)
+                .contains("cannot be analysed: BROKEN (java.io.IOException)")
+                .doesNotContain("Geheim GmbH");
+    }
+
+    // A run that failed in a way that may pass carries no such reason: it can be started again.
+    @Test
+    void aRunThatFailedOnItsAttemptsIsNotMarkedAsUnreadable() {
+        var run = queuedRun();
+        var worker = worker(step("read", 1, context -> {
+            throw new IllegalStateException("The model did not answer");
+        }));
+
+        for (var round = 0; round < AnalysisWorker.MAX_ATTEMPTS; round++) {
+            worker.work();
+            pauseIsOver(run);
+        }
+
+        assertThat(statusOf(run)).isEqualTo("FAILED");
+        assertThat(cannotBeAnalysed(run)).isNull();
     }
 
     @Test
@@ -211,6 +267,8 @@ class AnalysisWorkerTest {
         // The step says why it never finished, rather than looking as if it still ran.
         assertThat(steps(run)).containsExactly("inspect v1 FAILED attempt 3 null");
         assertThat(errorOf(run, "inspect")).contains("worker stopped");
+        // It would stop the worker again: no retry is offered (ADR 0040).
+        assertThat(cannotBeAnalysed(run)).isEqualTo("STOPS_THE_WORKER");
         assertThat(waiting(run)).isFalse();
     }
 
@@ -607,6 +665,15 @@ class AnalysisWorkerTest {
                 .param(run)
                 .query(String.class)
                 .single();
+    }
+
+    private String cannotBeAnalysed(UUID run) {
+        return superuser
+                .sql("select cannot_be_analysed from analysis_runs where id = ?")
+                .param(run)
+                .query(String.class)
+                .optional()
+                .orElse(null);
     }
 
     private List<String> steps(UUID run) {

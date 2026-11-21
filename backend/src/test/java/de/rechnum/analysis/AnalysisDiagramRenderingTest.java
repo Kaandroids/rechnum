@@ -30,6 +30,7 @@ class AnalysisDiagramRenderingTest {
                 .contains("step2 --> step3\n")
                 .contains("step3 --> done([Run done])\n")
                 .contains("each tried up to 3 times")
+                .contains("steps -.->|the document cannot be analysed| refused(")
                 .contains(
                         "| 1 | `inspect` | 2 | Code | Reads the file's text. | the document | page texts, page count |\n")
                 .contains("| 2 | `read` | 1 | AI | Asks for the \"kind\" \\| parties. | `inspect` | kind |\n")

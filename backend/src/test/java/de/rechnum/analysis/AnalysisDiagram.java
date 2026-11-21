@@ -25,7 +25,9 @@ final class AnalysisDiagram {
                 .append("around them (how a run starts, ends and fails) is written by hand in `AnalysisDiagram`.\n\n");
         page.append("```mermaid\nflowchart TD\n");
         // The frame is written here, not derived: it mirrors AnalysisRuns.on (no run for an exact copy, queued in
-        // the document's transaction) and AnalysisWorker.failed (a run fails once a step used up its attempts).
+        // the document's transaction) AnalysisWorker.failed (a run fails once a step used up its attempts) and
+        // AnalysisWorker.refuse (a document that
+        // cannot be analysed ends its run at once).
         page.append("    taken([Document taken in]) -->|exact copy of another file| none([No run])\n");
         page.append("    taken --> queued[Run queued<br/>in the document's transaction]\n");
         if (steps.isEmpty()) {
@@ -61,6 +63,8 @@ final class AnalysisDiagram {
             page.append("    end\n");
             page.append("    ").append(node(steps.size())).append(" --> done([Run done])\n");
             page.append("    steps -.->|a step failed on every attempt| failed([Run failed])\n");
+            page.append(
+                    "    steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])\n");
             page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
             page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
             page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");
