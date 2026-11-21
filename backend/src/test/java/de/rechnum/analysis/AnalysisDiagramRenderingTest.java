@@ -31,6 +31,9 @@ class AnalysisDiagramRenderingTest {
                 .contains("step3 --> done([Run done])\n")
                 .contains("each tried up to 3 times")
                 .contains("steps -.->|the document cannot be analysed| refused(")
+                .contains("steps -.->|the document is put in the trash| cancelled(")
+                .contains("cancelled -.->|the document is restored: a new run| queued\n")
+                .contains("failed -.->|a person starts it again: a new run| queued\n")
                 .contains(
                         "| 1 | `inspect` | 2 | Code | Reads the file's text. | the document | page texts, page count |\n")
                 .contains("| 2 | `read` | 1 | AI | Asks for the \"kind\" \\| parties. | `inspect` | kind |\n")

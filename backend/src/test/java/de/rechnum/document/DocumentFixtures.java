@@ -85,7 +85,7 @@ public final class DocumentFixtures {
 
     public record Member(UUID userId, String email, UUID organizationId) {
 
-        RequestPostProcessor accessToken() {
+        public RequestPostProcessor accessToken() {
             return jwt().jwt(token -> token.subject(userId.toString())
                     .claim("sid", UUID.randomUUID().toString())
                     .claim("org", organizationId.toString()));
