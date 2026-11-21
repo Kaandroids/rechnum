@@ -3,23 +3,20 @@ package de.rechnum.analysis;
 import de.rechnum.analysis.CannotBeAnalysed.Reason;
 import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.document.DocumentFiles;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.contentstream.operator.Operator;
 import org.apache.pdfbox.cos.COSBase;
-import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.cos.COSStream;
-import org.apache.pdfbox.filter.FilterFactory;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.springframework.stereotype.Component;
 
 /**
@@ -37,18 +34,10 @@ class FileInspection implements AnalysisStep {
     // (ADR 0031) that unpacks to more is made to exhaust whoever reads it.
     static final long MAX_UNPACKED_BYTES = 64L * 1024 * 1024;
 
-    // The filters that pack text, fonts and other content. Those for pictures need no limit here.
-    private static final Set<COSName> UNPACKING = Set.of(
-            COSName.FLATE_DECODE,
-            COSName.FLATE_DECODE_ABBREVIATION,
-            COSName.LZW_DECODE,
-            COSName.LZW_DECODE_ABBREVIATION,
-            COSName.ASCII85_DECODE,
-            COSName.ASCII85_DECODE_ABBREVIATION,
-            COSName.ASCII_HEX_DECODE,
-            COSName.ASCII_HEX_DECODE_ABBREVIATION,
-            COSName.RUN_LENGTH_DECODE,
-            COSName.RUN_LENGTH_DECODE_ABBREVIATION);
+    // What drawing the pages may take, as far as it is followed to find text. A few drawing instructions can repeat
+    // others without end; a document made to be read stays far below both.
+    static final long MAX_INSTRUCTIONS = 2_000_000;
+    static final Duration MAX_TIME = Duration.ofSeconds(60);
 
     private final DocumentFiles files;
 
@@ -89,112 +78,117 @@ class FileInspection implements AnalysisStep {
 
     /** @throws CannotBeAnalysed if the file is encrypted, broken or over a limit */
     static Inspection inspect(byte[] file) {
-        try (var pdf = Loader.loadPDF(file, "")) {
-            var pages = pdf.getNumberOfPages();
+        return inspect(file, MAX_TIME);
+    }
+
+    static Inspection inspect(byte[] file, Duration time) {
+        try (var pdf = load(file)) {
+            var pages = count(pdf);
             if (pages == 0) {
                 throw new CannotBeAnalysed(Reason.BROKEN);
             }
             if (pages > MAX_PAGES) {
                 throw new CannotBeAnalysed(Reason.TOO_MANY_PAGES);
             }
-            refuseIfItUnpacksToTooMuch(pdf);
+            UnpackedContent.refuseOver(MAX_UNPACKED_BYTES, pdf);
+            var effort = new Effort(System.nanoTime() + time.toNanos());
             var pagesWithText = new ArrayList<Integer>();
-            var text = new PDFTextStripper();
             for (var page = 1; page <= pages; page++) {
-                text.setStartPage(page);
-                text.setEndPage(page);
-                if (!text.getText(pdf).isBlank()) {
+                if (new TextOnPage(effort).isOn(pdf, page)) {
                     pagesWithText.add(page);
                 }
             }
             return new Inspection(pages, pagesWithText, pdf.isEncrypted());
-        } catch (InvalidPasswordException e) {
-            throw new CannotBeAnalysed(Reason.ENCRYPTED);
         } catch (CannotBeAnalysed e) {
             throw e;
-        } catch (TooMuch e) {
-            throw new CannotBeAnalysed(Reason.TOO_LARGE);
         } catch (IOException | RuntimeException e) {
-            // The reader gives the same answer for the same bytes: trying again cures nothing.
-            throw new CannotBeAnalysed(Reason.BROKEN);
+            // The reader gives the same answer for the same bytes: trying again cures nothing. What it said is kept
+            // with the step, to tell a damaged file from a fault of the reader.
+            throw new CannotBeAnalysed(Reason.BROKEN, e);
+        }
+    }
+
+    private static PDDocument load(byte[] file) throws IOException {
+        try {
+            return Loader.loadPDF(file, "");
+        } catch (InvalidPasswordException e) {
+            throw new CannotBeAnalysed(Reason.ENCRYPTED);
+        } catch (IOException e) {
+            // Encrypted in a way the reader does not open at all, such as for a certificate: it fails as if the
+            // file were damaged, but the file says that it is encrypted.
+            if (new String(file, StandardCharsets.ISO_8859_1).contains("/Encrypt")) {
+                throw new CannotBeAnalysed(Reason.ENCRYPTED, e);
+            }
+            throw e;
+        }
+    }
+
+    /** The pages there are, not the number the file states: that is whatever its author wrote. */
+    private static int count(PDDocument pdf) {
+        var pages = 0;
+        for (var page = pdf.getPages().iterator(); page.hasNext() && pages <= MAX_PAGES; page.next()) {
+            pages++;
+        }
+        return pages;
+    }
+
+    /** What finding text has taken so far, over all pages of a file. */
+    private static final class Effort {
+
+        private final long deadline;
+        private long instructions;
+
+        Effort(long deadline) {
+            this.deadline = deadline;
+        }
+
+        void spend() {
+            if (++instructions > MAX_INSTRUCTIONS || System.nanoTime() - deadline > 0) {
+                throw new CannotBeAnalysed(Reason.TOO_LARGE);
+            }
         }
     }
 
     /**
-     * The reader unpacks a packed part of a file whole into memory, so the parts are measured first, into nothing. This
-     * bounds what reading the pages unpacks, not the reader itself: what it unpacks while opening the file cannot be
-     * bounded from outside, which is why files are read by the worker and attempts are counted before a step starts
-     * (ADR 0040).
+     * Follows a page's drawing instructions until the first character that is not a blank: the step only has to know
+     * whether a page carries text, and what is not read cannot be made costly.
      */
-    private static void refuseIfItUnpacksToTooMuch(PDDocument pdf) throws IOException {
-        var left = new long[] {MAX_UNPACKED_BYTES};
-        for (var key : pdf.getDocument().getXrefTable().keySet()) {
-            if (pdf.getDocument().getObjectFromPool(key).getObject() instanceof COSStream part
-                    && !COSName.IMAGE.equals(part.getCOSName(COSName.SUBTYPE))) {
-                measure(part, left);
-            }
-        }
-    }
+    private static final class TextOnPage extends PDFTextStripper {
 
-    private static void measure(COSStream part, long[] left) throws IOException {
-        var filters = part.getFilters() instanceof COSArray several
-                ? several.toList()
-                : part.getFilters() == null ? List.<COSBase>of() : List.of(part.getFilters());
-        if (filters.isEmpty() || !UNPACKING.containsAll(filters)) {
-            return;
-        }
-        try (var packed = part.createRawInputStream()) {
-            InputStream content = packed;
-            for (var filter = 0; filter < filters.size(); filter++) {
-                // Only what a further filter still has to read is kept, and no more of it than the limit.
-                var last = filter == filters.size() - 1;
-                var unpacked = new Measured(left, !last);
-                FilterFactory.INSTANCE.getFilter((COSName) filters.get(filter)).decode(content, unpacked, part, filter);
-                content = new ByteArrayInputStream(unpacked.toByteArray());
-            }
-        } catch (TooMuch e) {
-            throw new CannotBeAnalysed(Reason.TOO_LARGE);
-        } catch (IOException e) {
-            // A part that does not unpack: if reading the pages needs it, that fails and says so.
-        }
-    }
+        private final Effort effort;
 
-    /** Counts what is written to it against what is left of the limit. */
-    private static final class Measured extends ByteArrayOutputStream {
-
-        private final long[] left;
-        private final boolean kept;
-
-        Measured(long[] left, boolean kept) {
-            this.left = left;
-            this.kept = kept;
+        TextOnPage(Effort effort) {
+            this.effort = effort;
         }
 
-        @Override
-        public void write(int b) {
-            count(1);
-            if (kept) {
-                super.write(b);
+        boolean isOn(PDDocument pdf, int page) throws IOException {
+            setStartPage(page);
+            setEndPage(page);
+            try {
+                writeText(pdf, Writer.nullWriter());
+                return false;
+            } catch (Found e) {
+                return true;
             }
         }
 
         @Override
-        public void write(byte[] bytes, int offset, int length) {
-            count(length);
-            if (kept) {
-                super.write(bytes, offset, length);
+        protected void processOperator(Operator operator, List<COSBase> operands) throws IOException {
+            effort.spend();
+            super.processOperator(operator, operands);
+        }
+
+        @Override
+        protected void processTextPosition(TextPosition text) {
+            // One instruction can show any number of characters.
+            effort.spend();
+            if (text.getUnicode() != null && !text.getUnicode().isBlank()) {
+                throw new Found();
             }
         }
 
-        private void count(int bytes) {
-            left[0] -= bytes;
-            if (left[0] < 0) {
-                throw new TooMuch();
-            }
-        }
+        private static final class Found extends RuntimeException {}
     }
-
-    private static final class TooMuch extends RuntimeException {}
 
     /**
      * @param pagesWithText the numbers of the pages that carry text, from 1; the others are images, such as scans

@@ -159,8 +159,16 @@ class AnalysisWorker {
                 return;
             }
             if (!started.get()) {
-                giveUp(waiting, step, "The worker stopped during the step, on each of its attempts.");
-                log.warn("Run {} failed: step {} used up its attempts", waiting.runId(), step.id());
+                // Whatever stopped the worker each time would stop it again: no retry is offered (ADR 0040).
+                giveUp(
+                        waiting,
+                        step,
+                        "The worker stopped during the step, on each of its attempts.",
+                        CannotBeAnalysed.Reason.STOPS_THE_WORKER);
+                log.warn(
+                        "Run {} cannot be analysed: step {} stopped the worker on every attempt",
+                        waiting.runId(),
+                        step.id());
                 return;
             }
             JsonNode recorded;
@@ -303,47 +311,53 @@ class AnalysisWorker {
         log.warn(
                 "Step {} of run {} failed on attempt {}: {}", step.id(), waiting.runId(), attempt.get(), kind(failure));
         if (attempt.get() >= MAX_ATTEMPTS) {
-            giveUp(waiting, step, null);
+            giveUp(waiting, step, null, null);
             log.warn("Run {} failed: step {} used up its attempts", waiting.runId(), step.id());
         }
     }
 
     /** Ends the run for good: trying again would not make its document readable, so none is offered (ADR 0040). */
     private void refuse(Waiting waiting, AnalysisStep step, CannotBeAnalysed refusal) {
-        var refused = holding(
+        var why = "Cannot be analysed: " + refusal.reason();
+        if (giveUp(
                 waiting,
-                () -> {
-                    jdbc.sql("""
-                                    update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
-                                    where run_id = ? and step = ?""")
-                            .params("Cannot be analysed: " + refusal.reason(), waiting.runId(), step.id())
-                            .update();
-                    return jdbc.sql("""
-                                    update analysis_runs
-                                    set status = 'FAILED', finished_at = now(), cannot_be_analysed = ?
-                                    where id = ?""")
-                            .params(refusal.reason().name(), waiting.runId())
-                            .update();
-                },
-                this::release);
-        if (refused.isPresent()) {
-            log.info("Run {} cannot be analysed: {}", waiting.runId(), refusal.reason());
+                step,
+                refusal.getCause() == null ? why : why + "\n" + describe(refusal.getCause()),
+                refusal.reason())) {
+            // What the reader said may quote the document: its kind only, the rest is with the step.
+            log.info(
+                    "Run {} cannot be analysed: {}{}",
+                    waiting.runId(),
+                    refusal.reason(),
+                    refusal.getCause() == null ? "" : " (" + kind(refusal.getCause()) + ")");
         }
     }
 
-    /** Ends the run as failed; a step still marked as running says why it never finished. */
-    private void giveUp(Waiting waiting, AnalysisStep step, @Nullable String reason) {
-        holding(
-                waiting,
-                () -> {
-                    jdbc.sql("""
-                                    update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
-                                    where run_id = ? and step = ? and status = 'RUNNING'""").params(reason, waiting.runId(), step.id()).update();
-                    return jdbc.sql("update analysis_runs set status = 'FAILED', finished_at = now() where id = ?")
-                            .param(waiting.runId())
-                            .update();
-                },
-                this::release);
+    /**
+     * Ends the run as failed. A step still marked as running gets the error, saying why it never finished.
+     *
+     * @param forGood why no retry is offered, or null if the run may be started again
+     * @return whether the run was still this worker's
+     */
+    private boolean giveUp(
+            Waiting waiting, AnalysisStep step, @Nullable String error, CannotBeAnalysed.@Nullable Reason forGood) {
+        return holding(
+                        waiting,
+                        () -> {
+                            jdbc.sql("""
+                                            update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
+                                            where run_id = ? and step = ? and status = 'RUNNING'""")
+                                    .params(error, waiting.runId(), step.id())
+                                    .update();
+                            return jdbc.sql("""
+                                            update analysis_runs
+                                            set status = 'FAILED', finished_at = now(), cannot_be_analysed = ?
+                                            where id = ?""")
+                                    .params(forGood == null ? null : forGood.name(), waiting.runId())
+                                    .update();
+                        },
+                        this::release)
+                .isPresent();
     }
 
     /**

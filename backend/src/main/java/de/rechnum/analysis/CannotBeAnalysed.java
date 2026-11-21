@@ -1,5 +1,7 @@
 package de.rechnum.analysis;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Thrown by a step for a document that trying again will not make readable (ADR 0040). The run fails for good: no
  * further attempt is made and no retry is offered, and the document says why.
@@ -8,9 +10,16 @@ class CannotBeAnalysed extends RuntimeException {
 
     private final Reason reason;
 
-    // The message is the reason only: what the reader said about the file may quote it.
     CannotBeAnalysed(Reason reason) {
-        super(reason.name());
+        this(reason, null);
+    }
+
+    /**
+     * @param cause what the reader said, kept with the step to tell a damaged file from a fault of the reader; never
+     *     logged, since it may quote the file
+     */
+    CannotBeAnalysed(Reason reason, @Nullable Throwable cause) {
+        super(reason.name(), cause);
         this.reason = reason;
     }
 
@@ -25,7 +34,9 @@ class CannotBeAnalysed extends RuntimeException {
         BROKEN,
         /** More pages than the analysis reads. */
         TOO_MANY_PAGES,
-        /** The file unpacks to more than the analysis reads. */
-        TOO_LARGE
+        /** The file unpacks to more, or takes more to read, than the analysis allows. */
+        TOO_LARGE,
+        /** Reading the file stopped the worker on every attempt. */
+        STOPS_THE_WORKER
     }
 }
