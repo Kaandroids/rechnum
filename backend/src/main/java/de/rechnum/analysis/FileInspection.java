@@ -26,9 +26,9 @@ import org.springframework.stereotype.Component;
 @Component
 class FileInspection implements AnalysisStep {
 
-    // An invoice has a few pages; a file with more is a collection that belongs split up, and each page costs a
-    // model's reading later.
-    static final int MAX_PAGES = 100;
+    // The only limit a user meets is the upload's: 20 MB a file (ADR 0031). The limits here are no rules for
+    // documents but guards against files made to exhaust whoever reads them; a document made to be read stays far
+    // below each of them.
 
     // What a file's content may unpack to, pictures left out: they are never unpacked here. A file of at most 20 MB
     // (ADR 0031) that unpacks to more is made to exhaust whoever reads it.
@@ -87,13 +87,12 @@ class FileInspection implements AnalysisStep {
             if (pages == 0) {
                 throw new CannotBeAnalysed(Reason.BROKEN);
             }
-            if (pages > MAX_PAGES) {
-                throw new CannotBeAnalysed(Reason.TOO_MANY_PAGES);
-            }
             UnpackedContent.refuseOver(MAX_UNPACKED_BYTES, pdf);
             var effort = new Effort(System.nanoTime() + time.toNanos());
             var pagesWithText = new ArrayList<Integer>();
             for (var page = 1; page <= pages; page++) {
+                // A page without a single instruction costs time too.
+                effort.spend();
                 if (new TextOnPage(effort).isOn(pdf, page)) {
                     pagesWithText.add(page);
                 }
@@ -126,7 +125,7 @@ class FileInspection implements AnalysisStep {
     /** The pages there are, not the number the file states: that is whatever its author wrote. */
     private static int count(PDDocument pdf) {
         var pages = 0;
-        for (var page = pdf.getPages().iterator(); page.hasNext() && pages <= MAX_PAGES; page.next()) {
+        for (var page = pdf.getPages().iterator(); page.hasNext(); page.next()) {
             pages++;
         }
         return pages;

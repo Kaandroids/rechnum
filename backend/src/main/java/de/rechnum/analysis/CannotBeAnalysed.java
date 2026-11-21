@@ -32,8 +32,6 @@ class CannotBeAnalysed extends RuntimeException {
         ENCRYPTED,
         /** The file does not open as a PDF, or a page of it cannot be read. */
         BROKEN,
-        /** More pages than the analysis reads. */
-        TOO_MANY_PAGES,
         /** The file unpacks to more, or takes more to read, than the analysis allows. */
         TOO_LARGE,
         /** Reading the file stopped the worker on every attempt. */
