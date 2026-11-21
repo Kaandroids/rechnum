@@ -24,7 +24,7 @@ class AnalysisConfigurationTest {
     @Test
     void asksTheModelTheSettingsName() {
         var model = GeminiModel.configured(
-                new Model(Provider.GEMINI, "rechnum", "gemini-3.5-flash-lite"), CREDENTIALS, json);
+                new Model(Provider.GEMINI, "rechnum", "gemini-3.5-flash-lite", null), CREDENTIALS, json);
 
         assertThat(model.name()).isEqualTo("gemini-3.5-flash-lite");
     }
@@ -38,7 +38,7 @@ class AnalysisConfigurationTest {
 
     @Test
     void theRecordedModelNeedsNoSettingsOfGoogle() {
-        assertThat(configuration.analysisModel(with(new Model(Provider.RECORDED, null, null)), json))
+        assertThat(configuration.analysisModel(with(new Model(Provider.RECORDED, null, null, null)), json))
                 .isInstanceOf(RecordedModel.class);
     }
 
@@ -46,11 +46,11 @@ class AnalysisConfigurationTest {
     @Test
     void refusesToStartWithGeminiHalfConfigured() {
         for (var incomplete : new Model[] {
-            new Model(Provider.GEMINI, null, "gemini-3.5-flash-lite"),
-            new Model(Provider.GEMINI, "rechnum", null),
+            new Model(Provider.GEMINI, null, "gemini-3.5-flash-lite", null),
+            new Model(Provider.GEMINI, "rechnum", null, null),
             // An environment variable set to nothing.
-            new Model(Provider.GEMINI, " ", "gemini-3.5-flash-lite"),
-            new Model(Provider.GEMINI, "rechnum", "")
+            new Model(Provider.GEMINI, " ", "gemini-3.5-flash-lite", null),
+            new Model(Provider.GEMINI, "rechnum", "", null)
         }) {
             assertThatThrownBy(() -> configuration.analysisModel(with(incomplete), json))
                     .isInstanceOf(IllegalStateException.class)

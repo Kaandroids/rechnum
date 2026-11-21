@@ -3,6 +3,7 @@ package de.rechnum.analysis;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import tools.jackson.databind.SerializationFeature;
@@ -24,11 +25,30 @@ class AskTheModel {
     private static final double PER_MILLION_IN = 0.30;
     private static final double PER_MILLION_OUT = 2.50;
 
+    // Relative to backend/, where the test runs.
+    private static final List<Path> SAMPLES =
+            List.of(Path.of("../tools/sample-documents/out"), Path.of("src/test/resources/analysis/samples"));
+
+    private static Path real(Path directory) {
+        try {
+            return directory.toRealPath();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     @Test
     void ask() throws Exception {
         var json =
                 JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
-        var pdf = Files.readAllBytes(Path.of(System.getProperty("pdf")));
+        var file = Path.of(System.getProperty("pdf")).toRealPath();
+        // Customers' documents must not be sent to Google yet (ADR 0038, #360), and with --record an answer lands in
+        // the repository: only the generated sample documents are asked about.
+        if (SAMPLES.stream().filter(Files::isDirectory).noneMatch(samples -> file.startsWith(real(samples)))) {
+            throw new IllegalArgumentException(
+                    "Only sample documents are sent to the model: a file under " + SAMPLES + ", not " + file);
+        }
+        var pdf = Files.readAllBytes(file);
         var model = new GeminiModel(
                 System.getenv("RECHNUM_ASK_PROJECT"),
                 GeminiModel.LOCATION,
@@ -42,6 +62,10 @@ class AskTheModel {
 
         var answer = model.ask(question);
 
+        if (!ModelAnswer.COMPLETE.equals(answer.finishReason())) {
+            // Nothing to print as an answer, and nothing to record: the stand-in would give it as a complete one.
+            throw new IllegalStateException("The answer ended with " + answer.finishReason());
+        }
         var read = json.readTree(answer.text());
         System.out.println("ANSWER " + json.writeValueAsString(read).replace("\n", "\nANSWER "));
         System.out.printf(

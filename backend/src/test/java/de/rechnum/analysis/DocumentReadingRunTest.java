@@ -109,9 +109,7 @@ class DocumentReadingRunTest {
     }
 
     private static byte[] sample(String name) throws IOException {
-        try (var content = new ClassPathResource("analysis/samples/" + name).getInputStream()) {
-            return content.readAllBytes();
-        }
+        return new ClassPathResource("analysis/samples/" + name).getContentAsByteArray();
     }
 
     private UUID runOf(byte[] file) {
