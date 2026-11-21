@@ -344,17 +344,20 @@ class AnalysisWorker {
         return holding(
                         waiting,
                         () -> {
-                            jdbc.sql("""
-                                            update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
-                                            where run_id = ? and step = ? and status = 'RUNNING'""")
-                                    .params(error, waiting.runId(), step.id())
-                                    .update();
-                            return jdbc.sql("""
+                            // The run before its step, as everything that changes both does, so two of them
+                            // never wait for each other.
+                            var ended = jdbc.sql("""
                                             update analysis_runs
                                             set status = 'FAILED', finished_at = now(), cannot_be_analysed = ?
                                             where id = ?""")
                                     .params(forGood == null ? null : forGood.name(), waiting.runId())
                                     .update();
+                            jdbc.sql("""
+                                            update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
+                                            where run_id = ? and step = ? and status = 'RUNNING'""")
+                                    .params(error, waiting.runId(), step.id())
+                                    .update();
+                            return ended;
                         },
                         this::release)
                 .isPresent();
