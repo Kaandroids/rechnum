@@ -164,6 +164,28 @@ class AnalysisWorkerTest {
                 .doesNotContain("Geheim GmbH");
     }
 
+    // The same attempt would fail the same way, and each one is paid: the run fails at once. A person may start it
+    // again later, so it carries no reason for being unreadable.
+    @Test
+    void aFailureNotWorthTryingAgainFailsTheRunAtOnce(CapturedOutput output) {
+        var run = queuedRun();
+        var attempts = new AtomicInteger();
+        var worker = worker(step("read", 1, context -> {
+            attempts.incrementAndGet();
+            throw new ModelAnswerUnusable("The answer ended with MAX_TOKENS");
+        }));
+
+        worker.work();
+
+        assertThat(attempts).hasValue(1);
+        assertThat(statusOf(run)).isEqualTo("FAILED");
+        assertThat(cannotBeAnalysed(run)).isNull();
+        assertThat(steps(run)).containsExactly("read v1 FAILED attempt 1 null");
+        assertThat(errorOf(run, "read")).contains("The answer ended with MAX_TOKENS");
+        assertThat(waiting(run)).isFalse();
+        assertThat(output).contains("not worth trying again: de.rechnum.analysis.ModelAnswerUnusable");
+    }
+
     // A run that failed in a way that may pass carries no such reason: it can be started again.
     @Test
     void aRunThatFailedOnItsAttemptsIsNotMarkedAsUnreadable() {

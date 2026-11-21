@@ -8,7 +8,6 @@ import com.google.auth.oauth2.GoogleCredentials;
 import de.rechnum.RechnumProperties;
 import de.rechnum.RechnumProperties.Analysis.Model;
 import de.rechnum.RechnumProperties.Analysis.Model.Provider;
-import java.net.URI;
 import java.time.Instant;
 import java.util.Date;
 import org.junit.jupiter.api.Test;
@@ -16,7 +15,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 class AnalysisConfigurationTest {
 
-    private static final URI EU = URI.create("https://aiplatform.eu.rep.googleapis.com");
     private static final GoogleCredentials CREDENTIALS = GoogleCredentials.create(
             new AccessToken("token", Date.from(Instant.now().plusSeconds(3600))));
 
@@ -24,40 +22,39 @@ class AnalysisConfigurationTest {
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Test
-    void asksGeminiWhereTheSettingsSay() {
+    void asksTheModelTheSettingsName() {
         var model = GeminiModel.configured(
-                new Model(Provider.GEMINI, "rechnum", "eu", EU, "gemini-3.5-flash-lite"), CREDENTIALS, json);
+                new Model(Provider.GEMINI, "rechnum", "gemini-3.5-flash-lite"), CREDENTIALS, json);
 
         assertThat(model.name()).isEqualTo("gemini-3.5-flash-lite");
     }
 
+    // Customers are told the EU (ADR 0038): where Google processes a call is fixed in the code, no setting.
+    @Test
+    void geminiIsAskedInTheEuOnly() {
+        assertThat(GeminiModel.LOCATION).isEqualTo("eu");
+        assertThat(GeminiModel.ENDPOINT).hasScheme("https").hasHost("aiplatform.eu.rep.googleapis.com");
+    }
+
     @Test
     void theRecordedModelNeedsNoSettingsOfGoogle() {
-        assertThat(configuration.analysisModel(with(new Model(Provider.RECORDED, null, null, null, null)), json))
+        assertThat(configuration.analysisModel(with(new Model(Provider.RECORDED, null, null)), json))
                 .isInstanceOf(RecordedModel.class);
     }
 
-    // "global" lets Google process a call anywhere, and customers are told the EU (ADR 0038). Checked before any
-    // credentials are looked for, through the application's own wiring.
-    @Test
-    void refusesToStartWithGeminiOutsideANamedLocation() {
-        assertThatThrownBy(() -> configuration.analysisModel(
-                        with(new Model(Provider.GEMINI, "rechnum", "global", EU, "gemini-3.5-flash-lite")), json))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("global");
-    }
-
+    // Checked before any credentials are looked for, through the application's own wiring.
     @Test
     void refusesToStartWithGeminiHalfConfigured() {
         for (var incomplete : new Model[] {
-            new Model(Provider.GEMINI, null, "eu", EU, "gemini-3.5-flash-lite"),
-            new Model(Provider.GEMINI, "rechnum", null, EU, "gemini-3.5-flash-lite"),
-            new Model(Provider.GEMINI, "rechnum", "eu", null, "gemini-3.5-flash-lite"),
-            new Model(Provider.GEMINI, "rechnum", "eu", EU, null)
+            new Model(Provider.GEMINI, null, "gemini-3.5-flash-lite"),
+            new Model(Provider.GEMINI, "rechnum", null),
+            // An environment variable set to nothing.
+            new Model(Provider.GEMINI, " ", "gemini-3.5-flash-lite"),
+            new Model(Provider.GEMINI, "rechnum", "")
         }) {
             assertThatThrownBy(() -> configuration.analysisModel(with(incomplete), json))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("needs project, location, endpoint and name");
+                    .hasMessageContaining("needs project and name");
         }
     }
 

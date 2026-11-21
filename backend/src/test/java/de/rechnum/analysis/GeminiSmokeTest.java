@@ -2,7 +2,6 @@ package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -22,8 +21,8 @@ class GeminiSmokeTest {
         var json = JsonMapper.builder().build();
         var model = new GeminiModel(
                 System.getenv("RECHNUM_GEMINI_SMOKE"),
-                "eu",
-                URI.create("https://aiplatform.eu.rep.googleapis.com"),
+                GeminiModel.LOCATION,
+                GeminiModel.ENDPOINT,
                 "gemini-3.5-flash-lite",
                 null,
                 GeminiModel.TIMEOUT,

@@ -23,6 +23,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -48,6 +49,9 @@ class ModelCallsTest {
 
     @Autowired
     private TransactionTemplate transaction;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
 
     @Autowired
     private JsonMapper json;
@@ -97,6 +101,8 @@ class ModelCallsTest {
 
         assertThatThrownBy(() -> calls.ask(context, "read", question()))
                 .isInstanceOf(ModelAnswerUnusable.class)
+                // The same answer would come again: the step is not tried again by itself.
+                .isInstanceOf(NoUseTryingAgain.class)
                 .hasMessage("The answer ended with MAX_TOKENS");
 
         assertThat(recorded())
@@ -139,6 +145,31 @@ class ModelCallsTest {
                 .asString()
                 .startsWith("read call-a v3 schema v2 gemini-3.5-flash-lite - - -")
                 .endsWith("- java.lang.IllegalStateException: 503 UNAVAILABLE");
+    }
+
+    // A step may ask inside a transaction of its own; the call was paid whatever becomes of that transaction.
+    @Test
+    void theRecordStaysWhenTheCallersTransactionIsRolledBack() {
+        var calls = calls(question -> answer("{\"number\": \"RE-20", "MAX_TOKENS"));
+
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> calls.ask(context, "read", question())))
+                .isInstanceOf(ModelAnswerUnusable.class);
+
+        assertThat(recorded()).hasSize(1);
+    }
+
+    // Recording may fail too, such as the database being away: the call's own failure is the one the step reports.
+    @Test
+    void aFailureToRecordDoesNotHideWhyTheCallFailed() {
+        var calls = calls(question -> {
+            throw new IllegalStateException("503 UNAVAILABLE");
+        });
+        var withoutAPromptToRecord = new ModelQuestion(null, 3, "Read the invoice.", 2, json.readTree("{}"), PDF);
+
+        assertThatThrownBy(() -> calls.ask(context, "read", withoutAPromptToRecord))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("503 UNAVAILABLE")
+                .satisfies(failure -> assertThat(failure.getSuppressed()).hasSize(1));
     }
 
     // The answer is the document's content read back (GDPR): it goes when the document is deleted for good.
@@ -197,7 +228,7 @@ class ModelCallsTest {
                 },
                 jdbc,
                 rowLevelSecurity,
-                transaction,
+                transactions,
                 json);
     }
 

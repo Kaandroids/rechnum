@@ -79,6 +79,8 @@ class GeminiModelTest {
         // Reading what is printed needs no reasoning, and thinking is paid as output.
         assertThat(body.at("/generationConfig/thinkingConfig/thinkingLevel").asString())
                 .isEqualTo("MINIMAL");
+        // A model that runs on is cut off instead of being paid for.
+        assertThat(body.at("/generationConfig/maxOutputTokens").asInt()).isEqualTo(GeminiModel.MAX_OUTPUT_TOKENS);
     }
 
     @Test
@@ -100,21 +102,51 @@ class GeminiModelTest {
 
     // Cut off at the limit of its length: what came is kept for the record, and the reason says it is not complete.
     @Test
-    void anAnswerThatWasCutOffOrWithheldSaysSo() {
+    void anAnswerThatWasCutOffSaysSo() {
         replies.add(new Reply(200, """
                 {"candidates": [{"content": {"role": "model", "parts": [{"text": "{\\"number\\": \\"RE-20"}]},
                                  "finishReason": "MAX_TOKENS"}]}"""));
-        replies.add(new Reply(200, "{\"promptFeedback\": {\"blockReason\": \"SAFETY\"}}"));
 
         var cutOff = model().ask(question());
-        var withheld = model().ask(question());
 
         assertThat(cutOff.finishReason()).isEqualTo("MAX_TOKENS");
         assertThat(cutOff.text()).isEqualTo("{\"number\": \"RE-20");
         assertThat(cutOff.inputTokens()).isZero();
         assertThat(cutOff.modelVersion()).isEqualTo("gemini-3.5-flash-lite");
-        assertThat(withheld.finishReason()).isEqualTo("NONE");
+    }
+
+    // Withheld after the model read the document: paid like any answer, so its numbers are kept.
+    @Test
+    void anAnswerThatWasWithheldSaysWhyAndKeepsWhatItTook() {
+        replies.add(new Reply(200, """
+                {"candidates": [{"finishReason": "SAFETY"}],
+                 "usageMetadata": {"promptTokenCount": 578, "candidatesTokenCount": 0},
+                 "modelVersion": "gemini-3.5-flash-lite-001"}"""));
+        replies.add(new Reply(200, "{\"promptFeedback\": {\"blockReason\": \"PROHIBITED_CONTENT\"}}"));
+        replies.add(new Reply(200, "{}"));
+
+        var withheld = model().ask(question());
+        var notEvenRead = model().ask(question());
+        var nothing = model().ask(question());
+
+        assertThat(withheld.finishReason()).isEqualTo("SAFETY");
         assertThat(withheld.text()).isEmpty();
+        assertThat(withheld.inputTokens()).isEqualTo(578);
+        assertThat(withheld.modelVersion()).isEqualTo("gemini-3.5-flash-lite-001");
+        assertThat(notEvenRead.finishReason()).isEqualTo("BLOCKED_PROHIBITED_CONTENT");
+        assertThat(nothing.finishReason()).isEqualTo("NONE");
+    }
+
+    // What the model thought on the way is no part of its answer.
+    @Test
+    void theAnswerIsItsTextWithoutTheModelsThoughts() {
+        replies.add(new Reply(200, """
+                {"candidates": [{"content": {"role": "model", "parts": [
+                     {"text": "The number stands at the top.", "thought": true},
+                     {"text": "{\\"number\\": "}, {"text": "\\"RE-2026-11-4711\\"}"}]},
+                   "finishReason": "STOP"}]}"""));
+
+        assertThat(model().ask(question()).text()).isEqualTo("{\"number\": \"RE-2026-11-4711\"}");
     }
 
     @Test
@@ -140,15 +172,34 @@ class GeminiModelTest {
         assertThat(requests).hasSize(GeminiModel.ATTEMPTS);
     }
 
-    // A question Google refuses is refused again: asking once more is paid for nothing.
+    // A question Google refuses is refused again: asking once more is paid for nothing, here and by the step.
     @Test
     void doesNotTryAgainWhatGoogleRefuses() {
-        replies.add(new Reply(400, "{\"error\": {\"code\": 400, \"status\": \"INVALID_ARGUMENT\"}}"));
+        replies.add(new Reply(
+                400, "{\"error\": {\"code\": 400, \"status\": \"INVALID_ARGUMENT\", \"message\": \"Unknown field\"}}"));
         replies.add(new Reply(200, ANSWER));
 
-        assertThatThrownBy(() -> model().ask(question())).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> model().ask(question()))
+                .isInstanceOf(ModelRefused.class)
+                .isInstanceOf(NoUseTryingAgain.class)
+                .hasMessageContaining("400")
+                .hasMessageContaining("INVALID_ARGUMENT");
 
         assertThat(requests).hasSize(1);
+    }
+
+    // Being told to slow down passes: the step may try again later.
+    @Test
+    void beingToldToSlowDownOnEveryAttemptIsNoRefusal() {
+        for (var attempt = 0; attempt < GeminiModel.ATTEMPTS; attempt++) {
+            replies.add(new Reply(429, "{\"error\": {\"code\": 429, \"status\": \"RESOURCE_EXHAUSTED\"}}"));
+        }
+
+        assertThatThrownBy(() -> model().ask(question()))
+                .isInstanceOf(RuntimeException.class)
+                .isNotInstanceOf(NoUseTryingAgain.class);
+
+        assertThat(requests).hasSize(GeminiModel.ATTEMPTS);
     }
 
     @Test
