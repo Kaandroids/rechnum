@@ -127,6 +127,11 @@ class DocumentController {
             responseCode = "409",
             description = "Not in the trash, or changed by someone else meanwhile",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Restoring would start the document's cancelled analysis again, and too many were started"
+                    + " again; see Retry-After. The document stays in the trash",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     DocumentResponse restoreDocument(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
         return decisions.restore(AccessTokenClaims.userId(accessToken), documentId);
     }

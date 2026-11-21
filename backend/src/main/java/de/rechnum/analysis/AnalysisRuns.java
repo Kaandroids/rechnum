@@ -7,12 +7,12 @@ import de.rechnum.document.DocumentRestored;
 import de.rechnum.document.DocumentTakenIn;
 import de.rechnum.document.Documents;
 import de.rechnum.organization.CurrentMember;
+import de.rechnum.ratelimit.RateLimiter;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,8 +29,15 @@ class AnalysisRuns {
     private final Documents documents;
     private final CurrentMember member;
     private final ApplicationEventPublisher events;
+    private final RateLimiter rateLimiter;
 
-    AnalysisRuns(JdbcClient jdbc, Documents documents, CurrentMember member, ApplicationEventPublisher events) {
+    AnalysisRuns(
+            JdbcClient jdbc,
+            Documents documents,
+            CurrentMember member,
+            ApplicationEventPublisher events,
+            RateLimiter rateLimiter) {
+        this.rateLimiter = rateLimiter;
         this.jdbc = jdbc;
         this.documents = documents;
         this.member = member;
@@ -87,12 +94,20 @@ class AnalysisRuns {
     /**
      * Starts the analysis again after a run that failed in a way that may pass, with an audit entry (ADR 0016).
      *
-     * @throws AnalysisStateException if the document is in the trash, cannot be analysed, or has no failed run
+     * @throws AnalysisStateException if the document is in the trash, in doubt as a copy or cannot be analysed, or has
+     *     no failed run
      */
     @Transactional
     void retry(UUID userId, UUID documentId) {
-        if (documents.inTrash(documentId).orElseThrow(AnalysisNotFoundException::new)) {
+        // Held until the commit: a discard at the same moment waits and then cancels the run queued here, and a
+        // second retry finds this one's run.
+        var document = documents.hold(documentId).orElseThrow(AnalysisNotFoundException::new);
+        if (document.inTrash()) {
             throw new AnalysisStateException("The document is in the trash");
+        }
+        if (document.inDoubt()) {
+            // An exact copy is not analysed while it is in doubt (ADR 0039).
+            throw new AnalysisStateException("The document is in doubt as a copy");
         }
         var last = lastRun(documentId);
         if (last == null || !"FAILED".equals(last.status())) {
@@ -102,13 +117,7 @@ class AnalysisRuns {
             // Trying again would not make the document readable (ADR 0040).
             throw new AnalysisStateException("The document cannot be analysed");
         }
-        UUID run;
-        try {
-            run = queue(member.organizationId(), documentId);
-        } catch (DuplicateKeyException e) {
-            // Two retries at the same moment, such as a second click: the first one's run stands.
-            throw new AnalysisStateException("The analysis is running already");
-        }
+        var run = queueAfter(last, member.organizationId(), documentId);
         events.publishEvent(new AuditEvent(
                 member.organizationId(),
                 userId,
@@ -123,17 +132,37 @@ class AnalysisRuns {
     // stays as it is: its result holds, and a failed run is started again by a person.
     private void queueUnlessAnalysed(UUID organizationId, UUID documentId) {
         var last = lastRun(documentId);
-        if (last == null || "CANCELLED".equals(last.status())) {
+        if (last == null) {
             queue(organizationId, documentId);
+        } else if ("CANCELLED".equals(last.status())) {
+            queueAfter(last, organizationId, documentId);
         }
+    }
+
+    /**
+     * Queues a new run of a document after one that failed or was cancelled. The earlier run stays as it ended, to be
+     * followed afterwards; what its steps finished goes over to the new run, which so goes on where the earlier one
+     * stopped instead of paying for the same answers again. Limited per organization, whatever starts it: the restore
+     * or the retry answers 429 and is not done.
+     */
+    private UUID queueAfter(Run earlier, UUID organizationId, UUID documentId) {
+        rateLimiter.consume(AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION, organizationId.toString());
+        var run = queue(organizationId, documentId);
+        jdbc.sql("""
+                        insert into analysis_steps
+                            (tenant_id, run_id, step, step_version, status, attempt, started_at, finished_at, output)
+                        select tenant_id, ?, step, step_version, status, attempt, started_at, finished_at, output
+                        from analysis_steps where run_id = ? and status = 'DONE'""").params(run, earlier.id()).update();
+        return run;
     }
 
     private @Nullable Run lastRun(UUID documentId) {
         return jdbc.sql("""
-                        select status, cannot_be_analysed from analysis_runs
+                        select id, status, cannot_be_analysed from analysis_runs
                         where document_id = ? order by created_at desc, id desc limit 1""")
                 .param(documentId)
-                .query((row, number) -> new Run(row.getString("status"), row.getString("cannot_be_analysed")))
+                .query((row, number) -> new Run(
+                        row.getObject("id", UUID.class), row.getString("status"), row.getString("cannot_be_analysed")))
                 .optional()
                 .orElse(null);
     }
@@ -156,5 +185,5 @@ class AnalysisRuns {
         }
     }
 
-    private record Run(String status, @Nullable String cannotBeAnalysed) {}
+    private record Run(UUID id, String status, @Nullable String cannotBeAnalysed) {}
 }

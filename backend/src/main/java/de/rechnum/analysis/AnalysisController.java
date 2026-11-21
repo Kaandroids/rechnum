@@ -47,7 +47,9 @@ class AnalysisController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "The analysis has not failed, the document cannot be analysed or it is in the trash",
+            description =
+                    "The analysis has not failed, or the document cannot be analysed, is in the trash or is in doubt"
+                            + " as a copy",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "429",
@@ -55,9 +57,7 @@ class AnalysisController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     void retryAnalysis(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
         var userId = AccessTokenClaims.userId(accessToken);
-        var organizationId = member.organizationId();
-        rateLimiter.consume(AnalysisRateLimits.RETRIES_PER_MEMBER, userId + ":" + organizationId);
-        rateLimiter.consume(AnalysisRateLimits.RETRIES_PER_ORGANIZATION, organizationId.toString());
+        rateLimiter.consume(AnalysisRateLimits.RETRIES_PER_MEMBER, userId + ":" + member.organizationId());
         runs.retry(userId, documentId);
     }
 }
