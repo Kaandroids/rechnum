@@ -47,6 +47,9 @@ final class UnpackedContent {
             COSName.RUN_LENGTH_DECODE_ABBREVIATION,
             COSName.CRYPT);
 
+    // Where a picture names the pictures that belong to it: where it is see-through, and its small preview.
+    private static final Set<COSName> PICTURES_OF_A_PICTURE = Set.of(COSName.SMASK, COSName.MASK, COSName.THUMB);
+
     private UnpackedContent() {}
 
     /**
@@ -76,7 +79,8 @@ final class UnpackedContent {
 
     /**
      * Every part of the file that something uses as other than a picture: all parts reached from the file's root,
-     * except those that are labelled as pictures and are only ever listed among a page's pictures and forms.
+     * except those that are labelled as pictures and are only ever listed among a page's pictures and forms or named by
+     * a picture as belonging to it.
      */
     private static Set<COSStream> partsReadAsContent(PDDocument pdf) {
         var content = java.util.Collections.newSetFromMap(new IdentityHashMap<COSStream, Boolean>());
@@ -102,7 +106,10 @@ final class UnpackedContent {
             }
             if (value instanceof COSDictionary dictionary) {
                 for (var entry : dictionary.entrySet()) {
-                    open.push(new Reached(entry.getValue(), next.list(), COSName.XOBJECT.equals(entry.getKey())));
+                    open.push(new Reached(
+                            entry.getValue(),
+                            next.list() || PICTURES_OF_A_PICTURE.contains(entry.getKey()),
+                            COSName.XOBJECT.equals(entry.getKey())));
                 }
             } else if (value instanceof COSArray array) {
                 for (var member : array) {
@@ -114,7 +121,8 @@ final class UnpackedContent {
     }
 
     /**
-     * @param listed whether the value was found in a list of pictures and forms
+     * @param listed whether the value was found where pictures are named: in a list of pictures and forms, or by a
+     *     picture as belonging to it
      * @param list whether the value is such a list
      */
     private record Reached(COSBase value, boolean listed, boolean list) {}
