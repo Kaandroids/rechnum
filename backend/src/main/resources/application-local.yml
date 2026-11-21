@@ -49,3 +49,13 @@ rechnum:
   documents:
     bucket: rechnum-documents
     storage-host: http://localhost:4443
+  # Answers recorded for the sample documents, so nothing is sent to Google and nothing is paid. For the real
+  # model set RECHNUM_ANALYSIS_MODEL_PROVIDER=gemini, with your own login (gcloud auth application-default login),
+  # and upload sample documents only: real ones go to Google only once the contract allows it (ADR 0038, #360).
+  analysis:
+    model:
+      provider: recorded
+      project: rechnum
+      location: eu
+      endpoint: https://aiplatform.eu.rep.googleapis.com
+      name: gemini-3.5-flash-lite
