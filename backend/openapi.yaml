@@ -603,6 +603,41 @@ paths:
       summary: "Read one document, in whichever view it is"
       tags:
       - documents
+  /api/organizations/current/documents/{documentId}/analysis/retry:
+    post:
+      operationId: retryAnalysis
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The analysis is queued again
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "The analysis has not failed, the document cannot be analysed\
+            \ or it is in the trash"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many retries; see Retry-After
+      summary: Start a document's failed analysis again
+      tags:
+      - analysis
   /api/organizations/current/documents/{documentId}/discard:
     post:
       operationId: discardDocument
