@@ -43,7 +43,7 @@
 		<spring-modulith.version>2.1.2</spring-modulith.version>
 		<springdoc.version>3.2.0</springdoc.version>
 		<google-cloud-storage.version>2.78.0</google-cloud-storage.version>
-		<pdfbox.version>3.0.7</pdfbox.version>
+		<pdfbox.version>3.0.8</pdfbox.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<spotless.version>3.11.0</spotless.version>
 		<palantir-java-format.version>2.102.0</palantir-java-format.version>
