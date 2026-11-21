@@ -63,7 +63,8 @@ final class AnalysisDiagram {
             }
             page.append("    end\n");
             page.append("    ").append(node(steps.size())).append(" --> done([Run done])\n");
-            page.append("    steps -.->|a step failed on every attempt| failed([Run failed])\n");
+            page.append(
+                    "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
             page.append(
                     "    steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])\n");
             // AnalysisRuns: a cancelled or failed run is never worked again; a new one is queued.
