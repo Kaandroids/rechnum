@@ -25,7 +25,7 @@ final class RecordedModel implements AnalysisModel {
                 .formatted(question.prompt(), question.promptVersion(), sha256(question.pdf())));
         if (!recording.exists()) {
             // Not a file the recordings know: with the recorded model only the sample documents are analysed.
-            throw new IllegalStateException(
+            throw new NoRecordedAnswer(
                     "No answer is recorded for this file and " + question.prompt() + " v" + question.promptVersion());
         }
         try (var answer = recording.getInputStream()) {
@@ -47,6 +47,14 @@ final class RecordedModel implements AnalysisModel {
     @Override
     public String name() {
         return NAME;
+    }
+
+    /** Asking again finds no recording either. */
+    static final class NoRecordedAnswer extends NoUseTryingAgain {
+
+        NoRecordedAnswer(String message) {
+            super(message);
+        }
     }
 
     static String sha256(byte[] file) {
