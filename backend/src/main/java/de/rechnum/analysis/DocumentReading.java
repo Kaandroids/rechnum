@@ -25,12 +25,9 @@ class DocumentReading implements AnalysisStep {
 
     static final String PROMPT = "call-a";
 
-    // A change to the prompt or to the schema is a new file with the next number, never an edit of a file that
-    // answers were given with.
-    static final int PROMPT_VERSION = 1;
-    static final int SCHEMA_VERSION = 1;
-
-    // Raised with either of them: another question gives another answer for the same document.
+    // The prompt and the schema have one version, since either changes what comes back: a change to one of them is
+    // a new pair of files with the next number, never an edit of files that answers were given with. The step's
+    // version is the same number, and so is the one the recorded answers are kept under.
     static final int VERSION = 1;
 
     private final DocumentFiles files;
@@ -41,8 +38,8 @@ class DocumentReading implements AnalysisStep {
     DocumentReading(DocumentFiles files, ModelCalls model, JsonMapper json) {
         this.files = files;
         this.model = model;
-        this.instructions = new String(resource("prompt-v" + PROMPT_VERSION + ".md"), StandardCharsets.UTF_8);
-        this.schema = json.readTree(resource("schema-v" + SCHEMA_VERSION + ".json"));
+        this.instructions = resource("prompt-v" + VERSION + ".md");
+        this.schema = json.readTree(resource("schema-v" + VERSION + ".json"));
     }
 
     @Override
@@ -71,23 +68,17 @@ class DocumentReading implements AnalysisStep {
 
     @Override
     public Object run(StepContext context) {
-        byte[] file;
-        try (var content = files.open(context.organizationId(), context.documentId())) {
-            file = content.readAllBytes();
-        } catch (IOException e) {
-            // Cloud Storage not answering may pass: an ordinary failure, tried again.
-            throw new UncheckedIOException(e);
-        }
-        return model.ask(context, id(), question(file));
+        // Cloud Storage not answering may pass: an ordinary failure, tried again.
+        return model.ask(context, id(), question(files.read(context.organizationId(), context.documentId())));
     }
 
     ModelQuestion question(byte[] file) {
-        return new ModelQuestion(PROMPT, PROMPT_VERSION, instructions, SCHEMA_VERSION, schema, file);
+        return new ModelQuestion(PROMPT, VERSION, instructions, VERSION, schema, file);
     }
 
-    private static byte[] resource(String name) {
-        try (var content = new ClassPathResource("analysis/" + PROMPT + "/" + name).getInputStream()) {
-            return content.readAllBytes();
+    private static String resource(String name) {
+        try {
+            return new ClassPathResource("analysis/" + PROMPT + "/" + name).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
