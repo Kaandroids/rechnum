@@ -9,7 +9,9 @@ flowchart LR
     user["Customer users<br/>(members of organizations)"]
     rechnum["rechnum"]
     mail["Mail server (SMTP)<br/>Mailpit locally"]
+    model["Gemini on Google Cloud<br/>EU endpoint<br/>recorded answers locally"]
     user -- "browser, HTTPS" --> rechnum
+    rechnum -- "a document and a question,<br/>for its analysis" --> model
     rechnum -- "links (registration, reset, invitation)<br/>and notices" --> mail
     mail -- "email" --> user
 ```
@@ -24,6 +26,7 @@ flowchart LR
         db[("PostgreSQL<br/>data, audit log")]
         redis[("Redis<br/>rate limits, revoked sessions")]
         gcs[("Cloud Storage<br/>document originals,<br/>locked once released")]
+        model["Gemini<br/>location eu, never global"]
     end
     mail["Mail server (SMTP)"]
     browser -- "/api, JSON (documents: multipart PDF upload,<br/>PDF download; audit log export: CSV)<br/>access token in the header,<br/>refresh token in a cookie" --> api
@@ -31,6 +34,7 @@ flowchart LR
     api --> redis
     api -- "streams files, locks them at release,<br/>deletes them on a file task" --> gcs
     api --> mail
+    api -- "a PDF, a prompt and a schema;<br/>as the backend's service account, no API key" --> model
 ```
 
 - **Frontend:** a single-page app without server rendering. It calls the backend only through relative `/api` URLs (ADR 0005) with a client generated from the API spec (ADR 0002). It keeps the access token in memory only (ADR 0006). It draws the pages of documents with PDF.js into canvases, its worker and data served from the app, never a CDN (ADR 0031).
@@ -38,5 +42,6 @@ flowchart LR
 - **Analysis:** each document taken in gets a run of ordered steps, queued in PostgreSQL in the transaction that commits the document and worked outside requests by a worker in the backend; a worker that stops lets go of its run, which goes on at its first unfinished step (ADR 0039). The first step opens the file with PDFBox, reading only: page count, pages with text. An encrypted or broken file, one of more than 50 pages, one made to exhaust the reader (over 64 MB unpacked without its pictures, two million drawing instructions or a minute to find its text; no document made to be read comes near these) or one that stops the worker on every attempt cannot be analysed: its run fails for good and is not tried again (ADR 0040). Putting a document in the trash cancels its run, restoring it queues a new one, and a person can start a failed run again (`POST …/documents/{id}/analysis/retry`, with an audit entry). Runs started again, by a retry or by restoring a document whose run was cancelled, are limited per organization. The steps are listed in [the analysis flow](flows/analysis.md). A file that is an exact copy of another gets no run until its doubt is cleared: a person kept it, or the other file was deleted for good.
 - **PostgreSQL:** one shared schema. Each organization is a tenant; its rows carry `tenant_id` and row-level security admits only the tenant in the access token (ADR 0003, 0019, 0020). Every change to an organization's data writes a hash-chained audit entry in the same transaction (ADR 0004, 0016, 0018).
 - **Redis:** counters of the rate limits on the public endpoints, on sending invitations, on checking and exporting the audit log, and on uploading documents (also their volume in bytes per organization and day), downloading them and starting a failed analysis again, per member and per organization (ADR 0013, 0015, 0027, 0028, 0031), and the list of revoked sessions that every authenticated request checks (ADR 0012). Its availability is the API's availability.
+- **Model:** the analysis asks Gemini through one interface of its own, on Google Cloud's `eu` endpoint with the backend's service account; `global` is refused at startup (ADR 0038). Every call is recorded with its prompt and schema version, the model's version, its token counts, its duration and the answer, behind row-level security and deleted with the document. No step asks it yet. Locally, in tests and in CI a stand-in gives answers recorded for the sample documents: nothing is sent to Google.
 - **Cloud Storage:** one object per document original in `europe-west3`, named by organization and document, never public; the backend streams it after the same permission check as every request. No retention until the document is released; then a `Locked` retention until the end of its period, counted from the upload, which nobody can lift or shorten. A file is deleted only on a task in PostgreSQL, committed before the file is stored or with the row that is deleted, which a job in the backend does every five minutes, several instances at once taking different tasks (Cloud Scheduler triggers it in production, #294). Deleted objects stay restorable by operations for 30 days (soft delete) (ADR 0030, 0034). Locally fake-gcs-server stands in for it.
 - **Secrets** come from Secret Manager as environment variables, never from the repository (ADR 0005).
