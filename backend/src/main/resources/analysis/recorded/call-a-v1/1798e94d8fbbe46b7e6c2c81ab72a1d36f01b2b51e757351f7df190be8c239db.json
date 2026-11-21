@@ -1,0 +1,119 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "RECHNUNG",
+      "confidence" : 100
+    },
+    "title" : {
+      "text" : "Rechnung",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Fachverlag Weber KG stellt Muster GmbH Bücher und Versand in Rechnung."
+  },
+  "identity" : {
+    "invoiceNumber" : {
+      "text" : "88213",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 100
+    },
+    "invoiceDate" : {
+      "text" : "10.11.2026",
+      "page" : 1,
+      "label" : "Rechnungsdatum",
+      "confidence" : 100
+    },
+    "deliveryDate" : {
+      "text" : "10.11.2026",
+      "page" : 1,
+      "label" : "Lieferung am",
+      "confidence" : 100
+    },
+    "servicePeriodStart" : null,
+    "servicePeriodEnd" : null,
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : {
+      "text" : "W-7781",
+      "page" : 1,
+      "label" : "Kundennummer",
+      "confidence" : 100
+    }
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Fachverlag Weber KG",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Leopoldstraße 44",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "80802",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "München",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE833333336",
+      "page" : 1,
+      "label" : "USt-IdNr.",
+      "confidence" : 100
+    },
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : {
+      "text" : "Muster GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Musterstraße 1",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10115",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE123456788",
+      "page" : 1,
+      "label" : "Ihre USt-IdNr.",
+      "confidence" : 100
+    }
+  }
+}

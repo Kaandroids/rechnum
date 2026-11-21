@@ -1,0 +1,44 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "SONSTIGES",
+      "confidence" : 50
+    },
+    "title" : null,
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 90
+    },
+    "readability" : "GOOD",
+    "description" : "Ein Dokument mit dem Text Sammelscan, knapp unter 20 MB."
+  },
+  "identity" : {
+    "invoiceNumber" : null,
+    "invoiceDate" : null,
+    "deliveryDate" : null,
+    "servicePeriodStart" : null,
+    "servicePeriodEnd" : null,
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : null
+  },
+  "sender" : {
+    "name" : null,
+    "street" : null,
+    "postcode" : null,
+    "city" : null,
+    "country" : null,
+    "vatId" : null,
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : null,
+    "street" : null,
+    "postcode" : null,
+    "city" : null,
+    "country" : null,
+    "vatId" : null
+  }
+}

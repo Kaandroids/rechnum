@@ -1,0 +1,119 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "RECHNUNG",
+      "confidence" : 100
+    },
+    "title" : {
+      "text" : "Rechnung",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "NetHost Rechenzentrum AG stellt Muster GmbH ein SSL-Zertifikat Wildcard für 1 Jahr in Rechnung."
+  },
+  "identity" : {
+    "invoiceNumber" : {
+      "text" : "NH-2026-118911",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 100
+    },
+    "invoiceDate" : {
+      "text" : "17.11.2026",
+      "page" : 1,
+      "label" : "Rechnungsdatum",
+      "confidence" : 100
+    },
+    "deliveryDate" : {
+      "text" : "17.11.2026",
+      "page" : 1,
+      "label" : "Leistungszeitraum",
+      "confidence" : 100
+    },
+    "servicePeriodStart" : null,
+    "servicePeriodEnd" : null,
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : {
+      "text" : "NH-55021",
+      "page" : 1,
+      "label" : "Kundennummer",
+      "confidence" : 100
+    }
+  },
+  "sender" : {
+    "name" : {
+      "text" : "NetHost Rechenzentrum AG",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Hanauer Landstraße 300",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "60314",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Frankfurt am Main",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE822222228",
+      "page" : 1,
+      "label" : "USt-IdNr.",
+      "confidence" : 100
+    },
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : {
+      "text" : "Muster GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Musterstraße 1",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10115",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE123456788",
+      "page" : 1,
+      "label" : "Ihre USt-IdNr.",
+      "confidence" : 100
+    }
+  }
+}

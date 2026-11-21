@@ -1,0 +1,99 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "LIEFERSCHEIN",
+      "confidence" : 100
+    },
+    "title" : {
+      "text" : "Lieferschein LS-2026-3381 zu Auftrag A-77120",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Lieferschein für Bürobedarf (Kopierpapier, Ordner, Toner, Haftnotizen) von Kaiser Bürobedarf GmbH an Muster GmbH."
+  },
+  "identity" : {
+    "invoiceNumber" : null,
+    "invoiceDate" : null,
+    "deliveryDate" : {
+      "text" : "13.11.2026",
+      "page" : 1,
+      "label" : "Lieferdatum",
+      "confidence" : 100
+    },
+    "servicePeriodStart" : null,
+    "servicePeriodEnd" : null,
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : {
+      "text" : "A-77120",
+      "page" : 1,
+      "label" : "zu Auftrag",
+      "confidence" : 100
+    },
+    "customerNumber" : null
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Kaiser Bürobedarf GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Spitalerstraße 12",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "20095",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Hamburg",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : null,
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : {
+      "text" : "Muster GmbH",
+      "page" : 1,
+      "label" : "Lieferung an:",
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Musterstraße 1",
+      "page" : 1,
+      "label" : "Lieferung an:",
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10115",
+      "page" : 1,
+      "label" : "Lieferung an:",
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : "Lieferung an:",
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : null
+  }
+}

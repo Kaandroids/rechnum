@@ -1,0 +1,79 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "QUITTUNG",
+      "confidence" : 100
+    },
+    "title" : null,
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Eine Quittung über Kraftstoff (Super E10) von Tankstelle Am Südkreuz an einen Kunden."
+  },
+  "identity" : {
+    "invoiceNumber" : {
+      "text" : "004711",
+      "page" : 1,
+      "label" : "Beleg",
+      "confidence" : 95
+    },
+    "invoiceDate" : {
+      "text" : "14.11.2026",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 90
+    },
+    "deliveryDate" : null,
+    "servicePeriodStart" : null,
+    "servicePeriodEnd" : null,
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : null
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Tankstelle Am Südkreuz",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Sachsendamm 100",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10829",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : null,
+    "taxNumber" : {
+      "text" : "37/123/45678",
+      "page" : 1,
+      "label" : "St.-Nr.",
+      "confidence" : 100
+    }
+  },
+  "recipient" : {
+    "name" : null,
+    "street" : null,
+    "postcode" : null,
+    "city" : null,
+    "country" : null,
+    "vatId" : null
+  }
+}
