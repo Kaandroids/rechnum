@@ -26,7 +26,7 @@ sequenceDiagram
 - The file is stored before its row is committed: a failure in between leaves a file nobody knows of, never a row without its file. So each upload first commits a task for its file, and the row's transaction removes it again: a task still there after an hour means the row never came, and a job deletes the file. A file is removed only on such a task, never because no row was found for it (`DocumentFileTasks`, every five minutes; triggered from Cloud Scheduler in production, #294).
 - Two uploads of the same file at once wait for each other on a lock for that file's hash in the organization, so the second sees the first and is marked as its possible duplicate. The organization's audit lock is taken last, as for every change.
 - What is recorded at receipt (name, size, hash, uploader, time, end of the retention period) is never changed afterwards; the database refuses it too.
-- The run of the document's analysis is queued in the same transaction (ADR 0039): a document that is committed has its run, and a failure to queue it fails the upload. A file marked as an exact copy gets no run.
+- The run of the document's analysis is queued in the same transaction (ADR 0039): a document that is committed has its run, and a failure to queue it fails the upload. A file marked as an exact copy gets no run until its doubt is cleared.
 
 ## Reading
 
@@ -53,6 +53,7 @@ sequenceDiagram
 | Discard into the trash | Accountant, admin or owner (`EDIT_DOCUMENTS`) | `POST …/documents/{id}/discard` | `document.discarded` |
 | Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
 | Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
+| Start a failed analysis again (not for a document in the trash, in doubt as a copy, or one that cannot be analysed) | Same | `POST …/documents/{id}/analysis/retry` | `document.analysis_retried` |
 | Delete from the trash for good | Owner or admin (`DELETE_DOCUMENTS`) | `DELETE …/documents/{id}` | `document.deleted` (name, size, hash), `document.doubt_cleared` for each copy in doubt |
 
 - A step that does not fit where the document is now answers `409`, as does a change by someone else at the same moment; each step checks the state it acts on.
@@ -60,6 +61,7 @@ sequenceDiagram
 - Discarding an original leaves its copies in doubt: the person decides about them, and the document's window says that the original is in the trash (#267).
 - Keeping clears the doubt; which document it was taken for a copy of stays recorded.
 - The trash shows who discarded a document, until it is restored.
+- The analysis follows these decisions in the same transaction (ADR 0039, [the analysis flow](analysis.md)): discarding cancels the document's run, and what a step gives afterwards is dropped; restoring queues a new run if the last one was cancelled or there never was one, unless the document is in doubt as a copy, and a restore that starts a cancelled analysis again counts against the organization's limit on runs started again (429, the document stays in the trash); keeping a copy, or the deletion of the file it was compared with, queues its first run, at once or, for a copy in the trash, when it is restored.
 - Deleting removes the row with its audit entry first, then the file. The row's transaction leaves a task for the file, removed once the file is deleted; a file that could not be deleted at once is deleted by the same job. Only documents in the trash can be deleted, which the database enforces too. A copy whose original is deleted can no longer be compared, so its doubt is cleared and recorded.
 
 ## Deleting from the trash

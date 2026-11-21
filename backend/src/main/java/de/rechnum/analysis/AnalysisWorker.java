@@ -248,13 +248,16 @@ class AnalysisWorker {
      * @return whether an attempt was left; empty if the run is no longer this worker's
      */
     private Optional<Boolean> begin(Waiting waiting, AnalysisStep step) {
-        // From the run's own row: a run deleted with its document meanwhile starts no step.
+        // From the run's own row: a run deleted with its document meanwhile starts no step. The row is held against
+        // being ended at the same moment, so a cancellation either comes first, and nothing here is kept, or waits and
+        // then finds this step to end.
         return holding(
                 waiting,
                 () -> jdbc.sql("""
                                 insert into analysis_steps
                                     (tenant_id, run_id, step, step_version, status, attempt, started_at)
                                 select tenant_id, id, ?, ?, 'RUNNING', 1, now() from analysis_runs where id = ?
+                                for share
                                 on conflict (run_id, step) do update
                                     set status = 'RUNNING',
                                         attempt = case when analysis_steps.step_version = excluded.step_version
@@ -344,17 +347,20 @@ class AnalysisWorker {
         return holding(
                         waiting,
                         () -> {
-                            jdbc.sql("""
-                                            update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
-                                            where run_id = ? and step = ? and status = 'RUNNING'""")
-                                    .params(error, waiting.runId(), step.id())
-                                    .update();
-                            return jdbc.sql("""
+                            // The run before its step, as everything that changes both does, so two of them
+                            // never wait for each other.
+                            var ended = jdbc.sql("""
                                             update analysis_runs
                                             set status = 'FAILED', finished_at = now(), cannot_be_analysed = ?
                                             where id = ?""")
                                     .params(forGood == null ? null : forGood.name(), waiting.runId())
                                     .update();
+                            jdbc.sql("""
+                                            update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
+                                            where run_id = ? and step = ? and status = 'RUNNING'""")
+                                    .params(error, waiting.runId(), step.id())
+                                    .update();
+                            return ended;
                         },
                         this::release)
                 .isPresent();

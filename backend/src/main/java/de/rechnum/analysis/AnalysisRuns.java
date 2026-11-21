@@ -1,39 +1,189 @@
 package de.rechnum.analysis;
 
+import de.rechnum.audit.AuditEvent;
+import de.rechnum.document.DocumentDiscarded;
+import de.rechnum.document.DocumentDoubtCleared;
+import de.rechnum.document.DocumentRestored;
 import de.rechnum.document.DocumentTakenIn;
+import de.rechnum.document.Documents;
+import de.rechnum.organization.CurrentMember;
+import de.rechnum.ratelimit.RateLimiter;
+import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-/** Queues the run of a document that was taken in (ADR 0039). */
+/**
+ * Starts and ends the runs of a document as the document changes (ADR 0039). Everything here happens in the transaction
+ * of the change it follows: there is no document without its run, and no run that goes on for a document in the trash.
+ */
 @Component
 class AnalysisRuns {
 
     private final JdbcClient jdbc;
+    private final Documents documents;
+    private final CurrentMember member;
+    private final ApplicationEventPublisher events;
+    private final RateLimiter rateLimiter;
 
-    AnalysisRuns(JdbcClient jdbc) {
+    AnalysisRuns(
+            JdbcClient jdbc,
+            Documents documents,
+            CurrentMember member,
+            ApplicationEventPublisher events,
+            RateLimiter rateLimiter) {
+        this.rateLimiter = rateLimiter;
         this.jdbc = jdbc;
+        this.documents = documents;
+        this.member = member;
+        this.events = events;
     }
 
-    // Synchronous, in the transaction that commits the document: there is no document without its run, and no run of
-    // a document that was never committed.
     @EventListener
     void on(DocumentTakenIn document) {
-        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("A run is queued in the transaction that takes its document in");
-        }
+        requireTransaction();
         // Most exact copies are discarded; reading them would be paid for nothing (ADR 0039).
-        if (document.exactCopy()) {
-            return;
+        if (!document.exactCopy()) {
+            queue(document.organizationId(), document.documentId());
         }
-        var runId = jdbc.sql("insert into analysis_runs (tenant_id, document_id) values (?, ?) returning id")
-                .params(document.organizationId(), document.documentId())
+    }
+
+    /**
+     * Cancels the document's run. Its place in the queue goes with it, so a worker in the middle of a step no longer
+     * holds the run: whatever the step gives afterwards, such as a model's late answer, is dropped (AnalysisWorker).
+     */
+    @EventListener
+    void on(DocumentDiscarded document) {
+        requireTransaction();
+        // The run first, then its steps and its place in the queue: the order the worker takes them in.
+        var cancelled =
+                jdbc.sql("""
+                        update analysis_runs set status = 'CANCELLED', finished_at = now()
+                        where document_id = ? and status in ('QUEUED', 'RUNNING') returning id""").param(document.documentId()).query(UUID.class).list();
+        for (var run : cancelled) {
+            jdbc.sql("""
+                            update analysis_steps
+                            set status = 'FAILED', finished_at = now(), error = 'Cancelled: the document was put in the trash'
+                            where run_id = ? and status = 'RUNNING'""").param(run).update();
+            jdbc.sql("delete from analysis_queue where run_id = ?").param(run).update();
+        }
+    }
+
+    @EventListener
+    void on(DocumentRestored document) {
+        requireTransaction();
+        if (!document.exactCopy()) {
+            queueUnlessAnalysed(document.organizationId(), document.documentId());
+        }
+    }
+
+    @EventListener
+    void on(DocumentDoubtCleared document) {
+        requireTransaction();
+        // In the trash it waits for its restore, which queues it.
+        if (!document.inTrash()) {
+            queueUnlessAnalysed(document.organizationId(), document.documentId());
+        }
+    }
+
+    /**
+     * Starts the analysis again after a run that failed in a way that may pass, with an audit entry (ADR 0016).
+     *
+     * @throws AnalysisStateException if the document is in the trash, in doubt as a copy or cannot be analysed, or has
+     *     no failed run
+     */
+    @Transactional
+    void retry(UUID userId, UUID documentId) {
+        // Held until the commit: a discard at the same moment waits and then cancels the run queued here, and a
+        // second retry finds this one's run.
+        var document = documents.hold(documentId).orElseThrow(AnalysisNotFoundException::new);
+        if (document.inTrash()) {
+            throw new AnalysisStateException("The document is in the trash");
+        }
+        if (document.inDoubt()) {
+            // An exact copy is not analysed while it is in doubt (ADR 0039).
+            throw new AnalysisStateException("The document is in doubt as a copy");
+        }
+        var last = lastRun(documentId);
+        if (last == null || !"FAILED".equals(last.status())) {
+            throw new AnalysisStateException("The analysis has not failed");
+        }
+        if (last.cannotBeAnalysed() != null) {
+            // Trying again would not make the document readable (ADR 0040).
+            throw new AnalysisStateException("The document cannot be analysed");
+        }
+        var run = queueAfter(last, member.organizationId(), documentId);
+        events.publishEvent(new AuditEvent(
+                member.organizationId(),
+                userId,
+                member.role(),
+                "document.analysis_retried",
+                new AuditEvent.Target("document", documentId),
+                null,
+                Map.of("run", run)));
+    }
+
+    // A document whose last run was cancelled, or that never had one, is analysed. One that was analysed, or failed,
+    // stays as it is: its result holds, and a failed run is started again by a person.
+    private void queueUnlessAnalysed(UUID organizationId, UUID documentId) {
+        var last = lastRun(documentId);
+        if (last == null) {
+            queue(organizationId, documentId);
+        } else if ("CANCELLED".equals(last.status())) {
+            queueAfter(last, organizationId, documentId);
+        }
+    }
+
+    /**
+     * Queues a new run of a document after one that failed or was cancelled. The earlier run stays as it ended, to be
+     * followed afterwards; what its steps finished goes over to the new run, which so goes on where the earlier one
+     * stopped instead of paying for the same answers again. Limited per organization, whatever starts it: the restore
+     * or the retry answers 429 and is not done.
+     */
+    private UUID queueAfter(Run earlier, UUID organizationId, UUID documentId) {
+        rateLimiter.consume(AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION, organizationId.toString());
+        var run = queue(organizationId, documentId);
+        jdbc.sql("""
+                        insert into analysis_steps
+                            (tenant_id, run_id, step, step_version, status, attempt, started_at, finished_at, output)
+                        select tenant_id, ?, step, step_version, status, attempt, started_at, finished_at, output
+                        from analysis_steps where run_id = ? and status = 'DONE'""").params(run, earlier.id()).update();
+        return run;
+    }
+
+    private @Nullable Run lastRun(UUID documentId) {
+        return jdbc.sql("""
+                        select id, status, cannot_be_analysed from analysis_runs
+                        where document_id = ? order by created_at desc, id desc limit 1""")
+                .param(documentId)
+                .query((row, number) -> new Run(
+                        row.getObject("id", UUID.class), row.getString("status"), row.getString("cannot_be_analysed")))
+                .optional()
+                .orElse(null);
+    }
+
+    private UUID queue(UUID organizationId, UUID documentId) {
+        var run = jdbc.sql("insert into analysis_runs (tenant_id, document_id) values (?, ?) returning id")
+                .params(organizationId, documentId)
                 .query(UUID.class)
                 .single();
         jdbc.sql("insert into analysis_queue (run_id, organization_id) values (?, ?)")
-                .params(runId, document.organizationId())
+                .params(run, organizationId)
                 .update();
+        return run;
     }
+
+    // Synchronous, in the transaction of the change: either both are committed or neither.
+    private static void requireTransaction() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("Runs follow a document's change in its transaction");
+        }
+    }
+
+    private record Run(UUID id, String status, @Nullable String cannotBeAnalysed) {}
 }

@@ -6,7 +6,8 @@ How a document is analysed (ADR 0039). The steps, their order and their table ar
 
 ```mermaid
 flowchart TD
-    taken([Document taken in]) -->|exact copy of another file| none([No run])
+    taken([Document taken in]) -->|exact copy of another file| none([No run yet])
+    none -.->|its doubt is cleared: kept, or the other file deleted for good| queued
     taken --> queued[Run queued<br/>in the document's transaction]
     queued --> step1
     subgraph steps ["Steps, each tried up to 3 times"]
@@ -15,6 +16,10 @@ flowchart TD
     step1 --> done([Run done])
     steps -.->|a step failed on every attempt| failed([Run failed])
     steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])
+    steps -.->|the document is put in the trash| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
+    queued -.->|the document is put in the trash| cancelled
+    cancelled -.->|the document is restored: a new run| queued
+    failed -.->|a person starts it again: a new run| queued
     classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d
     classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d
     classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d

@@ -28,7 +28,8 @@ final class AnalysisDiagram {
         // the document's transaction) AnalysisWorker.failed (a run fails once a step used up its attempts) and
         // AnalysisWorker.refuse (a document that
         // cannot be analysed ends its run at once).
-        page.append("    taken([Document taken in]) -->|exact copy of another file| none([No run])\n");
+        page.append("    taken([Document taken in]) -->|exact copy of another file| none([No run yet])\n");
+        page.append("    none -.->|its doubt is cleared: kept, or the other file deleted for good| queued\n");
         page.append("    taken --> queued[Run queued<br/>in the document's transaction]\n");
         if (steps.isEmpty()) {
             page.append("    queued --> done([Run done])\n");
@@ -65,6 +66,12 @@ final class AnalysisDiagram {
             page.append("    steps -.->|a step failed on every attempt| failed([Run failed])\n");
             page.append(
                     "    steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])\n");
+            // AnalysisRuns: a cancelled or failed run is never worked again; a new one is queued.
+            page.append(
+                    "    steps -.->|the document is put in the trash| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])\n");
+            page.append("    queued -.->|the document is put in the trash| cancelled\n");
+            page.append("    cancelled -.->|the document is restored: a new run| queued\n");
+            page.append("    failed -.->|a person starts it again: a new run| queued\n");
             page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
             page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
             page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");

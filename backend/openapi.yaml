@@ -603,6 +603,41 @@ paths:
       summary: "Read one document, in whichever view it is"
       tags:
       - documents
+  /api/organizations/current/documents/{documentId}/analysis/retry:
+    post:
+      operationId: retryAnalysis
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The analysis is queued again
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "The analysis has not failed, or the document cannot be analysed,\
+            \ is in the trash or is in doubt as a copy"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many retries; see Retry-After
+      summary: Start a document's failed analysis again
+      tags:
+      - analysis
   /api/organizations/current/documents/{documentId}/discard:
     post:
       operationId: discardDocument
@@ -723,6 +758,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Not in the trash, or changed by someone else meanwhile"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Restoring would start the document's cancelled analysis again,\
+            \ and too many were started again; see Retry-After. The document stays\
+            \ in the trash"
       summary: Restore a document from the trash
       tags:
       - documents

@@ -55,7 +55,12 @@ class DocumentDecisions {
     DocumentResponse discard(UUID userId, UUID documentId) {
         var document = find(documentId);
         document.discard(clock.instant(), userId);
-        return recorded(userId, document, "document.discarded", Map.of("fileName", document.getFileName()));
+        return recorded(
+                userId,
+                document,
+                "document.discarded",
+                Map.of("fileName", document.getFileName()),
+                new DocumentDiscarded(member.organizationId(), documentId));
     }
 
     @Transactional
@@ -72,14 +77,25 @@ class DocumentDecisions {
         if (marked != null) {
             values.put("duplicateOf", marked);
         }
-        return recorded(userId, document, "document.restored", values);
+        return recorded(
+                userId,
+                document,
+                "document.restored",
+                values,
+                new DocumentRestored(
+                        member.organizationId(), documentId, document.getState() == DocumentState.NEEDS_ATTENTION));
     }
 
     @Transactional
     DocumentResponse keep(UUID userId, UUID documentId) {
         var document = find(documentId);
         document.keep();
-        return recorded(userId, document, "document.kept", Map.of("fileName", document.getFileName()));
+        return recorded(
+                userId,
+                document,
+                "document.kept",
+                Map.of("fileName", document.getFileName()),
+                new DocumentDoubtCleared(member.organizationId(), documentId, false));
     }
 
     /**
@@ -100,7 +116,8 @@ class DocumentDecisions {
                             userId,
                             copy,
                             "document.doubt_cleared",
-                            Map.of("fileName", copy.getFileName(), "deletedOriginal", documentId));
+                            Map.of("fileName", copy.getFileName(), "deletedOriginal", documentId),
+                            new DocumentDoubtCleared(organizationId, copy.getId(), copy.getDiscardedAt() != null));
                 }
             }
             var values = new LinkedHashMap<String, Object>();
@@ -142,7 +159,12 @@ class DocumentDecisions {
         return documents.findById(documentId).orElseThrow(DocumentNotFoundException::new);
     }
 
-    private DocumentResponse recorded(UUID userId, Document document, String action, Map<String, ?> values) {
+    /**
+     * @param change published for the modules that work on documents, before the audit entry: what they change is
+     *     locked before the organization's audit chain, as every transaction does it (AuditLog)
+     */
+    private DocumentResponse recorded(
+            UUID userId, Document document, String action, Map<String, ?> values, Object change) {
         try {
             documents.saveAndFlush(document);
         } catch (OptimisticLockingFailureException e) {
@@ -150,6 +172,7 @@ class DocumentDecisions {
             // decision made on an older look at the document is not caught here: each one checks the state it acts on.
             throw new DocumentStateException("Changed by someone else meanwhile");
         }
+        events.publishEvent(change);
         events.publishEvent(new AuditEvent(
                 member.organizationId(),
                 userId,
