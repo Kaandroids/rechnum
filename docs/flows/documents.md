@@ -53,6 +53,7 @@ sequenceDiagram
 | Discard into the trash | Accountant, admin or owner (`EDIT_DOCUMENTS`) | `POST …/documents/{id}/discard` | `document.discarded` |
 | Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
 | Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
+| Start a failed analysis again | Same | `POST …/documents/{id}/analysis/retry` | `document.analysis_retried` |
 | Delete from the trash for good | Owner or admin (`DELETE_DOCUMENTS`) | `DELETE …/documents/{id}` | `document.deleted` (name, size, hash), `document.doubt_cleared` for each copy in doubt |
 
 - A step that does not fit where the document is now answers `409`, as does a change by someone else at the same moment; each step checks the state it acts on.
@@ -60,6 +61,7 @@ sequenceDiagram
 - Discarding an original leaves its copies in doubt: the person decides about them, and the document's window says that the original is in the trash (#267).
 - Keeping clears the doubt; which document it was taken for a copy of stays recorded.
 - The trash shows who discarded a document, until it is restored.
+- The analysis follows these decisions in the same transaction (ADR 0039, [the analysis flow](analysis.md)): discarding cancels the document's run, and what a step gives afterwards is dropped; restoring queues a new run if the last one was cancelled or there never was one, unless the document is in doubt as a copy; keeping a copy, or the deletion of the file it was compared with, queues its first run, at once or, for a copy in the trash, when it is restored.
 - Deleting removes the row with its audit entry first, then the file. The row's transaction leaves a task for the file, removed once the file is deleted; a file that could not be deleted at once is deleted by the same job. Only documents in the trash can be deleted, which the database enforces too. A copy whose original is deleted can no longer be compared, so its doubt is cleared and recorded.
 
 ## Deleting from the trash
