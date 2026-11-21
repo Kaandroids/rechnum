@@ -627,8 +627,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: "The analysis has not failed, the document cannot be analysed\
-            \ or it is in the trash"
+          description: "The analysis has not failed, or the document cannot be analysed,\
+            \ is in the trash or is in doubt as a copy"
         "429":
           content:
             application/json:
@@ -758,6 +758,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Not in the trash, or changed by someone else meanwhile"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Restoring would start the document's cancelled analysis again,\
+            \ and too many were started again; see Retry-After. The document stays\
+            \ in the trash"
       summary: Restore a document from the trash
       tags:
       - documents
