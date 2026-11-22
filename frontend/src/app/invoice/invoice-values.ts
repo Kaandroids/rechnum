@@ -57,9 +57,10 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
     shown: (value: InvoiceValue) => string,
   ) => {
     const value = read.get(field);
-    return value
+    // An answer without a value determined nothing: shown as not on the document, never as a "Yes".
+    return value?.value
       ? { ...row(key, label, field), value: shown(value), found: false }
-      : row(key, label, field);
+      : row(key, label, 'none');
   };
   const optional = (key: string, label: string, field: string) =>
     read.has(field) ? [row(key, label, field)] : [];

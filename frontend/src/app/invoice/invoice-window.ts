@@ -22,6 +22,7 @@ import { PageToolbar } from '../document/page-toolbar';
 import { PageZoom } from '../document/page-zoom';
 import { PdfPages } from '../document/pdf-pages';
 import { saveDownload } from '../download';
+import { Organizations } from '../organization/organizations';
 import {
   ROUND_OVERLAY,
   ROUND_OVERLAY_PANE,
@@ -87,7 +88,7 @@ export function openInvoiceWindow(
           {{ title() }}
         </h2>
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted">
-          @if (summary.status === 'ACTION_NEEDED') {
+          @if (status() === 'ACTION_NEEDED') {
             <ui-status tone="attention" i18n>Action needed</ui-status>
           } @else {
             <ui-status tone="info" i18n>Analysed</ui-status>
@@ -150,7 +151,7 @@ export function openInvoiceWindow(
             role="region"
             aria-label="Pages"
             i18n-aria-label
-            class="min-h-0 flex-1 overflow-auto p-5 max-md:h-[26rem] max-md:flex-none"
+            class="min-h-0 flex-1 overflow-auto p-5 max-md:h-[min(26rem,70dvh)] max-md:flex-none"
             [class]="regionOutline"
             (keydown)="pages.key($event)"
             (wheel)="pages.wheel($event)"
@@ -183,10 +184,20 @@ export function openInvoiceWindow(
             class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-subtle bg-surface px-5 py-2.5 text-sm text-muted"
           >
             <span class="min-w-0 wrap-anywhere">{{ invoice.fileName }}</span>
-            <button uiButton="text" size="small" type="button" (click)="download()">
+            <button
+              uiButton="text"
+              size="small"
+              type="button"
+              [attr.aria-disabled]="downloading() || null"
+              (click)="download()"
+            >
               <ui-icon name="download" [size]="16" />
               <ng-container i18n>Download the original</ng-container>
             </button>
+            <!-- There from the start, so a failed download is read out. -->
+            <p aria-live="polite" class="basis-full text-danger-ink empty:hidden">
+              {{ downloadFailure() }}
+            </p>
           </div>
         </section>
 
@@ -196,7 +207,7 @@ export function openInvoiceWindow(
             i18n-aria-label
             class="flex min-h-0 min-w-0 flex-col border-subtle md:w-93 md:shrink-0 md:border-l"
           >
-            <div class="flex min-h-0 flex-1 flex-col gap-3 p-5 md:overflow-y-auto">
+            <div class="@container flex min-h-0 flex-1 flex-col gap-3 p-5 md:overflow-y-auto">
               <div class="flex min-h-10 items-center justify-between gap-2">
                 <h3 class="font-bold" i18n>Values</h3>
                 @if (toCheck().length > 0) {
@@ -235,10 +246,13 @@ export function openInvoiceWindow(
                         />
                         <span class="flex-1">{{ group.label }}</span>
                         @if (!isOpen(group) && group.doubts > 0) {
+                          <!-- The number in the ink of the tone: the mark's orange is for shapes, not small text. -->
                           <span
-                            class="font-sans text-xs font-extrabold tracking-normal text-attention-mark normal-case"
+                            class="font-sans text-xs font-extrabold tracking-normal text-attention-ink normal-case"
                           >
-                            <span aria-hidden="true">◆ {{ group.doubts }}</span>
+                            <span aria-hidden="true"
+                              ><span class="text-attention-mark">◆</span> {{ group.doubts }}</span
+                            >
                             <span class="sr-only" i18n>{{ group.doubts }} to check</span>
                           </span>
                         }
@@ -252,11 +266,14 @@ export function openInvoiceWindow(
                           <div
                             [id]="'value-' + row.key"
                             tabindex="-1"
-                            class="grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1 border-t border-subtle px-3.5 py-2.5"
+                            class="grid grid-cols-[minmax(0,1fr)_auto] @xs:grid-cols-[8.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1 border-t border-subtle px-3.5 py-2.5"
                             [class]="insetOutline"
                             [class.bg-attention-surface]="row.doubts.length > 0"
                           >
-                            <dt class="pt-px text-sm text-muted">{{ row.label }}</dt>
+                            <!-- Narrow, as at 400 % zoom, the label stands above the value instead of beside it. -->
+                            <dt class="col-span-2 pt-px text-sm text-muted @xs:col-span-1">
+                              {{ row.label }}
+                            </dt>
                             <dd class="flex min-w-0 flex-col gap-0.5">
                               @if (row.value === null) {
                                 <span class="text-sm text-muted italic" i18n
@@ -293,7 +310,7 @@ export function openInvoiceWindow(
                             </dd>
                             @if (row.doubts.length > 0) {
                               <dd
-                                class="col-span-3 flex flex-col gap-0.5 text-xs font-semibold text-attention-ink"
+                                class="col-span-2 flex flex-col @xs:col-span-3 gap-0.5 text-xs font-semibold text-attention-ink"
                               >
                                 @for (doubt of row.doubts; track $index) {
                                   <span>{{ doubt }}</span>
@@ -312,15 +329,12 @@ export function openInvoiceWindow(
         }
       </div>
     } @else {
-      <div
-        role="status"
-        class="flex flex-col gap-3.5 p-5"
-        aria-label="Loading the invoice"
-        i18n-aria-label
-      >
-        <span class="h-6 w-1/2 rounded-full bg-subtle"></span>
-        <span class="h-3 w-1/3 rounded-full bg-subtle"></span>
-        <div class="flex flex-wrap gap-5">
+      <!-- A live region reads its content, not its name: the words are in it. -->
+      <div role="status" class="flex flex-col gap-3.5 p-5">
+        <span class="sr-only" i18n>Loading the invoice</span>
+        <span class="h-6 w-1/2 rounded-full bg-subtle" aria-hidden="true"></span>
+        <span class="h-3 w-1/3 rounded-full bg-subtle" aria-hidden="true"></span>
+        <div class="flex flex-wrap gap-5" aria-hidden="true">
           <span class="h-96 flex-[1_1_20rem] rounded-lg bg-ground"></span>
           <span class="h-96 flex-[1_1_20rem] rounded-lg bg-ground"></span>
         </div>
@@ -358,6 +372,7 @@ export class InvoiceWindow {
   private readonly api = inject(InvoicesService);
   private readonly documents = inject(DocumentsService);
   private readonly dialogs = inject(UiDialogs);
+  private readonly organizations = inject(Organizations);
   private readonly locale = inject(LOCALE_ID);
   private readonly page = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -384,18 +399,44 @@ export class InvoiceWindow {
   private readonly response = signal<HttpResponse<Blob> | null>(null);
   protected readonly file = computed(() => this.response()?.body ?? null);
   protected readonly fileFailure = signal<string | null>(null);
+  protected readonly downloading = signal(false);
+  protected readonly downloadFailure = signal<string | null>(null);
+  // Settles once the file shown has loaded or failed to; a download waits for it.
+  private fileLoaded: Promise<void> = Promise.resolve();
   /** The groups a person opened; only the document starts open. */
   private readonly opened = signal(new Set(['document']));
 
-  protected readonly title = computed(() => this.summary.sender ?? $localize`Sender not found`);
+  /**
+   * The head as the invoice says it: from the list while it loads, then from the invoice itself, which
+   * may have been analysed again since the list was read.
+   */
+  private readonly head = computed(() => {
+    const invoice = this.invoice();
+    if (!invoice) {
+      return this.summary;
+    }
+    const read = new Map(invoice.values.map((value) => [value.field, value]));
+    return {
+      status: invoice.status,
+      sender: read.get('sender.name')?.printed ?? null,
+      kind: read.get('document.kind')?.value ?? null,
+      number: read.get('identity.invoiceNumber')?.printed ?? null,
+      invoiceDate: read.get('identity.invoiceDate')?.value ?? null,
+    };
+  });
+  protected readonly status = computed(() => this.head().status);
+  protected readonly title = computed(() => this.head().sender ?? $localize`Sender not found`);
 
   /** "Invoice RE-2026-11-4711 of 16 Nov 2026", as far as the document says it. */
   protected readonly identity = computed(() => {
-    const kind = kindLabel(this.summary.kind) ?? $localize`:kind of document:Invoice`;
-    const number = this.summary.number;
-    const date = this.summary.invoiceDate
-      ? calendarDay(this.summary.invoiceDate, this.locale)
-      : null;
+    const head = this.head();
+    const kind = kindLabel(head.kind) ?? $localize`:kind of document:Invoice`;
+    const number = head.number;
+    // Only a day read as one: a date the analysis could not read stays out of the head.
+    const date =
+      head.invoiceDate && /^\d{4}-\d{2}-\d{2}$/.test(head.invoiceDate)
+        ? calendarDay(head.invoiceDate, this.locale)
+        : null;
     if (number && date) {
       return $localize`${kind}:kind: ${number}:number: of ${date}:date:`;
     }
@@ -423,14 +464,18 @@ export class InvoiceWindow {
   protected readonly nextLabel = computed(() => {
     const count = this.toCheck().length;
     return count === 1
-      ? $localize`1 value to check: go to it`
-      : $localize`${count}:count: values to check: go to the next`;
+      ? $localize`1 to check: go to it`
+      : $localize`${count}:count: to check: go to the next value`;
   });
 
   /** No single value stands out, and still the analysis was not sure enough of the invoice. */
   protected readonly lowAverage = computed(() => {
     const invoice = this.invoice();
-    if (!invoice || invoice.averageConfidence >= invoice.averageThreshold) {
+    if (
+      !invoice ||
+      invoice.averageConfidence >= invoice.averageThreshold ||
+      this.toCheck().length > 0
+    ) {
       return null;
     }
     return $localize`Not sure enough on average: the analysis is at ${invoice.averageConfidence}:average: %, your organization asks for ${invoice.averageThreshold}:threshold: %. Please check the invoice as a whole.`;
@@ -469,7 +514,7 @@ export class InvoiceWindow {
   }
 
   protected explain(): Promise<void> {
-    return this.dialogs.inform($localize`What the marks mean`, this.marks());
+    return this.dialogs.inform($localize`What the marks mean`, this.marks(), this.destroyRef);
   }
 
   protected retry(): void {
@@ -489,12 +534,19 @@ export class InvoiceWindow {
   /** The file shown is the original as it was uploaded; it is fetched again only if it could not be. */
   protected async download(): Promise<void> {
     const invoice = this.invoice();
+    if (!invoice || this.downloading()) {
+      return;
+    }
+    this.downloading.set(true);
+    this.downloadFailure.set(null);
+    await this.fileLoaded;
     const shown = this.response();
-    if (!invoice) {
+    if (this.destroyRef.destroyed) {
       return;
     }
     if (shown) {
       saveDownload(this.page, shown, invoice.fileName);
+      this.downloading.set(false);
       return;
     }
     try {
@@ -506,7 +558,11 @@ export class InvoiceWindow {
       }
     } catch (error) {
       if (!this.destroyRef.destroyed) {
-        this.fileFailure.set(apiFailureMessage(apiFailure(error)));
+        this.downloadFailure.set(apiFailureMessage(apiFailure(error)));
+      }
+    } finally {
+      if (!this.destroyRef.destroyed) {
+        this.downloading.set(false);
       }
     }
   }
@@ -518,20 +574,30 @@ export class InvoiceWindow {
         return;
       }
       this.invoice.set(invoice);
-      void this.loadFile(invoice.documentId);
+      this.fileLoaded = this.loadFile(invoice.documentId);
     } catch (error) {
       if (this.destroyRef.destroyed) {
         return;
       }
       const failure = apiFailure(error);
       const gone = failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound;
-      this.gone.set(gone);
+      const forbidden = failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden;
+      if (forbidden) {
+        // Rights come with the list of organizations: loaded again, the navigation follows them.
+        await this.organizations.selectAny().catch(() => undefined);
+        if (this.destroyRef.destroyed) {
+          return;
+        }
+      }
+      this.gone.set(gone || forbidden);
       this.failure.set(
         gone
           ? $localize`This invoice no longer exists, or its document is in the trash.`
-          : failure.kind === 'rate-limited'
-            ? apiFailureMessage(failure)
-            : $localize`The invoice could not be loaded. Please try again in a few minutes.`,
+          : forbidden
+            ? $localize`You may no longer see invoices in this organization.`
+            : failure.kind === 'rate-limited'
+              ? apiFailureMessage(failure)
+              : $localize`The invoice could not be loaded. Please try again in a few minutes.`,
       );
     }
   }
