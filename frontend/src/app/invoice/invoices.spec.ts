@@ -130,6 +130,25 @@ describe('Invoices', () => {
     );
   });
 
+  it('opens an invoice in its window from its row', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+
+    const row = fixture.nativeElement.querySelector('#invoice-inv-1 button') as HTMLButtonElement;
+    expect(row.getAttribute('aria-haspopup')).toBe('dialog');
+    row.click();
+    await settle(fixture);
+
+    expect(globalThis.document.querySelector('app-invoice-window')).not.toBeNull();
+    http.expectOne(`${LIST}/inv-1`).flush(null, { status: 404, statusText: 'Not Found' });
+    // The window goes with the page, so no invoice stays on screen once it is left.
+    fixture.destroy();
+    await settle();
+    expect(globalThis.document.querySelector('app-invoice-window')).toBeNull();
+  });
+
   it('shows the invoices that need action in their own view', async () => {
     const { fixture, http } = await render();
     http.expectOne(COUNTS).flush(COUNTED);

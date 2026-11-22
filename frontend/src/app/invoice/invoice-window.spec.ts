@@ -1,0 +1,437 @@
+import { InteractivityChecker } from '@angular/cdk/a11y';
+import { Dialog } from '@angular/cdk/dialog';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { InvoiceDetail, InvoiceSummary, InvoiceValue } from '../api';
+import { authPageProviders, settle, signIn } from '../auth/testing';
+import { OpenedPdf, PdfRenderer } from '../document/pdf-renderer';
+import { Organizations } from '../organization/organizations';
+import { answerSelection, organization, VIEWER } from '../organization/testing';
+import { openInvoiceWindow } from './invoice-window';
+
+const INVOICE = '/api/organizations/current/invoices/inv-1';
+const FILE = '/api/organizations/current/documents/doc-1/file';
+
+const SUMMARY: InvoiceSummary = {
+  id: 'inv-1',
+  documentId: 'doc-1',
+  arrivedAt: '2026-11-18T09:12:00Z',
+  status: 'ANALYSED',
+  kind: 'RECHNUNG',
+  number: 'RE-2026-11-4711',
+  invoiceDate: '2026-11-16',
+  sender: 'Kaiser Bürobedarf GmbH',
+};
+
+// The API sends null for a value without a place; the generated type calls it undefined.
+const PLACE = { page: 1, x: 0.5, y: 0.2, width: 0.1, height: 0.01 };
+
+function value(
+  field: string,
+  printed: string | null,
+  details: Partial<InvoiceValue> = {},
+): InvoiceValue {
+  return { field, printed, value: printed, confidence: 98, doubts: [], place: PLACE, ...details };
+}
+
+function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
+  return {
+    id: 'inv-1',
+    documentId: 'doc-1',
+    fileName: 'RE-2026-11-4711_Kaiser_Buerobedarf.pdf',
+    arrivedAt: '2026-11-18T09:12:00Z',
+    status: 'ANALYSED',
+    averageConfidence: 97,
+    averageThreshold: 85,
+    minimumThreshold: 70,
+    service: { date: null, from: '2026-11-02', to: '2026-11-13', rule: 'PERIOD' },
+    values: [
+      value('document.kind', null, { value: 'RECHNUNG', place: undefined, confidence: 99 }),
+      value('document.severalDocuments', null, {
+        value: 'false',
+        place: undefined,
+        confidence: 99,
+      }),
+      value('identity.invoiceNumber', 'RE-2026-11-4711'),
+      value('identity.invoiceDate', '16.11.2026', { value: '2026-11-16' }),
+      value('identity.servicePeriodStart', '02.11.2026', { value: '2026-11-02' }),
+      value('identity.servicePeriodEnd', '13.11.2026', { value: '2026-11-13' }),
+      value('sender.name', 'Kaiser Bürobedarf GmbH'),
+      value('sender.postcode', '20095'),
+      value('sender.city', 'Hamburg'),
+      value('sender.vatId', 'DE811111113'),
+      value('recipient.name', 'Muster GmbH'),
+    ],
+    ...details,
+  };
+}
+
+class FakeRenderer {
+  async open(): Promise<OpenedPdf> {
+    return {
+      pageCount: 1,
+      draw: async () => undefined,
+      pageWidth: async () => 794,
+      close: () => undefined,
+    };
+  }
+}
+
+describe('InvoiceWindow', () => {
+  afterEach(() => {
+    document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
+  });
+
+  async function open(summary: InvoiceSummary = SUMMARY) {
+    const isButton = (element: Element) => element instanceof HTMLButtonElement;
+    TestBed.configureTestingModule({
+      providers: [
+        ...authPageProviders,
+        { provide: PdfRenderer, useValue: new FakeRenderer() },
+        // jsdom has no layout, so the CDK would see every button as invisible.
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: isButton,
+            isTabbable: isButton,
+            isVisible: () => true,
+            isDisabled: () => false,
+          },
+        },
+      ],
+    });
+    await signIn('user-1');
+    const http = TestBed.inject(HttpTestingController);
+    const selected = TestBed.inject(Organizations).selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+    await Promise.resolve();
+    answerSelection('org-1');
+    await selected;
+    const ref = openInvoiceWindow(TestBed.inject(Dialog), summary);
+    await settle();
+    return { http, ref };
+  }
+
+  async function loaded(http: HttpTestingController, invoice: InvoiceDetail = detail()) {
+    http.expectOne(INVOICE).flush(invoice);
+    await settle();
+    http.expectOne(FILE).flush(new Blob(['%PDF-1.7'], { type: 'application/pdf' }));
+    await settle();
+    await settle();
+  }
+
+  function window(): HTMLElement {
+    return document.querySelector('app-invoice-window')!;
+  }
+
+  function text(element: Element = window()): string {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const pieces: string[] = [];
+    while (walker.nextNode()) {
+      pieces.push(walker.currentNode.textContent ?? '');
+    }
+    return pieces.join(' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function button(label: string): HTMLButtonElement {
+    return Array.from(window().querySelectorAll('button')).find(
+      (each) =>
+        each.getAttribute('aria-label') === label ||
+        each.textContent?.replace(/\s+/g, ' ').trim() === label,
+    )!;
+  }
+
+  function row(key: string): string {
+    return text(document.getElementById(`value-${key}`)!);
+  }
+
+  it('shows the sender, the status, the kind, number and date, and the document', async () => {
+    const { http } = await open();
+    await loaded(http);
+
+    const header = window().querySelector('#invoice-window-title')!.parentElement!.parentElement!;
+    expect(text(header)).toContain('Kaiser Bürobedarf GmbH');
+    expect(text(header)).toContain('Analysed');
+    expect(text(header)).toContain('Invoice RE-2026-11-4711 of Nov 16, 2026');
+    expect(window().querySelector('app-pdf-pages')).not.toBeNull();
+    expect(text()).toContain('RE-2026-11-4711_Kaiser_Buerobedarf.pdf');
+    expect(button('Download the original')).toBeDefined();
+  });
+
+  // Only the document's group starts open; the others say how many of their values to check.
+  it('shows the values in groups, the first open and the others closed', async () => {
+    const { http } = await open();
+    await loaded(http);
+
+    const groups = Array.from(window().querySelectorAll('h4 button')).map(
+      (each) => `${text(each)} ${each.getAttribute('aria-expanded')}`,
+    );
+    expect(groups).toEqual(['Document true', 'Identity false', 'Sender false', 'Recipient false']);
+    expect(row('kind')).toBe('Kind Invoice 99 %');
+    expect(row('several')).toBe('One document in the file Yes 99 %');
+
+    button('Identity').click();
+    await settle();
+    expect(row('invoiceNumber')).toBe(
+      'Invoice number RE-2026-11-4711 98 % ✓ Found on the document',
+    );
+    expect(row('servicePeriod')).toBe(
+      'Service period 02.11.2026 – 13.11.2026 98 % ✓ Found on the document',
+    );
+    expect(row('service')).toBe(
+      'Service provided Nov 2, 2026 – Nov 13, 2026 derived: from the service period',
+    );
+    // Not printed: shown as such, without a confidence or a mark.
+    expect(row('deliveryDate')).toBe('Delivery date not on the document');
+    expect(document.getElementById('value-correctedInvoiceNumber')).toBeNull();
+
+    button('Sender').click();
+    await settle();
+    expect(row('senderPlace')).toBe('Postcode and city 20095 Hamburg 98 % ✓ Found on the document');
+
+    button('Identity').click();
+    await settle();
+    expect(document.getElementById('value-invoiceNumber')).toBeNull();
+  });
+
+  it('says why each value is to be checked, and goes from one to the next', async () => {
+    const { http } = await open({ ...SUMMARY, status: 'ACTION_NEEDED' });
+    const invoice = detail({ status: 'ACTION_NEEDED' });
+    invoice.values = invoice.values.map((each) =>
+      each.field === 'identity.invoiceDate'
+        ? { ...each, confidence: 62, doubts: ['LOW_CONFIDENCE', 'AFTER_THE_DOCUMENT_ARRIVED'] }
+        : each.field === 'sender.vatId'
+          ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'], place: undefined }
+          : each,
+    );
+    await loaded(http, invoice);
+
+    expect(text()).toContain('Action needed');
+    // Closed, each group says how many of its values to check.
+    expect(text(button('Identity'))).toContain('1 to check');
+    expect(text(button('Sender'))).toContain('1 to check');
+    const counter = button('2 values to check: go to the next');
+    expect(text(counter)).toBe('◆ 2 to check');
+
+    counter.click();
+    await settle();
+    expect(document.activeElement?.id).toBe('value-invoiceDate');
+    expect(row('invoiceDate')).toBe(
+      'Invoice date 16.11.2026 The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026). 62 % ◆ Please check',
+    );
+
+    counter.click();
+    await settle();
+    expect(document.activeElement?.id).toBe('value-senderVatId');
+    expect(row('senderVatId')).toContain(
+      'The check digit of this VAT ID does not fit: please compare it with the document.',
+    );
+
+    // Round again to the first.
+    counter.click();
+    await settle();
+    expect(document.activeElement?.id).toBe('value-invoiceDate');
+  });
+
+  // No single value stands out, and still the analysis was not sure enough of the invoice.
+  it('says when the analysis is not sure enough on average', async () => {
+    const { http } = await open({ ...SUMMARY, status: 'ACTION_NEEDED' });
+    await loaded(http, detail({ status: 'ACTION_NEEDED', averageConfidence: 82 }));
+
+    expect(text()).toContain(
+      'Not sure enough on average: the analysis is at 82 %, your organization asks for 85 %. Please check the invoice as a whole.',
+    );
+    expect(window().querySelector('[aria-label$="to check: go to the next"]')).toBeNull();
+  });
+
+  it('explains the marks in a small window, with the organization’s thresholds', async () => {
+    const { http } = await open();
+    await loaded(http);
+
+    button('What the marks mean').click();
+    await settle();
+
+    const dialog = document.querySelector('ui-inform-dialog')!;
+    expect(text(dialog)).toContain('What the marks mean');
+    expect(text(dialog)).toContain('The value was found on the document.');
+    expect(text(dialog)).toContain('at least 70 % for each value, 85 % on average');
+  });
+
+  it('shows a skeleton while the invoice loads', async () => {
+    const { http } = await open();
+
+    expect(window().querySelector('[role="status"]')?.getAttribute('aria-label')).toBe(
+      'Loading the invoice',
+    );
+    expect(window().querySelector('[aria-label="What the marks mean"]')).toBeNull();
+    http.expectOne(INVOICE).flush(detail());
+  });
+
+  it('says when the invoice cannot be loaded, and loads it again on request', async () => {
+    const { http } = await open();
+    http.expectOne(INVOICE).flush(null, { status: 500, statusText: 'Server Error' });
+    // An error's body is read before it is told.
+    await settle();
+    await settle();
+
+    expect(text()).toContain('The invoice could not be loaded. Please try again in a few minutes.');
+    button('Try again').click();
+    await settle();
+    http.expectOne(INVOICE).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+    await settle();
+    await settle();
+    // Focus never falls back to the page: back on the button after a second failure.
+    expect(document.activeElement?.id).toBe('invoice-retry');
+
+    button('Try again').click();
+    await settle();
+    await loaded(http);
+    expect(text()).toContain('Values');
+  });
+
+  // Deleted, or its document put in the trash, meanwhile: trying again cannot help.
+  it('says when the invoice is gone, without offering to try again', async () => {
+    const { http } = await open();
+    http.expectOne(INVOICE).flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    await settle();
+
+    expect(text()).toContain('This invoice no longer exists, or its document is in the trash.');
+    expect(button('Try again')).toBeUndefined();
+  });
+
+  it('says when the document cannot be shown, and keeps the values', async () => {
+    const { http } = await open();
+    http.expectOne(INVOICE).flush(detail());
+    await settle();
+    http.expectOne(FILE).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+    await settle();
+
+    expect(text()).toContain(
+      'The document cannot be shown here. Download the original to open it.',
+    );
+    expect(text()).toContain('Values');
+    expect(window().querySelector('app-page-toolbar')).toBeNull();
+  });
+
+  it('wraps a long sender, number and file name instead of cutting them off', async () => {
+    const sender =
+      'Generalunternehmer Bau- und Projektentwicklungsgesellschaft Musterstadt-Süd mbH & Co. KG';
+    const number = 'AR-2026/000781/Abschlag-07-von-12/Baustelle-Musterstraße-123';
+    const { http } = await open({ ...SUMMARY, sender, number, kind: 'ABSCHLAGSRECHNUNG' });
+    const fileName =
+      'Eingangsrechnung_Generalunternehmer_Baustelle_Musterstraße_123_Abschlagszahlung_Nr_7_von_12.pdf';
+    await loaded(http, detail({ fileName }));
+
+    const title = window().querySelector('#invoice-window-title')!;
+    expect(title.textContent).toContain(sender);
+    expect(title.getAttribute('title')).toBe(sender);
+    expect(title.classList).toContain('wrap-anywhere');
+    expect(text()).toContain(`Partial invoice ${number} of Nov 16, 2026`);
+    expect(text()).toContain(fileName);
+  });
+
+  it('names what the document does not say in the header', async () => {
+    const { http } = await open({ ...SUMMARY, sender: null, number: null, invoiceDate: null });
+    await loaded(http);
+
+    expect(window().querySelector('#invoice-window-title')!.textContent?.trim()).toBe(
+      'Sender not found',
+    );
+    expect(text()).toContain('Invoice without a number');
+  });
+
+  it('downloads the file it shows without fetching it again', async () => {
+    const { http } = await open();
+    await loaded(http);
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
+    try {
+      button('Download the original').click();
+      await settle();
+
+      http.expectNone(FILE);
+      expect(click).toHaveBeenCalledOnce();
+      expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe(
+        'RE-2026-11-4711_Kaiser_Buerobedarf.pdf',
+      );
+    } finally {
+      // Mocked on the prototype: left in place, they would act in every later test.
+      click.mockRestore();
+      create.mockRestore();
+    }
+  });
+
+  it('fetches the file again to download it when it could not be shown, and says when that fails', async () => {
+    const { http } = await open();
+    http.expectOne(INVOICE).flush(detail());
+    await settle();
+    http.expectOne(FILE).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+    await settle();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
+    try {
+      button('Download the original').click();
+      await settle();
+      http.expectOne(FILE).flush(new Blob(['%PDF-1.7']));
+      await settle();
+      expect(click).toHaveBeenCalledOnce();
+
+      button('Download the original').click();
+      await settle();
+      http.expectOne(FILE).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      await settle();
+      await settle();
+      expect(text()).toContain('Something went wrong on our side.');
+    } finally {
+      click.mockRestore();
+      create.mockRestore();
+    }
+  });
+
+  it('names the number alone, or the date alone, when the document says only that', async () => {
+    const { http } = await open({ ...SUMMARY, invoiceDate: null });
+    await loaded(http);
+    expect(text()).toContain('Invoice · RE-2026-11-4711');
+  });
+
+  it('names the date alone when the document has no number', async () => {
+    const { http } = await open({ ...SUMMARY, number: null });
+    await loaded(http);
+    expect(text()).toContain('Invoice of Nov 16, 2026');
+  });
+
+  it('goes to the one value to check', async () => {
+    const { http } = await open({ ...SUMMARY, status: 'ACTION_NEEDED' });
+    const invoice = detail({ status: 'ACTION_NEEDED' });
+    invoice.values = invoice.values.map((each) =>
+      each.field === 'recipient.name'
+        ? { ...each, doubts: ['NOT_ON_THE_DOCUMENT'], place: undefined }
+        : each,
+    );
+    await loaded(http, invoice);
+
+    button('1 value to check: go to it').click();
+    await settle();
+    expect(document.activeElement?.id).toBe('value-recipientName');
+  });
+
+  it('closes with its close button', async () => {
+    const { http, ref } = await open();
+    await loaded(http);
+    const closed = new Promise((resolve) => ref.closed.subscribe(resolve));
+
+    button('Close').click();
+
+    await expect(closed).resolves.toBeUndefined();
+  });
+});

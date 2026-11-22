@@ -1,0 +1,137 @@
+import { InvoiceDetail, InvoiceValue } from '../api';
+import { doubtText, valueGroups } from './invoice-values';
+
+function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): InvoiceDetail {
+  return {
+    id: 'inv-1',
+    documentId: 'doc-1',
+    fileName: 'rechnung.pdf',
+    arrivedAt: '2026-11-18T09:12:00Z',
+    status: 'ANALYSED',
+    averageConfidence: 97,
+    averageThreshold: 85,
+    minimumThreshold: 70,
+    values,
+    ...details,
+  };
+}
+
+const read = (
+  field: string,
+  printed: string,
+  details: Partial<InvoiceValue> = {},
+): InvoiceValue => ({
+  field,
+  printed,
+  value: printed,
+  confidence: 95,
+  doubts: [],
+  ...details,
+});
+
+function rows(detail: InvoiceDetail) {
+  return new Map(
+    valueGroups(detail, 'en').flatMap((group) => group.rows.map((row) => [row.key, row])),
+  );
+}
+
+describe('valueGroups', () => {
+  // A file the gate let through as several documents, by a person's decision later on, says so.
+  it('says when the file holds several documents', () => {
+    const shown = rows(
+      invoice([read('document.severalDocuments', '', { value: 'true', printed: undefined })]),
+    );
+
+    expect(shown.get('several')?.value).toBe('No');
+  });
+
+  it('shows the values a document only sometimes has, and only when it has them', () => {
+    const shown = rows(
+      invoice([
+        read('identity.correctedInvoiceNumber', 'RE-2026-11-4711'),
+        read('identity.serviceDateNote', 'Leistungsdatum entspricht Rechnungsdatum'),
+        read('recipient.country', 'Österreich'),
+      ]),
+    );
+
+    expect(shown.get('correctedInvoiceNumber')?.value).toBe('RE-2026-11-4711');
+    expect(shown.get('serviceDateNote')?.value).toBe('Leistungsdatum entspricht Rechnungsdatum');
+    expect(shown.get('recipientCountry')?.value).toBe('Österreich');
+    expect(rows(invoice([])).has('recipientCountry')).toBe(false);
+  });
+
+  // A value read from parts takes the lowest confidence of them, and every reason of each.
+  it('joins a value printed in parts, with the least confidence and all reasons', () => {
+    const shown = rows(
+      invoice([
+        read('sender.postcode', '20095', { confidence: 90 }),
+        read('sender.city', 'Hambrug', { confidence: 60, doubts: ['LOW_CONFIDENCE'] }),
+      ]),
+    );
+
+    expect(shown.get('senderPlace')).toEqual(
+      expect.objectContaining({
+        value: '20095 Hambrug',
+        confidence: 60,
+        doubts: ['The analysis is not sure enough here: your organization asks for at least 70 %.'],
+        found: false,
+      }),
+    );
+  });
+
+  it('says by which rule the service date was found', () => {
+    const service = (rule: string) =>
+      rows(invoice([], { service: { date: '2026-11-16', rule } })).get('service')?.derived;
+
+    expect(service('DELIVERY_DATE')).toBe('derived: from the delivery date');
+    expect(service('NOTE_SAYS_INVOICE_DATE')).toBe(
+      'derived: the document says the invoice date is the service date',
+    );
+    expect(service('LATER_RULE')).toBe('derived');
+    expect(rows(invoice([])).get('service')?.value).toBeNull();
+  });
+
+  it('counts in each group the values to check', () => {
+    const groups = valueGroups(
+      invoice([
+        read('sender.vatId', 'DE811111114', { doubts: ['VAT_ID_CHECK_DIGIT'] }),
+        read('sender.taxNumber', '12/34', { doubts: ['NOT_A_TAX_NUMBER'] }),
+      ]),
+      'en',
+    );
+
+    expect(groups.map((group) => group.doubts)).toEqual([0, 0, 2, 0]);
+  });
+});
+
+describe('doubtText', () => {
+  it('says each reason in words, and something for one the app does not know yet', () => {
+    const detail = invoice([]);
+    const say = (code: string) => doubtText(code, detail, 'en');
+
+    expect(
+      [
+        'NOT_ON_THE_DOCUMENT',
+        'PAGE_WITHOUT_TEXT',
+        'NOT_A_DATE',
+        'IMPLAUSIBLE_DATE',
+        'PERIOD_ENDS_BEFORE_IT_STARTS',
+        'NOT_A_VAT_ID',
+        'VAT_ID_OF_UNKNOWN_COUNTRY',
+        'NOT_A_TAX_NUMBER',
+        'UNKNOWN_COUNTRY',
+      ].map(say),
+    ).toEqual([
+      'This value is not on the document as read: please compare it with the document.',
+      'The page is a picture, such as a scan: rechnum cannot find the place on it yet.',
+      'This is not a valid date.',
+      'The year was probably misread or mistyped.',
+      'The period ends before it starts.',
+      'A VAT ID is not built like this.',
+      'rechnum cannot check VAT IDs of this country yet.',
+      'A German tax number is not built like this.',
+      'rechnum does not know this country by this name.',
+    ]);
+    expect(say('A_NEW_REASON')).toBe('Please check this value.');
+  });
+});
