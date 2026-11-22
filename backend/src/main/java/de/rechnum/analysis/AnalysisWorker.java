@@ -1,5 +1,6 @@
 package de.rechnum.analysis;
 
+import de.rechnum.document.Documents;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -57,6 +58,7 @@ class AnalysisWorker {
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transaction;
     private final AnalysisPipeline pipeline;
+    private final Documents documents;
     private final JsonMapper json;
     private final RunEnd outcome;
 
@@ -66,8 +68,10 @@ class AnalysisWorker {
             TransactionTemplate transaction,
             AnalysisPipeline pipeline,
             JsonMapper json,
-            RunEnd outcome) {
+            RunEnd outcome,
+            Documents documents) {
         this.outcome = outcome;
+        this.documents = documents;
         this.jdbc = jdbc;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transaction = transaction;
@@ -234,7 +238,7 @@ class AnalysisWorker {
                 waiting,
                 () -> {
                     // The document before its run, as a discard takes them, so the two never wait for each other.
-                    if (!outcome.hold(documentId)) {
+                    if (!documents.holdForAnalysis(waiting.organizationId(), documentId)) {
                         // Deleted for good meanwhile, and the run with it: nothing to end.
                         return null;
                     }
@@ -532,15 +536,6 @@ class AnalysisWorker {
 
         /** @param given what the steps gave, by step id; those after the place the run ended at are missing */
         void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given);
-
-        /**
-         * Holds what the end will change and others hold before the run, first in the transaction that ends it.
-         *
-         * @return whether there is still a document to end the run for
-         */
-        default boolean hold(UUID documentId) {
-            return true;
-        }
     }
 
     /** @param claim what marks the run as taken by this worker */

@@ -43,11 +43,6 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
     }
 
     @Override
-    public boolean hold(UUID documentId) {
-        return documents.holdForAnalysis(documentId);
-    }
-
-    @Override
     public void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given) {
         var gate = given.get("gate");
         var read = given.get("read");
@@ -55,6 +50,7 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
         // A document the gate stopped asks for a person's action and says why; one it let through no longer does,
         // whatever an earlier run said (ADR 0043).
         documents.analysed(
+                organizationId,
                 documentId,
                 switch (result) {
                     case INVOICE -> null;

@@ -51,9 +51,10 @@ public class Documents {
      *
      * @return whether the document is still there
      */
-    public boolean holdForAnalysis(UUID documentId) {
-        return jdbc.sql("select id from documents where id = ? for no key update")
-                .param(documentId)
+    public boolean holdForAnalysis(UUID organizationId, UUID documentId) {
+        // Named, though row-level security lets no other organization's row through: both layers (ADR 0020).
+        return jdbc.sql("select id from documents where tenant_id = ? and id = ? for no key update")
+                .params(organizationId, documentId)
                 .query(UUID.class)
                 .optional()
                 .isPresent();
@@ -66,9 +67,9 @@ public class Documents {
      *
      * @param reason why it needs action, or null if it does not
      */
-    public void analysed(UUID documentId, @Nullable DocumentActionReason reason) {
-        jdbc.sql("update documents set action_reason = ? where id = ?")
-                .params(reason == null ? null : reason.name(), documentId)
+    public void analysed(UUID organizationId, UUID documentId, @Nullable DocumentActionReason reason) {
+        jdbc.sql("update documents set action_reason = ? where tenant_id = ? and id = ?")
+                .params(reason == null ? null : reason.name(), organizationId, documentId)
                 .update();
     }
 
