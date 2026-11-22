@@ -33,6 +33,9 @@ class PrintedDatesTest {
                     May 1 2026          | 2026-05-01
                     29.02.2028          | 2028-02-29
                     '  16.11.2026  '    | 2026-11-16
+                    16.\u00A0November 2026 | 2026-11-16
+                    16.11.2026\u00A0    | 2026-11-16
+                    16.\u202F11.\u202F2026 | 2026-11-16
                     """)
     void readsADayInTheNotationsDocumentsUse(String printed, LocalDate day) {
         assertThat(PrintedDates.day(printed)).contains(day);
@@ -53,6 +56,9 @@ class PrintedDatesTest {
                 "16.13.2026",
                 "0.11.2026",
                 "16. Movember 2026",
+                // A word that starts as a month does is no month.
+                "5. Augsburg 2026",
+                "3. Marketing 2026",
                 "November 2026",
                 "16.11.",
                 "Rechnungsdatum 16.11.2026",
@@ -78,7 +84,9 @@ class PrintedDatesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"13/2026", "0.2026", "Movember 2026", "16.11.2026", "2026"})
+    @ValueSource(
+            strings = {"13/2026", "0.2026", "Movember 2026", "Marketing 2026", "Maintenance 2026", "16.11.2026", "2026"
+            })
     void whatIsNoMonthIsNotRead(String printed) {
         assertThat(PrintedDates.wholeMonth(printed)).isEmpty();
     }
@@ -91,6 +99,14 @@ class PrintedDatesTest {
                     01.11.2026 bis 30.11.2026      | 2026-11-01 | 2026-11-30
                     2026-11-01 - 2026-11-30        | 2026-11-01 | 2026-11-30
                     1. November 2026 to 30. November 2026 | 2026-11-01 | 2026-11-30
+                    01.11.2026 \u2013 30.11.2026   | 2026-11-01 | 2026-11-30
+                    01.11. - 30.11.2026            | 2026-11-01 | 2026-11-30
+                    01.-30.11.2026                 | 2026-11-01 | 2026-11-30
+                    28.12. - 31.12.2026            | 2026-12-28 | 2026-12-31
+                    vom 01.11.2026 bis 30.11.2026  | 2026-11-01 | 2026-11-30
+                    01.11.2026 bis zum 30.11.2026  | 2026-11-01 | 2026-11-30
+                    Oktober 2026 - Dezember 2026   | 2026-10-01 | 2026-12-31
+                    10/2026 - 12/2026              | 2026-10-01 | 2026-12-31
                     """)
     void readsAPeriodPrintedAsOneText(String printed, LocalDate from, LocalDate to) {
         assertThat(PrintedDates.period(printed))
