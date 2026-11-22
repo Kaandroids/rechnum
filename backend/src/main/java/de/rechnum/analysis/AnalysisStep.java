@@ -16,6 +16,14 @@ interface AnalysisStep {
     StepDescription description();
 
     /**
+     * Whether the step's output depends on nothing but the outputs it needs. One that reads something else, such as an
+     * organization's settings, says no: what it gave in an earlier run is not taken over, and it is worked again.
+     */
+    default boolean givesTheSameForTheSameInput() {
+        return true;
+    }
+
+    /**
      * Does the step's work, outside a transaction: a step may take as long as a model's answer.
      *
      * @return what the step gave, kept as JSON and handed to the steps after it that need it

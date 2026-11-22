@@ -1,6 +1,6 @@
 # 0039. The analysis pipeline
 
-- Status: Accepted
+- Status: Accepted (thresholds and which values count refined by [0041](0041-judging-values-by-two-thresholds.md))
 - Date: 2026-11-20
 
 ## Context

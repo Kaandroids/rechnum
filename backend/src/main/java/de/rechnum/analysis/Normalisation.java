@@ -23,7 +23,7 @@ class Normalisation implements AnalysisStep {
 
     // A year outside these is a mistyped or misread one, such as a 2206 for 2026 or a 0026. Fixed years, not ones
     // counted from today: the step gives the same output for the same input whenever it runs. Whether a date fits
-    // the day a document arrived is a check of its own (#343).
+    // the day a document arrived is judged by the assessment.
     private static final int EARLIEST_YEAR = 1990;
     private static final int LATEST_YEAR = 2099;
 

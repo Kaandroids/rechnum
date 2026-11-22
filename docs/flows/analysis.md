@@ -20,9 +20,11 @@ flowchart TD
         step3 --> step4
         step5["5 · locate v1<br/>Finds each printed value on its page: the evidence that it is printed, and where to highlight it."]:::code
         step4 --> step5
+        step6["6 · assess v1<br/>Judges each value by its evidence and the organization's thresholds: does the invoice need action?"]:::code
+        step5 --> step6
     end
     step3 -.->|"the document is no invoice<br/>the file holds several documents"| over3([Run done<br/>no further step])
-    step5 --> done([Run done])
+    step6 --> done([Run done])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
     steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])
     steps -.->|the document is put in the trash| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
@@ -43,3 +45,4 @@ Blue steps are rules in code, orange steps call a model, green steps call anothe
 | 3 | `gate` | 1 | Code | Decides whether the document becomes an invoice. | `read` | the result: an invoice, no invoice, or several documents in one file |
 | 4 | `normalise` | 2 | Code | Reads the printed values as dates, tax ids and countries, and applies the rules for the service date. | `read` | each value in rechnum's notation, why a value is doubtful, if it cannot be read as what it should be, when the service was provided, and the rule that said so |
 | 5 | `locate` | 1 | Code | Finds each printed value on its page: the evidence that it is printed, and where to highlight it. | `read` | for each value: the page and the box it stands in, as fractions of the page, or that it was not found on the document, or that its page is a picture without text |
+| 6 | `assess` | 1 | Code | Judges each value by its evidence and the organization's thresholds: does the invoice need action? | `read`, `normalise`, `locate` | for each value: the model's confidence and why the value is doubtful, if it is, the average confidence, and the thresholds and day of arrival judged by, the invoice's status: analysed, or action needed |

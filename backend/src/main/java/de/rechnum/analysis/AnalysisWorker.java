@@ -240,11 +240,13 @@ class AnalysisWorker {
 
     /**
      * Whether what a step gave earlier in this run can be used again: only if this version of the step gave it, since
-     * another version gives something else for the same input, and only if it was made from what the steps it needs
-     * give now, so a step never works on an output that its own input no longer matches.
+     * another version gives something else for the same input, only if the step reads nothing but its inputs, and only
+     * if it was made from what the steps it needs give now, so a step never works on an output that its own input no
+     * longer matches.
      */
     private static boolean stillHolds(Done before, AnalysisStep step, Map<String, Done> kept) {
         return before.version() == step.version()
+                && step.givesTheSameForTheSameInput()
                 && step.description().needs().stream().allMatch(needed -> {
                     var input = kept.get(needed);
                     return input != null && !input.finishedAt().isAfter(before.startedAt());
