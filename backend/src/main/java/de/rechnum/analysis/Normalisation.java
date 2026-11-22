@@ -40,9 +40,10 @@ class Normalisation implements AnalysisStep {
         return "normalise";
     }
 
+    // 2: more printed forms are read, and a printed service date in doubt is no longer replaced by a later rule.
     @Override
     public int version() {
-        return 1;
+        return 2;
     }
 
     @Override
