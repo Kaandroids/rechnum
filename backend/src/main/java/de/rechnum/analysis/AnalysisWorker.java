@@ -58,13 +58,16 @@ class AnalysisWorker {
     private final TransactionTemplate transaction;
     private final AnalysisPipeline pipeline;
     private final JsonMapper json;
+    private final RunEnd outcome;
 
     AnalysisWorker(
             JdbcClient jdbc,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transaction,
             AnalysisPipeline pipeline,
-            JsonMapper json) {
+            JsonMapper json,
+            RunEnd outcome) {
+        this.outcome = outcome;
         this.jdbc = jdbc;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transaction = transaction;
@@ -226,6 +229,8 @@ class AnalysisWorker {
                                         set status = 'SKIPPED', finished_at = now(), output = null, error = null
                                         where run_id = ? and step = ?""").params(waiting.runId(), step).update();
                     }
+                    // With the run's end or not at all: a run that is no longer this worker's leaves no invoice.
+                    outcome.record(waiting.organizationId(), waiting.runId(), documentId.get(), given);
                     return ended;
                 },
                 this::release);
@@ -469,6 +474,14 @@ class AnalysisWorker {
                 ? failure.getClass().getName()
                 : failure.getClass().getName() + " caused by "
                         + cause.getClass().getName();
+    }
+
+    /** What a run that is done leaves behind, written in the transaction that ends it (AnalysisOutcome). */
+    @FunctionalInterface
+    interface RunEnd {
+
+        /** @param given what the steps gave, by step id; those after the place the run ended at are missing */
+        void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given);
     }
 
     /** @param claim what marks the run as taken by this worker */
