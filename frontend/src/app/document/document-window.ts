@@ -36,10 +36,11 @@ import {
   UiMenu,
   UiMenuItem,
   UiMenuTrigger,
-  UiSelect,
   UiStatus,
 } from '../ui';
 import { confirmDeletion, fileSize, inDoubt, lastDayKept, personName } from './document-format';
+import { PageToolbar } from './page-toolbar';
+import { PageZoom } from './page-zoom';
 import { PdfPages } from './pdf-pages';
 
 export interface DocumentWindowData {
@@ -99,6 +100,7 @@ interface Action {
   imports: [
     DatePipe,
     NgTemplateOutlet,
+    PageToolbar,
     PdfPages,
     UiAlert,
     UiButton,
@@ -106,7 +108,6 @@ interface Action {
     UiMenu,
     UiMenuItem,
     UiMenuTrigger,
-    UiSelect,
     UiStatus,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,7 +116,7 @@ interface Action {
   host: {
     class: 'flex flex-col overflow-y-auto bg-surface',
     '[class]':
-      "full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] ' + round",
+      "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] ' + round",
     '[style.scroll-padding-top.px]': 'headerHeight()',
   },
   template: `
@@ -177,16 +178,16 @@ interface Action {
               role="region"
               [attr.aria-label]="newTitle"
               [class]="pagesRegionClasses"
-              (keydown)="zoomKey($event)"
-              (wheel)="zoomWheel($event)"
+              (keydown)="pages.key($event)"
+              (wheel)="pages.wheel($event)"
             >
               @if (file(); as file) {
                 <app-pdf-pages
                   [file]="file"
                   [name]="newTitle"
-                  [zoom]="zoom()"
+                  [zoom]="pages.zoom()"
                   (pageCount)="pageCount.set($event)"
-                  (fitZoom)="fitZoom.set($event)"
+                  (fitZoom)="pages.fitZoom.set($event)"
                 />
               } @else if (fileFailure(); as text) {
                 <p role="alert" class="text-sm text-muted">{{ text }}</p>
@@ -205,11 +206,15 @@ interface Action {
                 role="region"
                 [attr.aria-label]="existingTitle"
                 [class]="pagesRegionClasses"
-                (keydown)="zoomKey($event)"
-                (wheel)="zoomWheel($event)"
+                (keydown)="pages.key($event)"
+                (wheel)="pages.wheel($event)"
               >
                 @if (originalFile(); as originalFile) {
-                  <app-pdf-pages [file]="originalFile" [name]="existingTitle" [zoom]="zoom()" />
+                  <app-pdf-pages
+                    [file]="originalFile"
+                    [name]="existingTitle"
+                    [zoom]="pages.zoom()"
+                  />
                 } @else if (originalFileFailed()) {
                   <p role="alert" class="text-sm text-muted" i18n>
                     The other document could not be loaded.
@@ -234,21 +239,21 @@ interface Action {
             i18n-aria-label
             class="p-5"
             [class]="pagesRegionClasses"
-            (keydown)="zoomKey($event)"
-            (wheel)="zoomWheel($event)"
+            (keydown)="pages.key($event)"
+            (wheel)="pages.wheel($event)"
           >
             <!-- As wide as there is room, up to a readable page; zoomed, as wide as the zoom asks. -->
             <div
               class="mx-auto w-full"
-              [class.max-w-160]="zoom() === null && !full()"
-              [class.max-w-240]="zoom() === null && full()"
+              [class.max-w-160]="pages.zoom() === null && !pages.full()"
+              [class.max-w-240]="pages.zoom() === null && pages.full()"
             >
               @if (file(); as file) {
                 <app-pdf-pages
                   [file]="file"
-                  [zoom]="zoom()"
+                  [zoom]="pages.zoom()"
                   (pageCount)="pageCount.set($event)"
-                  (fitZoom)="fitZoom.set($event)"
+                  (fitZoom)="pages.fitZoom.set($event)"
                   (visiblePage)="visiblePage.set($event)"
                 />
               } @else if (fileFailure(); as text) {
@@ -265,7 +270,7 @@ interface Action {
           </div>
         </div>
         <!-- Full screen is for the pages; the decisions come back with the window. -->
-        @if (!full()) {
+        @if (!pages.full()) {
           <aside
             aria-label="About the document"
             i18n-aria-label
@@ -349,132 +354,56 @@ interface Action {
     <!-- Above the pages: the zoom, and in the comparison the decisions on the new file and a menu
          for the existing one (design canvas "Belegfenster A · Zoom", #306). -->
     <ng-template #toolbar>
-      <div
-        role="group"
-        aria-label="View of the pages"
-        i18n-aria-label
-        class="z-10 flex flex-wrap items-center gap-2 border-b border-subtle bg-surface px-4 py-2.5 [@media(min-height:32rem)]:sticky"
-        [style.top.px]="headerHeight()"
-      >
-        <button
-          uiButton="secondary"
-          size="small"
-          type="button"
-          class="w-10 px-0"
-          aria-label="Zoom out"
-          i18n-aria-label
-          aria-keyshortcuts="-"
-          [disabled]="!ready()"
-          [attr.aria-disabled]="shownZoom() <= ZOOM_LEVELS[0] || null"
-          (click)="zoomBy(-1)"
-        >
-          <ui-icon name="zoomOut" [size]="16" />
-        </button>
-        <select
-          uiSelect="small"
-          aria-label="Zoom level"
-          i18n-aria-label
-          [disabled]="!ready()"
-          (change)="pickZoom($any($event.target).value)"
-        >
-          <option value="fit" [selected]="zoom() === null">{{ fitLabel() }}</option>
-          @for (level of ZOOM_LEVELS; track level) {
-            <option [value]="level" [selected]="zoom() === level">{{ level }} %</option>
+      <app-page-toolbar [pages]="pages" [stickyTop]="headerHeight()">
+        @if (comparing()) {
+          @for (action of compareActions(); track action.id) {
+            <button
+              [id]="action.id"
+              [uiButton]="action.variant"
+              size="small"
+              type="button"
+              [attr.aria-disabled]="busy() || null"
+              (click)="action.run()"
+            >
+              {{ action.label }}
+            </button>
           }
-        </select>
-        <button
-          uiButton="secondary"
-          size="small"
-          type="button"
-          class="w-10 px-0"
-          aria-label="Zoom in"
-          i18n-aria-label
-          aria-keyshortcuts="+"
-          [disabled]="!ready()"
-          [attr.aria-disabled]="shownZoom() >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1] || null"
-          (click)="zoomBy(1)"
-        >
-          <ui-icon name="zoomIn" [size]="16" />
-        </button>
-        <button
-          [uiButton]="zoom() === null ? 'primary' : 'secondary'"
-          size="small"
-          type="button"
-          [attr.aria-pressed]="zoom() === null"
-          aria-keyshortcuts="0"
-          [disabled]="!ready()"
-          (click)="setZoom(null)"
-        >
-          <ui-icon name="fitWidth" [size]="16" />
-          <span class="max-sm:hidden" i18n>Fit width</span>
-          <span class="sm:hidden" i18n>Width</span>
-        </button>
-        <!-- A phone shows the window full screen already; once on, it stays to turn it off. -->
-        <button
-          [uiButton]="full() ? 'primary' : 'secondary'"
-          size="small"
-          type="button"
-          [class.max-sm:hidden]="!full()"
-          [attr.aria-pressed]="full()"
-          [disabled]="!ready()"
-          (click)="toggleFull()"
-        >
-          <ui-icon [name]="full() ? 'exitFullScreen' : 'fullScreen'" [size]="16" />
-          <ng-container i18n>Full screen</ng-container>
-        </button>
-        <!-- Said once a level is set, not with every page drawn. -->
-        <span class="sr-only" aria-live="polite">{{ zoomAnnouncement() }}</span>
-        <div class="ml-auto flex flex-wrap items-center gap-2">
-          @if (comparing()) {
-            @for (action of compareActions(); track action.id) {
-              <button
-                [id]="action.id"
-                [uiButton]="action.variant"
-                size="small"
-                type="button"
-                [attr.aria-disabled]="busy() || null"
-                (click)="action.run()"
-              >
+          <button
+            uiButton="icon"
+            size="small"
+            type="button"
+            id="existing-menu"
+            aria-label="More on the existing file"
+            i18n-aria-label
+            [uiMenuTrigger]="existingMenu"
+          >
+            <ui-icon name="more" [size]="16" [strokeWidth]="3" />
+          </button>
+          <ui-menu
+            #existingMenu="ngMenu"
+            edge="end"
+            class="w-72"
+            [attr.aria-label]="existingMenuName()"
+            (itemSelected)="onExisting($event)"
+          >
+            @if (original(); as original) {
+              <div class="px-2.5 pt-1.5 pb-2 text-xs text-muted wrap-anywhere" aria-hidden="true">
+                {{ existingTitle }} · {{ original.fileName }}
+              </div>
+            }
+            <button uiMenuItem type="button" value="open" [disabled]="!original()" i18n>
+              Open the existing file
+            </button>
+            @for (action of originalActions(); track action.id) {
+              <button uiMenuItem type="button" [value]="action.id" [disabled]="busy()">
                 {{ action.label }}
               </button>
             }
-            <button
-              uiButton="icon"
-              size="small"
-              type="button"
-              id="existing-menu"
-              aria-label="More on the existing file"
-              i18n-aria-label
-              [uiMenuTrigger]="existingMenu"
-            >
-              <ui-icon name="more" [size]="16" [strokeWidth]="3" />
-            </button>
-            <ui-menu
-              #existingMenu="ngMenu"
-              edge="end"
-              class="w-72"
-              [attr.aria-label]="existingMenuName()"
-              (itemSelected)="onExisting($event)"
-            >
-              @if (original(); as original) {
-                <div class="px-2.5 pt-1.5 pb-2 text-xs text-muted wrap-anywhere" aria-hidden="true">
-                  {{ existingTitle }} · {{ original.fileName }}
-                </div>
-              }
-              <button uiMenuItem type="button" value="open" [disabled]="!original()" i18n>
-                Open the existing file
-              </button>
-              @for (action of originalActions(); track action.id) {
-                <button uiMenuItem type="button" [value]="action.id" [disabled]="busy()">
-                  {{ action.label }}
-                </button>
-              }
-            </ui-menu>
-          } @else if (pageCount(); as count) {
-            <span class="text-sm text-muted" i18n>Page {{ visiblePage() }} of {{ count }}</span>
-          }
-        </div>
-      </div>
+          </ui-menu>
+        } @else if (pageCount(); as count) {
+          <span class="text-sm text-muted" i18n>Page {{ visiblePage() }} of {{ count }}</span>
+        }
+      </app-page-toolbar>
     </ng-template>
   `,
 })
@@ -518,26 +447,16 @@ export class DocumentWindow {
   /** Whether it changed another document, such as the original: the list then reloads. */
   readonly changed = signal(false);
 
-  // Zoom (#306, design canvas "Belegfenster A · Zoom"): set levels, or as wide as there is room.
-  protected readonly ZOOM_LEVELS = [50, 75, 100, 125, 150, 200, 300];
-  /** In percent of the printed size; null: the pages fill the room, as the window opens. */
-  protected readonly zoom = signal<number | null>(null);
-  /** The level at which the pages fill the room, once they are shown. */
-  protected readonly fitZoom = signal<number | null>(null);
+  /** The zoom of the pages (#306); in the window they scroll with it, each region across. */
+  protected readonly pages = new PageZoom(this.injector, () =>
+    Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-pages]')).map(
+      (area) => ({ vertical: this.host.nativeElement, horizontal: area, content: area }),
+    ),
+  );
   protected readonly visiblePage = signal(1);
-  protected readonly full = signal(false);
-  protected readonly zoomAnnouncement = signal('');
-  protected readonly ready = computed(() => this.fitZoom() !== null);
-  protected readonly shownZoom = computed(() => this.zoom() ?? this.fitZoom() ?? 100);
-  protected readonly fitLabel = computed(() => {
-    const fit = this.fitZoom();
-    return fit === null ? $localize`Fit width` : $localize`Width (${fit}:zoom: %)`;
-  });
   protected readonly pagesRegionClasses =
     'min-w-0 overflow-x-auto rounded-sm outline-none focus-visible:outline-2 ' +
     'focus-visible:-outline-offset-2 focus-visible:outline-accent';
-  // Trackpads pinch as many small ctrl + wheel events: a step once they add up.
-  private wheeled = 0;
 
   protected readonly doubt = computed(() => {
     const original = this.original();
@@ -707,66 +626,6 @@ export class DocumentWindow {
     return lastDayKept(discardedAt, this.locale);
   }
 
-  protected setZoom(level: number | null): void {
-    // The spot in the middle of the view stays there: measured before, scrolled to after.
-    const anchors = this.anchors();
-    this.zoom.set(level);
-    this.zoomAnnouncement.set(
-      level === null ? $localize`Zoom: fit width` : $localize`Zoom: ${level}:zoom: %`,
-    );
-    afterNextRender(() => anchors.forEach((restore) => restore()), { injector: this.injector });
-  }
-
-  protected zoomBy(direction: 1 | -1): void {
-    const shown = this.shownZoom();
-    const levels = direction > 0 ? this.ZOOM_LEVELS : [...this.ZOOM_LEVELS].reverse();
-    const next = levels.find((level) => (direction > 0 ? level > shown : level < shown));
-    if (next !== undefined && this.ready()) {
-      this.setZoom(next);
-    }
-  }
-
-  protected pickZoom(value: string): void {
-    this.setZoom(value === 'fit' ? null : Number(value));
-  }
-
-  protected toggleFull(): void {
-    this.full.update((full) => !full);
-  }
-
-  /** On the pages: + and − zoom, 0 fits; with Ctrl or Cmd they stay the browser's own zoom. */
-  protected zoomKey(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-    if (event.key === '+' || event.key === '=') {
-      this.zoomBy(1);
-    } else if (event.key === '-') {
-      this.zoomBy(-1);
-    } else if (event.key === '0') {
-      this.setZoom(null);
-    } else {
-      return;
-    }
-    event.preventDefault();
-  }
-
-  /**
-   * A pinch on a trackpad zooms the pages: it comes as Ctrl + wheel in small steps. A mouse wheel
-   * with Ctrl, in steps of 100 or by lines, stays the browser's zoom of the whole app.
-   */
-  protected zoomWheel(event: WheelEvent): void {
-    if (!event.ctrlKey || event.deltaMode !== 0 || Math.abs(event.deltaY) >= 50) {
-      return;
-    }
-    event.preventDefault();
-    this.wheeled += event.deltaY;
-    if (Math.abs(this.wheeled) >= 50) {
-      this.zoomBy(this.wheeled < 0 ? 1 : -1);
-      this.wheeled = 0;
-    }
-  }
-
   protected readonly existingMenuName = computed(() => {
     const original = this.original();
     return original ? `${this.existingTitle} · ${original.fileName}` : this.existingTitle;
@@ -806,31 +665,6 @@ export class DocumentWindow {
     }
     this.message.set({ text: done.notice, tone: 'success' });
     this.focus('window-message');
-  }
-
-  /**
-   * For each page area, a way back to the spot now in the middle of the view: as a fraction of the
-   * pages, which stays the same at any size.
-   */
-  private anchors(): (() => void)[] {
-    const scroller = this.host.nativeElement;
-    const view = scroller.getBoundingClientRect();
-    const middle =
-      view.top + Math.min(view.height, this.page.defaultView?.innerHeight ?? view.height) / 2;
-    // Side by side, the areas share the window's scrolling: the first keeps its spot up and down.
-    return Array.from(scroller.querySelectorAll<HTMLElement>('[data-pages]')).map((area, index) => {
-      const box = area.getBoundingClientRect();
-      const down = box.height > 0 ? (middle - box.top) / box.height : 0;
-      const across =
-        area.scrollWidth > 0 ? (area.scrollLeft + area.clientWidth / 2) / area.scrollWidth : 0.5;
-      return () => {
-        if (index === 0) {
-          const now = area.getBoundingClientRect();
-          scroller.scrollTop += now.top + down * now.height - middle;
-        }
-        area.scrollLeft = across * area.scrollWidth - area.clientWidth / 2;
-      };
-    });
   }
 
   protected compare(): void {
