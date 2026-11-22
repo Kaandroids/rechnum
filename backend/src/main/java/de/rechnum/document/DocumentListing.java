@@ -1,5 +1,6 @@
 package de.rechnum.document;
 
+import de.rechnum.SearchTerms;
 import de.rechnum.identity.Accounts;
 import de.rechnum.organization.CurrentMember;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -231,9 +232,8 @@ class DocumentListing {
         private List<Part> parts() {
             var parts = new java.util.ArrayList<Part>();
             if (query != null) {
-                // A % or _ in a file name is searched for as itself.
-                var escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-                parts.add(new Part(" and file_name ilike :namePart escape '\\'", "namePart", "%" + escaped + "%"));
+                parts.add(new Part(
+                        " and file_name ilike :namePart escape '\\'", "namePart", SearchTerms.containing(query)));
             }
             if (uploadedBy != null) {
                 parts.add(new Part(" and uploaded_by = :uploadedBy", "uploadedBy", uploadedBy));
