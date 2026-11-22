@@ -3,11 +3,13 @@ package de.rechnum.analysis;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import de.rechnum.analysis.Gate.Decision;
 import de.rechnum.analysis.Gate.Result;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,43 +33,44 @@ class GateTest {
                 "GUTSCHRIFT",
                 "QUITTUNG"
             })
-    void aDocumentThatIsBookedBecomesAnInvoice(String kind) {
-        var decision = Gate.decide(read(kind, false));
-
-        assertThat(decision).isEqualTo(new Decision(Result.INVOICE, kind));
-        assertThat(gate.endsRun(json.valueToTree(decision))).isFalse();
+    void aDocumentThatIsBookedBecomesAnInvoiceAndTheRunGoesOn(String kind) {
+        assertThat(Gate.decide(read(kind, false))).isEqualTo(Result.INVOICE);
+        assertThat(endsTheRun(read(kind, false))).isFalse();
     }
 
     // Nothing of these is booked: no invoice, and nothing after the gate is worked or paid for.
     @ParameterizedTest
     @ValueSource(strings = {"MAHNUNG", "ANGEBOT", "AUFTRAGSBESTAETIGUNG", "LIEFERSCHEIN", "PROFORMA", "SONSTIGES"})
     void anyOtherDocumentBecomesNoneAndEndsTheRun(String kind) {
-        var decision = Gate.decide(read(kind, false));
-
-        assertThat(decision).isEqualTo(new Decision(Result.NOT_AN_INVOICE, kind));
-        assertThat(gate.endsRun(json.valueToTree(decision))).isTrue();
+        assertThat(Gate.decide(read(kind, false))).isEqualTo(Result.NOT_AN_INVOICE);
+        assertThat(endsTheRun(read(kind, false))).isTrue();
     }
 
     // One invoice cannot stand for a file of several, whatever kind the first of them is.
     @Test
     void aFileOfSeveralDocumentsBecomesNoInvoice() {
-        var decision = Gate.decide(read("RECHNUNG", true));
-
-        assertThat(decision).isEqualTo(new Decision(Result.SEVERAL_DOCUMENTS, "RECHNUNG"));
-        assertThat(gate.endsRun(json.valueToTree(decision))).isTrue();
+        assertThat(Gate.decide(read("RECHNUNG", true))).isEqualTo(Result.SEVERAL_DOCUMENTS);
+        assertThat(Gate.decide(read("SONSTIGES", true))).isEqualTo(Result.SEVERAL_DOCUMENTS);
+        assertThat(endsTheRun(read("RECHNUNG", true))).isTrue();
     }
 
-    // Every kind the schema of call A allows is decided one way or the other.
+    // A new kind in call A's schema has to be put on one side or the other: until then this fails, and so would the
+    // run of a document of that kind, instead of the kind passing for "no invoice" without a word.
     @Test
-    void decidesEveryKindCallACanGive() throws IOException {
+    void everyKindCallACanGiveIsOnOneSideOfTheGate() throws IOException {
         var schema = json.readTree(Files.readString(
                 Path.of("src/main/resources/analysis/call-a/schema-v" + DocumentReading.VERSION + ".json")));
-        var kinds = schema.at("/properties/document/properties/kind/properties/value/enum");
+        var kinds = new ArrayList<String>();
+        schema.at("/properties/document/properties/kind/properties/value/enum")
+                .forEach(kind -> kinds.add(kind.asString()));
+        var decided = new ArrayList<>(Gate.INVOICES);
+        decided.addAll(Gate.NO_INVOICES);
 
         assertThat(kinds).hasSizeGreaterThan(10);
-        assertThat(Gate.INVOICES)
-                .allMatch(invoice ->
-                        kinds.valueStream().anyMatch(kind -> kind.asString().equals(invoice)));
+        assertThat(decided).containsExactlyInAnyOrderElementsOf(kinds);
+        assertThatThrownBy(() -> Gate.decide(read("STORNORECHNUNG", false)))
+                .isInstanceOf(NoUseTryingAgain.class)
+                .hasMessageContaining("STORNORECHNUNG");
     }
 
     // The same input fails the same way: not tried again.
@@ -82,29 +85,31 @@ class GateTest {
         }
     }
 
-    // The real model's answers: the invoices pass, the delivery note and the newsletter do not.
+    // The real model's answers: the invoices pass, the delivery note and the two others do not.
     @Test
     void decidesTheSampleDocuments() throws IOException {
-        try (Stream<Path> recordings = Files.list(Path.of("src/main/resources/analysis/recorded/call-a-v1"))) {
+        var recorded = Path.of("src/main/resources/analysis/recorded/call-a-v" + DocumentReading.VERSION);
+        try (Stream<Path> recordings = Files.list(recorded)) {
             var results = recordings
                     .map(recording -> {
                         try {
                             return Gate.decide(json.readTree(Files.readString(recording)));
                         } catch (IOException e) {
-                            throw new java.io.UncheckedIOException(e);
+                            throw new UncheckedIOException(e);
                         }
                     })
                     .toList();
 
             assertThat(results).hasSize(12);
-            assertThat(results)
-                    .filteredOn(decision -> decision.result() == Result.INVOICE)
-                    .hasSize(9);
-            assertThat(results)
-                    .filteredOn(decision -> decision.result() == Result.NOT_AN_INVOICE)
-                    .extracting(Decision::kind)
-                    .containsExactlyInAnyOrder("LIEFERSCHEIN", "SONSTIGES", "SONSTIGES");
+            assertThat(results).filteredOn(Result.INVOICE::equals).hasSize(9);
+            assertThat(results).filteredOn(Result.NOT_AN_INVOICE::equals).hasSize(3);
         }
+    }
+
+    /** As the worker asks: by the step's own output and what its description declares. */
+    private boolean endsTheRun(JsonNode read) {
+        var output = json.valueToTree(gate.run(new StepContext(null, null, null, Map.of("read", read))));
+        return gate.description().endsRunWith(output);
     }
 
     private JsonNode read(String kind, boolean several) {

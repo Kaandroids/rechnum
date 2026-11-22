@@ -65,13 +65,13 @@ final class AnalysisDiagram {
             page.append("    end\n");
             // Declared by the steps: where a run is over before its last step.
             for (var number = 1; number <= steps.size(); number++) {
-                var ends = steps.get(number - 1).description().ends();
+                var ends = steps.get(number - 1).description().ends().values();
                 if (!ends.isEmpty()) {
                     page.append("    ")
                             .append(node(number))
-                            .append(" -.->|")
+                            .append(" -.->|\"")
                             .append(ends.stream().map(AnalysisDiagram::label).collect(Collectors.joining("<br/>")))
-                            .append("| over")
+                            .append("\"| over")
                             .append(number)
                             .append("([Run done<br/>no further step])\n");
                 }
