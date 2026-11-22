@@ -88,7 +88,7 @@ class FileInspection implements AnalysisStep {
                 throw new CannotBeAnalysed(Reason.TOO_MANY_PAGES);
             }
             UnpackedContent.refuseOver(MAX_UNPACKED_BYTES, pdf);
-            var effort = new Effort(System.nanoTime() + time.toNanos());
+            var effort = new Effort(time);
             var pagesWithText = new ArrayList<Integer>();
             for (var page = 1; page <= pages; page++) {
                 // A page without a single instruction costs time too.
@@ -131,14 +131,14 @@ class FileInspection implements AnalysisStep {
         return pages;
     }
 
-    /** What finding text has taken so far, over all pages of a file. */
-    private static final class Effort {
+    /** What following a file's drawing instructions has taken so far, over all its pages. */
+    static final class Effort {
 
         private final long deadline;
         private long instructions;
 
-        Effort(long deadline) {
-            this.deadline = deadline;
+        Effort(Duration time) {
+            this.deadline = System.nanoTime() + time.toNanos();
         }
 
         void spend() {

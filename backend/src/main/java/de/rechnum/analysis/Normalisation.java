@@ -60,9 +60,7 @@ class Normalisation implements AnalysisStep {
      *     so the step is not tried again
      */
     static Map<String, Object> normalise(JsonNode read) {
-        for (var group : List.of("identity", "sender", "recipient")) {
-            requireGroup(read, group);
-        }
+        requireShape(read);
         var normalised = new LinkedHashMap<String, Object>();
         var identity = fields(read.get("identity"));
         period(read.get("identity"), identity);
@@ -71,6 +69,13 @@ class Normalisation implements AnalysisStep {
         normalised.put("recipient", fields(read.get("recipient")));
         normalised.put("service", service(read.get("identity"), identity));
         return normalised;
+    }
+
+    /** @throws NotAsCallAGivesIt if the answer is not built as call A's schema says */
+    static void requireShape(JsonNode read) {
+        for (var group : List.of("identity", "sender", "recipient")) {
+            requireGroup(read, group);
+        }
     }
 
     // A group is an object, and each of its fields is null or an object whose text is a string or null.

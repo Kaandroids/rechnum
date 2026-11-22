@@ -20,6 +20,7 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
+import org.apache.pdfbox.util.Matrix;
 
 /** PDF files made for the tests of the analysis: nothing in them is a real document. */
 final class TestPdfs {
@@ -102,6 +103,58 @@ final class TestPdfs {
                                 0,
                                 200,
                                 200);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                },
+                null,
+                null);
+    }
+
+    /** A text and where its first letter stands on an A4 page, in points from the left and from the top. */
+    record Placed(String text, float fromLeft, float fromTop) {}
+
+    /**
+     * One A4 page stored turned by a quarter, with a text printed to read upright on it as it is shown: how a landscape
+     * print is stored. The place is where the text is seen, in points from the shown page's left and top.
+     */
+    static byte[] withUprightTextOnATurnedPage(String text, float fromLeft, float fromTop) {
+        return write(
+                pdf -> {
+                    var page = new PDPage(PDRectangle.A4);
+                    page.setRotation(90);
+                    pdf.addPage(page);
+                    try (var content = new PDPageContentStream(pdf, page)) {
+                        content.beginText();
+                        content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 10);
+                        // Shown turned a quarter clockwise: a point seen at (left, top) is drawn at (top, left) on
+                        // the paper, and the text is drawn turned a quarter the other way.
+                        content.setTextMatrix(Matrix.getRotateInstance(Math.PI / 2, fromTop, fromLeft));
+                        content.showText(text);
+                        content.endText();
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                },
+                null,
+                null);
+    }
+
+    /** One A4 page with the texts where they are placed, turned by the given degrees as a landscape scan is. */
+    static byte[] withTexts(int rotation, List<Placed> texts) {
+        return write(
+                pdf -> {
+                    var page = new PDPage(PDRectangle.A4);
+                    page.setRotation(rotation);
+                    pdf.addPage(page);
+                    try (var content = new PDPageContentStream(pdf, page)) {
+                        for (var placed : texts) {
+                            content.beginText();
+                            content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 10);
+                            content.newLineAtOffset(placed.fromLeft(), PDRectangle.A4.getHeight() - placed.fromTop());
+                            content.showText(placed.text());
+                            content.endText();
+                        }
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
