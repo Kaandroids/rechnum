@@ -14,8 +14,10 @@ import { PageZoom } from './page-zoom';
     role: 'group',
     // Host attributes are not translated: the name comes from $localize.
     '[attr.aria-label]': 'label',
-    class:
-      'z-10 flex flex-wrap items-center gap-2 border-b border-subtle bg-surface px-4 py-2.5 [@media(min-height:32rem)]:sticky',
+    class: 'z-10 flex flex-wrap items-center gap-2 border-b border-subtle bg-surface px-4 py-2.5',
+    // Stays in view while the pages scroll with the window, unless the screen is so short (zoomed)
+    // that it would take the whole window.
+    '[class]': "sticky() ? '[@media(min-height:32rem)]:sticky' : ''",
     '[style.top.px]': 'stickyTop()',
   },
   template: `
@@ -95,5 +97,7 @@ export class PageToolbar {
   readonly pages = input.required<PageZoom>();
   /** Below what stays in view above it, such as the window's header. */
   readonly stickyTop = input(0);
+  /** Off where the pages scroll on their own, below a toolbar that stays put anyway. */
+  readonly sticky = input(true);
   protected readonly label = $localize`View of the pages`;
 }

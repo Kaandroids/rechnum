@@ -1,13 +1,16 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   effect,
   inject,
   Injectable,
   Injector,
   Signal,
   signal,
+  TemplateRef,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { UiButton } from './button';
@@ -195,6 +198,66 @@ export class UiConfirmDialog {
   protected readonly header = HEADER[this.data.tone];
 }
 
+interface InformData {
+  id: string;
+  title: string;
+  body: TemplateRef<unknown>;
+}
+
+/**
+ * Explains something and asks for nothing: the same three parts as the confirm dialog, in the
+ * info tone, with one button that closes it.
+ */
+@Component({
+  selector: 'ui-inform-dialog',
+  imports: [NgTemplateOutlet, UiButton, UiIcon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class:
+      'flex w-120 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto ' +
+      `bg-surface ${ROUND_OVERLAY}`,
+  },
+  template: `
+    <div class="flex items-center gap-3 border-b py-3 pr-3 pl-6" [class]="header.classes">
+      <span
+        class="flex size-9 shrink-0 items-center justify-center rounded-md bg-surface"
+        [class]="header.mark"
+      >
+        <ui-icon [name]="header.icon" [size]="20" />
+      </span>
+      <h2
+        [id]="data.id + '-title'"
+        class="min-w-0 flex-1 font-display text-xl font-extrabold wrap-anywhere"
+      >
+        {{ data.title }}
+      </h2>
+      <button
+        uiButton="icon"
+        size="small"
+        type="button"
+        aria-label="Close"
+        i18n-aria-label
+        (click)="ref.close()"
+      >
+        <ui-icon name="close" [size]="16" />
+      </button>
+    </div>
+    <div class="px-6 py-5">
+      <ng-container *ngTemplateOutlet="data.body" />
+    </div>
+    <div class="flex justify-end border-t border-line px-6 py-3.5">
+      <button uiButton="primary" type="button" data-initial-focus (click)="ref.close()" i18n>
+        Got it
+      </button>
+    </div>
+  `,
+})
+export class UiInformDialog {
+  protected readonly data = inject<InformData>(DIALOG_DATA);
+  protected readonly ref = inject(DialogRef);
+  protected readonly header = HEADER.consequential;
+}
+
 /**
  * Asks before every action that cannot be undone. The CDK dialog traps focus, closes on Esc and on a
  * click outside, and returns focus to the button that opened it.
@@ -239,5 +302,26 @@ export class UiDialogs {
       ref.closed.subscribe(() => watching.destroy());
     }
     return firstValueFrom(ref.closed).then((result) => result === true);
+  }
+
+  /**
+   * Explains something, such as what the marks of a page mean; resolves once it is closed. It closes
+   * with `owner` too, such as the window it explains, so it never outlives what it is about.
+   */
+  async inform(title: string, body: TemplateRef<unknown>, owner: DestroyRef): Promise<void> {
+    const id = `ui-dialog-${nextId++}`;
+    const ref = this.dialog.open<void, InformData, UiInformDialog>(UiInformDialog, {
+      data: { title, body, id },
+      ariaModal: true,
+      ariaLabelledBy: `${id}-title`,
+      autoFocus: '[data-initial-focus]',
+      restoreFocus: true,
+      backdropClass: 'bg-ink/45',
+      panelClass: ROUND_OVERLAY_PANE,
+      maxWidth: 'none',
+    });
+    const stop = owner.onDestroy(() => ref.close());
+    await firstValueFrom(ref.closed);
+    stop();
   }
 }

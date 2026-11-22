@@ -1,3 +1,4 @@
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -26,9 +27,10 @@ import {
   UiSegmented,
   UiStatus,
 } from '../ui';
-import { FOCUS_OUTLINE_INSET } from '../ui/focus';
+import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
 import { calendarDay, kindLabel } from './invoice-format';
+import { InvoiceWindow, openInvoiceWindow } from './invoice-window';
 
 type View = 'ALL' | 'ACTION_NEEDED';
 
@@ -169,14 +171,19 @@ interface Cursor {
         } @else {
           <ul>
             @for (invoice of invoices; track invoice.id) {
-              <!-- TODO(#345): a row opens the invoice window. -->
               <li
                 [id]="'invoice-' + invoice.id"
                 tabindex="-1"
-                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground sm:px-5"
+                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:px-5"
                 [class]="focusOutline"
               >
-                <span class="flex min-w-0 flex-1 basis-64 items-center gap-3">
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  class="flex min-w-0 flex-1 basis-64 cursor-pointer items-center gap-3 rounded-md text-left"
+                  [class]="buttonOutline"
+                  (click)="open(invoice)"
+                >
                   <span
                     class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
                   >
@@ -188,7 +195,7 @@ interface Cursor {
                       kindAndNumber(invoice)
                     }}</span>
                   </span>
-                </span>
+                </button>
                 <span class="shrink-0 basis-28 text-sm text-muted">
                   @if (invoice.invoiceDate) {
                     {{ day(invoice.invoiceDate) }}
@@ -248,6 +255,7 @@ interface Cursor {
 })
 export class Invoices {
   private readonly api = inject(InvoicesService);
+  private readonly dialog = inject(Dialog);
   private readonly organizations = inject(Organizations);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -256,6 +264,7 @@ export class Invoices {
   protected readonly views = VIEWS;
   protected readonly skeletons = ['48%', '36%', '55%', '42%'];
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
+  protected readonly buttonOutline = FOCUS_OUTLINE;
   protected readonly MAX_QUERY_LENGTH = MAX_QUERY_LENGTH;
   // Only those who may upload are asked to.
   protected readonly canUpload = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
@@ -283,10 +292,21 @@ export class Invoices {
   private version = 0;
   private countsVersion = 0;
 
+  private window: DialogRef<void, InvoiceWindow> | null = null;
+
   constructor() {
     void this.reload();
     void this.loadCounts();
     this.destroyRef.onDestroy(() => clearTimeout(this.searchTimer));
+    // The window lives outside the page: when the session ends or the organization changes, it goes
+    // with the page, so no invoice of the one before stays on screen.
+    this.destroyRef.onDestroy(() => this.window?.close());
+  }
+
+  /** Opens the invoice in its window; focus comes back to its row when it closes. */
+  protected open(invoice: InvoiceSummary): void {
+    this.window = openInvoiceWindow(this.dialog, invoice);
+    this.window.closed.subscribe(() => (this.window = null));
   }
 
   protected viewLabel(view: View): string {

@@ -1,4 +1,5 @@
 import { InteractivityChecker } from '@angular/cdk/a11y';
+import { Component, DestroyRef, TemplateRef, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmTone, UiDialogs } from './dialog';
 
@@ -232,5 +233,76 @@ describe('UiDialogs.confirm', () => {
       new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
     );
     expect(await result).toBe(false);
+  });
+});
+
+@Component({
+  template: `<ng-template #body><p>Blue: where a value stands.</p></ng-template>`,
+})
+class InformHost {
+  readonly body = viewChild.required<TemplateRef<unknown>>('body');
+}
+
+describe('UiDialogs.inform', () => {
+  beforeEach(() => {
+    const isButton = (element: Element) => element instanceof HTMLButtonElement;
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: InteractivityChecker,
+          useValue: {
+            isFocusable: isButton,
+            isTabbable: isButton,
+            isVisible: () => true,
+            isDisabled: () => false,
+          },
+        },
+      ],
+    });
+  });
+
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => c.remove()));
+
+  // It asks for nothing: a dialog, not an alertdialog, named by its title, closed by its one button.
+  it('explains with the content given and closes with its one button', async () => {
+    const host = TestBed.createComponent(InformHost);
+    host.detectChanges();
+    const closed = TestBed.inject(UiDialogs).inform(
+      'What the marks mean',
+      host.componentInstance.body(),
+      host.componentRef.injector.get(DestroyRef),
+    );
+    await settle();
+
+    const shown = document.querySelector('[role="dialog"]')!;
+    expect(shown.getAttribute('aria-modal')).toBe('true');
+    expect(
+      document.getElementById(shown.getAttribute('aria-labelledby')!)?.textContent?.trim(),
+    ).toBe('What the marks mean');
+    expect(shown.textContent).toContain('Blue: where a value stands.');
+    const button = Array.from(shown.querySelectorAll('button')).find(
+      (each) => each.textContent?.trim() === 'Got it',
+    )!;
+    expect(document.activeElement).toBe(button);
+
+    button.click();
+    await expect(closed).resolves.toBeUndefined();
+  });
+
+  // It never outlives what it explains, such as the window it was opened from.
+  it('closes with what it explains', async () => {
+    const host = TestBed.createComponent(InformHost);
+    host.detectChanges();
+    const closed = TestBed.inject(UiDialogs).inform(
+      'What the marks mean',
+      host.componentInstance.body(),
+      host.componentRef.injector.get(DestroyRef),
+    );
+    await settle();
+
+    host.destroy();
+
+    await expect(closed).resolves.toBeUndefined();
+    expect(document.querySelector('ui-inform-dialog')).toBeNull();
   });
 });
