@@ -87,6 +87,12 @@ export const routes: Routes = [
         canDeactivate: [(upload: Upload) => upload.mayLeave()],
       },
       {
+        path: 'invoices',
+        title: $localize`Invoices · rechnum`,
+        data: { [PATH_LABEL]: $localize`Invoices` },
+        loadComponent: () => import('./invoice/invoices').then((m) => m.Invoices),
+      },
+      {
         path: 'members',
         title: $localize`Members · rechnum`,
         data: { [PATH_LABEL]: $localize`Members` },
