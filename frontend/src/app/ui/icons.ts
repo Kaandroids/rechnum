@@ -36,6 +36,8 @@ export const ICONS = {
   more: 'M3.5 8h.01M8 8h.01M12.5 8h.01',
 
   // Things.
+  // A receipt with a torn edge: an invoice, not any document.
+  invoice: 'M4 1.5h8v13l-2-1.2-2 1.2-2-1.2-2 1.2z M6 5h4M6 7.5h4M6 10h2.5',
   document: 'M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6 8.5h5 M6 11h3.5',
   folder: 'M2.5 4.5h4l1.5 1.5h5.5v7h-11z',
 

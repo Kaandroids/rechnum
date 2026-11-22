@@ -36,6 +36,12 @@ export const NAVIGATION: NavGroup[] = [
         icon: 'inbox',
         permission: 'VIEW_DOCUMENTS',
       },
+      {
+        path: '/invoices',
+        label: $localize`Invoices`,
+        icon: 'invoice',
+        permission: 'VIEW_DOCUMENTS',
+      },
     ],
   },
   {

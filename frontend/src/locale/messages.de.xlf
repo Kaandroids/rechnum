@@ -36,6 +36,12 @@
         <target>Seitenleiste einklappen</target>
       </segment>
     </unit>
+    <unit id="1155146537618256690">
+      <segment state="translated">
+        <source>Invoices come about by themselves: as soon as documents in the inbox are analysed, each invoice found appears here.</source>
+        <target>Rechnungen entstehen von selbst: Sobald Belege im Eingang analysiert sind, erscheint hier jede gefundene Rechnung.</target>
+      </segment>
+    </unit>
     <unit id="1214672368671071012">
       <segment state="translated">
         <source>Forgot password · rechnum</source>
@@ -46,6 +52,12 @@
       <segment state="translated">
         <source>Before</source>
         <target>Vorher</target>
+      </segment>
+    </unit>
+    <unit id="1244184589216515225">
+      <segment state="translated">
+        <source>Load more invoices</source>
+        <target>Weitere Rechnungen laden</target>
       </segment>
     </unit>
     <unit id="1258715745774406204">
@@ -114,6 +126,31 @@
         <target>Einladung senden</target>
       </segment>
     </unit>
+    <unit id="1360476294497598848">
+      <notes>
+        <note category="description">All invoices</note>
+        <note category="meaning">invoice view</note>
+      </notes>
+      <segment state="translated">
+        <source>All</source>
+        <target>Alle</target>
+      </segment>
+    </unit>
+    <unit id="1361783451801534913">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Advance payment invoice</source>
+        <target>Anzahlungsrechnung</target>
+      </segment>
+    </unit>
+    <unit id="1375158393289637367">
+      <segment state="translated">
+        <source>No date</source>
+        <target>Ohne Datum</target>
+      </segment>
+    </unit>
     <unit id="1391323338965402443">
       <segment state="translated">
         <source>Set up your account · rechnum</source>
@@ -130,6 +167,12 @@
       <segment state="translated">
         <source>Set up your account</source>
         <target>Konto einrichten</target>
+      </segment>
+    </unit>
+    <unit id="8950078302141516540">
+      <segment state="translated">
+        <source>No invoices found</source>
+        <target>Keine Rechnungen gefunden</target>
       </segment>
     </unit>
     <unit id="8953033926734869941">
@@ -244,6 +287,12 @@
       <segment state="translated">
         <source>Invitation</source>
         <target>Einladung</target>
+      </segment>
+    </unit>
+    <unit id="1679108604735009389">
+      <segment state="translated">
+        <source>Sender not found</source>
+        <target>Absender nicht erkannt</target>
       </segment>
     </unit>
     <unit id="1701067091138811265">
@@ -384,6 +433,15 @@
         <target>Administrator</target>
       </segment>
     </unit>
+    <unit id="2150386401113304234">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Credit note</source>
+        <target>Gutschrift</target>
+      </segment>
+    </unit>
     <unit id="2159130950882492111">
       <segment state="translated">
         <source>Cancel</source>
@@ -418,6 +476,18 @@
       <segment state="translated">
         <source>Fit width</source>
         <target>Breite anpassen</target>
+      </segment>
+    </unit>
+    <unit id="2228885796671105221">
+      <segment state="translated">
+        <source>Analysed</source>
+        <target>Analysiert</target>
+      </segment>
+    </unit>
+    <unit id="2261096544907218082">
+      <segment state="translated">
+        <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
+        <target>Rechnungen, die rechnum in den Belegen im Eingang erkannt hat. Jede Rechnung bleibt mit ihrem Beleg verbunden.</target>
       </segment>
     </unit>
     <unit id="2273088133016853024">
@@ -468,6 +538,12 @@
         <target>Zum Inhaber ernennen</target>
       </segment>
     </unit>
+    <unit id="2363158409383485440">
+      <segment state="translated">
+        <source>Invoices</source>
+        <target>Rechnungen</target>
+      </segment>
+    </unit>
     <unit id="2369742814572661392">
       <segment state="translated">
         <source>Loading…</source>
@@ -478,6 +554,12 @@
       <segment state="translated">
         <source>Discarded documents stay here until the end of the following year and can be restored.</source>
         <target>Verworfene Belege bleiben hier bis zum Ende des folgenden Jahres und können zurückgeholt werden.</target>
+      </segment>
+    </unit>
+    <unit id="2394609332113364647">
+      <segment state="translated">
+        <source>Loading invoices…</source>
+        <target>Rechnungen werden geladen …</target>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -574,6 +656,12 @@
       <segment state="translated">
         <source>1 file is still being uploaded</source>
         <target>Noch 1 Datei wird hochgeladen</target>
+      </segment>
+    </unit>
+    <unit id="2888943395204837945">
+      <segment state="translated">
+        <source>First <ph id="0" equiv="count" disp="page.invoices.length"/> invoices shown, more can be loaded</source>
+        <target>Die ersten <ph id="0" equiv="count" disp="page.invoices.length"/> Rechnungen angezeigt, weitere können geladen werden</target>
       </segment>
     </unit>
     <unit id="7346198639162287455">
@@ -762,6 +850,24 @@
         <target>ein ehemaliges Mitglied</target>
       </segment>
     </unit>
+    <unit id="3432277667005273893">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Delivery note</source>
+        <target>Lieferschein</target>
+      </segment>
+    </unit>
+    <unit id="3436987015290739235">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Order confirmation</source>
+        <target>Auftragsbestätigung</target>
+      </segment>
+    </unit>
     <unit id="3437865020727336465">
       <segment state="translated">
         <source>Invite member</source>
@@ -858,10 +964,22 @@
         <target>Suchen …</target>
       </segment>
     </unit>
+    <unit id="369678569194015054">
+      <segment state="translated">
+        <source>Invoices: <ph id="0" equiv="view" disp="this.viewLabel(this.view())"/></source>
+        <target>Rechnungen: <ph id="0" equiv="view" disp="this.viewLabel(this.view())"/></target>
+      </segment>
+    </unit>
     <unit id="3715596725146409911">
       <segment state="translated">
         <source>Owner</source>
         <target>Inhaber</target>
+      </segment>
+    </unit>
+    <unit id="3729434216647239846">
+      <segment state="translated">
+        <source>1 invoice</source>
+        <target>1 Rechnung</target>
       </segment>
     </unit>
     <unit id="3733054067539595982">
@@ -942,6 +1060,15 @@
         <target>Link senden</target>
       </segment>
     </unit>
+    <unit id="5731972491580424912">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Invoice</source>
+        <target>Rechnung</target>
+      </segment>
+    </unit>
     <unit id="5734888861256751765">
       <segment state="translated">
         <source>none</source>
@@ -978,6 +1105,12 @@
         <target>Weiter hochladen</target>
       </segment>
     </unit>
+    <unit id="5891206806281937413">
+      <segment state="translated">
+        <source>Invoices · rechnum</source>
+        <target>Rechnungen · rechnum</target>
+      </segment>
+    </unit>
     <unit id="5911537720211374958">
       <segment state="translated">
         <source>Decline the invitation?</source>
@@ -990,6 +1123,12 @@
         <target>Treffer</target>
       </segment>
     </unit>
+    <unit id="600174356718600024">
+      <segment state="translated">
+        <source><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="invoice.number"/></source>
+        <target><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="invoice.number"/></target>
+      </segment>
+    </unit>
     <unit id="6025304043847581648">
       <segment state="translated">
         <source>The other document could not be loaded.</source>
@@ -1000,6 +1139,15 @@
       <segment state="translated">
         <source>invited person, without an account</source>
         <target>eingeladene Person, ohne Konto</target>
+      </segment>
+    </unit>
+    <unit id="4870887661121832217">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Partial invoice</source>
+        <target>Abschlagsrechnung</target>
       </segment>
     </unit>
     <unit id="4872281702963524315">
@@ -1092,6 +1240,12 @@
         <target>hat die Einladung für <ph id="0" equiv="email" disp="email"/> zurückgezogen.</target>
       </segment>
     </unit>
+    <unit id="4506261473181558247">
+      <segment state="translated">
+        <source>Go to the inbox</source>
+        <target>Zum Eingang</target>
+      </segment>
+    </unit>
     <unit id="4527014578217524707">
       <segment state="translated">
         <source>Remove <ph id="0" equiv="name" disp="name"/>?</source>
@@ -1114,6 +1268,12 @@
       <segment state="translated">
         <source>Declined on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></source>
         <target>Abgelehnt am <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></target>
+      </segment>
+    </unit>
+    <unit id="4576668647335064640">
+      <segment state="translated">
+        <source>Search sender or number</source>
+        <target>Rechnungssteller oder Nummer suchen</target>
       </segment>
     </unit>
     <unit id="4627138648210714018">
@@ -1326,6 +1486,18 @@
         <target>Diese E-Mail-Adresse ist zu lang.</target>
       </segment>
     </unit>
+    <unit id="5160089737652829777">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="page.invoices.length"/> invoices</source>
+        <target><ph id="0" equiv="count" disp="page.invoices.length"/> Rechnungen</target>
+      </segment>
+    </unit>
+    <unit id="5160670575338959233">
+      <segment state="translated">
+        <source>No invoice in this view matches the search.</source>
+        <target>Zu dieser Suche und Ansicht gibt es keine Rechnung.</target>
+      </segment>
+    </unit>
     <unit id="5163168762358038394">
       <segment state="translated">
         <source>Open invitations</source>
@@ -1440,6 +1612,15 @@
         <target>Breite</target>
       </segment>
     </unit>
+    <unit id="4028276237334387329">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Final invoice</source>
+        <target>Schlussrechnung</target>
+      </segment>
+    </unit>
     <unit id="4036852318232836267">
       <segment state="translated">
         <source>You have exported often in the last hour. Please try again in a minute.</source>
@@ -1464,10 +1645,25 @@
         <target>Rolle</target>
       </segment>
     </unit>
+    <unit id="4200082587767360976">
+      <segment state="translated">
+        <source>No invoices yet</source>
+        <target>Noch keine Rechnungen</target>
+      </segment>
+    </unit>
     <unit id="4200328509857455180">
       <segment state="translated">
         <source>Choose a new password</source>
         <target>Wählen Sie ein neues Passwort</target>
+      </segment>
+    </unit>
+    <unit id="4233423182723023072">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Corrective invoice</source>
+        <target>Rechnungskorrektur</target>
       </segment>
     </unit>
     <unit id="4259420107141838090">
@@ -1492,6 +1688,15 @@
       <segment state="translated">
         <source>VAT amount is correct</source>
         <target>Steuerbetrag stimmt</target>
+      </segment>
+    </unit>
+    <unit id="564628000366807090">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Receipt</source>
+        <target>Quittung</target>
       </segment>
     </unit>
     <unit id="5652696139680236656">
@@ -1783,6 +1988,15 @@
         <target>Verwenden Sie mindestens 12 Zeichen.</target>
       </segment>
     </unit>
+    <unit id="6644465440274384349">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Reminder</source>
+        <target>Mahnung</target>
+      </segment>
+    </unit>
     <unit id="6650633628037596693">
       <segment state="translated">
         <source>Try again</source>
@@ -1793,6 +2007,12 @@
       <segment state="translated">
         <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
         <target>Sie sind als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc> angemeldet. Nach dem Annehmen arbeiten Sie direkt in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="6704791554179160879">
+      <segment state="translated">
+        <source>Invoices with a value to check appear here.</source>
+        <target>Hier erscheinen Rechnungen mit einer Angabe, die zu prüfen ist.</target>
       </segment>
     </unit>
     <unit id="6715427768585686995">
@@ -1969,10 +2189,25 @@
         <target>Eine offene Einladung an diese Adresse wird mit der hier gewählten Rolle erneuert.</target>
       </segment>
     </unit>
+    <unit id="7141752851326089952">
+      <segment state="translated">
+        <source>The invoices could not be loaded. Please try again in a few minutes.</source>
+        <target>Die Rechnungen konnten nicht geladen werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
+      </segment>
+    </unit>
     <unit id="7153025548667153636">
       <segment state="translated">
         <source>Delete for good…</source>
         <target>Endgültig löschen …</target>
+      </segment>
+    </unit>
+    <unit id="7155271618173338138">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Pro forma invoice</source>
+        <target>Proforma-Rechnung</target>
       </segment>
     </unit>
     <unit id="7172702633032210797">
@@ -2009,6 +2244,12 @@
       <segment state="translated">
         <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
         <target>Speichern: Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
+      </segment>
+    </unit>
+    <unit id="730375002837424457">
+      <segment state="translated">
+        <source>Loading invoices…</source>
+        <target>Rechnungen werden geladen …</target>
       </segment>
     </unit>
     <unit id="731541641883102183">
@@ -2141,6 +2382,21 @@
       <segment state="translated">
         <source>Switch anyway</source>
         <target>Trotzdem wechseln</target>
+      </segment>
+    </unit>
+    <unit id="622433713205081031">
+      <segment state="translated">
+        <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
+        <target>Rechnungen entstehen von selbst: Laden Sie Belege im Eingang hoch, rechnum analysiert sie und legt für jede Rechnung einen Eintrag an.</target>
+      </segment>
+    </unit>
+    <unit id="7760067706118112158">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>Quotation</source>
+        <target>Angebot</target>
       </segment>
     </unit>
     <unit id="7764950664633214070">
@@ -2305,6 +2561,12 @@
         <target>Für <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ email() }}"/></pc>. Wenn das nicht Ihre Adresse ist, fahren Sie nicht fort: Das Konto gehört dem, der dieses Postfach liest.</target>
       </segment>
     </unit>
+    <unit id="3960913585075657895">
+      <segment state="translated">
+        <source>Search invoices</source>
+        <target>Rechnungen durchsuchen</target>
+      </segment>
+    </unit>
     <unit id="4771341509224119461">
       <segment state="translated">
         <source>As <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, for <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</source>
@@ -2411,6 +2673,12 @@
       <segment state="translated">
         <source>Expand sidebar</source>
         <target>Seitenleiste ausklappen</target>
+      </segment>
+    </unit>
+    <unit id="8274239919017231243">
+      <segment state="translated">
+        <source><ph id="0" equiv="kind" disp="kind"/> without a number</source>
+        <target><ph id="0" equiv="kind" disp="kind"/> ohne Nummer</target>
       </segment>
     </unit>
     <unit id="8286132465275124807">
@@ -2521,6 +2789,15 @@
         <target>Wenn Sie die Seite jetzt verlassen, werden sie nicht hochgeladen.</target>
       </segment>
     </unit>
+    <unit id="859571771632747819">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment state="translated">
+        <source>other document</source>
+        <target>sonstiges Schriftstück</target>
+      </segment>
+    </unit>
     <unit id="8606505657067347661">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="subject"/>” was changed by someone else meanwhile. The list shows it as it is now.</source>
@@ -2543,6 +2820,12 @@
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose a new password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="8638404328634468816">
+      <segment state="translated">
+        <source>More invoices loaded: <ph id="0" equiv="count" disp="page.invoices.length"/>.</source>
+        <target>Weitere Rechnungen geladen: <ph id="0" equiv="count" disp="page.invoices.length"/>.</target>
       </segment>
     </unit>
     <unit id="865308055988116092">
