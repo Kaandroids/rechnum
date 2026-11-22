@@ -48,3 +48,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0038](0038-ai-provider-and-data-location.md) | AI provider and where documents are processed | Accepted |
 | [0039](0039-the-analysis-pipeline.md) | The analysis pipeline | Accepted |
 | [0040](0040-reading-document-files-on-the-server.md) | Reading document files on the server | Accepted |
+| [0041](0041-judging-values-by-two-thresholds.md) | Judging an invoice's values by two thresholds of its organization | Accepted |
