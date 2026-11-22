@@ -483,6 +483,32 @@ paths:
       summary: Upload a PDF document
       tags:
       - documents
+  /api/organizations/current/documents/analysis:
+    get:
+      operationId: readAnalysisResults
+      parameters:
+      - in: query
+        name: documentId
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 1
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnalysisResult"
+          description: OK
+      summary: Read what the analysis made of documents
+      tags:
+      - analysis
   /api/organizations/current/documents/counts:
     get:
       operationId: countDocuments
@@ -1031,6 +1057,45 @@ components:
           - "null"
       required:
       - email
+    AnalysisResult:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        invoiceId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        kind:
+          type:
+          - string
+          - "null"
+        number:
+          type:
+          - string
+          - "null"
+        reason:
+          type:
+          - string
+          - "null"
+        sender:
+          type:
+          - string
+          - "null"
+        state:
+          type: string
+          enum:
+          - ANALYSING
+          - INVOICE
+          - NOT_AN_INVOICE
+          - SEVERAL_DOCUMENTS
+          - FAILED
+          - CANNOT_BE_ANALYSED
+      required:
+      - documentId
+      - state
     AuditLogCheck:
       type: object
       properties:
