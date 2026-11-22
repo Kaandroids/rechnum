@@ -374,6 +374,21 @@ class TenantIsolationTest {
         assertThat(problems).isEmpty();
     }
 
+    // A view runs as its owner unless it says otherwise, and would read past the reader's row-level security. Every
+    // view the application may read runs as the reader (ADR 0044).
+    @Test
+    void everyViewTheApplicationReadsRunsAsTheReader() {
+        var views = superuser.sql("""
+                        select c.relname || ' ' || coalesce(array_to_string(c.reloptions, ','), '')
+                        from pg_class c
+                        join pg_namespace n on n.oid = c.relnamespace
+                        where n.nspname = 'public' and c.relkind = 'v'
+                          and has_table_privilege('rechnum_app', c.oid, 'SELECT')""").query(String.class).list();
+
+        assertThat(views).isNotEmpty().allMatch(view -> view.contains("security_invoker=true"));
+        assertThat(views).anyMatch(view -> view.startsWith("document_standing "));
+    }
+
     // Memberships are read across organizations before one is selected, and invitations by invitees who do not belong
     // to the organization yet; only row-level security isolates them.
     @Test
