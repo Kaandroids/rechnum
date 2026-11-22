@@ -38,7 +38,7 @@ The product owner's requirements for rechnum: the pipeline is well documented, e
 
 1. *File inspection* (code): does the file open, how many pages, which carry text (ADR 0040).
 2. *Call A* (AI): kind of document, its identity (number, dates, references), sender and recipient, and a short description.
-3. *Gate* (code): the values are normalised and found on the page. Then: is the kind an invoice? Does the file hold several documents? Does the organization already have an invoice with the same sender, number and date, belonging to another document that is not in the trash? Any of these stops the run before call B.
+3. *Gate* (code): is the kind an invoice? Does the file hold several documents? These two are asked right after call A, so a document that is no invoice is not worked any further. Then the values are normalised and found on the page, and the last question follows: does the organization already have an invoice with the same sender, number and date, belonging to another document that is not in the trash? Any of the three stops the run before call B. A step that ends a run declares the results it ends with, and steps of an earlier run that stand after that place are marked as not worked.
 4. *Call B* (AI): amounts with the VAT breakdown, payment and the tax notes as printed. Built after call A.
 
 **A person can overrule the gate.** The kind comes from the model, and a wrong kind must not shut a real invoice out. A document the gate stopped says why in the inbox, and a person who may edit can let it through as an invoice all the same; the run then goes on from the gate with that decision recorded, and it is not asked again in later runs.
