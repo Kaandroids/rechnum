@@ -43,6 +43,44 @@ class AnalysisDiagramRenderingTest {
                         "| 3 | `register` | 3 | Other service | Looks the VAT id up. | `inspect`, `read` | nothing |\n");
     }
 
+    // Where a run is over before its last step: declared by the step, as everything else on the page.
+    @Test
+    void drawsWhereAStepEndsARun() {
+        var gate = new AnalysisStep() {
+            @Override
+            public String id() {
+                return "gate";
+            }
+
+            @Override
+            public int version() {
+                return 1;
+            }
+
+            @Override
+            public StepDescription description() {
+                return new StepDescription(
+                        Kind.CODE,
+                        "Decides.",
+                        List.of(),
+                        List.of("the result"),
+                        List.of("the document is no invoice", "the file holds several documents"));
+            }
+
+            @Override
+            public Object run(StepContext context) {
+                return List.of();
+            }
+        };
+
+        var page = AnalysisDiagram.of(new AnalysisPipeline(
+                List.of(gate, step("amounts", 1, Kind.AI, "Reads the amounts.", List.of(), List.of()))));
+
+        assertThat(page)
+                .contains("step1 -.->|the document is no invoice<br/>the file holds several documents| over1(")
+                .doesNotContain("over2");
+    }
+
     // The page is written without being drawn: text that Mermaid or Markdown would read as markup must not break it.
     @Test
     void keepsTextThatLooksLikeMarkupFromBreakingThePage() {

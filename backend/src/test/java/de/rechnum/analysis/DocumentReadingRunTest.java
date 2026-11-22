@@ -52,7 +52,9 @@ class DocumentReadingRunTest {
         worker.work();
 
         assertThat(statusOf(run)).isEqualTo("DONE");
-        assertThat(steps(run)).containsExactly("inspect DONE", "read DONE", "normalise DONE", "locate DONE");
+        assertThat(steps(run))
+                .containsExactly("inspect DONE", "read DONE", "normalise DONE", "locate DONE", "gate DONE");
+        assertThat(gate(run)).isEqualTo("INVOICE RECHNUNG");
         var places = json.readTree(superuser
                 .sql("select output::text from analysis_steps where run_id = ? and step = 'locate'")
                 .param(run)
@@ -106,6 +108,8 @@ class DocumentReadingRunTest {
                         .query(String.class)
                         .single())
                 .isEqualTo("SONSTIGES");
+        // No invoice follows, and the run is done at the gate.
+        assertThat(gate(run)).isEqualTo("NOT_AN_INVOICE SONSTIGES");
     }
 
     // With the recorded model only the sample documents have an answer. Asking again finds none either: the run
@@ -138,6 +142,15 @@ class DocumentReadingRunTest {
                 .sql("select id from analysis_runs where document_id = ?")
                 .param(document)
                 .query(UUID.class)
+                .single();
+    }
+
+    private String gate(UUID run) {
+        return superuser
+                .sql("select (output ->> 'result') || ' ' || (output ->> 'kind') from analysis_steps"
+                        + " where run_id = ? and step = 'gate'")
+                .param(run)
+                .query(String.class)
                 .single();
     }
 

@@ -2,6 +2,7 @@ package de.rechnum.analysis;
 
 import de.rechnum.analysis.StepDescription.Kind;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Writes {@code docs/flows/analysis.md} from what the steps declare, so the page cannot say something else than the
@@ -62,6 +63,19 @@ final class AnalysisDiagram {
                 }
             }
             page.append("    end\n");
+            // Declared by the steps: where a run is over before its last step.
+            for (var number = 1; number <= steps.size(); number++) {
+                var ends = steps.get(number - 1).description().ends();
+                if (!ends.isEmpty()) {
+                    page.append("    ")
+                            .append(node(number))
+                            .append(" -.->|")
+                            .append(ends.stream().map(AnalysisDiagram::label).collect(Collectors.joining("<br/>")))
+                            .append("| over")
+                            .append(number)
+                            .append("([Run done<br/>no further step])\n");
+                }
+            }
             page.append("    ").append(node(steps.size())).append(" --> done([Run done])\n");
             page.append(
                     "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");

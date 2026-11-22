@@ -121,6 +121,49 @@ class AnalysisWorkerTest {
         assertThat(waiting(run)).isFalse();
     }
 
+    // The gate for a document that is no invoice: the run is done, and nothing after it is worked or paid for.
+    @Test
+    void aStepThatEndsTheRunLeavesTheStepsAfterItUnworked() {
+        var run = queuedRun();
+        var later = new AtomicInteger();
+        var worker = worker(
+                step("read", 1, context -> Map.of("kind", "Newsletter")),
+                ending("gate", context -> Map.of("result", "NO_INVOICE")),
+                step("amounts", 1, context -> later.incrementAndGet()));
+
+        worker.work();
+
+        assertThat(later).hasValue(0);
+        assertThat(statusOf(run)).isEqualTo("DONE");
+        assertThat(steps(run))
+                .containsExactly(
+                        "read v1 DONE attempt 1 {\"kind\": \"Newsletter\"}",
+                        "gate v1 DONE attempt 1 {\"result\": \"NO_INVOICE\"}");
+        assertThat(waiting(run)).isFalse();
+    }
+
+    // A worker that stopped after the gate recorded its decision: the run that goes on is over at the gate as well.
+    @Test
+    void aRunThatGoesOnIsOverAtAStepThatEndedItBefore() {
+        var run = queuedRun();
+        var gates = new AtomicInteger();
+        var later = new AtomicInteger();
+        superuser.sql("""
+                        insert into analysis_steps
+                            (tenant_id, run_id, step, step_version, status, attempt, started_at, finished_at, output)
+                        select tenant_id, id, 'gate', 1, 'DONE', 1, now(), now(), '{"result": "NO_INVOICE"}'
+                        from analysis_runs where id = ?""").param(run).update();
+        var worker = worker(
+                ending("gate", context -> Map.of("result", "call " + gates.incrementAndGet())),
+                step("amounts", 1, context -> later.incrementAndGet()));
+
+        worker.work();
+
+        assertThat(gates).hasValue(0);
+        assertThat(later).hasValue(0);
+        assertThat(statusOf(run)).isEqualTo("DONE");
+    }
+
     // Trying again would not make the document readable: no further attempt, and the run says why (ADR 0040).
     @Test
     void aDocumentThatCannotBeAnalysedEndsItsRunForGoodAtOnce(CapturedOutput output) {
@@ -641,6 +684,37 @@ class AnalysisWorkerTest {
 
     private AnalysisWorker worker(AnalysisStep... steps) {
         return new AnalysisWorker(jdbc, rowLevelSecurity, transaction, new AnalysisPipeline(List.of(steps)), json);
+    }
+
+    /** A step whose every output ends the run. */
+    private static AnalysisStep ending(String id, Function<StepContext, Object> work) {
+        var step = step(id, 1, List.of(), work);
+        return new AnalysisStep() {
+            @Override
+            public String id() {
+                return step.id();
+            }
+
+            @Override
+            public int version() {
+                return step.version();
+            }
+
+            @Override
+            public StepDescription description() {
+                return step.description();
+            }
+
+            @Override
+            public Object run(StepContext context) {
+                return step.run(context);
+            }
+
+            @Override
+            public boolean endsRun(tools.jackson.databind.JsonNode output) {
+                return true;
+            }
+        };
     }
 
     private static AnalysisStep step(String id, int version, Function<StepContext, Object> work) {
