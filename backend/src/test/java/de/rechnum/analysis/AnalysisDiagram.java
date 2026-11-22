@@ -73,10 +73,14 @@ final class AnalysisDiagram {
                             .append(ends.stream().map(AnalysisDiagram::label).collect(Collectors.joining("<br/>")))
                             .append("\"| over")
                             .append(number)
-                            .append("([Run done<br/>no further step])\n");
+                            .append("([Run done<br/>no further step, no invoice<br/>audit entry document.analysed])\n");
                 }
             }
-            page.append("    ").append(node(steps.size())).append(" --> done([Run done])\n");
+            // AnalysisOutcome: what the worker writes with the run's end.
+            page.append("    ")
+                    .append(node(steps.size()))
+                    .append(
+                            " --> done([Run done<br/>the document's invoice is created or updated<br/>audit entries invoice.created or invoice.analysed_again,<br/>and document.analysed])\n");
             page.append(
                     "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
             page.append(

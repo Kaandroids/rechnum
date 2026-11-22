@@ -111,6 +111,30 @@ class AnalysisWorkerTest {
                 .isEqualTo(organization);
     }
 
+    // Taken again and again it would fail the same way each time, and the document would be "being analysed" for
+    // good: the run fails, with the reason at its last step, and a person may start it again.
+    @Test
+    void aRunWhoseEndCannotBeWrittenFailsInsteadOfBeingTakenForever() {
+        var run = queuedRun();
+        var worker = new AnalysisWorker(
+                jdbc,
+                rowLevelSecurity,
+                transaction,
+                new AnalysisPipeline(List.of(step("inspect", 1, context -> Map.of("pages", 3)))),
+                json,
+                (organization, ended, document, given) -> {
+                    throw new IllegalStateException("The invoice was refused");
+                });
+
+        worker.work();
+
+        assertThat(statusOf(run)).isEqualTo("FAILED");
+        assertThat(cannotBeAnalysed(run)).isNull();
+        assertThat(waiting(run)).isFalse();
+        assertThat(errorOf(run, "inspect")).startsWith("The run's end failed.").contains("The invoice was refused");
+        assertThat(worker.work()).isZero();
+    }
+
     @Test
     void withoutStepsARunIsDoneAtOnce() {
         var run = queuedRun();
@@ -719,8 +743,12 @@ class AnalysisWorkerTest {
         assertThat(waiting(orphan)).isFalse();
     }
 
+    // These steps are stand-ins: what a real run leaves behind is InvoiceFromAnalysisTest's.
+    private static final AnalysisWorker.RunEnd NOTHING_LEFT_BEHIND = (organization, run, document, given) -> {};
+
     private AnalysisWorker worker(AnalysisStep... steps) {
-        return new AnalysisWorker(jdbc, rowLevelSecurity, transaction, new AnalysisPipeline(List.of(steps)), json);
+        return new AnalysisWorker(
+                jdbc, rowLevelSecurity, transaction, new AnalysisPipeline(List.of(steps)), json, NOTHING_LEFT_BEHIND);
     }
 
     /** A step that ends the run when its result is {@code NO_INVOICE}, as its description declares. */

@@ -1,0 +1,147 @@
+package de.rechnum.analysis;
+
+import de.rechnum.audit.AuditEvent;
+import de.rechnum.invoice.AnalysedInvoice;
+import de.rechnum.invoice.AnalysedInvoice.Place;
+import de.rechnum.invoice.AnalysedInvoice.Service;
+import de.rechnum.invoice.AnalysedInvoice.Value;
+import de.rechnum.invoice.InvoiceStatus;
+import de.rechnum.invoice.Invoices;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * What a run that is done leaves behind (ADR 0039): the document's invoice, if the run passed the gate, and the audit
+ * entry of the analysis with its result. Written by the worker in the transaction that ends the run and only while it
+ * still holds the run: a run cancelled meanwhile, because its document went to the trash, leaves nothing.
+ */
+@Component
+class AnalysisOutcome implements AnalysisWorker.RunEnd {
+
+    private final Invoices invoices;
+    private final JdbcClient jdbc;
+    private final ApplicationEventPublisher events;
+
+    AnalysisOutcome(Invoices invoices, JdbcClient jdbc, ApplicationEventPublisher events) {
+        this.invoices = invoices;
+        this.jdbc = jdbc;
+        this.events = events;
+    }
+
+    @Override
+    public void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given) {
+        var gate = given.get("gate");
+        var read = given.get("read");
+        var analysed = new LinkedHashMap<String, @Nullable Object>();
+        analysed.put("run", runId);
+        analysed.put("result", gate.get("result").asString());
+        analysed.put("kind", read.at("/document/kind/value").asString());
+        var assessed = given.get("assess");
+        if (assessed != null) {
+            var invoice =
+                    invoice(organizationId, documentId, read, given.get("normalise"), given.get("locate"), assessed);
+            analysed.put("invoice", invoices.record(invoice));
+            analysed.put("status", invoice.status().name());
+        }
+        // The call whose answer the run worked on; made by an earlier run of the document, if this one took it over.
+        jdbc.sql("""
+                        select c.model, c.model_version, c.prompt, c.prompt_version
+                        from analysis_model_calls c join analysis_runs r on r.id = c.run_id
+                        where r.tenant_id = ? and r.document_id = ? and c.step = 'read' and c.error is null
+                        order by c.created_at desc limit 1""")
+                .params(organizationId, documentId)
+                .query((row, number) -> {
+                    analysed.put("model", row.getString("model"));
+                    analysed.put("modelVersion", row.getString("model_version"));
+                    analysed.put("prompt", row.getString("prompt"));
+                    analysed.put("promptVersion", row.getInt("prompt_version"));
+                    return analysed;
+                })
+                .single();
+        // No person acted: the entry names the model instead (ADR 0016).
+        events.publishEvent(new AuditEvent(
+                organizationId,
+                null,
+                null,
+                "document.analysed",
+                new AuditEvent.Target("document", documentId),
+                null,
+                analysed));
+    }
+
+    /** The values the assessment judged, each with what was printed, what it is as data and where it stands. */
+    static AnalysedInvoice invoice(
+            UUID organizationId,
+            UUID documentId,
+            JsonNode read,
+            JsonNode normalised,
+            JsonNode places,
+            JsonNode assessed) {
+        var values = new ArrayList<Value>();
+        for (var group : List.of("document", "identity", "sender", "recipient")) {
+            for (var field : assessed.get(group).propertyNames()) {
+                var judged = assessed.get(group).get(field);
+                if (judged.isNull()) {
+                    // Not printed: nothing was read.
+                    continue;
+                }
+                var answer = read.get(group).get(field);
+                var place = places.path(group).path(field);
+                values.add(new Value(
+                        group + "." + field,
+                        text(answer.path("text")),
+                        // What the gate decided by is not printed as a value: the model's own answer is the value.
+                        group.equals("document")
+                                ? answer.get("value").asString()
+                                : text(normalised.path(group).path(field).path("value")),
+                        judged.get("confidence").asInt(),
+                        judged.get("doubts")
+                                .valueStream()
+                                .map(JsonNode::asString)
+                                .toList(),
+                        place.path("status").asString("").equals("FOUND")
+                                ? new Place(
+                                        place.get("page").asInt(),
+                                        place.get("x").asDouble(),
+                                        place.get("y").asDouble(),
+                                        place.get("width").asDouble(),
+                                        place.get("height").asDouble())
+                                : null));
+            }
+        }
+        return new AnalysedInvoice(
+                organizationId,
+                documentId,
+                InvoiceStatus.valueOf(assessed.get("status").asString()),
+                assessed.get("average").asInt(),
+                assessed.at("/thresholds/average").asInt(),
+                assessed.at("/thresholds/minimum").asInt(),
+                service(normalised.get("service")),
+                values);
+    }
+
+    // Derived by the normalisation's rules, so no value of its own: a period printed as one text has no printed end.
+    private static @Nullable Service service(JsonNode service) {
+        var rule = text(service.get("rule"));
+        return rule == null
+                ? null
+                : new Service(day(service.get("date")), day(service.get("from")), day(service.get("to")), rule);
+    }
+
+    private static @Nullable LocalDate day(JsonNode value) {
+        return value.isString() ? LocalDate.parse(value.asString()) : null;
+    }
+
+    private static @Nullable String text(JsonNode value) {
+        return value.isString() ? value.asString() : null;
+    }
+}

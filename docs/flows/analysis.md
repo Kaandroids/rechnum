@@ -23,8 +23,8 @@ flowchart TD
         step6["6 · assess v1<br/>Judges each value by its evidence and the organization's thresholds: does the invoice need action?"]:::code
         step5 --> step6
     end
-    step3 -.->|"the document is no invoice<br/>the file holds several documents"| over3([Run done<br/>no further step])
-    step6 --> done([Run done])
+    step3 -.->|"the document is no invoice<br/>the file holds several documents"| over3([Run done<br/>no further step, no invoice<br/>audit entry document.analysed])
+    step6 --> done([Run done<br/>the document's invoice is created or updated<br/>audit entries invoice.created or invoice.analysed_again,<br/>and document.analysed])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
     steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])
     steps -.->|the document is put in the trash| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])

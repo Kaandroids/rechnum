@@ -3,6 +3,7 @@ package de.rechnum.analysis;
 import de.rechnum.analysis.Normalisation.NotAsCallAGivesIt;
 import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.document.Documents;
+import de.rechnum.invoice.InvoiceStatus;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -141,7 +142,9 @@ class Assessment implements AnalysisStep {
         var average = judgedValues.stream().mapToInt(Judged::confidence).sum() / judgedValues.size();
         var doubtful = judgedValues.stream().anyMatch(judged -> !judged.doubts().isEmpty());
         var result = new LinkedHashMap<String, Object>();
-        result.put("status", doubtful || average < thresholds.average() ? Status.ACTION_NEEDED : Status.ANALYSED);
+        result.put(
+                "status",
+                doubtful || average < thresholds.average() ? InvoiceStatus.ACTION_NEEDED : InvoiceStatus.ANALYSED);
         result.put("average", average);
         result.put("thresholds", thresholds);
         result.put("arrivedOn", arrivedOn.toString());
@@ -256,12 +259,5 @@ class Assessment implements AnalysisStep {
         NoPlace(String field) {
             super("locate gave no place for " + field);
         }
-    }
-
-    enum Status {
-        /** Nothing is doubtful: "Analysiert". */
-        ANALYSED,
-        /** A value is doubtful, or the average confidence is too low: "Aktion nötig". */
-        ACTION_NEEDED
     }
 }

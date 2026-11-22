@@ -548,8 +548,12 @@ class AnalysisLifecycleTest {
                         where run_id in (select id from analysis_runs where document_id = ?)""").param(document).query(Integer.class).single();
     }
 
+    // These steps are stand-ins: what a real run leaves behind is InvoiceFromAnalysisTest's.
+    private static final AnalysisWorker.RunEnd NOTHING_LEFT_BEHIND = (organization, run, document, given) -> {};
+
     private AnalysisWorker worker(AnalysisStep... steps) {
-        return new AnalysisWorker(jdbc, rowLevelSecurity, transaction, new AnalysisPipeline(List.of(steps)), json);
+        return new AnalysisWorker(
+                jdbc, rowLevelSecurity, transaction, new AnalysisPipeline(List.of(steps)), json, NOTHING_LEFT_BEHIND);
     }
 
     private static AnalysisStep step(String id, Function<StepContext, Object> work) {
