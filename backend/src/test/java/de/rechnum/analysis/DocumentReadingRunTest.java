@@ -52,7 +52,15 @@ class DocumentReadingRunTest {
         worker.work();
 
         assertThat(statusOf(run)).isEqualTo("DONE");
-        assertThat(steps(run)).containsExactly("inspect DONE", "read DONE", "normalise DONE");
+        assertThat(steps(run)).containsExactly("inspect DONE", "read DONE", "normalise DONE", "locate DONE");
+        var places = json.readTree(superuser
+                .sql("select output::text from analysis_steps where run_id = ? and step = 'locate'")
+                .param(run)
+                .query(String.class)
+                .single());
+        assertThat(places.at("/identity/invoiceNumber/status").asString()).isEqualTo("FOUND");
+        assertThat(places.at("/identity/invoiceNumber/page").asInt()).isOne();
+        assertThat(places.at("/sender/country").isNull()).isTrue();
         var normalised = json.readTree(superuser
                 .sql("select output::text from analysis_steps where run_id = ? and step = 'normalise'")
                 .param(run)

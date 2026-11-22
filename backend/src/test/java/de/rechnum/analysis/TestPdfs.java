@@ -110,6 +110,32 @@ final class TestPdfs {
                 null);
     }
 
+    /** A text and where its first letter stands on an A4 page, in points from the left and from the top. */
+    record Placed(String text, float fromLeft, float fromTop) {}
+
+    /** One A4 page with the texts where they are placed, turned by the given degrees as a landscape scan is. */
+    static byte[] withTexts(int rotation, List<Placed> texts) {
+        return write(
+                pdf -> {
+                    var page = new PDPage(PDRectangle.A4);
+                    page.setRotation(rotation);
+                    pdf.addPage(page);
+                    try (var content = new PDPageContentStream(pdf, page)) {
+                        for (var placed : texts) {
+                            content.beginText();
+                            content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 10);
+                            content.newLineAtOffset(placed.fromLeft(), PDRectangle.A4.getHeight() - placed.fromTop());
+                            content.showText(placed.text());
+                            content.endText();
+                        }
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                },
+                null,
+                null);
+    }
+
     /** Asks for a password before it opens. */
     static byte[] lockedWithPassword() {
         return write(pdf -> page(pdf, "Rechnung RE-2026-11-4711"), "owner", "geheim");
