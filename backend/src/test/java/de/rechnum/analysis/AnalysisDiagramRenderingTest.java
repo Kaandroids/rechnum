@@ -28,7 +28,7 @@ class AnalysisDiagramRenderingTest {
                 .contains("step3[\"3 · register v3<br/>Looks the VAT id up.\"]:::service\n")
                 .contains("step1 --> step2\n")
                 .contains("step2 --> step3\n")
-                .contains("step3 --> done([Run done])\n")
+                .contains("step3 --> done([Run done<br/>the document's invoice is created or updated])\n")
                 .contains("each tried up to 3 times")
                 .contains("steps -.->|the document cannot be analysed| refused(")
                 .contains("none -.->|its doubt is cleared: kept, or the other file deleted for good| queued\n")
