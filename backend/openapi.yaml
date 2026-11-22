@@ -1113,6 +1113,7 @@ components:
           enum:
           - NOT_AN_INVOICE
           - SEVERAL_DOCUMENTS
+          - null
         discardedAt:
           type:
           - string
@@ -1186,6 +1187,7 @@ components:
           enum:
           - NOT_AN_INVOICE
           - SEVERAL_DOCUMENTS
+          - null
         discardedAt:
           type:
           - string
