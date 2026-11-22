@@ -52,7 +52,18 @@ class DocumentReadingRunTest {
         worker.work();
 
         assertThat(statusOf(run)).isEqualTo("DONE");
-        assertThat(steps(run)).containsExactly("inspect DONE", "read DONE");
+        assertThat(steps(run)).containsExactly("inspect DONE", "read DONE", "normalise DONE");
+        var normalised = json.readTree(superuser
+                .sql("select output::text from analysis_steps where run_id = ? and step = 'normalise'")
+                .param(run)
+                .query(String.class)
+                .single());
+        assertThat(normalised.at("/identity/invoiceDate/value").asString()).isEqualTo("2026-11-16");
+        assertThat(normalised.at("/sender/vatId/value").asString()).isEqualTo("DE811111113");
+        assertThat(normalised.at("/sender/street/value").asString()).isEqualTo("spitalerstraße 12");
+        assertThat(normalised.at("/service/rule").asString()).isEqualTo("PERIOD");
+        assertThat(normalised.at("/service/from").asString()).isEqualTo("2026-11-02");
+        assertThat(normalised.at("/service/to").asString()).isEqualTo("2026-11-13");
         var read = json.readTree(superuser
                 .sql("select output::text from analysis_steps where run_id = ? and step = 'read'")
                 .param(run)
