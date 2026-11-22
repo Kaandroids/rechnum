@@ -27,6 +27,7 @@ class AnalysisConfiguration {
             Normalisation normalisation,
             ValuePlaces places,
             Gate gate) {
-        return new AnalysisPipeline(List.of(inspection, reading, normalisation, places, gate));
+        // The gate right after call A: a document that is no invoice is not worked any further.
+        return new AnalysisPipeline(List.of(inspection, reading, gate, normalisation, places));
     }
 }

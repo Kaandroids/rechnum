@@ -2,7 +2,9 @@ package de.rechnum.analysis;
 
 import de.rechnum.analysis.Normalisation.NotAsCallAGivesIt;
 import de.rechnum.analysis.StepDescription.Kind;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -13,13 +15,14 @@ import tools.jackson.databind.JsonNode;
  * here, by rules a person can read.
  *
  * <p>A document that does not pass gets no invoice, and the run is over: nothing after the gate is worked or paid for.
- * The document then needs a person's action and says why; a person can let it through as an invoice.
+ *
+ * <p>TODO(#343): the document then asks for a person's action in the inbox and says why, and a person can let it
+ * through as an invoice. Until then a document the gate stops has no way on.
  */
 @Component
 class Gate implements AnalysisStep {
 
-    // The kinds that are invoices in the sense of bookkeeping: each is booked. The others are not: a reminder, an
-    // offer, a delivery note or a pro forma invoice asks for no booking of its own.
+    // The kinds that are invoices in the sense of bookkeeping: each is booked.
     static final Set<String> INVOICES = Set.of(
             "RECHNUNG",
             "ABSCHLAGSRECHNUNG",
@@ -28,6 +31,12 @@ class Gate implements AnalysisStep {
             "RECHNUNGSKORREKTUR",
             "GUTSCHRIFT",
             "QUITTUNG");
+
+    // The kinds that are not: a reminder, an offer, an order confirmation, a delivery note or a pro forma invoice
+    // asks for no booking of its own. A kind in neither list is not decided at all: a new kind of call A has to be
+    // put in one of them.
+    static final Set<String> NO_INVOICES =
+            Set.of("MAHNUNG", "ANGEBOT", "AUFTRAGSBESTAETIGUNG", "LIEFERSCHEIN", "PROFORMA", "SONSTIGES");
 
     @Override
     public String id() {
@@ -41,42 +50,43 @@ class Gate implements AnalysisStep {
 
     @Override
     public StepDescription description() {
+        var ends = new LinkedHashMap<String, String>();
+        ends.put(Result.NOT_AN_INVOICE.name(), "the document is no invoice");
+        ends.put(Result.SEVERAL_DOCUMENTS.name(), "the file holds several documents");
         return new StepDescription(
                 Kind.CODE,
                 "Decides whether the document becomes an invoice.",
                 List.of("read"),
-                List.of("the result: an invoice, no invoice, or several documents in one file", "the document's kind"),
-                List.of("the document is no invoice", "the file holds several documents"));
+                List.of("the result: an invoice, no invoice, or several documents in one file"),
+                ends);
     }
 
     @Override
     public Object run(StepContext context) {
-        return decide(context.output("read"));
+        return Map.of("result", decide(context.output("read")));
     }
 
-    @Override
-    public boolean endsRun(JsonNode output) {
-        return !Result.INVOICE.name().equals(output.path("result").asString(""));
-    }
-
-    /** @throws NotAsCallAGivesIt if the answer is not built as call A's schema says */
-    static Decision decide(JsonNode read) {
+    /**
+     * @throws NotAsCallAGivesIt if the answer is not built as call A's schema says, or names a kind the gate does not
+     *     know
+     */
+    static Result decide(JsonNode read) {
         var kind = read.at("/document/kind/value");
         var several = read.at("/document/severalDocuments/value");
         if (!kind.isString() || !several.isBoolean()) {
             throw new NotAsCallAGivesIt("document.kind or document.severalDocuments is missing");
         }
+        if (!INVOICES.contains(kind.asString()) && !NO_INVOICES.contains(kind.asString())) {
+            // Failing here is seen; taking it for "no invoice" would shut every such document out without a word.
+            throw new NotAsCallAGivesIt("document.kind is " + kind.asString() + ", which the gate does not know");
+        }
         // Several documents first: which of them the kind belongs to is not known, and one invoice cannot stand for
         // a file of several.
         if (several.asBoolean()) {
-            return new Decision(Result.SEVERAL_DOCUMENTS, kind.asString());
+            return Result.SEVERAL_DOCUMENTS;
         }
-        return new Decision(
-                INVOICES.contains(kind.asString()) ? Result.INVOICE : Result.NOT_AN_INVOICE, kind.asString());
+        return INVOICES.contains(kind.asString()) ? Result.INVOICE : Result.NOT_AN_INVOICE;
     }
-
-    /** @param kind the kind call A read, also when it is no invoice: the document says what it is taken for */
-    record Decision(Result result, String kind) {}
 
     enum Result {
         /** An invoice follows. */
