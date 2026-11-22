@@ -14,6 +14,14 @@ import org.jspecify.annotations.Nullable;
  */
 final class PrintedPlaces {
 
+    // The places of one text that are looked at. A value stands on a page a few times; a page that repeats it without
+    // end is made to keep whoever compares the places busy, and the first ones answer as well.
+    static final int MAX_PLACES = 100;
+
+    // A text shorter than this is found only as whole words: "DE" stands inside every German VAT id and IBAN, and
+    // finding it there would confirm a country that is printed nowhere.
+    private static final int SHORTEST_PART_OF_A_WORD = 3;
+
     private PrintedPlaces() {}
 
     /** @param x from the page's left edge, as a fraction of its width; the same for the others */
@@ -64,36 +72,57 @@ final class PrintedPlaces {
 
     private record Place(Box box, boolean wholeWords) {}
 
+    // As the page is read; if the text is not there, as the page is drawn, where a text that wraps is one run.
     private static List<Place> places(PageText page, String text) {
         var sought = plain(text);
-        var places = new ArrayList<Place>();
         if (sought.isEmpty()) {
-            return places;
+            return List.of();
         }
-        // The page as one text without spaces, and for each of its letters the character it came from.
-        var letters = new StringBuilder();
-        var from = new ArrayList<Integer>();
-        var characters = page.characters();
-        for (var index = 0; index < characters.size(); index++) {
-            var read = plain(characters.get(index).text());
-            letters.append(read);
-            for (var letter = 0; letter < read.length(); letter++) {
-                from.add(index);
+        // A text printed with spaces may wrap to the next line; one without is a single number or word.
+        var mayWrap = Printed.plain(text).contains(" ");
+        var places = places(page.asRead(), sought, mayWrap);
+        return places.isEmpty() ? places(page.asDrawn(), sought, mayWrap) : places;
+    }
+
+    private static List<Place> places(PageText.Run run, String sought, boolean mayWrap) {
+        var places = new ArrayList<Place>();
+        var characters = run.characters();
+        for (var at = run.letters().indexOf(sought);
+                at >= 0 && places.size() < MAX_PLACES;
+                at = run.letters().indexOf(sought, at + 1)) {
+            var first = run.from()[at];
+            var last = run.from()[at + sought.length() - 1];
+            // A word ends at a space and at a mark: "GmbH," ends with the H.
+            var startsAWord = first == 0
+                    || characters.get(first - 1).word() != characters.get(first).word()
+                    || isMark(characters.get(first - 1));
+            var endsAWord = last == characters.size() - 1
+                    || characters.get(last + 1).word() != characters.get(last).word()
+                    || isMark(characters.get(last + 1));
+            var withinOneWord =
+                    characters.get(first).word() == characters.get(last).word();
+            var found = characters.subList(first, last + 1);
+            // Whole words, or a part of one word that is long enough to mean something. Not the end of one word and
+            // the start of the next, and not a number put together from the end of one line and the start of the
+            // next: those only happen to stand side by side.
+            var whole = startsAWord && endsAWord && (withinOneWord || mayWrap || onOneLine(found));
+            if (whole || withinOneWord && sought.length() >= SHORTEST_PART_OF_A_WORD) {
+                places.add(new Place(box(found), whole));
             }
         }
-        for (var at = letters.indexOf(sought); at >= 0; at = letters.indexOf(sought, at + 1)) {
-            var first = from.get(at);
-            var last = from.get(at + sought.length() - 1);
-            places.add(new Place(
-                    box(characters.subList(first, last + 1)),
-                    (first == 0
-                                    || characters.get(first - 1).word()
-                                            != characters.get(first).word())
-                            && (last == characters.size() - 1
-                                    || characters.get(last + 1).word()
-                                            != characters.get(last).word())));
-        }
         return places;
+    }
+
+    private static boolean isMark(PageText.Character character) {
+        return character.text().codePoints().noneMatch(java.lang.Character::isLetterOrDigit);
+    }
+
+    // By the characters' tops, as lines run on an upright page.
+    private static boolean onOneLine(List<PageText.Character> characters) {
+        var first = characters.getFirst();
+        return characters.stream()
+                .allMatch(character ->
+                        Math.abs(character.y() - first.y()) < Math.max(character.height(), first.height()));
     }
 
     private static Box box(List<PageText.Character> characters) {
@@ -107,7 +136,7 @@ final class PrintedPlaces {
     }
 
     // Without spaces, with plain hyphens, and with ligatures as their letters: how a file's text and the model's
-    // reading of the page agree.
+    // reading of the page agree. The page's characters are kept this way already.
     private static String plain(String text) {
         return Printed.plain(Normalizer.normalize(text, Normalizer.Form.NFKC)).replace(" ", "");
     }

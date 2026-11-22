@@ -56,7 +56,9 @@ class ValuePlaces implements AnalysisStep {
         return locate(context.output("read"), PageText.of(file, FileInspection.MAX_TIME));
     }
 
+    /** @throws Normalisation.NotAsCallAGivesIt if the answer is not built as call A's schema says */
     static Map<String, Object> locate(JsonNode read, List<PageText> pages) {
+        Normalisation.requireShape(read);
         var places = new LinkedHashMap<String, Object>();
         var title = new LinkedHashMap<String, @Nullable Place>();
         title.put("title", place(read.at("/document/title"), pages));
@@ -92,15 +94,19 @@ class ValuePlaces implements AnalysisStep {
 
     enum Status {
         FOUND,
-        /** Not on any page that carries text: the model misread it, or made it up. */
+        /** Every page carries text, and none holds it: the model misread it, or made it up. */
         NOT_FOUND,
-        /** The page the model read it on is a picture, and no page with text holds it. */
+        /** Not on the pages that carry text, and a page is a picture, where it may stand. */
         NO_TEXT
     }
 
     /** Null for a value that is not printed. */
     private static @Nullable Place place(JsonNode value, List<PageText> pages) {
-        if (value.isMissingNode() || value.isNull() || !value.path("text").isString()) {
+        // As the normalisation takes it: a value without text is not printed.
+        if (value.isMissingNode()
+                || value.isNull()
+                || !value.path("text").isString()
+                || Printed.plain(value.get("text").asString()).isEmpty()) {
             return null;
         }
         var text = value.get("text").asString();
@@ -128,11 +134,8 @@ class ValuePlaces implements AnalysisStep {
                         rounded(box.get().height()));
             }
         }
-        var namedIsAPicture = named >= 1
-                && named <= pages.size()
-                && pages.get(named - 1).characters().isEmpty();
-        var noTextAtAll = pages.stream().allMatch(page -> page.characters().isEmpty());
-        return Place.none(namedIsAPicture || noTextAtAll ? Status.NO_TEXT : Status.NOT_FOUND);
+        // The model's page may be off: a value that is on none of the pages with text may stand on a picture.
+        return Place.none(pages.stream().anyMatch(PageText::isPicture) ? Status.NO_TEXT : Status.NOT_FOUND);
     }
 
     // Four places are less than a pixel on any screen, and keep the output short.
