@@ -38,6 +38,7 @@ sequenceDiagram
 | List who uploaded documents, to filter by, named as the documents name them | Same | `GET …/documents/uploaders` |
 | Read one document in whichever view it is, such as the original a copy was found to be | Same | `GET …/documents/{id}` |
 | Download the original file | Same | `GET …/documents/{id}/file` |
+| Read what the analysis made of the documents a page shows: being analysed, an invoice with its number and sender, no invoice with its kind, several documents, failed, cannot be analysed; 1 to 100 at a time, so the page asks again while one is being analysed | Same | `GET …/documents/analysis?documentId=…` |
 
 - The backend streams the file from Cloud Storage after the permission check; there are no public or signed links (ADR 0030).
 - It is always sent as a download of a PDF (`Content-Disposition: attachment`, a name ending in `.pdf`, `nosniff`), so a browser never shows it as a page of rechnum (ADR 0031).
@@ -45,6 +46,7 @@ sequenceDiagram
 - A document of another organization answers `404`, as one that does not exist.
 - The search finds a part of the file name in any case; `%` and `_` are searched for as themselves, not as wildcards. Fixed SQL with parameters, never built from the search.
 - A search term is often personal data, so it travels in the body of a `POST`, never in a URL that request logs, proxies or the browser's history keep (ADR 0036).
+- The analysis result answers for the documents that have one: a document not analysed (an exact copy in doubt), in the trash (its run cancelled) or of another organization is left out, not refused. Ids are no personal data and stand in the URL (ADR 0036).
 
 ## Deciding
 
