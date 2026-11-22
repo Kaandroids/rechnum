@@ -19,4 +19,4 @@ ADR 0039 decided that a document which is no invoice or holds several documents 
 ## Consequences
 
 - Each further reason a document needs action is a value of this reason, not a new state, as long as it is the analysis that decides it.
-- A document in the trash keeps its reason and asks for action again once it is restored; its new run decides afresh.
+- A document in the trash keeps its reason and asks for action again once it is restored. Its analysis was done, so restoring starts no new run (ADR 0039); only a run that is done changes the reason, and a run that fails leaves it as it was.
