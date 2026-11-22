@@ -8,7 +8,8 @@ import java.util.regex.Pattern;
 /** VAT identification numbers and German tax numbers in one notation each, whatever spacing they are printed with. */
 final class TaxIds {
 
-    private static final Pattern SEPARATORS = Pattern.compile("[\\s.\\-/]");
+    private static final Pattern SEPARATORS = Pattern.compile("[ .\\-/]");
+    private static final Pattern TAX_NUMBER = Pattern.compile("\\d{10,11}|\\d{13}");
     private static final Pattern VAT_ID = Pattern.compile("[A-Z]{2}[A-Z0-9+*]{2,12}");
 
     // What follows the country's letters, per member state of the EU (and Northern Ireland, XI), as the European
@@ -47,7 +48,7 @@ final class TaxIds {
 
     /** Without spaces and in capitals, such as {@code DE811111113}; doubtful if it is not built as one is. */
     static Normalised vatId(String printed) {
-        var id = SEPARATORS.matcher(printed).replaceAll("").toUpperCase(Locale.ROOT);
+        var id = SEPARATORS.matcher(Printed.plain(printed)).replaceAll("").toUpperCase(Locale.ROOT);
         if (!VAT_ID.matcher(id).matches()) {
             return Normalised.doubtful(id, Doubt.NOT_A_VAT_ID);
         }
@@ -70,11 +71,12 @@ final class TaxIds {
 
     /**
      * A German tax number as its digits only, such as {@code 3712345678}: the tax offices of the states print it with
-     * different separators, and the federal notation has 13 digits.
+     * different separators, and the federal notation has 13 digits. Only for a German sender: other countries build
+     * their tax numbers in other ways.
      */
     static Normalised taxNumber(String printed) {
-        var digits = SEPARATORS.matcher(printed).replaceAll("");
-        return digits.matches("\\d{10,11}|\\d{13}")
+        var digits = SEPARATORS.matcher(Printed.plain(printed)).replaceAll("");
+        return TAX_NUMBER.matcher(digits).matches()
                 ? Normalised.of(digits)
                 : Normalised.doubtful(digits, Doubt.NOT_A_TAX_NUMBER);
     }

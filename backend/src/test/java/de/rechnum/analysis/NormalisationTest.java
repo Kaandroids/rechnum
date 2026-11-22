@@ -1,6 +1,7 @@
 package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -160,6 +161,157 @@ class NormalisationTest {
         assertThat(normalised.at("/identity/servicePeriodStart/doubt").asString())
                 .isEqualTo("NOT_A_DATE");
         assertThat(normalised.at("/identity/servicePeriodEnd/doubt").asString()).isEqualTo("NOT_A_DATE");
+    }
+
+    // The document says when the service was; it only could not be read. The note at the foot of the page, "unless
+    // stated otherwise the service date is the invoice's date", must not put another month there.
+    @Test
+    void aPrintedServiceDateThatCannotBeReadIsNotReplacedByTheNote() {
+        var unreadableDelivery = normalise(Map.of(
+                "identity.invoiceDate", "01.12.2026",
+                "identity.deliveryDate", "Mitte November",
+                "identity.serviceDateNote", "Leistungsdatum entspricht Rechnungsdatum"));
+        var unreadablePeriod = normalise(Map.of(
+                "identity.invoiceDate", "01.12.2026",
+                "identity.servicePeriodStart", "Anfang November",
+                "identity.servicePeriodEnd", "30.11.2026",
+                "identity.serviceDateNote", "Leistungsdatum entspricht Rechnungsdatum"));
+        var backwards = normalise(Map.of(
+                "identity.invoiceDate", "01.12.2026",
+                "identity.servicePeriodStart", "30.11.2026",
+                "identity.servicePeriodEnd", "01.11.2026",
+                "identity.serviceDateNote", "Leistungsdatum entspricht Rechnungsdatum"));
+        var firstDayOnly = normalise(Map.of(
+                "identity.invoiceDate", "01.12.2026",
+                "identity.servicePeriodStart", "01.11.2026",
+                "identity.serviceDateNote", "Leistungsdatum entspricht Rechnungsdatum"));
+
+        for (var normalised : List.of(unreadableDelivery, unreadablePeriod, backwards, firstDayOnly)) {
+            assertThat(normalised.get("service").toString())
+                    .isEqualTo("{\"date\":null,\"from\":null,\"to\":null,\"rule\":null}");
+        }
+    }
+
+    // A second value that is printed and read still counts: only the note gives way.
+    @Test
+    void aPeriodThatReadsStandsWhenTheDeliveryDateBesideItCannotBeRead() {
+        var normalised = normalise(Map.of(
+                "identity.deliveryDate", "siehe Lieferschein",
+                "identity.servicePeriodStart", "01.11.2026",
+                "identity.servicePeriodEnd", "30.11.2026"));
+
+        assertThat(normalised.at("/identity/deliveryDate/doubt").asString()).isEqualTo("NOT_A_DATE");
+        assertThat(normalised.get("service").toString())
+                .isEqualTo("{\"date\":null,\"from\":\"2026-11-01\",\"to\":\"2026-11-30\",\"rule\":\"PERIOD\"}");
+    }
+
+    // "15.12. - 14.01.2027": the first day lies before the last, in the year before.
+    @Test
+    void aPeriodOverTheTurnOfTheYearStartsInTheYearBefore() {
+        var normalised = normalise(Map.of(
+                "identity.servicePeriodStart", "15.12.",
+                "identity.servicePeriodEnd", "14.01.2027"));
+
+        assertThat(normalised.get("service").toString())
+                .isEqualTo("{\"date\":null,\"from\":\"2026-12-15\",\"to\":\"2027-01-14\",\"rule\":\"PERIOD\"}");
+    }
+
+    @Test
+    void aPeriodOfMonthsRunsFromTheFirstDayOfTheFirstToTheLastDayOfTheLast() {
+        var normalised = normalise(Map.of(
+                "identity.servicePeriodStart", "Oktober 2026",
+                "identity.servicePeriodEnd", "Dezember 2026"));
+
+        assertThat(normalised.get("service").toString())
+                .isEqualTo("{\"date\":null,\"from\":\"2026-10-01\",\"to\":\"2026-12-31\",\"rule\":\"PERIOD\"}");
+    }
+
+    // "01.11. - 30.11.2026": the year is printed once, with the last day.
+    @Test
+    void aFirstDayPrintedWithoutItsYearTakesItFromTheLast() {
+        var normalised = normalise(Map.of(
+                "identity.servicePeriodStart", "01.11.",
+                "identity.servicePeriodEnd", "30.11.2026"));
+
+        assertThat(normalised.at("/identity/servicePeriodStart").toString())
+                .isEqualTo("{\"value\":\"2026-11-01\",\"doubt\":null}");
+        assertThat(normalised.at("/service/rule").asString()).isEqualTo("PERIOD");
+    }
+
+    @Test
+    void aMonthAsTheLastDayOfAPeriodStandsForItsLastDay() {
+        var normalised = normalise(Map.of("identity.servicePeriodEnd", "Februar 2028"));
+
+        assertThat(normalised.at("/identity/servicePeriodEnd/value").asString()).isEqualTo("2028-02-29");
+        // A last day alone is no period.
+        assertThat(normalised.at("/service/rule").isNull()).isTrue();
+    }
+
+    // A misread 2206, a year before any document rechnum takes in: kept as read, and in doubt. By fixed years, so
+    // the same document reads the same whenever it is analysed; whether a date fits the day the document arrived is
+    // a check of its own.
+    @Test
+    void aDateInAYearNoDocumentCanBearIsInDoubt() {
+        var normalised = normalise(Map.of(
+                "identity.invoiceDate", "16.11.2206",
+                "identity.deliveryDate", "16.11.0026",
+                "identity.servicePeriodStart", "31.12.1989",
+                "identity.servicePeriodEnd", "31.12.2099"));
+
+        assertThat(normalised.at("/identity/invoiceDate").toString())
+                .isEqualTo("{\"value\":\"2206-11-16\",\"doubt\":\"IMPLAUSIBLE_DATE\"}");
+        assertThat(normalised.at("/identity/deliveryDate/doubt").asString()).isEqualTo("IMPLAUSIBLE_DATE");
+        assertThat(normalised.at("/identity/servicePeriodStart/doubt").asString())
+                .isEqualTo("IMPLAUSIBLE_DATE");
+        assertThat(normalised.at("/identity/servicePeriodEnd/doubt").isNull()).isTrue();
+        assertThat(normalised.at("/service/rule").isNull()).isTrue();
+        assertThat(normalise(Map.of("identity.invoiceDate", "01.01.1990"))
+                        .at("/identity/invoiceDate/doubt")
+                        .isNull())
+                .isTrue();
+    }
+
+    // Other countries build their tax numbers in other ways.
+    @Test
+    void onlyAGermanSendersTaxNumberIsHeldToTheGermanBuild() {
+        var austrianByCountry = normalise(Map.of("sender.country", "Österreich", "sender.taxNumber", "12 345/6789"));
+        var austrianByVatId = normalise(Map.of("sender.vatId", "ATU12345678", "sender.taxNumber", "12 345/6789"));
+        var german = normalise(Map.of("sender.country", "Deutschland", "sender.taxNumber", "12 345/6789"));
+        var unknown = normalise(Map.of("sender.taxNumber", "12 345/6789"));
+
+        assertThat(austrianByCountry.at("/sender/taxNumber").toString())
+                .isEqualTo("{\"value\":\"12 345/6789\",\"doubt\":null}");
+        assertThat(austrianByVatId.at("/sender/taxNumber/doubt").isNull()).isTrue();
+        assertThat(german.at("/sender/taxNumber/doubt").asString()).isEqualTo("NOT_A_TAX_NUMBER");
+        assertThat(unknown.at("/sender/taxNumber/doubt").asString()).isEqualTo("NOT_A_TAX_NUMBER");
+        // A VAT id that could not be read tells nothing of the sender's country.
+        for (var unreadable : List.of("811111113", "USt-IdNr. DE811111113", "DE81111111")) {
+            var normalised = normalise(Map.of("sender.vatId", unreadable, "sender.taxNumber", "12 345/6789"));
+            assertThat(normalised.at("/sender/taxNumber/doubt").asString()).isEqualTo("NOT_A_TAX_NUMBER");
+        }
+        // One of a country outside the EU does.
+        assertThat(normalise(Map.of("sender.vatId", "GB123456789", "sender.taxNumber", "12 345/6789"))
+                        .at("/sender/taxNumber/doubt")
+                        .isNull())
+                .isTrue();
+    }
+
+    // The same input fails the same way: the run fails at once instead of trying three times.
+    @Test
+    void anInputThatIsNotBuiltAsCallAGivesItIsNotTriedAgain() {
+        for (var malformed : List.of(
+                "{}",
+                "{\"identity\": \"x\", \"sender\": {}, \"recipient\": {}}",
+                "{\"identity\": {\"invoiceDate\": {\"page\": 1}}, \"sender\": {}, \"recipient\": {}}",
+                "{\"identity\": {\"invoiceDate\": {\"text\": {}}}, \"sender\": {}, \"recipient\": {}}",
+                "{\"identity\": {\"invoiceDate\": {\"text\": [1]}}, \"sender\": {}, \"recipient\": {}}",
+                "{\"identity\": {\"invoiceDate\": \"16.11.2026\"}, \"sender\": {}, \"recipient\": {}}",
+                "{\"identity\": {}, \"sender\": {}, \"recipient\": []}")) {
+            assertThatThrownBy(() -> Normalisation.normalise(json.readTree(malformed)))
+                    .as(malformed)
+                    .isInstanceOf(Normalisation.NotAsCallAGivesIt.class)
+                    .isInstanceOf(NoUseTryingAgain.class);
+        }
     }
 
     // The sample documents are clean: whatever is in doubt there is a fault of a rule here, not of the document.

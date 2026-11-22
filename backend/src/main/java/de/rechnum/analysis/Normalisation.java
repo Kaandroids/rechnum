@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -22,24 +21,21 @@ import tools.jackson.databind.JsonNode;
 @Component
 class Normalisation implements AnalysisStep {
 
-    // How each field is read. A field that is not here is a text: cleaned of spaces, otherwise as printed.
-    private static final Map<String, Function<String, Normalised>> READERS = Map.ofEntries(
-            Map.entry("invoiceDate", Normalisation::day),
-            Map.entry("deliveryDate", Normalisation::day),
-            Map.entry("vatId", TaxIds::vatId),
-            Map.entry("taxNumber", TaxIds::taxNumber),
-            Map.entry("street", PrintedAddresses::street),
-            Map.entry("postcode", PrintedAddresses::postcode),
-            Map.entry("country", PrintedAddresses::country));
+    // A year outside these is a mistyped or misread one, such as a 2206 for 2026 or a 0026. Fixed years, not ones
+    // counted from today: the step gives the same output for the same input whenever it runs. Whether a date fits
+    // the day a document arrived is a check of its own (#343).
+    private static final int EARLIEST_YEAR = 1990;
+    private static final int LATEST_YEAR = 2099;
 
     @Override
     public String id() {
         return "normalise";
     }
 
+    // 2: more printed forms are read, and a printed service date in doubt is no longer replaced by a later rule.
     @Override
     public int version() {
-        return 1;
+        return 2;
     }
 
     @Override
@@ -59,59 +55,120 @@ class Normalisation implements AnalysisStep {
         return normalise(context.output("read"));
     }
 
+    /**
+     * @throws NotAsCallAGivesIt if the answer is not built as call A's schema says; the same input fails the same way,
+     *     so the step is not tried again
+     */
     static Map<String, Object> normalise(JsonNode read) {
+        for (var group : List.of("identity", "sender", "recipient")) {
+            requireGroup(read, group);
+        }
         var normalised = new LinkedHashMap<String, Object>();
         var identity = fields(read.get("identity"));
         period(read.get("identity"), identity);
         normalised.put("identity", identity);
-        normalised.put("sender", fields(read.get("sender")));
+        normalised.put("sender", sender(read.get("sender")));
         normalised.put("recipient", fields(read.get("recipient")));
         normalised.put("service", service(read.get("identity"), identity));
         return normalised;
+    }
+
+    // A group is an object, and each of its fields is null or an object whose text is a string or null.
+    private static void requireGroup(JsonNode read, String name) {
+        var group = read.get(name);
+        if (group == null || !group.isObject()) {
+            throw new NotAsCallAGivesIt(name + " is no object");
+        }
+        for (var field : group.propertyNames()) {
+            var value = group.get(field);
+            if (value.isNull()) {
+                continue;
+            }
+            var text = value.isObject() ? value.get("text") : null;
+            if (text == null || !(text.isNull() || text.isString())) {
+                throw new NotAsCallAGivesIt(name + "." + field + " is no printed value");
+            }
+        }
     }
 
     private static Map<String, @Nullable Normalised> fields(JsonNode group) {
         var fields = new LinkedHashMap<String, @Nullable Normalised>();
         for (var name : group.propertyNames()) {
             var printed = printed(group, name);
-            fields.put(
-                    name,
-                    printed == null
-                            ? null
-                            : READERS.getOrDefault(name, PrintedAddresses::text).apply(printed));
+            fields.put(name, printed == null ? null : read(name, printed));
         }
         return fields;
     }
 
+    // How each field is read. A field that is not named here is a text: cleaned of spare spaces, otherwise as printed.
+    private static Normalised read(String field, String printed) {
+        return switch (field) {
+            case "invoiceDate", "deliveryDate" ->
+                PrintedDates.day(printed).map(Normalisation::date).orElse(Normalised.doubtful(null, Doubt.NOT_A_DATE));
+            case "vatId" -> TaxIds.vatId(printed);
+            case "taxNumber" -> TaxIds.taxNumber(printed);
+            case "street" -> PrintedAddresses.street(printed);
+            case "postcode" -> PrintedAddresses.postcode(printed);
+            case "country" -> PrintedAddresses.country(printed);
+            default -> PrintedAddresses.text(printed);
+        };
+    }
+
+    // Other countries build their tax numbers in other ways: only a sender that is German, or of whom nothing on
+    // the document tells the country, is held to the German build. A VAT id that could not be read tells nothing.
+    private static Map<String, @Nullable Normalised> sender(JsonNode group) {
+        var sender = fields(group);
+        var country = undoubted(sender.get("country"));
+        var vatId = sender.get("vatId");
+        var vatIdTellsItsCountry =
+                vatId != null && (vatId.doubt() == null || vatId.doubt() == Doubt.VAT_ID_OF_UNKNOWN_COUNTRY);
+        var abroad = country != null
+                ? !country.equals("DE")
+                : vatIdTellsItsCountry && !vatId.value().startsWith("DE");
+        var taxNumber = printed(group, "taxNumber");
+        if (abroad && taxNumber != null) {
+            sender.put("taxNumber", PrintedAddresses.text(taxNumber));
+        }
+        return sender;
+    }
+
     /**
-     * The period of the service. Printed as two days, as one text holding both, or as a month, which stands for its
-     * first to its last day.
+     * The period of the service: printed as its first and its last day or month, as one text holding both, or as one
+     * month, which stands for its first to its last day.
      */
     private static void period(JsonNode identity, Map<String, @Nullable Normalised> fields) {
         var start = printed(identity, "servicePeriodStart");
         var end = printed(identity, "servicePeriodEnd");
-        LocalDate from = null;
-        LocalDate to = null;
+        if (start == null && end == null) {
+            return;
+        }
+        LocalDate from;
+        LocalDate to;
+        if (start != null && end != null) {
+            var both = PrintedDates.period(start, end);
+            from = both.map(days -> days[0])
+                    .or(() -> PrintedDates.firstDay(start))
+                    .orElse(null);
+            to = both.map(days -> days[1]).or(() -> PrintedDates.lastDay(end)).orElse(null);
+        } else if (end != null) {
+            from = null;
+            to = PrintedDates.lastDay(end).orElse(null);
+        } else if (PrintedDates.day(start).isPresent()) {
+            // One day alone is the period's first, and no period yet.
+            from = PrintedDates.day(start).get();
+            to = null;
+        } else {
+            var both = PrintedDates.wholeMonth(start)
+                    .map(month -> new LocalDate[] {month.atDay(1), month.atEndOfMonth()})
+                    .or(() -> PrintedDates.period(start));
+            from = both.map(days -> days[0]).orElse(null);
+            to = both.map(days -> days[1]).orElse(null);
+        }
         if (start != null) {
-            from = PrintedDates.day(start).orElse(null);
-            if (from == null && end == null) {
-                var month = PrintedDates.wholeMonth(start);
-                var both = PrintedDates.period(start);
-                if (month.isPresent()) {
-                    from = month.get().atDay(1);
-                    to = month.get().atEndOfMonth();
-                } else if (both.isPresent()) {
-                    from = both.get()[0];
-                    to = both.get()[1];
-                }
-            }
             fields.put("servicePeriodStart", from == null ? Normalised.doubtful(null, Doubt.NOT_A_DATE) : date(from));
         }
-        if (end != null) {
-            to = PrintedDates.day(end).orElse(null);
+        if (end != null || to != null) {
             fields.put("servicePeriodEnd", to == null ? Normalised.doubtful(null, Doubt.NOT_A_DATE) : date(to));
-        } else if (to != null) {
-            fields.put("servicePeriodEnd", date(to));
         }
         if (from != null && to != null && to.isBefore(from)) {
             fields.put("servicePeriodEnd", Normalised.doubtful(to.toString(), Doubt.PERIOD_ENDS_BEFORE_IT_STARTS));
@@ -121,38 +178,50 @@ class Normalisation implements AnalysisStep {
     /**
      * When the service was provided, which an invoice has to say (§ 14 Abs. 4 Nr. 6 UStG), by the first rule that
      * applies. The rule is named, so a person sees why a date stands there that is printed nowhere as such.
+     *
+     * <ol>
+     *   <li>A delivery or service date that is printed and read.
+     *   <li>A period that is printed and read.
+     *   <li>The document's own sentence that the service date is the invoice's date. Only if no date or period is
+     *       printed at all: where one is printed and could not be read, the document says when the service was, and the
+     *       sentence, often a standing line at the foot of the page, must not put another day there.
+     * </ol>
      */
     private static Map<String, @Nullable String> service(JsonNode identity, Map<String, @Nullable Normalised> fields) {
-        var service = new LinkedHashMap<String, @Nullable String>();
         var delivery = undoubted(fields.get("deliveryDate"));
-        var from = undoubted(fields.get("servicePeriodStart"));
-        var to = undoubted(fields.get("servicePeriodEnd"));
-        var invoiceDate = undoubted(fields.get("invoiceDate"));
-        String rule = null;
+        var periodFrom = undoubted(fields.get("servicePeriodStart"));
+        var periodTo = undoubted(fields.get("servicePeriodEnd"));
+        var somethingPrinted = fields.get("deliveryDate") != null
+                || fields.get("servicePeriodStart") != null
+                || fields.get("servicePeriodEnd") != null;
         String date = null;
+        String from = null;
+        String to = null;
+        String rule = null;
         if (delivery != null) {
             date = delivery;
             rule = "DELIVERY_DATE";
-        } else if (from != null && to != null) {
+        } else if (periodFrom != null && periodTo != null) {
+            from = periodFrom;
+            to = periodTo;
             rule = "PERIOD";
-        } else if (printed(identity, "serviceDateNote") != null && invoiceDate != null) {
-            // The document itself says that the service date is the invoice's date; the model only reports the note.
-            date = invoiceDate;
-            rule = "NOTE_SAYS_INVOICE_DATE";
+        } else if (!somethingPrinted && printed(identity, "serviceDateNote") != null) {
+            // The model only reports the note; this rule draws the conclusion.
+            date = undoubted(fields.get("invoiceDate"));
+            rule = date == null ? null : "NOTE_SAYS_INVOICE_DATE";
         }
+        var service = new LinkedHashMap<String, @Nullable String>();
         service.put("date", date);
-        service.put("from", "PERIOD".equals(rule) ? from : null);
-        service.put("to", "PERIOD".equals(rule) ? to : null);
+        service.put("from", from);
+        service.put("to", to);
         service.put("rule", rule);
         return service;
     }
 
-    private static Normalised day(String printed) {
-        return PrintedDates.day(printed).map(Normalisation::date).orElse(Normalised.doubtful(null, Doubt.NOT_A_DATE));
-    }
-
     private static Normalised date(LocalDate date) {
-        return Normalised.of(date.toString());
+        return date.getYear() < EARLIEST_YEAR || date.getYear() > LATEST_YEAR
+                ? Normalised.doubtful(date.toString(), Doubt.IMPLAUSIBLE_DATE)
+                : Normalised.of(date.toString());
     }
 
     private static @Nullable String undoubted(@Nullable Normalised value) {
@@ -162,11 +231,18 @@ class Normalisation implements AnalysisStep {
     /** The printed text of a field, or null if call A found it not printed. */
     private static @Nullable String printed(JsonNode group, String field) {
         var value = group.get(field);
-        return value == null
-                        || value.isNull()
-                        || value.get("text").isNull()
-                        || value.get("text").asString().isBlank()
-                ? null
-                : value.get("text").asString();
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        var text = value.get("text");
+        return text.isNull() || text.asString().isBlank() ? null : text.asString();
+    }
+
+    /** The output of call A is not built as its schema says. */
+    static final class NotAsCallAGivesIt extends NoUseTryingAgain {
+
+        NotAsCallAGivesIt(String what) {
+            super("The output of read is not built as call A's schema says: " + what);
+        }
     }
 }
