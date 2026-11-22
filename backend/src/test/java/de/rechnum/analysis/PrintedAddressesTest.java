@@ -72,7 +72,26 @@ class PrintedAddressesTest {
         "Vereinigtes Königreich, GB",
         "UK, GB",
         "USA, US",
-        "Türkei, TR"
+        "Türkei, TR",
+        // In the country's own language, as a sender abroad prints it.
+        "Italia, IT",
+        "España, ES",
+        "Polska, PL",
+        "Nederland, NL",
+        "Türkiye, TR",
+        "Belgique, BE",
+        "België, BE",
+        "Suisse, CH",
+        "Svizzera, CH",
+        "Česko, CZ",
+        "Danmark, DK",
+        "Sverige, SE",
+        "Ελλάδα, GR",
+        // Far from Europe too: every country of ISO 3166 is known.
+        "Japan, JP",
+        "Brasilien, BR",
+        "Südafrika, ZA",
+        "New Zealand, NZ"
     })
     void aCountryIsItsCode(String printed, String code) {
         assertThat(PrintedAddresses.country(printed)).isEqualTo(Normalised.of(code));
