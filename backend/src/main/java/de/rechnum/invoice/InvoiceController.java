@@ -17,7 +17,6 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,7 +28,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** The invoices the analysis made of the organization's documents. Read by everyone who may see the documents. */
 @RestController
-@Validated
 @Tag(name = "invoices")
 @RequestMapping("/api/organizations/current/invoices")
 class InvoiceController {
