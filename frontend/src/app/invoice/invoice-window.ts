@@ -135,14 +135,14 @@ export function openInvoiceWindow(
         }
       </div>
     } @else if (invoice(); as invoice) {
-      <div class="flex min-h-0 flex-1 max-md:flex-col">
+      <div class="flex min-h-0 flex-1 max-md:flex-none max-md:flex-col">
         <section
           aria-label="Document"
           i18n-aria-label
-          class="flex min-h-0 min-w-0 flex-[999_1_18rem] flex-col bg-ground"
+          class="flex min-h-0 min-w-0 flex-[999_1_18rem] flex-col bg-ground max-md:flex-none"
         >
           @if (!fileFailure()) {
-            <app-page-toolbar [pages]="pages" />
+            <app-page-toolbar [pages]="pages" [sticky]="false" />
           }
           <div
             #region
@@ -150,7 +150,7 @@ export function openInvoiceWindow(
             role="region"
             aria-label="Pages"
             i18n-aria-label
-            class="min-h-0 flex-1 overflow-auto p-5 max-md:max-h-[26rem]"
+            class="min-h-0 flex-1 overflow-auto p-5 max-md:h-[26rem] max-md:flex-none"
             [class]="regionOutline"
             (keydown)="pages.key($event)"
             (wheel)="pages.wheel($event)"
@@ -247,15 +247,17 @@ export function openInvoiceWindow(
                     @if (isOpen(group)) {
                       <dl [id]="'group-' + group.key">
                         @for (row of group.rows; track row.key) {
+                          <!-- One group of the list: the label, the value, how sure, and the reasons
+                               under the whole row, so they read as sentences, not a narrow column. -->
                           <div
                             [id]="'value-' + row.key"
                             tabindex="-1"
-                            class="flex items-start gap-2.5 border-t border-subtle px-3.5 py-2.5"
+                            class="grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1 border-t border-subtle px-3.5 py-2.5"
                             [class]="insetOutline"
                             [class.bg-attention-surface]="row.doubts.length > 0"
                           >
-                            <dt class="w-28 shrink-0 pt-px text-sm text-muted">{{ row.label }}</dt>
-                            <dd class="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <dt class="pt-px text-sm text-muted">{{ row.label }}</dt>
+                            <dd class="flex min-w-0 flex-col gap-0.5">
                               @if (row.value === null) {
                                 <span class="text-sm text-muted italic" i18n
                                   >not on the document</span
@@ -263,16 +265,11 @@ export function openInvoiceWindow(
                               } @else {
                                 <span class="text-sm font-bold wrap-anywhere">{{ row.value }}</span>
                               }
-                              @for (doubt of row.doubts; track $index) {
-                                <span class="text-xs font-semibold text-attention-ink">{{
-                                  doubt
-                                }}</span>
-                              }
                               @if (row.derived) {
                                 <span class="text-xs text-muted">{{ row.derived }}</span>
                               }
                             </dd>
-                            <dd class="flex shrink-0 items-center gap-1.5 pt-px">
+                            <dd class="flex items-center gap-1.5 pt-px">
                               @if (row.confidence !== null) {
                                 <span class="font-mono text-xs text-muted tabular-nums"
                                   >{{ row.confidence }} %</span
@@ -294,6 +291,15 @@ export function openInvoiceWindow(
                                 <span class="sr-only" i18n>Found on the document</span>
                               }
                             </dd>
+                            @if (row.doubts.length > 0) {
+                              <dd
+                                class="col-span-3 flex flex-col gap-0.5 text-xs font-semibold text-attention-ink"
+                              >
+                                @for (doubt of row.doubts; track $index) {
+                                  <span>{{ doubt }}</span>
+                                }
+                              </dd>
+                            }
                           </div>
                         }
                       </dl>
