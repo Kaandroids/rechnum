@@ -89,11 +89,13 @@ class ValuePlacesTest {
                 .isOne();
     }
 
-    // A scan: there is no text to find a value in, which is another thing than a value that is not there.
+    // A scan: there is no text to find a value in, which is another thing than a value that is not there. The
+    // model's page may be off, so a picture anywhere in the file leaves the question open.
     @Test
-    void aValueOnAPageThatIsAPictureHasNoTextToBeFoundIn() {
+    void aValueThatMayStandOnAPictureHasNoTextToBeFoundIn() {
         var scan = pages(TestPdfs.withPages(List.of("", "")));
         var mixed = pages(TestPdfs.withPages(List.of("", "Allgemeine Geschäftsbedingungen")));
+        var text = pages(TestPdfs.withPages(List.of("Anschreiben", "Allgemeine Geschäftsbedingungen")));
 
         assertThat(locate(field("RE-2026-11-4711", 1, null), scan)
                         .at("/identity/invoiceNumber/status")
@@ -103,11 +105,45 @@ class ValuePlacesTest {
                         .at("/identity/invoiceNumber/status")
                         .asString())
                 .isEqualTo("NO_TEXT");
-        // Named on the page that carries text, and not there.
         assertThat(locate(field("RE-2026-11-4711", 2, null), mixed)
                         .at("/identity/invoiceNumber/status")
                         .asString())
+                .isEqualTo("NO_TEXT");
+        // Every page carries text and none holds it: not found.
+        assertThat(locate(field("RE-2026-11-4711", 2, null), text)
+                        .at("/identity/invoiceNumber/status")
+                        .asString())
                 .isEqualTo("NOT_FOUND");
+        // What is found on the page with text is found, whatever the other page is.
+        assertThat(locate(field("Geschäftsbedingungen", 1, null), mixed)
+                        .at("/identity/invoiceNumber/page")
+                        .asInt())
+                .isEqualTo(2);
+    }
+
+    // As the normalisation takes it: a value without text is not printed, and there is nothing to find.
+    @Test
+    void aValueWithoutTextIsNotPrinted() {
+        var pages = pages(TestPdfs.withPages(List.of("Rechnung")));
+
+        assertThat(locate(field("", 1, null), pages)
+                        .at("/identity/invoiceNumber")
+                        .isNull())
+                .isTrue();
+        assertThat(locate(field("  ", 1, null), pages)
+                        .at("/identity/invoiceNumber")
+                        .isNull())
+                .isTrue();
+    }
+
+    // The same input fails the same way: not tried again.
+    @Test
+    void anInputThatIsNotBuiltAsCallAGivesItIsNotTriedAgain() {
+        var pages = pages(TestPdfs.withPages(List.of("Rechnung")));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> ValuePlaces.locate(json.readTree("{\"document\": {}}"), pages))
+                .isInstanceOf(NoUseTryingAgain.class);
     }
 
     // The real model's answer for a sample invoice, and the invoice itself: everything it reported is printed there.
