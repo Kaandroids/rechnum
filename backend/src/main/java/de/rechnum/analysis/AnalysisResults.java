@@ -10,12 +10,14 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * What the analysis made of documents, as a line under each in the inbox says it (#348): from the last run of each, and
- * the invoice it created. Read for the documents a page of the inbox shows, so the page can ask again while one of them
- * is being analysed without reading the list anew.
+ * the invoice it created. A document in the trash has none, as its invoice is not read (ADR 0039); its trash comes from
+ * the view the document module publishes (ADR 0044). Read for the documents a page of the inbox shows, so the page can
+ * ask again while one of them is being analysed without reading the list anew.
  */
 @Service
 class AnalysisResults {
@@ -34,7 +36,8 @@ class AnalysisResults {
      * The result for each of these documents that has one. A document has none while it is not analysed: as an exact
      * copy in doubt (ADR 0039), in the trash, or of another organization.
      */
-    @Transactional(readOnly = true)
+    // One snapshot for both reads: a document deleted for good between them would leave a run without its invoice.
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     List<AnalysisResult> of(Collection<UUID> documentIds) {
         var organizationId = member.organizationId();
         var lastRuns = jdbc.sql("""
@@ -42,6 +45,8 @@ class AnalysisResults {
                                gate.output ->> 'result' as gate,
                                read.output #>> '{document,kind,value}' as kind
                         from analysis_runs r
+                        join document_standing d
+                            on d.tenant_id = r.tenant_id and d.id = r.document_id and d.discarded_at is null
                         left join analysis_steps gate
                             on gate.tenant_id = r.tenant_id and gate.run_id = r.id and gate.step = 'gate'
                             and gate.status = 'DONE'
@@ -81,8 +86,11 @@ class AnalysisResults {
                                     null,
                                     run.cannotBeAnalysed());
                 case "DONE" -> done(run, invoicesOf.get(run.documentId()));
-                // Cancelled: the document went to the trash, where nothing is analysed.
-                default -> null;
+                // Its document went to the trash; restored, it has a newer run.
+                case "CANCELLED" -> null;
+                default ->
+                    throw new IllegalStateException(
+                            "A run has the status " + run.status() + ", which the inbox does not know");
             };
             if (result != null) {
                 results.add(result);
@@ -97,7 +105,7 @@ class AnalysisResults {
                 if (invoice == null) {
                     // The run and its invoice are committed together (ADR 0042): one without the other is a fault.
                     throw new IllegalStateException(
-                            "Run of document " + run.documentId() + " passed the gate but left" + " no invoice");
+                            "Run of document " + run.documentId() + " passed the gate but left no invoice");
                 }
                 yield new AnalysisResult(
                         run.documentId(), State.INVOICE, invoice.id(), invoice.number(), invoice.sender(), null, null);

@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -142,31 +143,34 @@ public class Invoices {
     }
 
     /**
-     * The invoices of these documents, as a line under each document names them. A document without an invoice, or of
-     * another organization, is not among them. In the caller's transaction and in the given organization.
+     * The invoices of these documents, as a line under each document names them. A document without an invoice, in the
+     * trash, or of another organization, is not among them. In the caller's transaction and in the given organization.
      */
     public Map<UUID, OfDocument> ofDocuments(UUID organizationId, Collection<UUID> documentIds) {
-        var found = new LinkedHashMap<UUID, OfDocument>();
         if (documentIds.isEmpty()) {
-            return found;
+            return Map.of();
         }
-        jdbc.sql("""
+        return jdbc
+                .sql("""
                         select i.document_id, i.id,
                                max(f.printed) filter (where f.field = 'identity.invoiceNumber') as number,
                                max(f.printed) filter (where f.field = 'sender.name') as sender
                         from invoices i
+                        join document_standing d
+                            on d.tenant_id = i.tenant_id and d.id = i.document_id and d.discarded_at is null
                         left join invoice_fields f on f.tenant_id = i.tenant_id and f.invoice_id = i.id
                             and f.field in ('identity.invoiceNumber', 'sender.name')
                         where i.tenant_id = :organization and i.document_id in (:documents)
                         group by i.document_id, i.id""")
                 .param("organization", organizationId)
                 .param("documents", documentIds)
-                .query((row, number) -> found.put(
+                .query((row, number) -> Map.entry(
                         row.getObject("document_id", UUID.class),
                         new OfDocument(
                                 row.getObject("id", UUID.class), row.getString("number"), row.getString("sender"))))
-                .list();
-        return found;
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /**
