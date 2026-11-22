@@ -553,7 +553,13 @@ class AnalysisLifecycleTest {
 
     private AnalysisWorker worker(AnalysisStep... steps) {
         return new AnalysisWorker(
-                jdbc, rowLevelSecurity, transaction, new AnalysisPipeline(List.of(steps)), json, NOTHING_LEFT_BEHIND);
+                jdbc,
+                rowLevelSecurity,
+                transaction,
+                new AnalysisPipeline(List.of(steps)),
+                json,
+                NOTHING_LEFT_BEHIND,
+                documents);
     }
 
     private static AnalysisStep step(String id, Function<StepContext, Object> work) {

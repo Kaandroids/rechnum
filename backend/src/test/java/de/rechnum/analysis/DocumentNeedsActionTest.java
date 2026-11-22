@@ -6,6 +6,7 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import de.rechnum.document.DocumentFixtures.Member;
+import de.rechnum.document.Documents;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.IOException;
 import java.util.List;
@@ -47,6 +48,9 @@ class DocumentNeedsActionTest {
 
     @Autowired
     private JsonMapper json;
+
+    @Autowired
+    private Documents documents;
 
     @Autowired
     private JdbcClient jdbc;
@@ -142,7 +146,8 @@ class DocumentNeedsActionTest {
                         transaction,
                         new AnalysisPipeline(List.of(reading, gate)),
                         json,
-                        outcome)
+                        outcome,
+                        documents)
                 .work();
 
         assertThat(one(document).get("actionReason").asString()).isEqualTo("SEVERAL_DOCUMENTS");
@@ -189,6 +194,12 @@ class DocumentNeedsActionTest {
 
         assertThat(counts().get("attention").asLong()).isZero();
         assertThat(page("TRASH").at("/documents/0/actionReason").asString()).isEqualTo("NOT_AN_INVOICE");
+
+        assertThat(mvc.post().uri(DOCUMENTS + "/{id}/restore", document).with(accountant.accessToken()))
+                .hasStatusOk();
+
+        assertThat(page("ATTENTION").at("/documents/0/actionReason").asString()).isEqualTo("NOT_AN_INVOICE");
+        assertThat(counts().get("attention").asLong()).isOne();
     }
 
     private UUID upload(String sample) throws IOException {

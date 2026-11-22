@@ -2,15 +2,21 @@ package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
+import de.rechnum.document.Documents;
 import de.rechnum.tenancy.RowLevelSecurity;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +57,9 @@ class AnalysisWorkerTest {
 
     @Autowired
     private JsonMapper json;
+
+    @Autowired
+    private Documents documents;
 
     private DocumentFixtures fixtures;
 
@@ -124,7 +133,8 @@ class AnalysisWorkerTest {
                 json,
                 (organization, ended, document, given) -> {
                     throw new IllegalStateException("The invoice was refused");
-                });
+                },
+                documents);
 
         worker.work();
 
@@ -133,6 +143,65 @@ class AnalysisWorkerTest {
         assertThat(waiting(run)).isFalse();
         assertThat(errorOf(run, "inspect")).startsWith("The run's end failed.").contains("The invoice was refused");
         assertThat(worker.work()).isZero();
+    }
+
+    // A discard holds the document and then cancels its run. The run's end has to take them in the same order: holding
+    // the run while it waits for the document, each would wait for the other.
+    @Test
+    void theRunsEndWaitsForItsDocumentBeforeItHoldsTheRun() throws Exception {
+        var run = queuedRun();
+        var row = superuser
+                .sql("select tenant_id, document_id from analysis_runs where id = ?")
+                .param(run)
+                .query((result, number) -> new UUID[] {
+                    result.getObject("tenant_id", UUID.class), result.getObject("document_id", UUID.class)
+                })
+                .single();
+        var held = new CountDownLatch(1);
+        var letGo = new CountDownLatch(1);
+        var holder = Executors.newVirtualThreadPerTaskExecutor();
+        // The document held as a discard holds it, until the end is seen waiting.
+        var holding =
+                holder.submit(() -> transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(row[0], () -> {
+                    assertThat(documents.holdForAnalysis(row[0], row[1])).isTrue();
+                    held.countDown();
+                    try {
+                        letGo.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return null;
+                })));
+        held.await();
+        var working = holder.submit(() ->
+                worker(step("inspect", 1, context -> Map.of("pages", 1))).work());
+        try {
+            await().atMost(Duration.ofSeconds(10))
+                    .until(() -> superuser
+                                    .sql("select count(*) from pg_stat_activity where wait_event_type = 'Lock'")
+                                    .query(Long.class)
+                                    .single()
+                            > 0);
+
+            // What a discard does next: it ends the run. It must not wait for the end that waits for the document.
+            superuser.sql("set lock_timeout = '2s'").update();
+            try {
+                assertThat(superuser
+                                .sql("update analysis_runs set started_at = started_at where id = ?")
+                                .param(run)
+                                .update())
+                        .isOne();
+            } finally {
+                superuser.sql("reset lock_timeout").update();
+            }
+        } finally {
+            letGo.countDown();
+            holding.get(10, TimeUnit.SECONDS);
+            working.get(10, TimeUnit.SECONDS);
+            holder.shutdown();
+        }
+
+        assertThat(statusOf(run)).isEqualTo("DONE");
     }
 
     @Test
@@ -748,7 +817,13 @@ class AnalysisWorkerTest {
 
     private AnalysisWorker worker(AnalysisStep... steps) {
         return new AnalysisWorker(
-                jdbc, rowLevelSecurity, transaction, new AnalysisPipeline(List.of(steps)), json, NOTHING_LEFT_BEHIND);
+                jdbc,
+                rowLevelSecurity,
+                transaction,
+                new AnalysisPipeline(List.of(steps)),
+                json,
+                NOTHING_LEFT_BEHIND,
+                documents);
     }
 
     /** A step that ends the run when its result is {@code NO_INVOICE}, as its description declares. */
