@@ -18,7 +18,8 @@ final class PrintedAddresses {
     private static final Pattern NUMBER_LETTER = Pattern.compile("(\\d)\\s+([a-z])(?=\\s|$)");
     private static final Pattern COUNTRY_BEFORE_POSTCODE = Pattern.compile("^[A-Za-z]{1,3}\\s*-\\s*");
 
-    // Every country by its code and by its name in German and in English, and the names documents use besides.
+    // Every country of ISO 3166 (about 250) by its code, by its name in German and in English and by its name in its
+    // own languages, and the names documents use besides.
     private static final Map<String, String> COUNTRIES = countries();
 
     private PrintedAddresses() {}
@@ -57,6 +58,13 @@ final class PrintedAddresses {
             countries.put(country.getISO3Country().toLowerCase(Locale.ROOT), code);
             countries.put(country.getDisplayCountry(Locale.GERMAN).toLowerCase(Locale.ROOT), code);
             countries.put(country.getDisplayCountry(Locale.ENGLISH).toLowerCase(Locale.ROOT), code);
+        }
+        // A sender abroad prints its country in its own language: "Italia", "España", "Polska", "Nederland".
+        for (var language : Locale.getAvailableLocales()) {
+            if (!language.getCountry().isEmpty() && countries.containsValue(language.getCountry())) {
+                countries.putIfAbsent(
+                        language.getDisplayCountry(language).toLowerCase(Locale.ROOT), language.getCountry());
+            }
         }
         // What addresses print besides: the letters before a postcode, and everyday names.
         countries.putAll(Map.of(
