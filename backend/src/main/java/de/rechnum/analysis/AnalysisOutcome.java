@@ -3,9 +3,11 @@ package de.rechnum.analysis;
 import de.rechnum.audit.AuditEvent;
 import de.rechnum.invoice.AnalysedInvoice;
 import de.rechnum.invoice.AnalysedInvoice.Place;
+import de.rechnum.invoice.AnalysedInvoice.Service;
 import de.rechnum.invoice.AnalysedInvoice.Value;
 import de.rechnum.invoice.InvoiceStatus;
 import de.rechnum.invoice.Invoices;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -70,7 +72,7 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 organizationId,
                 null,
                 null,
-                "document.analyzed",
+                "document.analysed",
                 new AuditEvent.Target("document", documentId),
                 null,
                 analysed));
@@ -123,7 +125,20 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 assessed.get("average").asInt(),
                 assessed.at("/thresholds/average").asInt(),
                 assessed.at("/thresholds/minimum").asInt(),
+                service(normalised.get("service")),
                 values);
+    }
+
+    // Derived by the normalisation's rules, so no value of its own: a period printed as one text has no printed end.
+    private static @Nullable Service service(JsonNode service) {
+        var rule = text(service.get("rule"));
+        return rule == null
+                ? null
+                : new Service(day(service.get("date")), day(service.get("from")), day(service.get("to")), rule);
+    }
+
+    private static @Nullable LocalDate day(JsonNode value) {
+        return value.isString() ? LocalDate.parse(value.asString()) : null;
     }
 
     private static @Nullable String text(JsonNode value) {

@@ -10,6 +10,12 @@ create table invoices (
     -- The organization's thresholds the status was judged by: a later change of them leaves it as it is.
     average_threshold  integer     not null,
     minimum_threshold  integer     not null,
+    -- When the service was provided (§ 14 Abs. 4 Nr. 6 UStG), as the rules of the normalisation found it:
+    -- one day, or a period, and the rule that said so. All null if the document does not say.
+    service_date       date,
+    service_from       date,
+    service_to         date,
+    service_rule       text,
     created_at         timestamptz not null default now(),
     updated_at         timestamptz not null default now(),
     constraint invoices_tenant_id_unique unique (tenant_id, id),
@@ -17,7 +23,11 @@ create table invoices (
     constraint invoices_document_fk foreign key (tenant_id, document_id)
         references documents (tenant_id, id) on delete cascade,
     constraint invoices_status_check check (status in ('ANALYSED', 'ACTION_NEEDED')),
-    constraint invoices_confidence_check check (average_confidence between 0 and 100)
+    constraint invoices_confidence_check check (average_confidence between 0 and 100),
+    constraint invoices_service_check check (
+        (service_rule is null and service_date is null and service_from is null and service_to is null)
+        or (service_rule is not null and service_date is not null and service_from is null and service_to is null)
+        or (service_rule is not null and service_date is null and service_from is not null and service_to is not null))
 );
 
 alter table invoices enable row level security;
@@ -35,7 +45,8 @@ create policy invoices_update on invoices for update
 
 -- Never deleted by the application: only its document's deletion removes an invoice.
 grant select, insert on invoices to rechnum_app;
-grant update (status, average_confidence, average_threshold, minimum_threshold, updated_at) on invoices to rechnum_app;
+grant update (status, average_confidence, average_threshold, minimum_threshold, service_date, service_from,
+              service_to, service_rule, updated_at) on invoices to rechnum_app;
 
 -- A value of an invoice as the analysis read it: what is printed, what it is as data, how sure the
 -- model was, why it is doubtful and where it stands on the document.

@@ -1,5 +1,6 @@
 package de.rechnum.invoice;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -10,6 +11,7 @@ import org.jspecify.annotations.Nullable;
  * @param averageConfidence the average of the model's confidence over the values, in percent
  * @param averageThreshold the organization's threshold for that average at the time
  * @param minimumThreshold the organization's threshold for a single value at the time
+ * @param service when the service was provided; null if the document does not say
  */
 public record AnalysedInvoice(
         UUID organizationId,
@@ -18,6 +20,7 @@ public record AnalysedInvoice(
         int averageConfidence,
         int averageThreshold,
         int minimumThreshold,
+        @Nullable Service service,
         List<Value> values) {
 
     public AnalysedInvoice {
@@ -44,6 +47,17 @@ public record AnalysedInvoice(
             doubts = List.copyOf(doubts);
         }
     }
+
+    /**
+     * When the service was provided (§ 14 Abs. 4 Nr. 6 UStG): one day, or a period from its first to its last day.
+     *
+     * @param rule which rule found it, such as the printed delivery date or the printed period
+     */
+    public record Service(
+            @Nullable LocalDate date,
+            @Nullable LocalDate from,
+            @Nullable LocalDate to,
+            String rule) {}
 
     /**
      * @param page from 1

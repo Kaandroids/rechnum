@@ -41,21 +41,26 @@ public class Invoices {
                 .query(UUID.class)
                 .optional()
                 .orElse(null);
+        var service = invoice.service();
         Map<String, Object> before = null;
         UUID id;
         if (existing == null) {
             id = jdbc.sql("""
                             insert into invoices
                                 (tenant_id, document_id, status, average_confidence, average_threshold,
-                                 minimum_threshold)
-                            values (?, ?, ?, ?, ?, ?) returning id""")
+                                 minimum_threshold, service_date, service_from, service_to, service_rule)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id""")
                     .params(
                             invoice.organizationId(),
                             invoice.documentId(),
                             invoice.status().name(),
                             invoice.averageConfidence(),
                             invoice.averageThreshold(),
-                            invoice.minimumThreshold())
+                            invoice.minimumThreshold(),
+                            service == null ? null : service.date(),
+                            service == null ? null : service.from(),
+                            service == null ? null : service.to(),
+                            service == null ? null : service.rule())
                     .query(UUID.class)
                     .single();
         } else {
@@ -64,6 +69,7 @@ public class Invoices {
             jdbc.sql("""
                             update invoices
                             set status = ?, average_confidence = ?, average_threshold = ?, minimum_threshold = ?,
+                                service_date = ?, service_from = ?, service_to = ?, service_rule = ?,
                                 updated_at = now()
                             where id = ?""")
                     .params(
@@ -71,6 +77,10 @@ public class Invoices {
                             invoice.averageConfidence(),
                             invoice.averageThreshold(),
                             invoice.minimumThreshold(),
+                            service == null ? null : service.date(),
+                            service == null ? null : service.from(),
+                            service == null ? null : service.to(),
+                            service == null ? null : service.rule(),
                             id)
                     .update();
             jdbc.sql("delete from invoice_fields where invoice_id = ?")
