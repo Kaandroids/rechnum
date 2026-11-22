@@ -1106,6 +1106,14 @@ components:
     DocumentResponse:
       type: object
       properties:
+        actionReason:
+          type:
+          - string
+          - "null"
+          enum:
+          - NOT_AN_INVOICE
+          - SEVERAL_DOCUMENTS
+          - null
         discardedAt:
           type:
           - string
@@ -1172,6 +1180,14 @@ components:
     DocumentSummary:
       type: object
       properties:
+        actionReason:
+          type:
+          - string
+          - "null"
+          enum:
+          - NOT_AN_INVOICE
+          - SEVERAL_DOCUMENTS
+          - null
         discardedAt:
           type:
           - string

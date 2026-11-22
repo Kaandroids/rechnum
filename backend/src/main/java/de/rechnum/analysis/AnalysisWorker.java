@@ -1,5 +1,6 @@
 package de.rechnum.analysis;
 
+import de.rechnum.document.Documents;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -57,6 +58,7 @@ class AnalysisWorker {
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transaction;
     private final AnalysisPipeline pipeline;
+    private final Documents documents;
     private final JsonMapper json;
     private final RunEnd outcome;
 
@@ -66,8 +68,10 @@ class AnalysisWorker {
             TransactionTemplate transaction,
             AnalysisPipeline pipeline,
             JsonMapper json,
-            RunEnd outcome) {
+            RunEnd outcome,
+            Documents documents) {
         this.outcome = outcome;
+        this.documents = documents;
         this.jdbc = jdbc;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transaction = transaction;
@@ -233,6 +237,11 @@ class AnalysisWorker {
         holding(
                 waiting,
                 () -> {
+                    // The document before its run, as a discard takes them, so the two never wait for each other.
+                    if (!documents.holdForAnalysis(waiting.organizationId(), documentId)) {
+                        // Deleted for good meanwhile, and the run with it: nothing to end.
+                        return null;
+                    }
                     var ended = jdbc.sql("update analysis_runs set status = 'DONE', finished_at = now() where id = ?")
                             .param(waiting.runId())
                             .update();

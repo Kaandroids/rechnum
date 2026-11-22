@@ -59,6 +59,12 @@ class Document {
 
     private @Nullable UUID discardedBy;
 
+    // Written by the analysis alone (Documents.analysed), never by saving the document: a decision about it made at
+    // the same moment would otherwise write back what it had read before.
+    @Enumerated(EnumType.STRING)
+    @Column(insertable = false, updatable = false)
+    private @Nullable DocumentActionReason actionReason;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -191,5 +197,10 @@ class Document {
     @Nullable
     Instant getDiscardedAt() {
         return discardedAt;
+    }
+
+    @Nullable
+    DocumentActionReason getActionReason() {
+        return actionReason;
     }
 }

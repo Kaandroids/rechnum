@@ -50,3 +50,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0040](0040-reading-document-files-on-the-server.md) | Reading document files on the server | Accepted |
 | [0041](0041-judging-values-by-two-thresholds.md) | Judging an invoice's values by two thresholds of its organization | Accepted |
 | [0042](0042-recording-invoices-at-a-runs-end.md) | Invoices as a module of their own, recorded at a run's end | Accepted |
+| [0043](0043-documents-the-analysis-stopped.md) | Documents the analysis stopped ask for action | Accepted |

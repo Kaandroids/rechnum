@@ -7,6 +7,7 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import de.rechnum.document.DocumentFixtures.Member;
+import de.rechnum.document.Documents;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.IOException;
 import java.util.List;
@@ -44,6 +45,9 @@ class InvoiceFromAnalysisTest {
 
     @Autowired
     private JsonMapper json;
+
+    @Autowired
+    private Documents documents;
 
     @Autowired
     private JdbcClient jdbc;
@@ -282,13 +286,19 @@ class InvoiceFromAnalysisTest {
     void aWorkerThatLostItsRunLeavesNoInvoiceAndNoAuditEntry() throws IOException {
         var document = upload(INVOICE);
         var losing = new AnalysisWorker(
-                jdbc, rowLevelSecurity, transaction, pipeline, json, (organizationId, run, documentId, given) -> {
+                jdbc,
+                rowLevelSecurity,
+                transaction,
+                pipeline,
+                json,
+                (organizationId, run, documentId, given) -> {
                     outcome.record(organizationId, run, documentId, given);
                     superuser
                             .sql("delete from analysis_queue where run_id = ?")
                             .param(run)
                             .update();
-                });
+                },
+                documents);
 
         losing.work();
 
