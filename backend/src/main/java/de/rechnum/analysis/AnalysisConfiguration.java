@@ -19,9 +19,9 @@ class AnalysisConfiguration {
         };
     }
 
-    // The order of a run (ADR 0039). The steps after call A follow with their own issues.
+    // The order of a run (ADR 0039). The steps after the normalisation follow with their own issues.
     @Bean
-    AnalysisPipeline analysisPipeline(FileInspection inspection, DocumentReading reading) {
-        return new AnalysisPipeline(List.of(inspection, reading));
+    AnalysisPipeline analysisPipeline(FileInspection inspection, DocumentReading reading, Normalisation normalisation) {
+        return new AnalysisPipeline(List.of(inspection, reading, normalisation));
     }
 }

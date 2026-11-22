@@ -1,0 +1,105 @@
+package de.rechnum.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class PrintedDatesTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+                    16.11.2026          | 2026-11-16
+                    6.1.2026            | 2026-01-06
+                    06.01.26            | 2026-01-06
+                    16. 11. 2026        | 2026-11-16
+                    16/11/2026          | 2026-11-16
+                    16-11-2026          | 2026-11-16
+                    2026-11-16          | 2026-11-16
+                    16. November 2026   | 2026-11-16
+                    16.November 2026    | 2026-11-16
+                    3. März 2026        | 2026-03-03
+                    3. Maerz 2026       | 2026-03-03
+                    3. Mrz. 2026        | 2026-03-03
+                    1. Jänner 2026      | 2026-01-01
+                    16. Nov. 2026       | 2026-11-16
+                    16 Dez 2026         | 2026-12-16
+                    16 December 2026    | 2026-12-16
+                    November 16, 2026   | 2026-11-16
+                    Oct 3rd, 2026       | 2026-10-03
+                    May 1 2026          | 2026-05-01
+                    29.02.2028          | 2028-02-29
+                    '  16.11.2026  '    | 2026-11-16
+                    """)
+    void readsADayInTheNotationsDocumentsUse(String printed, LocalDate day) {
+        assertThat(PrintedDates.day(printed)).contains(day);
+    }
+
+    // Day first where digits alone do not say, as German documents write it.
+    @ParameterizedTest
+    @CsvSource({"03.04.2026, 2026-04-03", "03/04/2026, 2026-04-03"})
+    void takesTheDayFirst(String printed, LocalDate day) {
+        assertThat(PrintedDates.day(printed)).contains(day);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "31.02.2026",
+                "29.02.2026",
+                "16.13.2026",
+                "0.11.2026",
+                "16. Movember 2026",
+                "November 2026",
+                "16.11.",
+                "Rechnungsdatum 16.11.2026",
+                "siehe oben",
+                "20261116",
+                ""
+            })
+    void whatIsNoDayIsNotRead(String printed) {
+        assertThat(PrintedDates.day(printed)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "November 2026, 2026-11",
+        "Nov. 2026, 2026-11",
+        "März 2026, 2026-03",
+        "11/2026, 2026-11",
+        "11.2026, 2026-11",
+        "2026-11, 2026-11"
+    })
+    void readsAMonthPrintedWithoutADay(String printed, YearMonth month) {
+        assertThat(PrintedDates.wholeMonth(printed)).contains(month);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"13/2026", "0.2026", "Movember 2026", "16.11.2026", "2026"})
+    void whatIsNoMonthIsNotRead(String printed) {
+        assertThat(PrintedDates.wholeMonth(printed)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+                    01.11.2026 - 30.11.2026        | 2026-11-01 | 2026-11-30
+                    01.11.2026-30.11.2026          | 2026-11-01 | 2026-11-30
+                    01.11.2026 – 30.11.2026        | 2026-11-01 | 2026-11-30
+                    01.11.2026 bis 30.11.2026      | 2026-11-01 | 2026-11-30
+                    2026-11-01 - 2026-11-30        | 2026-11-01 | 2026-11-30
+                    1. November 2026 to 30. November 2026 | 2026-11-01 | 2026-11-30
+                    """)
+    void readsAPeriodPrintedAsOneText(String printed, LocalDate from, LocalDate to) {
+        assertThat(PrintedDates.period(printed))
+                .hasValueSatisfying(period -> assertThat(period).containsExactly(from, to));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"01.11.2026", "01.11.2026 - ", "01.11.2026 - Ende", "2026-11-01", "bis auf Weiteres"})
+    void whatIsNoPeriodIsNotRead(String printed) {
+        assertThat(PrintedDates.period(printed)).isEmpty();
+    }
+}
