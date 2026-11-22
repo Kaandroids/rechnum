@@ -1,5 +1,6 @@
 package de.rechnum.invoice;
 
+import de.rechnum.SearchTerms;
 import de.rechnum.organization.CurrentMember;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
@@ -23,18 +24,26 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class InvoiceListing {
 
-    // What a row of the list shows, read from the values of call A.
-    private static final String SELECT = """
-            select i.id, i.document_id, i.status, d.uploaded_at,
-                   max(f.value) filter (where f.field = 'document.kind') as kind,
-                   max(f.printed) filter (where f.field = 'identity.invoiceNumber') as number,
-                   max(f.value) filter (where f.field = 'identity.invoiceDate') as invoice_date,
-                   max(f.printed) filter (where f.field = 'sender.name') as sender
-            from invoices i
-            join document_standing d on d.id = i.document_id
-            left join invoice_fields f on f.invoice_id = i.id
-                and f.field in ('document.kind', 'identity.invoiceNumber', 'identity.invoiceDate', 'sender.name')
-            where i.tenant_id = :organization and d.discarded_at is null""";
+    // A page of invoices first, in the order of their documents' arrival, which the documents' index gives without
+    // reading the others; then what each row shows, read from the values of call A.
+    private static final String PAGE = """
+            select p.id, p.document_id, p.status, p.uploaded_at, v.kind, v.number, v.invoice_date, v.sender
+            from (select i.id, i.document_id, i.status, d.uploaded_at
+                  from document_standing d
+                  join invoices i on i.document_id = d.id and i.tenant_id = :organization
+                  where d.tenant_id = :organization and d.discarded_at is null and %s%s%s
+                  order by d.uploaded_at desc, d.id desc
+                  limit :limit) p
+            left join lateral (
+                select max(f.value) filter (where f.field = 'document.kind') as kind,
+                       max(f.printed) filter (where f.field = 'identity.invoiceNumber') as number,
+                       max(f.value) filter (where f.field = 'identity.invoiceDate') as invoice_date,
+                       max(f.printed) filter (where f.field = 'sender.name') as sender
+                from invoice_fields f
+                where f.tenant_id = :organization and f.invoice_id = p.id
+                  and f.field in ('document.kind', 'identity.invoiceNumber', 'identity.invoiceDate', 'sender.name')
+            ) v on true
+            order by p.uploaded_at desc, p.document_id desc""";
 
     private static final RowMapper<InvoiceSummary> SUMMARY = (row, number) -> new InvoiceSummary(
             row.getObject("id", UUID.class),
@@ -43,7 +52,8 @@ class InvoiceListing {
             InvoiceStatus.valueOf(row.getString("status")),
             row.getString("kind"),
             row.getString("number"),
-            date(row.getString("invoice_date")),
+            // Written by the normalisation as a date in ISO notation, or not at all.
+            row.getString("invoice_date") == null ? null : LocalDate.parse(row.getString("invoice_date")),
             row.getString("sender"));
 
     private final JdbcClient jdbc;
@@ -61,22 +71,22 @@ class InvoiceListing {
     @Transactional(readOnly = true)
     InvoicePage page(InvoiceView view, @Nullable String query, @Nullable Cursor before, int size) {
         var search = Search.of(query);
-        var select = SELECT + " and " + view.condition + search.condition()
-                + (before == null ? "" : " and (d.uploaded_at, i.id) < (:beforeAt, :beforeId)")
-                + " group by i.id, d.uploaded_at order by d.uploaded_at desc, i.id desc limit :limit";
-        var statement = search.bind(jdbc.sql(select))
+        var statement = search.bind(jdbc.sql(PAGE.formatted(
+                        view.condition,
+                        search.condition(),
+                        before == null ? "" : " and (d.uploaded_at, d.id) < (:beforeAt, :beforeDocumentId)")))
                 .param("organization", member.organizationId())
                 .param("limit", size + 1);
         if (before != null) {
             statement = statement
                     .param("beforeAt", before.arrivedAt().atOffset(ZoneOffset.UTC))
-                    .param("beforeId", before.id());
+                    .param("beforeDocumentId", before.documentId());
         }
         var found = statement.query(SUMMARY).list();
         var invoices = found.subList(0, Math.min(size, found.size()));
         var next = found.size() > size ? invoices.getLast() : null;
         return new InvoicePage(
-                List.copyOf(invoices), next == null ? null : next.arrivedAt(), next == null ? null : next.id());
+                List.copyOf(invoices), next == null ? null : next.arrivedAt(), next == null ? null : next.documentId());
     }
 
     /** How many invoices each view holds; with a search, how many of them match it. */
@@ -86,9 +96,9 @@ class InvoiceListing {
         return search.bind(jdbc.sql("""
                                 select count(*) as all_invoices,
                                        count(*) filter (where %s) as action_needed
-                                from invoices i
-                                join document_standing d on d.id = i.document_id
-                                where i.tenant_id = :organization and d.discarded_at is null""".formatted(InvoiceView.ACTION_NEEDED.condition) + search.condition()))
+                                from document_standing d
+                                join invoices i on i.document_id = d.id and i.tenant_id = :organization
+                                where d.tenant_id = :organization and d.discarded_at is null%s""".formatted(InvoiceView.ACTION_NEEDED.condition, search.condition())))
                 .param("organization", member.organizationId())
                 .query((row, number) -> new InvoiceCounts(row.getLong("all_invoices"), row.getLong("action_needed")))
                 .single();
@@ -97,34 +107,6 @@ class InvoiceListing {
     /** One invoice with every value the analysis read and the evidence for it. */
     @Transactional(readOnly = true)
     InvoiceDetail one(UUID id) {
-        var invoice = jdbc.sql("""
-                        select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
-                               i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
-                               i.service_to, i.service_rule
-                        from invoices i
-                        join document_standing d on d.id = i.document_id
-                        where i.tenant_id = :organization and i.id = :id and d.discarded_at is null""")
-                .param("organization", member.organizationId())
-                .param("id", id)
-                .query((row, number) -> new InvoiceDetail(
-                        row.getObject("id", UUID.class),
-                        row.getObject("document_id", UUID.class),
-                        row.getString("file_name"),
-                        row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
-                        InvoiceStatus.valueOf(row.getString("status")),
-                        row.getInt("average_confidence"),
-                        row.getInt("average_threshold"),
-                        row.getInt("minimum_threshold"),
-                        row.getString("service_rule") == null
-                                ? null
-                                : new Service(
-                                        row.getObject("service_date", LocalDate.class),
-                                        row.getObject("service_from", LocalDate.class),
-                                        row.getObject("service_to", LocalDate.class),
-                                        row.getString("service_rule")),
-                        List.of()))
-                .optional()
-                .orElseThrow(InvoiceNotFoundException::new);
         var values = jdbc.sql("""
                         select field, printed, value, confidence, doubts, page, x, y, width, height
                         from invoice_fields
@@ -147,13 +129,41 @@ class InvoiceListing {
                                         row.getDouble("width"),
                                         row.getDouble("height"))))
                 .list();
-        return invoice.withValues(values);
+        // Read together with the values, in one transaction: the run that rewrites them commits both or neither.
+        return jdbc.sql("""
+                        select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
+                               i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
+                               i.service_to, i.service_rule
+                        from invoices i
+                        join document_standing d on d.id = i.document_id and d.tenant_id = :organization
+                        where i.tenant_id = :organization and i.id = :id and d.discarded_at is null""")
+                .param("organization", member.organizationId())
+                .param("id", id)
+                .query((row, number) -> new InvoiceDetail(
+                        row.getObject("id", UUID.class),
+                        row.getObject("document_id", UUID.class),
+                        row.getString("file_name"),
+                        row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
+                        InvoiceStatus.valueOf(row.getString("status")),
+                        row.getInt("average_confidence"),
+                        row.getInt("average_threshold"),
+                        row.getInt("minimum_threshold"),
+                        row.getString("service_rule") == null
+                                ? null
+                                : new Service(
+                                        row.getObject("service_date", LocalDate.class),
+                                        row.getObject("service_from", LocalDate.class),
+                                        row.getObject("service_to", LocalDate.class),
+                                        row.getString("service_rule")),
+                        values))
+                .optional()
+                .orElseThrow(InvoiceNotFoundException::new);
     }
 
-    private static @Nullable LocalDate date(@Nullable String value) {
-        return value == null ? null : LocalDate.parse(value);
-    }
-
+    /**
+     * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
+     * parameter, never built from the request's value.
+     */
     /**
      * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
      * parameter, never built from the request's value.
@@ -161,20 +171,15 @@ class InvoiceListing {
     private record Search(@Nullable String pattern) {
 
         static Search of(@Nullable String query) {
-            if (query == null || query.isBlank()) {
-                return new Search(null);
-            }
-            // A % or _ in a name is searched for as itself.
-            var escaped =
-                    query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-            return new Search("%" + escaped + "%");
+            return new Search(query == null || query.isBlank() ? null : SearchTerms.containing(query));
         }
 
         // Joined after other conditions: it begins with its own space.
         String condition() {
             return pattern == null
                     ? ""
-                    : " and exists (select from invoice_fields s where s.invoice_id = i.id"
+                    : " and exists (select from invoice_fields s"
+                            + " where s.tenant_id = :organization and s.invoice_id = i.id"
                             + " and s.field in ('sender.name', 'identity.invoiceNumber')"
                             + " and s.printed ilike :pattern escape '\\')";
         }
@@ -184,8 +189,8 @@ class InvoiceListing {
         }
     }
 
-    /** Where a page begins: after this invoice in the order of the list. */
-    record Cursor(Instant arrivedAt, UUID id) {}
+    /** Where a page begins: after the invoice of this document in the order of the list. */
+    record Cursor(Instant arrivedAt, UUID documentId) {}
 
     record InvoicePage(
             List<InvoiceSummary> invoices,
@@ -200,7 +205,7 @@ class InvoiceListing {
                     types = {"string", "null"},
                     format = "uuid")
             @Nullable
-            UUID nextId) {}
+            UUID nextDocumentId) {}
 
     /**
      * An invoice as the list shows it.
@@ -254,22 +259,7 @@ class InvoiceListing {
             int averageThreshold,
             int minimumThreshold,
             @Schema(types = {"object", "null"}) @Nullable Service service,
-            List<InvoiceValue> values) {
-
-        InvoiceDetail withValues(List<InvoiceValue> read) {
-            return new InvoiceDetail(
-                    id,
-                    documentId,
-                    fileName,
-                    arrivedAt,
-                    status,
-                    averageConfidence,
-                    averageThreshold,
-                    minimumThreshold,
-                    service,
-                    List.copyOf(read));
-        }
-    }
+            List<InvoiceValue> values) {}
 
     /**
      * When the service was provided (§ 14 Abs. 4 Nr. 6 UStG): one day, or a period.

@@ -41,8 +41,8 @@ class InvoiceController {
     }
 
     /**
-     * Newest first by the arrival of their documents; pass {@code nextArrivedAt} and {@code nextId} of a page as
-     * {@code beforeArrivedAt} and {@code beforeId}.
+     * Newest first by the arrival of their documents; pass {@code nextArrivedAt} and {@code nextDocumentId} of a page
+     * as {@code beforeArrivedAt} and {@code beforeDocumentId}.
      */
     @GetMapping
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
@@ -50,9 +50,9 @@ class InvoiceController {
     InvoiceListing.InvoicePage listInvoices(
             @RequestParam(defaultValue = "ALL") InvoiceView view,
             @RequestParam(required = false) @Nullable Instant beforeArrivedAt,
-            @RequestParam(required = false) @Nullable UUID beforeId,
+            @RequestParam(required = false) @Nullable UUID beforeDocumentId,
             @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
-        return listing.page(view, null, cursor(beforeArrivedAt, beforeId), size);
+        return listing.page(view, null, cursor(beforeArrivedAt, beforeDocumentId), size);
     }
 
     /**
@@ -66,7 +66,7 @@ class InvoiceController {
         return listing.page(
                 search.view() == null ? InvoiceView.ALL : search.view(),
                 search.query(),
-                cursor(search.beforeArrivedAt(), search.beforeId()),
+                cursor(search.beforeArrivedAt(), search.beforeDocumentId()),
                 search.size() == null ? 50 : search.size());
     }
 
@@ -99,7 +99,8 @@ class InvoiceController {
 
     private static InvoiceListing.@Nullable Cursor cursor(@Nullable Instant arrivedAt, @Nullable UUID id) {
         if ((arrivedAt == null) != (id == null)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "beforeArrivedAt and beforeId come together");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "beforeArrivedAt and beforeDocumentId come together");
         }
         return arrivedAt == null ? null : new InvoiceListing.Cursor(arrivedAt, id);
     }
@@ -114,7 +115,7 @@ class InvoiceController {
      *
      * @param view {@code ALL} when none is given
      * @param query a part of the sender's name or of the number, in any case; empty: no search
-     * @param beforeArrivedAt with {@code beforeId}, the {@code nextArrivedAt} of the page before
+     * @param beforeArrivedAt with {@code beforeDocumentId}, the {@code nextArrivedAt} of the page before
      * @param size 50 when none is given
      */
     record InvoiceSearch(
@@ -133,7 +134,7 @@ class InvoiceController {
                     types = {"string", "null"},
                     format = "uuid")
             @Nullable
-            UUID beforeId,
+            UUID beforeDocumentId,
 
             @Schema(types = {"integer", "null"}) @Nullable @Min(1) @Max(100)
             Integer size) {}
