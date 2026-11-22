@@ -215,6 +215,21 @@ class AnalysisWorker {
             }
         }
         var notWorked = endedAt == null ? List.<String>of() : stepsAfter(endedAt);
+        try {
+            end(waiting, documentId.get(), given, notWorked);
+        } catch (RuntimeException e) {
+            // What stopped the run's end, such as an invoice the database refuses, would stop it again each time
+            // the run is taken: the run fails instead, where a person sees it and may start it again.
+            var last = endedAt != null
+                    ? endedAt
+                    : pipeline.steps().isEmpty() ? null : pipeline.steps().getLast();
+            if (endFailed(waiting, last, describe(e))) {
+                log.warn("Run {} failed: its end could not be written: {}", waiting.runId(), kind(e));
+            }
+        }
+    }
+
+    private void end(Waiting waiting, UUID documentId, Map<String, JsonNode> given, List<String> notWorked) {
         holding(
                 waiting,
                 () -> {
@@ -229,11 +244,41 @@ class AnalysisWorker {
                                         set status = 'SKIPPED', finished_at = now(), output = null, error = null
                                         where run_id = ? and step = ?""").params(waiting.runId(), step).update();
                     }
-                    // With the run's end or not at all: a run that is no longer this worker's leaves no invoice.
-                    outcome.record(waiting.organizationId(), waiting.runId(), documentId.get(), given);
+                    // With the run's end or not at all: a run that is no longer this worker's leaves no invoice,
+                    // and one deleted with its document meanwhile has nothing to leave one for.
+                    if (ended == 1) {
+                        outcome.record(waiting.organizationId(), waiting.runId(), documentId, given);
+                    }
                     return ended;
                 },
                 this::release);
+    }
+
+    /**
+     * Ends the run as failed because its end could not be written. The error is kept with the last step that was
+     * worked, which a run started again works once more.
+     *
+     * @return whether the run was still this worker's
+     */
+    private boolean endFailed(Waiting waiting, @Nullable AnalysisStep last, String error) {
+        return holding(
+                        waiting,
+                        () -> {
+                            var ended = jdbc.sql(
+                                            "update analysis_runs set status = 'FAILED', finished_at = now() where id = ?")
+                                    .param(waiting.runId())
+                                    .update();
+                            if (last != null) {
+                                jdbc.sql("""
+                                                update analysis_steps set status = 'FAILED', finished_at = now(), error = ?
+                                                where run_id = ? and step = ?""")
+                                        .params("The run's end failed.\n" + error, waiting.runId(), last.id())
+                                        .update();
+                            }
+                            return ended;
+                        },
+                        this::release)
+                .isPresent();
     }
 
     private List<String> stepsAfter(AnalysisStep ended) {
