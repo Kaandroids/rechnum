@@ -52,6 +52,11 @@ class OpenApiConfiguration {
         schema.getProperties().forEach((name, property) -> {
             if (!isNullable(property)) {
                 required.add(name);
+            } else if (property.getEnum() != null && !property.getEnum().contains(null)) {
+                // JSON Schema checks the enum apart from the type: a null it does not list is refused.
+                @SuppressWarnings("unchecked")
+                var values = (Schema<Object>) property;
+                values.addEnumItemObject(null);
             }
         });
         schema.setRequired(List.copyOf(required));
