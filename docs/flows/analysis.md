@@ -16,8 +16,10 @@ flowchart TD
         step1 --> step2
         step3["3 · normalise v2<br/>Reads the printed values as dates, tax ids and countries, and applies the rules for the service date."]:::code
         step2 --> step3
+        step4["4 · locate v1<br/>Finds each printed value on its page: the evidence that it is printed, and where to highlight it."]:::code
+        step3 --> step4
     end
-    step3 --> done([Run done])
+    step4 --> done([Run done])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
     steps -.->|the document cannot be analysed| refused([Run failed for good<br/>no further attempt])
     steps -.->|the document is put in the trash| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
@@ -36,3 +38,4 @@ Blue steps are rules in code, orange steps call a model, green steps call anothe
 | 1 | `inspect` | 1 | Code | Opens the file: does it open, how many pages, which carry text. | the document | page count, pages with text, whether the file is encrypted |
 | 2 | `read` | 1 | AI | Call A: reads the document's kind, its number and dates, sender and recipient, as printed. | the document | kind, title, language, readability, short description, whether the file holds several documents, number, dates and references, sender and recipient, for each value: the text as printed, its page, its label and the model's confidence |
 | 3 | `normalise` | 2 | Code | Reads the printed values as dates, tax ids and countries, and applies the rules for the service date. | `read` | each value in rechnum's notation, why a value is doubtful, if it cannot be read as what it should be, when the service was provided, and the rule that said so |
+| 4 | `locate` | 1 | Code | Finds each printed value on its page: the evidence that it is printed, and where to highlight it. | `read` | for each value: the page and the box it stands in, as fractions of the page, or that it was not found on the document, or that its page is a picture without text |
