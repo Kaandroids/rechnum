@@ -11,8 +11,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Asks the real model about one PDF with the prompt of call A, by hand, and says what came back and what it cost:
- * {@code tools/ask-model.sh <pdf> [--record]}. Never part of a normal run: it calls Google and costs money. Only for
- * sample documents until the contract allows more (ADR 0038, #360).
+ * {@code tools/ask-model.sh <pdf> [--record]}. Never part of a normal run: it calls Google and costs money. Customers'
+ * documents are not for it until the contract with Google allows them (ADR 0038, #360).
  *
  * <p>With {@code --record} the answer is kept as the recorded answer for that file, which the stand-in model gives
  * locally, in tests and in CI.
@@ -42,11 +42,13 @@ class AskTheModel {
         var json =
                 JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
         var file = Path.of(System.getProperty("pdf")).toRealPath();
-        // Customers' documents must not be sent to Google yet (ADR 0038, #360), and with --record an answer lands in
-        // the repository: only the generated sample documents are asked about.
-        if (SAMPLES.stream().filter(Files::isDirectory).noneMatch(samples -> file.startsWith(real(samples)))) {
+        var record = Boolean.getBoolean("record");
+        // A recorded answer lands in the repository and in the application: only for the generated sample documents,
+        // never for a real one, whose answer holds what it prints.
+        if (record
+                && SAMPLES.stream().filter(Files::isDirectory).noneMatch(samples -> file.startsWith(real(samples)))) {
             throw new IllegalArgumentException(
-                    "Only sample documents are sent to the model: a file under " + SAMPLES + ", not " + file);
+                    "Only a sample document's answer is recorded: a file under " + SAMPLES + ", not " + file);
         }
         var pdf = Files.readAllBytes(file);
         var model = new GeminiModel(
@@ -81,7 +83,7 @@ class AskTheModel {
                 (answer.inputTokens() * PER_MILLION_IN
                                 + (answer.outputTokens() + answer.thinkingTokens()) * PER_MILLION_OUT)
                         / 10_000);
-        if (Boolean.getBoolean("record")) {
+        if (record) {
             var recording = Path.of("src/main/resources/analysis/recorded/%s-v%d/%s.json"
                     .formatted(question.prompt(), question.promptVersion(), RecordedModel.sha256(pdf)));
             Files.createDirectories(recording.getParent());
