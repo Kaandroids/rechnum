@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { InvoiceCounts, InvoiceSummary, Permission } from '../api';
 import { accessToken, authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
-import { answerSelection, organization, VIEWER } from '../organization/testing';
+import { ACCOUNTANT, answerSelection, organization, VIEWER } from '../organization/testing';
 import { Invoices } from './invoices';
 
 const LIST = '/api/organizations/current/invoices';
@@ -159,7 +159,9 @@ describe('Invoices', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('No invoices yet');
-    expect(text(fixture)).toContain('upload documents in the inbox');
+    // A viewer cannot upload, so is not asked to.
+    expect(text(fixture)).toContain('as soon as documents in the inbox are analysed');
+    expect(text(fixture)).not.toContain('upload documents');
     const link = fixture.nativeElement.querySelector('a[href="/inbox"]') as HTMLAnchorElement;
     expect(link.textContent?.trim()).toBe('Go to the inbox');
     expect(status(fixture)).toBe('No invoices yet');
@@ -169,7 +171,49 @@ describe('Invoices', () => {
     list(http).flush({ invoices: [] });
     await settle(fixture);
     expect(text(fixture)).toContain('No action needed');
+    expect(status(fixture)).toBe('No action needed');
     expect(fixture.nativeElement.querySelector('a[href="/inbox"]')).toBeNull();
+  });
+
+  it('asks those who may upload to upload documents', async () => {
+    const { fixture, http } = await render(ACCOUNTANT);
+    http.expectOne(COUNTS).flush({ all: 0, actionNeeded: 0 });
+    list(http).flush({ invoices: [] });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('upload documents in the inbox');
+  });
+
+  it('says that a page is not all of them', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({
+      invoices: [invoice('inv-1'), invoice('inv-2')],
+      nextArrivedAt: '2026-11-17T08:00:00Z',
+      nextDocumentId: 'doc-inv-2',
+    });
+    await settle(fixture);
+
+    expect(status(fixture)).toBe('First 2 invoices shown, more can be loaded');
+  });
+
+  // The list goes with the old result: focus that moved into it waits on the list, not the page.
+  it('keeps focus on the list when a search replaces the rows focus was on', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+    const input = fixture.nativeElement.querySelector('ui-search-field input') as HTMLInputElement;
+    input.value = 'kaiser';
+    input.dispatchEvent(new Event('input'));
+    (fixture.nativeElement.querySelector('#invoice-inv-1') as HTMLElement).focus();
+    await pause();
+    fixture.detectChanges();
+    await settle(fixture);
+
+    expect(globalThis.document.activeElement?.id).toBe('invoices');
+    http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+    http.expectOne(SEARCH).flush({ invoices: [] });
   });
 
   it('shows a skeleton while the invoices load', async () => {
@@ -356,6 +400,27 @@ describe('Invoices', () => {
 
     expect(text(fixture)).not.toContain('The invoices could not be loaded.');
     expect(text(fixture)).toContain('Try again');
+  });
+
+  // Focus never falls back to the page: while the list loads it waits on the list, and a second
+  // failure gives it back to the button.
+  it('keeps focus off the page while trying again, and on the button when it fails again', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    (fixture.nativeElement.querySelector('#invoices-retry') as HTMLButtonElement).focus();
+
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+    await settle(fixture);
+    expect(globalThis.document.activeElement?.id).toBe('invoices');
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(globalThis.document.activeElement?.id).toBe('invoices-retry');
   });
 
   // Focus never falls back to the page: with nothing loaded, it goes to what says so.
