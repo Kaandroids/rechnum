@@ -41,6 +41,11 @@
         <source>Before</source>
       </segment>
     </unit>
+    <unit id="1244184589216515225">
+      <segment>
+        <source>Load more invoices</source>
+      </segment>
+    </unit>
     <unit id="1258715745774406204">
       <segment>
         <source>A deleted account</source>
@@ -96,6 +101,28 @@
         <source>Send invitation</source>
       </segment>
     </unit>
+    <unit id="1360476294497598848">
+      <notes>
+        <note category="description">All invoices</note>
+        <note category="meaning">invoice view</note>
+      </notes>
+      <segment>
+        <source>All</source>
+      </segment>
+    </unit>
+    <unit id="1361783451801534913">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Advance payment invoice</source>
+      </segment>
+    </unit>
+    <unit id="1375158393289637367">
+      <segment>
+        <source>No date</source>
+      </segment>
+    </unit>
     <unit id="1391323338965402443">
       <segment>
         <source>Set up your account · rechnum</source>
@@ -109,6 +136,11 @@
     <unit id="1405463563837173046">
       <segment>
         <source>Set up your account</source>
+      </segment>
+    </unit>
+    <unit id="8950078302141516540">
+      <segment>
+        <source>No invoices found</source>
       </segment>
     </unit>
     <unit id="8953033926734869941">
@@ -204,6 +236,11 @@
     <unit id="1671447972875761969">
       <segment>
         <source>Invitation</source>
+      </segment>
+    </unit>
+    <unit id="1679108604735009389">
+      <segment>
+        <source>Sender not found</source>
       </segment>
     </unit>
     <unit id="1701067091138811265">
@@ -321,6 +358,14 @@
         <source>Administrator</source>
       </segment>
     </unit>
+    <unit id="2150386401113304234">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Credit note</source>
+      </segment>
+    </unit>
     <unit id="2159130950882492111">
       <segment>
         <source>Cancel</source>
@@ -349,6 +394,16 @@
     <unit id="2222784219255971268">
       <segment>
         <source>Fit width</source>
+      </segment>
+    </unit>
+    <unit id="2228885796671105221">
+      <segment>
+        <source>Analysed</source>
+      </segment>
+    </unit>
+    <unit id="2261096544907218082">
+      <segment>
+        <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
       </segment>
     </unit>
     <unit id="2273088133016853024">
@@ -391,6 +446,11 @@
         <source>Make owner</source>
       </segment>
     </unit>
+    <unit id="2363158409383485440">
+      <segment>
+        <source>Invoices</source>
+      </segment>
+    </unit>
     <unit id="2369742814572661392">
       <segment>
         <source>Loading…</source>
@@ -399,6 +459,11 @@
     <unit id="2372603041753074556">
       <segment>
         <source>Discarded documents stay here until the end of the following year and can be restored.</source>
+      </segment>
+    </unit>
+    <unit id="2394609332113364647">
+      <segment>
+        <source>Loading invoices…</source>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -636,6 +701,22 @@
         <source>a former member</source>
       </segment>
     </unit>
+    <unit id="3432277667005273893">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Delivery note</source>
+      </segment>
+    </unit>
+    <unit id="3436987015290739235">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Order confirmation</source>
+      </segment>
+    </unit>
     <unit id="3437865020727336465">
       <segment>
         <source>Invite member</source>
@@ -716,9 +797,19 @@
         <source>Search…</source>
       </segment>
     </unit>
+    <unit id="369678569194015054">
+      <segment>
+        <source>Invoices: <ph id="0" equiv="view" disp="this.viewLabel(this.view())"/></source>
+      </segment>
+    </unit>
     <unit id="3715596725146409911">
       <segment>
         <source>Owner</source>
+      </segment>
+    </unit>
+    <unit id="3729434216647239846">
+      <segment>
+        <source>1 invoice</source>
       </segment>
     </unit>
     <unit id="3733054067539595982">
@@ -786,6 +877,14 @@
         <source>Send link</source>
       </segment>
     </unit>
+    <unit id="5731972491580424912">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Invoice</source>
+      </segment>
+    </unit>
     <unit id="5734888861256751765">
       <segment>
         <source>none</source>
@@ -816,6 +915,11 @@
         <source>Keep uploading</source>
       </segment>
     </unit>
+    <unit id="5891206806281937413">
+      <segment>
+        <source>Invoices · rechnum</source>
+      </segment>
+    </unit>
     <unit id="5911537720211374958">
       <segment>
         <source>Decline the invitation?</source>
@@ -826,6 +930,11 @@
         <source>Results</source>
       </segment>
     </unit>
+    <unit id="600174356718600024">
+      <segment>
+        <source><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="invoice.number"/></source>
+      </segment>
+    </unit>
     <unit id="6025304043847581648">
       <segment>
         <source>The other document could not be loaded.</source>
@@ -834,6 +943,14 @@
     <unit id="4313375896376507361">
       <segment>
         <source>invited person, without an account</source>
+      </segment>
+    </unit>
+    <unit id="4870887661121832217">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Partial invoice</source>
       </segment>
     </unit>
     <unit id="4872281702963524315">
@@ -911,6 +1028,11 @@
         <source>withdrew the invitation for <ph id="0" equiv="email" disp="email"/>.</source>
       </segment>
     </unit>
+    <unit id="4506261473181558247">
+      <segment>
+        <source>Go to the inbox</source>
+      </segment>
+    </unit>
     <unit id="4527014578217524707">
       <segment>
         <source>Remove <ph id="0" equiv="name" disp="name"/>?</source>
@@ -929,6 +1051,11 @@
     <unit id="4562125641075813387">
       <segment>
         <source>Declined on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></source>
+      </segment>
+    </unit>
+    <unit id="4576668647335064640">
+      <segment>
+        <source>Search sender or number</source>
       </segment>
     </unit>
     <unit id="4627138648210714018">
@@ -1106,6 +1233,16 @@
         <source>This email address is too long.</source>
       </segment>
     </unit>
+    <unit id="5160089737652829777">
+      <segment>
+        <source><ph id="0" equiv="count" disp="page.invoices.length"/> invoices</source>
+      </segment>
+    </unit>
+    <unit id="5160670575338959233">
+      <segment>
+        <source>No invoice in this view matches the search.</source>
+      </segment>
+    </unit>
     <unit id="5163168762358038394">
       <segment>
         <source>Open invitations</source>
@@ -1201,6 +1338,14 @@
         <source>Width</source>
       </segment>
     </unit>
+    <unit id="4028276237334387329">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Final invoice</source>
+      </segment>
+    </unit>
     <unit id="4036852318232836267">
       <segment>
         <source>You have exported often in the last hour. Please try again in a minute.</source>
@@ -1221,9 +1366,22 @@
         <source>Role</source>
       </segment>
     </unit>
+    <unit id="4200082587767360976">
+      <segment>
+        <source>No invoices yet</source>
+      </segment>
+    </unit>
     <unit id="4200328509857455180">
       <segment>
         <source>Choose a new password</source>
+      </segment>
+    </unit>
+    <unit id="4233423182723023072">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Corrective invoice</source>
       </segment>
     </unit>
     <unit id="4259420107141838090">
@@ -1244,6 +1402,14 @@
     <unit id="5644928329933618033">
       <segment>
         <source>VAT amount is correct</source>
+      </segment>
+    </unit>
+    <unit id="564628000366807090">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Receipt</source>
       </segment>
     </unit>
     <unit id="5652696139680236656">
@@ -1488,6 +1654,14 @@
         <source>Use at least 12 characters.</source>
       </segment>
     </unit>
+    <unit id="6644465440274384349">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Reminder</source>
+      </segment>
+    </unit>
     <unit id="6650633628037596693">
       <segment>
         <source>Try again</source>
@@ -1496,6 +1670,11 @@
     <unit id="6679123668590192351">
       <segment>
         <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
+      </segment>
+    </unit>
+    <unit id="6704791554179160879">
+      <segment>
+        <source>Invoices with a value to check appear here.</source>
       </segment>
     </unit>
     <unit id="6715427768585686995">
@@ -1643,9 +1822,22 @@
         <source>An open invitation for this address is renewed with the role chosen here.</source>
       </segment>
     </unit>
+    <unit id="7141752851326089952">
+      <segment>
+        <source>The invoices could not be loaded. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
     <unit id="7153025548667153636">
       <segment>
         <source>Delete for good…</source>
+      </segment>
+    </unit>
+    <unit id="7155271618173338138">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Pro forma invoice</source>
       </segment>
     </unit>
     <unit id="7172702633032210797">
@@ -1676,6 +1868,11 @@
     <unit id="7242011095909687577">
       <segment>
         <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
+      </segment>
+    </unit>
+    <unit id="730375002837424457">
+      <segment>
+        <source>Loading invoices…</source>
       </segment>
     </unit>
     <unit id="731541641883102183">
@@ -1786,6 +1983,19 @@
     <unit id="7707064510724560844">
       <segment>
         <source>Switch anyway</source>
+      </segment>
+    </unit>
+    <unit id="7717367547854032849">
+      <segment>
+        <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
+      </segment>
+    </unit>
+    <unit id="7760067706118112158">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>Quotation</source>
       </segment>
     </unit>
     <unit id="7764950664633214070">
@@ -1923,6 +2133,11 @@
         <source>For <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ email() }}"/></pc>. If this is not your address, do not continue: the account belongs to whoever reads that mailbox.</source>
       </segment>
     </unit>
+    <unit id="3960913585075657895">
+      <segment>
+        <source>Search invoices</source>
+      </segment>
+    </unit>
     <unit id="4771341509224119461">
       <segment>
         <source>As <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, for <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</source>
@@ -2011,6 +2226,11 @@
     <unit id="827200100431249089">
       <segment>
         <source>Expand sidebar</source>
+      </segment>
+    </unit>
+    <unit id="8274239919017231243">
+      <segment>
+        <source><ph id="0" equiv="kind" disp="kind"/> without a number</source>
       </segment>
     </unit>
     <unit id="8286132465275124807">
@@ -2103,6 +2323,14 @@
         <source>If you leave the page now, they will not be uploaded.</source>
       </segment>
     </unit>
+    <unit id="859571771632747819">
+      <notes>
+        <note category="description">kind of document</note>
+      </notes>
+      <segment>
+        <source>other document</source>
+      </segment>
+    </unit>
     <unit id="8606505657067347661">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="subject"/>” was changed by someone else meanwhile. The list shows it as it is now.</source>
@@ -2121,6 +2349,11 @@
     <unit id="8630152424781323339">
       <segment>
         <source>Enter your email. We will send you a link to choose a new password.</source>
+      </segment>
+    </unit>
+    <unit id="8638404328634468816">
+      <segment>
+        <source>More invoices loaded: <ph id="0" equiv="count" disp="page.invoices.length"/>.</source>
       </segment>
     </unit>
     <unit id="865308055988116092">
