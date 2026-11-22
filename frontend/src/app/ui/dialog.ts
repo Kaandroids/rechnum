@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   effect,
   inject,
   Injectable,
@@ -303,8 +304,11 @@ export class UiDialogs {
     return firstValueFrom(ref.closed).then((result) => result === true);
   }
 
-  /** Explains something, such as what the marks of a page mean; resolves once it is closed. */
-  async inform(title: string, body: TemplateRef<unknown>): Promise<void> {
+  /**
+   * Explains something, such as what the marks of a page mean; resolves once it is closed. It closes
+   * with `owner` too, such as the window it explains, so it never outlives what it is about.
+   */
+  async inform(title: string, body: TemplateRef<unknown>, owner: DestroyRef): Promise<void> {
     const id = `ui-dialog-${nextId++}`;
     const ref = this.dialog.open<void, InformData, UiInformDialog>(UiInformDialog, {
       data: { title, body, id },
@@ -316,6 +320,8 @@ export class UiDialogs {
       panelClass: ROUND_OVERLAY_PANE,
       maxWidth: 'none',
     });
+    const stop = owner.onDestroy(() => ref.close());
     await firstValueFrom(ref.closed);
+    stop();
   }
 }
