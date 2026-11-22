@@ -757,6 +757,15 @@ describe('DocumentWindow', () => {
       return window().querySelector('[data-pages]')!;
     }
 
+    // The pages scroll with the window here: the toolbar stays in view above them.
+    it('keeps the toolbar in view while the pages scroll', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+
+      expect(toolbar().className).toContain('[@media(min-height:32rem)]:sticky');
+    });
+
     it('waits for the pages before it can zoom', async () => {
       await open(ORIGINAL);
 

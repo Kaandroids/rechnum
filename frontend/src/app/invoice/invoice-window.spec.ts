@@ -156,6 +156,8 @@ describe('InvoiceWindow', () => {
     expect(text(header)).toContain('Analysed');
     expect(text(header)).toContain('Invoice RE-2026-11-4711 of Nov 16, 2026');
     expect(window().querySelector('app-pdf-pages')).not.toBeNull();
+    // The pages scroll on their own here: the toolbar above them does not stick over the values.
+    expect(window().querySelector('app-page-toolbar')!.className).not.toContain('sticky');
     expect(text()).toContain('RE-2026-11-4711_Kaiser_Buerobedarf.pdf');
     expect(button('Download the original')).toBeDefined();
   });
@@ -219,7 +221,7 @@ describe('InvoiceWindow', () => {
     await settle();
     expect(document.activeElement?.id).toBe('value-invoiceDate');
     expect(row('invoiceDate')).toBe(
-      'Invoice date 16.11.2026 The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026). 62 % ◆ Please check',
+      'Invoice date 16.11.2026 62 % ◆ Please check The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026).',
     );
 
     counter.click();
