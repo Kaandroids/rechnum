@@ -36,6 +36,12 @@
         <target>Seitenleiste einklappen</target>
       </segment>
     </unit>
+    <unit id="1155146537618256690">
+      <segment state="translated">
+        <source>Invoices come about by themselves: as soon as documents in the inbox are analysed, each invoice found appears here.</source>
+        <target>Rechnungen entstehen von selbst: Sobald Belege im Eingang analysiert sind, erscheint hier jede gefundene Rechnung.</target>
+      </segment>
+    </unit>
     <unit id="1214672368671071012">
       <segment state="translated">
         <source>Forgot password · rechnum</source>
@@ -650,6 +656,12 @@
       <segment state="translated">
         <source>1 file is still being uploaded</source>
         <target>Noch 1 Datei wird hochgeladen</target>
+      </segment>
+    </unit>
+    <unit id="2888943395204837945">
+      <segment state="translated">
+        <source>First <ph id="0" equiv="count" disp="page.invoices.length"/> invoices shown, more can be loaded</source>
+        <target>Die ersten <ph id="0" equiv="count" disp="page.invoices.length"/> Rechnungen angezeigt, weitere können geladen werden</target>
       </segment>
     </unit>
     <unit id="7346198639162287455">
@@ -2372,7 +2384,7 @@
         <target>Trotzdem wechseln</target>
       </segment>
     </unit>
-    <unit id="7717367547854032849">
+    <unit id="622433713205081031">
       <segment state="translated">
         <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
         <target>Rechnungen entstehen von selbst: Laden Sie Belege im Eingang hoch, rechnum analysiert sie und legt für jede Rechnung einen Eintrag an.</target>
