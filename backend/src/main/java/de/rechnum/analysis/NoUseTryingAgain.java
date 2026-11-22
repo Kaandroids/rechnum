@@ -10,8 +10,4 @@ abstract class NoUseTryingAgain extends RuntimeException {
     NoUseTryingAgain(String message) {
         super(message);
     }
-
-    NoUseTryingAgain(String message, Throwable cause) {
-        super(message, cause);
-    }
 }

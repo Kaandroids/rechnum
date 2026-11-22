@@ -16,14 +16,13 @@ final class PrintedAddresses {
     private static final Pattern STREET_SHORT = Pattern.compile("strasse|str\\.|str(?= |$|\\d)");
     private static final Pattern STREET_BEFORE_NUMBER = Pattern.compile("straße(?=\\d)");
     private static final Pattern NUMBER_LETTER = Pattern.compile("(\\d) ([a-z])(?= |$)");
-    private static final Pattern NUMBER_TO_NUMBER = Pattern.compile("(\\d) ?- ?(\\d)");
+    // A range of house numbers, "1 - 3" or "1 - 3 - 5", not a number and whatever follows a dash ("12 - 3. OG").
+    private static final Pattern NUMBER_TO_NUMBER = Pattern.compile("(\\d) ?- ?(?=\\d+[a-z]?(?: |$))");
     private static final Pattern TRAILING_MARKS = Pattern.compile("[.,]+$");
 
-    // The letters of a country before a postcode, as "D-10115" or "A 1010": the ones in use, not any letters, which
-    // may belong to the postcode itself.
-    private static final Pattern COUNTRY_BEFORE_POSTCODE = Pattern.compile(
-            "^(?:D|DE|A|AT|CH|FL|LI|F|FR|I|IT|NL|B|BE|L|LU|PL|CZ|DK|S|SE|E|ES) ?[- ] ?(?=\\d)",
-            Pattern.CASE_INSENSITIVE);
+    // Letters before a postcode, as "D-10115" or "A 1010". They are taken off only if they name a country, since
+    // letters may belong to the postcode itself.
+    private static final Pattern LETTERS_BEFORE_POSTCODE = Pattern.compile("^([A-Za-z]{1,3}) ?[- ] ?(?=\\d)");
 
     // Every country of ISO 3166 (about 250) by its code, by its name in German and in English and by its name in its
     // own languages, and the names documents use besides. The names come from the Java runtime's language data, which
@@ -44,14 +43,18 @@ final class PrintedAddresses {
         street = STREET_SHORT.matcher(street).replaceAll("straße");
         street = STREET_BEFORE_NUMBER.matcher(street).replaceAll("straße ");
         street = NUMBER_LETTER.matcher(street).replaceAll("$1$2");
-        street = NUMBER_TO_NUMBER.matcher(street).replaceAll("$1-$2");
+        street = NUMBER_TO_NUMBER.matcher(street).replaceAll("$1-");
         return Normalised.of(TRAILING_MARKS.matcher(street).replaceFirst(""));
     }
 
     /** A postcode without the country's letters before it, such as {@code 10115} for {@code D-10115}. */
     static Normalised postcode(String printed) {
+        var postcode = Printed.plain(printed);
+        var letters = LETTERS_BEFORE_POSTCODE.matcher(postcode);
         return Normalised.of(
-                COUNTRY_BEFORE_POSTCODE.matcher(Printed.plain(printed)).replaceFirst(""));
+                letters.find() && COUNTRIES.containsKey(key(letters.group(1)))
+                        ? postcode.substring(letters.end())
+                        : postcode);
     }
 
     /** A country as its two-letter code (ISO 3166), such as {@code DE} for {@code Deutschland}. */
@@ -88,6 +91,17 @@ final class PrintedAddresses {
                 Map.entry("brd", "DE"),
                 Map.entry("bundesrepublik deutschland", "DE"),
                 Map.entry("a", "AT"),
+                // The letters cars carry, which addresses put before a postcode.
+                Map.entry("f", "FR"),
+                Map.entry("i", "IT"),
+                Map.entry("b", "BE"),
+                Map.entry("l", "LU"),
+                Map.entry("e", "ES"),
+                Map.entry("s", "SE"),
+                Map.entry("h", "HU"),
+                Map.entry("n", "NO"),
+                Map.entry("p", "PT"),
+                Map.entry("fl", "LI"),
                 Map.entry("republik österreich", "AT"),
                 Map.entry("uk", "GB"),
                 Map.entry("england", "GB"),

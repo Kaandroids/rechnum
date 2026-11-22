@@ -24,7 +24,7 @@ record Normalised(@Nullable String value, @Nullable Doubt doubt) {
     enum Doubt {
         /** Not a date in any notation rechnum reads, or a day that does not exist. */
         NOT_A_DATE,
-        /** A date long past or far ahead, as a mistyped or misread year gives. */
+        /** A date in a year no document rechnum takes in can bear, as a mistyped or misread year gives. */
         IMPLAUSIBLE_DATE,
         /** A period whose last day lies before its first. */
         PERIOD_ENDS_BEFORE_IT_STARTS,
