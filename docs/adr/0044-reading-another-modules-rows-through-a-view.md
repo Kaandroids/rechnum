@@ -10,7 +10,7 @@ Modules use each other only through their public API (ADR 0001). For single reco
 ## Decision
 
 - **A module that lets others read its rows in their queries publishes a view** of exactly the columns it shares, in its own migration, and owns it like its tables. Other modules read the view, never the tables behind it.
-- **The view is `security_invoker`**, so the reader's row-level security applies as on the table (ADR 0020), and grants `rechnum_app` only `select`.
+- **The view is `security_invoker`**, so the reader's row-level security applies as on the table (ADR 0020), and grants `rechnum_app` only `select`. A test fails for a view the application can read that is not.
 - The first is `document_standing` (id, tenant, file name, arrival, trash), read by the invoices.
 - Writes still go through the owning module's Java API; a view is for reading only.
 
