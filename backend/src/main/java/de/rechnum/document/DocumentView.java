@@ -4,8 +4,8 @@ package de.rechnum.document;
 enum DocumentView {
     /** Every document not in the trash. */
     INBOX("discarded_at is null"),
-    /** Those of them something is in doubt about. */
-    ATTENTION("discarded_at is null and state = 'NEEDS_ATTENTION'"),
+    /** Those of them a person has to act on: in doubt as a copy, or stopped by the analysis (ADR 0043). */
+    ATTENTION("discarded_at is null and (state = 'NEEDS_ATTENTION' or action_reason is not null)"),
     /** Discarded documents, until they are deleted for good or the year after their discarding ends. */
     TRASH("discarded_at is not null");
 

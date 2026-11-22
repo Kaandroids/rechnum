@@ -38,7 +38,8 @@ class DocumentListing {
             DocumentState.valueOf(row.getString("state")),
             row.getObject("duplicate_of", UUID.class),
             instant(row.getObject("discarded_at", OffsetDateTime.class)),
-            row.getObject("discarded_by", UUID.class));
+            row.getObject("discarded_by", UUID.class),
+            reason(row.getString("action_reason")));
 
     // Names in German order: Ä with A, Ö with O, not after Z.
     private static final Collator GERMAN = Collator.getInstance(Locale.GERMAN);
@@ -55,7 +56,7 @@ class DocumentListing {
 
     private static final String SELECT = """
             select id, file_name, size_bytes, sha256, uploaded_by, uploaded_at, state, duplicate_of, discarded_at,
-                   discarded_by
+                   discarded_by, action_reason
             from documents
             where tenant_id = :organization""";
 
@@ -116,7 +117,8 @@ class DocumentListing {
                             row.state(),
                             row.duplicateOf(),
                             row.discardedAt(),
-                            row.discardedAt() == null ? null : person(row.discardedBy(), profiles, members));
+                            row.discardedAt() == null ? null : person(row.discardedBy(), profiles, members),
+                            row.actionReason());
                 })
                 .toList();
     }
@@ -183,6 +185,10 @@ class DocumentListing {
         return new DocumentPerson(name.firstName(), name.lastName(), !named && member ? profile.email() : null);
     }
 
+    private static @Nullable DocumentActionReason reason(@Nullable String reason) {
+        return reason == null ? null : DocumentActionReason.valueOf(reason);
+    }
+
     private static @Nullable Instant instant(@Nullable OffsetDateTime time) {
         return time == null ? null : time.toInstant();
     }
@@ -197,7 +203,8 @@ class DocumentListing {
             DocumentState state,
             @Nullable UUID duplicateOf,
             @Nullable Instant discardedAt,
-            @Nullable UUID discardedBy) {}
+            @Nullable UUID discardedBy,
+            @Nullable DocumentActionReason actionReason) {}
 
     /** Where a page begins: after this document in the order of the list. */
     record Cursor(Instant uploadedAt, UUID id) {}
@@ -276,6 +283,7 @@ class DocumentListing {
      *     {@code NEEDS_ATTENTION}, and kept as the record once a person keeps it as a document of its own
      * @param discardedAt when it was put in the trash
      * @param discardedBy who put it there, while it is; all empty once their account is deleted
+     * @param actionReason why the analysis stopped it and a person has to act on it (ADR 0043); null if nothing does
      */
     record DocumentSummary(
             UUID id,
@@ -298,7 +306,9 @@ class DocumentListing {
             @Nullable
             Instant discardedAt,
 
-            @Schema(types = {"object", "null"}) @Nullable DocumentPerson discardedBy) {}
+            @Schema(types = {"object", "null"}) @Nullable DocumentPerson discardedBy,
+
+            @Schema(types = {"string", "null"}) @Nullable DocumentActionReason actionReason) {}
 
     /** Who uploaded or discarded a document; all empty once their account is deleted. */
     record DocumentPerson(

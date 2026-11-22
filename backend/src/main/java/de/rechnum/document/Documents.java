@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -41,6 +42,34 @@ public class Documents {
                 .query(OffsetDateTime.class)
                 .optional()
                 .map(OffsetDateTime::toInstant);
+    }
+
+    /**
+     * Holds the document until the caller's transaction ends, before the analysis ends its run. A decision about the
+     * document, such as a discard, holds it before the run too, so the two wait for each other instead of each holding
+     * what the other needs.
+     *
+     * @return whether the document is still there
+     */
+    public boolean holdForAnalysis(UUID documentId) {
+        return jdbc.sql("select id from documents where id = ? for no key update")
+                .param(documentId)
+                .query(UUID.class)
+                .optional()
+                .isPresent();
+    }
+
+    /**
+     * Records what the analysis made of the document (ADR 0043): it asks for a person's action for the reason given, or
+     * no longer does once a later run let it through. In the caller's transaction and in the organization row-level
+     * security is set to there, as the analysis works outside requests; hold the document first.
+     *
+     * @param reason why it needs action, or null if it does not
+     */
+    public void analysed(UUID documentId, @Nullable DocumentActionReason reason) {
+        jdbc.sql("update documents set action_reason = ? where id = ?")
+                .params(reason == null ? null : reason.name(), documentId)
+                .update();
     }
 
     /** @param inDoubt whether it is in doubt as an exact copy of another document */
