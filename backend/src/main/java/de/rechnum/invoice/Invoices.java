@@ -4,12 +4,14 @@ import de.rechnum.audit.AuditEvent;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -138,6 +140,43 @@ public class Invoices {
                 recorded(id)));
         return id;
     }
+
+    /**
+     * The invoices of these documents, as a line under each document names them. A document without an invoice, or of
+     * another organization, is not among them. In the caller's transaction and in the given organization.
+     */
+    public Map<UUID, OfDocument> ofDocuments(UUID organizationId, Collection<UUID> documentIds) {
+        var found = new LinkedHashMap<UUID, OfDocument>();
+        if (documentIds.isEmpty()) {
+            return found;
+        }
+        jdbc.sql("""
+                        select i.document_id, i.id,
+                               max(f.printed) filter (where f.field = 'identity.invoiceNumber') as number,
+                               max(f.printed) filter (where f.field = 'sender.name') as sender
+                        from invoices i
+                        left join invoice_fields f on f.tenant_id = i.tenant_id and f.invoice_id = i.id
+                            and f.field in ('identity.invoiceNumber', 'sender.name')
+                        where i.tenant_id = :organization and i.document_id in (:documents)
+                        group by i.document_id, i.id""")
+                .param("organization", organizationId)
+                .param("documents", documentIds)
+                .query((row, number) -> found.put(
+                        row.getObject("document_id", UUID.class),
+                        new OfDocument(
+                                row.getObject("id", UUID.class), row.getString("number"), row.getString("sender"))))
+                .list();
+        return found;
+    }
+
+    /**
+     * An invoice as the document it was read from names it.
+     *
+     * @param number the invoice's number as printed
+     * @param sender the sender's name as printed
+     */
+    public record OfDocument(
+            UUID id, @Nullable String number, @Nullable String sender) {}
 
     /**
      * The invoice as an audit entry keeps it: its document, its status, what it was judged by, and for each value the
