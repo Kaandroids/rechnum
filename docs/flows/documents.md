@@ -32,7 +32,7 @@ sequenceDiagram
 
 | Step | Who | Endpoint |
 |---|---|---|
-| List a view of the inbox (inbox, action needed, trash), newest first, paged. "Action needed" is what people read for the state `NEEDS_ATTENTION` and the view `ATTENTION` | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/documents?view=…` |
+| List a view of the inbox (inbox, action needed, trash), newest first, paged. "Action needed" is what people read for the view `ATTENTION`: documents in doubt as a copy (state `NEEDS_ATTENTION`) or stopped by the analysis (`actionReason`, ADR 0043) | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/documents?view=…` |
 | Search a view: a part of the file name, who uploaded it, since when (#317); paged like the list | Same | `POST …/documents/search` |
 | Count the documents of each view, for the tabs; with a search, how many match in each | Same | `GET …/documents/counts`, `POST …/documents/search/counts` |
 | List who uploaded documents, to filter by, named as the documents name them | Same | `GET …/documents/uploaders` |
@@ -94,5 +94,7 @@ stateDiagram-v2
     Trash --> NeedsAttention: restore (as it was,<br/>or an exact copy is now outside the trash)
     Trash --> [*]: delete for good, or after the year following the discarding
 ```
+
+Why the analysis stopped a document is apart from the state too: `actionReason` is `NOT_AN_INVOICE` or `SEVERAL_DOCUMENTS` once a run's gate stopped it, and cleared by a later run that lets it through ([analysis](analysis.md), ADR 0043). Such a document is in the view "Action needed" as a copy in doubt is.
 
 Being in the trash is apart from the state: a restored document returns to the state it had, unless restoring finds an exact copy outside the trash of one never taken for a copy (ADR 0031). Keeping, discarding and restoring need `EDIT_DOCUMENTS` (#262); deleting from the trash `DELETE_DOCUMENTS`, owners and admins only (#263). Later milestones add checked, released and exported; released documents are locked and cannot be discarded (ADR 0034).
