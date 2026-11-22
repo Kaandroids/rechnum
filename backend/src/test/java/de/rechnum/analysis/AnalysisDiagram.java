@@ -73,7 +73,8 @@ final class AnalysisDiagram {
                             .append(ends.stream().map(AnalysisDiagram::label).collect(Collectors.joining("<br/>")))
                             .append("\"| over")
                             .append(number)
-                            .append("([Run done<br/>no further step, no invoice<br/>audit entry document.analysed])\n");
+                            .append(
+                                    "([Run done<br/>no further step, no invoice<br/>the document asks for action, saying why<br/>audit entry document.analysed])\n");
                 }
             }
             // AnalysisOutcome: what the worker writes with the run's end.
