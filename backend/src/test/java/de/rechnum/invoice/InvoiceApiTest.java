@@ -81,7 +81,7 @@ class InvoiceApiTest {
         assertThat(row.get("invoiceDate").asString()).isEqualTo("2026-11-16");
         assertThat(row.get("status").asString()).isEqualTo("ANALYSED");
         assertThat(row.get("documentId").asString()).isEqualTo(documentOf(older).toString());
-        assertThat(page.get("nextId").isNull()).isTrue();
+        assertThat(page.get("nextDocumentId").isNull()).isTrue();
     }
 
     @Test
@@ -175,8 +175,9 @@ class InvoiceApiTest {
         assertThat(ids(search("{\"query\":\"114\"}"))).containsExactly(schulz.toString());
         assertThat(ids(search("{\"query\":\"re-2026\"}"))).containsExactly(kaiser.toString());
         assertThat(ids(search("{\"query\":\"e\",\"view\":\"ACTION_NEEDED\"}"))).containsExactly(schulz.toString());
-        // A % is searched for as itself, not as "anything".
+        // A % or _ is searched for as itself, not as "anything".
         assertThat(ids(search("{\"query\":\"%\"}"))).isEmpty();
+        assertThat(ids(search("{\"query\":\"RE_2026\"}"))).isEmpty();
         assertThat(read(mvc.post()
                         .uri("/api/organizations/current/invoices/search/counts")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -196,15 +197,15 @@ class InvoiceApiTest {
         assertThat(ids(page)).containsExactly(third.toString(), second.toString());
         var rest = read(mvc.get()
                 .uri(
-                        "/api/organizations/current/invoices?size=2&beforeArrivedAt={at}&beforeId={id}",
+                        "/api/organizations/current/invoices?size=2&beforeArrivedAt={at}&beforeDocumentId={id}",
                         page.get("nextArrivedAt").asString(),
-                        page.get("nextId").asString())
+                        page.get("nextDocumentId").asString())
                 .with(viewer.accessToken()));
 
         assertThat(ids(rest)).containsExactly(first.toString());
-        assertThat(rest.get("nextId").isNull()).isTrue();
+        assertThat(rest.get("nextDocumentId").isNull()).isTrue();
         assertThat(mvc.get()
-                        .uri("/api/organizations/current/invoices?beforeId={id}", first)
+                        .uri("/api/organizations/current/invoices?beforeDocumentId={id}", documentOf(first))
                         .with(viewer.accessToken()))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
@@ -228,14 +229,34 @@ class InvoiceApiTest {
                 .isEqualTo(json.readTree("{\"all\":0,\"actionNeeded\":0}"));
     }
 
+    // A search pages on as the list does, with the cursor in the body.
+    @Test
+    void aSearchPagesOnWhereThePageBeforeEnded() {
+        var first = invoice("Weber A", "1", InvoiceStatus.ANALYSED);
+        invoice("Schulz", "2", InvoiceStatus.ANALYSED);
+        var third = invoice("Weber C", "3", InvoiceStatus.ANALYSED);
+
+        var page = search("{\"query\":\"weber\",\"size\":1}");
+        assertThat(ids(page)).containsExactly(third.toString());
+        var rest = search("{\"query\":\"weber\",\"size\":1,\"beforeArrivedAt\":\""
+                + page.get("nextArrivedAt").asString() + "\",\"beforeDocumentId\":\""
+                + page.get("nextDocumentId").asString() + "\"}");
+
+        assertThat(ids(rest)).containsExactly(first.toString());
+    }
+
+    // The database refuses a zero character in a text: a 400, not a 500.
     @Test
     void aSearchWithAZeroCharacterIsRefusedNotFailed() {
-        assertThat(mvc.post()
-                        .uri("/api/organizations/current/invoices/search")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"query\":\"a\\u0000b\"}")
-                        .with(viewer.accessToken()))
-                .hasStatus(HttpStatus.BAD_REQUEST);
+        for (var uri : List.of(
+                "/api/organizations/current/invoices/search", "/api/organizations/current/invoices/search/counts")) {
+            assertThat(mvc.post()
+                            .uri(uri)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"query\":\"a\\u0000b\"}")
+                            .with(viewer.accessToken()))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
     }
 
     private JsonNode search(String body) {
