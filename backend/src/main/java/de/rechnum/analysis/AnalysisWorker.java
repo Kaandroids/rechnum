@@ -233,6 +233,11 @@ class AnalysisWorker {
         holding(
                 waiting,
                 () -> {
+                    // The document before its run, as a discard takes them, so the two never wait for each other.
+                    if (!outcome.hold(documentId)) {
+                        // Deleted for good meanwhile, and the run with it: nothing to end.
+                        return null;
+                    }
                     var ended = jdbc.sql("update analysis_runs set status = 'DONE', finished_at = now() where id = ?")
                             .param(waiting.runId())
                             .update();
@@ -527,6 +532,15 @@ class AnalysisWorker {
 
         /** @param given what the steps gave, by step id; those after the place the run ended at are missing */
         void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given);
+
+        /**
+         * Holds what the end will change and others hold before the run, first in the transaction that ends it.
+         *
+         * @return whether there is still a document to end the run for
+         */
+        default boolean hold(UUID documentId) {
+            return true;
+        }
     }
 
     /** @param claim what marks the run as taken by this worker */

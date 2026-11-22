@@ -1,6 +1,8 @@
 package de.rechnum.analysis;
 
 import de.rechnum.audit.AuditEvent;
+import de.rechnum.document.DocumentActionReason;
+import de.rechnum.document.Documents;
 import de.rechnum.invoice.AnalysedInvoice;
 import de.rechnum.invoice.AnalysedInvoice.Place;
 import de.rechnum.invoice.AnalysedInvoice.Service;
@@ -20,30 +22,48 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * What a run that is done leaves behind (ADR 0039): the document's invoice, if the run passed the gate, and the audit
- * entry of the analysis with its result. Written by the worker in the transaction that ends the run and only while it
- * still holds the run: a run cancelled meanwhile, because its document went to the trash, leaves nothing.
+ * What a run that is done leaves behind (ADR 0039): the document's invoice if the run passed the gate, or else why the
+ * document asks for a person's action (ADR 0043), and the audit entry of the analysis with its result. Written by the
+ * worker in the transaction that ends the run and only while it still holds the run: a run cancelled meanwhile, because
+ * its document went to the trash, leaves nothing.
  */
 @Component
 class AnalysisOutcome implements AnalysisWorker.RunEnd {
 
     private final Invoices invoices;
+    private final Documents documents;
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
 
-    AnalysisOutcome(Invoices invoices, JdbcClient jdbc, ApplicationEventPublisher events) {
+    AnalysisOutcome(Invoices invoices, Documents documents, JdbcClient jdbc, ApplicationEventPublisher events) {
         this.invoices = invoices;
+        this.documents = documents;
         this.jdbc = jdbc;
         this.events = events;
+    }
+
+    @Override
+    public boolean hold(UUID documentId) {
+        return documents.holdForAnalysis(documentId);
     }
 
     @Override
     public void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given) {
         var gate = given.get("gate");
         var read = given.get("read");
+        var result = Gate.Result.valueOf(gate.get("result").asString());
+        // A document the gate stopped asks for a person's action and says why; one it let through no longer does,
+        // whatever an earlier run said (ADR 0043).
+        documents.analysed(
+                documentId,
+                switch (result) {
+                    case INVOICE -> null;
+                    case NOT_AN_INVOICE -> DocumentActionReason.NOT_AN_INVOICE;
+                    case SEVERAL_DOCUMENTS -> DocumentActionReason.SEVERAL_DOCUMENTS;
+                });
         var analysed = new LinkedHashMap<String, @Nullable Object>();
         analysed.put("run", runId);
-        analysed.put("result", gate.get("result").asString());
+        analysed.put("result", result.name());
         analysed.put("kind", read.at("/document/kind/value").asString());
         var assessed = given.get("assess");
         if (assessed != null) {
