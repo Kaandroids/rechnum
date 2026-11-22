@@ -1,5 +1,5 @@
 import { InteractivityChecker } from '@angular/cdk/a11y';
-import { Component, TemplateRef, viewChild } from '@angular/core';
+import { Component, DestroyRef, TemplateRef, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmTone, UiDialogs } from './dialog';
 
@@ -270,6 +270,7 @@ describe('UiDialogs.inform', () => {
     const closed = TestBed.inject(UiDialogs).inform(
       'What the marks mean',
       host.componentInstance.body(),
+      host.componentRef.injector.get(DestroyRef),
     );
     await settle();
 
@@ -286,5 +287,22 @@ describe('UiDialogs.inform', () => {
 
     button.click();
     await expect(closed).resolves.toBeUndefined();
+  });
+
+  // It never outlives what it explains, such as the window it was opened from.
+  it('closes with what it explains', async () => {
+    const host = TestBed.createComponent(InformHost);
+    host.detectChanges();
+    const closed = TestBed.inject(UiDialogs).inform(
+      'What the marks mean',
+      host.componentInstance.body(),
+      host.componentRef.injector.get(DestroyRef),
+    );
+    await settle();
+
+    host.destroy();
+
+    await expect(closed).resolves.toBeUndefined();
+    expect(document.querySelector('ui-inform-dialog')).toBeNull();
   });
 });

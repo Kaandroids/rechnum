@@ -3,7 +3,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { InvoiceDetail, InvoiceSummary, InvoiceValue } from '../api';
-import { authPageProviders, settle, signIn } from '../auth/testing';
+import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
 import { OpenedPdf, PdfRenderer } from '../document/pdf-renderer';
 import { Organizations } from '../organization/organizations';
 import { answerSelection, organization, VIEWER } from '../organization/testing';
@@ -63,6 +63,30 @@ function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
       value('recipient.name', 'Muster GmbH'),
     ],
     ...details,
+  };
+}
+
+/** The invoice without these values, as one whose document does not print them. */
+function without(...fields: string[]): InvoiceDetail {
+  const invoice = detail();
+  return { ...invoice, values: invoice.values.filter((each) => !fields.includes(each.field)) };
+}
+
+/** The invoice with these values read, as printed; the kind as the model names it. */
+function withValues(
+  read: Record<string, string>,
+  details: Partial<InvoiceDetail> = {},
+): InvoiceDetail {
+  const invoice = detail(details);
+  return {
+    ...invoice,
+    values: invoice.values.map((each) =>
+      read[each.field] === undefined
+        ? each
+        : each.field === 'document.kind'
+          ? { ...each, value: read[each.field] }
+          : { ...each, printed: read[each.field], value: read[each.field] },
+    ),
   };
 }
 
@@ -214,7 +238,7 @@ describe('InvoiceWindow', () => {
     // Closed, each group says how many of its values to check.
     expect(text(button('Identity'))).toContain('1 to check');
     expect(text(button('Sender'))).toContain('1 to check');
-    const counter = button('2 values to check: go to the next');
+    const counter = button('2 to check: go to the next value');
     expect(text(counter)).toBe('◆ 2 to check');
 
     counter.click();
@@ -245,7 +269,7 @@ describe('InvoiceWindow', () => {
     expect(text()).toContain(
       'Not sure enough on average: the analysis is at 82 %, your organization asks for 85 %. Please check the invoice as a whole.',
     );
-    expect(window().querySelector('[aria-label$="to check: go to the next"]')).toBeNull();
+    expect(window().querySelector('[aria-label$="to check: go to the next value"]')).toBeNull();
   });
 
   it('explains the marks in a small window, with the organization’s thresholds', async () => {
@@ -264,7 +288,8 @@ describe('InvoiceWindow', () => {
   it('shows a skeleton while the invoice loads', async () => {
     const { http } = await open();
 
-    expect(window().querySelector('[role="status"]')?.getAttribute('aria-label')).toBe(
+    // Read out from its content: a live region does not read its name.
+    expect(window().querySelector('[role="status"]')?.textContent?.trim()).toBe(
       'Loading the invoice',
     );
     expect(window().querySelector('[aria-label="What the marks mean"]')).toBeNull();
@@ -327,7 +352,17 @@ describe('InvoiceWindow', () => {
     const { http } = await open({ ...SUMMARY, sender, number, kind: 'ABSCHLAGSRECHNUNG' });
     const fileName =
       'Eingangsrechnung_Generalunternehmer_Baustelle_Musterstraße_123_Abschlagszahlung_Nr_7_von_12.pdf';
-    await loaded(http, detail({ fileName }));
+    await loaded(
+      http,
+      withValues(
+        {
+          'sender.name': sender,
+          'identity.invoiceNumber': number,
+          'document.kind': 'ABSCHLAGSRECHNUNG',
+        },
+        { fileName },
+      ),
+    );
 
     const title = window().querySelector('#invoice-window-title')!;
     expect(title.textContent).toContain(sender);
@@ -339,7 +374,7 @@ describe('InvoiceWindow', () => {
 
   it('names what the document does not say in the header', async () => {
     const { http } = await open({ ...SUMMARY, sender: null, number: null, invoiceDate: null });
-    await loaded(http);
+    await loaded(http, without('sender.name', 'identity.invoiceNumber', 'identity.invoiceDate'));
 
     expect(window().querySelector('#invoice-window-title')!.textContent?.trim()).toBe(
       'Sender not found',
@@ -402,13 +437,13 @@ describe('InvoiceWindow', () => {
 
   it('names the number alone, or the date alone, when the document says only that', async () => {
     const { http } = await open({ ...SUMMARY, invoiceDate: null });
-    await loaded(http);
+    await loaded(http, without('identity.invoiceDate'));
     expect(text()).toContain('Invoice · RE-2026-11-4711');
   });
 
   it('names the date alone when the document has no number', async () => {
     const { http } = await open({ ...SUMMARY, number: null });
-    await loaded(http);
+    await loaded(http, without('identity.invoiceNumber'));
     expect(text()).toContain('Invoice of Nov 16, 2026');
   });
 
@@ -422,7 +457,7 @@ describe('InvoiceWindow', () => {
     );
     await loaded(http, invoice);
 
-    button('1 value to check: go to it').click();
+    button('1 to check: go to it').click();
     await settle();
     expect(document.activeElement?.id).toBe('value-recipientName');
   });
@@ -435,5 +470,90 @@ describe('InvoiceWindow', () => {
     button('Close').click();
 
     await expect(closed).resolves.toBeUndefined();
+  });
+
+  // A download waits for the file the window is loading, and asks for it only once however often it is pressed.
+  it('downloads the file it is loading once it is there, and only once', async () => {
+    const { http } = await open();
+    http.expectOne(INVOICE).flush(detail());
+    await settle();
+    await settle();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
+    try {
+      button('Download the original').click();
+      button('Download the original').click();
+      await settle();
+      http.expectOne(FILE).flush(new Blob(['%PDF-1.7']));
+      await settle();
+      await settle();
+
+      expect(click).toHaveBeenCalledOnce();
+    } finally {
+      click.mockRestore();
+      create.mockRestore();
+    }
+  });
+
+  // The invoice may have been analysed again since the list was read: the head follows the invoice.
+  it('takes the head from the invoice once it is loaded', async () => {
+    const { http } = await open();
+    const invoice = detail({ status: 'ACTION_NEEDED' });
+    invoice.values = invoice.values.map((each) =>
+      each.field === 'sender.name' ? { ...each, printed: 'Kaiser Büro GmbH' } : each,
+    );
+    await loaded(http, invoice);
+
+    expect(window().querySelector('#invoice-window-title')!.textContent?.trim()).toBe(
+      'Kaiser Büro GmbH',
+    );
+    expect(text(window().querySelector('ui-status')!)).toBe('Action needed');
+  });
+
+  it('closes the explanation of the marks with the window', async () => {
+    const { http, ref } = await open();
+    await loaded(http);
+    button('What the marks mean').click();
+    await settle();
+    expect(document.querySelector('ui-inform-dialog')).not.toBeNull();
+
+    ref.close();
+    await settle();
+
+    expect(document.querySelector('ui-inform-dialog')).toBeNull();
+  });
+
+  // Access lost meanwhile: trying again cannot help, and the permissions are loaded again.
+  it('says when invoices may no longer be seen, and loads the permissions again', async () => {
+    const { http } = await open();
+    http.expectOne(INVOICE).flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle();
+    http.expectOne('/api/organizations').flush([organization('org-1', 'Muster GmbH')]);
+    await settle();
+    http
+      .match('/api/auth/organization')
+      .forEach((request) =>
+        request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+      );
+    await settle();
+    await settle();
+
+    expect(text()).toContain('You may no longer see invoices in this organization.');
+    expect(button('Try again')).toBeUndefined();
+  });
+
+  // The counter says what to check; the note on the average is for when no single value stands out.
+  it('leaves the note on the average to an invoice without a value to check', async () => {
+    const { http } = await open();
+    const invoice = detail({ status: 'ACTION_NEEDED', averageConfidence: 70 });
+    invoice.values = invoice.values.map((each) =>
+      each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'] } : each,
+    );
+    await loaded(http, invoice);
+
+    expect(text()).not.toContain('Not sure enough on average');
+    expect(text()).toContain('1 to check');
   });
 });

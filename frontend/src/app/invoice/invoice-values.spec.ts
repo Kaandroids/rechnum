@@ -45,6 +45,19 @@ describe('valueGroups', () => {
     expect(shown.get('several')?.value).toBe('No');
   });
 
+  // An answer without a value determined nothing: never shown as an empty kind or as a "Yes".
+  it('shows what the analysis did not determine as not on the document', () => {
+    const shown = rows(
+      invoice([
+        read('document.kind', '', { value: undefined, printed: undefined }),
+        read('document.severalDocuments', '', { value: undefined, printed: undefined }),
+      ]),
+    );
+
+    expect(shown.get('kind')?.value).toBeNull();
+    expect(shown.get('several')?.value).toBeNull();
+  });
+
   it('shows the values a document only sometimes has, and only when it has them', () => {
     const shown = rows(
       invoice([
