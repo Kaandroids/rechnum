@@ -632,8 +632,9 @@
       </segment>
     </unit>
     <unit id="2415322164901361125">
-      <segment state="initial">
+      <segment state="translated">
         <source>You may no longer see invoices in this organization.</source>
+        <target>Sie dürfen in dieser Organisation keine Rechnungen mehr sehen.</target>
       </segment>
     </unit>
     <unit id="2488802128673382183">
