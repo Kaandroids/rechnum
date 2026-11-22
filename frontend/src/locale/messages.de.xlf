@@ -66,6 +66,12 @@
         <target>Ein gelöschtes Konto</target>
       </segment>
     </unit>
+    <unit id="7471662460607121858">
+      <segment state="translated">
+        <source>Loading the invoice</source>
+        <target>Rechnung wird geladen</target>
+      </segment>
+    </unit>
     <unit id="7474872422942479084">
       <segment state="translated">
         <source>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
@@ -169,6 +175,15 @@
         <target>Konto einrichten</target>
       </segment>
     </unit>
+    <unit id="894965666917873756">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment state="translated">
+        <source>Document</source>
+        <target>Beleg</target>
+      </segment>
+    </unit>
     <unit id="8950078302141516540">
       <segment state="translated">
         <source>No invoices found</source>
@@ -235,6 +250,12 @@
         <target>Zoomstufe</target>
       </segment>
     </unit>
+    <unit id="1531087447057312384">
+      <segment state="translated">
+        <source>Please check: the reason is under the value.</source>
+        <target>Bitte prüfen: Der Grund steht unter der Angabe.</target>
+      </segment>
+    </unit>
     <unit id="6453098595803131790">
       <segment state="translated">
         <source>Page <ph id="0" equiv="INTERPOLATION" disp="{{ visiblePage() }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ count }}"/></source>
@@ -259,6 +280,12 @@
         <target>Menü schließen</target>
       </segment>
     </unit>
+    <unit id="1576629986224581328">
+      <segment state="translated">
+        <source>One document in the file</source>
+        <target>Ein Beleg in der Datei</target>
+      </segment>
+    </unit>
     <unit id="1582817270688275777">
       <segment state="translated">
         <source>Must not begin with an equals sign (=), plus (+), minus (-) or at sign (@), also after spaces.</source>
@@ -269,6 +296,12 @@
       <segment state="translated">
         <source>Only owners and administrators can delete for good. What you do not restore is deleted on the day shown.</source>
         <target>Endgültig löschen können nur Inhaber und Verwaltung. Was Sie nicht zurückholen, wird am angegebenen Tag gelöscht.</target>
+      </segment>
+    </unit>
+    <unit id="1602324406300235133">
+      <segment state="translated">
+        <source>derived</source>
+        <target>abgeleitet</target>
       </segment>
     </unit>
     <unit id="1616102757855967475">
@@ -307,6 +340,12 @@
         <target>hat <ph id="0" equiv="email" disp="email"/> eingeladen.</target>
       </segment>
     </unit>
+    <unit id="1728323424162362283">
+      <segment state="translated">
+        <source>This invoice no longer exists, or its document is in the trash.</source>
+        <target>Diese Rechnung gibt es nicht mehr, oder ihr Beleg liegt im Papierkorb.</target>
+      </segment>
+    </unit>
     <unit id="176582944453303482">
       <segment state="translated">
         <source>Filter the audit log</source>
@@ -337,6 +376,12 @@
         <target>Wir senden einen Link, der 7 Tage gültig ist. Ohne Konto wird es beim Annehmen angelegt.</target>
       </segment>
     </unit>
+    <unit id="1805506778275601584">
+      <segment state="translated">
+        <source>Values</source>
+        <target>Angaben</target>
+      </segment>
+    </unit>
     <unit id="1830060481833151980">
       <segment state="translated">
         <source>See the organization and its members.</source>
@@ -349,6 +394,12 @@
         <target>Einklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
       </segment>
     </unit>
+    <unit id="1847047605496409443">
+      <segment state="translated">
+        <source>Street</source>
+        <target>Straße</target>
+      </segment>
+    </unit>
     <unit id="1891099440805315549">
       <segment state="translated">
         <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
@@ -359,6 +410,12 @@
       <segment state="translated">
         <source>Create an organization · rechnum</source>
         <target>Organisation anlegen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="1934843952962746202">
+      <segment state="translated">
+        <source>The check digit of this VAT ID does not fit: please compare it with the document.</source>
+        <target>Die Prüfziffer dieser USt-IdNr. stimmt nicht: bitte mit dem Beleg vergleichen.</target>
       </segment>
     </unit>
     <unit id="1952731229772601491">
@@ -419,6 +476,12 @@
       <segment state="translated">
         <source>Enter a valid email address.</source>
         <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
+      </segment>
+    </unit>
+    <unit id="212875248806482016">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="count"/> values to check: go to the next</source>
+        <target><ph id="0" equiv="count" disp="count"/> Angaben zu prüfen: zur nächsten</target>
       </segment>
     </unit>
     <unit id="2142685285244172873">
@@ -544,6 +607,12 @@
         <target>Rechnungen</target>
       </segment>
     </unit>
+    <unit id="2367916427906778892">
+      <segment state="translated">
+        <source>The page is a picture, such as a scan: rechnum cannot find the place on it yet.</source>
+        <target>Die Seite ist ein Bild, etwa ein Scan: rechnum kann die Stelle darauf noch nicht finden.</target>
+      </segment>
+    </unit>
     <unit id="2369742814572661392">
       <segment state="translated">
         <source>Loading…</source>
@@ -586,6 +655,12 @@
         <target>Zurückziehen</target>
       </segment>
     </unit>
+    <unit id="2562402067504176977">
+      <segment state="translated">
+        <source>Found on the document</source>
+        <target>Auf dem Beleg gefunden</target>
+      </segment>
+    </unit>
     <unit id="2594403166015444493">
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="files.length"/> files are still being uploaded</source>
@@ -622,6 +697,12 @@
         <target>Nicht hochgeladen: größer als 20 MB. Teilen Sie die Datei in einzelne Belege auf.</target>
       </segment>
     </unit>
+    <unit id="2653280186544488520">
+      <segment state="translated">
+        <source>Invoice number</source>
+        <target>Rechnungsnummer</target>
+      </segment>
+    </unit>
     <unit id="2655432586386509438">
       <segment state="translated">
         <source>Member since</source>
@@ -634,10 +715,22 @@
         <target>Im Protokoll bleibt vermerkt, dass es diese Datei gab und dass Sie sie gelöscht haben.</target>
       </segment>
     </unit>
+    <unit id="2723093998383429541">
+      <segment state="translated">
+        <source>Postcode and city</source>
+        <target>PLZ und Ort</target>
+      </segment>
+    </unit>
     <unit id="2765910622808231161">
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose your password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie Ihr Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="2807800733729323332">
+      <segment state="translated">
+        <source>Yes</source>
+        <target>Ja</target>
       </segment>
     </unit>
     <unit id="2822452221497586519">
@@ -688,6 +781,12 @@
         <target><ph id="0" equiv="name" disp="name"/> darf dann alles in <ph id="1" equiv="organization" disp="organization"/>, auch Inhaber ernennen und entfernen.</target>
       </segment>
     </unit>
+    <unit id="3070979385454887749">
+      <segment state="translated">
+        <source>How sure the analysis is of this value.</source>
+        <target>Wie sicher die Analyse bei dieser Angabe ist.</target>
+      </segment>
+    </unit>
     <unit id="3071051343671085363">
       <segment state="translated">
         <source>Audit log</source>
@@ -712,10 +811,28 @@
         <target>Hochgeladen von</target>
       </segment>
     </unit>
+    <unit id="3121331443110101627">
+      <segment state="translated">
+        <source>rechnum does not know this country by this name.</source>
+        <target>Dieses Land kennt rechnum unter diesem Namen nicht.</target>
+      </segment>
+    </unit>
+    <unit id="3136712122297844293">
+      <segment state="translated">
+        <source>Service period</source>
+        <target>Leistungszeitraum</target>
+      </segment>
+    </unit>
     <unit id="3193976279273491157">
       <segment state="translated">
         <source>Actions</source>
         <target>Aktionen</target>
+      </segment>
+    </unit>
+    <unit id="3199078329843654200">
+      <segment state="translated">
+        <source>This is not a valid date.</source>
+        <target>Das ist kein gültiges Datum.</target>
       </segment>
     </unit>
     <unit id="320279034901158360">
@@ -748,6 +865,15 @@
         <target>Ihr Konto ist <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">bereit.</pc></target>
       </segment>
     </unit>
+    <unit id="5593493560884751525">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment state="translated">
+        <source>Identity</source>
+        <target>Kennung</target>
+      </segment>
+    </unit>
     <unit id="3254393552371936258">
       <segment state="translated">
         <source>1 document in “<ph id="0" equiv="view" disp="view"/>”</source>
@@ -776,6 +902,12 @@
       <segment state="translated">
         <source>Waiting…</source>
         <target>Wartet …</target>
+      </segment>
+    </unit>
+    <unit id="3363451579672023318">
+      <segment state="translated">
+        <source>Order number</source>
+        <target>Bestellnummer</target>
       </segment>
     </unit>
     <unit id="3374308331477418209">
@@ -826,6 +958,12 @@
         <target>Rückgängig</target>
       </segment>
     </unit>
+    <unit id="3400387001104574315">
+      <segment state="translated">
+        <source>Service provided</source>
+        <target>Leistung erbracht</target>
+      </segment>
+    </unit>
     <unit id="3402055842664792382">
       <segment state="translated">
         <source>Upload documents</source>
@@ -874,10 +1012,22 @@
         <target>Mitglied einladen</target>
       </segment>
     </unit>
+    <unit id="3438593360872346636">
+      <segment state="translated">
+        <source>The invoice could not be loaded. Please try again in a few minutes.</source>
+        <target>Die Rechnung konnte nicht geladen werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
+      </segment>
+    </unit>
     <unit id="3441459756081772626">
       <segment state="translated">
         <source>joined through an invitation.</source>
         <target>ist über eine Einladung beigetreten.</target>
+      </segment>
+    </unit>
+    <unit id="3445886429105275145">
+      <segment state="translated">
+        <source>Note on the service date</source>
+        <target>Hinweis zum Leistungsdatum</target>
       </segment>
     </unit>
     <unit id="3448462145758383019">
@@ -908,6 +1058,12 @@
       <segment state="translated">
         <source>Enter your email address.</source>
         <target>Bitte geben Sie Ihre E-Mail-Adresse ein.</target>
+      </segment>
+    </unit>
+    <unit id="3542042671420335679">
+      <segment state="translated">
+        <source>No</source>
+        <target>Nein</target>
       </segment>
     </unit>
     <unit id="3561870444388042041">
@@ -958,6 +1114,12 @@
         <target>Die vorhandene Datei liegt im Papierkorb.</target>
       </segment>
     </unit>
+    <unit id="3658062006776385054">
+      <segment state="translated">
+        <source>The year was probably misread or mistyped.</source>
+        <target>Das Jahr ist wohl falsch gelesen oder vertippt.</target>
+      </segment>
+    </unit>
     <unit id="36693503864247562">
       <segment state="translated">
         <source>Search…</source>
@@ -992,6 +1154,12 @@
       <segment state="translated">
         <source>Choose a new password · rechnum</source>
         <target>Neues Passwort festlegen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="3739764083232710490">
+      <segment state="translated">
+        <source>derived: the document says the invoice date is the service date</source>
+        <target>abgeleitet: laut Hinweis auf dem Beleg ist das Leistungsdatum das Rechnungsdatum</target>
       </segment>
     </unit>
     <unit id="3784686510196217831">
@@ -1040,6 +1208,12 @@
       <segment state="translated">
         <source>changed the role of <ph id="0" equiv="member" disp="subject"/> from <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> to <ph id="2" equiv="after" disp="this.role(entry.newValue)"/>.</source>
         <target>hat die Rolle von <ph id="0" equiv="member" disp="subject"/> von <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> zu <ph id="2" equiv="after" disp="this.role(entry.newValue)"/> geändert.</target>
+      </segment>
+    </unit>
+    <unit id="6599752784987327249">
+      <segment state="translated">
+        <source>Kind</source>
+        <target>Art</target>
       </segment>
     </unit>
     <unit id="5717355661357017349">
@@ -1123,10 +1297,16 @@
         <target>Treffer</target>
       </segment>
     </unit>
+    <unit id="5995290232205047270">
+      <segment state="translated">
+        <source>Delivery date</source>
+        <target>Lieferdatum</target>
+      </segment>
+    </unit>
     <unit id="600174356718600024">
       <segment state="translated">
-        <source><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="invoice.number"/></source>
-        <target><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="invoice.number"/></target>
+        <source><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="number"/></source>
+        <target><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="number"/></target>
       </segment>
     </unit>
     <unit id="6025304043847581648">
@@ -1240,6 +1420,12 @@
         <target>hat die Einladung für <ph id="0" equiv="email" disp="email"/> zurückgezogen.</target>
       </segment>
     </unit>
+    <unit id="4495533182573765040">
+      <segment state="translated">
+        <source>derived: from the service period</source>
+        <target>abgeleitet: laut Leistungszeitraum</target>
+      </segment>
+    </unit>
     <unit id="4506261473181558247">
       <segment state="translated">
         <source>Go to the inbox</source>
@@ -1250,6 +1436,12 @@
       <segment state="translated">
         <source>Remove <ph id="0" equiv="name" disp="name"/>?</source>
         <target><ph id="0" equiv="name" disp="name"/> entfernen?</target>
+      </segment>
+    </unit>
+    <unit id="4550074136535010541">
+      <segment state="translated">
+        <source><ph id="0" equiv="kind" disp="kind"/> of <ph id="1" equiv="date" disp="date"/></source>
+        <target><ph id="0" equiv="kind" disp="kind"/> vom <ph id="1" equiv="date" disp="date"/></target>
       </segment>
     </unit>
     <unit id="4552436772220984124">
@@ -1274,6 +1466,12 @@
       <segment state="translated">
         <source>Search sender or number</source>
         <target>Rechnungssteller oder Nummer suchen</target>
+      </segment>
+    </unit>
+    <unit id="4606629647656527166">
+      <segment state="translated">
+        <source>Not sure enough on average: the analysis is at <ph id="0" equiv="average" disp="invoice.averageConfidence"/> %, your organization asks for <ph id="1" equiv="threshold" disp="invoice.averageThreshold"/> %. Please check the invoice as a whole.</source>
+        <target>Im Schnitt nicht sicher genug: Die Analyse liegt bei <ph id="0" equiv="average" disp="invoice.averageConfidence"/> %, Ihre Organisation verlangt <ph id="1" equiv="threshold" disp="invoice.averageThreshold"/> %. Keine Angabe fällt allein auf; bitte prüfen Sie die Rechnung als Ganzes.</target>
       </segment>
     </unit>
     <unit id="4627138648210714018">
@@ -1498,6 +1696,12 @@
         <target>Zu dieser Suche und Ansicht gibt es keine Rechnung.</target>
       </segment>
     </unit>
+    <unit id="516176798986294299">
+      <segment state="translated">
+        <source>Country</source>
+        <target>Land</target>
+      </segment>
+    </unit>
     <unit id="5163168762358038394">
       <segment state="translated">
         <source>Open invitations</source>
@@ -1528,6 +1732,18 @@
         <target>Zu viele Versuche. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="5256143210368584338">
+      <segment state="translated">
+        <source>Invoice date</source>
+        <target>Rechnungsdatum</target>
+      </segment>
+    </unit>
+    <unit id="5274201292110719703">
+      <segment state="translated">
+        <source>Corrected invoice</source>
+        <target>Korrigierte Rechnung</target>
+      </segment>
+    </unit>
     <unit id="5276534433858504434">
       <segment state="translated">
         <source>About the document</source>
@@ -1556,6 +1772,12 @@
       <segment state="translated">
         <source>First name</source>
         <target>Vorname</target>
+      </segment>
+    </unit>
+    <unit id="5353907124272192157">
+      <segment state="translated">
+        <source>The period ends before it starts.</source>
+        <target>Der Zeitraum endet, bevor er beginnt.</target>
       </segment>
     </unit>
     <unit id="5383393371835174951">
@@ -1666,6 +1888,12 @@
         <target>Rechnungskorrektur</target>
       </segment>
     </unit>
+    <unit id="4258500568871377211">
+      <segment state="translated">
+        <source>Got it</source>
+        <target>Verstanden</target>
+      </segment>
+    </unit>
     <unit id="4259420107141838090">
       <segment state="translated">
         <source>Person</source>
@@ -1761,6 +1989,12 @@
       <segment state="translated">
         <source>Check now</source>
         <target>Jetzt prüfen</target>
+      </segment>
+    </unit>
+    <unit id="6077379510753579256">
+      <segment state="translated">
+        <source>Tax number</source>
+        <target>Steuernummer</target>
       </segment>
     </unit>
     <unit id="6097874316471916993">
@@ -2039,6 +2273,12 @@
         <target>Zurückholen</target>
       </segment>
     </unit>
+    <unit id="6784127243475975829">
+      <segment state="translated">
+        <source>The value was found on the document.</source>
+        <target>Die Angabe wurde auf dem Beleg gefunden.</target>
+      </segment>
+    </unit>
     <unit id="6790221365411285055">
       <segment state="translated">
         <source>Sign out and continue with the right address</source>
@@ -2067,6 +2307,12 @@
       <segment state="translated">
         <source>Comparison</source>
         <target>Vergleich</target>
+      </segment>
+    </unit>
+    <unit id="6855409030977157389">
+      <segment state="translated">
+        <source>What the marks mean</source>
+        <target>Was die Zeichen bedeuten</target>
       </segment>
     </unit>
     <unit id="6932865105766151309">
@@ -2159,6 +2405,12 @@
         <target><ph id="0" equiv="fileName" disp="upload.file.name"/> wird hochgeladen</target>
       </segment>
     </unit>
+    <unit id="7074971123367450361">
+      <segment state="translated">
+        <source><ph id="0" equiv="kind" disp="kind"/> <ph id="1" equiv="number" disp="number"/> of <ph id="2" equiv="date" disp="date"/></source>
+        <target><ph id="0" equiv="kind" disp="kind"/> <ph id="1" equiv="number" disp="number"/> vom <ph id="2" equiv="date" disp="date"/></target>
+      </segment>
+    </unit>
     <unit id="7100953725264790651">
       <segment state="translated">
         <source>Search documents</source>
@@ -2234,16 +2486,40 @@
         <target>Bitte geben Sie Ihr Passwort ein.</target>
       </segment>
     </unit>
+    <unit id="7208915180985031062">
+      <segment state="translated">
+        <source>rechnum cannot check VAT IDs of this country yet.</source>
+        <target>USt-IdNrn. dieses Landes kann rechnum noch nicht prüfen.</target>
+      </segment>
+    </unit>
     <unit id="7224836355808592611">
       <segment state="translated">
         <source>Choose a password.</source>
         <target>Bitte wählen Sie ein Passwort.</target>
       </segment>
     </unit>
+    <unit id="7233952189729625337">
+      <segment state="translated">
+        <source>A VAT ID is not built like this.</source>
+        <target>So ist keine USt-IdNr. aufgebaut.</target>
+      </segment>
+    </unit>
     <unit id="7242011095909687577">
       <segment state="translated">
         <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
         <target>Speichern: Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
+      </segment>
+    </unit>
+    <unit id="7252398706287524480">
+      <segment state="translated">
+        <source>1 value to check: go to it</source>
+        <target>1 Angabe zu prüfen: zu ihr</target>
+      </segment>
+    </unit>
+    <unit id="7274414473747018286">
+      <segment state="translated">
+        <source>The invoice date is after the day the document arrived (<ph id="0" equiv="day" disp="day"/>).</source>
+        <target>Das Rechnungsdatum liegt nach dem Tag, an dem der Beleg eingegangen ist (<ph id="0" equiv="day" disp="day"/>).</target>
       </segment>
     </unit>
     <unit id="730375002837424457">
@@ -2286,6 +2562,12 @@
       <segment state="translated">
         <source>Download the original</source>
         <target>Original herunterladen</target>
+      </segment>
+    </unit>
+    <unit id="7409756179032566831">
+      <segment state="translated">
+        <source>not on the document</source>
+        <target>nicht auf dem Beleg</target>
       </segment>
     </unit>
     <unit id="7454909008150139834">
@@ -2441,6 +2723,12 @@
         <target>Schließen</target>
       </segment>
     </unit>
+    <unit id="7856474157053927633">
+      <segment state="translated">
+        <source>Please check this value.</source>
+        <target>Bitte prüfen Sie diese Angabe.</target>
+      </segment>
+    </unit>
     <unit id="7856641377555693087">
       <segment state="translated">
         <source>Check whether every entry still matches its checksum and the entry before it.</source>
@@ -2451,6 +2739,12 @@
       <segment state="translated">
         <source>This visit · <ph id="0" equiv="count" disp="count"/> files</source>
         <target>Dieser Besuch · <ph id="0" equiv="count" disp="count"/> Dateien</target>
+      </segment>
+    </unit>
+    <unit id="7876339772967795866">
+      <segment state="translated">
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/> to check</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/> zu prüfen</target>
       </segment>
     </unit>
     <unit id="7915117690791247786">
@@ -2537,6 +2831,24 @@
         <target>Falls zu <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> ein Konto existiert, haben wir einen Link dorthin gesendet. Öffnen Sie ihn innerhalb von 30 Minuten, um ein neues Passwort festzulegen.</target>
       </segment>
     </unit>
+    <unit id="3872617024419145455">
+      <segment state="translated">
+        <source>Diamond</source>
+        <target>Raute</target>
+      </segment>
+    </unit>
+    <unit id="3889084214917048639">
+      <segment state="translated">
+        <source>derived: from the delivery date</source>
+        <target>abgeleitet: laut Lieferdatum</target>
+      </segment>
+    </unit>
+    <unit id="389344773365624281">
+      <segment state="translated">
+        <source>Please check</source>
+        <target>Bitte prüfen</target>
+      </segment>
+    </unit>
     <unit id="3906677828948089587">
       <segment state="translated">
         <source>This link no longer works</source>
@@ -2555,6 +2867,12 @@
         <target>Wenn Sie jetzt zu „<ph id="0" equiv="organization" disp="organization"/>“ wechseln, werden sie nicht hochgeladen.</target>
       </segment>
     </unit>
+    <unit id="3954492896631913082">
+      <segment state="translated">
+        <source>A German tax number is not built like this.</source>
+        <target>So ist keine deutsche Steuernummer aufgebaut.</target>
+      </segment>
+    </unit>
     <unit id="396032496260454050">
       <segment state="translated">
         <source>For <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ email() }}"/></pc>. If this is not your address, do not continue: the account belongs to whoever reads that mailbox.</source>
@@ -2565,6 +2883,12 @@
       <segment state="translated">
         <source>Search invoices</source>
         <target>Rechnungen durchsuchen</target>
+      </segment>
+    </unit>
+    <unit id="3996308916090796629">
+      <segment state="translated">
+        <source>Recognised values</source>
+        <target>Erkannte Angaben</target>
       </segment>
     </unit>
     <unit id="4771341509224119461">
@@ -2687,6 +3011,12 @@
         <target>Der Link funktioniert bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</target>
       </segment>
     </unit>
+    <unit id="8327427010096017">
+      <segment state="translated">
+        <source>Tick</source>
+        <target>Haken</target>
+      </segment>
+    </unit>
     <unit id="8345718959093957018">
       <segment state="translated">
         <source><ph id="0" equiv="size" disp="size"/> · checksum <ph id="1" equiv="checksum" disp="checksum"/>… · in the trash since <ph id="2" equiv="date" disp="formatDate(document.discardedAt, &apos;mediumDate&apos;, locale, timezone)"/></source>
@@ -2729,6 +3059,15 @@
         <target>Ein Eintrag wurde außerhalb von rechnum geändert oder entfernt. Geprüft am <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</target>
       </segment>
     </unit>
+    <unit id="8443568478896860043">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment state="translated">
+        <source>Recipient</source>
+        <target>Empfänger</target>
+      </segment>
+    </unit>
     <unit id="8462417627724236320">
       <segment state="translated">
         <source>This year</source>
@@ -2769,6 +3108,12 @@
       <segment state="translated">
         <source>Leave</source>
         <target>Verlassen</target>
+      </segment>
+    </unit>
+    <unit id="8573282108652197253">
+      <segment state="translated">
+        <source>Action needed means: at least one value is to be checked, or the analysis is less sure on average than your organization allows (at least <ph id="0" equiv="INTERPOLATION" disp="{{ invoice.minimumThreshold }}"/> % for each value, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invoice.averageThreshold }}"/> % on average).</source>
+        <target>Aktion nötig heißt: Mindestens eine Angabe ist zu prüfen, oder die Analyse ist im Schnitt unsicherer, als Ihre Organisation erlaubt (mindestens <ph id="0" equiv="INTERPOLATION" disp="{{ invoice.minimumThreshold }}"/> % je Angabe, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invoice.averageThreshold }}"/> % im Schnitt).</target>
       </segment>
     </unit>
     <unit id="8582436636671362639">
@@ -2826,6 +3171,12 @@
       <segment state="translated">
         <source>More invoices loaded: <ph id="0" equiv="count" disp="page.invoices.length"/>.</source>
         <target>Weitere Rechnungen geladen: <ph id="0" equiv="count" disp="page.invoices.length"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8652869681103461259">
+      <segment state="translated">
+        <source>The analysis is not sure enough here: your organization asks for at least <ph id="0" equiv="minimum" disp="invoice.minimumThreshold"/> %.</source>
+        <target>Die Analyse ist sich hier nicht sicher genug: Ihre Organisation verlangt mindestens <ph id="0" equiv="minimum" disp="invoice.minimumThreshold"/> %.</target>
       </segment>
     </unit>
     <unit id="865308055988116092">
@@ -3028,10 +3379,31 @@
         <target>Mitglied einladen</target>
       </segment>
     </unit>
+    <unit id="910656806257300801">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment state="translated">
+        <source>Sender</source>
+        <target>Absender</target>
+      </segment>
+    </unit>
+    <unit id="9167727964130465225">
+      <segment state="translated">
+        <source>This value is not on the document as read: please compare it with the document.</source>
+        <target>Diese Angabe steht so nicht auf dem Beleg: bitte mit dem Beleg vergleichen.</target>
+      </segment>
+    </unit>
     <unit id="9198632773795169770">
       <segment state="translated">
         <source>Restore the existing file</source>
         <target>Vorhandene Datei zurückholen</target>
+      </segment>
+    </unit>
+    <unit id="9210904286700249233">
+      <segment state="translated">
+        <source>Customer number</source>
+        <target>Kundennummer</target>
       </segment>
     </unit>
     <unit id="944767796496567082">
