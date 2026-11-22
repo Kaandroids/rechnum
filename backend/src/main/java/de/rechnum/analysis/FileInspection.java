@@ -4,7 +4,6 @@ import de.rechnum.analysis.CannotBeAnalysed.Reason;
 import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.document.DocumentFiles;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -70,14 +69,8 @@ class FileInspection implements AnalysisStep {
 
     @Override
     public Object run(StepContext context) {
-        byte[] file;
-        try (var content = files.open(context.organizationId(), context.documentId())) {
-            file = content.readAllBytes();
-        } catch (IOException e) {
-            // Cloud Storage not answering may pass: an ordinary failure, tried again.
-            throw new UncheckedIOException(e);
-        }
-        return inspect(file);
+        // Cloud Storage not answering may pass: an ordinary failure, tried again.
+        return inspect(files.read(context.organizationId(), context.documentId()));
     }
 
     /** @throws CannotBeAnalysed if the file is encrypted, broken or over a limit */

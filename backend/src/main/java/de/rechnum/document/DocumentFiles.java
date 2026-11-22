@@ -6,6 +6,7 @@ import com.google.cloud.storage.Storage;
 import de.rechnum.RechnumProperties;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.security.DigestInputStream;
@@ -99,6 +100,20 @@ public class DocumentFiles {
             throw new IllegalStateException("No file for document " + documentId);
         }
         return Channels.newInputStream(blob.reader());
+    }
+
+    /**
+     * The whole file, for the analysis, whose steps each work on all of it (ADR 0040). At most the 20 MB a document may
+     * have (ADR 0031).
+     *
+     * @throws UncheckedIOException if Cloud Storage does not give it, which may pass
+     */
+    public byte[] read(UUID organizationId, UUID documentId) {
+        try (var content = open(organizationId, documentId)) {
+            return content.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**

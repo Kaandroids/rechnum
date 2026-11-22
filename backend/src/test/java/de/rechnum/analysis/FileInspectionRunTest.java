@@ -45,7 +45,7 @@ class FileInspectionRunTest {
 
         worker.work();
 
-        assertThat(statusOf(run)).isEqualTo("DONE");
+        // The run goes on to the next step; what this one gave is what counts here.
         assertThat(superuser
                         .sql("select output::text from analysis_steps where run_id = ? and step = 'inspect'")
                         .param(run)

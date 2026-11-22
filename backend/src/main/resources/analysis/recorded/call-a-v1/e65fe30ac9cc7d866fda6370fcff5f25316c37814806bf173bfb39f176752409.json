@@ -1,0 +1,124 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "RECHNUNG",
+      "confidence" : 100
+    },
+    "title" : {
+      "text" : "Rechnung",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Die Kaiser Bürobedarf GmbH stellt der Muster GmbH Büromaterial und eine Lieferpauschale in Rechnung."
+  },
+  "identity" : {
+    "invoiceNumber" : {
+      "text" : "RE-2026-11-4711",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 100
+    },
+    "invoiceDate" : {
+      "text" : "16.11.2026",
+      "page" : 1,
+      "label" : "Rechnungsdatum",
+      "confidence" : 100
+    },
+    "deliveryDate" : null,
+    "servicePeriodStart" : {
+      "text" : "02.11.2026",
+      "page" : 1,
+      "label" : "Leistungszeitraum",
+      "confidence" : 100
+    },
+    "servicePeriodEnd" : {
+      "text" : "13.11.2026",
+      "page" : 1,
+      "label" : "Leistungszeitraum",
+      "confidence" : 100
+    },
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : {
+      "text" : "K-10442",
+      "page" : 1,
+      "label" : "Kundennummer",
+      "confidence" : 100
+    }
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Kaiser Bürobedarf GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Spitalerstraße 12",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "20095",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Hamburg",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE811111113",
+      "page" : 1,
+      "label" : "USt-IdNr.",
+      "confidence" : 100
+    },
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : {
+      "text" : "Muster GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Musterstraße 1",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10115",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE123456788",
+      "page" : 1,
+      "label" : "Ihre USt-IdNr.",
+      "confidence" : 100
+    }
+  }
+}

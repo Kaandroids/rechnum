@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "$defs": {
+    "printed": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "text",
+        "page",
+        "label",
+        "confidence"
+      ]
+    }
+  },
+  "properties": {
+    "document": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "RECHNUNG",
+                "ABSCHLAGSRECHNUNG",
+                "SCHLUSSRECHNUNG",
+                "ANZAHLUNGSRECHNUNG",
+                "RECHNUNGSKORREKTUR",
+                "GUTSCHRIFT",
+                "QUITTUNG",
+                "MAHNUNG",
+                "ANGEBOT",
+                "AUFTRAGSBESTAETIGUNG",
+                "LIEFERSCHEIN",
+                "PROFORMA",
+                "SONSTIGES"
+              ]
+            },
+            "confidence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "value",
+            "confidence"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/printed"
+        },
+        "language": {
+          "type": "string"
+        },
+        "severalDocuments": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "boolean"
+            },
+            "confidence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "value",
+            "confidence"
+          ]
+        },
+        "readability": {
+          "type": "string",
+          "enum": [
+            "GOOD",
+            "PARTLY",
+            "POOR"
+          ]
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "language",
+        "severalDocuments",
+        "readability",
+        "description"
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "invoiceNumber": {
+          "$ref": "#/$defs/printed"
+        },
+        "invoiceDate": {
+          "$ref": "#/$defs/printed"
+        },
+        "deliveryDate": {
+          "$ref": "#/$defs/printed"
+        },
+        "servicePeriodStart": {
+          "$ref": "#/$defs/printed"
+        },
+        "servicePeriodEnd": {
+          "$ref": "#/$defs/printed"
+        },
+        "serviceDateNote": {
+          "$ref": "#/$defs/printed"
+        },
+        "correctedInvoiceNumber": {
+          "$ref": "#/$defs/printed"
+        },
+        "orderNumber": {
+          "$ref": "#/$defs/printed"
+        },
+        "customerNumber": {
+          "$ref": "#/$defs/printed"
+        }
+      },
+      "required": [
+        "invoiceNumber",
+        "invoiceDate",
+        "deliveryDate",
+        "servicePeriodStart",
+        "servicePeriodEnd",
+        "serviceDateNote",
+        "correctedInvoiceNumber",
+        "orderNumber",
+        "customerNumber"
+      ]
+    },
+    "sender": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/printed"
+        },
+        "street": {
+          "$ref": "#/$defs/printed"
+        },
+        "postcode": {
+          "$ref": "#/$defs/printed"
+        },
+        "city": {
+          "$ref": "#/$defs/printed"
+        },
+        "country": {
+          "$ref": "#/$defs/printed"
+        },
+        "vatId": {
+          "$ref": "#/$defs/printed"
+        },
+        "taxNumber": {
+          "$ref": "#/$defs/printed"
+        }
+      },
+      "required": [
+        "name",
+        "street",
+        "postcode",
+        "city",
+        "country",
+        "vatId",
+        "taxNumber"
+      ]
+    },
+    "recipient": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/printed"
+        },
+        "street": {
+          "$ref": "#/$defs/printed"
+        },
+        "postcode": {
+          "$ref": "#/$defs/printed"
+        },
+        "city": {
+          "$ref": "#/$defs/printed"
+        },
+        "country": {
+          "$ref": "#/$defs/printed"
+        },
+        "vatId": {
+          "$ref": "#/$defs/printed"
+        }
+      },
+      "required": [
+        "name",
+        "street",
+        "postcode",
+        "city",
+        "country",
+        "vatId"
+      ]
+    }
+  },
+  "required": [
+    "document",
+    "identity",
+    "sender",
+    "recipient"
+  ]
+}

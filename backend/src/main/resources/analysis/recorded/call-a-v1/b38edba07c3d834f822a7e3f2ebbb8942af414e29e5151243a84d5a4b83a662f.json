@@ -1,0 +1,54 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "SONSTIGES",
+      "confidence" : 95
+    },
+    "title" : {
+      "text" : "Unsere Angebote im November",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Ein Newsletter von Kaiser Bürobedarf GmbH mit Informationen zu November-Rabatten."
+  },
+  "identity" : {
+    "invoiceNumber" : null,
+    "invoiceDate" : null,
+    "deliveryDate" : null,
+    "servicePeriodStart" : null,
+    "servicePeriodEnd" : null,
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : null
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Kaiser Bürobedarf GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    },
+    "street" : null,
+    "postcode" : null,
+    "city" : null,
+    "country" : null,
+    "vatId" : null,
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : null,
+    "street" : null,
+    "postcode" : null,
+    "city" : null,
+    "country" : null,
+    "vatId" : null
+  }
+}

@@ -29,11 +29,13 @@ class RecordedModelTest {
     @Test
     void hasNoAnswerForAnotherFileOrAnotherVersionOfThePrompt() {
         assertThatThrownBy(() -> model.ask(question("sample", 1, KNOWN)))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(RecordedModel.NoRecordedAnswer.class)
+                .isInstanceOf(NoUseTryingAgain.class)
                 .hasMessageContaining("sample v1");
         assertThatThrownBy(
                         () -> model.ask(question("sample", 2, "%PDF-1.7 another".getBytes(StandardCharsets.US_ASCII))))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(RecordedModel.NoRecordedAnswer.class)
+                .isInstanceOf(NoUseTryingAgain.class);
     }
 
     private static ModelQuestion question(String prompt, int version, byte[] pdf) {
