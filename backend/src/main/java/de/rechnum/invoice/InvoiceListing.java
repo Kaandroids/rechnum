@@ -1,0 +1,325 @@
+package de.rechnum.invoice;
+
+import de.rechnum.organization.CurrentMember;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Reads the current organization's invoices. An invoice whose document is in the trash is not among them: it leaves
+ * with its document and comes back with it (ADR 0039). Each query names the organization, and row-level security keeps
+ * the others' out as well (ADR 0020).
+ */
+@Service
+class InvoiceListing {
+
+    // What a row of the list shows, read from the values of call A.
+    private static final String SELECT = """
+            select i.id, i.document_id, i.status, d.uploaded_at,
+                   max(f.value) filter (where f.field = 'document.kind') as kind,
+                   max(f.printed) filter (where f.field = 'identity.invoiceNumber') as number,
+                   max(f.value) filter (where f.field = 'identity.invoiceDate') as invoice_date,
+                   max(f.printed) filter (where f.field = 'sender.name') as sender
+            from invoices i
+            join document_standing d on d.id = i.document_id
+            left join invoice_fields f on f.invoice_id = i.id
+                and f.field in ('document.kind', 'identity.invoiceNumber', 'identity.invoiceDate', 'sender.name')
+            where i.tenant_id = :organization and d.discarded_at is null""";
+
+    private static final RowMapper<InvoiceSummary> SUMMARY = (row, number) -> new InvoiceSummary(
+            row.getObject("id", UUID.class),
+            row.getObject("document_id", UUID.class),
+            row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
+            InvoiceStatus.valueOf(row.getString("status")),
+            row.getString("kind"),
+            row.getString("number"),
+            date(row.getString("invoice_date")),
+            row.getString("sender"));
+
+    private final JdbcClient jdbc;
+    private final CurrentMember member;
+
+    InvoiceListing(JdbcClient jdbc, CurrentMember member) {
+        this.jdbc = jdbc;
+        this.member = member;
+    }
+
+    /**
+     * In the order their documents arrived, newest first, as the inbox lists them; a page ends after {@code size}
+     * invoices and names where the next one begins.
+     */
+    @Transactional(readOnly = true)
+    InvoicePage page(InvoiceView view, @Nullable String query, @Nullable Cursor before, int size) {
+        var search = Search.of(query);
+        var select = SELECT + " and " + view.condition + search.condition()
+                + (before == null ? "" : " and (d.uploaded_at, i.id) < (:beforeAt, :beforeId)")
+                + " group by i.id, d.uploaded_at order by d.uploaded_at desc, i.id desc limit :limit";
+        var statement = search.bind(jdbc.sql(select))
+                .param("organization", member.organizationId())
+                .param("limit", size + 1);
+        if (before != null) {
+            statement = statement
+                    .param("beforeAt", before.arrivedAt().atOffset(ZoneOffset.UTC))
+                    .param("beforeId", before.id());
+        }
+        var found = statement.query(SUMMARY).list();
+        var invoices = found.subList(0, Math.min(size, found.size()));
+        var next = found.size() > size ? invoices.getLast() : null;
+        return new InvoicePage(
+                List.copyOf(invoices), next == null ? null : next.arrivedAt(), next == null ? null : next.id());
+    }
+
+    /** How many invoices each view holds; with a search, how many of them match it. */
+    @Transactional(readOnly = true)
+    InvoiceCounts counts(@Nullable String query) {
+        var search = Search.of(query);
+        return search.bind(jdbc.sql("""
+                                select count(*) as all_invoices,
+                                       count(*) filter (where %s) as action_needed
+                                from invoices i
+                                join document_standing d on d.id = i.document_id
+                                where i.tenant_id = :organization and d.discarded_at is null""".formatted(InvoiceView.ACTION_NEEDED.condition) + search.condition()))
+                .param("organization", member.organizationId())
+                .query((row, number) -> new InvoiceCounts(row.getLong("all_invoices"), row.getLong("action_needed")))
+                .single();
+    }
+
+    /** One invoice with every value the analysis read and the evidence for it. */
+    @Transactional(readOnly = true)
+    InvoiceDetail one(UUID id) {
+        var invoice = jdbc.sql("""
+                        select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
+                               i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
+                               i.service_to, i.service_rule
+                        from invoices i
+                        join document_standing d on d.id = i.document_id
+                        where i.tenant_id = :organization and i.id = :id and d.discarded_at is null""")
+                .param("organization", member.organizationId())
+                .param("id", id)
+                .query((row, number) -> new InvoiceDetail(
+                        row.getObject("id", UUID.class),
+                        row.getObject("document_id", UUID.class),
+                        row.getString("file_name"),
+                        row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
+                        InvoiceStatus.valueOf(row.getString("status")),
+                        row.getInt("average_confidence"),
+                        row.getInt("average_threshold"),
+                        row.getInt("minimum_threshold"),
+                        row.getString("service_rule") == null
+                                ? null
+                                : new Service(
+                                        row.getObject("service_date", LocalDate.class),
+                                        row.getObject("service_from", LocalDate.class),
+                                        row.getObject("service_to", LocalDate.class),
+                                        row.getString("service_rule")),
+                        List.of()))
+                .optional()
+                .orElseThrow(InvoiceNotFoundException::new);
+        var values = jdbc.sql("""
+                        select field, printed, value, confidence, doubts, page, x, y, width, height
+                        from invoice_fields
+                        where tenant_id = :organization and invoice_id = :id
+                        order by field""")
+                .param("organization", member.organizationId())
+                .param("id", id)
+                .query((row, number) -> new InvoiceValue(
+                        row.getString("field"),
+                        row.getString("printed"),
+                        row.getString("value"),
+                        row.getInt("confidence"),
+                        Arrays.asList((String[]) row.getArray("doubts").getArray()),
+                        row.getObject("page", Integer.class) == null
+                                ? null
+                                : new Place(
+                                        row.getInt("page"),
+                                        row.getDouble("x"),
+                                        row.getDouble("y"),
+                                        row.getDouble("width"),
+                                        row.getDouble("height"))))
+                .list();
+        return invoice.withValues(values);
+    }
+
+    private static @Nullable LocalDate date(@Nullable String value) {
+        return value == null ? null : LocalDate.parse(value);
+    }
+
+    /**
+     * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
+     * parameter, never built from the request's value.
+     */
+    private record Search(@Nullable String pattern) {
+
+        static Search of(@Nullable String query) {
+            if (query == null || query.isBlank()) {
+                return new Search(null);
+            }
+            // A % or _ in a name is searched for as itself.
+            var escaped =
+                    query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            return new Search("%" + escaped + "%");
+        }
+
+        // Joined after other conditions: it begins with its own space.
+        String condition() {
+            return pattern == null
+                    ? ""
+                    : " and exists (select from invoice_fields s where s.invoice_id = i.id"
+                            + " and s.field in ('sender.name', 'identity.invoiceNumber')"
+                            + " and s.printed ilike :pattern escape '\\')";
+        }
+
+        JdbcClient.StatementSpec bind(JdbcClient.StatementSpec statement) {
+            return pattern == null ? statement : statement.param("pattern", pattern);
+        }
+    }
+
+    /** Where a page begins: after this invoice in the order of the list. */
+    record Cursor(Instant arrivedAt, UUID id) {}
+
+    record InvoicePage(
+            List<InvoiceSummary> invoices,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date-time")
+            @Nullable
+            Instant nextArrivedAt,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "uuid")
+            @Nullable
+            UUID nextId) {}
+
+    /**
+     * An invoice as the list shows it.
+     *
+     * @param arrivedAt when its document arrived
+     * @param kind the kind of document as call A names it, such as {@code RECHNUNG}
+     * @param number the invoice's number as printed
+     * @param invoiceDate its date, if it could be read as one
+     * @param sender the sender's name as printed
+     */
+    record InvoiceSummary(
+            UUID id,
+            UUID documentId,
+            Instant arrivedAt,
+            InvoiceStatus status,
+            @Schema(types = {"string", "null"}) @Nullable String kind,
+            @Schema(types = {"string", "null"}) @Nullable String number,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date")
+            @Nullable
+            LocalDate invoiceDate,
+
+            @Schema(types = {"string", "null"}) @Nullable String sender) {}
+
+    /**
+     * @param all the invoices whose document is not in the trash
+     * @param actionNeeded those of them that need a person's action
+     */
+    record InvoiceCounts(long all, long actionNeeded) {}
+
+    /**
+     * An invoice with every value the analysis read.
+     *
+     * @param fileName the name its document was uploaded with
+     * @param arrivedAt when its document arrived
+     * @param averageConfidence the average of the model's confidence over the values, in percent
+     * @param averageThreshold the organization's threshold for that average when the invoice was judged
+     * @param minimumThreshold the organization's threshold for a single value when the invoice was judged
+     * @param service when the service was provided, as the rules found it; null if the document does not say
+     * @param values the values read, by field; a field that is not among them is not printed on the document
+     */
+    record InvoiceDetail(
+            UUID id,
+            UUID documentId,
+            String fileName,
+            Instant arrivedAt,
+            InvoiceStatus status,
+            int averageConfidence,
+            int averageThreshold,
+            int minimumThreshold,
+            @Schema(types = {"object", "null"}) @Nullable Service service,
+            List<InvoiceValue> values) {
+
+        InvoiceDetail withValues(List<InvoiceValue> read) {
+            return new InvoiceDetail(
+                    id,
+                    documentId,
+                    fileName,
+                    arrivedAt,
+                    status,
+                    averageConfidence,
+                    averageThreshold,
+                    minimumThreshold,
+                    service,
+                    List.copyOf(read));
+        }
+    }
+
+    /**
+     * When the service was provided (§ 14 Abs. 4 Nr. 6 UStG): one day, or a period.
+     *
+     * @param rule which rule found it: {@code DELIVERY_DATE}, {@code PERIOD} or {@code NOTE_SAYS_INVOICE_DATE}
+     */
+    record Service(
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date")
+            @Nullable
+            LocalDate date,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date")
+            @Nullable
+            LocalDate from,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date")
+            @Nullable
+            LocalDate to,
+
+            String rule) {}
+
+    /**
+     * A value of the invoice as the analysis read it.
+     *
+     * @param field named as call A names it, with its group, such as {@code identity.invoiceNumber}
+     * @param printed the text as printed; null for what is no printed value, such as the kind of document
+     * @param value in rechnum's notation, such as a date as {@code 2026-11-16}; null if the printed text cannot be read
+     *     as what it should be
+     * @param confidence the model's own, in percent
+     * @param doubts why the value is to be checked; empty if it is not
+     * @param place where it stands on the document; null unless it was found there
+     */
+    record InvoiceValue(
+            String field,
+            @Schema(types = {"string", "null"}) @Nullable String printed,
+            @Schema(types = {"string", "null"}) @Nullable String value,
+            int confidence,
+            List<String> doubts,
+            @Schema(types = {"object", "null"}) @Nullable Place place) {}
+
+    /**
+     * @param page from 1
+     * @param x the box's left edge as a fraction of the page's width, from the left
+     * @param y its top edge as a fraction of the page's height, from the top
+     */
+    record Place(int page, double x, double y, double width, double height) {}
+}
