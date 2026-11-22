@@ -1,0 +1,406 @@
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { InvoiceCounts, InvoiceSummary, Permission } from '../api';
+import { accessToken, authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
+import { Organizations } from '../organization/organizations';
+import { answerSelection, organization, VIEWER } from '../organization/testing';
+import { Invoices } from './invoices';
+
+const LIST = '/api/organizations/current/invoices';
+const COUNTS = `${LIST}/counts`;
+const SEARCH = `${LIST}/search`;
+const SEARCH_COUNTS = `${LIST}/search/counts`;
+
+function invoice(id: string, details: Partial<InvoiceSummary> = {}): InvoiceSummary {
+  return {
+    id,
+    documentId: `doc-${id}`,
+    arrivedAt: '2026-11-18T09:12:00Z',
+    status: 'ANALYSED',
+    kind: 'RECHNUNG',
+    number: 'RE-2026-11-4711',
+    invoiceDate: '2026-11-16',
+    sender: 'Kaiser Bürobedarf GmbH',
+    ...details,
+  };
+}
+
+const COUNTED: InvoiceCounts = { all: 3, actionNeeded: 1 };
+
+// Lets the search's short wait pass.
+const pause = () => new Promise((resolve) => setTimeout(resolve, 350));
+
+describe('Invoices', () => {
+  async function render(permissions: Permission[] = VIEWER) {
+    TestBed.configureTestingModule({ providers: authPageProviders });
+    await signIn('user-1');
+    const http = TestBed.inject(HttpTestingController);
+    const selected = TestBed.inject(Organizations).selectAny();
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions }]);
+    await Promise.resolve();
+    answerSelection('org-1');
+    await selected;
+    const fixture = TestBed.createComponent(Invoices);
+    fixture.detectChanges();
+    return { fixture, http };
+  }
+
+  function list(http: HttpTestingController): TestRequest {
+    return http.expectOne((request) => request.url === LIST && request.method === 'GET');
+  }
+
+  function param(request: TestRequest, name: string): string | null {
+    return new URL(request.request.urlWithParams, 'http://localhost').searchParams.get(name);
+  }
+
+  // Each piece of text on its own, as it is read: the sender and the kind are two.
+  function rows(fixture: ComponentFixture<unknown>): string[] {
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li[id]')).map(
+      (row) => {
+        const walker = globalThis.document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        const pieces: string[] = [];
+        while (walker.nextNode()) {
+          pieces.push(walker.currentNode.textContent ?? '');
+        }
+        return pieces.join(' ').replace(/\s+/g, ' ').trim();
+      },
+    );
+  }
+
+  function tabs(fixture: ComponentFixture<unknown>): string[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[aria-pressed]'),
+    ).map(
+      (tab) =>
+        `${tab.textContent?.replace(/\s+/g, ' ').trim()}${tab.getAttribute('aria-pressed') === 'true' ? ' (on)' : ''}`,
+    );
+  }
+
+  function status(fixture: ComponentFixture<unknown>): string {
+    return (
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('[role="status"].sr-only')
+        ?.textContent?.trim() ?? ''
+    );
+  }
+
+  async function type(fixture: ComponentFixture<unknown>, value: string) {
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      'ui-search-field input',
+    ) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await pause();
+  }
+
+  it('lists the invoices with sender, kind and number, date and status', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    const request = list(http);
+    expect(param(request, 'view')).toBe('ALL');
+    expect(param(request, 'size')).toBe('50');
+    request.flush({
+      invoices: [
+        invoice('inv-1', { status: 'ACTION_NEEDED' }),
+        invoice('inv-2', {
+          sender: 'Elektro Schulz e. K.',
+          kind: 'ABSCHLAGSRECHNUNG',
+          number: '1142',
+          invoiceDate: '2026-11-10',
+        }),
+        invoice('inv-3', { sender: null, number: null, invoiceDate: null, kind: 'GUTSCHRIFT' }),
+      ],
+      nextArrivedAt: null,
+      nextDocumentId: null,
+    });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All 3 (on)', 'Action needed 1']);
+    expect(rows(fixture)).toEqual([
+      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Nov 16, 2026 Action needed',
+      'Elektro Schulz e. K. Partial invoice · 1142 Nov 10, 2026 Analysed',
+      'Sender not found Credit note without a number No date Analysed',
+    ]);
+    expect(status(fixture)).toBe('3 invoices');
+    expect(fixture.nativeElement.querySelector('#invoices').getAttribute('aria-label')).toBe(
+      'Invoices: All',
+    );
+  });
+
+  it('shows the invoices that need action in their own view', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+
+    clickButton(fixture, 'Action needed 1');
+    fixture.detectChanges();
+    const request = list(http);
+    expect(param(request, 'view')).toBe('ACTION_NEEDED');
+    request.flush({ invoices: [invoice('inv-9', { status: 'ACTION_NEEDED' })] });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All 3', 'Action needed 1 (on)']);
+    expect(rows(fixture)).toEqual([
+      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Nov 16, 2026 Action needed',
+    ]);
+    // Picking the view shown again asks for nothing.
+    clickButton(fixture, 'Action needed 1');
+    http.expectNone((each) => each.url === LIST);
+  });
+
+  it('says how invoices come about while there are none, and leads to the inbox', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush({ all: 0, actionNeeded: 0 });
+    list(http).flush({ invoices: [] });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain('No invoices yet');
+    expect(text(fixture)).toContain('upload documents in the inbox');
+    const link = fixture.nativeElement.querySelector('a[href="/inbox"]') as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe('Go to the inbox');
+    expect(status(fixture)).toBe('No invoices yet');
+
+    clickButton(fixture, 'Action needed 0');
+    fixture.detectChanges();
+    list(http).flush({ invoices: [] });
+    await settle(fixture);
+    expect(text(fixture)).toContain('No action needed');
+    expect(fixture.nativeElement.querySelector('a[href="/inbox"]')).toBeNull();
+  });
+
+  it('shows a skeleton while the invoices load', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+
+    expect(text(fixture)).toContain('Loading invoices…');
+    expect(fixture.nativeElement.querySelectorAll('ul[aria-hidden="true"] li').length).toBe(4);
+    expect(status(fixture)).toBe('Loading invoices…');
+    list(http).flush({ invoices: [invoice('inv-1')] });
+  });
+
+  it('says when the invoices cannot be loaded, and loads them again on request', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+
+    expect(text(fixture)).toContain(
+      'The invoices could not be loaded. Please try again in a few minutes.',
+    );
+
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+    await settle(fixture);
+    expect(rows(fixture).length).toBe(1);
+    expect(globalThis.document.activeElement?.id).toBe('invoice-inv-1');
+  });
+
+  it('wraps a long sender and number instead of cutting them off', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    const sender =
+      'Generalunternehmer Bau- und Projektentwicklungsgesellschaft Musterstadt-Süd mbH & Co. KG';
+    const number = 'AR-2026/000781/Abschlag-07-von-12/Baustelle-Musterstraße-123';
+    list(http).flush({ invoices: [invoice('inv-1', { sender, number })] });
+    await settle(fixture);
+
+    const row = fixture.nativeElement.querySelector('#invoice-inv-1') as HTMLElement;
+    expect(row.textContent).toContain(sender);
+    expect(row.textContent).toContain(number);
+    expect(row.querySelectorAll('.wrap-anywhere').length).toBe(2);
+  });
+
+  // ADR 0036: what is searched for never appears in a URL, where logs and history keep it.
+  it('searches sender and number by POST once typing pauses, and counts the matches', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1'), invoice('inv-2')] });
+    await settle(fixture);
+
+    await type(fixture, 'kaiser');
+    const request = http.expectOne({ url: SEARCH, method: 'POST' });
+    expect(request.request.urlWithParams).toBe(SEARCH);
+    expect(request.request.body).toEqual({
+      view: 'ALL',
+      query: 'kaiser',
+      beforeArrivedAt: null,
+      beforeDocumentId: null,
+      size: 50,
+    });
+    const counted = http.expectOne({ url: SEARCH_COUNTS, method: 'POST' });
+    expect(counted.request.body).toEqual({ query: 'kaiser' });
+    counted.flush({ all: 1, actionNeeded: 0 });
+    request.flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(1);
+    expect(tabs(fixture)).toEqual(['All 1 (on)', 'Action needed 0']);
+  });
+
+  it('says when a search finds nothing, and resets it to the whole view', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+
+    await type(fixture, 'nichts');
+    http.expectOne(SEARCH_COUNTS).flush({ all: 0, actionNeeded: 0 });
+    http.expectOne(SEARCH).flush({ invoices: [] });
+    await settle(fixture);
+    expect(text(fixture)).toContain('No invoices found');
+    expect(text(fixture)).toContain('No invoice in this view matches the search.');
+    expect(status(fixture)).toBe('No invoices found');
+
+    clickButton(fixture, 'Reset search');
+    fixture.detectChanges();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+    await settle(fixture);
+    expect(rows(fixture).length).toBe(1);
+    expect(globalThis.document.activeElement?.closest('ui-search-field')).not.toBeNull();
+  });
+
+  // Async work assumes the world changed meanwhile: a slower answer for an earlier search is dropped.
+  it('shows only the answer for the latest search', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+
+    await type(fixture, 'kai');
+    const earlier = http.expectOne(SEARCH);
+    const earlierCounts = http.expectOne(SEARCH_COUNTS);
+    await type(fixture, 'kaiser');
+    const later = http.expectOne(SEARCH);
+    http.expectOne(SEARCH_COUNTS).flush({ all: 1, actionNeeded: 0 });
+    later.flush({ invoices: [invoice('inv-1')] });
+    earlier.flush({ invoices: [invoice('inv-1'), invoice('inv-2')] });
+    earlierCounts.flush({ all: 2, actionNeeded: 0 });
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(1);
+    expect(tabs(fixture)).toEqual(['All 1 (on)', 'Action needed 0']);
+  });
+
+  it('loads more invoices where the page before ended', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({
+      invoices: [invoice('inv-1')],
+      nextArrivedAt: '2026-11-17T08:00:00Z',
+      nextDocumentId: 'doc-inv-1',
+    });
+    await settle(fixture);
+
+    clickButton(fixture, 'Load more invoices');
+    const failed = list(http);
+    expect(param(failed, 'beforeArrivedAt')).toBe('2026-11-17T08:00:00Z');
+    expect(param(failed, 'beforeDocumentId')).toBe('doc-inv-1');
+    failed.flush(null, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    expect(rows(fixture).length).toBe(1);
+
+    clickButton(fixture, 'Load more invoices');
+    list(http).flush({ invoices: [invoice('inv-2')] });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(rows(fixture).length).toBe(2);
+    expect(text(fixture)).not.toContain('Load more invoices');
+    expect(status(fixture)).toBe('More invoices loaded: 1.');
+    expect(globalThis.document.activeElement?.id).toBe('invoice-inv-2');
+  });
+
+  // Async work assumes the world changed meanwhile: a page for the view before is not added to this one.
+  it('drops a further page that arrives after another view was picked', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({
+      invoices: [invoice('inv-1')],
+      nextArrivedAt: '2026-11-17T08:00:00Z',
+      nextDocumentId: 'doc-inv-1',
+    });
+    await settle(fixture);
+
+    clickButton(fixture, 'Load more invoices');
+    const more = list(http);
+    clickButton(fixture, 'Action needed 1');
+    fixture.detectChanges();
+    const view = list(http);
+    view.flush({ invoices: [invoice('inv-9', { status: 'ACTION_NEEDED' })] });
+    more.flush({ invoices: [invoice('inv-2')] });
+    await settle(fixture);
+
+    expect(rows(fixture)).toEqual([
+      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Nov 16, 2026 Action needed',
+    ]);
+  });
+
+  it('says when too many requests were sent, rather than that loading failed', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush(null, {
+      status: 429,
+      statusText: 'Too Many Requests',
+      headers: { 'Retry-After': '60' },
+    });
+    await settle(fixture);
+
+    expect(text(fixture)).not.toContain('The invoices could not be loaded.');
+    expect(text(fixture)).toContain('Try again');
+  });
+
+  // Focus never falls back to the page: with nothing loaded, it goes to what says so.
+  it('moves focus to the empty view when trying again finds no invoices', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+
+    clickButton(fixture, 'Try again');
+    fixture.detectChanges();
+    http.expectOne(COUNTS).flush({ all: 0, actionNeeded: 0 });
+    list(http).flush({ invoices: [] });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(globalThis.document.activeElement?.id).toBe('invoices-empty');
+  });
+
+  it('shows the views without counts when they cannot be counted', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(null, { status: 500, statusText: 'Server Error' });
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+
+    expect(tabs(fixture)).toEqual(['All (on)', 'Action needed']);
+  });
+
+  it('loads the permissions again when the invoices are no longer allowed', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+
+    // Rights come with the list of organizations, loaded again so the navigation follows them.
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+    await settle(fixture);
+    http
+      .match('/api/auth/organization')
+      .forEach((request) =>
+        request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+      );
+    await settle(fixture);
+    expect(text(fixture)).toContain('The invoices could not be loaded.');
+  });
+});

@@ -70,6 +70,7 @@ describe('routes', () => {
       '/': (await import('./home')).Home,
       inbox: (await import('./document/inbox')).Inbox,
       'inbox/upload': (await import('./document/upload')).Upload,
+      invoices: (await import('./invoice/invoices')).Invoices,
       members: (await import('./organization/members')).Members,
       'audit-log': (await import('./organization/audit-log')).AuditLog,
     });
