@@ -22,7 +22,12 @@ class AnalysisConfiguration {
     // The order of a run (ADR 0039). The steps after these follow with their own issues.
     @Bean
     AnalysisPipeline analysisPipeline(
-            FileInspection inspection, DocumentReading reading, Normalisation normalisation, ValuePlaces places) {
-        return new AnalysisPipeline(List.of(inspection, reading, normalisation, places));
+            FileInspection inspection,
+            DocumentReading reading,
+            Normalisation normalisation,
+            ValuePlaces places,
+            Gate gate) {
+        // The gate right after call A: a document that is no invoice is not worked any further.
+        return new AnalysisPipeline(List.of(inspection, reading, gate, normalisation, places));
     }
 }

@@ -121,6 +121,86 @@ class AnalysisWorkerTest {
         assertThat(waiting(run)).isFalse();
     }
 
+    // The gate for a document that is no invoice: the run is done, and nothing after it is worked or paid for.
+    @Test
+    void aStepThatEndsTheRunLeavesTheStepsAfterItUnworked() {
+        var run = queuedRun();
+        var later = new AtomicInteger();
+        var worker = worker(
+                step("read", 1, context -> Map.of("kind", "Newsletter")),
+                ending("gate", context -> Map.of("result", "NO_INVOICE")),
+                step("amounts", 1, context -> later.incrementAndGet()));
+
+        worker.work();
+
+        assertThat(later).hasValue(0);
+        assertThat(statusOf(run)).isEqualTo("DONE");
+        assertThat(steps(run))
+                .containsExactly(
+                        "read v1 DONE attempt 1 {\"kind\": \"Newsletter\"}",
+                        "gate v1 DONE attempt 1 {\"result\": \"NO_INVOICE\"}");
+        assertThat(waiting(run)).isFalse();
+    }
+
+    @Test
+    void aRunGoesOnPastAStepWhoseResultDoesNotEndIt() {
+        var run = queuedRun();
+        var later = new AtomicInteger();
+        var worker = worker(
+                ending("gate", context -> Map.of("result", "INVOICE")),
+                step("amounts", 1, context -> later.incrementAndGet()));
+
+        worker.work();
+
+        assertThat(later).hasValue(1);
+        assertThat(statusOf(run)).isEqualTo("DONE");
+    }
+
+    // A run that goes on takes over what an earlier run finished. If it now ends at the gate, what stands after the
+    // gate was made for another answer: it is marked as not worked and keeps no output.
+    @Test
+    void stepsAfterThePlaceARunEndsAtAreMarkedAsNotWorked() {
+        var run = queuedRun();
+        superuser.sql("""
+                        insert into analysis_steps
+                            (tenant_id, run_id, step, step_version, status, attempt, started_at, finished_at, output)
+                        select tenant_id, id, 'amounts', 1, 'DONE', 1, now() - interval '1 hour',
+                            now() - interval '1 hour', '{"total": "119,00"}'
+                        from analysis_runs where id = ?""").param(run).update();
+        var worker = worker(
+                ending("gate", context -> Map.of("result", "NO_INVOICE")),
+                step("amounts", 1, context -> Map.of("total", "never")));
+
+        worker.work();
+
+        assertThat(statusOf(run)).isEqualTo("DONE");
+        assertThat(steps(run))
+                .containsExactlyInAnyOrder(
+                        "amounts v1 SKIPPED attempt 1 null", "gate v1 DONE attempt 1 {\"result\": \"NO_INVOICE\"}");
+    }
+
+    // A worker that stopped after the gate recorded its decision: the run that goes on is over at the gate as well.
+    @Test
+    void aRunThatGoesOnIsOverAtAStepThatEndedItBefore() {
+        var run = queuedRun();
+        var gates = new AtomicInteger();
+        var later = new AtomicInteger();
+        superuser.sql("""
+                        insert into analysis_steps
+                            (tenant_id, run_id, step, step_version, status, attempt, started_at, finished_at, output)
+                        select tenant_id, id, 'gate', 1, 'DONE', 1, now(), now(), '{"result": "NO_INVOICE"}'
+                        from analysis_runs where id = ?""").param(run).update();
+        var worker = worker(
+                ending("gate", context -> Map.of("result", "call " + gates.incrementAndGet())),
+                step("amounts", 1, context -> later.incrementAndGet()));
+
+        worker.work();
+
+        assertThat(gates).hasValue(0);
+        assertThat(later).hasValue(0);
+        assertThat(statusOf(run)).isEqualTo("DONE");
+    }
+
     // Trying again would not make the document readable: no further attempt, and the run says why (ADR 0040).
     @Test
     void aDocumentThatCannotBeAnalysedEndsItsRunForGoodAtOnce(CapturedOutput output) {
@@ -641,6 +721,36 @@ class AnalysisWorkerTest {
 
     private AnalysisWorker worker(AnalysisStep... steps) {
         return new AnalysisWorker(jdbc, rowLevelSecurity, transaction, new AnalysisPipeline(List.of(steps)), json);
+    }
+
+    /** A step that ends the run when its result is {@code NO_INVOICE}, as its description declares. */
+    private static AnalysisStep ending(String id, Function<StepContext, Object> work) {
+        return new AnalysisStep() {
+            @Override
+            public String id() {
+                return id;
+            }
+
+            @Override
+            public int version() {
+                return 1;
+            }
+
+            @Override
+            public StepDescription description() {
+                return new StepDescription(
+                        StepDescription.Kind.CODE,
+                        "Stands for a gate.",
+                        List.of(),
+                        List.of(),
+                        Map.of("NO_INVOICE", "the document is no invoice"));
+            }
+
+            @Override
+            public Object run(StepContext context) {
+                return work.apply(context);
+            }
+        };
     }
 
     private static AnalysisStep step(String id, int version, Function<StepContext, Object> work) {

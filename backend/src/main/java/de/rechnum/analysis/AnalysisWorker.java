@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -147,11 +148,16 @@ class AnalysisWorker {
         var done = doneSoFar(waiting);
         var given = new LinkedHashMap<String, JsonNode>();
         var kept = new HashMap<String, Done>();
+        AnalysisStep endedAt = null;
         for (var step : pipeline.steps()) {
             var before = done.get(step.id());
             if (before != null && stillHolds(before, step, kept)) {
                 kept.put(step.id(), before);
                 given.put(step.id(), before.output());
+                if (step.description().endsRunWith(before.output())) {
+                    endedAt = step;
+                    break;
+                }
                 continue;
             }
             var started = begin(waiting, step);
@@ -199,13 +205,37 @@ class AnalysisWorker {
                 return;
             }
             given.put(step.id(), recorded);
+            // The step decided that nothing is left to do, such as the gate for a document that is no invoice.
+            if (step.description().endsRunWith(recorded)) {
+                endedAt = step;
+                break;
+            }
         }
+        var notWorked = endedAt == null ? List.<String>of() : stepsAfter(endedAt);
         holding(
                 waiting,
-                () -> jdbc.sql("update analysis_runs set status = 'DONE', finished_at = now() where id = ?")
-                        .param(waiting.runId())
-                        .update(),
+                () -> {
+                    var ended = jdbc.sql("update analysis_runs set status = 'DONE', finished_at = now() where id = ?")
+                            .param(waiting.runId())
+                            .update();
+                    // A run that goes on took over what an earlier run finished. What stands after the place this
+                    // run ends at was made for another answer, and is not this run's result.
+                    for (var step : notWorked) {
+                        jdbc.sql("""
+                                        update analysis_steps
+                                        set status = 'SKIPPED', finished_at = now(), output = null, error = null
+                                        where run_id = ? and step = ?""").params(waiting.runId(), step).update();
+                    }
+                    return ended;
+                },
                 this::release);
+    }
+
+    private List<String> stepsAfter(AnalysisStep ended) {
+        var steps = pipeline.steps();
+        return steps.subList(steps.indexOf(ended) + 1, steps.size()).stream()
+                .map(AnalysisStep::id)
+                .toList();
     }
 
     /**
