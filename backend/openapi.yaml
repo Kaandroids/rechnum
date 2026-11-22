@@ -826,6 +826,132 @@ paths:
           description: Accepted
       tags:
       - invitations
+  /api/organizations/current/invoices:
+    get:
+      operationId: listInvoices
+      parameters:
+      - in: query
+        name: view
+        required: false
+        schema:
+          type: string
+          default: ALL
+          enum:
+          - ALL
+          - ACTION_NEEDED
+      - in: query
+        name: beforeArrivedAt
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: date-time
+      - in: query
+        name: beforeId
+        required: false
+        schema:
+          type:
+          - string
+          - "null"
+          format: uuid
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoicePage"
+          description: OK
+      summary: List the invoices of a view
+      tags:
+      - invoices
+  /api/organizations/current/invoices/counts:
+    get:
+      operationId: countInvoices
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceCounts"
+          description: OK
+      summary: Count the invoices of each view
+      tags:
+      - invoices
+  /api/organizations/current/invoices/search:
+    post:
+      operationId: searchInvoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceSearch"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoicePage"
+          description: OK
+      summary: Search a view of the invoices by sender or number
+      tags:
+      - invoices
+  /api/organizations/current/invoices/search/counts:
+    post:
+      operationId: countInvoiceSearch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceQuery"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceCounts"
+          description: OK
+      summary: Count the invoices of each view that match a search
+      tags:
+      - invoices
+  /api/organizations/current/invoices/{invoiceId}:
+    get:
+      operationId: getInvoice
+      parameters:
+      - in: path
+        name: invoiceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetail"
+          description: The invoice
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such invoice in this organization, or its document is in\
+            \ the trash"
+      summary: Read an invoice with every value the analysis read
+      tags:
+      - invoices
   /api/organizations/current/leave:
     post:
       operationId: leaveOrganization
@@ -1327,6 +1453,196 @@ components:
       required:
       - email
       - role
+    InvoiceCounts:
+      type: object
+      properties:
+        actionNeeded:
+          type: integer
+          format: int64
+        all:
+          type: integer
+          format: int64
+      required:
+      - actionNeeded
+      - all
+    InvoiceDetail:
+      type: object
+      properties:
+        arrivedAt:
+          type: string
+          format: date-time
+        averageConfidence:
+          type: integer
+          format: int32
+        averageThreshold:
+          type: integer
+          format: int32
+        documentId:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        id:
+          type: string
+          format: uuid
+        minimumThreshold:
+          type: integer
+          format: int32
+        service:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/Service"
+        status:
+          type: string
+          enum:
+          - ANALYSED
+          - ACTION_NEEDED
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceValue"
+      required:
+      - arrivedAt
+      - averageConfidence
+      - averageThreshold
+      - documentId
+      - fileName
+      - id
+      - minimumThreshold
+      - status
+      - values
+    InvoicePage:
+      type: object
+      properties:
+        invoices:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceSummary"
+        nextArrivedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        nextId:
+          type:
+          - string
+          - "null"
+          format: uuid
+      required:
+      - invoices
+    InvoiceQuery:
+      type: object
+      properties:
+        query:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+          pattern: "[^\\x00]*"
+    InvoiceSearch:
+      type: object
+      properties:
+        beforeArrivedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        beforeId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        query:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+          pattern: "[^\\x00]*"
+        size:
+          type:
+          - integer
+          - "null"
+          format: int32
+          maximum: 100
+          minimum: 1
+        view:
+          type: string
+          enum:
+          - ALL
+          - ACTION_NEEDED
+      required:
+      - view
+    InvoiceSummary:
+      type: object
+      properties:
+        arrivedAt:
+          type: string
+          format: date-time
+        documentId:
+          type: string
+          format: uuid
+        id:
+          type: string
+          format: uuid
+        invoiceDate:
+          type:
+          - string
+          - "null"
+          format: date
+        kind:
+          type:
+          - string
+          - "null"
+        number:
+          type:
+          - string
+          - "null"
+        sender:
+          type:
+          - string
+          - "null"
+        status:
+          type: string
+          enum:
+          - ANALYSED
+          - ACTION_NEEDED
+      required:
+      - arrivedAt
+      - documentId
+      - id
+      - status
+    InvoiceValue:
+      type: object
+      properties:
+        confidence:
+          type: integer
+          format: int32
+        doubts:
+          type: array
+          items:
+            type: string
+        field:
+          type: string
+        place:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/Place"
+        printed:
+          type:
+          - string
+          - "null"
+        value:
+          type:
+          - string
+          - "null"
+      required:
+      - confidence
+      - doubts
+      - field
     LoginRequest:
       type: object
       properties:
@@ -1455,6 +1771,30 @@ components:
           format: uuid
       required:
       - deleted
+    Place:
+      type: object
+      properties:
+        height:
+          type: number
+          format: double
+        page:
+          type: integer
+          format: int32
+        width:
+          type: number
+          format: double
+        x:
+          type: number
+          format: double
+        "y":
+          type: number
+          format: double
+      required:
+      - height
+      - page
+      - width
+      - x
+      - "y"
     ProblemDetail:
       type: object
       properties:
@@ -1569,6 +1909,28 @@ components:
       required:
       - accessToken
       - expiresIn
+    Service:
+      type: object
+      properties:
+        date:
+          type:
+          - string
+          - "null"
+          format: date
+        from:
+          type:
+          - string
+          - "null"
+          format: date
+        rule:
+          type: string
+        to:
+          type:
+          - string
+          - "null"
+          format: date
+      required:
+      - rule
     UserOrganization:
       type: object
       properties:
