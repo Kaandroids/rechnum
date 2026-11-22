@@ -16,6 +16,11 @@ create table invoices (
     service_from       date,
     service_to         date,
     service_rule       text,
+    -- The proof of what the analysis read that outlives the values (ADR 0042): the SHA-256 of the values with
+    -- this invoice's salt. The audit log keeps the hash and never the values, which are personal data and go
+    -- with the document (GDPR Art. 17); the salt goes with them, so the hash cannot be guessed back afterwards.
+    values_salt        text        not null,
+    values_hash        text        not null,
     created_at         timestamptz not null default now(),
     updated_at         timestamptz not null default now(),
     constraint invoices_tenant_id_unique unique (tenant_id, id),
@@ -24,6 +29,7 @@ create table invoices (
         references documents (tenant_id, id) on delete cascade,
     constraint invoices_status_check check (status in ('ANALYSED', 'ACTION_NEEDED')),
     constraint invoices_confidence_check check (average_confidence between 0 and 100),
+    constraint invoices_values_hash_check check (values_hash ~ '^[0-9a-f]{64}$'),
     constraint invoices_service_check check (
         (service_rule is null and service_date is null and service_from is null and service_to is null)
         or (service_rule is not null and service_date is not null and service_from is null and service_to is null)
@@ -46,7 +52,7 @@ create policy invoices_update on invoices for update
 -- Never deleted by the application: only its document's deletion removes an invoice.
 grant select, insert on invoices to rechnum_app;
 grant update (status, average_confidence, average_threshold, minimum_threshold, service_date, service_from,
-              service_to, service_rule, updated_at) on invoices to rechnum_app;
+              service_to, service_rule, values_hash, updated_at) on invoices to rechnum_app;
 
 -- A value of an invoice as the analysis read it: what is printed, what it is as data, how sure the
 -- model was, why it is doubtful and where it stands on the document.
