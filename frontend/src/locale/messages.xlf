@@ -401,9 +401,9 @@
         <source>Enter a valid email address.</source>
       </segment>
     </unit>
-    <unit id="212875248806482016">
+    <unit id="3887041830181187239">
       <segment>
-        <source><ph id="0" equiv="count" disp="count"/> values to check: go to the next</source>
+        <source><ph id="0" equiv="count" disp="count"/> to check: go to the next value</source>
       </segment>
     </unit>
     <unit id="2142685285244172873">
@@ -527,6 +527,11 @@
     <unit id="2394609332113364647">
       <segment>
         <source>Loading invoices…</source>
+      </segment>
+    </unit>
+    <unit id="2415322164901361125">
+      <segment>
+        <source>You may no longer see invoices in this organization.</source>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -1795,6 +1800,11 @@
         <source>Existing file</source>
       </segment>
     </unit>
+    <unit id="6345406316178111865">
+      <segment>
+        <source>1 to check: go to it</source>
+      </segment>
+    </unit>
     <unit id="6357242292683473076">
       <segment>
         <source>Leave <ph id="0" equiv="organization" disp="organization"/>?</source>
@@ -2099,11 +2109,6 @@
     <unit id="7242011095909687577">
       <segment>
         <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
-      </segment>
-    </unit>
-    <unit id="7252398706287524480">
-      <segment>
-        <source>1 value to check: go to it</source>
       </segment>
     </unit>
     <unit id="7274414473747018286">

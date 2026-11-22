@@ -478,10 +478,10 @@
         <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
       </segment>
     </unit>
-    <unit id="212875248806482016">
+    <unit id="3887041830181187239">
       <segment state="translated">
-        <source><ph id="0" equiv="count" disp="count"/> values to check: go to the next</source>
-        <target><ph id="0" equiv="count" disp="count"/> Angaben zu prüfen: zur nächsten</target>
+        <source><ph id="0" equiv="count" disp="count"/> to check: go to the next value</source>
+        <target><ph id="0" equiv="count" disp="count"/> zu prüfen: zur nächsten Angabe</target>
       </segment>
     </unit>
     <unit id="2142685285244172873">
@@ -629,6 +629,11 @@
       <segment state="translated">
         <source>Loading invoices…</source>
         <target>Rechnungen werden geladen …</target>
+      </segment>
+    </unit>
+    <unit id="2415322164901361125">
+      <segment state="initial">
+        <source>You may no longer see invoices in this organization.</source>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -2144,6 +2149,12 @@
         <target>Vorhandene Datei</target>
       </segment>
     </unit>
+    <unit id="6345406316178111865">
+      <segment state="translated">
+        <source>1 to check: go to it</source>
+        <target>1 zu prüfen: zu ihr</target>
+      </segment>
+    </unit>
     <unit id="6357242292683473076">
       <segment state="translated">
         <source>Leave <ph id="0" equiv="organization" disp="organization"/>?</source>
@@ -2508,12 +2519,6 @@
       <segment state="translated">
         <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
         <target>Speichern: Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
-      </segment>
-    </unit>
-    <unit id="7252398706287524480">
-      <segment state="translated">
-        <source>1 value to check: go to it</source>
-        <target>1 Angabe zu prüfen: zu ihr</target>
       </segment>
     </unit>
     <unit id="7274414473747018286">
