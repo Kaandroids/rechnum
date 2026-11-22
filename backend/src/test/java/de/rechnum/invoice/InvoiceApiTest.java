@@ -204,6 +204,9 @@ class InvoiceApiTest {
 
         assertThat(ids(rest)).containsExactly(first.toString());
         assertThat(rest.get("nextDocumentId").isNull()).isTrue();
+        // Spring's own validation of the parameters answers 400; a class marked @Validated would answer 500.
+        assertThat(mvc.get().uri("/api/organizations/current/invoices?size=0").with(viewer.accessToken()))
+                .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(mvc.get()
                         .uri("/api/organizations/current/invoices?beforeDocumentId={id}", documentOf(first))
                         .with(viewer.accessToken()))
