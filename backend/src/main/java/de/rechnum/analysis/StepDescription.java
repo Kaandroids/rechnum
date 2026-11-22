@@ -10,12 +10,20 @@ import java.util.List;
  * @param does one short sentence for the diagram
  * @param needs the ids of the earlier steps whose outputs the step reads
  * @param gives what its output holds, in a few words each
+ * @param ends the cases in which the run is over after this step and no later step is worked, in a few words each;
+ *     empty for a step after which a run always goes on
  */
-record StepDescription(Kind kind, String does, List<String> needs, List<String> gives) {
+record StepDescription(Kind kind, String does, List<String> needs, List<String> gives, List<String> ends) {
 
     StepDescription {
         needs = List.copyOf(needs);
         gives = List.copyOf(gives);
+        ends = List.copyOf(ends);
+    }
+
+    /** A step after which a run always goes on. */
+    StepDescription(Kind kind, String does, List<String> needs, List<String> gives) {
+        this(kind, does, needs, gives, List.of());
     }
 
     /**

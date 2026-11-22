@@ -152,6 +152,9 @@ class AnalysisWorker {
             if (before != null && stillHolds(before, step, kept)) {
                 kept.put(step.id(), before);
                 given.put(step.id(), before.output());
+                if (step.endsRun(before.output())) {
+                    break;
+                }
                 continue;
             }
             var started = begin(waiting, step);
@@ -199,6 +202,10 @@ class AnalysisWorker {
                 return;
             }
             given.put(step.id(), recorded);
+            // The step decided that nothing is left to do, such as the gate for a document that is no invoice.
+            if (step.endsRun(recorded)) {
+                break;
+            }
         }
         holding(
                 waiting,

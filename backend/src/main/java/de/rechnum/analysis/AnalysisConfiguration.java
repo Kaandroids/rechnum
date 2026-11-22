@@ -22,7 +22,11 @@ class AnalysisConfiguration {
     // The order of a run (ADR 0039). The steps after these follow with their own issues.
     @Bean
     AnalysisPipeline analysisPipeline(
-            FileInspection inspection, DocumentReading reading, Normalisation normalisation, ValuePlaces places) {
-        return new AnalysisPipeline(List.of(inspection, reading, normalisation, places));
+            FileInspection inspection,
+            DocumentReading reading,
+            Normalisation normalisation,
+            ValuePlaces places,
+            Gate gate) {
+        return new AnalysisPipeline(List.of(inspection, reading, normalisation, places, gate));
     }
 }
