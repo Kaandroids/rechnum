@@ -7,6 +7,7 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import de.rechnum.document.DocumentFixtures.Member;
+import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
@@ -18,7 +19,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -41,6 +44,21 @@ class InvoiceFromAnalysisTest {
 
     @Autowired
     private JsonMapper json;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Autowired
+    private RowLevelSecurity rowLevelSecurity;
+
+    @Autowired
+    private TransactionTemplate transaction;
+
+    @Autowired
+    private AnalysisPipeline pipeline;
+
+    @Autowired
+    private AnalysisOutcome outcome;
 
     private DocumentFixtures fixtures;
     private UUID organization;
@@ -93,7 +111,7 @@ class InvoiceFromAnalysisTest {
         worker.work();
 
         assertThat(AuditTrail.actions(superuser, organization))
-                .containsExactly("document.uploaded", "invoice.created", "document.analyzed");
+                .containsExactly("document.uploaded", "invoice.created", "document.analysed");
         var created = entry("invoice.created");
         assertThat(created.at("/actor").isNull()).isTrue();
         assertThat(created.at("/target_type").asString()).isEqualTo("invoice");
@@ -101,7 +119,7 @@ class InvoiceFromAnalysisTest {
         assertThat(created.at("/new_value/status").asString()).isEqualTo("ANALYSED");
         assertThat(created.at("/new_value/values/identity.invoiceDate").toString())
                 .isEqualTo("{\"value\":\"2026-11-16\",\"confidence\":100}");
-        var analysed = entry("document.analyzed");
+        var analysed = entry("document.analysed");
         assertThat(analysed.at("/actor").isNull()).isTrue();
         assertThat(analysed.at("/target_id").asString()).isEqualTo(document.toString());
         assertThat(analysed.at("/new_value/result").asString()).isEqualTo("INVOICE");
@@ -133,7 +151,7 @@ class InvoiceFromAnalysisTest {
                 .isEqualTo("ACTION_NEEDED");
         assertThat(field(document, "identity.invoiceDate"))
                 .startsWith("16.11.2026|2026-11-16|100|{AFTER_THE_DOCUMENT_ARRIVED}|");
-        assertThat(entry("document.analyzed").at("/new_value/status").asString())
+        assertThat(entry("document.analysed").at("/new_value/status").asString())
                 .isEqualTo("ACTION_NEEDED");
     }
 
@@ -150,8 +168,8 @@ class InvoiceFromAnalysisTest {
                         .single())
                 .isZero();
         assertThat(AuditTrail.actions(superuser, organization))
-                .containsExactly("document.uploaded", "document.analyzed");
-        var analysed = entry("document.analyzed");
+                .containsExactly("document.uploaded", "document.analysed");
+        var analysed = entry("document.analysed");
         assertThat(analysed.at("/new_value/result").asString()).isEqualTo("NOT_AN_INVOICE");
         assertThat(analysed.at("/new_value/kind").asString()).isEqualTo("SONSTIGES");
         assertThat(analysed.at("/new_value/invoice").isMissingNode()).isTrue();
@@ -194,10 +212,10 @@ class InvoiceFromAnalysisTest {
                 .containsExactly(
                         "document.uploaded",
                         "invoice.created",
-                        "document.analyzed",
+                        "document.analysed",
                         "document.analysis_retried",
                         "invoice.analysed_again",
-                        "document.analyzed");
+                        "document.analysed");
         var again = entry("invoice.analysed_again");
         assertThat(again.at("/target_id").asString()).isEqualTo(invoice.toString());
         assertThat(again.at("/old_value/values/identity.invoiceNumber/value").asString())
@@ -205,19 +223,39 @@ class InvoiceFromAnalysisTest {
         assertThat(again.at("/new_value/status").asString()).isEqualTo("ANALYSED");
     }
 
-    // The run is cancelled with the discard, and nothing of it is kept (ADR 0039).
+    // A period printed as one line has no printed end of its own: the rules of the normalisation found when the
+    // service was, and the invoice keeps it.
     @Test
-    void aDocumentPutInTheTrashBeforeItsRunEndsGetsNoInvoice() throws IOException {
+    void theInvoiceSaysWhenTheServiceWasProvided() throws IOException {
         var document = upload(INVOICE);
-        assertThat(mvc.post()
-                        .uri("/api/organizations/current/documents/{id}/discard", document)
-                        .with(accountant.accessToken()))
-                .hasStatusOk();
 
         worker.work();
 
+        assertThat(superuser.sql("""
+                                select concat_ws(' ', coalesce(service_date::text, '-'), service_from, service_to,
+                                                 service_rule)
+                                from invoices where document_id = ?""").param(document).query(String.class).single())
+                .isEqualTo("- 2026-11-02 2026-11-13 PERIOD");
+    }
+
+    // With the run's end or not at all (ADR 0042): a worker that lost its run while it wrote the end, to a discard
+    // or to another worker, finds so when it lets go of the run, and nothing it wrote is kept.
+    @Test
+    void aWorkerThatLostItsRunLeavesNoInvoiceAndNoAuditEntry() throws IOException {
+        var document = upload(INVOICE);
+        var losing = new AnalysisWorker(
+                jdbc, rowLevelSecurity, transaction, pipeline, json, (organizationId, run, documentId, given) -> {
+                    outcome.record(organizationId, run, documentId, given);
+                    superuser
+                            .sql("delete from analysis_queue where run_id = ?")
+                            .param(run)
+                            .update();
+                });
+
+        losing.work();
+
         assertThat(invoicesOf(document)).isZero();
-        assertThat(AuditTrail.actions(superuser, organization)).doesNotContain("invoice.created", "document.analyzed");
+        assertThat(AuditTrail.actions(superuser, organization)).containsExactly("document.uploaded");
     }
 
     @Test
