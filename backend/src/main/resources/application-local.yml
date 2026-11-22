@@ -58,5 +58,3 @@ rechnum:
       provider: recorded
       project: rechnum
       name: gemini-3.5-flash-lite
-      # Even with the real model only the sample documents are sent to Google.
-      customer-documents: false

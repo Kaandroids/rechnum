@@ -55,11 +55,8 @@ public record RechnumProperties(
          *     and tests only and calls nobody
          * @param project the Google Cloud project the calls are made and billed in; for Gemini only, as the name
          * @param name the model, such as {@code gemini-3.5-flash-lite}
-         * @param customerDocuments whether customers' documents may be sent to Gemini. Until the contract with Google
-         *     excludes its logging of prompts (ADR 0038, #360) only the sample documents are sent, and an environment
-         *     that leaves this out sends no others
          */
-        public record Model(@NotNull Provider provider, String project, String name, Boolean customerDocuments) {
+        public record Model(@NotNull Provider provider, String project, String name) {
 
             public enum Provider {
                 GEMINI,

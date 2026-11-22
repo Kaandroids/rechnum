@@ -15,13 +15,8 @@ class AnalysisConfiguration {
         return switch (model.provider()) {
             case RECORDED -> new RecordedModel();
             // With the credentials of the environment: the application does not start without them.
-            case GEMINI -> guarded(model, GeminiModel.configured(model, null, json));
+            case GEMINI -> GeminiModel.configured(model, null, json);
         };
-    }
-
-    /** The real model, kept to the sample documents unless the settings allow customers' documents (#360). */
-    static AnalysisModel guarded(RechnumProperties.Analysis.Model settings, AnalysisModel real) {
-        return Boolean.TRUE.equals(settings.customerDocuments()) ? real : new SampleDocumentsOnly(real);
     }
 
     // The order of a run (ADR 0039). The steps after call A follow with their own issues.
