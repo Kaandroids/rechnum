@@ -1,4 +1,4 @@
--- The confidence an organization asks of the analysis (ADR 0039), in percent: the least a single value
+-- The confidence an organization asks of the analysis (ADR 0041), in percent: the least a single value
 -- may have, and the least the average over an invoice's values may have. Below either, the invoice
 -- needs a person's action. An organization without a row has rechnum's defaults, which are in the
 -- code (Assessment.Thresholds); a changed threshold counts for invoices analysed afterwards.

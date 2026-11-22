@@ -4,6 +4,7 @@ import de.rechnum.analysis.Normalisation.NotAsCallAGivesIt;
 import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.document.Documents;
 import de.rechnum.tenancy.RowLevelSecurity;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -17,10 +18,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Judges each value of an invoice by its evidence (ADR 0039) and says whether the invoice needs a person's action. A
- * value is doubtful when the model's confidence in it is below the organization's minimum, when it was not found on the
- * document, when it could not be read as what it should be, or when it is an invoice date after the day the document
- * arrived. The model's confidence is one input among these and never decides alone.
+ * Judges each value of an invoice by its evidence (ADR 0039, ADR 0041) and says whether the invoice needs a person's
+ * action. A value is doubtful when the model's confidence in it is below the organization's minimum, when it was not
+ * found on the document, when it could not be read as what it should be, or when it is an invoice date after the day
+ * the document arrived. The model's confidence is one input among these and never decides alone.
  *
  * <p>The invoice needs action when any of its values is doubtful, whichever it is, or when the average confidence over
  * all of them is below the organization's threshold: every doubtful value is to reach a person, not only those of a
@@ -58,6 +59,13 @@ class Assessment implements AnalysisStep {
         return 1;
     }
 
+    // The thresholds and the day of arrival come from the database, not from the steps before: an earlier run's
+    // output was judged by what an organization asked for then (ADR 0041).
+    @Override
+    public boolean givesTheSameForTheSameInput() {
+        return false;
+    }
+
     @Override
     public StepDescription description() {
         return new StepDescription(
@@ -73,16 +81,16 @@ class Assessment implements AnalysisStep {
     @Override
     public Object run(StepContext context) {
         return transaction.execute(status -> rowLevelSecurity.inTenant(context.organizationId(), () -> {
-            var thresholds = jdbc.sql("select average, minimum from analysis_thresholds")
+            // Named, though row-level security lets no other organization's row through: both layers (ADR 0020).
+            var thresholds = jdbc.sql("select average, minimum from analysis_thresholds where tenant_id = ?")
+                    .param(context.organizationId())
                     .query((row, number) -> new Thresholds(row.getInt("average"), row.getInt("minimum")))
                     .optional()
                     .orElse(Thresholds.DEFAULT);
-            var arrivedOn = documents
+            var arrivedOn = dayInGermany(documents
                     .arrivedAt(context.documentId())
                     // Deleted meanwhile, and its run with it: nothing of this attempt is kept.
-                    .orElseThrow(() -> new IllegalStateException("The document of the run is gone"))
-                    .atZone(GERMANY)
-                    .toLocalDate();
+                    .orElseThrow(() -> new IllegalStateException("The document of the run is gone")));
             return assess(
                     context.output("read"),
                     context.output("normalise"),
@@ -92,6 +100,12 @@ class Assessment implements AnalysisStep {
         }));
     }
 
+    // A document that arrives at half past midnight in Germany arrived that day, though it is still the day before
+    // in UTC: an invoice dated that day is not ahead of its arrival.
+    static LocalDate dayInGermany(Instant arrivedAt) {
+        return arrivedAt.atZone(GERMANY).toLocalDate();
+    }
+
     /**
      * @param arrivedOn the day the document arrived, in Germany
      * @throws NotAsCallAGivesIt if the answer is not built as call A's schema says
@@ -99,18 +113,17 @@ class Assessment implements AnalysisStep {
     static Map<String, Object> assess(
             JsonNode read, JsonNode normalised, JsonNode places, Thresholds thresholds, LocalDate arrivedOn) {
         Normalisation.requireShape(read);
-        var confidences = new ArrayList<Integer>();
-        var doubtful = false;
         var assessed = new LinkedHashMap<String, Object>();
 
-        // The kind is not printed as a value, so there is nothing to find or to read: the confidence alone.
-        var kind = new Judged(confidence(read.at("/document/kind"), "document.kind"), new ArrayList<>());
-        if (kind.confidence() < thresholds.minimum()) {
-            kind.doubts().add(Doubt.LOW_CONFIDENCE.name());
+        // What the gate decided by. Neither is printed as a value, so there is nothing to find or to read: the
+        // confidence alone. A doubtful one means the gate may have decided wrongly.
+        var document = new LinkedHashMap<String, Judged>();
+        for (var decided : List.of("kind", "severalDocuments")) {
+            var confidence = confidence(read.at("/document/" + decided), "document." + decided);
+            document.put(decided, new Judged(confidence, belowMinimum(confidence, thresholds)));
         }
-        confidences.add(kind.confidence());
-        doubtful |= !kind.doubts().isEmpty();
-        assessed.put("document", Map.of("kind", kind));
+        assessed.put("document", document);
+        var judgedValues = new ArrayList<Judged>(document.values());
 
         for (var group : List.of("identity", "sender", "recipient")) {
             var fields = new LinkedHashMap<String, @Nullable Judged>();
@@ -118,15 +131,15 @@ class Assessment implements AnalysisStep {
                 var judged = judge(group, field, read, normalised, places, thresholds, arrivedOn);
                 fields.put(field, judged);
                 if (judged != null) {
-                    confidences.add(judged.confidence());
-                    doubtful |= !judged.doubts().isEmpty();
+                    judgedValues.add(judged);
                 }
             }
             assessed.put(group, fields);
         }
 
         // Rounded down, so the average shown is below the threshold exactly when the invoice is held to be.
-        var average = confidences.stream().mapToInt(Integer::intValue).sum() / confidences.size();
+        var average = judgedValues.stream().mapToInt(Judged::confidence).sum() / judgedValues.size();
+        var doubtful = judgedValues.stream().anyMatch(judged -> !judged.doubts().isEmpty());
         var result = new LinkedHashMap<String, Object>();
         result.put("status", doubtful || average < thresholds.average() ? Status.ACTION_NEEDED : Status.ANALYSED);
         result.put("average", average);
@@ -146,23 +159,18 @@ class Assessment implements AnalysisStep {
             Thresholds thresholds,
             LocalDate arrivedOn) {
         var value = read.get(group).get(field);
-        // As the normalisation takes it: a value without text is not printed.
-        if (value.isNull()
-                || value.get("text").isNull()
-                || Printed.plain(value.get("text").asString()).isEmpty()) {
+        if (isNotPrinted(value)) {
             return null;
         }
         var confidence = confidence(value, group + "." + field);
-        var doubts = new ArrayList<String>();
-        if (confidence < thresholds.minimum()) {
-            doubts.add(Doubt.LOW_CONFIDENCE.name());
-        }
+        var doubts = belowMinimum(confidence, thresholds);
         switch (places.path(group).path(field).path("status").asString("")) {
             case "FOUND" -> {}
             case "NOT_FOUND" -> doubts.add(Doubt.NOT_ON_THE_DOCUMENT.name());
             // A scan: until such pages are read (#353), nothing shows that the value is printed.
             case "NO_TEXT" -> doubts.add(Doubt.PAGE_WITHOUT_TEXT.name());
-            default -> throw new IllegalStateException("locate gave no place for " + group + "." + field);
+            // The same outputs would give the same again: no use trying again.
+            default -> throw new NoPlace(group + "." + field);
         }
         var asData = normalised.path(group).path(field);
         if (asData.path("doubt").isString()) {
@@ -175,13 +183,39 @@ class Assessment implements AnalysisStep {
             // it seems. Other dates may lie ahead, as the delivery an invoice in advance announces.
             doubts.add(Doubt.AFTER_THE_DOCUMENT_ARRIVED.name());
         }
+        // A period printed as one text is reported as its start alone, and the normalisation reads its end from
+        // that: what is doubtful about the end is then a doubt about the value it was read from.
+        var end = normalised.path(group).path("servicePeriodEnd").path("doubt");
+        if (field.equals("servicePeriodStart")
+                && end.isString()
+                && isNotPrinted(read.get(group).get("servicePeriodEnd"))) {
+            doubts.add(end.asString());
+        }
         return new Judged(confidence, doubts);
+    }
+
+    // As the normalisation takes it: a value without text is not printed.
+    private static boolean isNotPrinted(@Nullable JsonNode value) {
+        return value == null
+                || value.isNull()
+                || value.get("text").isNull()
+                || Printed.plain(value.get("text").asString()).isEmpty();
+    }
+
+    private static List<String> belowMinimum(int confidence, Thresholds thresholds) {
+        var doubts = new ArrayList<String>();
+        if (confidence < thresholds.minimum()) {
+            doubts.add(Doubt.LOW_CONFIDENCE.name());
+        }
+        return doubts;
     }
 
     private static int confidence(JsonNode value, String name) {
         var confidence = value.path("confidence");
-        if (!confidence.isInt()) {
-            throw new NotAsCallAGivesIt(name + " has no confidence");
+        // The schema's bounds are a wish to the model, not a promise: one value of 950 would lift the average over
+        // any threshold.
+        if (!confidence.isInt() || confidence.asInt() < 0 || confidence.asInt() > 100) {
+            throw new NotAsCallAGivesIt(name + " has no confidence between 0 and 100");
         }
         return confidence.asInt();
     }
@@ -214,6 +248,14 @@ class Assessment implements AnalysisStep {
         PAGE_WITHOUT_TEXT,
         /** An invoice date after the day the document arrived. */
         AFTER_THE_DOCUMENT_ARRIVED
+    }
+
+    /** The place of a printed value is missing in what locate gave. */
+    static final class NoPlace extends NoUseTryingAgain {
+
+        NoPlace(String field) {
+            super("locate gave no place for " + field);
+        }
     }
 
     enum Status {
