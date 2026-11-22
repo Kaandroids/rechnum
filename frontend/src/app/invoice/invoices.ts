@@ -109,10 +109,10 @@ interface Cursor {
         <div class="flex flex-col items-start gap-3 p-6 sm:p-8">
           <ui-alert class="self-stretch">{{ failureMessage() }}</ui-alert>
           <button
+            id="invoices-retry"
             uiButton="secondary"
             size="small"
             type="button"
-            [attr.aria-disabled]="loading() || null"
             (click)="retry()"
             i18n
           >
@@ -148,9 +148,18 @@ interface Cursor {
               </p>
             } @else {
               <p class="font-extrabold" i18n>No invoices yet</p>
-              <p class="max-w-xl text-sm text-muted" i18n>
-                Invoices come about by themselves: upload documents in the inbox, rechnum analyses
-                them and records each invoice it finds.
+              <p class="max-w-xl text-sm text-muted">
+                @if (canUpload()) {
+                  <ng-container i18n
+                    >Invoices come about by themselves: upload documents in the inbox, rechnum
+                    analyses them and records each invoice it finds.</ng-container
+                  >
+                } @else {
+                  <ng-container i18n
+                    >Invoices come about by themselves: as soon as documents in the inbox are
+                    analysed, each invoice found appears here.</ng-container
+                  >
+                }
               </p>
               <a uiButton="secondary" size="small" routerLink="/inbox" class="mt-2 self-start" i18n>
                 Go to the inbox
@@ -248,6 +257,8 @@ export class Invoices {
   protected readonly skeletons = ['48%', '36%', '55%', '42%'];
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
   protected readonly MAX_QUERY_LENGTH = MAX_QUERY_LENGTH;
+  // Only those who may upload are asked to.
+  protected readonly canUpload = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
 
   protected readonly view = signal<View>('ALL');
   protected readonly invoices = signal<InvoiceSummary[] | null>(null);
@@ -321,7 +332,16 @@ export class Invoices {
   protected type(value: string): void {
     this.query.set(value);
     clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.search(), SEARCH_DELAY_MS);
+    this.searchTimer = setTimeout(() => {
+      // Moved on into the list meanwhile: it goes with the old result, so focus waits on the list.
+      const inList = globalThis.document
+        .getElementById('invoices')
+        ?.contains(globalThis.document.activeElement);
+      this.search();
+      if (inList) {
+        this.focus('invoices');
+      }
+    }, SEARCH_DELAY_MS);
   }
 
   /** Back to the whole view; the button goes with the search, so focus moves to the search field. */
@@ -331,16 +351,18 @@ export class Invoices {
     afterNextRender(() => this.searchField().focus(), { injector: this.injector });
   }
 
+  // The button goes with the failure as soon as loading starts, so it cannot be pressed twice.
   protected async retry(): Promise<void> {
-    if (this.loading()) {
-      return;
-    }
+    // The button goes with the failure while the list loads: focus waits on the list, then moves
+    // to what came, or back to the button if it failed again. Never to the page.
+    this.focus('invoices');
     void this.loadCounts();
     await this.reload();
-    if (!this.failed() && !this.destroyRef.destroyed) {
-      const first = this.invoices()?.[0];
-      this.focus(first ? `invoice-${first.id}` : 'invoices-empty');
+    if (this.destroyRef.destroyed) {
+      return;
     }
+    const first = this.invoices()?.[0];
+    this.focus(this.failed() ? 'invoices-retry' : first ? `invoice-${first.id}` : 'invoices-empty');
   }
 
   protected async loadMore(): Promise<void> {
@@ -407,12 +429,13 @@ export class Invoices {
       this.next.set(cursor(page.nextArrivedAt, page.nextDocumentId));
       this.listStatus.set(
         page.invoices.length === 0
-          ? this.searching()
-            ? $localize`No invoices found`
-            : $localize`No invoices yet`
-          : page.invoices.length === 1
-            ? $localize`1 invoice`
-            : $localize`${page.invoices.length}:count: invoices`,
+          ? this.emptyStatus()
+          : page.nextArrivedAt
+            ? // A page, not all of them: the view's count stands on its tab.
+              $localize`First ${page.invoices.length}:count: invoices shown, more can be loaded`
+            : page.invoices.length === 1
+              ? $localize`1 invoice`
+              : $localize`${page.invoices.length}:count: invoices`,
       );
     } catch (error) {
       if (this.outdated(version)) {
@@ -439,6 +462,16 @@ export class Invoices {
         this.loading.set(false);
       }
     }
+  }
+
+  /** As the empty list says it, so what is read out matches what is shown. */
+  private emptyStatus(): string {
+    if (this.searching()) {
+      return $localize`No invoices found`;
+    }
+    return this.view() === 'ACTION_NEEDED'
+      ? $localize`No action needed`
+      : $localize`No invoices yet`;
   }
 
   private async loadCounts(): Promise<void> {

@@ -1,11 +1,11 @@
+import { formatDate } from '@angular/common';
+
 /**
- * A calendar day as the API gives it (`2026-11-16`), in the user's language. A day, not a moment:
- * taken as UTC midnight and shown in UTC, so no time zone moves it to the day before.
+ * A calendar day as the API gives it (`2026-11-16`), in the user's language. Angular reads a day
+ * without a time as that day in the user's own time zone, so no time zone moves it to the day before.
  */
 export function calendarDay(day: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
+  return formatDate(day, 'mediumDate', locale);
 }
 
 /**
