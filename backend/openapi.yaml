@@ -848,7 +848,7 @@ paths:
           - "null"
           format: date-time
       - in: query
-        name: beforeId
+        name: beforeDocumentId
         required: false
         schema:
           type:
@@ -1524,7 +1524,7 @@ components:
           - string
           - "null"
           format: date-time
-        nextId:
+        nextDocumentId:
           type:
           - string
           - "null"
@@ -1549,7 +1549,7 @@ components:
           - string
           - "null"
           format: date-time
-        beforeId:
+        beforeDocumentId:
           type:
           - string
           - "null"
