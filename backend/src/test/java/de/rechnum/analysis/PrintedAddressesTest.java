@@ -35,6 +35,10 @@ class PrintedAddressesTest {
         "Sonnenallee 210A, sonnenallee 210a",
         "Am Markt 1-3, am markt 1-3",
         "Am Markt 1 - 3, am markt 1-3",
+        "Am Markt 1 - 3 - 5, am markt 1-3-5",
+        "Am Markt 1 - 3a, am markt 1-3a",
+        // A number and what follows a dash, which is no range of house numbers.
+        "Weg 12 - 3. OG, weg 12 - 3. og",
         "Hauptstr.12a, hauptstraße 12a",
         "Str. der Einheit 4, straße der einheit 4",
         // No street: nothing in it is taken for one.
@@ -54,6 +58,13 @@ class PrintedAddressesTest {
         "D 10115, 10115",
         "A-1010, 1010",
         "CH-8001, 8001",
+        "F-75001, 75001",
+        "H-1051, 1051",
+        "N-0150, 0150",
+        "P-1000, 1000",
+        "FIN-00100, 00100",
+        "GR-10431, 10431",
+        "SK-811 01, 811 01",
         // Letters that are part of the postcode stay.
         "1234 AB, 1234 AB",
         "AB-1234, AB-1234",
@@ -93,6 +104,10 @@ class PrintedAddressesTest {
         "Großbritannien, GB",
         "Hong Kong, HK",
         "Kosovo, XK",
+        // The letters cars carry.
+        "F, FR",
+        "I, IT",
+        "FL, LI",
         // In the country's own language, as a sender abroad prints it.
         "Italia, IT",
         "España, ES",
