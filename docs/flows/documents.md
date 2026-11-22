@@ -74,7 +74,7 @@ sequenceDiagram
     participant GCS as Cloud Storage
     Person->>App: DELETE /api/organizations/current/documents/{id}
     App->>App: permission DELETE_DOCUMENTS, else 403
-    App->>DB: in one transaction: in the trash (else 409),<br/>clear the doubt of each copy (document.doubt_cleared),<br/>delete the row (allowed from the trash only),<br/>its analysis runs go with it,<br/>a task for its file,<br/>audit entry document.deleted (name, size, hash, copies)
+    App->>DB: in one transaction: in the trash (else 409),<br/>clear the doubt of each copy (document.doubt_cleared),<br/>delete the row (allowed from the trash only),<br/>its analysis runs and its invoice go with it,<br/>a task for its file,<br/>audit entry document.deleted (name, size, hash, copies)
     App->>GCS: delete documents/<organization>/<document>
     App->>DB: remove the task once the file is gone
     GCS-->>App: on a failure the task stays,<br/>and the job deletes the file later
