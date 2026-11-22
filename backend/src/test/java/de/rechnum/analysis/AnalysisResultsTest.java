@@ -130,6 +130,29 @@ class AnalysisResultsTest {
         assertThat(results(original, copy, discarded).keySet()).containsExactly(original);
     }
 
+    // Its invoice is not read while it is in the trash (ADR 0039), and nothing is started again there.
+    @Test
+    void aDocumentPutInTheTrashAfterItsAnalysisHasNoResultUntilItIsRestored() throws IOException {
+        var invoice = upload(sample("RE-2026-11-4711_Kaiser_Buerobedarf.pdf"));
+        var unread = upload(TestPdfs.withPages(List.of("Rechnung " + UUID.randomUUID())));
+        worker.work();
+        for (var document : List.of(invoice, unread)) {
+            assertThat(mvc.post()
+                            .uri("/api/organizations/current/documents/{id}/discard", document)
+                            .with(accountant.accessToken()))
+                    .hasStatusOk();
+        }
+
+        assertThat(results(invoice, unread)).isEmpty();
+
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/documents/{id}/restore", invoice)
+                        .with(accountant.accessToken()))
+                .hasStatusOk();
+        assertThat(results(invoice, unread).get(invoice).get("state").asString())
+                .isEqualTo("INVOICE");
+    }
+
     // Whether another organization's document exists is none of this one's business.
     @Test
     void anotherOrganizationsDocumentsHaveNoResult() throws IOException {

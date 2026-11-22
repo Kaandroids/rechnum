@@ -130,6 +130,25 @@ class InvoiceApiTest {
                 .containsExactly(discarded.toString(), kept.toString());
     }
 
+    // What the line under a document names, for other modules: never an invoice whose document is in the trash.
+    @Test
+    void theInvoicesOfDocumentsLeaveOutThoseInTheTrash() {
+        var kept = invoice("Kaiser Bürobedarf GmbH", "RE-1", InvoiceStatus.ANALYSED);
+        var discarded = invoice("Elektro Schulz e. K.", "1142", InvoiceStatus.ANALYSED);
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/documents/{id}/discard", documentOf(discarded))
+                        .with(fixtures.member(organization, "ACCOUNTANT").accessToken()))
+                .hasStatusOk();
+
+        var found = transaction.execute(state -> rowLevelSecurity.inTenant(
+                organization,
+                () -> invoices.ofDocuments(organization, List.of(documentOf(kept), documentOf(discarded)))));
+
+        assertThat(found).containsOnlyKeys(documentOf(kept));
+        assertThat(found.get(documentOf(kept)))
+                .isEqualTo(new Invoices.OfDocument(kept, "RE-1", "Kaiser Bürobedarf GmbH"));
+    }
+
     @Test
     void readsAnInvoiceWithEveryValueAndItsEvidence() {
         var id = invoice("Kaiser Bürobedarf GmbH", "RE-2026-11-4711", InvoiceStatus.ACTION_NEEDED);
