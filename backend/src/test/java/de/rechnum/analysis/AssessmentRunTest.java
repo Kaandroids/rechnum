@@ -6,8 +6,6 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -54,8 +53,12 @@ class AssessmentRunTest {
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
         assertThat(assessed.get("average").asInt()).isEqualTo(100);
         assertThat(assessed.get("thresholds")).isEqualTo(json.readTree("{\"average\":85,\"minimum\":70}"));
+        // The day itself is AssessmentTest's; here, that it is the document's own.
         assertThat(assessed.get("arrivedOn").asString())
-                .isEqualTo(LocalDate.now(ZoneId.of("Europe/Berlin")).toString());
+                .isEqualTo(superuser
+                        .sql("select (max(uploaded_at) at time zone 'Europe/Berlin')::date::text from documents")
+                        .query(String.class)
+                        .single());
         assertThat(assessed.at("/identity/invoiceNumber/confidence").asInt()).isEqualTo(100);
         assertThat(assessed.at("/identity/invoiceNumber/doubts").isEmpty()).isTrue();
         assertThat(assessed.at("/document/kind/confidence").asInt()).isEqualTo(100);
@@ -76,13 +79,51 @@ class AssessmentRunTest {
                 .isEqualTo(json.readTree("{\"average\":85,\"minimum\":70}"));
     }
 
-    private JsonNode assessedIn(UUID organization) throws IOException {
+    // A run that goes on takes over what an earlier run finished. The assessment is not among it: it was judged by
+    // what the organization asked for then, and a changed threshold counts for what is analysed afterwards.
+    @Test
+    void aRunStartedAgainJudgesByTheThresholdsOfNowAndAsksTheModelNoSecondTime() throws IOException {
+        var organization = fixtures.organization();
         var accountant = fixtures.member(organization, "ACCOUNTANT");
-        var document = fixtures.upload(
+        var document = upload(accountant);
+        worker.work();
+        // As if the run had failed after its assessment.
+        superuser
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .param(document)
+                .update();
+        superuser
+                .sql("insert into analysis_thresholds (tenant_id, average, minimum) values (?, 95, 90)")
+                .param(organization)
+                .update();
+
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/documents/{id}/analysis/retry", document)
+                        .with(accountant.accessToken()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        worker.work();
+
+        assertThat(superuser.sql("""
+                                select s.output #>> '{thresholds,minimum}' from analysis_steps s
+                                join analysis_runs r on r.id = s.run_id
+                                where r.document_id = ? and s.step = 'assess' and r.status = 'DONE'""").param(document).query(String.class).single())
+                .isEqualTo("90");
+        assertThat(superuser.sql("""
+                                select count(*) from analysis_model_calls c join analysis_runs r on r.id = c.run_id
+                                where r.document_id = ?""").param(document).query(Long.class).single())
+                .isOne();
+    }
+
+    private UUID upload(DocumentFixtures.Member accountant) throws IOException {
+        return fixtures.upload(
                 accountant,
                 "RE-2026-11-4711.pdf",
                 new ClassPathResource("analysis/samples/RE-2026-11-4711_Kaiser_Buerobedarf.pdf")
                         .getContentAsByteArray());
+    }
+
+    private JsonNode assessedIn(UUID organization) throws IOException {
+        var document = upload(fixtures.member(organization, "ACCOUNTANT"));
 
         worker.work();
 

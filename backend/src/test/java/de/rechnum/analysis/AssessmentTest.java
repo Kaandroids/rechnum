@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.rechnum.analysis.Assessment.Thresholds;
 import de.rechnum.analysis.Normalisation.NotAsCallAGivesIt;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -29,8 +32,8 @@ class AssessmentTest {
                         "sender.name", new Value("Kaiser Bürobedarf GmbH", 99))));
 
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
-        // (100 + 96 + 90 + 99) / 4, rounded down.
-        assertThat(assessed.get("average").asInt()).isEqualTo(96);
+        // (100 + 100 + 96 + 90 + 99) / 5.
+        assertThat(assessed.get("average").asInt()).isEqualTo(97);
         assertThat(assessed.at("/identity/invoiceNumber").toString()).isEqualTo("{\"confidence\":96,\"doubts\":[]}");
         assertThat(assessed.at("/document/kind").toString()).isEqualTo("{\"confidence\":100,\"doubts\":[]}");
         assertThat(assessed.get("thresholds").toString()).isEqualTo("{\"average\":85,\"minimum\":70}");
@@ -73,11 +76,13 @@ class AssessmentTest {
         assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
     }
 
+    // A doubtful one means the gate may have decided wrongly.
     @Test
-    void theKindCountsAsAValue() {
+    void whatTheGateDecidedByCountsAsValues() {
         var assessed = assess(read(60, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 100))));
 
         assertThat(assessed.at("/document/kind/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
+        assertThat(assessed.at("/document/severalDocuments/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
         assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
     }
 
@@ -163,8 +168,73 @@ class AssessmentTest {
 
         assertThat(assessed.at("/identity/invoiceDate").isNull()).isTrue();
         assertThat(assessed.at("/recipient/name").isNull()).isTrue();
-        assertThat(assessed.get("average").asInt()).isEqualTo(95);
+        // (100 + 100 + 90) / 3, rounded down.
+        assertThat(assessed.get("average").asInt()).isEqualTo(96);
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
+    }
+
+    // Call A reports a period printed as one text as its start alone; the end is read from it by the normalisation.
+    @Test
+    void aDoubtAboutAPeriodsEndReadFromItsStartIsADoubtAboutTheStart() {
+        var assessed =
+                assess(read(100, Map.of("identity.servicePeriodStart", new Value("30.11.2026 - 01.11.2026", 100))));
+
+        assertThat(assessed.at("/identity/servicePeriodStart/doubts").toString())
+                .isEqualTo("[\"PERIOD_ENDS_BEFORE_IT_STARTS\"]");
+        assertThat(assessed.at("/identity/servicePeriodEnd").isNull()).isTrue();
+        assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+    }
+
+    // Printed on its own, the end carries its own doubt, once.
+    @Test
+    void aDoubtAboutAPrintedEndStaysWithTheEnd() {
+        var assessed = assess(read(
+                100,
+                Map.of(
+                        "identity.servicePeriodStart", new Value("30.11.2026", 100),
+                        "identity.servicePeriodEnd", new Value("01.11.2026", 100))));
+
+        assertThat(assessed.at("/identity/servicePeriodStart/doubts").isEmpty()).isTrue();
+        assertThat(assessed.at("/identity/servicePeriodEnd/doubts").toString())
+                .isEqualTo("[\"PERIOD_ENDS_BEFORE_IT_STARTS\"]");
+    }
+
+    // The schema's bounds are not checked by anything else, and one such value would hide several doubtful ones.
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 101, 950})
+    void aConfidenceOutsideOfPercentIsNotAsCallAGivesIt(int confidence) {
+        var read = read(
+                100,
+                Map.of(
+                        "identity.invoiceNumber", new Value("RE-2026-11-4711", confidence),
+                        "sender.name", new Value("Kaiser Bürobedarf GmbH", 71)));
+
+        assertThatThrownBy(() -> assess(read))
+                .isInstanceOf(NotAsCallAGivesIt.class)
+                .hasMessageContaining("identity.invoiceNumber has no confidence between 0 and 100");
+    }
+
+    // The same outputs would give the same again: the run fails at once instead of being tried three times.
+    @Test
+    void aPrintedValueWithoutAPlaceFailsInAWayNotWorthTryingAgain() {
+        var read = read(100, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 100)));
+        var places = places(read);
+        ((ObjectNode) places.get("identity")).putNull("invoiceNumber");
+
+        assertThatThrownBy(() -> assess(read, places, Thresholds.DEFAULT, ARRIVED))
+                .isInstanceOf(NoUseTryingAgain.class)
+                .hasMessageContaining("identity.invoiceNumber");
+    }
+
+    @Test
+    void theDayOfArrivalIsTheDayInGermany() {
+        // Half past midnight in Germany, in winter and in summer.
+        assertThat(Assessment.dayInGermany(Instant.parse("2026-11-17T23:30:00Z")))
+                .isEqualTo(LocalDate.of(2026, 11, 18));
+        assertThat(Assessment.dayInGermany(Instant.parse("2026-07-17T22:30:00Z")))
+                .isEqualTo(LocalDate.of(2026, 7, 18));
+        assertThat(Assessment.dayInGermany(Instant.parse("2026-11-17T22:30:00Z")))
+                .isEqualTo(LocalDate.of(2026, 11, 17));
     }
 
     @Test
@@ -175,6 +245,16 @@ class AssessmentTest {
         assertThatThrownBy(() -> assess(read, places(read), Thresholds.DEFAULT, ARRIVED))
                 .isInstanceOf(NotAsCallAGivesIt.class)
                 .hasMessageContaining("identity.invoiceNumber has no confidence");
+    }
+
+    @Test
+    void theGatesValuesNeedAConfidenceToo() {
+        var read = read(100, Map.of());
+        ((ObjectNode) read.at("/document/severalDocuments")).remove("confidence");
+
+        assertThatThrownBy(() -> assess(read))
+                .isInstanceOf(NotAsCallAGivesIt.class)
+                .hasMessageContaining("document.severalDocuments");
     }
 
     private JsonNode assess(ObjectNode read) {
@@ -203,11 +283,21 @@ class AssessmentTest {
         return places;
     }
 
-    private ObjectNode read(int kindConfidence, Map<String, Value> printed) {
+    /** @param gateConfidence the model's confidence in the kind and in the file holding one document */
+    private ObjectNode read(int gateConfidence, Map<String, Value> printed) {
         var read = json.createObjectNode();
-        read.putObject("document").putObject("kind").put("value", "RECHNUNG").put("confidence", kindConfidence);
+        var document = read.putObject("document");
+        document.putObject("kind").put("value", "RECHNUNG").put("confidence", gateConfidence);
+        document.putObject("severalDocuments").put("value", false).put("confidence", gateConfidence);
         var groups = Map.of(
-                "identity", List.of("invoiceNumber", "invoiceDate", "deliveryDate", "orderNumber"),
+                "identity",
+                        List.of(
+                                "invoiceNumber",
+                                "invoiceDate",
+                                "deliveryDate",
+                                "servicePeriodStart",
+                                "servicePeriodEnd",
+                                "orderNumber"),
                 "sender", List.of("name", "vatId"),
                 "recipient", List.of("name"));
         groups.forEach((group, fields) -> {
