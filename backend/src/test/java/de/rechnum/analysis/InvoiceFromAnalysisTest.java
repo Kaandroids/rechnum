@@ -117,8 +117,10 @@ class InvoiceFromAnalysisTest {
         assertThat(created.at("/target_type").asString()).isEqualTo("invoice");
         assertThat(created.at("/new_value/document").asString()).isEqualTo(document.toString());
         assertThat(created.at("/new_value/status").asString()).isEqualTo("ANALYSED");
-        assertThat(created.at("/new_value/values/identity.invoiceDate").toString())
-                .isEqualTo("{\"value\":\"2026-11-16\",\"confidence\":100}");
+        assertThat(created.at("/new_value/averageConfidence").asInt()).isEqualTo(100);
+        assertThat(created.at("/new_value/minimumThreshold").asInt()).isEqualTo(70);
+        assertThat(created.at("/new_value/values/identity.invoiceDate"))
+                .isEqualTo(json.readTree("{\"confidence\":100,\"doubts\":[]}"));
         var analysed = entry("document.analysed");
         assertThat(analysed.at("/actor").isNull()).isTrue();
         assertThat(analysed.at("/target_id").asString()).isEqualTo(document.toString());
@@ -218,9 +220,45 @@ class InvoiceFromAnalysisTest {
                         "document.analysed");
         var again = entry("invoice.analysed_again");
         assertThat(again.at("/target_id").asString()).isEqualTo(invoice.toString());
-        assertThat(again.at("/old_value/values/identity.invoiceNumber/value").asString())
-                .isEqualTo("RE-2026-11-4711");
+        assertThat(again.at("/old_value/minimumThreshold").asInt()).isEqualTo(70);
+        assertThat(again.at("/new_value/minimumThreshold").asInt()).isEqualTo(90);
+        // The same values read again: the same proof.
+        assertThat(again.at("/new_value/valuesHash")).isEqualTo(again.at("/old_value/valuesHash"));
         assertThat(again.at("/new_value/status").asString()).isEqualTo("ANALYSED");
+    }
+
+    // What was read is personal data: names, addresses, tax ids. The log cannot be changed and outlives a document
+    // deleted for good, so it keeps the proof of the values and never the values (GDPR Art. 17).
+    @Test
+    void theAuditLogKeepsTheHashOfTheValuesAndNoValue() throws IOException {
+        var document = upload(INVOICE);
+        superuser
+                .sql("update documents set uploaded_at = '2026-11-10T09:00:00Z' where id = ?")
+                .param(document)
+                .update();
+
+        worker.work();
+
+        var log = superuser
+                .sql("select string_agg(coalesce(old_value::text, '') || coalesce(new_value::text, ''), ' ')"
+                        + " from audit_log where tenant_id = ? and action <> 'document.uploaded'")
+                .param(organization)
+                .query(String.class)
+                .single();
+        assertThat(log)
+                .doesNotContainIgnoringCase("Kaiser")
+                .doesNotContain("RE-2026-11-4711", "2026-11-16", "DE811111113", "Muster", "20095");
+        var created = entry("invoice.created");
+        // Why a value is doubtful says nothing of the value.
+        assertThat(created.at("/new_value/values/identity.invoiceDate/doubts").toString())
+                .isEqualTo("[\"AFTER_THE_DOCUMENT_ARRIVED\"]");
+        assertThat(created.at("/new_value/valuesHash").asString())
+                .matches("[0-9a-f]{64}")
+                .isEqualTo(superuser
+                        .sql("select values_hash from invoices where document_id = ?")
+                        .param(document)
+                        .query(String.class)
+                        .single());
     }
 
     // A period printed as one line has no printed end of its own: the rules of the normalisation found when the
