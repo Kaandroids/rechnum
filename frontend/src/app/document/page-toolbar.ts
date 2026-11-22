@@ -72,21 +72,19 @@ import { PageZoom } from './page-zoom';
       <span class="max-sm:hidden" i18n>Fit width</span>
       <span class="sm:hidden" i18n>Width</span>
     </button>
-    @if (fullScreen()) {
-      <!-- A phone shows the window full screen already; once on, it stays to turn it off. -->
-      <button
-        [uiButton]="pages().full() ? 'primary' : 'secondary'"
-        size="small"
-        type="button"
-        [class.max-sm:hidden]="!pages().full()"
-        [attr.aria-pressed]="pages().full()"
-        [disabled]="!pages().ready()"
-        (click)="pages().toggleFull()"
-      >
-        <ui-icon [name]="pages().full() ? 'exitFullScreen' : 'fullScreen'" [size]="16" />
-        <ng-container i18n>Full screen</ng-container>
-      </button>
-    }
+    <!-- A phone shows the window full screen already; once on, it stays to turn it off. -->
+    <button
+      [uiButton]="pages().full() ? 'primary' : 'secondary'"
+      size="small"
+      type="button"
+      [class.max-sm:hidden]="!pages().full()"
+      [attr.aria-pressed]="pages().full()"
+      [disabled]="!pages().ready()"
+      (click)="pages().toggleFull()"
+    >
+      <ui-icon [name]="pages().full() ? 'exitFullScreen' : 'fullScreen'" [size]="16" />
+      <ng-container i18n>Full screen</ng-container>
+    </button>
     <span class="sr-only" aria-live="polite">{{ pages().announcement() }}</span>
     <div class="ml-auto flex flex-wrap items-center gap-2">
       <ng-content />
@@ -97,6 +95,5 @@ export class PageToolbar {
   readonly pages = input.required<PageZoom>();
   /** Below what stays in view above it, such as the window's header. */
   readonly stickyTop = input(0);
-  readonly fullScreen = input(true);
   protected readonly label = $localize`View of the pages`;
 }

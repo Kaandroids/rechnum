@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { afterNextRender, computed, Injector, signal } from '@angular/core';
 
 /** Where pages are shown: what scrolls them up and down and across, and the pages themselves. */
@@ -13,7 +14,7 @@ export interface PageRegion {
  * by the windows that show a document, each with its own way the pages scroll.
  */
 export class PageZoom {
-  readonly levels = [50, 75, 100, 125, 150, 200, 300];
+  readonly levels: readonly number[] = [50, 75, 100, 125, 150, 200, 300];
   /** In percent of the printed size; null: the pages fill the room, as the window opens. */
   readonly zoom = signal<number | null>(null);
   /** The level at which the pages fill the room, once they are shown. */
@@ -47,10 +48,13 @@ export class PageZoom {
   }
 
   by(direction: 1 | -1): void {
+    if (!this.ready()) {
+      return;
+    }
     const shown = this.shown();
     const levels = direction > 0 ? this.levels : [...this.levels].reverse();
     const next = levels.find((level) => (direction > 0 ? level > shown : level < shown));
-    if (next !== undefined && this.ready()) {
+    if (next !== undefined) {
       this.set(next);
     }
   }
@@ -89,6 +93,10 @@ export class PageZoom {
       return;
     }
     event.preventDefault();
+    // A pinch the other way starts afresh: what is left of the last one does not count against it.
+    if (Math.sign(event.deltaY) !== Math.sign(this.wheeled)) {
+      this.wheeled = 0;
+    }
     this.wheeled += event.deltaY;
     if (Math.abs(this.wheeled) >= 50) {
       this.by(this.wheeled < 0 ? 1 : -1);
@@ -98,12 +106,13 @@ export class PageZoom {
 
   /**
    * For each region, a way back to the spot now in the middle of the view: as a fraction of the
-   * pages, which stays the same at any size. Side by side, regions share their scrolling up and
-   * down: the first keeps its spot.
+   * pages, which stays the same at any size. Regions side by side that share their scrolling up
+   * and down follow the first; one that scrolls on its own keeps its own spot.
    */
   private anchors(): (() => void)[] {
-    const innerHeight = globalThis.window?.innerHeight;
-    return this.regions().map((region, index) => {
+    const innerHeight = this.injector.get(DOCUMENT).defaultView?.innerHeight;
+    const regions = this.regions();
+    return regions.map((region, index) => {
       const view = region.vertical.getBoundingClientRect();
       const middle = view.top + Math.min(view.height, innerHeight ?? view.height) / 2;
       const box = region.content.getBoundingClientRect();
@@ -114,7 +123,7 @@ export class PageZoom {
           ? (across.scrollLeft + across.clientWidth / 2) / across.scrollWidth
           : 0.5;
       return () => {
-        if (index === 0) {
+        if (index === 0 || region.vertical !== regions[0].vertical) {
           const now = region.content.getBoundingClientRect();
           region.vertical.scrollTop += now.top + down * now.height - middle;
         }
