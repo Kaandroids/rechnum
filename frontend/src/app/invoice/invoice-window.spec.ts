@@ -556,4 +556,101 @@ describe('InvoiceWindow', () => {
     expect(text()).not.toContain('Not sure enough on average');
     expect(text()).toContain('1 to check');
   });
+
+  describe('marks where a value stands on the document', () => {
+    function marks(): { kind: string | null; left: string; top: string }[] {
+      return Array.from(window().querySelectorAll<HTMLElement>('[data-mark]'), (mark) => ({
+        kind: mark.getAttribute('data-kind'),
+        left: mark.style.left,
+        top: mark.style.top,
+      }));
+    }
+
+    function valueRow(key: string): HTMLElement {
+      return document.getElementById(`value-${key}`)!;
+    }
+
+    it('outlines the place of a value pointed at, and lets it go', async () => {
+      const { http } = await open();
+      await loaded(http);
+      button('Identity').click();
+      await settle();
+
+      valueRow('invoiceNumber').dispatchEvent(new MouseEvent('mouseenter'));
+      await settle();
+      expect(marks()).toEqual([{ kind: 'hover', left: '50%', top: '20%' }]);
+
+      valueRow('invoiceNumber').dispatchEvent(new MouseEvent('mouseleave'));
+      await settle();
+      expect(marks()).toEqual([]);
+    });
+
+    it('outlines every value of a group whose heading is pointed at', async () => {
+      const { http } = await open();
+      await loaded(http);
+
+      button('Identity').dispatchEvent(new MouseEvent('mouseenter'));
+      await settle();
+      // Number, date, and the period's start and end; the period also stands for the service.
+      expect(marks().length).toBe(6);
+    });
+
+    it('keeps the place of a value clicked, and lets it go on a second click', async () => {
+      const { http } = await open();
+      await loaded(http);
+      button('Identity').click();
+      await settle();
+
+      valueRow('invoiceNumber').click();
+      await settle();
+      expect(marks()).toEqual([{ kind: 'held', left: '50%', top: '20%' }]);
+
+      valueRow('invoiceNumber').click();
+      await settle();
+      expect(marks()).toEqual([]);
+      // The row reached by "to check" holds its place with Enter, as with a click.
+      valueRow('invoiceNumber').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await settle();
+      expect(marks().map((mark) => mark.kind)).toEqual(['held']);
+    });
+
+    it('goes to the place of a value and marks it strongly, from its button or a double-click', async () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      const { http } = await open();
+      await loaded(http);
+      button('Identity').click();
+      await settle();
+
+      button('Show on the document: Invoice number').click();
+      await settle();
+      expect(marks()).toEqual([{ kind: 'focus', left: '50%', top: '20%' }]);
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+
+      valueRow('invoiceDate').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await settle();
+      expect(marks().map((mark) => mark.kind)).toEqual(['focus']);
+      expect(scroll).toHaveBeenCalledTimes(2);
+    });
+
+    it('says why a value has no place to show, and marks nothing', async () => {
+      const { http } = await open();
+      await loaded(http);
+      button('Sender').click();
+      await settle();
+
+      button('Show on the document: Street').click();
+      await settle();
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'This value is not printed on the document.',
+      );
+      expect(marks()).toEqual([]);
+
+      button('Show on the document: Kind').click();
+      await settle();
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        "This is the analysis's judgement; it is not printed on the document as a value.",
+      );
+    });
+  });
 });
