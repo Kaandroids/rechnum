@@ -19,6 +19,27 @@ import { OpenedPdf, PdfRenderer } from './pdf-renderer';
 
 let nextId = 0;
 
+/**
+ * A place marked on a page (#347), in fractions of the page from its top left, as the analysis finds
+ * values: so it follows any zoom. `hover` is where a value pointed at stands, `held` one clicked,
+ * `focus` one jumped to, marked strongly and scrolled into view.
+ */
+export interface PageMark {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  kind: 'hover' | 'held' | 'focus';
+}
+
+// Told apart by their shape as well as their colour: an outline for hover, a fill for held.
+const MARK_CLASSES: Record<PageMark['kind'], string> = {
+  hover: 'bg-info-surface/60 ring-2 ring-info-mark',
+  held: 'bg-marker/50 ring-2 ring-attention-mark',
+  focus: 'bg-marker/60 ring-4 ring-attention-mark',
+};
+
 // Drawn this wide when the space for it cannot be measured, such as before the window has a size.
 const FALLBACK_WIDTH = 640;
 
@@ -53,17 +74,33 @@ const FALLBACK_WIDTH = 640;
       </p>
       @for (page of pages(); track page) {
         <!-- Shaped like a page until it is drawn, so pages further down keep their place. -->
-        <canvas
-          #canvas
-          role="img"
-          [attr.data-page]="page"
-          [attr.aria-label]="pageLabel(page)"
-          [attr.aria-describedby]="noteId"
-          class="block h-auto max-w-none rounded-xs border border-line bg-white shadow-card"
-          [class.w-full]="width() === null"
-          [style.width.px]="width()"
-          [class.aspect-[1/1.414]]="!drawn().has(page)"
-        ></canvas>
+        <div class="relative" [class.w-full]="width() === null" [class.w-fit]="width() !== null">
+          <canvas
+            #canvas
+            role="img"
+            [attr.data-page]="page"
+            [attr.aria-label]="pageLabel(page)"
+            [attr.aria-describedby]="noteId"
+            class="block h-auto max-w-none rounded-xs border border-line bg-white shadow-card"
+            [class.w-full]="width() === null"
+            [style.width.px]="width()"
+            [class.aspect-[1/1.414]]="!drawn().has(page)"
+          ></canvas>
+          <!-- Over the drawing, multiplied with it, so the text under a mark stays readable. -->
+          @for (mark of marksOn(page); track $index) {
+            <span
+              aria-hidden="true"
+              data-mark
+              class="pointer-events-none absolute rounded-xs mix-blend-multiply"
+              [class]="markClasses[mark.kind]"
+              [attr.data-kind]="mark.kind"
+              [style.left.%]="mark.x * 100"
+              [style.top.%]="mark.y * 100"
+              [style.width.%]="mark.width * 100"
+              [style.height.%]="mark.height * 100"
+            ></span>
+          }
+        </div>
       }
     }
   `,
@@ -85,6 +122,9 @@ export class PdfPages {
   readonly fitZoom = output<number>();
   /** The page most in view, for the toolbar to say. */
   readonly visiblePage = output<number>();
+  /** Places to mark on the pages (#347); one to focus is scrolled into view. */
+  readonly marks = input<readonly PageMark[]>([]);
+  protected readonly markClasses = MARK_CLASSES;
 
   protected readonly pages = signal<number[] | null>(null);
   protected readonly noteId = `pdf-pages-note-${nextId++}`;
@@ -126,12 +166,37 @@ export class PdfPages {
         }
       });
     });
+    // A place jumped to comes into view, in the middle, once it is drawn where it stands.
+    effect(() => {
+      const focused = this.marks().some((mark) => mark.kind === 'focus');
+      if (focused) {
+        untracked(() =>
+          afterNextRender(
+            () => {
+              const smooth = !this.page.defaultView?.matchMedia?.(
+                '(prefers-reduced-motion: reduce)',
+              ).matches;
+              this.host.nativeElement.querySelector('[data-kind="focus"]')?.scrollIntoView?.({
+                block: 'center',
+                inline: 'center',
+                behavior: smooth ? 'smooth' : 'auto',
+              });
+            },
+            { injector: this.injector },
+          ),
+        );
+      }
+    });
     this.destroyRef.onDestroy(() => {
       this.observer?.disconnect();
       this.stopWatching();
       this.resizing?.disconnect();
       this.opened?.close();
     });
+  }
+
+  protected marksOn(page: number): readonly PageMark[] {
+    return this.marks().filter((mark) => mark.page === page);
   }
 
   protected pageLabel(page: number): string {
