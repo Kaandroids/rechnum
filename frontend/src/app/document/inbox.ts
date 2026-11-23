@@ -45,8 +45,8 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
-import { openInvoiceWindow } from '../invoice/invoice-window';
-import { AnalysisLine, analysisLine, AnalysisMark } from './analysis-line';
+import { InvoiceWindow, openInvoiceWindow } from '../invoice/invoice-window';
+import { AnalysisLine, analysisLine, AnalysisMark, stoppedByAnalysis } from './analysis-line';
 import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
 import { DocumentWindow, DocumentWindowResult, openDocumentWindow } from './document-window';
 
@@ -55,6 +55,8 @@ type View = 'INBOX' | 'ATTENTION' | 'TRASH';
 const VIEWS: readonly View[] = ['INBOX', 'ATTENTION', 'TRASH'];
 // How often the list asks how an analysis goes: it takes some seconds to a minute.
 const FOLLOW_MS = 5000;
+const FOLLOW_MAX_MS = 60_000;
+const ANALYSES_AT_ONCE = 100;
 
 const GLYPHS: Record<AnalysisMark, string> = {
   analysing: '◌',
@@ -336,7 +338,7 @@ interface Cursor {
                             class="text-left"
                             (click)="openInvoice(document.id)"
                           >
-                            {{ line.text }}
+                            {{ line.text }}<span class="sr-only" i18n>: open the invoice</span>
                           </button>
                         } @else {
                           <span [class.text-ink]="line.mark !== 'analysing'">{{ line.text }}</span>
@@ -514,6 +516,7 @@ export class Inbox {
   );
   protected readonly retrying = signal<ReadonlySet<string>>(new Set());
   private analysisTimer: ReturnType<typeof setTimeout> | undefined;
+  private followDelay = FOLLOW_MS;
   protected readonly canDelete = computed(() => this.organizations.can('DELETE_DOCUMENTS'));
 
   protected readonly view = signal<View>('INBOX');
@@ -637,6 +640,8 @@ export class Inbox {
   // Counts the views chosen: an answer for an earlier one is not shown under a later one.
   private version = 0;
   private window: DialogRef<DocumentWindowResult, DocumentWindow> | null = null;
+  // Closed with the page, as the document window is: it shows this organization's invoice.
+  private invoiceWindow: DialogRef<void, InvoiceWindow> | null = null;
   private countsVersion = 0;
 
   constructor() {
@@ -649,6 +654,7 @@ export class Inbox {
     // when the session ends or the organization changes, it goes with the page, so no document of
     // the one before stays on screen.
     this.destroyRef.onDestroy(() => this.window?.close());
+    this.destroyRef.onDestroy(() => this.invoiceWindow?.close());
   }
 
   protected viewLabel(view: View): string {
@@ -768,7 +774,11 @@ export class Inbox {
   /** Opens the document in a window; a decision taken there shows in the list and its counts. */
   protected async open(document: DocumentSummary): Promise<void> {
     const version = this.version;
-    const ref = (this.window = openDocumentWindow(this.dialog, document));
+    const ref = (this.window = openDocumentWindow(
+      this.dialog,
+      document,
+      this.analyses().get(document.id),
+    ));
     // Taken now: the CDK lets go of the component once the window closes.
     const window = ref.componentInstance;
     const done = await firstValueFrom(ref.closed);
@@ -1110,15 +1120,14 @@ export class Inbox {
 
   /** A document the analysis stopped needs a person, also when the list was read before it did. */
   protected needsAction(document: DocumentSummary): boolean {
-    const state = this.analyses().get(document.id)?.state;
-    return !!document.actionReason || state === 'NOT_AN_INVOICE' || state === 'SEVERAL_DOCUMENTS';
+    return stoppedByAnalysis(document, this.analyses().get(document.id));
   }
 
   /** The invoice the analysis made of a document, in its window. */
   protected openInvoice(documentId: string): void {
     const result = this.analyses().get(documentId);
     if (result?.invoiceId) {
-      openInvoiceWindow(this.dialog, {
+      this.invoiceWindow = openInvoiceWindow(this.dialog, {
         id: result.invoiceId,
         documentId,
         number: result.number ?? null,
@@ -1143,20 +1152,46 @@ export class Inbox {
       this.analyses.update((all) =>
         new Map(all).set(document.id, { documentId: document.id, state: 'ANALYSING' }),
       );
+      this.announceResult.set(false);
       this.listStatus.set($localize`“${document.fileName}:fileName:” is being analysed again.`);
+      // Its button goes with the failure: focus stays in the row rather than falling out of the page.
+      this.focus(`document-${document.id}`);
       this.followAnalyses(version);
     } catch (error) {
       if (this.outdated(version)) {
         return;
       }
       const failure = apiFailure(error);
-      this.actionFailure.set(
-        failure.kind === 'rate-limited'
-          ? apiFailureMessage(failure)
-          : $localize`The analysis of “${document.fileName}:fileName:” could not be started again. Please try again in a few minutes.`,
-      );
-      // It may have been started again by someone else meanwhile: the line says how it is now.
-      void this.loadAnalyses([document], version);
+      const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
+      if (rejected(HttpStatusCode.Forbidden)) {
+        // Rights come with the list of organizations: loaded again, the button goes.
+        await this.organizations.selectAny().catch(() => undefined);
+        if (this.outdated(version)) {
+          return;
+        }
+        this.actionFailure.set($localize`You may no longer do this in this organization.`);
+      } else if (!rejected(HttpStatusCode.Conflict)) {
+        // A conflict means it is no longer failed, as when someone else started it: the line says how
+        // it is now, below, and only a line still failed is a failure to say.
+        this.actionFailure.set(
+          failure.kind === 'rate-limited'
+            ? apiFailureMessage(failure)
+            : $localize`The analysis of “${document.fileName}:fileName:” could not be started again. Please try again in a few minutes.`,
+        );
+      }
+      // It may have been started again by someone else meanwhile: the line says how it is now, and
+      // focus stays in the row should its button go.
+      await this.loadAnalyses([document], version);
+      if (this.outdated(version)) {
+        return;
+      }
+      if (this.analyses().get(document.id)?.state !== 'FAILED') {
+        this.focus(`document-${document.id}`);
+      } else if (rejected(HttpStatusCode.Conflict)) {
+        this.actionFailure.set(
+          $localize`The analysis of “${document.fileName}:fileName:” could not be started again. Please try again in a few minutes.`,
+        );
+      }
     } finally {
       this.retrying.update((ids) => {
         const rest = new Set(ids);
@@ -1175,9 +1210,16 @@ export class Inbox {
       return;
     }
     try {
-      const results = await firstValueFrom(
-        this.analysisApi.readAnalysisResults(documents.map((document) => document.id)),
+      // The API answers for up to 100 documents at a time; more are shown after a few pages.
+      const ids = documents.map((document) => document.id);
+      const chunks = Array.from({ length: Math.ceil(ids.length / ANALYSES_AT_ONCE) }, (_, index) =>
+        ids.slice(index * ANALYSES_AT_ONCE, (index + 1) * ANALYSES_AT_ONCE),
       );
+      const results = (
+        await Promise.all(
+          chunks.map((chunk) => firstValueFrom(this.analysisApi.readAnalysisResults(chunk))),
+        )
+      ).flat();
       if (this.outdated(version)) {
         return;
       }
@@ -1185,16 +1227,28 @@ export class Inbox {
       const all = new Map(before);
       results.forEach((result) => all.set(result.documentId, result));
       this.analyses.set(all);
-      // One that now needs a person moves into "Action needed": its count follows.
-      const settled = results.some(
+      const settled = results.filter(
         (result) =>
           before.get(result.documentId)?.state === 'ANALYSING' && result.state !== 'ANALYSING',
       );
-      if (settled) {
+      if (settled.length > 0) {
+        // One that now needs a person moves into "Action needed": its count follows.
         void this.loadCounts();
+        // Said, not only shown: the line changed where the member may not be looking.
+        const [first] = settled;
+        const name = documents.find((document) => document.id === first.documentId)?.fileName;
+        this.announceResult.set(false);
+        this.listStatus.set(
+          settled.length === 1 && name
+            ? `“${name}”: ${analysisLine(first).text}`
+            : $localize`Analysed: ${settled.length}:count: documents.`,
+        );
       }
+      this.followDelay = FOLLOW_MS;
     } catch {
-      // The list works without the lines; they come with the next page or the next look.
+      // The list works without the lines. Asked again later, less often each time, so a server that
+      // is down or limits the member is not asked every few seconds.
+      this.followDelay = Math.min(this.followDelay * 2, FOLLOW_MAX_MS);
     }
     this.followAnalyses(version);
   }
@@ -1209,7 +1263,10 @@ export class Inbox {
       (document) => this.analyses().get(document.id)?.state === 'ANALYSING',
     );
     if (analysing.length > 0) {
-      this.analysisTimer = setTimeout(() => void this.loadAnalyses(analysing, version), FOLLOW_MS);
+      this.analysisTimer = setTimeout(
+        () => void this.loadAnalyses(analysing, version),
+        this.followDelay,
+      );
     }
   }
 

@@ -644,6 +644,11 @@
         <source>Postcode and city</source>
       </segment>
     </unit>
+    <unit id="2764735871621965349">
+      <segment>
+        <source>: open the invoice</source>
+      </segment>
+    </unit>
     <unit id="2765910622808231161">
       <segment>
         <source>Enter your email. We will send you a link to choose your password.</source>
@@ -2299,6 +2304,11 @@
     <unit id="758782614059773492">
       <segment>
         <source>The organization needs another owner first: make another member an owner.</source>
+      </segment>
+    </unit>
+    <unit id="7621166630086361628">
+      <segment>
+        <source>Analysed: <ph id="0" equiv="count" disp="settled.length"/> documents.</source>
       </segment>
     </unit>
     <unit id="7621607360661246459">

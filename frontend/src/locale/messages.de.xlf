@@ -769,6 +769,12 @@
         <target>PLZ und Ort</target>
       </segment>
     </unit>
+    <unit id="2764735871621965349">
+      <segment state="translated">
+        <source>: open the invoice</source>
+        <target>: Rechnung öffnen</target>
+      </segment>
+    </unit>
     <unit id="2765910622808231161">
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose your password.</source>
@@ -2748,6 +2754,12 @@
       <segment state="translated">
         <source>The organization needs another owner first: make another member an owner.</source>
         <target>Die Organisation braucht zuerst einen weiteren Inhaber: Ernennen Sie ein anderes Mitglied zum Inhaber.</target>
+      </segment>
+    </unit>
+    <unit id="7621166630086361628">
+      <segment state="translated">
+        <source>Analysed: <ph id="0" equiv="count" disp="settled.length"/> documents.</source>
+        <target>Analysiert: <ph id="0" equiv="count" disp="settled.length"/> Belege.</target>
       </segment>
     </unit>
     <unit id="7621607360661246459">
