@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>de.rechnum</groupId>
@@ -40,9 +40,9 @@
 		     version or a newer one. -->
 		<guava.version>33.8.0-jre</guava.version>
 		<bucket4j.version>8.22.0</bucket4j.version>
-		<spring-modulith.version>2.1.2</spring-modulith.version>
-		<springdoc.version>3.2.0</springdoc.version>
-		<google-cloud-storage.version>2.78.0</google-cloud-storage.version>
+		<spring-modulith.version>2.2.0</spring-modulith.version>
+		<springdoc.version>3.2.1</springdoc.version>
+		<google-cloud-storage.version>2.79.0</google-cloud-storage.version>
 		<pdfbox.version>3.0.8</pdfbox.version>
 		<google-genai.version>2.6.0</google-genai.version>
 		<jacoco.version>0.8.16</jacoco.version>
