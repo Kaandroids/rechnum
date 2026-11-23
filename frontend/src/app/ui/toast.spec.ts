@@ -34,4 +34,21 @@ describe('UiToast', () => {
     fixture.detectChanges();
     expect(region.textContent?.trim()).toBe('');
   });
+
+  // A live region reads out what changes: the same note again comes as a new element.
+  it('says the same note again', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const toast = fixture.componentInstance.toast();
+
+    toast.say('Not on the document.');
+    fixture.detectChanges();
+    const first = fixture.nativeElement.querySelector('ui-toast p');
+    toast.say('Not on the document.');
+    fixture.detectChanges();
+    const second = fixture.nativeElement.querySelector('ui-toast p');
+
+    expect(second.textContent.trim()).toBe('Not on the document.');
+    expect(second).not.toBe(first);
+  });
 });

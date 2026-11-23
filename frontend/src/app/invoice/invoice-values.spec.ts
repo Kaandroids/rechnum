@@ -154,6 +154,39 @@ describe('the places of values', () => {
 
     expect(shown.get('service')?.places).toEqual([PLACE, LATER]);
   });
+
+  // Marked as one stretch, not as two boxes that touch.
+  it('joins the pieces of a value side by side on a line, and keeps apart those that are not', () => {
+    const postcode = { page: 1, x: 0.1, y: 0.3, width: 0.05, height: 0.01 };
+    const city = { page: 1, x: 0.16, y: 0.301, width: 0.08, height: 0.01 };
+    const shown = rows(
+      invoice([
+        read('sender.postcode', '20095', { place: postcode }),
+        read('sender.city', 'Hamburg', { place: city }),
+        read('identity.servicePeriodStart', '02.11.2026', { place: PLACE }),
+        read('identity.servicePeriodEnd', '13.11.2026', { place: LATER }),
+      ]),
+    );
+
+    const [place] = shown.get('senderPlace')!.places;
+    expect(shown.get('senderPlace')?.places.length).toBe(1);
+    expect(place.x).toBe(0.1);
+    expect(place.width).toBeCloseTo(0.14);
+    expect(place.height).toBeCloseTo(0.011);
+    expect(shown.get('servicePeriod')?.places).toEqual([PLACE, LATER]);
+  });
+
+  it('says a derived value has no place as the value it came from does', () => {
+    const shown = rows(
+      invoice([read('identity.deliveryDate', '04.11.2026', { doubts: ['PAGE_WITHOUT_TEXT'] })], {
+        service: { date: '2026-11-04', rule: 'DELIVERY_DATE' },
+      }),
+    );
+
+    expect(shown.get('service')?.placeless).toBe(
+      'The page is a picture: rechnum cannot show the place on it yet.',
+    );
+  });
 });
 
 describe('doubtText', () => {

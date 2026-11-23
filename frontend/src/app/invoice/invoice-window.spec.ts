@@ -31,7 +31,15 @@ function value(
   printed: string | null,
   details: Partial<InvoiceValue> = {},
 ): InvoiceValue {
-  return { field, printed, value: printed, confidence: 98, doubts: [], place: PLACE, ...details };
+  // Each value its own place, so marks of different values never fall together; the number at PLACE.
+  const place =
+    field === 'identity.invoiceNumber'
+      ? PLACE
+      : {
+          ...PLACE,
+          y: 0.3 + ([...field].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 60) / 100,
+        };
+  return { field, printed, value: printed, confidence: 98, doubts: [], place, ...details };
 }
 
 function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
@@ -578,7 +586,7 @@ describe('InvoiceWindow', () => {
 
       valueRow('invoiceNumber').dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
-      expect(marks()).toEqual([{ kind: 'hover', left: '50%', top: '20%' }]);
+      expect(marks()).toEqual([{ kind: 'hover', left: 'calc(50% - 4px)', top: 'calc(20% - 2px)' }]);
 
       valueRow('invoiceNumber').dispatchEvent(new MouseEvent('mouseleave'));
       await settle();
@@ -591,8 +599,15 @@ describe('InvoiceWindow', () => {
 
       button('Identity').dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
-      // Number, date, and the period's start and end; the period also stands for the service.
-      expect(marks().length).toBe(6);
+      // Number, date, and the period's start and end; the service derived from the period is
+      // drawn on the same places, not a second time.
+      expect(marks().length).toBe(4);
+
+      // The keyboard reaches the heading too.
+      button('Identity').dispatchEvent(new MouseEvent('mouseleave'));
+      button('Identity').dispatchEvent(new FocusEvent('focus'));
+      await settle();
+      expect(marks().length).toBe(4);
     });
 
     it('keeps the place of a value clicked, and lets it go on a second click', async () => {
@@ -603,7 +618,7 @@ describe('InvoiceWindow', () => {
 
       valueRow('invoiceNumber').click();
       await settle();
-      expect(marks()).toEqual([{ kind: 'held', left: '50%', top: '20%' }]);
+      expect(marks()).toEqual([{ kind: 'held', left: 'calc(50% - 4px)', top: 'calc(20% - 2px)' }]);
 
       valueRow('invoiceNumber').click();
       await settle();
@@ -622,10 +637,11 @@ describe('InvoiceWindow', () => {
       button('Identity').click();
       await settle();
 
-      button('Show on the document: Invoice number').click();
+      button('Show on the document: Invoice number (Identity)').click();
       await settle();
-      expect(marks()).toEqual([{ kind: 'focus', left: '50%', top: '20%' }]);
+      expect(marks()).toEqual([{ kind: 'focus', left: 'calc(50% - 4px)', top: 'calc(20% - 2px)' }]);
       expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
+      expect(text(window().querySelector('p[role=status].sr-only')!)).toBe('Marked on page 1.');
 
       valueRow('invoiceDate').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       await settle();
@@ -637,19 +653,84 @@ describe('InvoiceWindow', () => {
       const { http } = await open();
       await loaded(http);
       button('Sender').click();
+      button('Recipient').click();
       await settle();
+      // Sender and recipient both have a street: each button names its group.
+      expect(button('Show on the document: Street (Recipient)')).toBeTruthy();
 
-      button('Show on the document: Street').click();
+      button('Show on the document: Street (Sender)').click();
       await settle();
       expect(text(window().querySelector('ui-toast')!)).toBe(
         'This value is not printed on the document.',
       );
       expect(marks()).toEqual([]);
 
-      button('Show on the document: Kind').click();
+      button('Show on the document: Kind (Document)').click();
       await settle();
       expect(text(window().querySelector('ui-toast')!)).toBe(
         "This is the analysis's judgement; it is not printed on the document as a value.",
+      );
+    });
+
+    it('draws a place pointed at and held once, as held', async () => {
+      const { http } = await open();
+      await loaded(http);
+      button('Identity').click();
+      await settle();
+
+      valueRow('invoiceNumber').click();
+      button('Identity').dispatchEvent(new MouseEvent('mouseenter'));
+      await settle();
+      expect(marks().length).toBe(4);
+      expect(marks().filter((mark) => mark.top === 'calc(20% - 2px)')).toEqual([
+        { kind: 'held', left: 'calc(50% - 4px)', top: 'calc(20% - 2px)' },
+      ]);
+    });
+
+    // A tap points at the row as well, and no pointer leaves it afterwards.
+    it('lets a tapped value go entirely on a second tap', async () => {
+      const { http } = await open();
+      await loaded(http);
+      button('Identity').click();
+      await settle();
+
+      valueRow('invoiceNumber').dispatchEvent(new MouseEvent('mouseenter'));
+      valueRow('invoiceNumber').click();
+      valueRow('invoiceNumber').click();
+      await settle();
+      expect(marks()).toEqual([]);
+    });
+
+    it('does not scroll back to a place jumped to when other marks come and go', async () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      const { http } = await open();
+      await loaded(http);
+      button('Identity').click();
+      await settle();
+
+      button('Show on the document: Invoice number (Identity)').click();
+      await settle();
+      valueRow('invoiceDate').dispatchEvent(new MouseEvent('mouseenter'));
+      await settle();
+      valueRow('invoiceDate').dispatchEvent(new MouseEvent('mouseleave'));
+      await settle();
+      expect(scroll).toHaveBeenCalledTimes(1);
+    });
+
+    it('says when the document cannot be shown, rather than marking nothing', async () => {
+      const { http } = await open();
+      http.expectOne(INVOICE).flush(detail());
+      await settle();
+      http.expectOne(FILE).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      button('Identity').click();
+      await settle();
+
+      button('Show on the document: Invoice number (Identity)').click();
+      await settle();
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'The document cannot be shown here, so nothing can be marked on it.',
       );
     });
   });
