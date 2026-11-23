@@ -4,6 +4,43 @@ import { calendarDay, kindLabel } from './invoice-format';
 
 const NOT_PRINTED = () => $localize`This value is not printed on the document.`;
 
+// Pieces closer than this, in shares of the page's width, are one stretch of text, as a word apart.
+const NEAR = 0.03;
+
+/**
+ * Pieces of one value side by side on a line, such as a postcode and a city, joined into one place:
+ * so they are marked as one, not as boxes that touch or overlap.
+ */
+export function joined(places: Place[]): Place[] {
+  const result: Place[] = [];
+  for (const place of [...places].sort((a, b) => a.page - b.page || a.x - b.x)) {
+    const line = result.find(
+      (each) =>
+        each.page === place.page &&
+        each.y < place.y + place.height &&
+        place.y < each.y + each.height &&
+        place.x - (each.x + each.width) < NEAR,
+    );
+    if (!line) {
+      result.push({ ...place });
+      continue;
+    }
+    const right = Math.max(line.x + line.width, place.x + place.width);
+    const bottom = Math.max(line.y + line.height, place.y + place.height);
+    line.y = Math.min(line.y, place.y);
+    line.width = right - line.x;
+    line.height = bottom - line.y;
+  }
+  return result;
+}
+
+/** Why values read have no place to show; the same words for a value derived from them. */
+function placeless(values: InvoiceValue[]): string {
+  return values.some((value) => value.doubts.includes('PAGE_WITHOUT_TEXT'))
+    ? $localize`The page is a picture: rechnum cannot show the place on it yet.`
+    : $localize`The analysis did not find this value on the document.`;
+}
+
 /** A value as the window shows it. */
 export interface ValueRow {
   key: string;
@@ -55,8 +92,7 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
         placeless: NOT_PRINTED(),
       };
     }
-    const places = values.flatMap((value) => (value.place ? [value.place] : []));
-    const doubts = values.flatMap((value) => value.doubts);
+    const places = joined(values.flatMap((value) => (value.place ? [value.place] : [])));
     return {
       key,
       label,
@@ -66,12 +102,7 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
       found: values.every((value) => !!value.place),
       derived: null,
       places,
-      placeless:
-        places.length > 0
-          ? null
-          : doubts.includes('PAGE_WITHOUT_TEXT')
-            ? $localize`The page is a picture: rechnum cannot show the place on it yet.`
-            : $localize`The analysis did not find this value on the document.`,
+      placeless: places.length > 0 ? null : placeless(values),
     };
   };
   // Not printed as values: the model's answer, judged by its confidence alone.
@@ -188,10 +219,11 @@ function service(
     PERIOD: ['identity.servicePeriodStart', 'identity.servicePeriodEnd'],
     NOTE_SAYS_INVOICE_DATE: ['identity.serviceDateNote', 'identity.invoiceDate'],
   };
-  const places = (sources[found?.rule ?? ''] ?? []).flatMap((field) => {
-    const place = read.get(field)?.place;
-    return place ? [place] : [];
+  const from = (sources[found?.rule ?? ''] ?? []).flatMap((field) => {
+    const value = read.get(field);
+    return value ? [value] : [];
   });
+  const places = joined(from.flatMap((value) => (value.place ? [value.place] : [])));
   return {
     key: 'service',
     label: $localize`Service provided`,
@@ -201,12 +233,7 @@ function service(
     found: false,
     derived: value === null ? null : ruleText(found?.rule),
     places,
-    placeless:
-      places.length > 0
-        ? null
-        : value === null
-          ? NOT_PRINTED()
-          : $localize`The analysis did not find this value on the document.`,
+    placeless: places.length > 0 ? null : value === null ? NOT_PRINTED() : placeless(from),
   };
 }
 

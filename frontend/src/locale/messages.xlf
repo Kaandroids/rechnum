@@ -186,6 +186,11 @@
         <source>Password</source>
       </segment>
     </unit>
+    <unit id="146511234532655197">
+      <segment>
+        <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
+      </segment>
+    </unit>
     <unit id="1468153034501471334">
       <segment>
         <source>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</source>
@@ -354,11 +359,6 @@
     <unit id="1952731229772601491">
       <segment>
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
-      </segment>
-    </unit>
-    <unit id="196570294524221994">
-      <segment>
-        <source>Point at a value to mark where it stands on the document; a click keeps it marked. The locate button or a double-click goes there.</source>
       </segment>
     </unit>
     <unit id="204331462017240645">
@@ -1121,6 +1121,11 @@
         <source>The other document could not be loaded.</source>
       </segment>
     </unit>
+    <unit id="4300708506223703901">
+      <segment>
+        <source>Marked on page <ph id="0" equiv="page" disp="pages"/>.</source>
+      </segment>
+    </unit>
     <unit id="4313375896376507361">
       <segment>
         <source>invited person, without an account</source>
@@ -1267,11 +1272,6 @@
     <unit id="4641819873625084705">
       <segment>
         <source>Search organizations</source>
-      </segment>
-    </unit>
-    <unit id="4677609073142066265">
-      <segment>
-        <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/></source>
       </segment>
     </unit>
     <unit id="4691887509600985309">
@@ -1818,6 +1818,11 @@
     <unit id="6297950127540572260">
       <segment>
         <source>Member</source>
+      </segment>
+    </unit>
+    <unit id="6304363979462684983">
+      <segment>
+        <source>The document cannot be shown here, so nothing can be marked on it.</source>
       </segment>
     </unit>
     <unit id="6306138344256927663">
@@ -2650,6 +2655,11 @@
     <unit id="8539325943407755549">
       <segment>
         <source>Organizations</source>
+      </segment>
+    </unit>
+    <unit id="8547619146558246514">
+      <segment>
+        <source>Point at a value to mark where it stands on the document; a click keeps it marked. The &quot;Show on the document&quot; button next to it, or a double-click, goes there.</source>
       </segment>
     </unit>
     <unit id="8555249280807936920">

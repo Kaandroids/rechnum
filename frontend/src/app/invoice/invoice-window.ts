@@ -32,6 +32,7 @@ import {
   UiIcon,
   UiStatus,
   UiToast,
+  UiTooltip,
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { calendarDay, kindLabel } from './invoice-format';
@@ -69,7 +70,7 @@ export function openInvoiceWindow(
  */
 @Component({
   selector: 'app-invoice-window',
-  imports: [PageToolbar, PdfPages, UiAlert, UiButton, UiIcon, UiStatus, UiToast],
+  imports: [PageToolbar, PdfPages, UiAlert, UiButton, UiIcon, UiStatus, UiToast, UiTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // As tall as the screen allows, so the document keeps its height; on a phone one column that
   // scrolls as a whole. In full screen it fills the screen, for the pages (#306).
@@ -168,6 +169,7 @@ export function openInvoiceWindow(
                   [file]="file"
                   [zoom]="pages.zoom()"
                   [marks]="pageMarks()"
+                  (unshowable)="unshowable.set(true)"
                   (fitZoom)="pages.fitZoom.set($event)"
                 />
               } @else if (fileFailure(); as text) {
@@ -241,6 +243,8 @@ export function openInvoiceWindow(
                         (click)="toggle(group)"
                         (mouseenter)="hot.set('group:' + group.key)"
                         (mouseleave)="hot.set(null)"
+                        (focus)="hot.set('group:' + group.key)"
+                        (blur)="hot.set(null)"
                       >
                         <ui-icon
                           name="expand"
@@ -329,9 +333,9 @@ export function openInvoiceWindow(
                                 size="small"
                                 type="button"
                                 class="-my-1.5"
-                                [attr.aria-label]="locateLabel(row)"
-                                title="Show on the document"
-                                i18n-title
+                                [attr.aria-label]="locateLabel(group, row)"
+                                uiTooltip="Show on the document"
+                                i18n-uiTooltip
                                 (click)="$event.stopPropagation(); locate(row)"
                               >
                                 <ui-icon name="locate" [size]="16" />
@@ -372,16 +376,18 @@ export function openInvoiceWindow(
 
     <!-- Says why a value has no place to show (#347). -->
     <ui-toast />
+    <!-- The mark itself is a picture: a jump that found its place is said in words. -->
+    <p role="status" class="sr-only">{{ located() }}</p>
 
     <ng-template #marks>
       <p class="mb-4 text-sm" i18n>
-        Point at a value to mark where it stands on the document; a click keeps it marked. The
-        locate button or a double-click goes there.
+        Point at a value to mark where it stands on the document; a click keeps it marked. The "Show
+        on the document" button next to it, or a double-click, goes there.
       </p>
       <dl class="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 text-sm">
         <dt class="flex justify-center">
           <span
-            class="h-3 w-8 rounded-xs bg-info-surface ring-2 ring-info-mark"
+            class="h-3 w-8 rounded-sm bg-info-mark/10 ring-1 ring-info-mark/70"
             aria-hidden="true"
           ></span>
           <span class="sr-only" i18n>Blue outline</span>
@@ -389,7 +395,7 @@ export function openInvoiceWindow(
         <dd i18n>Where the value you point at stands.</dd>
         <dt class="flex justify-center">
           <span
-            class="h-3 w-8 rounded-xs bg-marker ring-2 ring-attention-mark"
+            class="h-3 w-8 rounded-sm bg-marker/35 ring-1 ring-attention-mark/60"
             aria-hidden="true"
           ></span>
           <span class="sr-only" i18n>Orange fill</span>
@@ -538,6 +544,9 @@ export class InvoiceWindow {
   protected readonly held = signal<string | null>(null);
   /** A value jumped to: marked strongly for a moment and scrolled into view. */
   private readonly focused = signal<string | null>(null);
+  protected readonly located = signal('');
+  /** The pages could not be drawn, though the file came. */
+  protected readonly unshowable = signal(false);
   private focusTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly toast = viewChild.required(UiToast);
 
@@ -549,17 +558,20 @@ export class InvoiceWindow {
       rows
         .filter(({ group, row }) => row.key === key || `group:${group.key}` === key)
         .flatMap(({ row }) => row.places);
-    const marks: PageMark[] = [];
+    // One mark per place, the strongest: a place pointed at and held, or shown for two values,
+    // such as the period and the service derived from it, is not drawn twice.
+    const marks = new Map<string, PageMark>();
     const add = (key: string | null, kind: PageMark['kind']) =>
-      placesOf(key).forEach((place) => marks.push({ ...place, kind }));
-    if (hot !== this.held() && hot !== this.focused()) {
-      add(hot, 'hover');
-    }
-    if (this.held() !== this.focused()) {
-      add(this.held(), 'held');
-    }
+      placesOf(key).forEach((place) =>
+        marks.set(JSON.stringify([place.page, place.x, place.y, place.width, place.height]), {
+          ...place,
+          kind,
+        }),
+      );
+    add(hot, 'hover');
+    add(this.held(), 'held');
     add(this.focused(), 'focus');
-    return marks;
+    return [...marks.values()];
   });
 
   constructor() {
@@ -567,23 +579,37 @@ export class InvoiceWindow {
     this.destroyRef.onDestroy(() => clearTimeout(this.focusTimer));
   }
 
-  protected locateLabel(row: ValueRow): string {
-    return $localize`Show on the document: ${row.label}:label:`;
+  // Named with its group: sender and recipient both have a name, a street and a VAT ID.
+  protected locateLabel(group: ValueGroup, row: ValueRow): string {
+    return $localize`Show on the document: ${row.label}:label: (${group.label}:group:)`;
   }
 
   /** A click keeps a value's place marked; a second one lets it go. On a phone, a tap. */
   protected hold(row: ValueRow): void {
-    this.held.set(this.held() === row.key ? null : row.key);
+    const release = this.held() === row.key;
+    this.held.set(release ? null : row.key);
+    // A tap counts as pointing at the row too, and no pointer leaves it after: let that go as well.
+    if (release && this.hot() === row.key) {
+      this.hot.set(null);
+    }
   }
 
   /** Scrolls the document to the value's place and marks it strongly for a moment; says why if it has none. */
   protected locate(row: ValueRow): void {
+    if (this.fileFailure() || this.unshowable()) {
+      this.toast().say(
+        $localize`The document cannot be shown here, so nothing can be marked on it.`,
+      );
+      return;
+    }
     if (row.places.length === 0) {
       this.toast().say(row.placeless ?? '');
       return;
     }
     this.held.set(row.key);
     this.focused.set(row.key);
+    const pages = [...new Set(row.places.map((place) => place.page))].join(', ');
+    this.located.set($localize`Marked on page ${pages}:page:.`);
     clearTimeout(this.focusTimer);
     this.focusTimer = setTimeout(() => this.focused.set(null), 1400);
   }

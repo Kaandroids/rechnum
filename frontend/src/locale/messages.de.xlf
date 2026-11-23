@@ -220,6 +220,12 @@
         <target>Passwort</target>
       </segment>
     </unit>
+    <unit id="146511234532655197">
+      <segment state="translated">
+        <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
+        <target>Auf dem Beleg zeigen: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</target>
+      </segment>
+    </unit>
     <unit id="1468153034501471334">
       <segment state="translated">
         <source>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</source>
@@ -422,12 +428,6 @@
       <segment state="translated">
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
         <target>Wird hochgeladen … <ph id="0" equiv="progress" disp="upload.progress"/> %</target>
-      </segment>
-    </unit>
-    <unit id="196570294524221994">
-      <segment state="translated">
-        <source>Point at a value to mark where it stands on the document; a click keeps it marked. The locate button or a double-click goes there.</source>
-        <target>Zeigen Sie auf eine Angabe, um ihre Stelle auf dem Beleg zu markieren; ein Klick hält sie fest. ⌖ oder ein Doppelklick springt dorthin.</target>
       </segment>
     </unit>
     <unit id="204331462017240645">
@@ -1339,6 +1339,12 @@
         <target>Der andere Beleg konnte nicht geladen werden.</target>
       </segment>
     </unit>
+    <unit id="4300708506223703901">
+      <segment state="translated">
+        <source>Marked on page <ph id="0" equiv="page" disp="pages"/>.</source>
+        <target>Auf Seite <ph id="0" equiv="page" disp="pages"/> markiert.</target>
+      </segment>
+    </unit>
     <unit id="4313375896376507361">
       <segment state="translated">
         <source>invited person, without an account</source>
@@ -1514,12 +1520,6 @@
       <segment state="translated">
         <source>Search organizations</source>
         <target>Organisation suchen</target>
-      </segment>
-    </unit>
-    <unit id="4677609073142066265">
-      <segment state="translated">
-        <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/></source>
-        <target>Auf dem Beleg zeigen: <ph id="0" equiv="label" disp="row.label"/></target>
       </segment>
     </unit>
     <unit id="4691887509600985309">
@@ -2172,6 +2172,12 @@
       <segment state="translated">
         <source>Member</source>
         <target>Mitglied</target>
+      </segment>
+    </unit>
+    <unit id="6304363979462684983">
+      <segment state="translated">
+        <source>The document cannot be shown here, so nothing can be marked on it.</source>
+        <target>Der Beleg kann hier nicht angezeigt werden, darum lässt sich darauf nichts markieren.</target>
       </segment>
     </unit>
     <unit id="6306138344256927663">
@@ -3168,6 +3174,12 @@
       <segment state="translated">
         <source>Organizations</source>
         <target>Organisationen</target>
+      </segment>
+    </unit>
+    <unit id="8547619146558246514">
+      <segment state="translated">
+        <source>Point at a value to mark where it stands on the document; a click keeps it marked. The &quot;Show on the document&quot; button next to it, or a double-click, goes there.</source>
+        <target>Zeigen Sie auf eine Angabe, um ihre Stelle auf dem Beleg zu markieren; ein Klick hält sie fest. Die Schaltfläche „Auf dem Beleg zeigen“ daneben oder ein Doppelklick springt dorthin.</target>
       </segment>
     </unit>
     <unit id="8555249280807936920">
