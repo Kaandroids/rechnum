@@ -38,8 +38,15 @@ import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { calendarDay, kindLabel } from './invoice-format';
 import { ValueGroup, valueGroups, ValueRow } from './invoice-values';
 
+/**
+ * What the window needs to begin with: the invoice and what its head says until it is loaded. A
+ * list of invoices gives all of it; the inbox knows only the number and the sender.
+ */
+export type InvoiceOpening = Pick<InvoiceSummary, 'id' | 'documentId' | 'number' | 'sender'> &
+  Partial<Pick<InvoiceSummary, 'status' | 'kind' | 'invoiceDate'>>;
+
 export interface InvoiceWindowData {
-  invoice: InvoiceSummary;
+  invoice: InvoiceOpening;
 }
 
 /**
@@ -48,7 +55,7 @@ export interface InvoiceWindowData {
  */
 export function openInvoiceWindow(
   dialog: Dialog,
-  invoice: InvoiceSummary,
+  invoice: InvoiceOpening,
 ): DialogRef<void, InvoiceWindow> {
   return dialog.open<void, InvoiceWindowData, InvoiceWindow>(InvoiceWindow, {
     data: { invoice },
@@ -90,9 +97,10 @@ export function openInvoiceWindow(
           {{ title() }}
         </h2>
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted">
+          <!-- Not known yet when opened from the inbox: shown once the invoice is there. -->
           @if (status() === 'ACTION_NEEDED') {
             <ui-status tone="attention" i18n>Action needed</ui-status>
-          } @else {
+          } @else if (status()) {
             <ui-status tone="info" i18n>Analysed</ui-status>
           }
           <span class="wrap-anywhere">{{ identity() }}</span>
