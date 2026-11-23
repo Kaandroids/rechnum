@@ -128,6 +128,8 @@ interface Action {
     '[class]':
       "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] ' + (comparing() ? 'max-h-[calc(100dvh-1.5rem)] ' : 'h-[calc(100dvh-1.5rem)] ') + round",
     '[style.scroll-padding-top.px]': 'headerHeight()',
+    // On a phone the decisions stick to the bottom: what is focused is scrolled clear of them too.
+    '[class.max-md:scroll-pb-24]': 'ownActions().length > 0',
   },
   template: `
     <!-- Above the page toolbar, which comes after it and scrolls under it on a phone. Stays in view
@@ -171,6 +173,8 @@ interface Action {
       }
     </div>
 
+    <!-- On a screen too short for that (a phone held sideways, zoomed in), the window scrolls as
+         a whole instead, as the header does not stick there either. -->
     <!-- Beside each other (#393, design canvas version 117): the pages, which scroll on their own
          and keep the window's height, and the details above the decisions, which stay in view at
          the bottom of their column. In one column, on a phone, the window scrolls and the decisions
@@ -179,7 +183,7 @@ interface Action {
       [class]="
         comparing()
           ? 'flex flex-wrap'
-          : 'grid min-h-0 flex-1 grid-cols-1 max-md:flex-none ' +
+          : 'grid min-h-0 flex-1 grid-cols-1 max-md:flex-none [@media(max-height:32rem)]:flex-none ' +
             (pages.full()
               ? ''
               : 'md:grid-cols-[minmax(0,1fr)_22.5rem] md:grid-rows-[minmax(0,1fr)_auto]')
@@ -261,7 +265,9 @@ interface Action {
             role="region"
             aria-label="Pages"
             i18n-aria-label
-            class="min-h-0 flex-1 overflow-auto p-5 max-md:h-[min(26rem,70dvh)] max-md:flex-none"
+            class="min-h-0 flex-1 overflow-auto p-5"
+            [class.max-md:h-[min(26rem,70dvh)]]="!pages.full()"
+            [class.max-md:flex-none]="!pages.full()"
             [class]="pagesRegionClasses"
             (keydown)="pages.key($event)"
             (wheel)="pages.wheel($event)"
@@ -308,10 +314,13 @@ interface Action {
         </div>
         <!-- Full screen is for the pages; the decisions come back with the window. -->
         @if (!pages.full()) {
+          <!-- Scrolls on its own on a wide screen: focusable, so the keyboard can scroll it too. -->
           <aside
             aria-label="About the document"
             i18n-aria-label
+            tabindex="0"
             class="min-h-0 min-w-0 border-subtle md:overflow-y-auto md:border-l"
+            [class]="pagesRegionClasses"
           >
             <div class="flex flex-col gap-4.5 p-5">
               @if (inDoubt()) {
@@ -370,14 +379,18 @@ interface Action {
           <!-- Under the details on a wide screen; across the window's bottom in one column. None
                without a decision to take. -->
           @if (ownActions().length > 0) {
+            <!-- Sticks only where there is room for it, as the header does: zoomed far in, it would
+               cover too much of the window. -->
             <div
-              class="z-10 flex flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface px-5 py-3 max-md:sticky max-md:bottom-0 max-md:shadow-card md:border-l"
+              role="group"
+              aria-label="Decisions"
+              i18n-aria-label
+              class="z-10 flex flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface px-5 py-3 max-md:shadow-card md:border-l max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
             >
               @for (action of ownActions(); track action.id) {
                 <button
                   [id]="action.id"
                   [uiButton]="action.variant"
-                  size="small"
                   type="button"
                   [attr.aria-haspopup]="action.dialog ? 'dialog' : null"
                   [attr.aria-disabled]="busy() || null"
@@ -467,7 +480,7 @@ export class DocumentWindow {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
-  /** The header's height: the column sticks below it, and what is focused scrolls clear of it. */
+  /** The header's height: where the window scrolls, what is focused scrolls clear of it. */
   protected readonly headerHeight = signal(0);
   protected readonly newTitle = $localize`New file`;
   protected readonly existingTitle = $localize`Existing file`;
@@ -491,10 +504,18 @@ export class DocumentWindow {
   /** Whether it changed another document, such as the original: the list then reloads. */
   readonly changed = signal(false);
 
-  /** The zoom of the pages (#306); in the window they scroll with it, each region across. */
+  /** The zoom of the pages (#306), keeping the spot in the middle of what scrolls them. */
+  // In the comparison the window scrolls both sides; one document's pages scroll on their own
+  // (#393), as in the invoice window, so its spot is kept in its own region.
   protected readonly pages = new PageZoom(this.injector, () =>
-    Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-pages]')).map(
-      (area) => ({ vertical: this.host.nativeElement, horizontal: area, content: area }),
+    Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-pages]')).map((area) =>
+      this.comparing()
+        ? { vertical: this.host.nativeElement, horizontal: area, content: area }
+        : {
+            vertical: area,
+            horizontal: area,
+            content: (area.firstElementChild as HTMLElement | null) ?? area,
+          },
     ),
   );
   protected readonly visiblePage = signal(1);
