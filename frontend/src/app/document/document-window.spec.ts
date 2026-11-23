@@ -464,7 +464,8 @@ describe('DocumentWindow', () => {
   });
 
   // A long name or larger text makes the header taller: the column sticks below it, wherever it is.
-  it('keeps the column and what is focused clear of the header, however tall it is', async () => {
+  // On a phone the window scrolls as a whole: what is focused is not hidden under the header.
+  it('keeps what is focused clear of the header, however tall it is', async () => {
     const callbacks: (() => void)[] = [];
     vi.stubGlobal(
       'ResizeObserver',
@@ -486,7 +487,6 @@ describe('DocumentWindow', () => {
     callbacks.forEach((callback) => callback());
     await settle();
 
-    expect((window().querySelector('aside') as HTMLElement).style.top).toBe('119px');
     expect(window().style.scrollPaddingTop).toBe('119px');
     vi.unstubAllGlobals();
   });
@@ -638,6 +638,9 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('Accountants, administrators and owners decide whether it stays.');
     expect(button('Keep: a document of its own')).toBeUndefined();
     expect(button('Put in the trash')).toBeUndefined();
+    // No empty bar where the decisions would be; the download stays under the pages.
+    expect(window().querySelector('aside + div')).toBeNull();
+    expect(button('Download the original')).toBeDefined();
     // Looking is not deciding.
     expect(button('Compare with the original')).toBeDefined();
   });
@@ -784,13 +787,14 @@ describe('DocumentWindow', () => {
       return window().querySelector('[data-pages]')!;
     }
 
-    // The pages scroll with the window here: the toolbar stays in view above them.
+    // One document's pages scroll on their own, under the toolbar; the comparison scrolls the window.
     it('keeps the toolbar in view while the pages scroll', async () => {
       const { http } = await open(ORIGINAL);
       file(http, 'doc-1');
       await settle();
 
-      expect(toolbar().className).toContain('[@media(min-height:32rem)]:sticky');
+      expect(toolbar().className).not.toContain('sticky');
+      expect(window().querySelector('[data-pages]')!.className).toContain('overflow-auto');
     });
 
     it('waits for the pages before it can zoom', async () => {
@@ -956,6 +960,8 @@ describe('DocumentWindow', () => {
 
     it('zooms both sides of the comparison together', async () => {
       await comparing(COPY);
+      // Here the window scrolls the two sides: the toolbar stays in view above them.
+      expect(toolbar().className).toContain('[@media(min-height:32rem)]:sticky');
 
       toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!.click();
       await settle();
