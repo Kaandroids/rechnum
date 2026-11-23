@@ -38,7 +38,7 @@ sequenceDiagram
 | List who uploaded documents, to filter by, named as the documents name them | Same | `GET …/documents/uploaders` |
 | Read one document in whichever view it is, such as the original a copy was found to be | Same | `GET …/documents/{id}` |
 | Download the original file | Same | `GET …/documents/{id}/file` |
-| Read what the analysis made of the documents a page shows: being analysed, an invoice with its number and sender, no invoice with its kind, several documents, failed, cannot be analysed; 1 to 100 at a time, so the page asks again while one is being analysed | Same | `GET …/documents/analysis?documentId=…` |
+| Read what the analysis made of the documents a page shows: being analysed, an invoice with its number and sender, no invoice with its kind, several documents, failed, cannot be analysed; 1 to 100 at a time, so the page asks again while one is being analysed. The inbox shows it under each document (not in the trash) and asks again every 5 s for those being analysed (#348); the document window asks for the kind of one the analysis did not take as an invoice (#399) | Same | `GET …/documents/analysis?documentId=…` |
 
 - The backend streams the file from Cloud Storage after the permission check; there are no public or signed links (ADR 0030).
 - It is always sent as a download of a PDF (`Content-Disposition: attachment`, a name ending in `.pdf`, `nosniff`), so a browser never shows it as a page of rechnum (ADR 0031).
