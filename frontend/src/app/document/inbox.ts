@@ -16,6 +16,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
+  AnalysisResult,
+  AnalysisService,
   DocumentCounts,
   DocumentFilter,
   DocumentsService,
@@ -38,16 +40,36 @@ import {
   UiSearchField,
   UiSegment,
   UiSegmented,
+  UiLink,
   UiStatus,
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
+import { openInvoiceWindow } from '../invoice/invoice-window';
+import { AnalysisLine, analysisLine, AnalysisMark } from './analysis-line';
 import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
 import { DocumentWindow, DocumentWindowResult, openDocumentWindow } from './document-window';
 
 type View = 'INBOX' | 'ATTENTION' | 'TRASH';
 
 const VIEWS: readonly View[] = ['INBOX', 'ATTENTION', 'TRASH'];
+// How often the list asks how an analysis goes: it takes some seconds to a minute.
+const FOLLOW_MS = 5000;
+
+const GLYPHS: Record<AnalysisMark, string> = {
+  analysing: '◌',
+  invoice: '→',
+  attention: '◆',
+  failed: '✕',
+};
+
+const MARK_CLASSES: Record<AnalysisMark, string> = {
+  analysing: 'text-muted',
+  invoice: 'text-accent',
+  attention: 'text-attention-mark',
+  failed: 'text-danger-mark',
+};
+
 const PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 300;
 const ANYONE = 'anyone';
@@ -84,6 +106,7 @@ interface Cursor {
     UiSegment,
     UiSegmented,
     UiStatus,
+    UiLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
@@ -255,39 +278,86 @@ interface Cursor {
                 class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:px-5"
                 [class]="focusOutline"
               >
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  class="flex min-w-0 flex-1 basis-64 cursor-pointer items-center gap-3 rounded-md text-left"
-                  [class]="buttonOutline"
-                  (click)="open(document)"
-                >
-                  <span
-                    class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
+                <!-- The line on the analysis sits under the name, outside the button: it holds a link and a
+                     button of its own. -->
+                <div class="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    class="flex min-w-0 cursor-pointer items-center gap-3 rounded-md text-left"
+                    [class]="buttonOutline"
+                    (click)="open(document)"
                   >
-                    <ui-icon name="document" [size]="20" />
-                  </span>
-                  <span class="flex min-w-0 flex-col gap-0.5">
-                    <!-- What the search found in the name is marked; each part its own element, so no space
+                    <span
+                      class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
+                    >
+                      <ui-icon name="document" [size]="20" />
+                    </span>
+                    <span class="flex min-w-0 flex-col gap-0.5">
+                      <!-- What the search found in the name is marked; each part its own element, so no space
                          comes between them. -->
-                    <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">
-                      @for (part of names().get(document.id); track $index) {
-                        @if (part.hit) {
-                          <!-- Without the marker's padding, which would read as a space in the name; underlined,
+                      <span [id]="'name-' + document.id" class="font-bold wrap-anywhere">
+                        @for (part of names().get(document.id); track $index) {
+                          @if (part.hit) {
+                            <!-- Without the marker's padding, which would read as a space in the name; underlined,
                                so the match shows without its color too. -->
-                          <mark uiMarker class="px-0! underline decoration-2 underline-offset-2">{{
-                            part.text
-                          }}</mark>
-                        } @else {
-                          <span>{{ part.text }}</span>
+                            <mark
+                              uiMarker
+                              class="px-0! underline decoration-2 underline-offset-2"
+                              >{{ part.text }}</mark
+                            >
+                          } @else {
+                            <span>{{ part.text }}</span>
+                          }
                         }
+                      </span>
+                      @if (!lines().has(document.id)) {
+                        <span class="text-sm text-muted">
+                          {{ view() === 'TRASH' ? sizeAndUploader(document) : size(document.size) }}
+                        </span>
                       }
                     </span>
-                    <span class="text-sm text-muted">
-                      {{ view() === 'TRASH' ? sizeAndUploader(document) : size(document.size) }}
-                    </span>
-                  </span>
-                </button>
+                  </button>
+                  @if (lines().get(document.id); as line) {
+                    <!-- The mark stays beside the first line of a text that wraps. -->
+                    <p class="flex items-start gap-1.5 pl-13 text-sm text-muted">
+                      <span
+                        aria-hidden="true"
+                        class="shrink-0 font-extrabold"
+                        [class]="markClasses[line.mark]"
+                        >{{ glyphs[line.mark] }}</span
+                      >
+                      <span class="min-w-0 wrap-anywhere">
+                        @if (line.mark === 'invoice') {
+                          <button
+                            uiLink
+                            type="button"
+                            aria-haspopup="dialog"
+                            class="text-left"
+                            (click)="openInvoice(document.id)"
+                          >
+                            {{ line.text }}
+                          </button>
+                        } @else {
+                          <span [class.text-ink]="line.mark !== 'analysing'">{{ line.text }}</span>
+                        }
+                        @if (canEdit() && analyses().get(document.id)?.state === 'FAILED') {
+                          {{ ' ' }}
+                          <button
+                            uiLink
+                            type="button"
+                            [attr.aria-disabled]="retrying().has(document.id) || null"
+                            [attr.aria-describedby]="'name-' + document.id"
+                            (click)="retryAnalysis(document)"
+                            i18n
+                          >
+                            Try again
+                          </button>
+                        }
+                      </span>
+                    </p>
+                  }
+                </div>
                 @if (view() === 'TRASH') {
                   <span class="flex min-w-0 basis-64 flex-col gap-0.5 text-sm text-muted">
                     <span i18n>Discarded on {{ document.discardedAt | date: 'mediumDate' }}</span>
@@ -335,8 +405,11 @@ interface Cursor {
                     uploadedAt(document)
                   }}</span>
                   <span class="shrink-0 basis-36">
+                    <!-- A copy in doubt first: deciding on it may settle the rest. -->
                     @if (document.state === 'NEEDS_ATTENTION') {
                       <ui-status tone="attention" i18n>Duplicate</ui-status>
+                    } @else if (needsAction(document)) {
+                      <ui-status tone="attention" i18n>Action needed</ui-status>
                     } @else {
                       <ui-status tone="info" i18n>Received</ui-status>
                     }
@@ -404,6 +477,7 @@ interface Cursor {
 export class Inbox {
   protected readonly organizations = inject(Organizations);
   private readonly api = inject(DocumentsService);
+  private readonly analysisApi = inject(AnalysisService);
   private readonly dialogs = inject(UiDialogs);
   private readonly dialog = inject(Dialog);
   private readonly locale = inject(LOCALE_ID);
@@ -428,6 +502,18 @@ export class Inbox {
   protected readonly buttonOutline = FOCUS_OUTLINE;
 
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
+  protected readonly glyphs = GLYPHS;
+  protected readonly markClasses = MARK_CLASSES;
+  /** What the analysis made of each document shown, by its id; none for one it has not begun. */
+  protected readonly analyses = signal<ReadonlyMap<string, AnalysisResult>>(new Map());
+  protected readonly lines = computed(
+    () =>
+      new Map<string, AnalysisLine>(
+        [...this.analyses()].map(([id, result]) => [id, analysisLine(result)]),
+      ),
+  );
+  protected readonly retrying = signal<ReadonlySet<string>>(new Set());
+  private analysisTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly canDelete = computed(() => this.organizations.can('DELETE_DOCUMENTS'));
 
   protected readonly view = signal<View>('INBOX');
@@ -542,7 +628,7 @@ export class Inbox {
           ? $localize`Upload the first invoices. Each file becomes a document in the inbox; the original is archived.`
           : $localize`As soon as someone uploads documents, they appear here.`;
       case 'ATTENTION':
-        return $localize`Documents that may be duplicates appear here.`;
+        return $localize`Documents that may be duplicates, and documents the analysis did not take as an invoice, appear here.`;
       case 'TRASH':
         return $localize`Discarded documents stay here until the end of the following year and can be restored.`;
     }
@@ -558,6 +644,7 @@ export class Inbox {
     void this.loadCounts();
     void this.loadUploaders();
     this.destroyRef.onDestroy(() => clearTimeout(this.searchTimer));
+    this.destroyRef.onDestroy(() => clearTimeout(this.analysisTimer));
     // The window lives outside the page, and the CDK closes it on the browser's back button only:
     // when the session ends or the organization changes, it goes with the page, so no document of
     // the one before stays on screen.
@@ -864,6 +951,7 @@ export class Inbox {
       }
       this.documents.set([...(this.documents() ?? []), ...page.documents]);
       this.next.set(cursor(page.nextUploadedAt, page.nextId));
+      void this.loadAnalyses(page.documents, version);
       this.announceResult.set(false);
       this.listStatus.set($localize`More documents loaded: ${page.documents.length}:count:.`);
       // The button goes with the last page: focus moves on to the first document it brought.
@@ -901,6 +989,8 @@ export class Inbox {
     this.loading.set(true);
     this.failed.set(false);
     this.documents.set(null);
+    this.analyses.set(new Map());
+    clearTimeout(this.analysisTimer);
     this.next.set(null);
     this.moreFailure.set(null);
     this.loadingMore.set(false);
@@ -915,6 +1005,7 @@ export class Inbox {
       this.documents.set(page.documents);
       this.next.set(cursor(page.nextUploadedAt, page.nextId));
       this.failed.set(false);
+      void this.loadAnalyses(page.documents, version);
       this.listStatus.set(
         page.documents.length === 0
           ? this.emptyTitle()
@@ -1015,6 +1106,111 @@ export class Inbox {
       beforeId: before?.id ?? null,
       size: PAGE_SIZE,
     });
+  }
+
+  /** A document the analysis stopped needs a person, also when the list was read before it did. */
+  protected needsAction(document: DocumentSummary): boolean {
+    const state = this.analyses().get(document.id)?.state;
+    return !!document.actionReason || state === 'NOT_AN_INVOICE' || state === 'SEVERAL_DOCUMENTS';
+  }
+
+  /** The invoice the analysis made of a document, in its window. */
+  protected openInvoice(documentId: string): void {
+    const result = this.analyses().get(documentId);
+    if (result?.invoiceId) {
+      openInvoiceWindow(this.dialog, {
+        id: result.invoiceId,
+        documentId,
+        number: result.number ?? null,
+        sender: result.sender ?? null,
+      });
+    }
+  }
+
+  /** Starts a failed analysis again; the line says it is under way and follows it. */
+  protected async retryAnalysis(document: DocumentSummary): Promise<void> {
+    if (this.retrying().has(document.id)) {
+      return;
+    }
+    const version = this.version;
+    this.retrying.update((ids) => new Set(ids).add(document.id));
+    this.actionFailure.set(null);
+    try {
+      await firstValueFrom(this.analysisApi.retryAnalysis(document.id));
+      if (this.outdated(version)) {
+        return;
+      }
+      this.analyses.update((all) =>
+        new Map(all).set(document.id, { documentId: document.id, state: 'ANALYSING' }),
+      );
+      this.listStatus.set($localize`“${document.fileName}:fileName:” is being analysed again.`);
+      this.followAnalyses(version);
+    } catch (error) {
+      if (this.outdated(version)) {
+        return;
+      }
+      const failure = apiFailure(error);
+      this.actionFailure.set(
+        failure.kind === 'rate-limited'
+          ? apiFailureMessage(failure)
+          : $localize`The analysis of “${document.fileName}:fileName:” could not be started again. Please try again in a few minutes.`,
+      );
+      // It may have been started again by someone else meanwhile: the line says how it is now.
+      void this.loadAnalyses([document], version);
+    } finally {
+      this.retrying.update((ids) => {
+        const rest = new Set(ids);
+        rest.delete(document.id);
+        return rest;
+      });
+    }
+  }
+
+  /**
+   * What the analysis made of these documents, merged into what the list shows. Documents in the
+   * trash have no line: their analysis stopped with them.
+   */
+  private async loadAnalyses(documents: DocumentSummary[], version: number): Promise<void> {
+    if (documents.length === 0 || this.view() === 'TRASH') {
+      return;
+    }
+    try {
+      const results = await firstValueFrom(
+        this.analysisApi.readAnalysisResults(documents.map((document) => document.id)),
+      );
+      if (this.outdated(version)) {
+        return;
+      }
+      const before = this.analyses();
+      const all = new Map(before);
+      results.forEach((result) => all.set(result.documentId, result));
+      this.analyses.set(all);
+      // One that now needs a person moves into "Action needed": its count follows.
+      const settled = results.some(
+        (result) =>
+          before.get(result.documentId)?.state === 'ANALYSING' && result.state !== 'ANALYSING',
+      );
+      if (settled) {
+        void this.loadCounts();
+      }
+    } catch {
+      // The list works without the lines; they come with the next page or the next look.
+    }
+    this.followAnalyses(version);
+  }
+
+  /** While a document shown is analysed, asks again after a while, until none is. */
+  private followAnalyses(version: number): void {
+    clearTimeout(this.analysisTimer);
+    if (this.outdated(version)) {
+      return;
+    }
+    const analysing = (this.documents() ?? []).filter(
+      (document) => this.analyses().get(document.id)?.state === 'ANALYSING',
+    );
+    if (analysing.length > 0) {
+      this.analysisTimer = setTimeout(() => void this.loadAnalyses(analysing, version), FOLLOW_MS);
+    }
   }
 
   private focus(id: string): void {

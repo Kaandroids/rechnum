@@ -42,6 +42,12 @@
         <target>Rechnungen entstehen von selbst: Sobald Belege im Eingang analysiert sind, erscheint hier jede gefundene Rechnung.</target>
       </segment>
     </unit>
+    <unit id="1196383034362327871">
+      <segment state="translated">
+        <source>Cannot be analysed: the file is damaged.</source>
+        <target>Kann nicht analysiert werden: Die Datei ist beschädigt.</target>
+      </segment>
+    </unit>
     <unit id="1214672368671071012">
       <segment state="translated">
         <source>Forgot password · rechnum</source>
@@ -52,6 +58,12 @@
       <segment state="translated">
         <source>Before</source>
         <target>Vorher</target>
+      </segment>
+    </unit>
+    <unit id="1237774627445812591">
+      <segment state="translated">
+        <source>Cannot be analysed: the file is too large or too complex.</source>
+        <target>Kann nicht analysiert werden: Die Datei ist zu groß oder zu aufwendig.</target>
       </segment>
     </unit>
     <unit id="1244184589216515225">
@@ -118,6 +130,12 @@
       <segment state="translated">
         <source>View of the pages</source>
         <target>Ansicht der Seiten</target>
+      </segment>
+    </unit>
+    <unit id="1319318097715639672">
+      <segment state="translated">
+        <source>Not an invoice</source>
+        <target>Keine Rechnung</target>
       </segment>
     </unit>
     <unit id="1326250887783164173">
@@ -418,6 +436,12 @@
         <target>Organisation anlegen · rechnum</target>
       </segment>
     </unit>
+    <unit id="1909352455947053937">
+      <segment state="translated">
+        <source>Cannot be analysed.</source>
+        <target>Kann nicht analysiert werden.</target>
+      </segment>
+    </unit>
     <unit id="1934843952962746202">
       <segment state="translated">
         <source>The check digit of this VAT ID does not fit: please compare it with the document.</source>
@@ -671,6 +695,12 @@
       <segment state="translated">
         <source>Withdraw</source>
         <target>Zurückziehen</target>
+      </segment>
+    </unit>
+    <unit id="2547486955585569345">
+      <segment state="translated">
+        <source>Several documents in one file: please upload them one by one</source>
+        <target>Mehrere Belege in einer Datei: bitte einzeln hochladen</target>
       </segment>
     </unit>
     <unit id="2562402067504176977">
@@ -1402,12 +1432,6 @@
         <target>Exportieren</target>
       </segment>
     </unit>
-    <unit id="4388618663774024764">
-      <segment state="translated">
-        <source>Documents that may be duplicates appear here.</source>
-        <target>Hier erscheinen Belege, die vielleicht doppelt sind.</target>
-      </segment>
-    </unit>
     <unit id="4393907152675838900">
       <segment state="translated">
         <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
@@ -1588,6 +1612,12 @@
         <target>Feld</target>
       </segment>
     </unit>
+    <unit id="4829835130333386466">
+      <segment state="translated">
+        <source>Cannot be analysed: the file is protected by a password.</source>
+        <target>Kann nicht analysiert werden: Die Datei ist durch ein Passwort geschützt.</target>
+      </segment>
+    </unit>
     <unit id="4829933933499010534">
       <segment state="translated">
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
@@ -1762,6 +1792,12 @@
         <target>Anmelden</target>
       </segment>
     </unit>
+    <unit id="5240157043716703007">
+      <segment state="translated">
+        <source>Invoice without a number</source>
+        <target>Rechnung ohne Nummer</target>
+      </segment>
+    </unit>
     <unit id="5253352473623357119">
       <segment state="translated">
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
@@ -1889,6 +1925,12 @@
       <segment state="translated">
         <source>You have exported often in the last hour. Please try again in a minute.</source>
         <target>Sie haben in der letzten Stunde oft exportiert. Bitte versuchen Sie es in einer Minute erneut.</target>
+      </segment>
+    </unit>
+    <unit id="4081076425717376057">
+      <segment state="translated">
+        <source>The analysis of “<ph id="0" equiv="fileName" disp="document.fileName"/>” could not be started again. Please try again in a few minutes.</source>
+        <target>Die Analyse von „<ph id="0" equiv="fileName" disp="document.fileName"/>“ konnte nicht neu gestartet werden. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
       </segment>
     </unit>
     <unit id="4086606389696938932">
@@ -2375,6 +2417,18 @@
         <target>Was die Zeichen bedeuten</target>
       </segment>
     </unit>
+    <unit id="6891294705700176761">
+      <segment state="translated">
+        <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is being analysed again.</source>
+        <target>„<ph id="0" equiv="fileName" disp="document.fileName"/>“ wird erneut analysiert.</target>
+      </segment>
+    </unit>
+    <unit id="6897531003433815816">
+      <segment state="translated">
+        <source>The analysis failed.</source>
+        <target>Analyse fehlgeschlagen.</target>
+      </segment>
+    </unit>
     <unit id="6932865105766151309">
       <segment state="translated">
         <source>Upload</source>
@@ -2427,6 +2481,12 @@
       <segment state="translated">
         <source>Last 30 days</source>
         <target>Letzte 30 Tage</target>
+      </segment>
+    </unit>
+    <unit id="2950817972624980974">
+      <segment state="translated">
+        <source>Being analysed…</source>
+        <target>Wird analysiert …</target>
       </segment>
     </unit>
     <unit id="2992983265761686670">
@@ -2505,6 +2565,12 @@
       <segment state="translated">
         <source>The invoices could not be loaded. Please try again in a few minutes.</source>
         <target>Die Rechnungen konnten nicht geladen werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="7144758879537114521">
+      <segment state="translated">
+        <source>Documents that may be duplicates, and documents the analysis did not take as an invoice, appear here.</source>
+        <target>Hier erscheinen mögliche Duplikate und Belege, die die Analyse nicht als Rechnung erkannt hat.</target>
       </segment>
     </unit>
     <unit id="7153025548667153636">
@@ -2724,6 +2790,12 @@
       <segment state="translated">
         <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
         <target>Rechnungen entstehen von selbst: Laden Sie Belege im Eingang hoch, rechnum analysiert sie und legt für jede Rechnung einen Eintrag an.</target>
+      </segment>
+    </unit>
+    <unit id="7748428154559240906">
+      <segment state="translated">
+        <source>Cannot be analysed: the file has too many pages.</source>
+        <target>Kann nicht analysiert werden: Die Datei hat zu viele Seiten.</target>
       </segment>
     </unit>
     <unit id="7760067706118112158">
@@ -2975,6 +3047,12 @@
         <target>Nicht hochgeladen: in kurzer Zeit wurden viele Belege hochgeladen. Bitte versuchen Sie es in einer Minute erneut.</target>
       </segment>
     </unit>
+    <unit id="8014914993406194325">
+      <segment state="translated">
+        <source>Invoice <ph id="0" equiv="number" disp="result.number"/></source>
+        <target>Rechnung <ph id="0" equiv="number" disp="result.number"/></target>
+      </segment>
+    </unit>
     <unit id="8041263338123772136">
       <segment state="translated">
         <source>This value is not printed on the document.</source>
@@ -3186,6 +3264,12 @@
       <segment state="translated">
         <source>Leave</source>
         <target>Verlassen</target>
+      </segment>
+    </unit>
+    <unit id="8560139220106583509">
+      <segment state="translated">
+        <source>Not an invoice: <ph id="0" equiv="kind" disp="label"/></source>
+        <target>Keine Rechnung: <ph id="0" equiv="kind" disp="label"/></target>
       </segment>
     </unit>
     <unit id="8573282108652197253">
