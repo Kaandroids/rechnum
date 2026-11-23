@@ -142,6 +142,11 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('Checksum 9f2c41e8…b07d33a1');
     expect(button('Put in the trash')).toBeDefined();
     expect(button('Restore')).toBeUndefined();
+    // The decisions are named as such, apart from the details about the document.
+    const decisions = window().querySelector('[role="group"][aria-label="Decisions"]')!;
+    expect(decisions.textContent?.trim()).toBe('Put in the trash');
+    // The details scroll on their own: the keyboard reaches them to scroll.
+    expect(window().querySelector('aside')!.getAttribute('tabindex')).toBe('0');
   });
 
   // A document the analysis did not take as an invoice says so, with what it took it for.
@@ -956,6 +961,47 @@ describe('DocumentWindow', () => {
       await settle();
 
       expect(window().querySelector('[aria-label="View of the pages"]')).toBeNull();
+    });
+
+    // The page in the middle of the region that scrolls, which need not be the window's middle.
+    it('says the page in the middle of the pages as they scroll', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+      const region = pages();
+      region.getBoundingClientRect = () => ({ top: 400, bottom: 900 }) as DOMRect;
+      const [first, second] = Array.from(region.querySelectorAll('canvas'));
+      first.getBoundingClientRect = () => ({ top: 0, bottom: 500 }) as DOMRect;
+      second.getBoundingClientRect = () => ({ top: 500, bottom: 1000 }) as DOMRect;
+
+      region.dispatchEvent(new Event('scroll'));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await settle();
+
+      // The window's middle (384 of 768) is on page 1; the region's (584) is on page 2.
+      expect(text()).toContain('Page 2 of 2');
+    });
+
+    // One document's pages scroll in their own region (#393): its spot is kept there, not in the window.
+    it('keeps the spot in the middle of the pages when zooming', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+      const region = pages();
+      const content = region.firstElementChild as HTMLElement;
+      let height = 1000;
+      region.getBoundingClientRect = () => ({ top: 0, height: 400 }) as DOMRect;
+      content.getBoundingClientRect = () => ({ top: 0, height }) as DOMRect;
+
+      toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!.click();
+      // Twice as tall once drawn at the new size.
+      height = 2000;
+      await settle();
+
+      expect(region.scrollTop).toBe(200);
+      expect(window().scrollTop).toBe(0);
     });
 
     it('zooms both sides of the comparison together', async () => {
