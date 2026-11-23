@@ -186,6 +186,11 @@
         <source>Password</source>
       </segment>
     </unit>
+    <unit id="146511234532655197">
+      <segment>
+        <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
+      </segment>
+    </unit>
     <unit id="1468153034501471334">
       <segment>
         <source>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</source>
@@ -539,6 +544,11 @@
         <source>Forgot it?</source>
       </segment>
     </unit>
+    <unit id="250318701288768096">
+      <segment>
+        <source>This is the analysis&apos;s judgement; it is not printed on the document as a value.</source>
+      </segment>
+    </unit>
     <unit id="250688803662564062">
       <segment>
         <source>If you switch to “<ph id="0" equiv="organization" disp="organization"/>” now, it will not be uploaded.</source>
@@ -765,6 +775,11 @@
     <unit id="3363451579672023318">
       <segment>
         <source>Order number</source>
+      </segment>
+    </unit>
+    <unit id="3366920397021587279">
+      <segment>
+        <source>The page is a picture: rechnum cannot show the place on it yet.</source>
       </segment>
     </unit>
     <unit id="3374308331477418209">
@@ -1106,6 +1121,11 @@
         <source>The other document could not be loaded.</source>
       </segment>
     </unit>
+    <unit id="4300708506223703901">
+      <segment>
+        <source>Marked on page <ph id="0" equiv="page" disp="pages"/>.</source>
+      </segment>
+    </unit>
     <unit id="4313375896376507361">
       <segment>
         <source>invited person, without an account</source>
@@ -1369,6 +1389,11 @@
         <source>More documents loaded: <ph id="0" equiv="count" disp="page.documents.length"/>.</source>
       </segment>
     </unit>
+    <unit id="4976740005744017916">
+      <segment>
+        <source>Orange fill</source>
+      </segment>
+    </unit>
     <unit id="4992355276602737822">
       <segment>
         <source>No email? Check your spam folder or send it again.</source>
@@ -1514,6 +1539,11 @@
         <source><ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="at" disp="at"/></source>
       </segment>
     </unit>
+    <unit id="5432152659777944959">
+      <segment>
+        <source>A value you clicked: it stays marked.</source>
+      </segment>
+    </unit>
     <unit id="5461568368723854398">
       <segment>
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
@@ -1565,6 +1595,11 @@
     <unit id="4145496584631696119">
       <segment>
         <source>Role</source>
+      </segment>
+    </unit>
+    <unit id="4174804589938101937">
+      <segment>
+        <source>Show on the document</source>
       </segment>
     </unit>
     <unit id="4200082587767360976">
@@ -1783,6 +1818,11 @@
     <unit id="6297950127540572260">
       <segment>
         <source>Member</source>
+      </segment>
+    </unit>
+    <unit id="6304363979462684983">
+      <segment>
+        <source>The document cannot be shown here, so nothing can be marked on it.</source>
       </segment>
     </unit>
     <unit id="6306138344256927663">
@@ -2254,6 +2294,11 @@
         <source>You are the last owner of <ph id="0" equiv="organization" disp="organization"/>: make another member an owner before you leave.</source>
       </segment>
     </unit>
+    <unit id="7773181841589069602">
+      <segment>
+        <source>Blue outline</source>
+      </segment>
+    </unit>
     <unit id="5535679608577687264">
       <segment>
         <source>You may no longer change roles in this organization.</source>
@@ -2429,6 +2474,11 @@
         <source>As <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, for <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</source>
       </segment>
     </unit>
+    <unit id="8003074811814346569">
+      <segment>
+        <source>The analysis did not find this value on the document.</source>
+      </segment>
+    </unit>
     <unit id="8006455418882168081">
       <segment>
         <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
@@ -2437,6 +2487,11 @@
     <unit id="8007996830307447053">
       <segment>
         <source>Not uploaded: many documents were uploaded in a short time. Please try again in a minute.</source>
+      </segment>
+    </unit>
+    <unit id="8041263338123772136">
+      <segment>
+        <source>This value is not printed on the document.</source>
       </segment>
     </unit>
     <unit id="8041665575492452486">
@@ -2602,6 +2657,11 @@
         <source>Organizations</source>
       </segment>
     </unit>
+    <unit id="8547619146558246514">
+      <segment>
+        <source>Point at a value to mark where it stands on the document; a click keeps it marked. The &quot;Show on the document&quot; button next to it, or a double-click, goes there.</source>
+      </segment>
+    </unit>
     <unit id="8555249280807936920">
       <segment>
         <source>Leave</source>
@@ -2727,6 +2787,11 @@
     <unit id="8856905278208146821">
       <segment>
         <source><ph id="0" equiv="ICU" disp="{members.length, plural, =1 {1 member} other {{{ members.length }} members}}" subFlows="1966636891262262878"/></source>
+      </segment>
+    </unit>
+    <unit id="8866054108339870513">
+      <segment>
+        <source>Where the value you point at stands.</source>
       </segment>
     </unit>
     <unit id="886682034279832903">

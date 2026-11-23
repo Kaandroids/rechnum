@@ -20,7 +20,7 @@ import { DocumentsService, InvoiceDetail, InvoicesService, InvoiceSummary } from
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { PageToolbar } from '../document/page-toolbar';
 import { PageZoom } from '../document/page-zoom';
-import { PdfPages } from '../document/pdf-pages';
+import { PageMark, PdfPages } from '../document/pdf-pages';
 import { saveDownload } from '../download';
 import { Organizations } from '../organization/organizations';
 import {
@@ -31,10 +31,12 @@ import {
   UiDialogs,
   UiIcon,
   UiStatus,
+  UiToast,
+  UiTooltip,
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { calendarDay, kindLabel } from './invoice-format';
-import { ValueGroup, valueGroups } from './invoice-values';
+import { ValueGroup, valueGroups, ValueRow } from './invoice-values';
 
 export interface InvoiceWindowData {
   invoice: InvoiceSummary;
@@ -68,12 +70,12 @@ export function openInvoiceWindow(
  */
 @Component({
   selector: 'app-invoice-window',
-  imports: [PageToolbar, PdfPages, UiAlert, UiButton, UiIcon, UiStatus],
+  imports: [PageToolbar, PdfPages, UiAlert, UiButton, UiIcon, UiStatus, UiToast, UiTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // As tall as the screen allows, so the document keeps its height; on a phone one column that
   // scrolls as a whole. In full screen it fills the screen, for the pages (#306).
   host: {
-    class: 'flex flex-col bg-surface max-md:overflow-y-auto',
+    class: 'relative flex flex-col bg-surface max-md:overflow-y-auto',
     '[class]':
       "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] h-[calc(100dvh-1.5rem)] ' + round",
   },
@@ -166,6 +168,8 @@ export function openInvoiceWindow(
                 <app-pdf-pages
                   [file]="file"
                   [zoom]="pages.zoom()"
+                  [marks]="pageMarks()"
+                  (unshowable)="unshowable.set(true)"
                   (fitZoom)="pages.fitZoom.set($event)"
                 />
               } @else if (fileFailure(); as text) {
@@ -205,7 +209,7 @@ export function openInvoiceWindow(
           <aside
             aria-label="Recognised values"
             i18n-aria-label
-            class="flex min-h-0 min-w-0 flex-col border-subtle md:w-93 md:shrink-0 md:border-l"
+            class="flex min-h-0 min-w-0 flex-col border-subtle md:w-104 md:shrink-0 md:border-l"
           >
             <div class="@container flex min-h-0 flex-1 flex-col gap-3 p-5 md:overflow-y-auto">
               <div class="flex min-h-10 items-center justify-between gap-2">
@@ -226,7 +230,8 @@ export function openInvoiceWindow(
               @if (lowAverage()) {
                 <ui-alert tone="attention">{{ lowAverage() }}</ui-alert>
               }
-              <div class="overflow-hidden rounded-lg border border-subtle">
+              <!-- Its own height, not shrunk to the column's: the column scrolls instead of cutting it off. -->
+              <div class="shrink-0 overflow-hidden rounded-lg border border-subtle">
                 @for (group of groups(); track group.key) {
                   <div class="border-subtle not-first:border-t">
                     <h4>
@@ -237,6 +242,10 @@ export function openInvoiceWindow(
                         [attr.aria-expanded]="isOpen(group)"
                         [attr.aria-controls]="'group-' + group.key"
                         (click)="toggle(group)"
+                        (mouseenter)="hot.set('group:' + group.key)"
+                        (mouseleave)="hot.set(null)"
+                        (focus)="hot.set('group:' + group.key)"
+                        (blur)="hot.set(null)"
                       >
                         <ui-icon
                           name="expand"
@@ -266,12 +275,22 @@ export function openInvoiceWindow(
                           <div
                             [id]="'value-' + row.key"
                             tabindex="-1"
-                            class="grid grid-cols-[minmax(0,1fr)_auto] @xs:grid-cols-[8.5rem_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1 border-t border-subtle px-3.5 py-2.5"
+                            class="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto] @xs:grid-cols-[7.5rem_minmax(0,1fr)_auto_auto] items-start gap-x-2.5 gap-y-1 border-t border-subtle px-3.5 py-2.5 hover:bg-subtle"
                             [class]="insetOutline"
                             [class.bg-attention-surface]="row.doubts.length > 0"
+                            [class.shadow-[inset_3px_0_0_var(--color-attention-mark)]]="
+                              held() === row.key
+                            "
+                            (mouseenter)="hot.set(row.key)"
+                            (mouseleave)="hot.set(null)"
+                            (focusin)="hot.set(row.key)"
+                            (focusout)="hot.set(null)"
+                            (click)="hold(row)"
+                            (keydown.enter)="$event.target === $event.currentTarget && hold(row)"
+                            (dblclick)="locate(row)"
                           >
                             <!-- Narrow, as at 400 % zoom, the label stands above the value instead of beside it. -->
-                            <dt class="col-span-2 pt-px text-sm text-muted @xs:col-span-1">
+                            <dt class="col-span-3 pt-px text-sm text-muted @xs:col-span-1">
                               {{ row.label }}
                             </dt>
                             <dd class="flex min-w-0 flex-col gap-0.5">
@@ -308,9 +327,24 @@ export function openInvoiceWindow(
                                 <span class="sr-only" i18n>Found on the document</span>
                               }
                             </dd>
+                            <!-- The way for the keyboard and for touch; the double-click is a shortcut. -->
+                            <dd>
+                              <button
+                                uiButton="icon"
+                                size="small"
+                                type="button"
+                                class="-my-1.5"
+                                [attr.aria-label]="locateLabel(group, row)"
+                                uiTooltip="Show on the document"
+                                i18n-uiTooltip
+                                (click)="$event.stopPropagation(); locate(row)"
+                              >
+                                <ui-icon name="locate" [size]="16" />
+                              </button>
+                            </dd>
                             @if (row.doubts.length > 0) {
                               <dd
-                                class="col-span-2 flex flex-col @xs:col-span-3 gap-0.5 text-xs font-semibold text-attention-ink"
+                                class="col-span-3 flex flex-col @xs:col-span-4 gap-0.5 text-xs font-semibold text-attention-ink"
                               >
                                 @for (doubt of row.doubts; track $index) {
                                   <span>{{ doubt }}</span>
@@ -341,9 +375,33 @@ export function openInvoiceWindow(
       </div>
     }
 
+    <!-- Says why a value has no place to show (#347). -->
+    <ui-toast />
+    <!-- The mark itself is a picture: a jump that found its place is said in words. -->
+    <p role="status" class="sr-only">{{ located() }}</p>
+
     <ng-template #marks>
+      <p class="mb-4 text-sm" i18n>
+        Point at a value to mark where it stands on the document; a click keeps it marked. The "Show
+        on the document" button next to it, or a double-click, goes there.
+      </p>
       <dl class="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 text-sm">
-        <!-- The marks on the page itself come with #347. -->
+        <dt class="flex justify-center">
+          <span
+            class="h-3 w-8 rounded-sm bg-info-mark/10 ring-1 ring-info-mark/70"
+            aria-hidden="true"
+          ></span>
+          <span class="sr-only" i18n>Blue outline</span>
+        </dt>
+        <dd i18n>Where the value you point at stands.</dd>
+        <dt class="flex justify-center">
+          <span
+            class="h-3 w-8 rounded-sm bg-marker/35 ring-1 ring-attention-mark/60"
+            aria-hidden="true"
+          ></span>
+          <span class="sr-only" i18n>Orange fill</span>
+        </dt>
+        <dd i18n>A value you clicked: it stays marked.</dd>
         <dt class="text-center font-extrabold text-success-mark">
           <span aria-hidden="true">✓</span><span class="sr-only" i18n>Tick</span>
         </dt>
@@ -481,8 +539,80 @@ export class InvoiceWindow {
     return $localize`Not sure enough on average: the analysis is at ${invoice.averageConfidence}:average: %, your organization asks for ${invoice.averageThreshold}:threshold: %. Please check the invoice as a whole.`;
   });
 
+  /** A value or a group (`group:<key>`) pointed at: its places are outlined, nothing scrolls. */
+  protected readonly hot = signal<string | null>(null);
+  /** A value clicked: its places stay marked. */
+  protected readonly held = signal<string | null>(null);
+  /** A value jumped to: marked strongly for a moment and scrolled into view. */
+  private readonly focused = signal<string | null>(null);
+  protected readonly located = signal('');
+  /** The pages could not be drawn, though the file came. */
+  protected readonly unshowable = signal(false);
+  private focusTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly toast = viewChild.required(UiToast);
+
+  /** What the page shows: what is jumped to over what is held over what is pointed at. */
+  protected readonly pageMarks = computed<PageMark[]>(() => {
+    const rows = this.groups().flatMap((group) => group.rows.map((row) => ({ group, row })));
+    const hot = this.hot();
+    const placesOf = (key: string | null) =>
+      rows
+        .filter(({ group, row }) => row.key === key || `group:${group.key}` === key)
+        .flatMap(({ row }) => row.places);
+    // One mark per place, the strongest: a place pointed at and held, or shown for two values,
+    // such as the period and the service derived from it, is not drawn twice.
+    const marks = new Map<string, PageMark>();
+    const add = (key: string | null, kind: PageMark['kind']) =>
+      placesOf(key).forEach((place) =>
+        marks.set(JSON.stringify([place.page, place.x, place.y, place.width, place.height]), {
+          ...place,
+          kind,
+        }),
+      );
+    add(hot, 'hover');
+    add(this.held(), 'held');
+    add(this.focused(), 'focus');
+    return [...marks.values()];
+  });
+
   constructor() {
     void this.load();
+    this.destroyRef.onDestroy(() => clearTimeout(this.focusTimer));
+  }
+
+  // Named with its group: sender and recipient both have a name, a street and a VAT ID.
+  protected locateLabel(group: ValueGroup, row: ValueRow): string {
+    return $localize`Show on the document: ${row.label}:label: (${group.label}:group:)`;
+  }
+
+  /** A click keeps a value's place marked; a second one lets it go. On a phone, a tap. */
+  protected hold(row: ValueRow): void {
+    const release = this.held() === row.key;
+    this.held.set(release ? null : row.key);
+    // A tap counts as pointing at the row too, and no pointer leaves it after: let that go as well.
+    if (release && this.hot() === row.key) {
+      this.hot.set(null);
+    }
+  }
+
+  /** Scrolls the document to the value's place and marks it strongly for a moment; says why if it has none. */
+  protected locate(row: ValueRow): void {
+    if (this.fileFailure() || this.unshowable()) {
+      this.toast().say(
+        $localize`The document cannot be shown here, so nothing can be marked on it.`,
+      );
+      return;
+    }
+    if (row.places.length === 0) {
+      this.toast().say(row.placeless ?? '');
+      return;
+    }
+    this.held.set(row.key);
+    this.focused.set(row.key);
+    const pages = [...new Set(row.places.map((place) => place.page))].join(', ');
+    this.located.set($localize`Marked on page ${pages}:page:.`);
+    clearTimeout(this.focusTimer);
+    this.focusTimer = setTimeout(() => this.focused.set(null), 1400);
   }
 
   protected isOpen(group: ValueGroup): boolean {

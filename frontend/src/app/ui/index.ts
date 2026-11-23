@@ -19,4 +19,5 @@ export * from './segmented';
 export * from './select';
 export * from './skip-link';
 export * from './status';
+export * from './toast';
 export * from './tooltip';

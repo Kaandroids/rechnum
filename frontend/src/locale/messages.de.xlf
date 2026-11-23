@@ -220,6 +220,12 @@
         <target>Passwort</target>
       </segment>
     </unit>
+    <unit id="146511234532655197">
+      <segment state="translated">
+        <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
+        <target>Auf dem Beleg zeigen: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</target>
+      </segment>
+    </unit>
     <unit id="1468153034501471334">
       <segment state="translated">
         <source>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</source>
@@ -643,6 +649,12 @@
         <target>Vergessen?</target>
       </segment>
     </unit>
+    <unit id="250318701288768096">
+      <segment state="translated">
+        <source>This is the analysis&apos;s judgement; it is not printed on the document as a value.</source>
+        <target>Das ist eine Einschätzung der Analyse; als Wert steht sie nicht auf dem Beleg.</target>
+      </segment>
+    </unit>
     <unit id="250688803662564062">
       <segment state="translated">
         <source>If you switch to “<ph id="0" equiv="organization" disp="organization"/>” now, it will not be uploaded.</source>
@@ -914,6 +926,12 @@
       <segment state="translated">
         <source>Order number</source>
         <target>Bestellnummer</target>
+      </segment>
+    </unit>
+    <unit id="3366920397021587279">
+      <segment state="translated">
+        <source>The page is a picture: rechnum cannot show the place on it yet.</source>
+        <target>Die Seite ist ein Bild: rechnum kann die Stelle darauf noch nicht zeigen.</target>
       </segment>
     </unit>
     <unit id="3374308331477418209">
@@ -1321,6 +1339,12 @@
         <target>Der andere Beleg konnte nicht geladen werden.</target>
       </segment>
     </unit>
+    <unit id="4300708506223703901">
+      <segment state="translated">
+        <source>Marked on page <ph id="0" equiv="page" disp="pages"/>.</source>
+        <target>Auf Seite <ph id="0" equiv="page" disp="pages"/> markiert.</target>
+      </segment>
+    </unit>
     <unit id="4313375896376507361">
       <segment state="translated">
         <source>invited person, without an account</source>
@@ -1636,6 +1660,12 @@
         <target>Weitere Belege geladen: <ph id="0" equiv="count" disp="page.documents.length"/>.</target>
       </segment>
     </unit>
+    <unit id="4976740005744017916">
+      <segment state="translated">
+        <source>Orange fill</source>
+        <target>Orange Fläche</target>
+      </segment>
+    </unit>
     <unit id="4992355276602737822">
       <segment state="translated">
         <source>No email? Check your spam folder or send it again.</source>
@@ -1810,6 +1840,12 @@
         <target><ph id="0" equiv="name" disp="name"/> am <ph id="1" equiv="at" disp="at"/></target>
       </segment>
     </unit>
+    <unit id="5432152659777944959">
+      <segment state="translated">
+        <source>A value you clicked: it stays marked.</source>
+        <target>Eine angeklickte Angabe: Sie bleibt markiert.</target>
+      </segment>
+    </unit>
     <unit id="5461568368723854398">
       <segment state="translated">
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
@@ -1871,6 +1907,12 @@
       <segment state="translated">
         <source>Role</source>
         <target>Rolle</target>
+      </segment>
+    </unit>
+    <unit id="4174804589938101937">
+      <segment state="translated">
+        <source>Show on the document</source>
+        <target>Auf dem Beleg zeigen</target>
       </segment>
     </unit>
     <unit id="4200082587767360976">
@@ -2130,6 +2172,12 @@
       <segment state="translated">
         <source>Member</source>
         <target>Mitglied</target>
+      </segment>
+    </unit>
+    <unit id="6304363979462684983">
+      <segment state="translated">
+        <source>The document cannot be shown here, so nothing can be marked on it.</source>
+        <target>Der Beleg kann hier nicht angezeigt werden, darum lässt sich darauf nichts markieren.</target>
       </segment>
     </unit>
     <unit id="6306138344256927663">
@@ -2693,6 +2741,12 @@
         <target>Sie sind der letzte Inhaber von <ph id="0" equiv="organization" disp="organization"/>: Ernennen Sie zuerst ein anderes Mitglied zum Inhaber, bevor Sie gehen.</target>
       </segment>
     </unit>
+    <unit id="7773181841589069602">
+      <segment state="translated">
+        <source>Blue outline</source>
+        <target>Blauer Rahmen</target>
+      </segment>
+    </unit>
     <unit id="5535679608577687264">
       <segment state="translated">
         <source>You may no longer change roles in this organization.</source>
@@ -2903,6 +2957,12 @@
         <target>Als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, für <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</target>
       </segment>
     </unit>
+    <unit id="8003074811814346569">
+      <segment state="translated">
+        <source>The analysis did not find this value on the document.</source>
+        <target>Die Analyse hat diese Angabe auf dem Beleg nicht gefunden.</target>
+      </segment>
+    </unit>
     <unit id="8006455418882168081">
       <segment state="translated">
         <source>We could not switch to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>. Please try again.</source>
@@ -2913,6 +2973,12 @@
       <segment state="translated">
         <source>Not uploaded: many documents were uploaded in a short time. Please try again in a minute.</source>
         <target>Nicht hochgeladen: in kurzer Zeit wurden viele Belege hochgeladen. Bitte versuchen Sie es in einer Minute erneut.</target>
+      </segment>
+    </unit>
+    <unit id="8041263338123772136">
+      <segment state="translated">
+        <source>This value is not printed on the document.</source>
+        <target>Diese Angabe steht nicht auf dem Beleg.</target>
       </segment>
     </unit>
     <unit id="8041665575492452486">
@@ -3110,6 +3176,12 @@
         <target>Organisationen</target>
       </segment>
     </unit>
+    <unit id="8547619146558246514">
+      <segment state="translated">
+        <source>Point at a value to mark where it stands on the document; a click keeps it marked. The &quot;Show on the document&quot; button next to it, or a double-click, goes there.</source>
+        <target>Zeigen Sie auf eine Angabe, um ihre Stelle auf dem Beleg zu markieren; ein Klick hält sie fest. Die Schaltfläche „Auf dem Beleg zeigen“ daneben oder ein Doppelklick springt dorthin.</target>
+      </segment>
+    </unit>
     <unit id="8555249280807936920">
       <segment state="translated">
         <source>Leave</source>
@@ -3259,6 +3331,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="ICU" disp="{members.length, plural, =1 {1 member} other {{{ members.length }} members}}" subFlows="1966636891262262878"/></source>
         <target><ph id="0" equiv="ICU" disp="{members.length, plural, =1 {1 member} other {{{ members.length }} members}}" subFlows="1966636891262262878"/></target>
+      </segment>
+    </unit>
+    <unit id="8866054108339870513">
+      <segment state="translated">
+        <source>Where the value you point at stands.</source>
+        <target>Wo die Angabe steht, auf die Sie zeigen.</target>
       </segment>
     </unit>
     <unit id="886682034279832903">

@@ -117,6 +117,78 @@ describe('valueGroups', () => {
   });
 });
 
+describe('the places of values', () => {
+  const PLACE = { page: 1, x: 0.1, y: 0.2, width: 0.3, height: 0.01 };
+  const LATER = { page: 2, x: 0.4, y: 0.5, width: 0.2, height: 0.01 };
+
+  it('takes where a value stands, and says why one has no place', () => {
+    const shown = rows(
+      invoice([
+        read('identity.invoiceNumber', 'RE-1', { place: PLACE }),
+        read('identity.orderNumber', 'B-7'),
+        read('identity.customerNumber', 'K-1', { doubts: ['PAGE_WITHOUT_TEXT'] }),
+      ]),
+    );
+
+    expect(shown.get('invoiceNumber')?.places).toEqual([PLACE]);
+    expect(shown.get('invoiceNumber')?.placeless).toBeNull();
+    expect(shown.get('orderNumber')?.placeless).toBe(
+      'The analysis did not find this value on the document.',
+    );
+    expect(shown.get('customerNumber')?.placeless).toBe(
+      'The page is a picture: rechnum cannot show the place on it yet.',
+    );
+    expect(shown.get('deliveryDate')?.placeless).toBe('This value is not printed on the document.');
+  });
+
+  it('shows a derived value where what it came from stands', () => {
+    const shown = rows(
+      invoice(
+        [
+          read('identity.servicePeriodStart', '02.11.2026', { place: PLACE }),
+          read('identity.servicePeriodEnd', '13.11.2026', { place: LATER }),
+        ],
+        { service: { from: '2026-11-02', to: '2026-11-13', rule: 'PERIOD' } },
+      ),
+    );
+
+    expect(shown.get('service')?.places).toEqual([PLACE, LATER]);
+  });
+
+  // Marked as one stretch, not as two boxes that touch.
+  it('joins the pieces of a value side by side on a line, and keeps apart those that are not', () => {
+    const postcode = { page: 1, x: 0.1, y: 0.3, width: 0.05, height: 0.01 };
+    const city = { page: 1, x: 0.16, y: 0.301, width: 0.08, height: 0.01 };
+    const shown = rows(
+      invoice([
+        read('sender.postcode', '20095', { place: postcode }),
+        read('sender.city', 'Hamburg', { place: city }),
+        read('identity.servicePeriodStart', '02.11.2026', { place: PLACE }),
+        read('identity.servicePeriodEnd', '13.11.2026', { place: LATER }),
+      ]),
+    );
+
+    const [place] = shown.get('senderPlace')!.places;
+    expect(shown.get('senderPlace')?.places.length).toBe(1);
+    expect(place.x).toBe(0.1);
+    expect(place.width).toBeCloseTo(0.14);
+    expect(place.height).toBeCloseTo(0.011);
+    expect(shown.get('servicePeriod')?.places).toEqual([PLACE, LATER]);
+  });
+
+  it('says a derived value has no place as the value it came from does', () => {
+    const shown = rows(
+      invoice([read('identity.deliveryDate', '04.11.2026', { doubts: ['PAGE_WITHOUT_TEXT'] })], {
+        service: { date: '2026-11-04', rule: 'DELIVERY_DATE' },
+      }),
+    );
+
+    expect(shown.get('service')?.placeless).toBe(
+      'The page is a picture: rechnum cannot show the place on it yet.',
+    );
+  });
+});
+
 describe('doubtText', () => {
   it('says each reason in words, and something for one the app does not know yet', () => {
     const detail = invoice([]);
