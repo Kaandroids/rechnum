@@ -27,6 +27,21 @@ export function analysisLine(result: AnalysisResult): AnalysisLine {
   }
 }
 
+/**
+ * Whether the analysis stopped a document for a person (ADR 0043): as the document says, or as its
+ * analysis says once it settled after the document was read.
+ */
+export function stoppedByAnalysis(
+  document: DocumentSummary,
+  result?: AnalysisResult | null,
+): boolean {
+  return (
+    !!document.actionReason ||
+    result?.state === 'NOT_AN_INVOICE' ||
+    result?.state === 'SEVERAL_DOCUMENTS'
+  );
+}
+
 /** Why a document the analysis stopped needs a person, as far as the document itself says. */
 export function actionReasonText(document: DocumentSummary, kind?: string | null): string | null {
   switch (document.actionReason) {
