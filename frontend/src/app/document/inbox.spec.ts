@@ -1,7 +1,7 @@
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { DocumentCounts, DocumentSummary, Permission } from '../api';
+import { AnalysisResult, DocumentCounts, DocumentSummary, Permission } from '../api';
 import {
   accessToken,
   authPageProviders,
@@ -21,6 +21,7 @@ const COUNTS = '/api/organizations/current/documents/counts';
 const SEARCH = `${LIST}/search`;
 const SEARCH_COUNTS = `${LIST}/search/counts`;
 const UPLOADERS = `${LIST}/uploaders`;
+const ANALYSIS = `${LIST}/analysis`;
 
 const ANNA = { firstName: 'Anna', lastName: 'Neumann', email: null };
 const FORMER = { firstName: null, lastName: null, email: null };
@@ -1363,6 +1364,221 @@ describe('Inbox', () => {
       // No count is known: no "0 documents" that would read as no match.
       expect(text(fixture)).not.toContain('documents in “All”');
       expect(findButton(fixture, 'Reset search')).toBeDefined();
+    });
+  });
+
+  describe('what the analysis made of each document', () => {
+    function analysis(http: HttpTestingController): TestRequest {
+      return http.expectOne((request) => request.url === ANALYSIS);
+    }
+
+    function ids(request: TestRequest): string[] {
+      return new URL(request.request.urlWithParams, 'http://localhost').searchParams.getAll(
+        'documentId',
+      );
+    }
+
+    function line(fixture: ComponentFixture<unknown>, id: string): string {
+      const row = (fixture.nativeElement as HTMLElement).querySelector(`#document-${id} p`);
+      return row ? words(row) : '';
+    }
+
+    const RESULTS: AnalysisResult[] = [
+      {
+        documentId: 'doc-1',
+        state: 'INVOICE',
+        invoiceId: 'inv-1',
+        number: 'RE-2026-11-4711',
+        sender: 'Kaiser Bürobedarf GmbH',
+      },
+      { documentId: 'doc-2', state: 'ANALYSING' },
+      { documentId: 'doc-3', state: 'NOT_AN_INVOICE', kind: 'MAHNUNG' },
+      { documentId: 'doc-4', state: 'SEVERAL_DOCUMENTS' },
+      { documentId: 'doc-5', state: 'FAILED' },
+      { documentId: 'doc-6', state: 'CANNOT_BE_ANALYSED', reason: 'ENCRYPTED' },
+    ];
+
+    async function shown(permissions: Permission[] = OWNER) {
+      const rendered = await render(permissions);
+      const { fixture, http } = rendered;
+      counts(http);
+      list(http).flush({
+        documents: [
+          document('doc-1', 'RE-2026-11-4711.pdf'),
+          document('doc-2', 'Tankquittung.pdf'),
+          document('doc-3', 'Mahnung_Oktober.pdf', { actionReason: 'NOT_AN_INVOICE' }),
+          document('doc-4', 'Sammelscan.pdf', { actionReason: 'SEVERAL_DOCUMENTS' }),
+          document('doc-5', 'Defekt.pdf'),
+          document('doc-6', 'Geschuetzt.pdf'),
+          document('doc-7', 'Neu.pdf'),
+        ],
+      });
+      await settle(fixture);
+      const request = analysis(http);
+      expect(ids(request)).toEqual(['doc-1', 'doc-2', 'doc-3', 'doc-4', 'doc-5', 'doc-6', 'doc-7']);
+      request.flush(RESULTS);
+      await settle(fixture);
+      return rendered;
+    }
+
+    it('says it in a line under each document, and why one needs action', async () => {
+      const { fixture } = await shown();
+
+      expect(line(fixture, 'doc-1')).toBe('→ Invoice RE-2026-11-4711 · Kaiser Bürobedarf GmbH');
+      expect(line(fixture, 'doc-2')).toBe('◌ Being analysed…');
+      expect(line(fixture, 'doc-3')).toBe('◆ Not an invoice: Reminder');
+      expect(line(fixture, 'doc-4')).toBe(
+        '◆ Several documents in one file: please upload them one by one',
+      );
+      expect(line(fixture, 'doc-5')).toBe('✕ The analysis failed. Try again');
+      expect(line(fixture, 'doc-6')).toBe(
+        '✕ Cannot be analysed: the file is protected by a password.',
+      );
+      // Not begun yet: no line, the size as before.
+      expect(line(fixture, 'doc-7')).toBe('');
+      expect(rows(fixture)[6]).toContain('182 KB');
+      expect(rows(fixture).map((row) => row.split(' | ').at(-1))).toEqual([
+        'Received',
+        'Received',
+        'Action needed',
+        'Action needed',
+        'Received',
+        'Received',
+        'Received',
+      ]);
+    });
+
+    // A copy in doubt is decided first: deciding on it may settle the rest.
+    it('names a copy in doubt before the reason the analysis stopped it', async () => {
+      const { fixture, http } = await render();
+      counts(http);
+      list(http).flush({
+        documents: [
+          document('doc-1', 'Mahnung (1).pdf', {
+            state: 'NEEDS_ATTENTION',
+            duplicateOf: 'doc-0',
+            actionReason: 'NOT_AN_INVOICE',
+          }),
+        ],
+      });
+      await settle(fixture);
+      analysis(http).flush([]);
+      await settle(fixture);
+
+      expect(rows(fixture)[0].split(' | ').at(-1)).toBe('Duplicate');
+    });
+
+    // The document says so itself: also when its analysis cannot be read.
+    it('tags a document the analysis stopped without the analysis at hand', async () => {
+      const { fixture, http } = await render();
+      counts(http);
+      list(http).flush({
+        documents: [document('doc-1', 'Sammelscan.pdf', { actionReason: 'SEVERAL_DOCUMENTS' })],
+      });
+      await settle(fixture);
+      analysis(http).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      await settle(fixture);
+
+      expect(rows(fixture)[0].split(' | ').at(-1)).toBe('Action needed');
+      expect(line(fixture, 'doc-1')).toBe('');
+    });
+
+    it('opens the invoice a document became', async () => {
+      const { fixture, http } = await shown();
+
+      findButton(fixture, 'Invoice RE-2026-11-4711 · Kaiser Bürobedarf GmbH')!.click();
+      await settle(fixture);
+      http.expectOne('/api/organizations/current/invoices/inv-1');
+      const window = globalThis.document.querySelector('app-invoice-window')!;
+      // Until the invoice is there, the head says what the inbox knows: no status yet.
+      expect(words(window.querySelector('h2')!)).toBe('Kaiser Bürobedarf GmbH');
+      expect(window.querySelector('ui-status')).toBeNull();
+    });
+
+    it('starts a failed analysis again and says it is under way', async () => {
+      const { fixture, http } = await shown();
+
+      clickButton(fixture, 'Try again');
+      fixture.detectChanges();
+      http
+        .expectOne({ url: `${LIST}/doc-5/analysis/retry`, method: 'POST' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle(fixture);
+
+      expect(line(fixture, 'doc-5')).toBe('◌ Being analysed…');
+      expect(status(fixture)).toBe('“Defekt.pdf” is being analysed again.');
+    });
+
+    it('says when a failed analysis cannot be started again, and shows how it is now', async () => {
+      const { fixture, http } = await shown();
+
+      clickButton(fixture, 'Try again');
+      fixture.detectChanges();
+      http
+        .expectOne({ url: `${LIST}/doc-5/analysis/retry`, method: 'POST' })
+        .flush(null, { status: 409, statusText: 'Conflict' });
+      await settle(fixture);
+
+      expect(text(fixture)).toContain(
+        'The analysis of “Defekt.pdf” could not be started again. Please try again in a few minutes.',
+      );
+      const again = analysis(http);
+      expect(ids(again)).toEqual(['doc-5']);
+      again.flush([{ documentId: 'doc-5', state: 'ANALYSING' }]);
+      await settle(fixture);
+      expect(line(fixture, 'doc-5')).toBe('◌ Being analysed…');
+    });
+
+    it('offers no new start to a member who may not edit documents', async () => {
+      const { fixture } = await shown(VIEWER);
+
+      expect(line(fixture, 'doc-5')).toBe('✕ The analysis failed.');
+    });
+
+    describe('while a document is analysed', () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+      });
+      afterEach(() => vi.useRealTimers());
+
+      it('asks again after a while, until it is done, and counts the views again', async () => {
+        const { fixture, http } = await shown();
+
+        vi.advanceTimersByTime(5000);
+        const again = analysis(http);
+        expect(ids(again)).toEqual(['doc-2']);
+        again.flush([{ documentId: 'doc-2', state: 'NOT_AN_INVOICE', kind: 'QUITTUNG' }]);
+        await settle(fixture);
+
+        expect(line(fixture, 'doc-2')).toBe('◆ Not an invoice: Receipt');
+        expect(rows(fixture)[1].split(' | ').at(-1)).toBe('Action needed');
+        // It moved into "Action needed": that view's count follows.
+        counts(http, { inbox: 7, attention: 3, trash: 0 });
+        vi.advanceTimersByTime(5000);
+        http.expectNone((request) => request.url === ANALYSIS);
+      });
+
+      it('stops asking once the member moved to another view', async () => {
+        const { fixture, http } = await shown();
+
+        clickButton(fixture, 'Trash 3');
+        fixture.detectChanges();
+        list(http).flush({ documents: [discarded('doc-9', 'Alt.pdf')] });
+        await settle(fixture);
+        vi.advanceTimersByTime(5000);
+
+        // The trash has no lines: its documents' analysis stopped with them.
+        http.expectNone((request) => request.url === ANALYSIS);
+      });
+
+      it('stops asking once the page is left', async () => {
+        const { fixture, http } = await shown();
+
+        fixture.destroy();
+        vi.advanceTimersByTime(5000);
+
+        http.expectNone((request) => request.url === ANALYSIS);
+      });
     });
   });
 });
