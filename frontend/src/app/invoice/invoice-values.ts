@@ -1,6 +1,8 @@
 import { formatDate } from '@angular/common';
-import { InvoiceDetail, InvoiceValue } from '../api';
+import { InvoiceDetail, InvoiceValue, Place } from '../api';
 import { calendarDay, kindLabel } from './invoice-format';
+
+const NOT_PRINTED = () => $localize`This value is not printed on the document.`;
 
 /** A value as the window shows it. */
 export interface ValueRow {
@@ -16,6 +18,10 @@ export interface ValueRow {
   found: boolean;
   /** How a derived value came about, such as from the delivery date; null for a value read. */
   derived: string | null;
+  /** Where it stands on the document; for a derived value, where what it came from stands. */
+  places: Place[];
+  /** Why there is no place to show, in words; null when there is one. */
+  placeless: string | null;
 }
 
 export interface ValueGroup {
@@ -37,8 +43,20 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
   const row = (key: string, label: string, ...fields: string[]): ValueRow => {
     const values = fields.map((field) => read.get(field)).filter((value) => value !== undefined);
     if (values.length === 0) {
-      return { key, label, value: null, confidence: null, doubts: [], found: false, derived: null };
+      return {
+        key,
+        label,
+        value: null,
+        confidence: null,
+        doubts: [],
+        found: false,
+        derived: null,
+        places: [],
+        placeless: NOT_PRINTED(),
+      };
     }
+    const places = values.flatMap((value) => (value.place ? [value.place] : []));
+    const doubts = values.flatMap((value) => value.doubts);
     return {
       key,
       label,
@@ -47,6 +65,13 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
       doubts: say([...new Set(values.flatMap((value) => value.doubts))]),
       found: values.every((value) => !!value.place),
       derived: null,
+      places,
+      placeless:
+        places.length > 0
+          ? null
+          : doubts.includes('PAGE_WITHOUT_TEXT')
+            ? $localize`The page is a picture: rechnum cannot show the place on it yet.`
+            : $localize`The analysis did not find this value on the document.`,
     };
   };
   // Not printed as values: the model's answer, judged by its confidence alone.
@@ -59,7 +84,13 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
     const value = read.get(field);
     // An answer without a value determined nothing: shown as not on the document, never as a "Yes".
     return value?.value
-      ? { ...row(key, label, field), value: shown(value), found: false }
+      ? {
+          ...row(key, label, field),
+          value: shown(value),
+          found: false,
+          places: [],
+          placeless: $localize`This is the analysis's judgement; it is not printed on the document as a value.`,
+        }
       : row(key, label, 'none');
   };
   const optional = (key: string, label: string, field: string) =>
@@ -92,7 +123,7 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
           'identity.servicePeriodStart',
           'identity.servicePeriodEnd',
         ),
-        service(invoice, locale),
+        service(invoice, locale, read),
         row('customerNumber', $localize`Customer number`, 'identity.customerNumber'),
         row('orderNumber', $localize`Order number`, 'identity.orderNumber'),
         ...optional(
@@ -138,7 +169,11 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
 }
 
 /** When the service was provided, as the rules found it: a value of its own, derived, not read. */
-function service(invoice: InvoiceDetail, locale: string): ValueRow {
+function service(
+  invoice: InvoiceDetail,
+  locale: string,
+  read: Map<string, InvoiceValue>,
+): ValueRow {
   const found = invoice.service;
   const value = !found
     ? null
@@ -147,6 +182,16 @@ function service(invoice: InvoiceDetail, locale: string): ValueRow {
       : found.from && found.to
         ? `${calendarDay(found.from, locale)} – ${calendarDay(found.to, locale)}`
         : null;
+  // Shown where it came from: the delivery date, the period, or the note on the document.
+  const sources: Record<string, string[]> = {
+    DELIVERY_DATE: ['identity.deliveryDate'],
+    PERIOD: ['identity.servicePeriodStart', 'identity.servicePeriodEnd'],
+    NOTE_SAYS_INVOICE_DATE: ['identity.serviceDateNote', 'identity.invoiceDate'],
+  };
+  const places = (sources[found?.rule ?? ''] ?? []).flatMap((field) => {
+    const place = read.get(field)?.place;
+    return place ? [place] : [];
+  });
   return {
     key: 'service',
     label: $localize`Service provided`,
@@ -155,6 +200,13 @@ function service(invoice: InvoiceDetail, locale: string): ValueRow {
     doubts: [],
     found: false,
     derived: value === null ? null : ruleText(found?.rule),
+    places,
+    placeless:
+      places.length > 0
+        ? null
+        : value === null
+          ? NOT_PRINTED()
+          : $localize`The analysis did not find this value on the document.`,
   };
 }
 
