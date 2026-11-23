@@ -33,12 +33,15 @@ export interface PageMark {
   kind: 'hover' | 'held' | 'focus';
 }
 
-// Told apart by their shape as well as their colour: an outline for hover, a fill for held.
+// Told apart by colour and strength: a light blue frame for hover, an orange fill for held.
 const MARK_CLASSES: Record<PageMark['kind'], string> = {
-  hover: 'bg-info-surface/60 ring-2 ring-info-mark',
-  held: 'bg-marker/50 ring-2 ring-attention-mark',
-  focus: 'bg-marker/60 ring-4 ring-attention-mark',
+  hover: 'bg-info-mark/10 ring-1 ring-info-mark/70',
+  held: 'bg-marker/35 ring-1 ring-attention-mark/60',
+  focus: 'bg-marker/45 ring-2 ring-attention-mark/80',
 };
+
+// A little room around the text, so a mark frames it instead of touching its letters.
+const MARK_ROOM = { x: 4, y: 2 };
 
 // Drawn this wide when the space for it cannot be measured, such as before the window has a size.
 const FALLBACK_WIDTH = 640;
@@ -91,13 +94,13 @@ const FALLBACK_WIDTH = 640;
             <span
               aria-hidden="true"
               data-mark
-              class="pointer-events-none absolute rounded-xs mix-blend-multiply"
+              class="pointer-events-none absolute rounded-sm mix-blend-multiply"
               [class]="markClasses[mark.kind]"
               [attr.data-kind]="mark.kind"
-              [style.left.%]="mark.x * 100"
-              [style.top.%]="mark.y * 100"
-              [style.width.%]="mark.width * 100"
-              [style.height.%]="mark.height * 100"
+              [style.left]="edge(mark.x, -markRoom.x)"
+              [style.top]="edge(mark.y, -markRoom.y)"
+              [style.width]="edge(mark.width, 2 * markRoom.x)"
+              [style.height]="edge(mark.height, 2 * markRoom.y)"
             ></span>
           }
         </div>
@@ -122,9 +125,12 @@ export class PdfPages {
   readonly fitZoom = output<number>();
   /** The page most in view, for the toolbar to say. */
   readonly visiblePage = output<number>();
+  /** Told when the document cannot be shown, so nothing on it can be marked. */
+  readonly unshowable = output<void>();
   /** Places to mark on the pages (#347); one to focus is scrolled into view. */
   readonly marks = input<readonly PageMark[]>([]);
   protected readonly markClasses = MARK_CLASSES;
+  protected readonly markRoom = MARK_ROOM;
 
   protected readonly pages = signal<number[] | null>(null);
   protected readonly noteId = `pdf-pages-note-${nextId++}`;
@@ -133,6 +139,14 @@ export class PdfPages {
   private readonly canvases = viewChildren<ElementRef<HTMLCanvasElement>>('canvas');
   /** The first page's width at 100 %, once the document is open. */
   private readonly naturalWidth = signal<number | null>(null);
+  private readonly focusTarget = computed(() => {
+    const focus = this.marks().filter((mark) => mark.kind === 'focus');
+    if (focus.length === 0 || this.pages() === null) {
+      return '';
+    }
+    const drawn = this.drawn().has(focus[0].page);
+    return JSON.stringify(focus) + (drawn ? ':drawn' : '');
+  });
   /** The width pages are shown at when zoomed; null: as wide as the room. */
   protected readonly width = computed(() => {
     const zoom = this.zoom();
@@ -166,10 +180,11 @@ export class PdfPages {
         }
       });
     });
-    // A place jumped to comes into view, in the middle, once it is drawn where it stands.
+    // A place jumped to comes into view, in the middle: once when it is set, and again once its
+    // page is drawn, since a page drawn at its real shape can move it. Other marks coming and
+    // going in the meantime leave the scroll alone.
     effect(() => {
-      const focused = this.marks().some((mark) => mark.kind === 'focus');
-      if (focused) {
+      if (this.focusTarget()) {
         untracked(() =>
           afterNextRender(
             () => {
@@ -193,6 +208,11 @@ export class PdfPages {
       this.resizing?.disconnect();
       this.opened?.close();
     });
+  }
+
+  /** A share of the page, widened by some pixels that stay the same at every zoom. */
+  protected edge(share: number, pixels: number): string {
+    return `calc(${share * 100}% ${pixels < 0 ? '-' : '+'} ${Math.abs(pixels)}px)`;
   }
 
   protected marksOn(page: number): readonly PageMark[] {
@@ -256,6 +276,7 @@ export class PdfPages {
       // A damaged or unreadable PDF: the original can still be downloaded, which the window offers.
       if (!this.outdated(version)) {
         this.failed.set(true);
+        this.unshowable.emit();
       }
     }
   }
@@ -308,6 +329,7 @@ export class PdfPages {
         if (!this.outdated(version)) {
           this.observer?.disconnect();
           this.failed.set(true);
+          this.unshowable.emit();
         }
       }
     });
