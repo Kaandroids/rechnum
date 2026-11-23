@@ -126,15 +126,18 @@ interface Action {
   host: {
     class: 'flex flex-col overflow-y-auto bg-surface',
     '[class]':
-      "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1.5rem)] ' + round",
+      "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] ' + (comparing() ? 'max-h-[calc(100dvh-1.5rem)] ' : 'h-[calc(100dvh-1.5rem)] ') + round",
     '[style.scroll-padding-top.px]': 'headerHeight()',
+    // On a phone the decisions stick to the bottom: what is focused is scrolled clear of them too.
+    '[class.max-md:scroll-pb-24]': 'ownActions().length > 0',
   },
   template: `
-    <!-- Stays in view while the pages scroll, unless the screen is so short (zoomed) that it would
+    <!-- Above the page toolbar, which comes after it and scrolls under it on a phone. Stays in view
+         while the pages scroll, unless the screen is so short (zoomed) that it would
          take the whole window: then it scrolls away with them. -->
     <div
       #header
-      class="z-10 flex items-start gap-3 border-b border-subtle bg-surface py-3.5 pr-3 pl-5 [@media(min-height:32rem)]:sticky [@media(min-height:32rem)]:top-0"
+      class="z-20 flex items-start gap-3 border-b border-subtle bg-surface py-3.5 pr-3 pl-5 [@media(min-height:32rem)]:sticky [@media(min-height:32rem)]:top-0"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <!-- Two lines at most; the whole name is the title's tooltip and in the list. -->
@@ -170,7 +173,22 @@ interface Action {
       }
     </div>
 
-    <div class="flex flex-wrap">
+    <!-- On a screen too short for that (a phone held sideways, zoomed in), the window scrolls as
+         a whole instead, as the header does not stick there either. -->
+    <!-- Beside each other (#393, design canvas version 117): the pages, which scroll on their own
+         and keep the window's height, and the details above the decisions, which stay in view at
+         the bottom of their column. In one column, on a phone, the window scrolls and the decisions
+         stay at its bottom. The comparison has no column: its decisions are in the toolbar. -->
+    <div
+      [class]="
+        comparing()
+          ? 'flex flex-wrap'
+          : 'grid min-h-0 flex-1 grid-cols-1 max-md:flex-none [@media(max-height:32rem)]:flex-none ' +
+            (pages.full()
+              ? ''
+              : 'md:grid-cols-[minmax(0,1fr)_26rem] md:grid-rows-[minmax(0,1fr)_auto]')
+      "
+    >
       @if (comparing()) {
         <section
           id="comparison"
@@ -237,7 +255,7 @@ interface Action {
           </div>
         </section>
       } @else {
-        <div class="flex min-w-0 flex-[999_1_18rem] flex-col bg-ground">
+        <div class="flex min-h-0 min-w-0 flex-col bg-ground md:row-span-2">
           @if (!fileFailure()) {
             <ng-container *ngTemplateOutlet="toolbar" />
           }
@@ -247,7 +265,9 @@ interface Action {
             role="region"
             aria-label="Pages"
             i18n-aria-label
-            class="p-5"
+            class="min-h-0 flex-1 overflow-auto p-5"
+            [class.max-md:h-[min(26rem,70dvh)]]="!pages.full()"
+            [class.max-md:flex-none]="!pages.full()"
             [class]="pagesRegionClasses"
             (keydown)="pages.key($event)"
             (wheel)="pages.wheel($event)"
@@ -278,14 +298,29 @@ interface Action {
               }
             </div>
           </div>
+          <!-- Under the pages, as in the invoice window: the column's bar is for the decisions. -->
+          <div class="flex justify-end border-t border-subtle bg-surface px-5 py-2.5">
+            <button
+              uiButton="text"
+              size="small"
+              type="button"
+              [attr.aria-disabled]="downloading() || null"
+              (click)="download()"
+            >
+              <ui-icon name="download" [size]="16" />
+              <ng-container i18n>Download the original</ng-container>
+            </button>
+          </div>
         </div>
         <!-- Full screen is for the pages; the decisions come back with the window. -->
         @if (!pages.full()) {
+          <!-- Scrolls on its own on a wide screen: focusable, so the keyboard can scroll it too. -->
           <aside
             aria-label="About the document"
             i18n-aria-label
-            class="flex min-w-0 flex-[1_1_22.5rem] flex-col self-start border-subtle md:sticky md:max-w-90 md:border-l"
-            [style.top.px]="headerHeight()"
+            tabindex="0"
+            class="min-h-0 min-w-0 border-subtle md:overflow-y-auto md:border-l"
+            [class]="pagesRegionClasses"
           >
             <div class="flex flex-col gap-4.5 p-5">
               @if (inDoubt()) {
@@ -340,13 +375,28 @@ interface Action {
                 }
               </dl>
             </div>
-            <div class="flex flex-col gap-2 border-t border-subtle p-5 pt-4">
+          </aside>
+          <!-- Under the details on a wide screen; across the window's bottom in one column. None
+               without a decision to take. -->
+          @if (ownActions().length > 0) {
+            <!-- As tall as the row under the pages, so the two lines above them meet. Sticks only
+                 where there is room for it, as the header does: zoomed far in, it would
+               cover too much of the window. Two decisions stand at either end, one at the right; on a
+               phone, where two do not fit side by side, each takes the whole width. -->
+            <div
+              role="group"
+              aria-label="Decisions"
+              i18n-aria-label
+              [class]="ownActions().length > 1 ? 'justify-between' : 'justify-end'"
+              class="z-10 flex flex-wrap items-center gap-2 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card md:border-l max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
+            >
               @for (action of ownActions(); track action.id) {
                 <button
                   [id]="action.id"
                   [uiButton]="action.variant"
+                  size="small"
+                  [class.max-md:w-full]="ownActions().length > 1"
                   type="button"
-                  class="w-full"
                   [attr.aria-haspopup]="action.dialog ? 'dialog' : null"
                   [attr.aria-disabled]="busy() || null"
                   (click)="action.run()"
@@ -354,18 +404,8 @@ interface Action {
                   {{ action.label }}
                 </button>
               }
-              <button
-                uiButton="text"
-                type="button"
-                class="w-full"
-                [attr.aria-disabled]="downloading() || null"
-                (click)="download()"
-              >
-                <ui-icon name="download" [size]="16" />
-                <ng-container i18n>Download the original</ng-container>
-              </button>
             </div>
-          </aside>
+          }
         }
       }
     </div>
@@ -373,7 +413,8 @@ interface Action {
     <!-- Above the pages: the zoom, and in the comparison the decisions on the new file and a menu
          for the existing one (design canvas "Belegfenster A · Zoom", #306). -->
     <ng-template #toolbar>
-      <app-page-toolbar [pages]="pages" [stickyTop]="headerHeight()">
+      <!-- Only the comparison scrolls the window under it; elsewhere the pages scroll on their own. -->
+      <app-page-toolbar [pages]="pages" [sticky]="comparing()" [stickyTop]="headerHeight()">
         @if (comparing()) {
           @for (action of compareActions(); track action.id) {
             <button
@@ -444,7 +485,7 @@ export class DocumentWindow {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
-  /** The header's height: the column sticks below it, and what is focused scrolls clear of it. */
+  /** The header's height: where the window scrolls, what is focused scrolls clear of it. */
   protected readonly headerHeight = signal(0);
   protected readonly newTitle = $localize`New file`;
   protected readonly existingTitle = $localize`Existing file`;
@@ -468,10 +509,18 @@ export class DocumentWindow {
   /** Whether it changed another document, such as the original: the list then reloads. */
   readonly changed = signal(false);
 
-  /** The zoom of the pages (#306); in the window they scroll with it, each region across. */
+  /** The zoom of the pages (#306), keeping the spot in the middle of what scrolls them. */
+  // In the comparison the window scrolls both sides; one document's pages scroll on their own
+  // (#393), as in the invoice window, so its spot is kept in its own region.
   protected readonly pages = new PageZoom(this.injector, () =>
-    Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-pages]')).map(
-      (area) => ({ vertical: this.host.nativeElement, horizontal: area, content: area }),
+    Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-pages]')).map((area) =>
+      this.comparing()
+        ? { vertical: this.host.nativeElement, horizontal: area, content: area }
+        : {
+            vertical: area,
+            horizontal: area,
+            content: (area.firstElementChild as HTMLElement | null) ?? area,
+          },
     ),
   );
   protected readonly visiblePage = signal(1);

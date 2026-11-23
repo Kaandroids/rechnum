@@ -2525,6 +2525,12 @@
         <target>Bis</target>
       </segment>
     </unit>
+    <unit id="7072732013786514489">
+      <segment state="translated">
+        <source>Decisions</source>
+        <target>Entscheidungen</target>
+      </segment>
+    </unit>
     <unit id="7073052589297778080">
       <segment state="translated">
         <source><ph id="0" equiv="fileName" disp="upload.file.name"/> is being uploaded</source>

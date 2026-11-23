@@ -142,6 +142,11 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('Checksum 9f2c41e8…b07d33a1');
     expect(button('Put in the trash')).toBeDefined();
     expect(button('Restore')).toBeUndefined();
+    // The decisions are named as such, apart from the details about the document.
+    const decisions = window().querySelector('[role="group"][aria-label="Decisions"]')!;
+    expect(decisions.textContent?.trim()).toBe('Put in the trash');
+    // The details scroll on their own: the keyboard reaches them to scroll.
+    expect(window().querySelector('aside')!.getAttribute('tabindex')).toBe('0');
   });
 
   // A document the analysis did not take as an invoice says so, with what it took it for.
@@ -464,7 +469,8 @@ describe('DocumentWindow', () => {
   });
 
   // A long name or larger text makes the header taller: the column sticks below it, wherever it is.
-  it('keeps the column and what is focused clear of the header, however tall it is', async () => {
+  // On a phone the window scrolls as a whole: what is focused is not hidden under the header.
+  it('keeps what is focused clear of the header, however tall it is', async () => {
     const callbacks: (() => void)[] = [];
     vi.stubGlobal(
       'ResizeObserver',
@@ -486,7 +492,6 @@ describe('DocumentWindow', () => {
     callbacks.forEach((callback) => callback());
     await settle();
 
-    expect((window().querySelector('aside') as HTMLElement).style.top).toBe('119px');
     expect(window().style.scrollPaddingTop).toBe('119px');
     vi.unstubAllGlobals();
   });
@@ -638,6 +643,9 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('Accountants, administrators and owners decide whether it stays.');
     expect(button('Keep: a document of its own')).toBeUndefined();
     expect(button('Put in the trash')).toBeUndefined();
+    // No empty bar where the decisions would be; the download stays under the pages.
+    expect(window().querySelector('aside + div')).toBeNull();
+    expect(button('Download the original')).toBeDefined();
     // Looking is not deciding.
     expect(button('Compare with the original')).toBeDefined();
   });
@@ -784,13 +792,14 @@ describe('DocumentWindow', () => {
       return window().querySelector('[data-pages]')!;
     }
 
-    // The pages scroll with the window here: the toolbar stays in view above them.
+    // One document's pages scroll on their own, under the toolbar; the comparison scrolls the window.
     it('keeps the toolbar in view while the pages scroll', async () => {
       const { http } = await open(ORIGINAL);
       file(http, 'doc-1');
       await settle();
 
-      expect(toolbar().className).toContain('[@media(min-height:32rem)]:sticky');
+      expect(toolbar().className).not.toContain('sticky');
+      expect(window().querySelector('[data-pages]')!.className).toContain('overflow-auto');
     });
 
     it('waits for the pages before it can zoom', async () => {
@@ -954,8 +963,51 @@ describe('DocumentWindow', () => {
       expect(window().querySelector('[aria-label="View of the pages"]')).toBeNull();
     });
 
+    // The page in the middle of the region that scrolls, which need not be the window's middle.
+    it('says the page in the middle of the pages as they scroll', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+      const region = pages();
+      region.getBoundingClientRect = () => ({ top: 400, bottom: 900 }) as DOMRect;
+      const [first, second] = Array.from(region.querySelectorAll('canvas'));
+      first.getBoundingClientRect = () => ({ top: 0, bottom: 500 }) as DOMRect;
+      second.getBoundingClientRect = () => ({ top: 500, bottom: 1000 }) as DOMRect;
+
+      region.dispatchEvent(new Event('scroll'));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await settle();
+
+      // The window's middle (384 of 768) is on page 1; the region's (584) is on page 2.
+      expect(text()).toContain('Page 2 of 2');
+    });
+
+    // One document's pages scroll in their own region (#393): its spot is kept there, not in the window.
+    it('keeps the spot in the middle of the pages when zooming', async () => {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      await settle();
+      const region = pages();
+      const content = region.firstElementChild as HTMLElement;
+      let height = 1000;
+      region.getBoundingClientRect = () => ({ top: 0, height: 400 }) as DOMRect;
+      content.getBoundingClientRect = () => ({ top: 0, height }) as DOMRect;
+
+      toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!.click();
+      // Twice as tall once drawn at the new size.
+      height = 2000;
+      await settle();
+
+      expect(region.scrollTop).toBe(200);
+      expect(window().scrollTop).toBe(0);
+    });
+
     it('zooms both sides of the comparison together', async () => {
       await comparing(COPY);
+      // Here the window scrolls the two sides: the toolbar stays in view above them.
+      expect(toolbar().className).toContain('[@media(min-height:32rem)]:sticky');
 
       toolbar().querySelector<HTMLButtonElement>('button[aria-label="Zoom in"]')!.click();
       await settle();
