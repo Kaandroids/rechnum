@@ -230,7 +230,8 @@ export function openInvoiceWindow(
               @if (lowAverage()) {
                 <ui-alert tone="attention">{{ lowAverage() }}</ui-alert>
               }
-              <div class="overflow-hidden rounded-lg border border-subtle">
+              <!-- Its own height, not shrunk to the column's: the column scrolls instead of cutting it off. -->
+              <div class="shrink-0 overflow-hidden rounded-lg border border-subtle">
                 @for (group of groups(); track group.key) {
                   <div class="border-subtle not-first:border-t">
                     <h4>
