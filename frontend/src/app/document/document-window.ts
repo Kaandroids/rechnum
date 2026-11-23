@@ -186,7 +186,7 @@ interface Action {
           : 'grid min-h-0 flex-1 grid-cols-1 max-md:flex-none [@media(max-height:32rem)]:flex-none ' +
             (pages.full()
               ? ''
-              : 'md:grid-cols-[minmax(0,1fr)_22.5rem] md:grid-rows-[minmax(0,1fr)_auto]')
+              : 'md:grid-cols-[minmax(0,1fr)_26rem] md:grid-rows-[minmax(0,1fr)_auto]')
       "
     >
       @if (comparing()) {
@@ -379,18 +379,23 @@ interface Action {
           <!-- Under the details on a wide screen; across the window's bottom in one column. None
                without a decision to take. -->
           @if (ownActions().length > 0) {
-            <!-- Sticks only where there is room for it, as the header does: zoomed far in, it would
-               cover too much of the window. -->
+            <!-- As tall as the row under the pages, so the two lines above them meet. Sticks only
+                 where there is room for it, as the header does: zoomed far in, it would
+               cover too much of the window. Two decisions stand at either end, one at the right; on a
+               phone, where two do not fit side by side, each takes the whole width. -->
             <div
               role="group"
               aria-label="Decisions"
               i18n-aria-label
-              class="z-10 flex flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface px-5 py-3 max-md:shadow-card md:border-l max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
+              [class]="ownActions().length > 1 ? 'justify-between' : 'justify-end'"
+              class="z-10 flex flex-wrap items-center gap-2 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card md:border-l max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
             >
               @for (action of ownActions(); track action.id) {
                 <button
                   [id]="action.id"
                   [uiButton]="action.variant"
+                  size="small"
+                  [class.max-md:w-full]="ownActions().length > 1"
                   type="button"
                   [attr.aria-haspopup]="action.dialog ? 'dialog' : null"
                   [attr.aria-disabled]="busy() || null"
