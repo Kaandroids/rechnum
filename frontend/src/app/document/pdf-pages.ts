@@ -378,12 +378,18 @@ export class PdfPages {
       return;
     }
     let pending = false;
+    // The middle of what was scrolled, as far as it is on the screen: the pages may scroll in a
+    // region of their own, shorter than the window (#393).
+    let scroller: Element | null = null;
     const measure = () => {
       pending = false;
       if (this.outdated(version)) {
         return;
       }
-      const middle = view.innerHeight / 2;
+      const box = scroller?.getBoundingClientRect();
+      const top = Math.max(box?.top ?? 0, 0);
+      const bottom = Math.min(box?.bottom ?? view.innerHeight, view.innerHeight);
+      const middle = (top + bottom) / 2;
       const canvas = this.canvases().find((each) => {
         const box = each.nativeElement.getBoundingClientRect();
         return box.top <= middle && box.bottom >= middle;
@@ -393,7 +399,10 @@ export class PdfPages {
       }
     };
     // Scrolling happens in the window around the pages: caught on its way down the document.
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      scroller =
+        target instanceof Element && target.contains(this.host.nativeElement) ? target : null;
       if (!pending) {
         pending = true;
         view.requestAnimationFrame(measure);
