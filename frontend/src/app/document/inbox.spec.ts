@@ -1061,6 +1061,30 @@ describe('Inbox', () => {
       fixture.detectChanges();
     }
 
+    // The result line is what a search reads out; a new start of an analysis is said over it.
+    it('says a new start of an analysis while searching', async () => {
+      const { fixture, http } = await opened();
+      http.match((request) => request.url === ANALYSIS).forEach((request) => request.flush([]));
+
+      await type(fixture, 'Defekt');
+      http.expectOne({ url: SEARCH_COUNTS, method: 'POST' }).flush(COUNTED);
+      searched(http).flush({ documents: [document('doc-5', 'Defekt.pdf')] });
+      await settle(fixture);
+      http
+        .expectOne((request) => request.url === ANALYSIS)
+        .flush([{ documentId: 'doc-5', state: 'FAILED' }]);
+      await settle(fixture);
+
+      clickButton(fixture, 'Try again');
+      fixture.detectChanges();
+      http
+        .expectOne({ url: `${LIST}/doc-5/analysis/retry`, method: 'POST' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle(fixture);
+
+      expect(status(fixture)).toBe('“Defekt.pdf” is being analysed again.');
+    });
+
     // ADR 0036: what is searched for never appears in a URL, where logs and history keep it.
     it('searches the view by POST once typing pauses, and counts the matches in each view', async () => {
       const { fixture, http } = await opened();
@@ -1424,7 +1448,9 @@ describe('Inbox', () => {
     it('says it in a line under each document, and why one needs action', async () => {
       const { fixture } = await shown();
 
-      expect(line(fixture, 'doc-1')).toBe('→ Invoice RE-2026-11-4711 · Kaiser Bürobedarf GmbH');
+      expect(line(fixture, 'doc-1')).toBe(
+        '→ Invoice RE-2026-11-4711 · Kaiser Bürobedarf GmbH : open the invoice',
+      );
       expect(line(fixture, 'doc-2')).toBe('◌ Being analysed…');
       expect(line(fixture, 'doc-3')).toBe('◆ Not an invoice: Reminder');
       expect(line(fixture, 'doc-4')).toBe(
@@ -1486,13 +1512,22 @@ describe('Inbox', () => {
     it('opens the invoice a document became', async () => {
       const { fixture, http } = await shown();
 
-      findButton(fixture, 'Invoice RE-2026-11-4711 · Kaiser Bürobedarf GmbH')!.click();
+      // Its name says where it leads: the row's other button opens the document.
+      findButton(
+        fixture,
+        'Invoice RE-2026-11-4711 · Kaiser Bürobedarf GmbH: open the invoice',
+      )!.click();
       await settle(fixture);
       http.expectOne('/api/organizations/current/invoices/inv-1');
       const window = globalThis.document.querySelector('app-invoice-window')!;
       // Until the invoice is there, the head says what the inbox knows: no status yet.
       expect(words(window.querySelector('h2')!)).toBe('Kaiser Bürobedarf GmbH');
       expect(window.querySelector('ui-status')).toBeNull();
+
+      // It shows this organization's invoice: it goes with the page, as on a switch.
+      fixture.destroy();
+      await settle();
+      expect(globalThis.document.querySelector('app-invoice-window')).toBeNull();
     });
 
     it('starts a failed analysis again and says it is under way', async () => {
@@ -1507,6 +1542,8 @@ describe('Inbox', () => {
 
       expect(line(fixture, 'doc-5')).toBe('◌ Being analysed…');
       expect(status(fixture)).toBe('“Defekt.pdf” is being analysed again.');
+      // Its button went with the failure: focus stays in the row.
+      expect(globalThis.document.activeElement?.id).toBe('document-doc-5');
     });
 
     it('says when a failed analysis cannot be started again, and shows how it is now', async () => {
@@ -1516,7 +1553,7 @@ describe('Inbox', () => {
       fixture.detectChanges();
       http
         .expectOne({ url: `${LIST}/doc-5/analysis/retry`, method: 'POST' })
-        .flush(null, { status: 409, statusText: 'Conflict' });
+        .flush(null, { status: 503, statusText: 'Service Unavailable' });
       await settle(fixture);
 
       expect(text(fixture)).toContain(
@@ -1524,9 +1561,124 @@ describe('Inbox', () => {
       );
       const again = analysis(http);
       expect(ids(again)).toEqual(['doc-5']);
-      again.flush([{ documentId: 'doc-5', state: 'ANALYSING' }]);
+      again.flush([{ documentId: 'doc-5', state: 'FAILED' }]);
       await settle(fixture);
+      expect(line(fixture, 'doc-5')).toBe('✕ The analysis failed. Try again');
+    });
+
+    // Someone else started it meanwhile: no failure, the line says how it is now.
+    it('shows an analysis started elsewhere meanwhile as under way, without a failure', async () => {
+      const { fixture, http } = await shown();
+
+      clickButton(fixture, 'Try again');
+      fixture.detectChanges();
+      http
+        .expectOne({ url: `${LIST}/doc-5/analysis/retry`, method: 'POST' })
+        .flush(null, { status: 409, statusText: 'Conflict' });
+      await settle(fixture);
+      analysis(http).flush([{ documentId: 'doc-5', state: 'ANALYSING' }]);
+      await settle(fixture);
+
       expect(line(fixture, 'doc-5')).toBe('◌ Being analysed…');
+      expect(text(fixture)).not.toContain('could not be started again');
+      expect(globalThis.document.activeElement?.id).toBe('document-doc-5');
+    });
+
+    it('says when a conflict leaves the analysis failed', async () => {
+      const { fixture, http } = await shown();
+
+      clickButton(fixture, 'Try again');
+      fixture.detectChanges();
+      http
+        .expectOne({ url: `${LIST}/doc-5/analysis/retry`, method: 'POST' })
+        .flush(null, { status: 409, statusText: 'Conflict' });
+      await settle(fixture);
+      analysis(http).flush([{ documentId: 'doc-5', state: 'FAILED' }]);
+      await settle(fixture);
+
+      expect(text(fixture)).toContain('The analysis of “Defekt.pdf” could not be started again.');
+    });
+
+    it('loads the permissions again when starting an analysis is no longer allowed', async () => {
+      const { fixture, http } = await shown();
+
+      clickButton(fixture, 'Try again');
+      fixture.detectChanges();
+      http
+        .expectOne({ url: `${LIST}/doc-5/analysis/retry`, method: 'POST' })
+        .flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle(fixture);
+      // Rights come with the list of organizations.
+      http
+        .expectOne('/api/organizations')
+        .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+      await settle(fixture);
+      http
+        .match('/api/auth/organization')
+        .forEach((request) =>
+          request.flush({ accessToken: accessToken('user-1', 'org-1'), expiresIn: 900 }),
+        );
+      await settle(fixture);
+      http.match((request) => request.url === ANALYSIS).forEach((request) => request.flush([]));
+      await settle(fixture);
+
+      expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+        'You may no longer do this in this organization.',
+      );
+      expect(findButton(fixture, 'Try again')).toBeUndefined();
+    });
+
+    // The API answers for up to 100 at a time; more are shown after a few pages.
+    it('asks for more than a hundred documents in parts', async () => {
+      const { fixture, http } = await render();
+      counts(http);
+      const many = Array.from({ length: 120 }, (_, index) =>
+        document(`doc-${index}`, `Beleg_${index}.pdf`),
+      );
+      list(http).flush({ documents: many });
+      await settle(fixture);
+
+      const asked = http.match((request) => request.url === ANALYSIS);
+      expect(asked.map((request) => ids(request).length)).toEqual([100, 20]);
+      asked[0].flush([{ documentId: 'doc-0', state: 'SEVERAL_DOCUMENTS' }]);
+      asked[1].flush([{ documentId: 'doc-119', state: 'FAILED' }]);
+      await settle(fixture);
+      expect(line(fixture, 'doc-0')).toContain('Several documents');
+      expect(line(fixture, 'doc-119')).toContain('The analysis failed.');
+    });
+
+    it('gives the window what the analysis made of the document, so it need not ask', async () => {
+      const { fixture, http } = await shown();
+
+      clickButton(fixture, 'Mahnung_Oktober.pdf');
+      await settle(fixture);
+      http.expectOne(`${LIST}/doc-3/file`).flush(new Blob(['%PDF-1.7']));
+      await settle(fixture);
+
+      expect(words(globalThis.document.querySelector('app-document-window')!)).toContain(
+        'Action needed Not an invoice: Reminder',
+      );
+      http.expectNone((request) => request.url === ANALYSIS);
+    });
+
+    it('shows the document the analysis stopped since the list was read as such in its window', async () => {
+      const { fixture, http } = await render();
+      counts(http);
+      list(http).flush({ documents: [document('doc-2', 'Tankquittung.pdf')] });
+      await settle(fixture);
+      analysis(http).flush([{ documentId: 'doc-2', state: 'NOT_AN_INVOICE', kind: 'QUITTUNG' }]);
+      await settle(fixture);
+
+      clickButton(fixture, 'Tankquittung.pdf');
+      await settle(fixture);
+      http.expectOne(`${LIST}/doc-2/file`).flush(new Blob(['%PDF-1.7']));
+      await settle(fixture);
+
+      const window = words(globalThis.document.querySelector('app-document-window')!);
+      expect(window).toContain('Action needed PDF');
+      expect(window).toContain('Action needed Not an invoice: Receipt');
+      // Known already: not asked again.
+      http.expectNone((request) => request.url === ANALYSIS);
     });
 
     it('offers no new start to a member who may not edit documents', async () => {
@@ -1552,10 +1704,29 @@ describe('Inbox', () => {
 
         expect(line(fixture, 'doc-2')).toBe('◆ Not an invoice: Receipt');
         expect(rows(fixture)[1].split(' | ').at(-1)).toBe('Action needed');
+        // Said, not only shown.
+        expect(status(fixture)).toBe('“Tankquittung.pdf”: Not an invoice: Receipt');
         // It moved into "Action needed": that view's count follows.
         counts(http, { inbox: 7, attention: 3, trash: 0 });
         vi.advanceTimersByTime(5000);
         http.expectNone((request) => request.url === ANALYSIS);
+      });
+
+      it('asks less often while the answers fail', async () => {
+        const { fixture, http } = await shown();
+
+        vi.advanceTimersByTime(5000);
+        analysis(http).flush(null, { status: 429, statusText: 'Too Many Requests' });
+        await settle(fixture);
+        vi.advanceTimersByTime(5000);
+        http.expectNone((request) => request.url === ANALYSIS);
+        vi.advanceTimersByTime(5000);
+        analysis(http).flush([{ documentId: 'doc-2', state: 'ANALYSING' }]);
+        await settle(fixture);
+
+        // Answered again: back to every few seconds.
+        vi.advanceTimersByTime(5000);
+        expect(ids(analysis(http))).toEqual(['doc-2']);
       });
 
       it('stops asking once the member moved to another view', async () => {
