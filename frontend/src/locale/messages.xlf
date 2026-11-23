@@ -36,6 +36,11 @@
         <source>Invoices come about by themselves: as soon as documents in the inbox are analysed, each invoice found appears here.</source>
       </segment>
     </unit>
+    <unit id="1196383034362327871">
+      <segment>
+        <source>Cannot be analysed: the file is damaged.</source>
+      </segment>
+    </unit>
     <unit id="1214672368671071012">
       <segment>
         <source>Forgot password · rechnum</source>
@@ -44,6 +49,11 @@
     <unit id="1218334388194408974">
       <segment>
         <source>Before</source>
+      </segment>
+    </unit>
+    <unit id="1237774627445812591">
+      <segment>
+        <source>Cannot be analysed: the file is too large or too complex.</source>
       </segment>
     </unit>
     <unit id="1244184589216515225">
@@ -99,6 +109,11 @@
     <unit id="1317756516242347302">
       <segment>
         <source>View of the pages</source>
+      </segment>
+    </unit>
+    <unit id="1319318097715639672">
+      <segment>
+        <source>Not an invoice</source>
       </segment>
     </unit>
     <unit id="1326250887783164173">
@@ -351,6 +366,11 @@
         <source>Create an organization · rechnum</source>
       </segment>
     </unit>
+    <unit id="1909352455947053937">
+      <segment>
+        <source>Cannot be analysed.</source>
+      </segment>
+    </unit>
     <unit id="1934843952962746202">
       <segment>
         <source>The check digit of this VAT ID does not fit: please compare it with the document.</source>
@@ -564,6 +584,11 @@
         <source>Withdraw</source>
       </segment>
     </unit>
+    <unit id="2547486955585569345">
+      <segment>
+        <source>Several documents in one file: please upload them one by one</source>
+      </segment>
+    </unit>
     <unit id="2562402067504176977">
       <segment>
         <source>Found on the document</source>
@@ -617,6 +642,11 @@
     <unit id="2723093998383429541">
       <segment>
         <source>Postcode and city</source>
+      </segment>
+    </unit>
+    <unit id="2764735871621965349">
+      <segment>
+        <source>: open the invoice</source>
       </segment>
     </unit>
     <unit id="2765910622808231161">
@@ -1174,11 +1204,6 @@
         <source>Export</source>
       </segment>
     </unit>
-    <unit id="4388618663774024764">
-      <segment>
-        <source>Documents that may be duplicates appear here.</source>
-      </segment>
-    </unit>
     <unit id="4393907152675838900">
       <segment>
         <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
@@ -1329,6 +1354,11 @@
         <source>Field</source>
       </segment>
     </unit>
+    <unit id="4829835130333386466">
+      <segment>
+        <source>Cannot be analysed: the file is protected by a password.</source>
+      </segment>
+    </unit>
     <unit id="4829933933499010534">
       <segment>
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
@@ -1474,6 +1504,11 @@
         <source>Sign in</source>
       </segment>
     </unit>
+    <unit id="5240157043716703007">
+      <segment>
+        <source>Invoice without a number</source>
+      </segment>
+    </unit>
     <unit id="5253352473623357119">
       <segment>
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
@@ -1580,6 +1615,11 @@
     <unit id="4036852318232836267">
       <segment>
         <source>You have exported often in the last hour. Please try again in a minute.</source>
+      </segment>
+    </unit>
+    <unit id="4081076425717376057">
+      <segment>
+        <source>The analysis of “<ph id="0" equiv="fileName" disp="document.fileName"/>” could not be started again. Please try again in a few minutes.</source>
       </segment>
     </unit>
     <unit id="4086606389696938932">
@@ -1988,6 +2028,16 @@
         <source>What the marks mean</source>
       </segment>
     </unit>
+    <unit id="6891294705700176761">
+      <segment>
+        <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is being analysed again.</source>
+      </segment>
+    </unit>
+    <unit id="6897531003433815816">
+      <segment>
+        <source>The analysis failed.</source>
+      </segment>
+    </unit>
     <unit id="6932865105766151309">
       <segment>
         <source>Upload</source>
@@ -2031,6 +2081,11 @@
     <unit id="2949150997160654358">
       <segment>
         <source>Last 30 days</source>
+      </segment>
+    </unit>
+    <unit id="2950817972624980974">
+      <segment>
+        <source>Being analysed…</source>
       </segment>
     </unit>
     <unit id="2992983265761686670">
@@ -2096,6 +2151,11 @@
     <unit id="7141752851326089952">
       <segment>
         <source>The invoices could not be loaded. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
+    <unit id="7144758879537114521">
+      <segment>
+        <source>Documents that may be duplicates, and documents the analysis did not take as an invoice, appear here.</source>
       </segment>
     </unit>
     <unit id="7153025548667153636">
@@ -2246,6 +2306,11 @@
         <source>The organization needs another owner first: make another member an owner.</source>
       </segment>
     </unit>
+    <unit id="7621166630086361628">
+      <segment>
+        <source>Analysed: <ph id="0" equiv="count" disp="settled.length"/> documents.</source>
+      </segment>
+    </unit>
     <unit id="7621607360661246459">
       <segment>
         <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Sign out</pc></source>
@@ -2279,6 +2344,11 @@
     <unit id="622433713205081031">
       <segment>
         <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
+      </segment>
+    </unit>
+    <unit id="7748428154559240906">
+      <segment>
+        <source>Cannot be analysed: the file has too many pages.</source>
       </segment>
     </unit>
     <unit id="7760067706118112158">
@@ -2489,6 +2559,11 @@
         <source>Not uploaded: many documents were uploaded in a short time. Please try again in a minute.</source>
       </segment>
     </unit>
+    <unit id="8014914993406194325">
+      <segment>
+        <source>Invoice <ph id="0" equiv="number" disp="result.number"/></source>
+      </segment>
+    </unit>
     <unit id="8041263338123772136">
       <segment>
         <source>This value is not printed on the document.</source>
@@ -2665,6 +2740,11 @@
     <unit id="8555249280807936920">
       <segment>
         <source>Leave</source>
+      </segment>
+    </unit>
+    <unit id="8560139220106583509">
+      <segment>
+        <source>Not an invoice: <ph id="0" equiv="kind" disp="label"/></source>
       </segment>
     </unit>
     <unit id="8573282108652197253">

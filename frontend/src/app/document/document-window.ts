@@ -21,7 +21,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DocumentResponse, DocumentsService, DocumentSummary } from '../api';
+import {
+  AnalysisResult,
+  AnalysisService,
+  DocumentResponse,
+  DocumentsService,
+  DocumentSummary,
+} from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { Organizations } from '../organization/organizations';
@@ -38,6 +44,7 @@ import {
   UiMenuTrigger,
   UiStatus,
 } from '../ui';
+import { actionReasonText, analysisLine, stoppedByAnalysis } from './analysis-line';
 import { confirmDeletion, fileSize, inDoubt, lastDayKept, personName } from './document-format';
 import { PageToolbar } from './page-toolbar';
 import { PageZoom } from './page-zoom';
@@ -45,6 +52,8 @@ import { PdfPages } from './pdf-pages';
 
 export interface DocumentWindowData {
   document: DocumentSummary;
+  /** What the analysis made of it, when the opener knows: it may be newer than the document. */
+  analysis?: AnalysisResult;
 }
 
 /**
@@ -66,9 +75,10 @@ export interface DocumentWindowResult {
 export function openDocumentWindow(
   dialog: Dialog,
   document: DocumentSummary,
+  analysis?: AnalysisResult,
 ): DialogRef<DocumentWindowResult, DocumentWindow> {
   return dialog.open<DocumentWindowResult, DocumentWindowData, DocumentWindow>(DocumentWindow, {
-    data: { document },
+    data: { document, analysis },
     ariaModal: true,
     ariaLabelledBy: 'document-window-title',
     autoFocus: 'first-tabbable',
@@ -304,6 +314,15 @@ interface Action {
                   </div>
                 </ui-alert>
               }
+              <!-- A copy in doubt is decided on first; the analysis stops only a document kept. -->
+              @if (!inDoubt() && !document.discardedAt && actionReason(); as reason) {
+                <ui-alert tone="attention">
+                  <div class="flex flex-col gap-2">
+                    <strong i18n>Action needed</strong>
+                    <span class="font-normal">{{ reason }}</span>
+                  </div>
+                </ui-alert>
+              }
               <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
                 <dt class="text-xs text-muted" i18n>Uploaded by</dt>
                 <dd class="wrap-anywhere">{{ uploader(document) }}</dd>
@@ -410,8 +429,10 @@ interface Action {
 export class DocumentWindow {
   protected readonly ref = inject<DialogRef<DocumentWindowResult>>(DialogRef);
   protected readonly round = ROUND_OVERLAY;
-  protected readonly document = inject<DocumentWindowData>(DIALOG_DATA).document;
+  private readonly data = inject<DocumentWindowData>(DIALOG_DATA);
+  protected readonly document = this.data.document;
   private readonly api = inject(DocumentsService);
+  private readonly analysisApi = inject(AnalysisService);
   private readonly organizations = inject(Organizations);
   private readonly dialogs = inject(UiDialogs);
   private readonly locale = inject(LOCALE_ID);
@@ -599,23 +620,65 @@ export class DocumentWindow {
       this.destroyRef.onDestroy(() => observer.disconnect());
     });
     this.fileLoaded = this.loadFile();
+    // The kind of a document that is no invoice comes from its analysis: asked for unless given.
+    if (
+      !this.data.analysis &&
+      this.document.actionReason === 'NOT_AN_INVOICE' &&
+      !this.document.discardedAt
+    ) {
+      void this.loadKind();
+    }
     if (this.document.duplicateOf && this.inDoubt()) {
       void this.loadOriginal(this.document.duplicateOf);
     }
+  }
+
+  /** Why the analysis stopped the document, in words; with its kind once that is known. */
+  protected readonly actionReason = signal(this.reasonFrom(this.data.analysis));
+
+  private reasonFrom(analysis: AnalysisResult | undefined): string | null {
+    return analysis && stoppedByAnalysis(this.document, analysis) && !this.document.actionReason
+      ? analysisLine(analysis).text
+      : actionReasonText(this.document, analysis?.kind);
+  }
+
+  /** What the analysis took the document for, such as a reminder, said with its reason. */
+  private async loadKind(): Promise<void> {
+    try {
+      const [result] = await firstValueFrom(
+        this.analysisApi.readAnalysisResults([this.document.id]),
+      );
+      if (!this.destroyRef.destroyed && result?.state === 'NOT_AN_INVOICE') {
+        this.actionReason.set(actionReasonText(this.document, result.kind));
+      }
+    } catch {
+      // The reason stands without the kind.
+    }
+  }
+
+  // The analysis given applies to this document only, not to an original shown beside it.
+  private stopped(document: DocumentSummary): boolean {
+    return stoppedByAnalysis(
+      document,
+      document.id === this.document.id ? this.data.analysis : undefined,
+    );
   }
 
   protected tone(document: DocumentSummary): StatusTone {
     if (document.discardedAt) {
       return 'quiet';
     }
-    return document.state === 'NEEDS_ATTENTION' ? 'attention' : 'info';
+    return document.state === 'NEEDS_ATTENTION' || this.stopped(document) ? 'attention' : 'info';
   }
 
   protected stateLabel(document: DocumentSummary): string {
     if (document.discardedAt) {
       return $localize`In the trash`;
     }
-    return document.state === 'NEEDS_ATTENTION' ? $localize`Duplicate` : $localize`Received`;
+    if (document.state === 'NEEDS_ATTENTION') {
+      return $localize`Duplicate`;
+    }
+    return this.stopped(document) ? $localize`Action needed` : $localize`Received`;
   }
 
   protected uploader(document: DocumentSummary): string {

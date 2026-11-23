@@ -144,6 +144,33 @@ describe('DocumentWindow', () => {
     expect(button('Restore')).toBeUndefined();
   });
 
+  // A document the analysis did not take as an invoice says so, with what it took it for.
+  it('says why a document needs action, with the kind the analysis read', async () => {
+    const { http } = await open({ ...ORIGINAL, actionReason: 'NOT_AN_INVOICE' });
+    file(http, 'doc-1');
+    http
+      .expectOne((request) => request.url === `${DOCUMENTS}/analysis`)
+      .flush([{ documentId: 'doc-1', state: 'NOT_AN_INVOICE', kind: 'LIEFERSCHEIN' }]);
+    await settle();
+    await settle();
+
+    expect(text()).toContain('Action needed PDF');
+    expect(text()).toContain('Action needed Not an invoice: Delivery note');
+    expect(text()).not.toContain('Possibly a duplicate');
+  });
+
+  it('says why a file of several documents needs action, without asking the analysis', async () => {
+    const { http } = await open({ ...ORIGINAL, actionReason: 'SEVERAL_DOCUMENTS' });
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+
+    expect(text()).toContain(
+      'Action needed Several documents in one file: please upload them one by one',
+    );
+    http.expectNone((request) => request.url === `${DOCUMENTS}/analysis`);
+  });
+
   it('says so when a file cannot be drawn, and shows no part of it', async () => {
     const { http } = await open(ORIGINAL);
     renderer.failing = true;
