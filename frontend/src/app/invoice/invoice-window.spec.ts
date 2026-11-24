@@ -1,6 +1,7 @@
 import { InteractivityChecker } from '@angular/cdk/a11y';
 import { Dialog } from '@angular/cdk/dialog';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { InvoiceDetail, InvoiceSummary, InvoiceValue, Permission } from '../api';
 import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
@@ -1187,6 +1188,30 @@ describe('InvoiceWindow', () => {
       expect(window().classList).toContain('max-md:scroll-pb-32');
     });
 
+    // A form opened while the check is under way could only fail to save once it is checked.
+    it('offers no editing while the check is under way', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      button('Mark as checked').click();
+      await settle();
+
+      expect(button('Edit Identity')).toBeUndefined();
+      http.expectOne(CHECK).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+      expect(button('Edit Identity')).toBeTruthy();
+    });
+
+    // As the rest of the app shows times: in the organization's time zone, not the browser's.
+    it('dates the check in the time zone the app shows times in', async () => {
+      TestBed.overrideProvider(DATE_PIPE_DEFAULT_OPTIONS, { useValue: { timezone: '-1000' } });
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, detail({ checked: { ...CHECKED, at: '2026-11-24T05:00:00Z' } }));
+
+      expect(text()).toContain('Checked by Anna Neumann on Nov 23, 2026');
+    });
+
     it('names a deleted account as such', async () => {
       const { http } = await open(SUMMARY, ACCOUNTANT);
       await loaded(http, detail({ checked: { by: {}, at: '2026-11-24T10:00:00Z' } }));
@@ -1302,6 +1327,36 @@ describe('InvoiceWindow', () => {
       );
       expect(window().querySelector('form')).toBeNull();
       expect(document.activeElement).toBe(button('Take back the check'));
+    });
+
+    // The person went on meanwhile: what they are in now keeps the focus.
+    it('leaves focus where it is when a new edit began while the invoice was read again', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+      button('Edit Identity').click();
+      await settle();
+      const input = window().querySelector<HTMLInputElement>(
+        '[data-field="identity.invoiceNumber"]',
+      )!;
+      input.value = 'RE-2026-11-4712';
+      input.dispatchEvent(new Event('input'));
+      button('Save').click();
+      await settle();
+      http.expectOne(`${INVOICE}/values`).flush(null, { status: 409, statusText: 'Conflict' });
+      await settle();
+
+      await settle();
+      button('Edit Sender').click();
+      await settle();
+      button('Cancel').click();
+      await settle();
+      await settle();
+      expect(document.activeElement?.id).toBe('edit-sender');
+      http.expectOne(INVOICE).flush(detail());
+      await settle();
+      await settle();
+
+      expect(document.activeElement?.id).toBe('edit-sender');
     });
   });
 });

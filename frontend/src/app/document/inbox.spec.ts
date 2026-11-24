@@ -56,6 +56,8 @@ function discarded(id: string, fileName: string, details: Partial<DocumentSummar
 
 const COUNTED: DocumentCounts = { inbox: 5, attention: 1, trash: 3 };
 
+const INVOICE = '/api/organizations/current/invoices/inv-1';
+
 describe('Inbox', () => {
   afterEach(() => {
     // The dialog lives outside the fixture, in the CDK overlay container.
@@ -1529,6 +1531,52 @@ describe('Inbox', () => {
       fixture.destroy();
       await settle();
       expect(globalThis.document.querySelector('app-invoice-window')).toBeNull();
+    });
+
+    // A check in the window decides whether the document may go to the trash (ADR 0046).
+    it('reads the list again when the invoice window changed the invoice', async () => {
+      const { fixture, http } = await shown();
+      findButton(
+        fixture,
+        'Invoice RE-2026-11-4711 · Kaiser Bürobedarf GmbH: open the invoice',
+      )!.click();
+      await settle(fixture);
+      const detail = {
+        id: 'inv-1',
+        documentId: 'doc-1',
+        fileName: 'RE-2026-11-4711.pdf',
+        arrivedAt: '2026-11-18T09:12:00Z',
+        status: 'ANALYSED' as const,
+        averageConfidence: 95,
+        averageThreshold: 85,
+        minimumThreshold: 70,
+        values: [],
+        changes: [],
+      };
+      http.expectOne(INVOICE).flush(detail);
+      await settle(fixture);
+      http.expectOne(`${LIST}/doc-1/file`).flush(new Blob(['%PDF-1.7']));
+      await settle(fixture);
+      const window = globalThis.document.querySelector('app-invoice-window')!;
+      Array.from(window.querySelectorAll('button'))
+        .find((each) => each.textContent?.trim() === 'Mark as checked')!
+        .click();
+      await settle(fixture);
+      http
+        .expectOne({ url: `${INVOICE}/check`, method: 'POST' })
+        .flush({ ...detail, checked: { by: {}, at: '2026-11-24T10:00:00Z' } });
+      await settle(fixture);
+
+      window.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+      await settle(fixture);
+
+      list(http).flush({
+        documents: [document('doc-1', 'RE-2026-11-4711.pdf', { invoiceChecked: true })],
+      });
+      await settle(fixture);
+      analysis(http).flush(RESULTS.slice(0, 1));
+      await settle(fixture);
+      expect(rows(fixture)).toHaveLength(1);
     });
 
     it('starts a failed analysis again and says it is under way', async () => {

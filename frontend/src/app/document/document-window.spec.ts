@@ -375,6 +375,26 @@ describe('DocumentWindow', () => {
     expect(text()).toContain('Checked: the document stays until the check is taken back.');
   });
 
+  // A copy in doubt can still have a checked invoice: one analysed, then restored beside its original.
+  it('keeps the other decisions on a copy whose invoice is checked, without the trash', async () => {
+    const { http } = await open({ ...COPY, invoiceChecked: true });
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-3');
+    await settle();
+    await settle();
+
+    expect(button('Keep: a document of its own')).toBeTruthy();
+    expect(button('Put in the trash')).toBeUndefined();
+
+    button('Compare with the original')!.click();
+    await settle();
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+    expect(button('Keep the new file')).toBeTruthy();
+    expect(button('Put the new file in the trash')).toBeUndefined();
+  });
+
   it('offers no trash for an original whose invoice is checked', async () => {
     const { http } = await open(COPY);
     http.expectOne(`${DOCUMENTS}/doc-1`).flush({ ...ORIGINAL, invoiceChecked: true });
