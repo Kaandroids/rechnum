@@ -105,11 +105,7 @@ public class Invoices {
      * The invoice judged again with a person's corrections (ADR 0045), in the transaction of the change, whose audit
      * entry records it: no entry of its own.
      */
-    void judgedAgain(UUID id, AnalysedInvoice invoice) {
-        var salt = jdbc.sql("select values_salt from invoices where id = ?")
-                .param(id)
-                .query(String.class)
-                .single();
+    void judgedAgain(UUID id, String salt, AnalysedInvoice invoice) {
         write(id, invoice, hash(salt, invoice.values()));
     }
 
@@ -170,6 +166,12 @@ public class Invoices {
      * given organization.
      */
     public Map<String, @Nullable String> corrections(UUID organizationId, UUID documentId) {
+        // Holds the invoice first, as a change does: a run that ends while a person saves a change either waits for
+        // it and applies it, or is done before the change judges the invoice again.
+        jdbc.sql("select id from invoices where tenant_id = ? and document_id = ? for update")
+                .params(organizationId, documentId)
+                .query(UUID.class)
+                .optional();
         var corrections = new LinkedHashMap<String, @Nullable String>();
         jdbc.sql("""
                         select distinct on (c.field) c.field, c.after_text

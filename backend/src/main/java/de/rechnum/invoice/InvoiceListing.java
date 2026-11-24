@@ -134,7 +134,6 @@ class InvoiceListing {
                                         row.getDouble("width"),
                                         row.getDouble("height"))))
                 .list();
-        var changes = changes(id);
         // Read together with the values, in one transaction: the run that rewrites them commits both or neither.
         return jdbc.sql("""
                         select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
@@ -162,8 +161,21 @@ class InvoiceListing {
                                         row.getObject("service_to", LocalDate.class),
                                         row.getString("service_rule")),
                         values,
-                        changes))
+                        List.<ValueChange>of()))
                 .optional()
+                .map(found -> new InvoiceDetail(
+                        found.id(),
+                        found.documentId(),
+                        found.fileName(),
+                        found.arrivedAt(),
+                        found.status(),
+                        found.averageConfidence(),
+                        found.averageThreshold(),
+                        found.minimumThreshold(),
+                        found.service(),
+                        found.values(),
+                        // Only for an invoice that is found: none is read for one gone or in the trash.
+                        changes(id)))
                 .orElseThrow(InvoiceNotFoundException::new);
     }
 

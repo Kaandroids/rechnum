@@ -59,6 +59,8 @@ class InvoiceChanges {
             UUID userId) {
         var organizationId = member.organizationId();
         // Held while it is judged again: two changes at once each see the other's corrections, not a half of them.
+        // The document is only read: a discard at the same moment may still let this change through, which keeps it
+        // with the invoice, out of sight until the document is restored.
         var invoice = jdbc.sql("""
                         select i.document_id, i.values_salt from invoices i
                         join document_standing d on d.tenant_id = i.tenant_id and d.id = i.document_id
@@ -69,14 +71,19 @@ class InvoiceChanges {
                         new Held(row.getObject("document_id", UUID.class), row.getString("values_salt")))
                 .optional()
                 .orElseThrow(InvoiceNotFoundException::new);
+        // Every field asked for is checked, also one given as it stands: a wrong name is said, not passed over.
+        var changeable = judge.changeable(organizationId, invoice.documentId());
+        if (!changeable.containsAll(values.keySet())) {
+            throw new UnknownFieldException();
+        }
         var standing = new HashMap<String, @Nullable String>();
-        jdbc.sql("select field, printed from invoice_fields where invoice_id = ?")
-                .param(invoiceId)
+        jdbc.sql("select field, printed from invoice_fields where tenant_id = ? and invoice_id = ?")
+                .params(organizationId, invoiceId)
                 .query((row, number) -> standing.put(row.getString("field"), row.getString("printed")))
                 .list();
         var changed = new ArrayList<String>();
         values.forEach((field, given) -> {
-            var after = given == null || given.isBlank() ? null : given.strip();
+            var after = blank(given) ? null : given.strip();
             var before = standing.get(field);
             if (Objects.equals(before, after)) {
                 return;
@@ -104,7 +111,7 @@ class InvoiceChanges {
         var before = invoices.recorded(invoiceId);
         var judged = judge.judge(
                 organizationId, invoice.documentId(), invoices.corrections(organizationId, invoice.documentId()));
-        invoices.judgedAgain(invoiceId, judged);
+        invoices.judgedAgain(invoiceId, invoice.salt(), judged);
         var after = new LinkedHashMap<>(invoices.recorded(invoiceId));
         after.put("changed", changed.stream().sorted().toList());
         after.put("reason", reason == null ? null : reason.name());
@@ -118,6 +125,15 @@ class InvoiceChanges {
                 new AuditEvent.Target("invoice", invoiceId),
                 before,
                 after));
+    }
+
+    /**
+     * Empty, or only spaces: as the analysis takes a printed text, also no-break and narrow spaces, which
+     * {@link String#isBlank()} keeps. Such a value is not on the document.
+     */
+    private static boolean blank(@Nullable String given) {
+        return given == null
+                || given.codePoints().allMatch(point -> Character.isWhitespace(point) || Character.isSpaceChar(point));
     }
 
     private record Held(UUID documentId, String salt) {}

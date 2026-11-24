@@ -4,8 +4,10 @@ import de.rechnum.analysis.Assessment.Thresholds;
 import de.rechnum.invoice.AnalysedInvoice;
 import de.rechnum.invoice.InvoiceJudge;
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -37,9 +39,34 @@ class ReadingCorrections implements InvoiceJudge {
         this.json = json;
     }
 
-    /** Judged from the outputs of the document's last run that judged it. In the caller's transaction and tenant. */
+    /** Judged from the outputs of the document's last run that is done. In the caller's transaction and tenant. */
     @Override
     public AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections) {
+        var outputs = outputs(organizationId, documentId);
+        return corrected(
+                organizationId,
+                documentId,
+                outputs.get("read"),
+                outputs.get("locate"),
+                outputs.get("assess"),
+                corrections);
+    }
+
+    @Override
+    public Set<String> changeable(UUID organizationId, UUID documentId) {
+        var read = outputs(organizationId, documentId).get("read");
+        var fields = new LinkedHashSet<String>();
+        for (var group : GROUPS) {
+            read.path(group).propertyNames().forEach(field -> fields.add(group + "." + field));
+        }
+        return fields;
+    }
+
+    /**
+     * What the document's last run that is done read, found and judged: the run that recorded its invoice, or a later
+     * one that did. A run still going, or one cancelled, recorded nothing.
+     */
+    private Map<String, JsonNode> outputs(UUID organizationId, UUID documentId) {
         var outputs = jdbc
                 .sql("""
                         select s.step, s.output from analysis_steps s
@@ -47,7 +74,7 @@ class ReadingCorrections implements InvoiceJudge {
                           and s.run_id = (
                             select r.id from analysis_runs r
                             join analysis_steps a on a.run_id = r.id and a.step = 'assess' and a.status = 'DONE'
-                            where r.tenant_id = ? and r.document_id = ?
+                            where r.tenant_id = ? and r.document_id = ? and r.status = 'DONE'
                             order by r.created_at desc, r.id desc limit 1)""")
                 .params(organizationId, organizationId, documentId)
                 .query((row, number) -> Map.entry(row.getString("step"), json.readTree(row.getString("output"))))
@@ -58,20 +85,13 @@ class ReadingCorrections implements InvoiceJudge {
             // The invoice was recorded by a run that judged it: one without its outputs is a fault.
             throw new IllegalStateException("No judged run of document " + documentId);
         }
-        return corrected(
-                organizationId,
-                documentId,
-                outputs.get("read"),
-                outputs.get("locate"),
-                outputs.get("assess"),
-                corrections);
+        return outputs;
     }
 
     /**
      * The invoice as the analysis judges it with the corrections applied to a run's reading, by the thresholds and the
-     * day of arrival that run was judged by.
-     *
-     * @throws UnknownFieldException if a field is not one call A reads, or one the gate decided by
+     * day of arrival that run was judged by. A correction of a field this reading does not have is left out: a later
+     * version of call A may no longer read it, and an old correction must not stop the document's runs.
      */
     AnalysedInvoice corrected(
             UUID organizationId,
@@ -87,7 +107,7 @@ class ReadingCorrections implements InvoiceJudge {
             if (parts.length != 2
                     || !GROUPS.contains(parts[0])
                     || !correctedRead.path(parts[0]).has(parts[1])) {
-                throw new UnknownFieldException(field);
+                return;
             }
             var group = (ObjectNode) correctedRead.get(parts[0]);
             if (text == null) {
