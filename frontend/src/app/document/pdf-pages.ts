@@ -105,15 +105,19 @@ const FALLBACK_WIDTH = 640;
               [style.top]="edge(mark.y, -markRoom.y)"
               [style.width]="edge(mark.width, 2 * markRoom.x)"
               [style.height]="edge(mark.height, 2 * markRoom.y)"
-            >
-              @if (mark.label) {
-                <!-- Outside the multiplied box, so the number keeps its own colours. -->
-                <span
-                  class="absolute -top-2.5 -left-2.5 flex size-5 items-center justify-center rounded-full bg-attention-mark font-sans text-xs font-extrabold text-white mix-blend-normal"
-                  >{{ mark.label }}</span
-                >
-              }
-            </span>
+            ></span>
+            @if (mark.label) {
+              <!-- Beside the box, not in it: up and to the left of what it marks, so it covers none of
+                   the value's text, and not blended with the page, so it keeps its colours. -->
+              <span
+                aria-hidden="true"
+                data-mark-label
+                class="pointer-events-none absolute flex size-5 -translate-x-full -translate-y-1/2 items-center justify-center rounded-full bg-attention-mark font-sans text-xs font-extrabold text-white"
+                [style.left]="edge(mark.x, -markRoom.x - 2)"
+                [style.top]="edge(mark.y, -markRoom.y)"
+                >{{ mark.label }}</span
+              >
+            }
           }
         </div>
       }
