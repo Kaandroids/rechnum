@@ -148,6 +148,11 @@ const REASONS: ValueChange.ReasonEnum[] = [
             <ui-status tone="info" i18n>Analysed</ui-status>
           }
           <span class="wrap-anywhere">{{ identity() }}</span>
+          <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays one line
+               as tall as the row under the pages, so their lines meet. -->
+          @if (checkedNote(); as note) {
+            <span>· {{ note }}</span>
+          }
         </div>
       </div>
       @if (invoice()) {
@@ -563,11 +568,8 @@ const REASONS: ValueChange.ReasonEnum[] = [
                 role="group"
                 aria-label="Check"
                 i18n-aria-label
-                class="z-10 flex flex-wrap items-center gap-2 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
+                class="z-10 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
               >
-                @if (checkedNote(); as note) {
-                  <span class="basis-full text-sm text-muted">{{ note }}</span>
-                }
                 <button
                   id="check"
                   uiButton="primary"
