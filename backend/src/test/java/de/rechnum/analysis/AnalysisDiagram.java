@@ -81,7 +81,7 @@ final class AnalysisDiagram {
             page.append("    ")
                     .append(node(steps.size()))
                     .append(
-                            " --> done([Run done<br/>the document's invoice is created or updated<br/>audit entries invoice.created or invoice.analysed_again,<br/>and document.analysed])\n");
+                            " --> done([Run done<br/>the document's invoice is created or updated,<br/>with a person's corrections applied<br/>audit entries invoice.created or invoice.analysed_again,<br/>and document.analysed])\n");
             page.append(
                     "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
             page.append(
