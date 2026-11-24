@@ -52,13 +52,13 @@ sequenceDiagram
 
 | Step | Who | Endpoint | Audit entry |
 |---|---|---|---|
-| Discard into the trash | Accountant, admin or owner (`EDIT_DOCUMENTS`) | `POST …/documents/{id}/discard` | `document.discarded` |
+| Discard into the trash (not while its invoice is checked) | Accountant, admin or owner (`EDIT_DOCUMENTS`) | `POST …/documents/{id}/discard` | `document.discarded` |
 | Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
 | Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
 | Start a failed analysis again (not for a document in the trash, in doubt as a copy, or one that cannot be analysed) | Same | `POST …/documents/{id}/analysis/retry` | `document.analysis_retried` |
 | Delete from the trash for good | Owner or admin (`DELETE_DOCUMENTS`) | `DELETE …/documents/{id}` | `document.deleted` (name, size, hash), `document.doubt_cleared` for each copy in doubt |
 
-- A step that does not fit where the document is now answers `409`, as does a change by someone else at the same moment; each step checks the state it acts on.
+- A step that does not fit where the document is now answers `409`, as does a change by someone else at the same moment; each step checks the state it acts on. A document whose invoice is checked is neither discarded nor deleted (`409`, ADR 0046): the check is read through the view the invoice module publishes (`invoice_standing`), after the discard wrote its row, so a check made at the same moment is seen.
 - A restored document returns to the state it had. One not yet taken for a copy is compared on restore, under the same lock as an upload, with the earliest exact copy outside the trash, leaving out its own copies, so an original never becomes a copy of its copy; one a person kept stays kept.
 - Discarding an original leaves its copies in doubt: the person decides about them, and the document's window says that the original is in the trash (#267).
 - Keeping clears the doubt; which document it was taken for a copy of stays recorded.
@@ -76,7 +76,7 @@ sequenceDiagram
     participant GCS as Cloud Storage
     Person->>App: DELETE /api/organizations/current/documents/{id}
     App->>App: permission DELETE_DOCUMENTS, else 403
-    App->>DB: in one transaction: in the trash (else 409),<br/>clear the doubt of each copy (document.doubt_cleared),<br/>delete the row (allowed from the trash only),<br/>its analysis runs and its invoice go with it,<br/>a task for its file,<br/>audit entry document.deleted (name, size, hash, copies)
+    App->>DB: in one transaction: in the trash (else 409),<br/>its invoice not checked (invoice_standing, else 409),<br/>clear the doubt of each copy (document.doubt_cleared),<br/>delete the row (allowed from the trash only),<br/>its analysis runs and its invoice go with it,<br/>a task for its file,<br/>audit entry document.deleted (name, size, hash, copies)
     App->>GCS: delete documents/<organization>/<document>
     App->>DB: remove the task once the file is gone
     GCS-->>App: on a failure the task stays,<br/>and the job deletes the file later
@@ -90,7 +90,7 @@ stateDiagram-v2
     [*] --> Received: upload
     [*] --> NeedsAttention: upload of an exact copy
     NeedsAttention --> Received: keep as a document of its own,<br/>or its original is deleted for good
-    Received --> Trash: discard
+    Received --> Trash: discard (not while its invoice is checked)
     NeedsAttention --> Trash: discard
     Trash --> Received: restore
     Trash --> NeedsAttention: restore (as it was,<br/>or an exact copy is now outside the trash)
@@ -99,4 +99,4 @@ stateDiagram-v2
 
 Why the analysis stopped a document is apart from the state too: `actionReason` is `NOT_AN_INVOICE` or `SEVERAL_DOCUMENTS` once a run's gate stopped it, and cleared by a later run that lets it through ([analysis](analysis.md), ADR 0043). Such a document is in the view "Action needed" as a copy in doubt is.
 
-Being in the trash is apart from the state: a restored document returns to the state it had, unless restoring finds an exact copy outside the trash of one never taken for a copy (ADR 0031). Keeping, discarding and restoring need `EDIT_DOCUMENTS` (#262); deleting from the trash `DELETE_DOCUMENTS`, owners and admins only (#263). Later milestones add checked, released and exported; released documents are locked and cannot be discarded (ADR 0034).
+Being in the trash is apart from the state: a restored document returns to the state it had, unless restoring finds an exact copy outside the trash of one never taken for a copy (ADR 0031). Keeping, discarding and restoring need `EDIT_DOCUMENTS` (#262); deleting from the trash `DELETE_DOCUMENTS`, owners and admins only (#263). A document whose invoice is checked is neither discarded nor deleted until the check is taken back (ADR 0046). Later milestones add released and exported; released documents are locked and cannot be discarded (ADR 0034).
