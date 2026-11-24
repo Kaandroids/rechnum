@@ -123,7 +123,8 @@ const REASONS: ValueChange.ReasonEnum[] = [
   host: {
     class: 'relative flex flex-col bg-surface max-md:overflow-y-auto',
     // On a phone the bar of an edit sticks to the bottom: what is focused is scrolled clear of it.
-    '[class.max-md:scroll-pb-32]': 'editing() !== null',
+    // Room under a focused control for the bar that sticks to the bottom on a phone.
+    '[class.max-md:scroll-pb-32]': 'editing() !== null || canEdit()',
     '[class]':
       "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] h-[calc(100dvh-1.5rem)] ' + round",
   },
@@ -1074,10 +1075,12 @@ export class InvoiceWindow {
       const failure = apiFailure(error);
       const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
       if (rejected(HttpStatusCode.Forbidden)) {
-        // Rights come with the list of organizations: loaded again, the bar goes.
+        // Rights come with the list of organizations: loaded again, the bar goes, with the button in
+        // focus: focus goes to the first group's heading instead of falling back to the page.
         await this.organizations.selectAny().catch(() => undefined);
         if (!this.destroyRef.destroyed) {
           this.toast().say($localize`You may no longer check invoices in this organization.`);
+          this.focusSelector('[id^="head-"]');
         }
       } else if (rejected(HttpStatusCode.Conflict)) {
         // Someone else checked it or took the check back meanwhile: shown as it now is.
