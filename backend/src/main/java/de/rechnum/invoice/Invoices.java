@@ -10,6 +10,8 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -222,6 +224,98 @@ public class Invoices {
                 .stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
+
+    /**
+     * The earliest other invoice of the organization that is the same invoice as the one described (#343): the same
+     * sender, number and invoice date. Invoices whose documents are in the trash do not count, nor the given document's
+     * own. A value a person corrected counts as corrected. In the caller's transaction and in the given organization.
+     *
+     * @param senderField the field the sender is known by, as {@code sender.vatId}, {@code sender.taxNumber} or
+     *     {@code sender.name}; compared without regard to case and spaces, as the number is
+     * @param invoiceDate the invoice date in ISO notation
+     */
+    public Optional<UUID> repeated(
+            UUID organizationId,
+            UUID documentId,
+            String senderField,
+            String sender,
+            String number,
+            String invoiceDate) {
+        if (!REPEAT_SENDER_FIELDS.contains(senderField)) {
+            throw new IllegalArgumentException("A sender is not known by " + senderField);
+        }
+        return jdbc.sql("""
+                        select i.id from invoices i
+                        join document_standing d
+                            on d.tenant_id = i.tenant_id and d.id = i.document_id and d.discarded_at is null
+                        where i.tenant_id = :organization and i.document_id <> :document
+                          and exists (select 1 from invoice_fields f
+                                      where f.tenant_id = i.tenant_id and f.invoice_id = i.id
+                                        and f.field = :senderField and %1$s = %2$s)
+                          and exists (select 1 from invoice_fields f
+                                      where f.tenant_id = i.tenant_id and f.invoice_id = i.id
+                                        and f.field = 'identity.invoiceNumber' and %1$s = %3$s)
+                          and exists (select 1 from invoice_fields f
+                                      where f.tenant_id = i.tenant_id and f.invoice_id = i.id
+                                        and f.field = 'identity.invoiceDate' and f.value = :date)
+                        order by d.uploaded_at, d.id
+                        limit 1""".formatted(
+                        COMPARED.formatted("f.value"), COMPARED.formatted(":sender"), COMPARED.formatted(":number")))
+                .param("organization", organizationId)
+                .param("document", documentId)
+                .param("senderField", senderField)
+                .param("sender", sender)
+                .param("number", number)
+                .param("date", invoiceDate)
+                .query(UUID.class)
+                .optional();
+    }
+
+    // "RE 2026-4711" and "re2026-4711" are the same number, as "Kaiser GmbH" and "KAISER GmbH" the same name.
+    private static final String COMPARED = "upper(regexp_replace(%s, '\\s', '', 'g'))";
+
+    private static final Set<String> REPEAT_SENDER_FIELDS = Set.of("sender.vatId", "sender.taxNumber", "sender.name");
+
+    /**
+     * These invoices as their documents name them, also those whose documents are in the trash, which says so. In the
+     * caller's transaction and in the given organization.
+     */
+    public Map<UUID, Named> named(UUID organizationId, Collection<UUID> invoiceIds) {
+        if (invoiceIds.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc
+                .sql("""
+                        select i.id, d.discarded_at is not null as in_trash,
+                               max(f.printed) filter (where f.field = 'identity.invoiceNumber') as number,
+                               max(f.printed) filter (where f.field = 'sender.name') as sender
+                        from invoices i
+                        join document_standing d on d.tenant_id = i.tenant_id and d.id = i.document_id
+                        left join invoice_fields f on f.tenant_id = i.tenant_id and f.invoice_id = i.id
+                            and f.field in ('identity.invoiceNumber', 'sender.name')
+                        where i.tenant_id = :organization and i.id in (:invoices)
+                        group by i.id, d.discarded_at""")
+                .param("organization", organizationId)
+                .param("invoices", invoiceIds)
+                .query((row, number) -> new Named(
+                        row.getObject("id", UUID.class),
+                        row.getString("number"),
+                        row.getString("sender"),
+                        row.getBoolean("in_trash")))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Named::id, named -> named));
+    }
+
+    /**
+     * An invoice as its document names it.
+     *
+     * @param number the invoice's number as printed
+     * @param sender the sender's name as printed
+     * @param inTrash whether its document is in the trash
+     */
+    public record Named(
+            UUID id, @Nullable String number, @Nullable String sender, boolean inTrash) {}
 
     /**
      * An invoice as the document it was read from names it.
