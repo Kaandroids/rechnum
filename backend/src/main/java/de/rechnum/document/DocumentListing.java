@@ -60,7 +60,8 @@ class DocumentListing {
             select id, file_name, size_bytes, sha256, uploaded_by, uploaded_at, state, duplicate_of, discarded_at,
                    discarded_by, action_reason,
                    -- From the view the invoice module publishes (ADR 0046).
-                   coalesce((select s.checked from invoice_standing s where s.document_id = documents.id), false)
+                   coalesce((select s.checked from invoice_standing s
+                             where s.tenant_id = :organization and s.document_id = documents.id), false)
                        as invoice_checked
             from documents
             where tenant_id = :organization""";

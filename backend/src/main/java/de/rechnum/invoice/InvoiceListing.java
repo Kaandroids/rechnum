@@ -184,7 +184,10 @@ class InvoiceListing {
                             detail.service(),
                             detail.values(),
                             changes(id),
-                            found.checkedAt() == null ? null : check(found.checkedBy(), found.checkedAt()));
+                            // Both or neither, as the table's constraint keeps them.
+                            found.checkedAt() == null || found.checkedBy() == null
+                                    ? null
+                                    : check(found.checkedBy(), found.checkedAt()));
                 })
                 .orElseThrow(InvoiceNotFoundException::new);
     }
@@ -195,12 +198,9 @@ class InvoiceListing {
             @Nullable UUID checkedBy) {}
 
     /** Who checked the invoice and when (ADR 0046), named as the changes name people. */
-    private Check check(@Nullable UUID userId, OffsetDateTime at) {
-        var people = userId == null ? List.<UUID>of() : List.of(userId);
-        var profiles = accounts.profilesOf(people);
-        var members = member.membersAmong(people);
-        return new Check(
-                userId == null ? new ChangedBy(null, null, null) : person(userId, profiles, members), at.toInstant());
+    private Check check(UUID userId, OffsetDateTime at) {
+        var people = List.of(userId);
+        return new Check(person(userId, accounts.profilesOf(people), member.membersAmong(people)), at.toInstant());
     }
 
     /** Each field's latest change by a person (ADR 0045), with who made it and why. */
