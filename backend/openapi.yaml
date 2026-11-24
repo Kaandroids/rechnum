@@ -1246,6 +1246,11 @@ components:
           type:
           - string
           - "null"
+        repeatsDocumentId:
+          type:
+          - string
+          - "null"
+          format: uuid
         repeatsGone:
           type:
           - boolean

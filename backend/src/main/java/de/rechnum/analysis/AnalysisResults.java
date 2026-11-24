@@ -100,6 +100,7 @@ class AnalysisResults {
                                     null,
                                     null,
                                     run.cannotBeAnalysed(),
+                                    null,
                                     null);
                 case "DONE" ->
                     run.repeats() != null
@@ -134,10 +135,12 @@ class AnalysisResults {
                         invoice.sender(),
                         null,
                         null,
+                        null,
                         null);
             }
             case "NOT_AN_INVOICE" ->
-                new AnalysisResult(run.documentId(), State.NOT_AN_INVOICE, null, null, null, run.kind(), null, null);
+                new AnalysisResult(
+                        run.documentId(), State.NOT_AN_INVOICE, null, null, null, run.kind(), null, null, null);
             case "SEVERAL_DOCUMENTS" -> AnalysisResult.of(run.documentId(), State.SEVERAL_DOCUMENTS);
             default ->
                 throw new IllegalStateException("Run of document " + run.documentId() + " is done without a gate");
@@ -149,7 +152,7 @@ class AnalysisResults {
         return original == null
                 // Deleted for good meanwhile: what it was is gone with it.
                 ? new AnalysisResult(
-                        run.documentId(), State.REPEATS_INVOICE, null, null, null, null, null, Boolean.TRUE)
+                        run.documentId(), State.REPEATS_INVOICE, null, null, null, null, null, Boolean.TRUE, null)
                 : new AnalysisResult(
                         run.documentId(),
                         State.REPEATS_INVOICE,
@@ -158,7 +161,8 @@ class AnalysisResults {
                         original.sender(),
                         null,
                         null,
-                        original.inTrash());
+                        original.inTrash(),
+                        original.documentId());
     }
 
     private record LastRun(
@@ -180,6 +184,8 @@ class AnalysisResults {
      * @param reason why it cannot be analysed, such as {@code ENCRYPTED}, for {@code CANNOT_BE_ANALYSED}
      * @param repeatsGone for {@code REPEATS_INVOICE}: whether the invoice it repeats is in the trash or deleted for
      *     good, so this document may be the only one left
+     * @param repeatsDocumentId for {@code REPEATS_INVOICE}: the document of the invoice it repeats, to compare the two;
+     *     null once that is deleted for good
      */
     record AnalysisResult(
             UUID documentId,
@@ -195,10 +201,16 @@ class AnalysisResults {
             @Schema(types = {"string", "null"}) @Nullable String sender,
             @Schema(types = {"string", "null"}) @Nullable String kind,
             @Schema(types = {"string", "null"}) @Nullable String reason,
-            @Schema(types = {"boolean", "null"}) @Nullable Boolean repeatsGone) {
+            @Schema(types = {"boolean", "null"}) @Nullable Boolean repeatsGone,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "uuid")
+            @Nullable
+            UUID repeatsDocumentId) {
 
         static AnalysisResult of(UUID documentId, State state) {
-            return new AnalysisResult(documentId, state, null, null, null, null, null, null);
+            return new AnalysisResult(documentId, state, null, null, null, null, null, null, null);
         }
     }
 
