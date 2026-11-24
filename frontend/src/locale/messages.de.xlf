@@ -3524,6 +3524,12 @@
         <target>Weitere Rechnungen geladen: <ph id="0" equiv="count" disp="page.invoices.length"/>.</target>
       </segment>
     </unit>
+    <unit id="8642752457482313844">
+      <segment state="translated">
+        <source>Number <ph id="0" equiv="number" disp="number"/> on the document: <ph id="1" equiv="label" disp="label"/></source>
+        <target>Nummer <ph id="0" equiv="number" disp="number"/> auf dem Beleg: <ph id="1" equiv="label" disp="label"/></target>
+      </segment>
+    </unit>
     <unit id="8652869681103461259">
       <segment state="translated">
         <source>The analysis is not sure enough here: your organization asks for at least <ph id="0" equiv="minimum" disp="invoice.minimumThreshold"/> %.</source>

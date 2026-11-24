@@ -349,15 +349,8 @@ const REASONS: ValueChange.ReasonEnum[] = [
                         (keydown.escape)="escape($event)"
                       >
                         @for (field of fieldsInEdit(); track field.field) {
-                          <div class="flex items-end gap-2">
-                            <!-- The number's room is kept without one, so the fields line up. -->
-                            <span
-                              aria-hidden="true"
-                              class="mb-3 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white"
-                              [class.bg-attention-mark]="badges().has(field.field)"
-                              >{{ badges().get(field.field) }}</span
-                            >
-                            <ui-form-field class="min-w-0 flex-1" [label]="field.label">
+                          <div class="relative">
+                            <ui-form-field [label]="field.label">
                               <input
                                 uiInput
                                 [attr.data-field]="field.field"
@@ -368,6 +361,23 @@ const REASONS: ValueChange.ReasonEnum[] = [
                                 (blur)="editFocus.set(null)"
                               />
                             </ui-form-field>
+                            <!-- At the field's top right, on its label's line: the number turns its twin on the
+                                 page off and on, where the page is crowded. -->
+                            @if (badges().get(field.field); as number) {
+                              <button
+                                type="button"
+                                class="absolute top-0 right-0 flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-attention-mark text-xs font-extrabold"
+                                [class]="buttonOutline"
+                                [class.bg-attention-mark]="!tagsHidden().has(field.field)"
+                                [class.text-white]="!tagsHidden().has(field.field)"
+                                [class.text-attention-ink]="tagsHidden().has(field.field)"
+                                [attr.aria-pressed]="!tagsHidden().has(field.field)"
+                                [attr.aria-label]="tagLabel(number, field.label)"
+                                (click)="toggleTag(field.field)"
+                              >
+                                {{ number }}
+                              </button>
+                            }
                           </div>
                         }
                         <ui-form-field
@@ -766,7 +776,7 @@ export class InvoiceWindow {
         marks.set(JSON.stringify([place.page, place.x, place.y, place.width, place.height]), {
           ...place,
           kind,
-          label: String(badges.get(field.field)),
+          label: this.tagsHidden().has(field.field) ? undefined : String(badges.get(field.field)),
         }),
       );
     }
@@ -786,6 +796,8 @@ export class InvoiceWindow {
   protected readonly saveFailure = signal<string | null>(null);
   /** The field of the form in focus: its place is marked strongly. */
   protected readonly editFocus = signal<string | null>(null);
+  /** Fields whose number is turned off on the page, where numbers crowd; all on at the start. */
+  protected readonly tagsHidden = signal<ReadonlySet<string>>(new Set());
   // Counts the edits begun: an answer for an earlier one is not applied to a later one.
   private editSession = 0;
   /** Whether a person's change was saved, for the list that opened the window to read it again. */
@@ -830,6 +842,7 @@ export class InvoiceWindow {
     this.reasonError.set(null);
     this.saveFailure.set(null);
     this.editSession++;
+    this.tagsHidden.set(new Set());
     this.editing.set(group.key);
     // Only the group's own marks while it is edited: none pointed at or held from before.
     this.hot.set(null);
@@ -839,6 +852,20 @@ export class InvoiceWindow {
       // The form field gives its input its own id: the field is found by its name.
       this.focusSelector(`[data-field="${first.field}"]`);
     }
+  }
+
+  protected tagLabel(number: number, label: string): string {
+    return $localize`Number ${number}:number: on the document: ${label}:label:`;
+  }
+
+  protected toggleTag(field: string): void {
+    this.tagsHidden.update((hidden) => {
+      const next = new Set(hidden);
+      if (!next.delete(field)) {
+        next.add(field);
+      }
+      return next;
+    });
   }
 
   protected cancelEdit(): void {
