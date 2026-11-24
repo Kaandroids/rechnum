@@ -17,6 +17,7 @@ const SUMMARY: InvoiceSummary = {
   documentId: 'doc-1',
   arrivedAt: '2026-11-18T09:12:00Z',
   status: 'ANALYSED',
+  checked: false,
   kind: 'RECHNUNG',
   number: 'RE-2026-11-4711',
   invoiceDate: '2026-11-16',
@@ -1126,6 +1127,171 @@ describe('InvoiceWindow', () => {
       button('Number 3 on the document: Service period: start').click();
       await settle();
       expect(tags().find((tag) => tag.label === '4')?.left).toBe('calc(50% - 6px)');
+    });
+  });
+
+  describe('checking an invoice (#349)', () => {
+    const CHECK = `${INVOICE}/check`;
+    const CHECKED: InvoiceDetail['checked'] = {
+      by: { firstName: 'Anna', lastName: 'Neumann' },
+      at: '2026-11-24T10:00:00Z',
+    };
+
+    function toast(): string {
+      return text(window().querySelector('ui-toast')!);
+    }
+
+    it('marks the invoice as checked, which leaves it read-only, and says who checked it', async () => {
+      const { http, ref } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+      const check = button('Mark as checked');
+      check.focus();
+
+      check.click();
+      await settle();
+      http.expectOne({ url: CHECK, method: 'POST' }).flush(detail({ checked: CHECKED }));
+      await settle();
+      await settle();
+
+      expect(text(window().querySelector('ui-status')!)).toContain('Checked');
+      expect(button('Edit Identity')).toBeUndefined();
+      expect(text()).toContain('Checked by Anna Neumann on Nov 24, 2026');
+      expect(text()).toContain('The invoice is marked as checked. It can no longer be changed.');
+      // The same button, now to take the check back: focus stays on it.
+      expect(document.activeElement).toBe(button('Take back the check'));
+      expect(ref.componentInstance?.changed()).toBe(true);
+    });
+
+    it('takes the check back, and the invoice can be changed again', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, detail({ checked: CHECKED }));
+      expect(button('Edit Identity')).toBeUndefined();
+
+      button('Take back the check').click();
+      await settle();
+      http.expectOne({ url: CHECK, method: 'DELETE' }).flush(detail());
+      await settle();
+      await settle();
+
+      expect(button('Edit Identity')).toBeTruthy();
+      expect(button('Mark as checked')).toBeTruthy();
+      expect(text()).not.toContain('Checked by');
+      expect(text()).toContain('The check is taken back. The invoice can be changed again.');
+    });
+
+    it('names a deleted account as such', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, detail({ checked: { by: {}, at: '2026-11-24T10:00:00Z' } }));
+
+      expect(text()).toContain('Checked by a deleted account on Nov 24, 2026');
+    });
+
+    it('shows a checked invoice as checked also to a member who may only see, without the bar', async () => {
+      const { http } = await open();
+      await loaded(http, detail({ checked: CHECKED }));
+
+      expect(text(window().querySelector('ui-status')!)).toContain('Checked');
+      expect(button('Take back the check')).toBeUndefined();
+      expect(button('Mark as checked')).toBeUndefined();
+    });
+
+    it('shows the invoice as it now is when someone else changed the check meanwhile', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      button('Mark as checked').click();
+      await settle();
+      http.expectOne(CHECK).flush(null, { status: 409, statusText: 'Conflict' });
+      await settle();
+      http.expectOne(INVOICE).flush(detail({ checked: CHECKED }));
+      await settle();
+      await settle();
+
+      expect(text()).toContain(
+        'Someone else changed the check meanwhile. The invoice shows it as it is now.',
+      );
+      expect(text()).toContain('Checked by Anna Neumann');
+      expect(button('Take back the check')).toBeTruthy();
+    });
+
+    it('says when the invoice is gone, or the check could not be saved', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      button('Mark as checked').click();
+      await settle();
+      http.expectOne(CHECK).flush(null, { status: 404, statusText: 'Not Found' });
+      await settle();
+      await settle();
+      expect(text()).toContain(
+        'The invoice is gone meanwhile, or its document was put in the trash.',
+      );
+
+      button('Mark as checked').click();
+      await settle();
+      http.expectOne(CHECK).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+      expect(text()).toContain('The check could not be saved. Please try again in a few minutes.');
+      expect(button('Mark as checked')).toBeTruthy();
+    });
+
+    it('sends one request for a second click while the first is under way', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      button('Mark as checked').click();
+      button('Mark as checked').click();
+      await settle();
+
+      http.expectOne(CHECK).flush(detail({ checked: CHECKED }));
+      await settle();
+      http.verify();
+    });
+
+    it('loads the permissions again when checking is no longer allowed', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      button('Mark as checked').click();
+      await settle();
+      http.expectOne(CHECK).flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle();
+      await settle();
+      http
+        .expectOne('/api/organizations')
+        .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+      await settle();
+      await settle();
+
+      expect(toast()).toBe('You may no longer check invoices in this organization.');
+      expect(button('Mark as checked')).toBeUndefined();
+    });
+
+    it("ends an edit that someone else's check made unsaveable, and says so", async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+      button('Edit Identity').click();
+      await settle();
+      const input = window().querySelector<HTMLInputElement>(
+        '[data-field="identity.invoiceNumber"]',
+      )!;
+      input.value = 'RE-2026-11-4712';
+      input.dispatchEvent(new Event('input'));
+
+      button('Save').click();
+      await settle();
+      http.expectOne(`${INVOICE}/values`).flush(null, { status: 409, statusText: 'Conflict' });
+      await settle();
+      http.expectOne(INVOICE).flush(detail({ checked: CHECKED }));
+      await settle();
+      await settle();
+
+      expect(toast()).toBe(
+        'Someone else marked the invoice as checked meanwhile, so the changes were not saved.',
+      );
+      expect(window().querySelector('form')).toBeNull();
+      expect(document.activeElement).toBe(button('Take back the check'));
     });
   });
 });

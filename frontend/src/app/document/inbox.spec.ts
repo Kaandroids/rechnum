@@ -41,6 +41,7 @@ function document(
     state: 'RECEIVED',
     duplicateOf: null,
     discardedAt: null,
+    invoiceChecked: false,
     ...details,
   };
 }

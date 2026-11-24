@@ -23,6 +23,7 @@ function summary(id: string, fileName: string, details: Partial<DocumentSummary>
     state: 'RECEIVED',
     duplicateOf: null,
     discardedAt: null,
+    invoiceChecked: false,
     ...details,
   } satisfies DocumentSummary;
 }
@@ -362,6 +363,32 @@ describe('DocumentWindow', () => {
     expect(component.changed()).toBe(true);
     await existing('Restore the existing file');
     expect(menuItems()).toContain('Restore the existing file');
+  });
+
+  // ADR 0046: a checked invoice keeps its document until the check is taken back.
+  it('offers no trash for a document whose invoice is checked, and says why', async () => {
+    const { http } = await open({ ...ORIGINAL, invoiceChecked: true });
+    file(http, 'doc-1');
+    await settle();
+
+    expect(button('Put in the trash')).toBeUndefined();
+    expect(text()).toContain('Checked: the document stays until the check is taken back.');
+  });
+
+  it('offers no trash for an original whose invoice is checked', async () => {
+    const { http } = await open(COPY);
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush({ ...ORIGINAL, invoiceChecked: true });
+    file(http, 'doc-3');
+    await settle();
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+
+    await existing('Open the existing file');
+    expect(menuItems()).toEqual(['Open the existing file']);
   });
 
   // The discarding happened: a failed read after it must not say otherwise.
