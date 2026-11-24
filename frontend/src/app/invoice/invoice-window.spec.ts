@@ -1179,6 +1179,14 @@ describe('InvoiceWindow', () => {
       expect(text()).toContain('The check is taken back. The invoice can be changed again.');
     });
 
+    // On a phone the bar sticks to the bottom: a focused control is scrolled clear of it.
+    it('keeps room under a focused control for the bar, for members who may check', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      expect(window().classList).toContain('max-md:scroll-pb-32');
+    });
+
     it('names a deleted account as such', async () => {
       const { http } = await open(SUMMARY, ACCOUNTANT);
       await loaded(http, detail({ checked: { by: {}, at: '2026-11-24T10:00:00Z' } }));
@@ -1266,6 +1274,8 @@ describe('InvoiceWindow', () => {
 
       expect(toast()).toBe('You may no longer check invoices in this organization.');
       expect(button('Mark as checked')).toBeUndefined();
+      // Not back on the page: the button in focus is gone.
+      expect(document.activeElement?.id).toBe('head-document');
     });
 
     it("ends an edit that someone else's check made unsaveable, and says so", async () => {
