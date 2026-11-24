@@ -44,7 +44,7 @@ import {
   UiMenuTrigger,
   UiStatus,
 } from '../ui';
-import { actionReasonText, analysisLine, stoppedByAnalysis } from './analysis-line';
+import { actionReasonText, analysisLine, repeatsInvoice, stoppedByAnalysis } from './analysis-line';
 import { confirmDeletion, fileSize, inDoubt, lastDayKept, personName } from './document-format';
 import { PageToolbar } from './page-toolbar';
 import { PageZoom } from './page-zoom';
@@ -698,7 +698,10 @@ export class DocumentWindow {
   protected readonly actionReason = signal(this.reasonFrom(this.data.analysis));
 
   private reasonFrom(analysis: AnalysisResult | undefined): string | null {
-    return analysis && stoppedByAnalysis(this.document, analysis) && !this.document.actionReason
+    // The invoice it repeats is named only by its analysis.
+    return analysis &&
+      stoppedByAnalysis(this.document, analysis) &&
+      (!this.document.actionReason || analysis.state === 'REPEATS_INVOICE')
       ? analysisLine(analysis).text
       : actionReasonText(this.document, analysis?.kind);
   }
@@ -736,7 +739,10 @@ export class DocumentWindow {
     if (document.discardedAt) {
       return $localize`In the trash`;
     }
-    if (document.state === 'NEEDS_ATTENTION') {
+    if (
+      document.state === 'NEEDS_ATTENTION' ||
+      repeatsInvoice(document, document.id === this.document.id ? this.data.analysis : undefined)
+    ) {
       return $localize`Duplicate`;
     }
     return this.stopped(document) ? $localize`Action needed` : $localize`Received`;

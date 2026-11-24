@@ -46,7 +46,13 @@ import {
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
 import { InvoiceWindow, openInvoiceWindow } from '../invoice/invoice-window';
-import { AnalysisLine, analysisLine, AnalysisMark, stoppedByAnalysis } from './analysis-line';
+import {
+  AnalysisLine,
+  analysisLine,
+  AnalysisMark,
+  repeatsInvoice,
+  stoppedByAnalysis,
+} from './analysis-line';
 import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
 import { DocumentWindow, DocumentWindowResult, openDocumentWindow } from './document-window';
 
@@ -330,7 +336,7 @@ interface Cursor {
                         >{{ glyphs[line.mark] }}</span
                       >
                       <span class="min-w-0 wrap-anywhere">
-                        @if (line.mark === 'invoice') {
+                        @if (line.opens) {
                           <button
                             uiLink
                             type="button"
@@ -408,7 +414,10 @@ interface Cursor {
                   }}</span>
                   <span class="shrink-0 basis-36">
                     <!-- A copy in doubt first: deciding on it may settle the rest. -->
-                    @if (document.state === 'NEEDS_ATTENTION') {
+                    @if (
+                      document.state === 'NEEDS_ATTENTION' ||
+                      repeatsInvoice(document, analyses().get(document.id))
+                    ) {
                       <ui-status tone="attention" i18n>Duplicate</ui-status>
                     } @else if (needsAction(document)) {
                       <ui-status tone="attention" i18n>Action needed</ui-status>
@@ -1117,6 +1126,8 @@ export class Inbox {
       size: PAGE_SIZE,
     });
   }
+
+  protected readonly repeatsInvoice = repeatsInvoice;
 
   /** A document the analysis stopped needs a person, also when the list was read before it did. */
   protected needsAction(document: DocumentSummary): boolean {
