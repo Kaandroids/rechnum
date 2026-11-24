@@ -12,6 +12,7 @@ function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): 
     averageThreshold: 85,
     minimumThreshold: 70,
     values,
+    changes: [],
     ...details,
   };
 }
