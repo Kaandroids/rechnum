@@ -60,4 +60,33 @@ class AnalysisController {
         rateLimiter.consume(AnalysisRateLimits.RETRIES_PER_MEMBER, userId + ":" + member.organizationId());
         runs.retry(userId, documentId);
     }
+
+    /**
+     * Takes a document the analysis stopped as an invoice all the same (ADR 0048): one it took for no invoice, or for
+     * an invoice the organization has already. The analysis goes on, and every later run keeps the decision.
+     */
+    @PostMapping("/take-as-invoice")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Take a document the analysis stopped as an invoice")
+    @ApiResponse(responseCode = "204", description = "Taken; the analysis goes on")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The analysis did not stop it as no invoice or as a repeat, as after it was taken already, or"
+                    + " it is in the trash or in doubt as a copy",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Too many analyses started again; see Retry-After",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    void takeAsInvoice(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
+        var userId = AccessTokenClaims.userId(accessToken);
+        // Each starts the analysis again, as a retry does: counted with them.
+        rateLimiter.consume(AnalysisRateLimits.RETRIES_PER_MEMBER, userId + ":" + member.organizationId());
+        runs.takeAsInvoice(userId, documentId);
+    }
 }

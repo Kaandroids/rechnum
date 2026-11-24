@@ -664,6 +664,42 @@ paths:
       summary: Start a document's failed analysis again
       tags:
       - analysis
+  /api/organizations/current/documents/{documentId}/analysis/take-as-invoice:
+    post:
+      operationId: takeAsInvoice
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Taken; the analysis goes on
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "The analysis did not stop it as no invoice or as a repeat,\
+            \ as after it was taken already, or it is in the trash or in doubt as\
+            \ a copy"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many analyses started again; see Retry-After
+      summary: Take a document the analysis stopped as an invoice
+      tags:
+      - analysis
   /api/organizations/current/documents/{documentId}/discard:
     post:
       operationId: discardDocument
