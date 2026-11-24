@@ -386,6 +386,11 @@
         <source>Street</source>
       </segment>
     </unit>
+    <unit id="1875972505654568921">
+      <segment>
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is analysed as an invoice.</source>
+      </segment>
+    </unit>
     <unit id="1891099440805315549">
       <segment>
         <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
@@ -529,9 +534,19 @@
         <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
       </segment>
     </unit>
+    <unit id="2262997809916921182">
+      <segment>
+        <source>The analysis did not read this document as an invoice. Taken, it is analysed as one.</source>
+      </segment>
+    </unit>
     <unit id="2273088133016853024">
       <segment>
         <source>Leave</source>
+      </segment>
+    </unit>
+    <unit id="228131521306767835">
+      <segment>
+        <source>The analysis takes this document for an invoice the organization has already. Only take it if it is an invoice of its own, or it is booked twice.</source>
       </segment>
     </unit>
     <unit id="2283496213622505122">
@@ -625,6 +640,11 @@
     <unit id="2488802128673382183">
       <segment>
         <source>Forgot it?</source>
+      </segment>
+    </unit>
+    <unit id="2502574912012433061">
+      <segment>
+        <source>The decision holds when the document is analysed again, and the audit log names you.</source>
       </segment>
     </unit>
     <unit id="250318701288768096">
@@ -755,6 +775,11 @@
     <unit id="2875267369525662996">
       <segment>
         <source>1 file is still being uploaded</source>
+      </segment>
+    </unit>
+    <unit id="2876396081518939159">
+      <segment>
+        <source>Take as an invoice?</source>
       </segment>
     </unit>
     <unit id="2888943395204837945">
@@ -1452,6 +1477,11 @@
         <source>Not uploaded: only PDF files are taken.</source>
       </segment>
     </unit>
+    <unit id="4727610795752802729">
+      <segment>
+        <source>Take as an invoice</source>
+      </segment>
+    </unit>
     <unit id="4732813507229734904">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> is then no longer an owner of <ph id="1" equiv="organization" disp="organization"/> and gets an email about it.</source>
@@ -1999,6 +2029,11 @@
     <unit id="6246251761337335730">
       <segment>
         <source>Delete for good</source>
+      </segment>
+    </unit>
+    <unit id="6252996507091047627">
+      <segment>
+        <source>The analysis takes this document for the same invoice as <ph id="0" equiv="number" disp="repeated"/>. Only take it if it is an invoice of its own, or it is booked twice.</source>
       </segment>
     </unit>
     <unit id="6256550833968056563">

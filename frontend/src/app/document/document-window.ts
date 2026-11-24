@@ -590,6 +590,19 @@ export class DocumentWindow {
     };
     // A checked invoice keeps its document until the check is taken back (ADR 0046).
     const discards = this.document.invoiceChecked ? [] : [discard];
+    // The analysis stopped it as no invoice or a repeat: a person may say it is one (#348, ADR 0048).
+    if (!this.inDoubt() && this.stoppedAs()) {
+      return [
+        {
+          id: 'take-as-invoice',
+          label: $localize`Take as an invoice`,
+          variant: 'primary',
+          dialog: true,
+          run: () => void this.takeAsInvoice(),
+        },
+        ...discards,
+      ];
+    }
     return this.inDoubt()
       ? [
           {
@@ -850,6 +863,51 @@ export class DocumentWindow {
           notice: $localize`“${this.document.fileName}:fileName:” is in the trash.`,
           discarded: this.document,
           document: this.now(answer),
+        }),
+    );
+  }
+
+  /** Why the analysis stopped the document, if a person may take it as an invoice all the same. */
+  private stoppedAs(): 'NOT_AN_INVOICE' | 'REPEATS_INVOICE' | null {
+    const state = this.analysisOf(this.document)?.state;
+    const reason = this.document.actionReason;
+    if (reason === 'REPEATS_INVOICE' || state === 'REPEATS_INVOICE') {
+      return 'REPEATS_INVOICE';
+    }
+    return reason === 'NOT_AN_INVOICE' || state === 'NOT_AN_INVOICE' ? 'NOT_AN_INVOICE' : null;
+  }
+
+  /**
+   * Asked first, saying what the analysis took it for: the analysis then goes on as for an invoice,
+   * and every later run keeps the decision (ADR 0048).
+   */
+  protected async takeAsInvoice(): Promise<void> {
+    const stoppedAs = this.stoppedAs();
+    if (this.busy() || !stoppedAs) {
+      return;
+    }
+    const repeated = this.analysisOf(this.document)?.number;
+    const confirmed = await this.dialogs.confirm({
+      tone: 'consequential',
+      title: $localize`Take as an invoice?`,
+      text:
+        stoppedAs === 'REPEATS_INVOICE'
+          ? repeated
+            ? $localize`The analysis takes this document for the same invoice as ${repeated}:number:. Only take it if it is an invoice of its own, or it is booked twice.`
+            : $localize`The analysis takes this document for an invoice the organization has already. Only take it if it is an invoice of its own, or it is booked twice.`
+          : $localize`The analysis did not read this document as an invoice. Taken, it is analysed as one.`,
+      note: $localize`The decision holds when the document is analysed again, and the audit log names you.`,
+      action: $localize`Take as an invoice`,
+    });
+    if (!confirmed || this.destroyRef.destroyed) {
+      return;
+    }
+    await this.act(
+      () => firstValueFrom(this.analysisApi.takeAsInvoice(this.document.id)),
+      () =>
+        this.ref.close({
+          notice: $localize`“${this.document.fileName}:fileName:” is analysed as an invoice.`,
+          document: { ...this.document, actionReason: null },
         }),
     );
   }
