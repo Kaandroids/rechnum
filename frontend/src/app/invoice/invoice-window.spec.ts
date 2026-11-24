@@ -1157,6 +1157,10 @@ describe('InvoiceWindow', () => {
       expect(text(window().querySelector('ui-status')!)).toContain('Checked');
       expect(button('Edit Identity')).toBeUndefined();
       expect(text()).toContain('Checked by Anna Neumann on Nov 24, 2026');
+      // In the head: the bar keeps one line, as tall as the row under the pages.
+      expect(text(window().querySelector('[role="group"][aria-label="Check"]')!)).toBe(
+        'Take back the check',
+      );
       expect(text()).toContain('The invoice is marked as checked. It can no longer be changed.');
       // The same button, now to take the check back: focus stays on it.
       expect(document.activeElement).toBe(button('Take back the check'));
