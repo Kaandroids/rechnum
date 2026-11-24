@@ -484,6 +484,11 @@
         <source>Areas of the organization</source>
       </segment>
     </unit>
+    <unit id="2196459235779360083">
+      <segment>
+        <source>The check could not be saved. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
     <unit id="2199445424284781535">
       <segment>
         <source>Loading members…</source>
@@ -1021,6 +1026,11 @@
         <source>No</source>
       </segment>
     </unit>
+    <unit id="3552510858856007105">
+      <segment>
+        <source>Mark as checked</source>
+      </segment>
+    </unit>
     <unit id="3556237944038479405">
       <notes>
         <note category="description">reason for a change</note>
@@ -1089,6 +1099,11 @@
         <source>Owner</source>
       </segment>
     </unit>
+    <unit id="3718944320982410175">
+      <segment>
+        <source>Take back the check</source>
+      </segment>
+    </unit>
     <unit id="3729434216647239846">
       <segment>
         <source>1 invoice</source>
@@ -1117,6 +1132,11 @@
     <unit id="6500061599200357251">
       <segment>
         <source>Zoom in</source>
+      </segment>
+    </unit>
+    <unit id="6528742518494817004">
+      <segment>
+        <source>Someone else changed the check meanwhile. The invoice shows it as it is now.</source>
       </segment>
     </unit>
     <unit id="6534056417716630629">
@@ -1175,9 +1195,6 @@
       </segment>
     </unit>
     <unit id="5731972491580424912">
-      <notes>
-        <note category="description">kind of document</note>
-      </notes>
       <segment>
         <source>Invoice</source>
       </segment>
@@ -1308,6 +1325,11 @@
     <unit id="4423253549935469768">
       <segment>
         <source>Details</source>
+      </segment>
+    </unit>
+    <unit id="4430714593186874614">
+      <segment>
+        <source>Checked</source>
       </segment>
     </unit>
     <unit id="4437192881082642318">
@@ -1658,6 +1680,11 @@
     <unit id="5383393371835174951">
       <segment>
         <source>Consistent: every entry up to no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedUpTo }}"/> matches its checksum and the entry before it. Checked on <ph id="1" equiv="INTERPOLATION_1" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
+      </segment>
+    </unit>
+    <unit id="5384028787156846843">
+      <segment>
+        <source>The invoice is marked as checked. It can no longer be changed.</source>
       </segment>
     </unit>
     <unit id="5392455880983989413">
@@ -2044,6 +2071,11 @@
         <source>No documents found</source>
       </segment>
     </unit>
+    <unit id="6437891726396407688">
+      <segment>
+        <source>Checked by <ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="date" disp="at"/></source>
+      </segment>
+    </unit>
     <unit id="6494213865687834581">
       <segment>
         <source>Request a new link</source>
@@ -2090,6 +2122,11 @@
     <unit id="6704791554179160879">
       <segment>
         <source>Invoices with a value to check appear here.</source>
+      </segment>
+    </unit>
+    <unit id="6715311707298968907">
+      <segment>
+        <source>You may no longer check invoices in this organization.</source>
       </segment>
     </unit>
     <unit id="6715427768585686995">
@@ -2153,6 +2190,11 @@
     <unit id="6835658388850938359">
       <segment>
         <source>No reason</source>
+      </segment>
+    </unit>
+    <unit id="6841372136250909193">
+      <segment>
+        <source>Checked: the document stays until the check is taken back.</source>
       </segment>
     </unit>
     <unit id="6855409030977157389">
@@ -2233,6 +2275,11 @@
     <unit id="2993960130100275851">
       <segment>
         <source>This invitation is for <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ invitation.email }}"/></pc>. You are signed in as <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ current.email }}"/></pc>.</source>
+      </segment>
+    </unit>
+    <unit id="7023282874837098599">
+      <segment>
+        <source>Someone else marked the invoice as checked meanwhile, so the changes were not saved.</source>
       </segment>
     </unit>
     <unit id="7029149153333026398">
@@ -2514,6 +2561,11 @@
     <unit id="7773181841589069602">
       <segment>
         <source>Blue outline</source>
+      </segment>
+    </unit>
+    <unit id="77798740521168448">
+      <segment>
+        <source>The check is taken back. The invoice can be changed again.</source>
       </segment>
     </unit>
     <unit id="5535679608577687264">
@@ -3107,6 +3159,11 @@
     <unit id="9038296584036732466">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
+      </segment>
+    </unit>
+    <unit id="9041078670559726454">
+      <segment>
+        <source>Check</source>
       </segment>
     </unit>
     <unit id="1444218700546317190">

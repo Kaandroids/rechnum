@@ -577,6 +577,12 @@
         <target>Bereiche der Organisation</target>
       </segment>
     </unit>
+    <unit id="2196459235779360083">
+      <segment state="translated">
+        <source>The check could not be saved. Please try again in a few minutes.</source>
+        <target>Die Prüfung konnte nicht gespeichert werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
+      </segment>
+    </unit>
     <unit id="2199445424284781535">
       <segment state="translated">
         <source>Loading members…</source>
@@ -1219,6 +1225,12 @@
         <target>Nein</target>
       </segment>
     </unit>
+    <unit id="3552510858856007105">
+      <segment state="translated">
+        <source>Mark as checked</source>
+        <target>Als geprüft markieren</target>
+      </segment>
+    </unit>
     <unit id="3556237944038479405">
       <notes>
         <note category="description">reason for a change</note>
@@ -1300,6 +1312,12 @@
         <target>Inhaber</target>
       </segment>
     </unit>
+    <unit id="3718944320982410175">
+      <segment state="translated">
+        <source>Take back the check</source>
+        <target>Prüfung zurücknehmen</target>
+      </segment>
+    </unit>
     <unit id="3729434216647239846">
       <segment state="translated">
         <source>1 invoice</source>
@@ -1334,6 +1352,12 @@
       <segment state="translated">
         <source>Zoom in</source>
         <target>Vergrößern</target>
+      </segment>
+    </unit>
+    <unit id="6528742518494817004">
+      <segment state="translated">
+        <source>Someone else changed the check meanwhile. The invoice shows it as it is now.</source>
+        <target>Jemand anderes hat die Prüfung inzwischen geändert. Die Rechnung wird so gezeigt, wie sie jetzt ist.</target>
       </segment>
     </unit>
     <unit id="6534056417716630629">
@@ -1403,9 +1427,6 @@
       </segment>
     </unit>
     <unit id="5731972491580424912">
-      <notes>
-        <note category="description">kind of document</note>
-      </notes>
       <segment state="translated">
         <source>Invoice</source>
         <target>Rechnung</target>
@@ -1562,6 +1583,12 @@
       <segment state="translated">
         <source>Details</source>
         <target>Details</target>
+      </segment>
+    </unit>
+    <unit id="4430714593186874614">
+      <segment state="translated">
+        <source>Checked</source>
+        <target>Geprüft</target>
       </segment>
     </unit>
     <unit id="4437192881082642318">
@@ -1982,6 +2009,12 @@
       <segment state="translated">
         <source>Consistent: every entry up to no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedUpTo }}"/> matches its checksum and the entry before it. Checked on <ph id="1" equiv="INTERPOLATION_1" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
         <target>Stimmig: Jeder Eintrag bis Nr. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedUpTo }}"/> passt zu seiner Prüfsumme und zum Eintrag davor. Geprüft am <ph id="1" equiv="INTERPOLATION_1" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="5384028787156846843">
+      <segment state="translated">
+        <source>The invoice is marked as checked. It can no longer be changed.</source>
+        <target>Die Rechnung ist als geprüft markiert. Sie kann nicht mehr geändert werden.</target>
       </segment>
     </unit>
     <unit id="5392455880983989413">
@@ -2441,6 +2474,12 @@
         <target>Keine Belege gefunden</target>
       </segment>
     </unit>
+    <unit id="6437891726396407688">
+      <segment state="translated">
+        <source>Checked by <ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="date" disp="at"/></source>
+        <target>Geprüft von <ph id="0" equiv="name" disp="name"/> am <ph id="1" equiv="date" disp="at"/></target>
+      </segment>
+    </unit>
     <unit id="6494213865687834581">
       <segment state="translated">
         <source>Request a new link</source>
@@ -2496,6 +2535,12 @@
       <segment state="translated">
         <source>Invoices with a value to check appear here.</source>
         <target>Hier erscheinen Rechnungen mit einer Angabe, die zu prüfen ist.</target>
+      </segment>
+    </unit>
+    <unit id="6715311707298968907">
+      <segment state="translated">
+        <source>You may no longer check invoices in this organization.</source>
+        <target>Sie dürfen in dieser Organisation keine Rechnungen mehr prüfen.</target>
       </segment>
     </unit>
     <unit id="6715427768585686995">
@@ -2571,6 +2616,12 @@
       <segment state="translated">
         <source>No reason</source>
         <target>Kein Grund</target>
+      </segment>
+    </unit>
+    <unit id="6841372136250909193">
+      <segment state="translated">
+        <source>Checked: the document stays until the check is taken back.</source>
+        <target>Geprüft: Der Beleg bleibt, bis die Prüfung zurückgenommen wird.</target>
       </segment>
     </unit>
     <unit id="6855409030977157389">
@@ -2667,6 +2718,12 @@
       <segment state="translated">
         <source>This invitation is for <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ invitation.email }}"/></pc>. You are signed in as <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ current.email }}"/></pc>.</source>
         <target>Diese Einladung gilt für <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ invitation.email }}"/></pc>. Sie sind als <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ current.email }}"/></pc> angemeldet.</target>
+      </segment>
+    </unit>
+    <unit id="7023282874837098599">
+      <segment state="translated">
+        <source>Someone else marked the invoice as checked meanwhile, so the changes were not saved.</source>
+        <target>Jemand anderes hat die Rechnung inzwischen als geprüft markiert. Die Änderungen wurden daher nicht gespeichert.</target>
       </segment>
     </unit>
     <unit id="7029149153333026398">
@@ -3003,6 +3060,12 @@
       <segment state="translated">
         <source>Blue outline</source>
         <target>Blauer Rahmen</target>
+      </segment>
+    </unit>
+    <unit id="77798740521168448">
+      <segment state="translated">
+        <source>The check is taken back. The invoice can be changed again.</source>
+        <target>Die Prüfung ist zurückgenommen. Die Rechnung kann wieder geändert werden.</target>
       </segment>
     </unit>
     <unit id="5535679608577687264">
@@ -3712,6 +3775,12 @@
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
         <target>„<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ wurde endgültig gelöscht. Im Protokoll ist vermerkt, dass es die Datei gab.</target>
+      </segment>
+    </unit>
+    <unit id="9041078670559726454">
+      <segment state="translated">
+        <source>Check</source>
+        <target>Prüfung</target>
       </segment>
     </unit>
     <unit id="1444218700546317190">
