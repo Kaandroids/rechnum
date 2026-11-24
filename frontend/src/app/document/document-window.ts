@@ -366,6 +366,10 @@ interface Action {
                 <dt class="text-xs text-muted" i18n>Checksum</dt>
                 <!-- Its ends tell files apart at a glance; the whole is in the audit log. -->
                 <dd class="font-mono text-xs">{{ shortChecksum }}</dd>
+                @if (document.invoiceChecked) {
+                  <dt class="text-xs text-muted" i18n>Invoice</dt>
+                  <dd i18n>Checked: the document stays until the check is taken back.</dd>
+                }
                 @if (document.discardedAt; as discardedAt) {
                   <dt class="text-xs text-muted" i18n>In the trash</dt>
                   <dd i18n>
@@ -578,6 +582,10 @@ export class DocumentWindow {
           ]
         : [restore];
     }
+    // A checked invoice keeps its document until the check is taken back (ADR 0046).
+    if (this.document.invoiceChecked) {
+      return [];
+    }
     const discard: Action = {
       id: 'discard',
       label: $localize`Put in the trash`,
@@ -624,14 +632,16 @@ export class DocumentWindow {
       return [];
     }
     if (!original.discardedAt) {
-      return [
-        {
-          id: 'discard-original',
-          label: $localize`Put the existing file in the trash`,
-          variant: 'danger-secondary',
-          run: () => void this.discardOriginal(original),
-        },
-      ];
+      return original.invoiceChecked
+        ? []
+        : [
+            {
+              id: 'discard-original',
+              label: $localize`Put the existing file in the trash`,
+              variant: 'danger-secondary',
+              run: () => void this.discardOriginal(original),
+            },
+          ];
     }
     const restore: Action = {
       id: 'restore-original',
