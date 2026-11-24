@@ -582,16 +582,14 @@ export class DocumentWindow {
           ]
         : [restore];
     }
-    // A checked invoice keeps its document until the check is taken back (ADR 0046).
-    if (this.document.invoiceChecked) {
-      return [];
-    }
     const discard: Action = {
       id: 'discard',
       label: $localize`Put in the trash`,
       variant: 'danger-secondary',
       run: () => void this.discard(),
     };
+    // A checked invoice keeps its document until the check is taken back (ADR 0046).
+    const discards = this.document.invoiceChecked ? [] : [discard];
     return this.inDoubt()
       ? [
           {
@@ -600,21 +598,25 @@ export class DocumentWindow {
             variant: 'primary',
             run: () => void this.keep(),
           },
-          discard,
+          ...discards,
         ]
-      : [discard];
+      : discards;
   });
 
   /** In the comparison, the decisions on the new file, named after the file, not a voucher. */
   protected readonly compareActions = computed<Action[]>(() =>
     this.canEdit() && this.inDoubt()
       ? [
-          {
-            id: 'discard',
-            label: $localize`Put the new file in the trash`,
-            variant: 'danger-secondary',
-            run: () => void this.discard(),
-          },
+          ...(this.document.invoiceChecked
+            ? []
+            : [
+                {
+                  id: 'discard',
+                  label: $localize`Put the new file in the trash`,
+                  variant: 'danger-secondary' as const,
+                  run: () => void this.discard(),
+                },
+              ]),
           {
             id: 'keep',
             label: $localize`Keep the new file`,
