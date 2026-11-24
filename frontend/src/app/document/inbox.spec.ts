@@ -1456,6 +1456,11 @@ describe('Inbox', () => {
       );
       expect(line(fixture, 'doc-2')).toBe('◌ Being analysed…');
       expect(line(fixture, 'doc-3')).toBe('◆ Not an invoice: Reminder');
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          '#document-doc-3 p span:last-child span',
+        )!.classList,
+      ).toContain('text-attention-ink');
       expect(line(fixture, 'doc-4')).toBe(
         '◆ Several documents in one file: please upload them one by one',
       );
@@ -1540,6 +1545,12 @@ describe('Inbox', () => {
         '◆ The same invoice as RE-2026-11-4711, which is here already : open the invoice',
       );
       expect(rows(fixture)[0].split(' | ').at(-1)).toBe('Duplicate');
+      // In the colour of what asks for action, underlined as it opens an invoice.
+      const link = (fixture.nativeElement as HTMLElement).querySelector(
+        '#document-doc-9 p button',
+      )!;
+      expect(link.classList).toContain('text-attention-ink!');
+      expect(link.classList).toContain('underline');
 
       findButton(
         fixture,

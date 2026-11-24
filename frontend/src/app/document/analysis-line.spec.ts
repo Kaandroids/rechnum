@@ -35,6 +35,13 @@ describe('analysisLine', () => {
       text: 'The same invoice as RE-1, which is in the trash',
       opens: false,
     });
+    // An invoice that is there but has no number is not said to be deleted.
+    expect(repeats({ invoiceId: 'inv-1', repeatsGone: false }).text).toBe(
+      'The same invoice as one that is here already',
+    );
+    expect(repeats({ invoiceId: 'inv-1', repeatsGone: true }).text).toBe(
+      'The same invoice as one in the trash',
+    );
     expect(repeats({ repeatsGone: true })).toEqual({
       mark: 'attention',
       text: 'The same invoice as one that has been deleted',
