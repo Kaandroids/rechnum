@@ -151,6 +151,62 @@ class RepeatedInvoicesTest {
         assertThat(AuditTrail.actions(superuser, organization)).contains("invoice.analysed_again");
     }
 
+    // The sender by the surest field both invoices have: one read without a VAT id is still the same sender.
+    @Test
+    void comparesTheSenderByAFieldBothInvoicesHave() throws IOException {
+        var original = invoiceOf(analysed(INVOICE));
+        superuser
+                .sql("delete from invoice_fields where invoice_id = ? and field = 'sender.vatId'")
+                .param(original)
+                .update();
+
+        assertThat(invoices(analysed(AGAIN))).isZero();
+    }
+
+    // Without a sender field both have, the sender cannot be told: the invoice is taken as new.
+    @Test
+    void anInvoiceWithoutASenderFieldInCommonIsNew() throws IOException {
+        var original = invoiceOf(analysed(INVOICE));
+        superuser.sql("""
+                        delete from invoice_fields where invoice_id = ?
+                        and field in ('sender.vatId', 'sender.taxNumber', 'sender.name')""").param(original).update();
+
+        assertThat(invoices(analysed(AGAIN))).isOne();
+    }
+
+    // Two VAT ids that differ are two senders, whatever their names say.
+    @Test
+    void aDifferentVatIdIsAnotherSender() throws IOException {
+        var original = invoiceOf(analysed(INVOICE));
+        superuser
+                .sql("update invoice_fields set value = 'DE811569869' where invoice_id = ? and field = 'sender.vatId'")
+                .param(original)
+                .update();
+
+        assertThat(invoices(analysed(AGAIN))).isOne();
+    }
+
+    // A run started again looks anew: what an earlier run found may have changed meanwhile.
+    @Test
+    void aRunStartedAgainLooksForTheInvoiceAnew() throws IOException {
+        var rescanned = analysed(AGAIN);
+        var document = analysed(INVOICE);
+        assertThat(invoices(document)).isZero();
+        discard(rescanned);
+        superuser
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .param(document)
+                .update();
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/documents/{id}/analysis/retry", document)
+                        .with(accountant.accessToken()))
+                .hasStatus(org.springframework.http.HttpStatus.NO_CONTENT);
+
+        worker.work();
+
+        assertThat(invoices(document)).isOne();
+    }
+
     @Test
     void anotherOrganizationsInvoiceIsNotRepeated() throws IOException {
         analysed(INVOICE);

@@ -54,7 +54,13 @@ class DocumentReadingRunTest {
         assertThat(statusOf(run)).isEqualTo("DONE");
         assertThat(steps(run))
                 .containsExactly(
-                        "inspect DONE", "read DONE", "gate DONE", "normalise DONE", "locate DONE", "assess DONE");
+                        "inspect DONE",
+                        "read DONE",
+                        "gate DONE",
+                        "normalise DONE",
+                        "repeat DONE",
+                        "locate DONE",
+                        "assess DONE");
         assertThat(gate(run)).isEqualTo("INVOICE");
         var places = json.readTree(superuser
                 .sql("select output::text from analysis_steps where run_id = ? and step = 'locate'")
