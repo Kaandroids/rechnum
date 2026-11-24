@@ -217,6 +217,35 @@ class CheckingInvoicesTest {
         assertThat(discarding.get()).hasStatus(HttpStatus.CONFLICT);
     }
 
+    // No run reaches a checked invoice today; should one, it fails rather than write over what a person checked.
+    @Test
+    void aRunThatReachesACheckedInvoiceFailsInsteadOfChangingIt() {
+        check();
+        var hash = superuser
+                .sql("select values_hash from invoices where id = ?")
+                .param(invoice)
+                .query(String.class)
+                .single();
+        superuser
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .param(document)
+                .update();
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/documents/{id}/analysis/retry", document)
+                        .with(accountant.accessToken()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        worker.work();
+
+        assertThat(superuser
+                        .sql("select values_hash from invoices where id = ? and checked_at is not null")
+                        .param(invoice)
+                        .query(String.class)
+                        .single())
+                .isEqualTo(hash);
+        assertThat(AuditTrail.actions(superuser, organization)).doesNotContain("invoice.analysed_again");
+    }
+
     @Test
     void anInvoiceWhoseDocumentIsInTheTrashCannotBeChecked() {
         assertThat(discard()).hasStatusOk();
