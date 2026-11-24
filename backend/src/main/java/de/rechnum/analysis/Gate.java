@@ -16,7 +16,7 @@ import tools.jackson.databind.JsonNode;
  *
  * <p>A document that does not pass gets no invoice, and the run is over: nothing after the gate is worked or paid for.
  *
- * <p>The document then asks for a person's action in the inbox and says why (ADR 0043). TODO(#343): a person can let it
+ * <p>The document then asks for a person's action in the inbox and says why (ADR 0043). TODO(#348): a person can let it
  * through as an invoice; until then a document the gate stops has no way on but the trash.
  */
 @Component

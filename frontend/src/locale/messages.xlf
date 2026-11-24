@@ -191,6 +191,11 @@
         <source>No invoices found</source>
       </segment>
     </unit>
+    <unit id="8950939535967326667">
+      <segment>
+        <source>The same invoice as one that is here already</source>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment>
         <source>Name</source>
@@ -294,6 +299,11 @@
     <unit id="1616102757855967475">
       <segment>
         <source>All</source>
+      </segment>
+    </unit>
+    <unit id="1633278272166665023">
+      <segment>
+        <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is here already</source>
       </segment>
     </unit>
     <unit id="1637533236337283397">
@@ -695,6 +705,11 @@
     <unit id="2686999751911304140">
       <segment>
         <source>The audit log keeps a note that this file existed and that you deleted it.</source>
+      </segment>
+    </unit>
+    <unit id="2704028845517362085">
+      <segment>
+        <source>This invoice is here already: the same sender, number and date</source>
       </segment>
     </unit>
     <unit id="2723093998383429541">
@@ -1612,6 +1627,11 @@
         <source>Checking the entries…</source>
       </segment>
     </unit>
+    <unit id="5164633811662037252">
+      <segment>
+        <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is in the trash</source>
+      </segment>
+    </unit>
     <unit id="5203279511751768967">
       <segment>
         <source>From</source>
@@ -1670,6 +1690,11 @@
     <unit id="5353907124272192157">
       <segment>
         <source>The period ends before it starts.</source>
+      </segment>
+    </unit>
+    <unit id="536122034635056043">
+      <segment>
+        <source>The same invoice as one in the trash</source>
       </segment>
     </unit>
     <unit id="5377078063439833222">
@@ -1881,6 +1906,11 @@
     <unit id="6057885441363582668">
       <segment>
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
+      </segment>
+    </unit>
+    <unit id="606020276180690038">
+      <segment>
+        <source>The same invoice as one that has been deleted</source>
       </segment>
     </unit>
     <unit id="6068731871817468323">

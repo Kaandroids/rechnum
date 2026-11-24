@@ -1456,6 +1456,11 @@ describe('Inbox', () => {
       );
       expect(line(fixture, 'doc-2')).toBe('◌ Being analysed…');
       expect(line(fixture, 'doc-3')).toBe('◆ Not an invoice: Reminder');
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          '#document-doc-3 p span:last-child span',
+        )!.classList,
+      ).toContain('text-attention-ink');
       expect(line(fixture, 'doc-4')).toBe(
         '◆ Several documents in one file: please upload them one by one',
       );
@@ -1510,6 +1515,49 @@ describe('Inbox', () => {
 
       expect(rows(fixture)[0].split(' | ').at(-1)).toBe('Action needed');
       expect(line(fixture, 'doc-1')).toBe('');
+    });
+
+    // #343: the same invoice in another file is listed as a duplicate, and opens the invoice it repeats.
+    it('names the invoice a document repeats, lists it as a duplicate and opens that invoice', async () => {
+      const { fixture, http } = await render();
+      counts(http);
+      list(http).flush({
+        documents: [
+          document('doc-9', 'RE-2026-11-4711_neu_gescannt.pdf', {
+            actionReason: 'REPEATS_INVOICE',
+          }),
+        ],
+      });
+      await settle(fixture);
+      analysis(http).flush([
+        {
+          documentId: 'doc-9',
+          state: 'REPEATS_INVOICE',
+          invoiceId: 'inv-1',
+          number: 'RE-2026-11-4711',
+          sender: 'Kaiser Bürobedarf GmbH',
+          repeatsGone: false,
+        },
+      ]);
+      await settle(fixture);
+
+      expect(line(fixture, 'doc-9')).toBe(
+        '◆ The same invoice as RE-2026-11-4711, which is here already : open the invoice',
+      );
+      expect(rows(fixture)[0].split(' | ').at(-1)).toBe('Duplicate');
+      // In the colour of what asks for action, underlined as it opens an invoice.
+      const link = (fixture.nativeElement as HTMLElement).querySelector(
+        '#document-doc-9 p button',
+      )!;
+      expect(link.classList).toContain('text-attention-ink!');
+      expect(link.classList).toContain('underline');
+
+      findButton(
+        fixture,
+        'The same invoice as RE-2026-11-4711, which is here already: open the invoice',
+      )!.click();
+      await settle(fixture);
+      http.expectOne(INVOICE);
     });
 
     it('opens the invoice a document became', async () => {

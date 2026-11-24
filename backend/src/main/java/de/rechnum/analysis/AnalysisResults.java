@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -43,6 +44,7 @@ class AnalysisResults {
         var lastRuns = jdbc.sql("""
                         select distinct on (r.document_id) r.document_id, r.status, r.cannot_be_analysed,
                                gate.output ->> 'result' as gate,
+                               repeat.output ->> 'result' as repeat, repeat.output ->> 'invoice' as repeats,
                                read.output #>> '{document,kind,value}' as kind
                         from analysis_runs r
                         join document_standing d
@@ -50,6 +52,9 @@ class AnalysisResults {
                         left join analysis_steps gate
                             on gate.tenant_id = r.tenant_id and gate.run_id = r.id and gate.step = 'gate'
                             and gate.status = 'DONE'
+                        left join analysis_steps repeat
+                            on repeat.tenant_id = r.tenant_id and repeat.run_id = r.id and repeat.step = 'repeat'
+                            and repeat.status = 'DONE'
                         left join analysis_steps read
                             on read.tenant_id = r.tenant_id and read.run_id = r.id and read.step = 'read'
                             and read.status = 'DONE'
@@ -62,13 +67,23 @@ class AnalysisResults {
                         row.getString("status"),
                         row.getString("cannot_be_analysed"),
                         row.getString("gate"),
+                        Repetition.Result.REPEATS_INVOICE.name().equals(row.getString("repeat"))
+                                ? UUID.fromString(row.getString("repeats"))
+                                : null,
                         row.getString("kind")))
                 .list();
         var invoicesOf = invoices.ofDocuments(
                 organizationId,
                 lastRuns.stream()
-                        .filter(run -> "INVOICE".equals(run.gate()))
+                        .filter(run -> "INVOICE".equals(run.gate()) && run.repeats() == null)
                         .map(LastRun::documentId)
+                        .toList());
+        var repeated = invoices.named(
+                organizationId,
+                lastRuns.stream()
+                        .map(LastRun::repeats)
+                        .filter(Objects::nonNull)
+                        .distinct()
                         .toList());
         var results = new ArrayList<AnalysisResult>();
         for (var run : lastRuns) {
@@ -84,8 +99,12 @@ class AnalysisResults {
                                     null,
                                     null,
                                     null,
-                                    run.cannotBeAnalysed());
-                case "DONE" -> done(run, invoicesOf.get(run.documentId()));
+                                    run.cannotBeAnalysed(),
+                                    null);
+                case "DONE" ->
+                    run.repeats() != null
+                            ? repeats(run, repeated.get(run.repeats()))
+                            : done(run, invoicesOf.get(run.documentId()));
                 // Its document went to the trash; restored, it has a newer run.
                 case "CANCELLED" -> null;
                 default ->
@@ -108,14 +127,38 @@ class AnalysisResults {
                             "Run of document " + run.documentId() + " passed the gate but left no invoice");
                 }
                 yield new AnalysisResult(
-                        run.documentId(), State.INVOICE, invoice.id(), invoice.number(), invoice.sender(), null, null);
+                        run.documentId(),
+                        State.INVOICE,
+                        invoice.id(),
+                        invoice.number(),
+                        invoice.sender(),
+                        null,
+                        null,
+                        null);
             }
             case "NOT_AN_INVOICE" ->
-                new AnalysisResult(run.documentId(), State.NOT_AN_INVOICE, null, null, null, run.kind(), null);
+                new AnalysisResult(run.documentId(), State.NOT_AN_INVOICE, null, null, null, run.kind(), null, null);
             case "SEVERAL_DOCUMENTS" -> AnalysisResult.of(run.documentId(), State.SEVERAL_DOCUMENTS);
             default ->
                 throw new IllegalStateException("Run of document " + run.documentId() + " is done without a gate");
         };
+    }
+
+    /** The invoice it repeats, as its document names it; gone if its document was deleted for good meanwhile. */
+    private static AnalysisResult repeats(LastRun run, Invoices.@Nullable Named original) {
+        return original == null
+                // Deleted for good meanwhile: what it was is gone with it.
+                ? new AnalysisResult(
+                        run.documentId(), State.REPEATS_INVOICE, null, null, null, null, null, Boolean.TRUE)
+                : new AnalysisResult(
+                        run.documentId(),
+                        State.REPEATS_INVOICE,
+                        original.id(),
+                        original.number(),
+                        original.sender(),
+                        null,
+                        null,
+                        original.inTrash());
     }
 
     private record LastRun(
@@ -123,16 +166,20 @@ class AnalysisResults {
             String status,
             @Nullable String cannotBeAnalysed,
             @Nullable String gate,
+            @Nullable UUID repeats,
             @Nullable String kind) {}
 
     /**
      * What the analysis made of a document.
      *
-     * @param invoiceId the invoice, for {@code INVOICE}
-     * @param number the invoice's number as printed, for {@code INVOICE}
-     * @param sender the sender's name as printed, for {@code INVOICE}
+     * @param invoiceId the invoice, for {@code INVOICE}; the invoice it repeats, for {@code REPEATS_INVOICE}, unless
+     *     that is deleted for good
+     * @param number the invoice's number as printed, for {@code INVOICE} and {@code REPEATS_INVOICE}
+     * @param sender the sender's name as printed, for {@code INVOICE} and {@code REPEATS_INVOICE}
      * @param kind the kind of document as call A names it, such as {@code MAHNUNG}, for {@code NOT_AN_INVOICE}
      * @param reason why it cannot be analysed, such as {@code ENCRYPTED}, for {@code CANNOT_BE_ANALYSED}
+     * @param repeatsGone for {@code REPEATS_INVOICE}: whether the invoice it repeats is in the trash or deleted for
+     *     good, so this document may be the only one left
      */
     record AnalysisResult(
             UUID documentId,
@@ -147,10 +194,11 @@ class AnalysisResults {
             @Schema(types = {"string", "null"}) @Nullable String number,
             @Schema(types = {"string", "null"}) @Nullable String sender,
             @Schema(types = {"string", "null"}) @Nullable String kind,
-            @Schema(types = {"string", "null"}) @Nullable String reason) {
+            @Schema(types = {"string", "null"}) @Nullable String reason,
+            @Schema(types = {"boolean", "null"}) @Nullable Boolean repeatsGone) {
 
         static AnalysisResult of(UUID documentId, State state) {
-            return new AnalysisResult(documentId, state, null, null, null, null, null);
+            return new AnalysisResult(documentId, state, null, null, null, null, null, null);
         }
     }
 
@@ -163,6 +211,8 @@ class AnalysisResults {
         NOT_AN_INVOICE,
         /** The file holds several documents: it asks for a person's action. */
         SEVERAL_DOCUMENTS,
+        /** The organization has this invoice already (#343): it asks for a person's action. */
+        REPEATS_INVOICE,
         /** Failed in a way that may pass: a person may start it again. */
         FAILED,
         /** Trying again would not make the file readable (ADR 0040). */

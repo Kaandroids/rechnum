@@ -3,7 +3,7 @@ import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { DocumentSummary, Permission } from '../api';
+import { DocumentSummary, Permission, AnalysisResult } from '../api';
 import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
@@ -70,7 +70,11 @@ describe('DocumentWindow', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
   });
 
-  async function open(document: DocumentSummary, permissions: Permission[] = OWNER) {
+  async function open(
+    document: DocumentSummary,
+    permissions: Permission[] = OWNER,
+    analysis?: AnalysisResult,
+  ) {
     renderer = new FakeRenderer();
     TestBed.configureTestingModule({
       providers: [
@@ -89,7 +93,7 @@ describe('DocumentWindow', () => {
     answerSelection('org-1');
     await selected;
     // As the inbox opens it, with its overlay's settings.
-    const ref = openDocumentWindow(TestBed.inject(Dialog), document);
+    const ref = openDocumentWindow(TestBed.inject(Dialog), document, analysis);
     const closed = firstValueFrom(ref.closed);
     await settle();
     return { http, closed, window: ref.componentInstance! };
@@ -173,6 +177,39 @@ describe('DocumentWindow', () => {
 
     expect(text()).toContain(
       'Action needed Several documents in one file: please upload them one by one',
+    );
+    http.expectNone((request) => request.url === `${DOCUMENTS}/analysis`);
+  });
+
+  // #343: listed as a duplicate, naming the invoice it repeats when the inbox gave its analysis.
+  it('says a document repeats an invoice, naming it when its analysis is given', async () => {
+    const repeats = { ...ORIGINAL, actionReason: 'REPEATS_INVOICE' as const };
+    const { http } = await open(repeats, OWNER, {
+      documentId: 'doc-1',
+      state: 'REPEATS_INVOICE',
+      invoiceId: 'inv-1',
+      number: 'RE-2026-11-4711',
+      repeatsGone: false,
+    });
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+
+    expect(text()).toContain('Duplicate PDF');
+    expect(text()).toContain(
+      'Action needed The same invoice as RE-2026-11-4711, which is here already',
+    );
+  });
+
+  it('says a document repeats an invoice without its analysis, without asking for it', async () => {
+    const { http } = await open({ ...ORIGINAL, actionReason: 'REPEATS_INVOICE' });
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+
+    expect(text()).toContain('Duplicate PDF');
+    expect(text()).toContain(
+      'Action needed This invoice is here already: the same sender, number and date',
     );
     http.expectNone((request) => request.url === `${DOCUMENTS}/analysis`);
   });

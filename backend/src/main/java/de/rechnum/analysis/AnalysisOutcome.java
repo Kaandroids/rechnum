@@ -53,21 +53,31 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
     public void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given) {
         var gate = given.get("gate");
         var read = given.get("read");
+        var repeat = given.get("repeat");
+        var repeats = repeat != null
+                && Repetition.Result.REPEATS_INVOICE
+                        .name()
+                        .equals(repeat.path("result").asString(""));
         var result = Gate.Result.valueOf(gate.get("result").asString());
-        // A document the gate stopped asks for a person's action and says why; one it let through no longer does,
-        // whatever an earlier run said (ADR 0043).
+        // A document a step stopped asks for a person's action and says why; one let through no longer does, whatever
+        // an earlier run said (ADR 0043).
         documents.analysed(
                 organizationId,
                 documentId,
-                switch (result) {
-                    case INVOICE -> null;
-                    case NOT_AN_INVOICE -> DocumentActionReason.NOT_AN_INVOICE;
-                    case SEVERAL_DOCUMENTS -> DocumentActionReason.SEVERAL_DOCUMENTS;
-                });
+                repeats
+                        ? DocumentActionReason.REPEATS_INVOICE
+                        : switch (result) {
+                            case INVOICE -> null;
+                            case NOT_AN_INVOICE -> DocumentActionReason.NOT_AN_INVOICE;
+                            case SEVERAL_DOCUMENTS -> DocumentActionReason.SEVERAL_DOCUMENTS;
+                        });
         var analysed = new LinkedHashMap<String, @Nullable Object>();
         analysed.put("run", runId);
-        analysed.put("result", result.name());
+        analysed.put("result", repeats ? Repetition.Result.REPEATS_INVOICE.name() : result.name());
         analysed.put("kind", read.at("/document/kind/value").asString());
+        if (repeats) {
+            analysed.put("repeats", repeat.get("invoice").asString());
+        }
         var assessed = given.get("assess");
         if (assessed != null) {
             // A person's corrections win over what this run read (ADR 0045): applied again to its reading.

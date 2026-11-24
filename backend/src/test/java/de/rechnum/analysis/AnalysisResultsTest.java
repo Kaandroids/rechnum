@@ -81,7 +81,8 @@ class AnalysisResultsTest {
                 .single();
         assertThat(done.get(invoice)).isEqualTo(json.readTree("""
                         {"documentId":"%s","state":"INVOICE","invoiceId":"%s","number":"RE-2026-11-4711",
-                         "sender":"Kaiser Bürobedarf GmbH","kind":null,"reason":null}""".formatted(invoice, invoiceId)));
+                         "sender":"Kaiser Bürobedarf GmbH","kind":null,"reason":null,
+                         "repeatsGone":null}""".formatted(invoice, invoiceId)));
         assertThat(done.get(newsletter).get("state").asString()).isEqualTo("NOT_AN_INVOICE");
         assertThat(done.get(newsletter).get("kind").asString()).isEqualTo("SONSTIGES");
         assertThat(done.get(unread).get("state").asString()).isEqualTo("FAILED");

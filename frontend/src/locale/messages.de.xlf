@@ -226,6 +226,12 @@
         <target>Keine Rechnungen gefunden</target>
       </segment>
     </unit>
+    <unit id="8950939535967326667">
+      <segment state="translated">
+        <source>The same invoice as one that is here already</source>
+        <target>Dieselbe Rechnung wie eine, die es schon gibt</target>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment state="translated">
         <source>Name</source>
@@ -350,6 +356,12 @@
       <segment state="translated">
         <source>All</source>
         <target>Alles</target>
+      </segment>
+    </unit>
+    <unit id="1633278272166665023">
+      <segment state="translated">
+        <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is here already</source>
+        <target>Dieselbe Rechnung wie <ph id="0" equiv="number" disp="number"/>, die es schon gibt</target>
       </segment>
     </unit>
     <unit id="1637533236337283397">
@@ -830,6 +842,12 @@
       <segment state="translated">
         <source>The audit log keeps a note that this file existed and that you deleted it.</source>
         <target>Im Protokoll bleibt vermerkt, dass es diese Datei gab und dass Sie sie gelöscht haben.</target>
+      </segment>
+    </unit>
+    <unit id="2704028845517362085">
+      <segment state="translated">
+        <source>This invoice is here already: the same sender, number and date</source>
+        <target>Diese Rechnung gibt es schon: gleicher Absender, gleiche Nummer, gleiches Datum</target>
       </segment>
     </unit>
     <unit id="2723093998383429541">
@@ -1927,6 +1945,12 @@
         <target>Die Einträge werden geprüft …</target>
       </segment>
     </unit>
+    <unit id="5164633811662037252">
+      <segment state="translated">
+        <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is in the trash</source>
+        <target>Dieselbe Rechnung wie <ph id="0" equiv="number" disp="number"/>, die im Papierkorb liegt</target>
+      </segment>
+    </unit>
     <unit id="5203279511751768967">
       <segment state="translated">
         <source>From</source>
@@ -1997,6 +2021,12 @@
       <segment state="translated">
         <source>The period ends before it starts.</source>
         <target>Der Zeitraum endet, bevor er beginnt.</target>
+      </segment>
+    </unit>
+    <unit id="536122034635056043">
+      <segment state="translated">
+        <source>The same invoice as one in the trash</source>
+        <target>Dieselbe Rechnung wie eine im Papierkorb</target>
       </segment>
     </unit>
     <unit id="5377078063439833222">
@@ -2247,6 +2277,12 @@
       <segment state="translated">
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
         <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> erneuern</target>
+      </segment>
+    </unit>
+    <unit id="606020276180690038">
+      <segment state="translated">
+        <source>The same invoice as one that has been deleted</source>
+        <target>Dieselbe Rechnung wie eine, die gelöscht wurde</target>
       </segment>
     </unit>
     <unit id="6068731871817468323">

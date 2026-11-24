@@ -38,7 +38,7 @@ sequenceDiagram
 | List who uploaded documents, to filter by, named as the documents name them | Same | `GET …/documents/uploaders` |
 | Read one document in whichever view it is, such as the original a copy was found to be | Same | `GET …/documents/{id}` |
 | Download the original file | Same | `GET …/documents/{id}/file` |
-| Read what the analysis made of the documents a page shows: being analysed, an invoice with its number and sender, no invoice with its kind, several documents, failed, cannot be analysed; 1 to 100 at a time, so the page asks again while one is being analysed. The inbox shows it under each document (not in the trash) and asks again every 5 s for those being analysed (#348); the document window asks for the kind of one the analysis did not take as an invoice (#399) | Same | `GET …/documents/analysis?documentId=…` |
+| Read what the analysis made of the documents a page shows: being analysed, an invoice with its number and sender, no invoice with its kind, several documents, an invoice the organization has already (naming it, or saying it is in the trash or deleted, ADR 0047), failed, cannot be analysed; 1 to 100 at a time, so the page asks again while one is being analysed. The inbox shows it under each document (not in the trash) and asks again every 5 s for those being analysed (#348); the document window asks for the kind of one the analysis did not take as an invoice (#399) | Same | `GET …/documents/analysis?documentId=…` |
 
 - The backend streams the file from Cloud Storage after the permission check; there are no public or signed links (ADR 0030).
 - It is always sent as a download of a PDF (`Content-Disposition: attachment`, a name ending in `.pdf`, `nosniff`), so a browser never shows it as a page of rechnum (ADR 0031).
@@ -97,6 +97,6 @@ stateDiagram-v2
     Trash --> [*]: delete for good, or after the year following the discarding
 ```
 
-Why the analysis stopped a document is apart from the state too: `actionReason` is `NOT_AN_INVOICE` or `SEVERAL_DOCUMENTS` once a run's gate stopped it, and cleared by a later run that lets it through ([analysis](analysis.md), ADR 0043). Such a document is in the view "Action needed" as a copy in doubt is.
+Why the analysis stopped a document is apart from the state too: `actionReason` is `NOT_AN_INVOICE` or `SEVERAL_DOCUMENTS` once a run's gate stopped it, or `REPEATS_INVOICE` once its `repeat` step found that the organization has this invoice already (ADR 0047), and cleared by a later run that lets it through ([analysis](analysis.md), ADR 0043). Such a document is in the view "Action needed" as a copy in doubt is; one that repeats an invoice is listed as a duplicate, and is not let through by itself when the invoice it repeats goes to the trash later.
 
 Being in the trash is apart from the state: a restored document returns to the state it had, unless restoring finds an exact copy outside the trash of one never taken for a copy (ADR 0031). Keeping, discarding and restoring need `EDIT_DOCUMENTS` (#262); deleting from the trash `DELETE_DOCUMENTS`, owners and admins only (#263). A document whose invoice is checked is neither discarded nor deleted until the check is taken back (ADR 0046). Later milestones add released and exported; released documents are locked and cannot be discarded (ADR 0034).

@@ -54,3 +54,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0044](0044-reading-another-modules-rows-through-a-view.md) | Reading another module's rows through a view it publishes | Accepted |
 | [0045](0045-correcting-what-the-analysis-read.md) | Correcting what the analysis read | Accepted |
 | [0046](0046-checking-an-invoice.md) | Checking an invoice locks it and its document | Accepted |
+| [0047](0047-the-same-invoice-again.md) | The same invoice again gets no invoice of its own | Accepted |
