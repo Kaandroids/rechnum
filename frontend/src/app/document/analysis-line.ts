@@ -33,7 +33,8 @@ export function analysisLine(result: AnalysisResult): AnalysisLine {
 
 /**
  * The invoice the document repeats (#343, design canvas version 121, "Eingang · Beleg und Rechnung"),
- * opened from the line while it is there; one in the trash cannot be opened, and is said to be there.
+ * named, not linked: a link here opened the other invoice, which a person took for this one
+ * (product owner, 2026-11-24). The document's window compares the two.
  */
 function repeats(result: AnalysisResult): AnalysisLine {
   const number = result.number ?? null;
@@ -58,7 +59,7 @@ function repeats(result: AnalysisResult): AnalysisLine {
     text: number
       ? $localize`The same invoice as ${number}:number:, which is here already`
       : $localize`The same invoice as one that is here already`,
-    opens: true,
+    opens: false,
   };
 }
 

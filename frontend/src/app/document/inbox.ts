@@ -342,16 +342,12 @@ interface Cursor {
                             type="button"
                             aria-haspopup="dialog"
                             class="text-left"
-                            [class.text-attention-ink!]="line.mark === 'attention'"
-                            [class.hover:text-attention-mark!]="line.mark === 'attention'"
-                            [class.underline]="line.mark === 'attention'"
                             (click)="openInvoice(document.id)"
                           >
                             {{ line.text }}<span class="sr-only" i18n>: open the invoice</span>
                           </button>
                         } @else {
-                          <!-- What asks for action reads in its colour, as its mark does; underlined
-                               where it opens an invoice, so it is not told by colour alone. -->
+                          <!-- What asks for action reads in its colour, as its mark does. -->
                           <span
                             [class.text-ink]="
                               line.mark !== 'analysing' && line.mark !== 'attention'
