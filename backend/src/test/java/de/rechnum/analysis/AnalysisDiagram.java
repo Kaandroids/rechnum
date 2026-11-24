@@ -81,7 +81,7 @@ final class AnalysisDiagram {
             page.append("    ")
                     .append(node(steps.size()))
                     .append(
-                            " --> done([Run done<br/>the document's invoice is created or updated,<br/>with a person's corrections applied<br/>audit entries invoice.created or invoice.analysed_again,<br/>and document.analysed])\n");
+                            " --> done([Run done<br/>the document's invoice is created or updated,<br/>with a person's corrections applied<br/>audit entries invoice.created or invoice.analysed_again,<br/>and document.analysed, noting a person's decision that let it through])\n");
             page.append(
                     "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
             page.append(
@@ -92,6 +92,9 @@ final class AnalysisDiagram {
             page.append("    queued -.->|the document is put in the trash| cancelled\n");
             page.append("    cancelled -.->|the document is restored: a new run| queued\n");
             page.append("    failed -.->|a person starts it again: a new run| queued\n");
+            // AnalysisRuns.takeAsInvoice (ADR 0048): from a stop as no invoice or as a repeat, never several documents.
+            page.append(
+                    "    stopped([A stop as no invoice<br/>or as a repeat]) -.->|a person takes it as an invoice:<br/>a new run, the decision kept| queued\n");
             page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
             page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
             page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");
