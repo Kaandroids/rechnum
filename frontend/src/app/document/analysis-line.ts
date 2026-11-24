@@ -8,7 +8,7 @@ export type AnalysisMark = 'analysing' | 'invoice' | 'attention' | 'failed';
 export interface AnalysisLine {
   mark: AnalysisMark;
   text: string;
-  /** Whether the line opens the invoice the result names: its own, or the one it repeats. */
+  /** Whether the line opens the document's own invoice; one it repeats is named, not linked. */
   opens: boolean;
 }
 
