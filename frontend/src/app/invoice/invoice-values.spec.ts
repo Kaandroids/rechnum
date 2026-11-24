@@ -283,6 +283,30 @@ describe('editing values (#352)', () => {
     expect(changeNote(group(detail, 'recipient'), detail)).toBeNull();
   });
 
+  it('says a value a person typed has no place on the document', () => {
+    const detail = invoice([read('identity.invoiceNumber', 'RE-1')], {
+      changes: [change('identity.invoiceNumber')],
+    });
+
+    expect(
+      group(detail, 'identity').rows.find((row) => row.key === 'invoiceNumber')?.placeless,
+    ).toBe('Typed by a person: the value has no place on the document.');
+  });
+
+  // The API leaves out a fraction of a second that is zero: compared as times, not as text.
+  it('takes the latest change by its time', () => {
+    const detail = invoice([], {
+      changes: [
+        change('sender.name', { reason: 'WRONGLY_READ', changedAt: '2026-11-24T10:00:05Z' }),
+        change('sender.city', { reason: 'INCOMPLETELY_READ', changedAt: '2026-11-24T10:00:05.5Z' }),
+      ],
+    });
+
+    expect(changeNote(group(detail, 'sender'), detail)).toBe(
+      'Changed by hand by Anna Neumann · Reason: Incompletely read',
+    );
+  });
+
   // As the documents name people: none for an account that no longer exists (ADR 0024).
   it('names no one for a deleted account, and says when there was no reason', () => {
     const detail = invoice([], { changes: [change('sender.name', { changedBy: {} })] });

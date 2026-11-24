@@ -761,10 +761,13 @@ describe('InvoiceWindow', () => {
       select.dispatchEvent(new Event('change'));
     }
 
+    // Each mark with the number beside it: drawn right after the mark, not inside it.
     function marks(): { kind: string | null; label: string }[] {
       return Array.from(window().querySelectorAll<HTMLElement>('[data-mark]'), (mark) => ({
         kind: mark.getAttribute('data-kind'),
-        label: mark.textContent?.trim() ?? '',
+        label: mark.nextElementSibling?.hasAttribute('data-mark-label')
+          ? (mark.nextElementSibling.textContent?.trim() ?? '')
+          : '',
       }));
     }
 
@@ -954,7 +957,115 @@ describe('InvoiceWindow', () => {
       await settle();
       await settle();
 
-      expect(text()).toContain('You may no longer change invoices in this organization.');
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'You may no longer change invoices in this organization.',
+      );
+    });
+
+    it('keeps the group open while it is edited, and leaves the edit with Esc, not the window', async () => {
+      const { ref } = await editor();
+      button('Edit Sender').click();
+      await settle();
+
+      expect(button('Sender').getAttribute('aria-expanded')).toBe('true');
+      button('Sender').click();
+      await settle();
+      expect(button('Sender').getAttribute('aria-expanded')).toBe('true');
+      // A click beside the window does not lose what was typed.
+      expect(ref.disableClose).toBe(true);
+
+      field('sender.name').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await settle();
+      expect(window().querySelector('form')).toBeNull();
+      expect(window()).toBeTruthy();
+      expect(document.activeElement?.id).toBe('edit-sender');
+      expect(ref.disableClose).toBe(false);
+    });
+
+    it('says so when nothing changed, though a reason was chosen', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      pick('WRONGLY_READ');
+      button('Save').click();
+      await settle();
+
+      http.expectNone(VALUES);
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'Nothing has changed, so nothing was saved.',
+      );
+    });
+
+    it('applies no answer to an edit begun after the one it is for', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+      button('Save').click();
+      await settle();
+      const request = http.expectOne(VALUES);
+
+      button('Cancel').click();
+      await settle();
+      button('Edit Sender').click();
+      await settle();
+      typeInto('sender.name', 'Kaiser Büro AG');
+      request.flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+
+      // The sender is still being edited, as typed, and hears nothing of the other save.
+      expect(field('sender.name').value).toBe('Kaiser Büro AG');
+      expect(text()).not.toContain('could not be saved');
+    });
+
+    it('says when a change cannot be saved at all', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+
+      button('Save').click();
+      await settle();
+      http.expectOne(VALUES).flush(null, { status: 400, statusText: 'Bad Request' });
+      await settle();
+      await settle();
+
+      expect(text()).toContain('This change cannot be saved: close the invoice and open it again.');
+    });
+
+    it('closes the form when changing is no longer allowed, and stays in the window', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+
+      button('Save').click();
+      await settle();
+      http.expectOne(VALUES).flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle();
+      http
+        .expectOne('/api/organizations')
+        .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+      await settle();
+      await settle();
+
+      expect(window().querySelector('form')).toBeNull();
+      expect(button('Edit Identity')).toBeUndefined();
+      // On the group's heading: its Edit button went with the right.
+      expect(document.activeElement?.id).toBe('head-identity');
+    });
+
+    it('offers to add what the group shows only when the document prints it', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      expect(field('identity.correctedInvoiceNumber').value).toBe('');
+      expect(field('identity.serviceDateNote')).toBeTruthy();
     });
   });
 });

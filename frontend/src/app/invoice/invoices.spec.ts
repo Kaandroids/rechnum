@@ -1,9 +1,11 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { InvoiceCounts, InvoiceSummary, Permission } from '../api';
 import { accessToken, authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization, VIEWER } from '../organization/testing';
+import { InvoiceWindow } from './invoice-window';
 import { Invoices } from './invoices';
 
 const LIST = '/api/organizations/current/invoices';
@@ -147,6 +149,41 @@ describe('Invoices', () => {
     fixture.destroy();
     await settle();
     expect(globalThis.document.querySelector('app-invoice-window')).toBeNull();
+  });
+
+  // A value changed in the window may change the invoice's status, number or sender in the list.
+  it('reads the list again when a value was changed in the window', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+    (fixture.nativeElement.querySelector('#invoice-inv-1 button') as HTMLButtonElement).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/inv-1`).flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    const window = globalThis.document.querySelector('app-invoice-window')!;
+
+    // Closed without a change: nothing to read again.
+    (window.querySelector('button[aria-label="Close"]') as HTMLButtonElement).click();
+    await settle(fixture);
+    http.expectNone(COUNTS);
+
+    (fixture.nativeElement.querySelector('#invoice-inv-1 button') as HTMLButtonElement).click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/inv-1`).flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    // As a save in the window leaves it.
+    (TestBed.inject(Dialog).openDialogs[0].componentInstance as InvoiceWindow).changed.set(true);
+    (
+      globalThis.document.querySelector(
+        'app-invoice-window button[aria-label="Close"]',
+      ) as HTMLButtonElement
+    ).click();
+    await settle(fixture);
+
+    http.expectOne(COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
   });
 
   it('shows the invoices that need action in their own view', async () => {
