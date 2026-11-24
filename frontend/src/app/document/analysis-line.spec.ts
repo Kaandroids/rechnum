@@ -28,7 +28,7 @@ describe('analysisLine', () => {
     expect(repeats({ invoiceId: 'inv-1', number: 'RE-1', repeatsGone: false })).toEqual({
       mark: 'attention',
       text: 'The same invoice as RE-1, which is here already',
-      opens: true,
+      opens: false,
     });
     expect(repeats({ invoiceId: 'inv-1', number: 'RE-1', repeatsGone: true })).toEqual({
       mark: 'attention',
