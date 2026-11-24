@@ -2121,13 +2121,16 @@ components:
       type: object
       properties:
         reason:
-          type: string
+          type:
+          - string
+          - "null"
           enum:
           - WRONGLY_READ
           - INCOMPLETELY_READ
           - CLARIFIED_WITH_SENDER
           - OWN_ENTRY_CORRECTED
           - OTHER
+          - null
         reasonText:
           type:
           - string
@@ -2140,7 +2143,6 @@ components:
           additionalProperties:
             type: string
       required:
-      - reason
       - values
   securitySchemes:
     bearerAuth:

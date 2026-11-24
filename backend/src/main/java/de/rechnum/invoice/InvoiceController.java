@@ -159,7 +159,7 @@ class InvoiceController {
             @NotNull @Size(min = 1, max = 40)
             Map<@Size(max = 100) String, @Nullable @Size(max = 500) @Pattern(regexp = "[^\\x00]*") String> values,
 
-            @Nullable ChangeReason reason,
+            @Schema(types = {"string", "null"}) @Nullable ChangeReason reason,
 
             @Schema(types = {"string", "null"}) @Nullable @Size(max = 200) @Pattern(regexp = "[^\\x00]*")
             String reasonText) {}
