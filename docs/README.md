@@ -10,6 +10,7 @@
   - [Invitations](flows/invitations.md)
   - [Members](flows/members.md): changing a role, removing a member, leaving an organization
   - [Documents](flows/documents.md): uploading, possible duplicates, the trash
+  - [Invoices](flows/invoices.md): reading them, correcting their values
   - [Analysis](flows/analysis.md): the steps of a document's analysis. Never edited: its steps are generated from the code, and a test fails when they are out of date and names the command that rewrites the page. The frame around the steps (how a run starts, ends and fails) is written in the generator and changes there.
 
 The diagrams are [Mermaid](https://mermaid.js.org) in Markdown: GitHub draws them, and a pull request shows their changes as text. A pull request that changes the architecture or a documented flow updates its diagram in the same pull request, and a new flow with several steps or parties, or new states, gets one; simple pages without a flow or states of their own get none. Check that a diagram renders with `node .claude/skills/review-pr/render-diagrams.mjs <files>`.

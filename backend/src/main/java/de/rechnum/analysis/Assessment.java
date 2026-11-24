@@ -169,6 +169,8 @@ class Assessment implements AnalysisStep {
         var doubts = belowMinimum(confidence, thresholds);
         switch (places.path(group).path(field).path("status").asString("")) {
             case "FOUND" -> {}
+            // Typed by a person (ADR 0045): not looked for on the document.
+            case ReadingCorrections.BY_A_PERSON -> {}
             case "NOT_FOUND" -> doubts.add(Doubt.NOT_ON_THE_DOCUMENT.name());
             // A scan: until such pages are read (#353), nothing shows that the value is printed.
             case "NO_TEXT" -> doubts.add(Doubt.PAGE_WITHOUT_TEXT.name());

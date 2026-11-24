@@ -17,7 +17,10 @@ public enum Permission {
     MANAGE_OWNERS,
     /** See the organization's documents and their files (ADR 0031). */
     VIEW_DOCUMENTS,
-    /** Upload documents, discard them to the trash, restore them and keep a possible duplicate (ADR 0031). */
+    /**
+     * Upload documents, discard them to the trash, restore them and keep a possible duplicate (ADR 0031), start a
+     * failed analysis again, and correct what the analysis read (ADR 0045).
+     */
     EDIT_DOCUMENTS,
     /**
      * Delete documents from the trash for good (ADR 0031): only owners and admins, since a booking voucher deleted by

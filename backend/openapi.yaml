@@ -978,6 +978,52 @@ paths:
       summary: Read an invoice with every value the analysis read
       tags:
       - invoices
+  /api/organizations/current/invoices/{invoiceId}/values:
+    patch:
+      operationId: changeInvoiceValues
+      parameters:
+      - in: path
+        name: invoiceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValueChanges"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetail"
+          description: The invoice as it now is
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "A field a person cannot change, or a reason of their own without\
+            \ their words"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such invoice in this organization, or its document is in\
+            \ the trash"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many changes; see Retry-After
+      summary: Correct values of an invoice
+      tags:
+      - invoices
   /api/organizations/current/leave:
     post:
       operationId: leaveOrganization
@@ -1191,6 +1237,21 @@ components:
           - VIEWER
       required:
       - role
+    ChangedBy:
+      type: object
+      properties:
+        email:
+          type:
+          - string
+          - "null"
+        firstName:
+          type:
+          - string
+          - "null"
+        lastName:
+          type:
+          - string
+          - "null"
     CompleteRegistrationRequest:
       type: object
       properties:
@@ -1542,6 +1603,10 @@ components:
         averageThreshold:
           type: integer
           format: int32
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValueChange"
         documentId:
           type: string
           format: uuid
@@ -1571,6 +1636,7 @@ components:
       - arrivedAt
       - averageConfidence
       - averageThreshold
+      - changes
       - documentId
       - fileName
       - id
@@ -2022,6 +2088,60 @@ components:
       - name
       - permissions
       - role
+    ValueChange:
+      type: object
+      properties:
+        changedAt:
+          type: string
+          format: date-time
+        changedBy:
+          $ref: "#/components/schemas/ChangedBy"
+        field:
+          type: string
+        reason:
+          type:
+          - string
+          - "null"
+          enum:
+          - WRONGLY_READ
+          - INCOMPLETELY_READ
+          - CLARIFIED_WITH_SENDER
+          - OWN_ENTRY_CORRECTED
+          - OTHER
+          - null
+        reasonText:
+          type:
+          - string
+          - "null"
+      required:
+      - changedAt
+      - changedBy
+      - field
+    ValueChanges:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum:
+          - WRONGLY_READ
+          - INCOMPLETELY_READ
+          - CLARIFIED_WITH_SENDER
+          - OWN_ENTRY_CORRECTED
+          - OTHER
+        reasonText:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+          pattern: "[^\\x00]*"
+        values:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - reason
+      - values
   securitySchemes:
     bearerAuth:
       bearerFormat: JWT

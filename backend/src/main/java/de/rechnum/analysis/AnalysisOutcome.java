@@ -31,12 +31,19 @@ import tools.jackson.databind.JsonNode;
 class AnalysisOutcome implements AnalysisWorker.RunEnd {
 
     private final Invoices invoices;
+    private final ReadingCorrections corrections;
     private final Documents documents;
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
 
-    AnalysisOutcome(Invoices invoices, Documents documents, JdbcClient jdbc, ApplicationEventPublisher events) {
+    AnalysisOutcome(
+            Invoices invoices,
+            ReadingCorrections corrections,
+            Documents documents,
+            JdbcClient jdbc,
+            ApplicationEventPublisher events) {
         this.invoices = invoices;
+        this.corrections = corrections;
         this.documents = documents;
         this.jdbc = jdbc;
         this.events = events;
@@ -63,8 +70,12 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
         analysed.put("kind", read.at("/document/kind/value").asString());
         var assessed = given.get("assess");
         if (assessed != null) {
-            var invoice =
-                    invoice(organizationId, documentId, read, given.get("normalise"), given.get("locate"), assessed);
+            // A person's corrections win over what this run read (ADR 0045): applied again to its reading.
+            var corrections = invoices.corrections(organizationId, documentId);
+            var invoice = corrections.isEmpty()
+                    ? invoice(organizationId, documentId, read, given.get("normalise"), given.get("locate"), assessed)
+                    : this.corrections.corrected(
+                            organizationId, documentId, read, given.get("locate"), assessed, corrections);
             analysed.put("invoice", invoices.record(invoice));
             analysed.put("status", invoice.status().name());
         }

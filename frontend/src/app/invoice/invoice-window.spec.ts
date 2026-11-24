@@ -52,6 +52,7 @@ function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
     averageConfidence: 97,
     averageThreshold: 85,
     minimumThreshold: 70,
+    changes: [],
     service: { date: null, from: '2026-11-02', to: '2026-11-13', rule: 'PERIOD' },
     values: [
       value('document.kind', null, { value: 'RECHNUNG', place: undefined, confidence: 99 }),

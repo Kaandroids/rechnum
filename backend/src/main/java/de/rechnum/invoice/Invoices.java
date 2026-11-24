@@ -83,31 +83,58 @@ public class Invoices {
                             hash)
                     .query(UUID.class)
                     .single();
+            writeValues(id, invoice);
         } else {
             id = existing.id();
             before = recorded(id);
-            jdbc.sql("""
+            write(id, invoice, hash);
+        }
+        // After the rows: what changed is locked before the organization's audit chain, as everywhere (AuditLog).
+        events.publishEvent(new AuditEvent(
+                invoice.organizationId(),
+                null,
+                null,
+                existing == null ? "invoice.created" : "invoice.analysed_again",
+                new AuditEvent.Target("invoice", id),
+                before,
+                recorded(id)));
+        return id;
+    }
+
+    /**
+     * The invoice judged again with a person's corrections (ADR 0045), in the transaction of the change, whose audit
+     * entry records it: no entry of its own.
+     */
+    void judgedAgain(UUID id, String salt, AnalysedInvoice invoice) {
+        write(id, invoice, hash(salt, invoice.values()));
+    }
+
+    /** An invoice's status, judgement and values replaced by these. */
+    private void write(UUID id, AnalysedInvoice invoice, String hash) {
+        var service = invoice.service();
+        jdbc.sql("""
                             update invoices
                             set status = ?, average_confidence = ?, average_threshold = ?, minimum_threshold = ?,
                                 service_date = ?, service_from = ?, service_to = ?, service_rule = ?,
                                 values_hash = ?, updated_at = now()
                             where id = ?""")
-                    .params(
-                            invoice.status().name(),
-                            invoice.averageConfidence(),
-                            invoice.averageThreshold(),
-                            invoice.minimumThreshold(),
-                            service == null ? null : service.date(),
-                            service == null ? null : service.from(),
-                            service == null ? null : service.to(),
-                            service == null ? null : service.rule(),
-                            hash,
-                            id)
-                    .update();
-            jdbc.sql("delete from invoice_fields where invoice_id = ?")
-                    .param(id)
-                    .update();
-        }
+                .params(
+                        invoice.status().name(),
+                        invoice.averageConfidence(),
+                        invoice.averageThreshold(),
+                        invoice.minimumThreshold(),
+                        service == null ? null : service.date(),
+                        service == null ? null : service.from(),
+                        service == null ? null : service.to(),
+                        service == null ? null : service.rule(),
+                        hash,
+                        id)
+                .update();
+        jdbc.sql("delete from invoice_fields where invoice_id = ?").param(id).update();
+        writeValues(id, invoice);
+    }
+
+    private void writeValues(UUID id, AnalysedInvoice invoice) {
         for (var value : invoice.values()) {
             var place = value.place();
             jdbc.sql("""
@@ -130,16 +157,32 @@ public class Invoices {
                             place == null ? null : place.height())
                     .update();
         }
-        // After the rows: what changed is locked before the organization's audit chain, as everywhere (AuditLog).
-        events.publishEvent(new AuditEvent(
-                invoice.organizationId(),
-                null,
-                null,
-                existing == null ? "invoice.created" : "invoice.analysed_again",
-                new AuditEvent.Target("invoice", id),
-                before,
-                recorded(id)));
-        return id;
+    }
+
+    /**
+     * A person's corrections of a document's invoice (ADR 0045): each field's text as its latest change left it, null
+     * where it is not on the document. Every judgement of the invoice applies them, a new run's too, so a person's
+     * change wins. Empty for a document without an invoice or without changes. In the caller's transaction and in the
+     * given organization.
+     */
+    public Map<String, @Nullable String> corrections(UUID organizationId, UUID documentId) {
+        // Holds the invoice first, as a change does: a run that ends while a person saves a change either waits for
+        // it and applies it, or is done before the change judges the invoice again.
+        jdbc.sql("select id from invoices where tenant_id = ? and document_id = ? for update")
+                .params(organizationId, documentId)
+                .query(UUID.class)
+                .optional();
+        var corrections = new LinkedHashMap<String, @Nullable String>();
+        jdbc.sql("""
+                        select distinct on (c.field) c.field, c.after_text
+                        from invoice_value_changes c
+                        join invoices i on i.tenant_id = c.tenant_id and i.id = c.invoice_id
+                        where i.tenant_id = ? and i.document_id = ?
+                        order by c.field, c.changed_at desc, c.id desc""")
+                .params(organizationId, documentId)
+                .query((row, number) -> corrections.put(row.getString("field"), row.getString("after_text")))
+                .list();
+        return corrections;
     }
 
     /**
@@ -190,7 +233,7 @@ public class Invoices {
      * audit log cannot be changed, and a document deleted for good takes its content with it. The entry keeps the hash
      * of the values instead, which proves afterwards what the analysis had read without saying it.
      */
-    private Map<String, Object> recorded(UUID id) {
+    Map<String, Object> recorded(UUID id) {
         var invoice = new LinkedHashMap<String, Object>();
         jdbc.sql("""
                         select document_id, status, average_confidence, average_threshold, minimum_threshold,
@@ -237,10 +280,21 @@ public class Invoices {
                         .append(value.printed() == null ? NOTHING : value.printed())
                         .append(UNIT)
                         .append(value.value() == null ? NOTHING : value.value()));
+        return sha256(content.toString());
+    }
+
+    /**
+     * The SHA-256 of a person's own words, such as the reason for a change, after the invoice's salt (ADR 0045): the
+     * audit entry proves what was written without saying it, and the salt goes with the invoice.
+     */
+    static String hash(String salt, String text) {
+        return sha256(salt + RECORD + text);
+    }
+
+    private static String sha256(String content) {
         try {
             return HexFormat.of()
-                    .formatHex(MessageDigest.getInstance("SHA-256")
-                            .digest(content.toString().getBytes(StandardCharsets.UTF_8)));
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(content.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Every Java platform has SHA-256", e);
         }
