@@ -1015,6 +1015,12 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "No such invoice in this organization, or its document is in\
             \ the trash"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many changes; see Retry-After
       summary: Correct values of an invoice
       tags:
       - invoices
