@@ -191,6 +191,11 @@
         <source>No invoices found</source>
       </segment>
     </unit>
+    <unit id="8950939535967326667">
+      <segment>
+        <source>The same invoice as one that is here already</source>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment>
         <source>Name</source>
@@ -1685,6 +1690,11 @@
     <unit id="5353907124272192157">
       <segment>
         <source>The period ends before it starts.</source>
+      </segment>
+    </unit>
+    <unit id="536122034635056043">
+      <segment>
+        <source>The same invoice as one in the trash</source>
       </segment>
     </unit>
     <unit id="5377078063439833222">

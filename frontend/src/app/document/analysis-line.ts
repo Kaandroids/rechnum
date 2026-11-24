@@ -37,24 +37,29 @@ export function analysisLine(result: AnalysisResult): AnalysisLine {
  */
 function repeats(result: AnalysisResult): AnalysisLine {
   const number = result.number ?? null;
-  if (!number || (result.repeatsGone && !result.invoiceId)) {
+  if (!result.invoiceId) {
     return {
       mark: 'attention',
       text: $localize`The same invoice as one that has been deleted`,
       opens: false,
     };
   }
-  return result.repeatsGone
-    ? {
-        mark: 'attention',
-        text: $localize`The same invoice as ${number}:number:, which is in the trash`,
-        opens: false,
-      }
-    : {
-        mark: 'attention',
-        text: $localize`The same invoice as ${number}:number:, which is here already`,
-        opens: true,
-      };
+  if (result.repeatsGone) {
+    return {
+      mark: 'attention',
+      text: number
+        ? $localize`The same invoice as ${number}:number:, which is in the trash`
+        : $localize`The same invoice as one in the trash`,
+      opens: false,
+    };
+  }
+  return {
+    mark: 'attention',
+    text: number
+      ? $localize`The same invoice as ${number}:number:, which is here already`
+      : $localize`The same invoice as one that is here already`,
+    opens: true,
+  };
 }
 
 /** A document taken for an invoice the organization has already: listed as a duplicate. */

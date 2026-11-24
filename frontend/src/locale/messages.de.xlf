@@ -226,6 +226,12 @@
         <target>Keine Rechnungen gefunden</target>
       </segment>
     </unit>
+    <unit id="8950939535967326667">
+      <segment state="translated">
+        <source>The same invoice as one that is here already</source>
+        <target>Dieselbe Rechnung wie eine, die es schon gibt</target>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment state="translated">
         <source>Name</source>
@@ -2015,6 +2021,12 @@
       <segment state="translated">
         <source>The period ends before it starts.</source>
         <target>Der Zeitraum endet, bevor er beginnt.</target>
+      </segment>
+    </unit>
+    <unit id="536122034635056043">
+      <segment state="translated">
+        <source>The same invoice as one in the trash</source>
+        <target>Dieselbe Rechnung wie eine im Papierkorb</target>
       </segment>
     </unit>
     <unit id="5377078063439833222">

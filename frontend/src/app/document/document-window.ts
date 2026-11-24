@@ -720,12 +720,13 @@ export class DocumentWindow {
     }
   }
 
-  // The analysis given applies to this document only, not to an original shown beside it.
   private stopped(document: DocumentSummary): boolean {
-    return stoppedByAnalysis(
-      document,
-      document.id === this.document.id ? this.data.analysis : undefined,
-    );
+    return stoppedByAnalysis(document, this.analysisOf(document));
+  }
+
+  // The analysis given applies to this document only, not to an original shown beside it.
+  private analysisOf(document: DocumentSummary): AnalysisResult | undefined {
+    return document.id === this.document.id ? this.data.analysis : undefined;
   }
 
   protected tone(document: DocumentSummary): StatusTone {
@@ -741,7 +742,7 @@ export class DocumentWindow {
     }
     if (
       document.state === 'NEEDS_ATTENTION' ||
-      repeatsInvoice(document, document.id === this.document.id ? this.data.analysis : undefined)
+      repeatsInvoice(document, this.analysisOf(document))
     ) {
       return $localize`Duplicate`;
     }
