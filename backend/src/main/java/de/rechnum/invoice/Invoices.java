@@ -50,12 +50,19 @@ public class Invoices {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("An invoice is recorded in the transaction that ends its run");
         }
-        var existing = jdbc.sql(
-                        "select id, values_salt from invoices where tenant_id = ? and document_id = ? for update")
+        var existing = jdbc.sql("""
+                        select id, values_salt, checked_at is not null as checked from invoices
+                        where tenant_id = ? and document_id = ? for update""")
                 .params(invoice.organizationId(), invoice.documentId())
-                .query((row, number) -> new Existing(row.getObject("id", UUID.class), row.getString("values_salt")))
+                .query((row, number) -> new Existing(
+                        row.getObject("id", UUID.class), row.getString("values_salt"), row.getBoolean("checked")))
                 .optional()
                 .orElse(null);
+        // A checked invoice stays as it was checked (ADR 0046, GoBD). No run reaches one today; one that did fails
+        // visibly instead of writing over what a person checked.
+        if (existing != null && existing.checked()) {
+            throw new IllegalStateException("A checked invoice is not analysed again");
+        }
         var salt = existing == null ? UUID.randomUUID().toString() : existing.salt();
         var hash = hash(salt, invoice.values());
         var service = invoice.service();
@@ -300,5 +307,5 @@ public class Invoices {
         }
     }
 
-    private record Existing(UUID id, String salt) {}
+    private record Existing(UUID id, String salt, boolean checked) {}
 }

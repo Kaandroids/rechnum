@@ -14,7 +14,7 @@ A person checks what the analysis read and corrects it (ADR 0045). The product o
 - **A checked invoice is read-only:** a change of its values is refused (409) until the check is taken back.
 - **Its document stays:** the invoice module publishes the view `invoice_standing` (the document of each invoice, and whether it is checked), as the document module publishes `document_standing` (ADR 0044). Discarding and deleting a document read it after they wrote their row and refuse (409) when the document's invoice is checked. Checking holds the document first (`Documents.hold`), so a discard at the same moment either waits and then sees the check, or is done before and the check finds the document in the trash (404).
 - **The screens offer neither:** the document as listed (`invoiceChecked`) says whether its invoice is checked, so the document window leaves out "In den Papierkorb".
-- A run of the analysis does not reach a checked invoice: a document whose run is done gets no new run while it stays out of the trash (ADR 0039), and a checked invoice's document cannot go there.
+- A run of the analysis does not reach a checked invoice: a document whose run is done gets no new run while it stays out of the trash (ADR 0039), and a checked invoice's document cannot go there. Recording an invoice refuses a checked one all the same, so a run that reached it would fail visibly instead of writing over what a person checked.
 
 ## Consequences
 
