@@ -204,7 +204,9 @@ interface Cursor {
                   }
                 </span>
                 <span class="shrink-0 basis-36">
-                  @if (invoice.status === 'ACTION_NEEDED') {
+                  @if (invoice.checked) {
+                    <ui-status tone="success" i18n>Checked</ui-status>
+                  } @else if (invoice.status === 'ACTION_NEEDED') {
                     <ui-status tone="attention" i18n>Action needed</ui-status>
                   } @else {
                     <ui-status tone="info" i18n>Analysed</ui-status>

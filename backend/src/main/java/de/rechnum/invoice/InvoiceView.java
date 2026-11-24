@@ -4,8 +4,8 @@ package de.rechnum.invoice;
 enum InvoiceView {
     /** Every invoice whose document is not in the trash. */
     ALL("true"),
-    /** Those of them that need a person's action (ADR 0041). */
-    ACTION_NEEDED("i.status = 'ACTION_NEEDED'");
+    /** Those of them that need a person's action (ADR 0041); a checked one no longer does (ADR 0046). */
+    ACTION_NEEDED("i.status = 'ACTION_NEEDED' and i.checked_at is null");
 
     // Fixed SQL, never built from a request.
     final String condition;

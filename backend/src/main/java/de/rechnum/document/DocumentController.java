@@ -109,7 +109,8 @@ class DocumentController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "Already in the trash, or changed by someone else meanwhile",
+            description =
+                    "Already in the trash, its invoice is checked (ADR 0046), or changed by someone else meanwhile",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     DocumentResponse discardDocument(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
         return decisions.discard(AccessTokenClaims.userId(accessToken), documentId);
@@ -147,7 +148,7 @@ class DocumentController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "Not in the trash",
+            description = "Not in the trash, or its invoice is checked (ADR 0046)",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     void deleteDocument(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
         decisions.delete(AccessTokenClaims.userId(accessToken), documentId);

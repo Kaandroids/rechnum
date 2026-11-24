@@ -55,6 +55,10 @@ class DocumentDecisions {
     DocumentResponse discard(UUID userId, UUID documentId) {
         var document = find(documentId);
         document.discard(clock.instant(), userId);
+        // Written first: a check of its invoice holds the document, so this waits for one being made and then sees
+        // it, or one made after finds the document in the trash (ADR 0046).
+        save(document);
+        requireNoCheckedInvoice(documentId);
         return recorded(
                 userId,
                 document,
@@ -108,6 +112,9 @@ class DocumentDecisions {
         transaction.executeWithoutResult(status -> {
             var document = find(documentId);
             document.requireInTrash();
+            // A document in the trash has no checked invoice, unless it was restored and checked meanwhile: then its
+            // version changed, and deleting it below fails.
+            requireNoCheckedInvoice(documentId);
             var copies = documents.findAllByDuplicateOf(documentId);
             for (var copy : copies) {
                 // A copy cannot be compared with a document that is gone: its doubt is cleared, and recorded.
@@ -155,6 +162,16 @@ class DocumentDecisions {
         }
     }
 
+    /**
+     * A checked invoice and its document stay as they are until the check is taken back (ADR 0046): GoBD asks that what
+     * was checked can be shown later as it was.
+     */
+    private void requireNoCheckedInvoice(UUID documentId) {
+        if (documents.invoiceChecked(member.organizationId(), documentId)) {
+            throw new DocumentStateException("Its invoice is checked");
+        }
+    }
+
     private Document find(UUID documentId) {
         return documents.findById(documentId).orElseThrow(DocumentNotFoundException::new);
     }
@@ -165,13 +182,7 @@ class DocumentDecisions {
      */
     private DocumentResponse recorded(
             UUID userId, Document document, String action, Map<String, ?> values, Object change) {
-        try {
-            documents.saveAndFlush(document);
-        } catch (OptimisticLockingFailureException e) {
-            // Someone else changed the document in the moment between reading and writing it; their change stands. A
-            // decision made on an older look at the document is not caught here: each one checks the state it acts on.
-            throw new DocumentStateException("Changed by someone else meanwhile");
-        }
+        save(document);
         events.publishEvent(change);
         events.publishEvent(new AuditEvent(
                 member.organizationId(),
@@ -182,5 +193,15 @@ class DocumentDecisions {
                 null,
                 values));
         return DocumentResponse.of(document);
+    }
+
+    private void save(Document document) {
+        try {
+            documents.saveAndFlush(document);
+        } catch (OptimisticLockingFailureException e) {
+            // Someone else changed the document in the moment between reading and writing it; their change stands. A
+            // decision made on an older look at the document is not caught here: each one checks the state it acts on.
+            throw new DocumentStateException("Changed by someone else meanwhile");
+        }
     }
 }

@@ -1127,11 +1127,20 @@ export class Inbox {
   protected openInvoice(documentId: string): void {
     const result = this.analyses().get(documentId);
     if (result?.invoiceId) {
-      this.invoiceWindow = openInvoiceWindow(this.dialog, {
+      const ref = (this.invoiceWindow = openInvoiceWindow(this.dialog, {
         id: result.invoiceId,
         documentId,
         number: result.number ?? null,
         sender: result.sender ?? null,
+      }));
+      // Taken now: the CDK lets go of the component once the window closes.
+      const window = ref.componentInstance;
+      ref.closed.subscribe(() => {
+        // A check changes whether its document may go to the trash (ADR 0046), a correction what
+        // the line under it says: read again, or a decision acts on what is no longer so.
+        if (window?.changed() && !this.destroyRef.destroyed) {
+          void this.reload();
+        }
       });
     }
   }

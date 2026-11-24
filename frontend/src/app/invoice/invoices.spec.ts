@@ -19,6 +19,7 @@ function invoice(id: string, details: Partial<InvoiceSummary> = {}): InvoiceSumm
     documentId: `doc-${id}`,
     arrivedAt: '2026-11-18T09:12:00Z',
     status: 'ANALYSED',
+    checked: false,
     kind: 'RECHNUNG',
     number: 'RE-2026-11-4711',
     invoiceDate: '2026-11-16',
@@ -112,6 +113,9 @@ describe('Invoices', () => {
           kind: 'ABSCHLAGSRECHNUNG',
           number: '1142',
           invoiceDate: '2026-11-10',
+          // A check outweighs what the analysis judged (ADR 0046).
+          status: 'ACTION_NEEDED',
+          checked: true,
         }),
         invoice('inv-3', { sender: null, number: null, invoiceDate: null, kind: 'GUTSCHRIFT' }),
       ],
@@ -123,7 +127,7 @@ describe('Invoices', () => {
     expect(tabs(fixture)).toEqual(['All 3 (on)', 'Action needed 1']);
     expect(rows(fixture)).toEqual([
       'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Nov 16, 2026 Action needed',
-      'Elektro Schulz e. K. Partial invoice · 1142 Nov 10, 2026 Analysed',
+      'Elektro Schulz e. K. Partial invoice · 1142 Nov 10, 2026 Checked',
       'Sender not found Credit note without a number No date Analysed',
     ]);
     expect(status(fixture)).toBe('3 invoices');

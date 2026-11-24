@@ -366,6 +366,10 @@ interface Action {
                 <dt class="text-xs text-muted" i18n>Checksum</dt>
                 <!-- Its ends tell files apart at a glance; the whole is in the audit log. -->
                 <dd class="font-mono text-xs">{{ shortChecksum }}</dd>
+                @if (document.invoiceChecked) {
+                  <dt class="text-xs text-muted" i18n>Invoice</dt>
+                  <dd i18n>Checked: the document stays until the check is taken back.</dd>
+                }
                 @if (document.discardedAt; as discardedAt) {
                   <dt class="text-xs text-muted" i18n>In the trash</dt>
                   <dd i18n>
@@ -584,6 +588,8 @@ export class DocumentWindow {
       variant: 'danger-secondary',
       run: () => void this.discard(),
     };
+    // A checked invoice keeps its document until the check is taken back (ADR 0046).
+    const discards = this.document.invoiceChecked ? [] : [discard];
     return this.inDoubt()
       ? [
           {
@@ -592,21 +598,25 @@ export class DocumentWindow {
             variant: 'primary',
             run: () => void this.keep(),
           },
-          discard,
+          ...discards,
         ]
-      : [discard];
+      : discards;
   });
 
   /** In the comparison, the decisions on the new file, named after the file, not a voucher. */
   protected readonly compareActions = computed<Action[]>(() =>
     this.canEdit() && this.inDoubt()
       ? [
-          {
-            id: 'discard',
-            label: $localize`Put the new file in the trash`,
-            variant: 'danger-secondary',
-            run: () => void this.discard(),
-          },
+          ...(this.document.invoiceChecked
+            ? []
+            : [
+                {
+                  id: 'discard',
+                  label: $localize`Put the new file in the trash`,
+                  variant: 'danger-secondary' as const,
+                  run: () => void this.discard(),
+                },
+              ]),
           {
             id: 'keep',
             label: $localize`Keep the new file`,
@@ -624,14 +634,16 @@ export class DocumentWindow {
       return [];
     }
     if (!original.discardedAt) {
-      return [
-        {
-          id: 'discard-original',
-          label: $localize`Put the existing file in the trash`,
-          variant: 'danger-secondary',
-          run: () => void this.discardOriginal(original),
-        },
-      ];
+      return original.invoiceChecked
+        ? []
+        : [
+            {
+              id: 'discard-original',
+              label: $localize`Put the existing file in the trash`,
+              variant: 'danger-secondary',
+              run: () => void this.discardOriginal(original),
+            },
+          ];
     }
     const restore: Action = {
       id: 'restore-original',

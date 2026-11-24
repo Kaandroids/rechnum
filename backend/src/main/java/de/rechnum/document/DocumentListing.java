@@ -40,7 +40,8 @@ class DocumentListing {
             row.getObject("duplicate_of", UUID.class),
             instant(row.getObject("discarded_at", OffsetDateTime.class)),
             row.getObject("discarded_by", UUID.class),
-            reason(row.getString("action_reason")));
+            reason(row.getString("action_reason")),
+            row.getBoolean("invoice_checked"));
 
     // Names in German order: Ä with A, Ö with O, not after Z.
     private static final Collator GERMAN = Collator.getInstance(Locale.GERMAN);
@@ -57,7 +58,11 @@ class DocumentListing {
 
     private static final String SELECT = """
             select id, file_name, size_bytes, sha256, uploaded_by, uploaded_at, state, duplicate_of, discarded_at,
-                   discarded_by, action_reason
+                   discarded_by, action_reason,
+                   -- From the view the invoice module publishes (ADR 0046).
+                   coalesce((select s.checked from invoice_standing s
+                             where s.tenant_id = :organization and s.document_id = documents.id), false)
+                       as invoice_checked
             from documents
             where tenant_id = :organization""";
 
@@ -119,7 +124,8 @@ class DocumentListing {
                             row.duplicateOf(),
                             row.discardedAt(),
                             row.discardedAt() == null ? null : person(row.discardedBy(), profiles, members),
-                            row.actionReason());
+                            row.actionReason(),
+                            row.invoiceChecked());
                 })
                 .toList();
     }
@@ -205,7 +211,8 @@ class DocumentListing {
             @Nullable UUID duplicateOf,
             @Nullable Instant discardedAt,
             @Nullable UUID discardedBy,
-            @Nullable DocumentActionReason actionReason) {}
+            @Nullable DocumentActionReason actionReason,
+            boolean invoiceChecked) {}
 
     /** Where a page begins: after this document in the order of the list. */
     record Cursor(Instant uploadedAt, UUID id) {}
@@ -284,6 +291,8 @@ class DocumentListing {
      * @param discardedAt when it was put in the trash
      * @param discardedBy who put it there, while it is; all empty once their account is deleted
      * @param actionReason why the analysis stopped it and a person has to act on it (ADR 0043); null if nothing does
+     * @param invoiceChecked whether its invoice is checked: then it can neither be put in the trash nor deleted (ADR
+     *     0046)
      */
     record DocumentSummary(
             UUID id,
@@ -308,7 +317,8 @@ class DocumentListing {
 
             @Schema(types = {"object", "null"}) @Nullable DocumentPerson discardedBy,
 
-            @Schema(types = {"string", "null"}) @Nullable DocumentActionReason actionReason) {}
+            @Schema(types = {"string", "null"}) @Nullable DocumentActionReason actionReason,
+            boolean invoiceChecked) {}
 
     /** Who uploaded or discarded a document; all empty once their account is deleted. */
     record DocumentPerson(

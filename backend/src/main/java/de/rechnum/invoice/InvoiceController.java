@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,12 +43,19 @@ class InvoiceController {
 
     private final InvoiceListing listing;
     private final InvoiceChanges changes;
+    private final InvoiceChecks checks;
     private final RateLimiter rateLimiter;
     private final CurrentMember member;
 
-    InvoiceController(InvoiceListing listing, InvoiceChanges changes, RateLimiter rateLimiter, CurrentMember member) {
+    InvoiceController(
+            InvoiceListing listing,
+            InvoiceChanges changes,
+            InvoiceChecks checks,
+            RateLimiter rateLimiter,
+            CurrentMember member) {
         this.listing = listing;
         this.changes = changes;
+        this.checks = checks;
         this.rateLimiter = rateLimiter;
         this.member = member;
     }
@@ -126,6 +134,10 @@ class InvoiceController {
             description = "No such invoice in this organization, or its document is in the trash",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
+            responseCode = "409",
+            description = "The invoice is checked; take the check back first",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
             responseCode = "429",
             description = "Too many changes; see Retry-After",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
@@ -144,6 +156,58 @@ class InvoiceController {
         var userId = AccessTokenClaims.userId(accessToken);
         rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
         changes.change(invoiceId, change.values(), change.reason(), words, userId);
+        return listing.one(invoiceId);
+    }
+
+    /**
+     * Checks the invoice (ADR 0046): it is read-only from now on, and its document can neither be put in the trash nor
+     * deleted, until the check is taken back. Answers the invoice as it now is.
+     */
+    @PostMapping("/{invoiceId}/check")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @Operation(summary = "Check an invoice")
+    @ApiResponse(responseCode = "200", description = "The invoice as it now is")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such invoice in this organization, or its document is in the trash",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The invoice is checked already",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Too many changes; see Retry-After",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    InvoiceListing.InvoiceDetail checkInvoice(@PathVariable UUID invoiceId, @AuthenticationPrincipal Jwt accessToken) {
+        var userId = AccessTokenClaims.userId(accessToken);
+        rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
+        checks.check(invoiceId, userId);
+        return listing.one(invoiceId);
+    }
+
+    /** Takes the check back (ADR 0046): the invoice can be changed again, and its document discarded. */
+    @DeleteMapping("/{invoiceId}/check")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @Operation(summary = "Take back the check of an invoice")
+    @ApiResponse(responseCode = "200", description = "The invoice as it now is")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such invoice in this organization, or its document is in the trash",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The invoice is not checked",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Too many changes; see Retry-After",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    InvoiceListing.InvoiceDetail withdrawInvoiceCheck(
+            @PathVariable UUID invoiceId, @AuthenticationPrincipal Jwt accessToken) {
+        var userId = AccessTokenClaims.userId(accessToken);
+        rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
+        checks.withdraw(invoiceId, userId);
         return listing.one(invoiceId);
     }
 

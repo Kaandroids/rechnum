@@ -28,6 +28,7 @@ function summary(id: string, fileName: string, details: Partial<DocumentSummary>
     state: 'RECEIVED',
     duplicateOf: null,
     discardedAt: null,
+    invoiceChecked: false,
     ...details,
   } satisfies DocumentSummary;
 }

@@ -17,6 +17,17 @@ interface DocumentRepository extends JpaRepository<Document, UUID> {
     Optional<Document> findAndHoldById(UUID id);
 
     /**
+     * Whether the document's invoice is checked (ADR 0046). Named by organization, though row-level security lets no
+     * other organization's row through: a native query passes the tenant filter by, so both layers (ADR 0020), from the
+     * view the invoice module publishes: such a document is neither put in the trash nor deleted. Read in a new
+     * statement, so it sees a check committed while the caller waited for the document.
+     */
+    @Query(value = """
+                    select exists (select 1 from invoice_standing
+                                   where tenant_id = :organizationId and document_id = :id and checked)""", nativeQuery = true)
+    boolean invoiceChecked(UUID organizationId, UUID id);
+
+    /**
      * The earliest other document with exactly these bytes that is not in the trash (ADR 0031), leaving out the copies
      * already taken for copies of {@code document}, so a restored original never becomes a copy of its own copy.
      */

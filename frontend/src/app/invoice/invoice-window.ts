@@ -1,5 +1,5 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { DOCUMENT } from '@angular/common';
+import { DATE_PIPE_DEFAULT_OPTIONS, DOCUMENT, formatDate } from '@angular/common';
 import { HttpResponse, HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -25,6 +25,7 @@ import {
   ValueChange,
 } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
+import { personName } from '../document/document-format';
 import { PageToolbar } from '../document/page-toolbar';
 import { PageZoom } from '../document/page-zoom';
 import { PageMark, PdfPages } from '../document/pdf-pages';
@@ -60,7 +61,7 @@ import {
  * list of invoices gives all of it; the inbox knows only the number and the sender.
  */
 export type InvoiceOpening = Pick<InvoiceSummary, 'id' | 'documentId' | 'number' | 'sender'> &
-  Partial<Pick<InvoiceSummary, 'status' | 'kind' | 'invoiceDate'>>;
+  Partial<Pick<InvoiceSummary, 'status' | 'checked' | 'kind' | 'invoiceDate'>>;
 
 export interface InvoiceWindowData {
   invoice: InvoiceOpening;
@@ -122,7 +123,8 @@ const REASONS: ValueChange.ReasonEnum[] = [
   host: {
     class: 'relative flex flex-col bg-surface max-md:overflow-y-auto',
     // On a phone the bar of an edit sticks to the bottom: what is focused is scrolled clear of it.
-    '[class.max-md:scroll-pb-32]': 'editing() !== null',
+    // Room under a focused control for the bar that sticks to the bottom on a phone.
+    '[class.max-md:scroll-pb-32]': 'editing() !== null || canEdit()',
     '[class]':
       "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] h-[calc(100dvh-1.5rem)] ' + round",
   },
@@ -138,12 +140,20 @@ const REASONS: ValueChange.ReasonEnum[] = [
         </h2>
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted">
           <!-- Not known yet when opened from the inbox: shown once the invoice is there. -->
-          @if (status() === 'ACTION_NEEDED') {
+          @if (checked()) {
+            <ui-status tone="success" i18n>Checked</ui-status>
+          } @else if (status() === 'ACTION_NEEDED') {
             <ui-status tone="attention" i18n>Action needed</ui-status>
           } @else if (status()) {
             <ui-status tone="info" i18n>Analysed</ui-status>
           }
           <span class="wrap-anywhere">{{ identity() }}</span>
+          <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays one line
+               as tall as the row under the pages, so their lines meet. On a phone it stands over
+               the values instead: a taller head would push the bar at the bottom out of sight. -->
+          @if (checkedNote(); as note) {
+            <span class="max-md:hidden">· {{ note }}</span>
+          }
         </div>
       </div>
       @if (invoice()) {
@@ -275,6 +285,9 @@ const REASONS: ValueChange.ReasonEnum[] = [
                   </button>
                 }
               </div>
+              @if (checkedNote(); as note) {
+                <p class="text-sm text-muted md:hidden">{{ note }}</p>
+              }
               @if (lowAverage()) {
                 <ui-alert tone="attention">{{ lowAverage() }}</ui-alert>
               }
@@ -317,7 +330,13 @@ const REASONS: ValueChange.ReasonEnum[] = [
                           }
                         </button>
                       </h4>
-                      @if (canEdit() && group.key !== 'document' && !editing()) {
+                      @if (
+                        canEdit() &&
+                        group.key !== 'document' &&
+                        !editing() &&
+                        !checked() &&
+                        !checking()
+                      ) {
                         <button
                           uiButton="text"
                           size="small"
@@ -546,6 +565,37 @@ const REASONS: ValueChange.ReasonEnum[] = [
                   {{ saveFailure() }}
                 </p>
               </div>
+            } @else if (canEdit()) {
+              <!-- The invoice's decision (#349, design canvas version 114): a checked invoice is
+                   read-only, and its document stays, until the check is taken back (ADR 0046). -->
+              <div
+                role="group"
+                aria-label="Check"
+                i18n-aria-label
+                class="z-10 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
+              >
+                <button
+                  id="check"
+                  uiButton="primary"
+                  size="small"
+                  type="button"
+                  class="ml-auto"
+                  [attr.aria-disabled]="checking() || null"
+                  (click)="toggleCheck()"
+                >
+                  @if (checked()) {
+                    <ng-container i18n>Take back the check</ng-container>
+                  } @else {
+                    <ng-container i18n>Mark as checked</ng-container>
+                  }
+                </button>
+                <p
+                  aria-live="assertive"
+                  class="basis-full text-sm font-semibold text-danger-ink empty:hidden"
+                >
+                  {{ checkFailure() }}
+                </p>
+              </div>
             }
           </aside>
         }
@@ -624,6 +674,7 @@ export class InvoiceWindow {
   private readonly dialogs = inject(UiDialogs);
   private readonly organizations = inject(Organizations);
   private readonly locale = inject(LOCALE_ID);
+  private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
   private readonly page = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -668,6 +719,7 @@ export class InvoiceWindow {
     const read = new Map(invoice.values.map((value) => [value.field, value]));
     return {
       status: invoice.status,
+      checked: invoice.checked != null,
       sender: read.get('sender.name')?.printed ?? null,
       kind: read.get('document.kind')?.value ?? null,
       number: read.get('identity.invoiceNumber')?.printed ?? null,
@@ -675,6 +727,7 @@ export class InvoiceWindow {
     };
   });
   protected readonly status = computed(() => this.head().status);
+  protected readonly checked = computed(() => this.head().checked ?? false);
   protected readonly title = computed(() => this.head().sender ?? $localize`Sender not found`);
 
   /** "Invoice RE-2026-11-4711 of 16 Nov 2026", as far as the document says it. */
@@ -709,7 +762,7 @@ export class InvoiceWindow {
       group.rows.filter((row) => row.doubts.length > 0).map((row) => ({ group, row })),
     ),
   );
-  private checked = -1;
+  private visited = -1;
 
   protected readonly nextLabel = computed(() => {
     const count = this.toCheck().length;
@@ -794,6 +847,19 @@ export class InvoiceWindow {
   protected readonly reasonError = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly saveFailure = signal<string | null>(null);
+  protected readonly checking = signal(false);
+  protected readonly checkFailure = signal<string | null>(null);
+
+  /** Who checked the invoice and when; as changes name people, none for a deleted account. */
+  protected readonly checkedNote = computed(() => {
+    const check = this.invoice()?.checked;
+    if (!check) {
+      return null;
+    }
+    const name = personName(check.by) ?? $localize`:after "checked by":a deleted account`;
+    const at = formatDate(check.at, 'mediumDate', this.locale, this.timezone);
+    return $localize`Checked by ${name}:name: on ${at}:date:`;
+  });
   /** The field of the form in focus: its place is marked strongly. */
   protected readonly editFocus = signal<string | null>(null);
   /** Fields whose number is turned off on the page, where numbers crowd; all on at the start. */
@@ -963,6 +1029,18 @@ export class InvoiceWindow {
       } else if (rejected(HttpStatusCode.BadRequest)) {
         // Trying again cannot help: the invoice was read anew meanwhile, and a field is gone.
         this.fail($localize`This change cannot be saved: close the invoice and open it again.`);
+      } else if (rejected(HttpStatusCode.Conflict)) {
+        // Checked by someone else meanwhile: read-only now, so the form goes; what was typed is
+        // said to be lost rather than kept in a form that cannot save it.
+        this.editing.set(null);
+        this.editFocus.set(null);
+        this.toast().say(
+          $localize`Someone else marked the invoice as checked meanwhile, so the changes were not saved.`,
+        );
+        await this.refresh(invoice.id);
+        if (current()) {
+          this.focusSelector('#check');
+        }
       } else if (rejected(HttpStatusCode.NotFound)) {
         this.fail($localize`The invoice is gone meanwhile, or its document was put in the trash.`);
       } else {
@@ -975,6 +1053,86 @@ export class InvoiceWindow {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /**
+   * Checks the invoice, or takes the check back (ADR 0046). The button stays where it is with its
+   * other name, so focus stays on it.
+   */
+  protected async toggleCheck(): Promise<void> {
+    const invoice = this.invoice();
+    if (!invoice || this.checking()) {
+      return;
+    }
+    const checking = invoice.checked == null;
+    this.checking.set(true);
+    this.checkFailure.set(null);
+    try {
+      const answer = await firstValueFrom(
+        checking ? this.api.checkInvoice(invoice.id) : this.api.withdrawInvoiceCheck(invoice.id),
+      );
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.invoice.set(answer);
+      this.changed.set(true);
+      this.announce(
+        checking
+          ? $localize`The invoice is marked as checked. It can no longer be changed.`
+          : $localize`The check is taken back. The invoice can be changed again.`,
+      );
+    } catch (error) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      const failure = apiFailure(error);
+      const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
+      if (rejected(HttpStatusCode.Forbidden)) {
+        // Rights come with the list of organizations: loaded again, the bar goes, with the button in
+        // focus: focus goes to the first group's heading instead of falling back to the page.
+        await this.organizations.selectAny().catch(() => undefined);
+        if (!this.destroyRef.destroyed) {
+          this.toast().say($localize`You may no longer check invoices in this organization.`);
+          this.focusSelector('[id^="head-"]');
+        }
+      } else if (rejected(HttpStatusCode.Conflict)) {
+        // Someone else checked it or took the check back meanwhile: shown as it now is.
+        this.failCheck(
+          $localize`Someone else changed the check meanwhile. The invoice shows it as it is now.`,
+        );
+        await this.refresh(invoice.id);
+      } else if (rejected(HttpStatusCode.NotFound)) {
+        this.failCheck(
+          $localize`The invoice is gone meanwhile, or its document was put in the trash.`,
+        );
+      } else {
+        this.failCheck(
+          failure.kind === 'rate-limited'
+            ? apiFailureMessage(failure)
+            : $localize`The check could not be saved. Please try again in a few minutes.`,
+        );
+      }
+    } finally {
+      this.checking.set(false);
+    }
+  }
+
+  /** The invoice as it now is, after an answer says it changed meanwhile. */
+  private async refresh(id: string): Promise<void> {
+    try {
+      const invoice = await firstValueFrom(this.api.getInvoice(id));
+      if (!this.destroyRef.destroyed) {
+        this.invoice.set(invoice);
+        this.changed.set(true);
+      }
+    } catch {
+      // The failure that led here is said already; the window keeps what it showed.
+    }
+  }
+
+  private failCheck(text: string): void {
+    this.checkFailure.set(null);
+    afterNextRender(() => this.checkFailure.set(text), { injector: this.injector });
   }
 
   /** Back on the group's Edit button, or on its heading once the right to edit is gone. */
@@ -1069,8 +1227,8 @@ export class InvoiceWindow {
       return;
     }
     const all = this.toCheck();
-    this.checked = (this.checked + 1) % all.length;
-    const { group, row } = all[this.checked];
+    this.visited = (this.visited + 1) % all.length;
+    const { group, row } = all[this.visited];
     this.opened.set(new Set([...this.opened(), group.key]));
     afterNextRender(
       () => {
