@@ -1210,6 +1210,10 @@ components:
           type:
           - string
           - "null"
+        repeatsGone:
+          type:
+          - boolean
+          - "null"
         sender:
           type:
           - string
@@ -1221,6 +1225,7 @@ components:
           - INVOICE
           - NOT_AN_INVOICE
           - SEVERAL_DOCUMENTS
+          - REPEATS_INVOICE
           - FAILED
           - CANNOT_BE_ANALYSED
       required:
@@ -1460,6 +1465,7 @@ components:
           enum:
           - NOT_AN_INVOICE
           - SEVERAL_DOCUMENTS
+          - REPEATS_INVOICE
           - null
         discardedAt:
           type:
@@ -1534,6 +1540,7 @@ components:
           enum:
           - NOT_AN_INVOICE
           - SEVERAL_DOCUMENTS
+          - REPEATS_INVOICE
           - null
         discardedAt:
           type:

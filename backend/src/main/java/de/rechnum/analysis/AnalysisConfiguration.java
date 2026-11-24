@@ -27,8 +27,10 @@ class AnalysisConfiguration {
             Normalisation normalisation,
             ValuePlaces places,
             Gate gate,
+            Repetition repetition,
             Assessment assessment) {
-        // The gate right after call A: a document that is no invoice is not worked any further.
-        return new AnalysisPipeline(List.of(inspection, reading, gate, normalisation, places, assessment));
+        // The gate right after call A: a document that is no invoice is not worked any further. A repeated invoice is
+        // found as soon as its values are data, before they are looked for on the page.
+        return new AnalysisPipeline(List.of(inspection, reading, gate, normalisation, repetition, places, assessment));
     }
 }
