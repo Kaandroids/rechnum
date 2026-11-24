@@ -28,6 +28,9 @@ function summary(id: string, fileName: string, details: Partial<DocumentSummary>
   } satisfies DocumentSummary;
 }
 
+const LONG_NAME =
+  'Eingangsrechnung_Generalunternehmer_Baustelle_Musterstraße_123_Abschlagszahlung_Nr_7_von_12_November_2026.pdf';
+
 const COPY = summary('doc-3', 'RE-2026-11-4711 (1).pdf', {
   state: 'NEEDS_ATTENTION',
   duplicateOf: 'doc-1',
@@ -212,6 +215,149 @@ describe('DocumentWindow', () => {
       'Action needed This invoice is here already: the same sender, number and date',
     );
     http.expectNone((request) => request.url === `${DOCUMENTS}/analysis`);
+  });
+
+  // #348, ADR 0048: a person says a document the analysis stopped is an invoice all the same.
+  describe('taking a stopped document as an invoice', () => {
+    function dialog(): HTMLElement {
+      return document.querySelector('[role="alertdialog"]') as HTMLElement;
+    }
+
+    function inDialog(label: string): HTMLButtonElement {
+      return Array.from(dialog().querySelectorAll('button')).find(
+        (each) => each.textContent?.trim() === label,
+      )!;
+    }
+
+    it('asks first, then takes it and hands the list what changed', async () => {
+      const stopped = { ...ORIGINAL, actionReason: 'NOT_AN_INVOICE' as const };
+      const { http, closed } = await open(stopped, OWNER, {
+        documentId: 'doc-1',
+        state: 'NOT_AN_INVOICE',
+        kind: 'LIEFERSCHEIN',
+      });
+      file(http, 'doc-1');
+      await settle();
+      expect(button('Put in the trash')).toBeTruthy();
+
+      button('Take as an invoice')!.click();
+      await settle();
+      expect(dialog().textContent).toContain('Take as an invoice?');
+      expect(dialog().textContent).toContain(
+        'The analysis did not read this document as an invoice. If you take it, it is analysed as one.',
+      );
+      expect(dialog().textContent).toContain('the audit log names you');
+      inDialog('Take as an invoice').click();
+      await settle();
+      http
+        .expectOne({ url: `${DOCUMENTS}/doc-1/analysis/take-as-invoice`, method: 'POST' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(await closed).toEqual({
+        notice: '“RE-2026-11-4711.pdf” is analysed as an invoice.',
+        document: { ...stopped, actionReason: null },
+      });
+    });
+
+    it('names the invoice it is taken for, when it repeats one', async () => {
+      const { http } = await open({ ...ORIGINAL, actionReason: 'REPEATS_INVOICE' }, OWNER, {
+        documentId: 'doc-1',
+        state: 'REPEATS_INVOICE',
+        invoiceId: 'inv-1',
+        number: 'RE-2026-11-4711',
+        repeatsGone: false,
+      });
+      file(http, 'doc-1');
+      await settle();
+
+      button('Take as an invoice')!.click();
+      await settle();
+
+      expect(dialog().textContent).toContain(
+        'The analysis takes this document for the same invoice as RE-2026-11-4711. Only take it if it is an invoice of its own, or it is booked twice.',
+      );
+      inDialog('Cancel').click();
+      await settle();
+      http.expectNone(`${DOCUMENTS}/doc-1/analysis/take-as-invoice`);
+    });
+
+    it('says when the invoice it repeats is in the trash', async () => {
+      const { http } = await open({ ...ORIGINAL, actionReason: 'REPEATS_INVOICE' }, OWNER, {
+        documentId: 'doc-1',
+        state: 'REPEATS_INVOICE',
+        invoiceId: 'inv-1',
+        number: 'RE-2026-11-4711',
+        repeatsGone: true,
+      });
+      file(http, 'doc-1');
+      await settle();
+
+      button('Take as an invoice')!.click();
+      await settle();
+
+      expect(dialog().textContent).toContain(
+        'the same invoice as RE-2026-11-4711, which is in the trash. Take it if it is to be booked instead.',
+      );
+    });
+
+    // The document's reason is newer than the analysis the list read: a file of several stays one.
+    it('follows the document when the analysis it was given is older', async () => {
+      const { http } = await open({ ...ORIGINAL, actionReason: 'SEVERAL_DOCUMENTS' }, OWNER, {
+        documentId: 'doc-1',
+        state: 'REPEATS_INVOICE',
+        invoiceId: 'inv-1',
+        number: 'RE-2026-11-4711',
+        repeatsGone: false,
+      });
+      file(http, 'doc-1');
+      await settle();
+
+      expect(button('Take as an invoice')).toBeUndefined();
+    });
+
+    it('says when taking it failed, and stays open to try again', async () => {
+      const { http } = await open(
+        { ...ORIGINAL, fileName: LONG_NAME, actionReason: 'NOT_AN_INVOICE' },
+        OWNER,
+      );
+      file(http, 'doc-1');
+      http
+        .expectOne((request) => request.url === `${DOCUMENTS}/analysis`)
+        .flush([{ documentId: 'doc-1', state: 'NOT_AN_INVOICE', kind: 'LIEFERSCHEIN' }]);
+      await settle();
+
+      button('Take as an invoice')!.click();
+      await settle();
+      inDialog('Take as an invoice').click();
+      await settle();
+      http
+        .expectOne(`${DOCUMENTS}/doc-1/analysis/take-as-invoice`)
+        .flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+
+      expect(window()).not.toBeNull();
+      expect(window().querySelector('[role="alert"]')?.textContent?.trim()).toBeTruthy();
+      expect(button('Take as an invoice')).toBeTruthy();
+    });
+
+    it('offers it only for no invoice and a repeat, and only to members who may edit', async () => {
+      const several = await open({ ...ORIGINAL, actionReason: 'SEVERAL_DOCUMENTS' });
+      file(several.http, 'doc-1');
+      await settle();
+      expect(button('Take as an invoice')).toBeUndefined();
+      expect(button('Put in the trash')).toBeTruthy();
+      TestBed.resetTestingModule();
+      document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
+
+      const viewer = await open({ ...ORIGINAL, actionReason: 'NOT_AN_INVOICE' }, VIEWER);
+      file(viewer.http, 'doc-1');
+      viewer.http
+        .expectOne((request) => request.url === `${DOCUMENTS}/analysis`)
+        .flush([{ documentId: 'doc-1', state: 'NOT_AN_INVOICE', kind: 'LIEFERSCHEIN' }]);
+      await settle();
+      expect(button('Take as an invoice')).toBeUndefined();
+    });
   });
 
   it('says so when a file cannot be drawn, and shows no part of it', async () => {

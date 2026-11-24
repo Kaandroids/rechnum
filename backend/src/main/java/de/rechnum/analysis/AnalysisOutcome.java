@@ -78,6 +78,11 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
         if (repeats) {
             analysed.put("repeats", repeat.get("invoice").asString());
         }
+        if (gate.path("takenAsInvoice").asBoolean(false)
+                || (repeat != null && repeat.path("takenAsInvoice").asBoolean(false))) {
+            // A person's decision let it through (ADR 0048): the entry says so, as the gate alone did not.
+            analysed.put("takenAsInvoice", true);
+        }
         var assessed = given.get("assess");
         if (assessed != null) {
             // A person's corrections win over what this run read (ADR 0045): applied again to its reading.

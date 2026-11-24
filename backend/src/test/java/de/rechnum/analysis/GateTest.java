@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,7 +21,13 @@ import tools.jackson.databind.json.JsonMapper;
 class GateTest {
 
     private final JsonMapper json = JsonMapper.builder().build();
-    private final Gate gate = new Gate();
+    // No person took a document as an invoice here; what a decision does is tested with decide.
+    private final Gate gate = new Gate(new Takeovers(null, null, null) {
+        @Override
+        boolean taken(UUID organizationId, UUID documentId, String stoppedAs) {
+            return false;
+        }
+    });
 
     @ParameterizedTest
     @ValueSource(
@@ -34,7 +41,7 @@ class GateTest {
                 "QUITTUNG"
             })
     void aDocumentThatIsBookedBecomesAnInvoiceAndTheRunGoesOn(String kind) {
-        assertThat(Gate.decide(read(kind, false))).isEqualTo(Result.INVOICE);
+        assertThat(Gate.decide(read(kind, false), false)).isEqualTo(Result.INVOICE);
         assertThat(endsTheRun(read(kind, false))).isFalse();
     }
 
@@ -42,15 +49,15 @@ class GateTest {
     @ParameterizedTest
     @ValueSource(strings = {"MAHNUNG", "ANGEBOT", "AUFTRAGSBESTAETIGUNG", "LIEFERSCHEIN", "PROFORMA", "SONSTIGES"})
     void anyOtherDocumentBecomesNoneAndEndsTheRun(String kind) {
-        assertThat(Gate.decide(read(kind, false))).isEqualTo(Result.NOT_AN_INVOICE);
+        assertThat(Gate.decide(read(kind, false), false)).isEqualTo(Result.NOT_AN_INVOICE);
         assertThat(endsTheRun(read(kind, false))).isTrue();
     }
 
     // One invoice cannot stand for a file of several, whatever kind the first of them is.
     @Test
     void aFileOfSeveralDocumentsBecomesNoInvoice() {
-        assertThat(Gate.decide(read("RECHNUNG", true))).isEqualTo(Result.SEVERAL_DOCUMENTS);
-        assertThat(Gate.decide(read("SONSTIGES", true))).isEqualTo(Result.SEVERAL_DOCUMENTS);
+        assertThat(Gate.decide(read("RECHNUNG", true), false)).isEqualTo(Result.SEVERAL_DOCUMENTS);
+        assertThat(Gate.decide(read("SONSTIGES", true), false)).isEqualTo(Result.SEVERAL_DOCUMENTS);
         assertThat(endsTheRun(read("RECHNUNG", true))).isTrue();
     }
 
@@ -68,7 +75,7 @@ class GateTest {
 
         assertThat(kinds).hasSizeGreaterThan(10);
         assertThat(decided).containsExactlyInAnyOrderElementsOf(kinds);
-        assertThatThrownBy(() -> Gate.decide(read("STORNORECHNUNG", false)))
+        assertThatThrownBy(() -> Gate.decide(read("STORNORECHNUNG", false), false))
                 .isInstanceOf(NoUseTryingAgain.class)
                 .hasMessageContaining("STORNORECHNUNG");
     }
@@ -81,7 +88,8 @@ class GateTest {
             "{\"document\": {\"kind\": {\"value\": 7}, \"severalDocuments\": {\"value\": false}}}",
             "{\"document\": {\"kind\": {\"value\": \"RECHNUNG\"}, \"severalDocuments\": {\"value\": \"no\"}}}"
         }) {
-            assertThatThrownBy(() -> Gate.decide(json.readTree(malformed))).isInstanceOf(NoUseTryingAgain.class);
+            assertThatThrownBy(() -> Gate.decide(json.readTree(malformed), false))
+                    .isInstanceOf(NoUseTryingAgain.class);
         }
     }
 
@@ -93,7 +101,7 @@ class GateTest {
             var results = recordings
                     .map(recording -> {
                         try {
-                            return Gate.decide(json.readTree(Files.readString(recording)));
+                            return Gate.decide(json.readTree(Files.readString(recording)), false);
                         } catch (IOException e) {
                             throw new UncheckedIOException(e);
                         }
@@ -116,5 +124,12 @@ class GateTest {
         return json.readTree("""
                 {"document": {"kind": {"value": "%s", "confidence": 100},
                               "severalDocuments": {"value": %s, "confidence": 100}}}""".formatted(kind, several));
+    }
+
+    // ADR 0048: a person's decision lets a document through that the gate would stop, but not a file of several.
+    @Test
+    void aPersonsDecisionLetsThroughWhatTheGateWouldStopButNotAFileOfSeveral() {
+        assertThat(Gate.decide(read("LIEFERSCHEIN", false), true)).isEqualTo(Result.INVOICE);
+        assertThat(Gate.decide(read("RECHNUNG", true), true)).isEqualTo(Result.SEVERAL_DOCUMENTS);
     }
 }

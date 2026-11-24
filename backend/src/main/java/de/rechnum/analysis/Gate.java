@@ -16,11 +16,18 @@ import tools.jackson.databind.JsonNode;
  *
  * <p>A document that does not pass gets no invoice, and the run is over: nothing after the gate is worked or paid for.
  *
- * <p>The document then asks for a person's action in the inbox and says why (ADR 0043). TODO(#348): a person can let it
- * through as an invoice; until then a document the gate stops has no way on but the trash.
+ * <p>The document then asks for a person's action in the inbox and says why (ADR 0043). A person who takes it as an
+ * invoice all the same lets it through, in this run and every later one (ADR 0048), unless its file holds several
+ * documents: one invoice cannot stand for them.
  */
 @Component
 class Gate implements AnalysisStep {
+
+    private final Takeovers takeovers;
+
+    Gate(Takeovers takeovers) {
+        this.takeovers = takeovers;
+    }
 
     // The kinds that are invoices in the sense of bookkeeping: each is booked.
     static final Set<String> INVOICES = Set.of(
@@ -48,6 +55,12 @@ class Gate implements AnalysisStep {
         return 1;
     }
 
+    // A person's decision is read from the database, not from the steps before: one taken after an earlier run.
+    @Override
+    public boolean givesTheSameForTheSameInput() {
+        return false;
+    }
+
     @Override
     public StepDescription description() {
         var ends = new LinkedHashMap<String, String>();
@@ -55,22 +68,30 @@ class Gate implements AnalysisStep {
         ends.put(Result.SEVERAL_DOCUMENTS.name(), "the file holds several documents");
         return new StepDescription(
                 Kind.CODE,
-                "Decides whether the document becomes an invoice.",
+                "Decides whether the document becomes an invoice, or a person took it as one.",
                 List.of("read"),
-                List.of("the result: an invoice, no invoice, or several documents in one file"),
+                List.of(
+                        "the result: an invoice, no invoice, or several documents in one file",
+                        "whether a person took it as an invoice"),
                 ends);
     }
 
     @Override
     public Object run(StepContext context) {
-        return Map.of("result", decide(context.output("read")));
+        var read = context.output("read");
+        var taken = takeovers.taken(context.organizationId(), context.documentId(), Result.NOT_AN_INVOICE.name());
+        var result = decide(read, taken);
+        // Said when the decision made the difference, for the run's audit entry (ADR 0048).
+        return result == decide(read, false)
+                ? Map.of("result", result)
+                : Map.of("result", result, "takenAsInvoice", true);
     }
 
     /**
      * @throws NotAsCallAGivesIt if the answer is not built as call A's schema says, or names a kind the gate does not
      *     know
      */
-    static Result decide(JsonNode read) {
+    static Result decide(JsonNode read, boolean takenAsInvoice) {
         var kind = read.at("/document/kind/value");
         var several = read.at("/document/severalDocuments/value");
         if (!kind.isString() || !several.isBoolean()) {
@@ -85,7 +106,7 @@ class Gate implements AnalysisStep {
         if (several.asBoolean()) {
             return Result.SEVERAL_DOCUMENTS;
         }
-        return INVOICES.contains(kind.asString()) ? Result.INVOICE : Result.NOT_AN_INVOICE;
+        return takenAsInvoice || INVOICES.contains(kind.asString()) ? Result.INVOICE : Result.NOT_AN_INVOICE;
     }
 
     enum Result {

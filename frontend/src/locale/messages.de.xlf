@@ -460,6 +460,12 @@
         <target>Straße</target>
       </segment>
     </unit>
+    <unit id="1875972505654568921">
+      <segment state="translated">
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is analysed as an invoice.</source>
+        <target>„<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ wird als Rechnung analysiert.</target>
+      </segment>
+    </unit>
     <unit id="1891099440805315549">
       <segment state="translated">
         <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
@@ -631,10 +637,22 @@
         <target>Rechnungen, die rechnum in den Belegen im Eingang erkannt hat. Jede Rechnung bleibt mit ihrem Beleg verbunden.</target>
       </segment>
     </unit>
+    <unit id="749658669781279678">
+      <segment state="translated">
+        <source>The analysis did not read this document as an invoice. If you take it, it is analysed as one.</source>
+        <target>Die Analyse hat diesen Beleg nicht als Rechnung gelesen. Wenn Sie ihn übernehmen, wird er als Rechnung analysiert.</target>
+      </segment>
+    </unit>
     <unit id="2273088133016853024">
       <segment state="translated">
         <source>Leave</source>
         <target>Verlassen</target>
+      </segment>
+    </unit>
+    <unit id="228131521306767835">
+      <segment state="translated">
+        <source>The analysis takes this document for an invoice the organization has already. Only take it if it is an invoice of its own, or it is booked twice.</source>
+        <target>Die Analyse hält diesen Beleg für eine Rechnung, die es schon gibt. Übernehmen Sie ihn nur, wenn es eine eigene Rechnung ist, sonst wird sie doppelt gebucht.</target>
       </segment>
     </unit>
     <unit id="2283496213622505122">
@@ -746,6 +764,12 @@
       <segment state="translated">
         <source>Forgot it?</source>
         <target>Vergessen?</target>
+      </segment>
+    </unit>
+    <unit id="2502574912012433061">
+      <segment state="translated">
+        <source>The decision holds when the document is analysed again, and the audit log names you.</source>
+        <target>Die Entscheidung bleibt, auch wenn der Beleg erneut analysiert wird, und steht mit Ihrem Namen im Protokoll.</target>
       </segment>
     </unit>
     <unit id="250318701288768096">
@@ -902,6 +926,12 @@
       <segment state="translated">
         <source>1 file is still being uploaded</source>
         <target>Noch 1 Datei wird hochgeladen</target>
+      </segment>
+    </unit>
+    <unit id="2876396081518939159">
+      <segment state="translated">
+        <source>Take as an invoice?</source>
+        <target>Als Rechnung übernehmen?</target>
       </segment>
     </unit>
     <unit id="2888943395204837945">
@@ -1735,6 +1765,12 @@
         <target>Nicht hochgeladen: nur PDF-Dateien werden angenommen.</target>
       </segment>
     </unit>
+    <unit id="4727610795752802729">
+      <segment state="translated">
+        <source>Take as an invoice</source>
+        <target>Als Rechnung übernehmen</target>
+      </segment>
+    </unit>
     <unit id="4732813507229734904">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> is then no longer an owner of <ph id="1" equiv="organization" disp="organization"/> and gets an email about it.</source>
@@ -2388,6 +2424,12 @@
       <segment state="translated">
         <source>Delete for good</source>
         <target>Endgültig löschen</target>
+      </segment>
+    </unit>
+    <unit id="6252996507091047627">
+      <segment state="translated">
+        <source>The analysis takes this document for the same invoice as <ph id="0" equiv="number" disp="repeated"/>. Only take it if it is an invoice of its own, or it is booked twice.</source>
+        <target>Die Analyse hält diesen Beleg für dieselbe Rechnung wie <ph id="0" equiv="number" disp="repeated"/>. Übernehmen Sie ihn nur, wenn es eine eigene Rechnung ist, sonst wird sie doppelt gebucht.</target>
       </segment>
     </unit>
     <unit id="6256550833968056563">
@@ -3366,6 +3408,12 @@
       <segment state="translated">
         <source>Decline</source>
         <target>Ablehnen</target>
+      </segment>
+    </unit>
+    <unit id="8136643284940302055">
+      <segment state="translated">
+        <source>The analysis takes this document for the same invoice as <ph id="0" equiv="number" disp="repeated"/>, which is in the trash. Take it if it is to be booked instead.</source>
+        <target>Die Analyse hält diesen Beleg für dieselbe Rechnung wie <ph id="0" equiv="number" disp="repeated"/>, die im Papierkorb liegt. Übernehmen Sie ihn, wenn er stattdessen gebucht werden soll.</target>
       </segment>
     </unit>
     <unit id="8154358142763300729">

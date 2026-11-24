@@ -15,18 +15,24 @@ import tools.jackson.databind.JsonNode;
  * invoice scanned again, sent once more by email, or saved as another file.
  *
  * <p>Such a document gets no invoice, and the run is over: the same invoice is not booked, checked or paid twice. The
- * document asks for a person's action in the inbox, naming the invoice it repeats. TODO(#348): a person can let it
- * through as an invoice of its own; until then such a document has no way on but the trash.
+ * document asks for a person's action in the inbox, naming the invoice it repeats. A person who takes it as an invoice
+ * of its own lets it through, in this run and every later one (ADR 0048).
  */
 @Component
 class Repetition implements AnalysisStep {
 
     private final Invoices invoices;
+    private final Takeovers takeovers;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transaction;
 
-    Repetition(Invoices invoices, RowLevelSecurity rowLevelSecurity, TransactionTemplate transaction) {
+    Repetition(
+            Invoices invoices,
+            Takeovers takeovers,
+            RowLevelSecurity rowLevelSecurity,
+            TransactionTemplate transaction) {
         this.invoices = invoices;
+        this.takeovers = takeovers;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transaction = transaction;
     }
@@ -54,11 +60,13 @@ class Repetition implements AnalysisStep {
         ends.put(Result.REPEATS_INVOICE.name(), "the organization has this invoice already");
         return new StepDescription(
                 StepDescription.Kind.CODE,
-                "Looks for an invoice of the organization with the same sender, number and date.",
+                "Looks for an invoice of the organization with the same sender, number and date, unless a person took the"
+                        + " document as one of its own.",
                 List.of("normalise"),
                 List.of(
                         "the result: a new invoice, or the invoice it repeats",
-                        "whether the invoice could be compared at all"),
+                        "whether the invoice could be compared at all",
+                        "whether a person took it as an invoice"),
                 ends);
     }
 
@@ -66,6 +74,13 @@ class Repetition implements AnalysisStep {
     public Object run(StepContext context) {
         var key = key(context.output("normalise"));
         var output = new LinkedHashMap<String, @Nullable Object>();
+        if (takeovers.taken(context.organizationId(), context.documentId(), Result.REPEATS_INVOICE.name())) {
+            // A person said it is an invoice of its own: nothing is compared.
+            output.put("compared", false);
+            output.put("takenAsInvoice", true);
+            output.put("result", Result.NEW.name());
+            return output;
+        }
         output.put("compared", key != null);
         if (key == null) {
             // Without a sender, a number or a day it cannot be told: the invoice is taken as new.

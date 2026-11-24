@@ -128,6 +128,63 @@ class AnalysisRuns {
                 Map.of("run", run)));
     }
 
+    /**
+     * Takes a document the analysis stopped as an invoice all the same (#348, ADR 0048): one taken for no invoice, or
+     * for an invoice the organization has already. The decision is kept for every later run, and a new run goes on from
+     * where the stop was; the document no longer asks for action meanwhile. With an audit entry (ADR 0016).
+     *
+     * @throws AnalysisStateException if the document is in the trash or in doubt as a copy, its last run did not stop
+     *     it for one of these reasons, as after it was taken already
+     */
+    @Transactional
+    void takeAsInvoice(UUID userId, UUID documentId) {
+        // Held until the commit, as a retry holds it: a discard at the same moment waits, then cancels the run.
+        var document = documents.hold(documentId).orElseThrow(AnalysisNotFoundException::new);
+        if (document.inTrash()) {
+            throw new AnalysisStateException("The document is in the trash");
+        }
+        if (document.inDoubt()) {
+            throw new AnalysisStateException("The document is in doubt as a copy");
+        }
+        var last = lastRun(documentId);
+        var stop = last == null || !"DONE".equals(last.status()) ? null : stopOf(last.id());
+        if (stop == null) {
+            throw new AnalysisStateException("The analysis did not stop the document as no invoice or a repeat");
+        }
+        var organizationId = member.organizationId();
+        // Once per stop: a second take finds the run queued here, held as the document is, and is refused above. One
+        // taken for an invoice can still be stopped as a repeat later, and be taken over that stop too.
+        jdbc.sql("insert into analysis_takeovers (tenant_id, document_id, stopped_as, taken_by) values (?, ?, ?, ?)")
+                .params(organizationId, documentId, stop, userId)
+                .update();
+        // It no longer waits for a person: the run decides now, and says so when it ends.
+        documents.analysed(organizationId, documentId, null);
+        var run = queueAfter(last, organizationId, documentId);
+        events.publishEvent(new AuditEvent(
+                organizationId,
+                userId,
+                member.role(),
+                "document.taken_as_invoice",
+                new AuditEvent.Target("document", documentId),
+                Map.of("stoppedAs", stop),
+                Map.of("run", run)));
+    }
+
+    /** Why the run stopped the document, if a person may take it as an invoice all the same. */
+    private @Nullable String stopOf(UUID runId) {
+        return jdbc.sql("""
+                        select case
+                                   when gate.output ->> 'result' = 'NOT_AN_INVOICE' then 'NOT_AN_INVOICE'
+                                   when repeat.output ->> 'result' = 'REPEATS_INVOICE' then 'REPEATS_INVOICE'
+                               end
+                        from analysis_runs r
+                        left join analysis_steps gate on gate.run_id = r.id and gate.step = 'gate'
+                            and gate.status = 'DONE'
+                        left join analysis_steps repeat on repeat.run_id = r.id and repeat.step = 'repeat'
+                            and repeat.status = 'DONE'
+                        where r.id = ?""").param(runId).query(String.class).optional().orElse(null);
+    }
+
     // A document whose last run was cancelled, or that never had one, is analysed. One that was analysed, or failed,
     // stays as it is: its result holds, and a failed run is started again by a person.
     private void queueUnlessAnalysed(UUID organizationId, UUID documentId) {
@@ -140,10 +197,10 @@ class AnalysisRuns {
     }
 
     /**
-     * Queues a new run of a document after one that failed or was cancelled. The earlier run stays as it ended, to be
-     * followed afterwards; what its steps finished goes over to the new run, which so goes on where the earlier one
-     * stopped instead of paying for the same answers again. Limited per organization, whatever starts it: the restore
-     * or the retry answers 429 and is not done.
+     * Queues a new run of a document after an earlier one: one that failed or was cancelled, or one whose stop a person
+     * overruled (ADR 0048). The earlier run stays as it ended, to be followed afterwards; what its steps finished goes
+     * over to the new run, which so goes on where the earlier one stopped instead of paying for the same answers again.
+     * Limited per organization, whatever starts it: the restore or the retry answers 429 and is not done.
      */
     private UUID queueAfter(Run earlier, UUID organizationId, UUID documentId) {
         rateLimiter.consume(AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION, organizationId.toString());
