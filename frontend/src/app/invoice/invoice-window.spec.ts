@@ -1216,6 +1216,21 @@ describe('InvoiceWindow', () => {
       expect(text()).toContain('Checked by Anna Neumann on Nov 23, 2026');
     });
 
+    // A taller head would push the bar at the bottom out of sight on a phone: there it stands
+    // over the values, in the head on wider screens.
+    it('says who checked in the head on wide screens and over the values on a phone', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, detail({ checked: CHECKED }));
+
+      const notes = Array.from(window().querySelectorAll('span, p')).filter((each) =>
+        each.textContent?.includes('Checked by Anna Neumann'),
+      );
+      expect(notes.map((each) => each.className)).toEqual([
+        'max-md:hidden',
+        'text-sm text-muted md:hidden',
+      ]);
+    });
+
     it('names a deleted account as such', async () => {
       const { http } = await open(SUMMARY, ACCOUNTANT);
       await loaded(http, detail({ checked: { by: {}, at: '2026-11-24T10:00:00Z' } }));
