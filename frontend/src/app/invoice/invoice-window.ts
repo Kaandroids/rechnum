@@ -149,9 +149,10 @@ const REASONS: ValueChange.ReasonEnum[] = [
           }
           <span class="wrap-anywhere">{{ identity() }}</span>
           <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays one line
-               as tall as the row under the pages, so their lines meet. -->
+               as tall as the row under the pages, so their lines meet. On a phone it stands over
+               the values instead: a taller head would push the bar at the bottom out of sight. -->
           @if (checkedNote(); as note) {
-            <span>· {{ note }}</span>
+            <span class="max-md:hidden">· {{ note }}</span>
           }
         </div>
       </div>
@@ -284,6 +285,9 @@ const REASONS: ValueChange.ReasonEnum[] = [
                   </button>
                 }
               </div>
+              @if (checkedNote(); as note) {
+                <p class="text-sm text-muted md:hidden">{{ note }}</p>
+              }
               @if (lowAverage()) {
                 <ui-alert tone="attention">{{ lowAverage() }}</ui-alert>
               }
