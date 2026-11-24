@@ -167,7 +167,7 @@ class DocumentDecisions {
      * was checked can be shown later as it was.
      */
     private void requireNoCheckedInvoice(UUID documentId) {
-        if (documents.invoiceChecked(documentId)) {
+        if (documents.invoiceChecked(member.organizationId(), documentId)) {
             throw new DocumentStateException("Its invoice is checked");
         }
     }
