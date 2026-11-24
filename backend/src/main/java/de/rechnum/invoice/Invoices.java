@@ -11,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -226,24 +225,25 @@ public class Invoices {
     }
 
     /**
-     * The earliest other invoice of the organization that is the same invoice as the one described (#343): the same
-     * sender, number and invoice date. Invoices whose documents are in the trash do not count, nor the given document's
-     * own. A value a person corrected counts as corrected. In the caller's transaction and in the given organization.
-     *
-     * @param senderField the field the sender is known by, as {@code sender.vatId}, {@code sender.taxNumber} or
-     *     {@code sender.name}; compared without regard to case and spaces, as the number is
-     * @param invoiceDate the invoice date in ISO notation
+     * The earliest other invoice of the organization that is the same invoice as the one described (#343, ADR 0047):
+     * the same sender, number and invoice date. Invoices whose documents are in the trash do not count, nor the given
+     * document's own. A value a person corrected counts as corrected. In the caller's transaction and in the given
+     * organization.
      */
-    public Optional<UUID> repeated(
-            UUID organizationId,
-            UUID documentId,
-            String senderField,
-            String sender,
-            String number,
-            String invoiceDate) {
-        if (!REPEAT_SENDER_FIELDS.contains(senderField)) {
-            throw new IllegalArgumentException("A sender is not known by " + senderField);
+    public Optional<UUID> repeated(UUID organizationId, UUID documentId, SameInvoice invoice) {
+        // The sender by the surest field both invoices have: a VAT id names one business, a name may not. Two VAT ids
+        // that differ are two senders, whatever their names say.
+        var sender = new StringBuilder("case");
+        for (var field : SameInvoice.SENDER_FIELDS) {
+            var has = "exists (select 1 from invoice_fields f where f.tenant_id = i.tenant_id and f.invoice_id = i.id"
+                    + " and f.field = 'sender.%s' and f.value is not null)".formatted(field);
+            sender.append(" when cast(:%1$s as text) is not null and %2$s then exists (select 1 from invoice_fields f"
+                            .formatted(field, has))
+                    .append(" where f.tenant_id = i.tenant_id and f.invoice_id = i.id and f.field = 'sender.%s'"
+                            .formatted(field))
+                    .append(" and %s = %s)".formatted(COMPARED.formatted("f.value"), COMPARED.formatted(":" + field)));
         }
+        sender.append(" else false end");
         return jdbc.sql("""
                         select i.id from invoices i
                         join document_standing d
@@ -251,22 +251,20 @@ public class Invoices {
                         where i.tenant_id = :organization and i.document_id <> :document
                           and exists (select 1 from invoice_fields f
                                       where f.tenant_id = i.tenant_id and f.invoice_id = i.id
-                                        and f.field = :senderField and %1$s = %2$s)
-                          and exists (select 1 from invoice_fields f
-                                      where f.tenant_id = i.tenant_id and f.invoice_id = i.id
-                                        and f.field = 'identity.invoiceNumber' and %1$s = %3$s)
+                                        and f.field = 'identity.invoiceNumber' and %1$s = %2$s)
                           and exists (select 1 from invoice_fields f
                                       where f.tenant_id = i.tenant_id and f.invoice_id = i.id
                                         and f.field = 'identity.invoiceDate' and f.value = :date)
+                          and %3$s
                         order by d.uploaded_at, d.id
-                        limit 1""".formatted(
-                        COMPARED.formatted("f.value"), COMPARED.formatted(":sender"), COMPARED.formatted(":number")))
+                        limit 1""".formatted(COMPARED.formatted("f.value"), COMPARED.formatted(":number"), sender))
                 .param("organization", organizationId)
                 .param("document", documentId)
-                .param("senderField", senderField)
-                .param("sender", sender)
-                .param("number", number)
-                .param("date", invoiceDate)
+                .param("number", invoice.number())
+                .param("date", invoice.invoiceDate())
+                .param("vatId", invoice.vatId())
+                .param("taxNumber", invoice.taxNumber())
+                .param("name", invoice.name())
                 .query(UUID.class)
                 .optional();
     }
@@ -274,7 +272,28 @@ public class Invoices {
     // "RE 2026-4711" and "re2026-4711" are the same number, as "Kaiser GmbH" and "KAISER GmbH" the same name.
     private static final String COMPARED = "upper(regexp_replace(%s, '\\s', '', 'g'))";
 
-    private static final Set<String> REPEAT_SENDER_FIELDS = Set.of("sender.vatId", "sender.taxNumber", "sender.name");
+    /**
+     * What an invoice is told by from others (#343, ADR 0047): its sender, known by any of its VAT id, tax number and
+     * name, its number and its invoice date.
+     *
+     * @param invoiceDate the invoice date in ISO notation
+     */
+    public record SameInvoice(
+            @Nullable String vatId,
+            @Nullable String taxNumber,
+            @Nullable String name,
+            String number,
+            String invoiceDate) {
+
+        /** The sender's fields, the surest first, as {@code sender.<field>} names them. */
+        public static final List<String> SENDER_FIELDS = List.of("vatId", "taxNumber", "name");
+
+        public SameInvoice {
+            if (vatId == null && taxNumber == null && name == null) {
+                throw new IllegalArgumentException("An invoice without a sender cannot be compared");
+            }
+        }
+    }
 
     /**
      * These invoices as their documents name them, also those whose documents are in the trash, which says so. In the

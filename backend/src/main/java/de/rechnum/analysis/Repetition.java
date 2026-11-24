@@ -21,9 +21,6 @@ import tools.jackson.databind.JsonNode;
 @Component
 class Repetition implements AnalysisStep {
 
-    /** How a sender is known, the surest first: a VAT id names one business, a name may not. */
-    static final List<String> SENDER_FIELDS = List.of("vatId", "taxNumber", "name");
-
     private final Invoices invoices;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transaction;
@@ -44,6 +41,13 @@ class Repetition implements AnalysisStep {
         return 1;
     }
 
+    // It reads the organization's invoices, which change between runs: what it gave in an earlier run is not taken
+    // over, or a retried run would miss an invoice recorded meanwhile.
+    @Override
+    public boolean givesTheSameForTheSameInput() {
+        return false;
+    }
+
     @Override
     public StepDescription description() {
         var ends = new LinkedHashMap<String, String>();
@@ -54,7 +58,7 @@ class Repetition implements AnalysisStep {
                 List.of("normalise"),
                 List.of(
                         "the result: a new invoice, or the invoice it repeats",
-                        "the field the sender was known by, or none if the invoice cannot be compared"),
+                        "whether the invoice could be compared at all"),
                 ends);
     }
 
@@ -62,7 +66,7 @@ class Repetition implements AnalysisStep {
     public Object run(StepContext context) {
         var key = key(context.output("normalise"));
         var output = new LinkedHashMap<String, @Nullable Object>();
-        output.put("by", key == null ? null : key.senderField());
+        output.put("compared", key != null);
         if (key == null) {
             // Without a sender, a number or a day it cannot be told: the invoice is taken as new.
             output.put("result", Result.NEW.name());
@@ -70,13 +74,7 @@ class Repetition implements AnalysisStep {
         }
         var repeated = transaction.execute(status -> rowLevelSecurity.inTenant(
                 context.organizationId(),
-                () -> invoices.repeated(
-                        context.organizationId(),
-                        context.documentId(),
-                        key.senderField(),
-                        key.sender(),
-                        key.number(),
-                        key.invoiceDate())));
+                () -> invoices.repeated(context.organizationId(), context.documentId(), key)));
         if (repeated == null || repeated.isEmpty()) {
             output.put("result", Result.NEW.name());
         } else {
@@ -86,20 +84,17 @@ class Repetition implements AnalysisStep {
         return output;
     }
 
-    /** What the invoice is compared by; null if a part of it is missing or cannot be read. */
-    static @Nullable Key key(JsonNode normalised) {
+    /** What the invoice is compared by; null if its sender, number or date is missing or cannot be read. */
+    static Invoices.@Nullable SameInvoice key(JsonNode normalised) {
         var number = value(normalised, "identity", "invoiceNumber");
         var date = value(normalised, "identity", "invoiceDate");
-        if (number == null || date == null) {
+        var vatId = value(normalised, "sender", "vatId");
+        var taxNumber = value(normalised, "sender", "taxNumber");
+        var name = value(normalised, "sender", "name");
+        if (number == null || date == null || (vatId == null && taxNumber == null && name == null)) {
             return null;
         }
-        for (var field : SENDER_FIELDS) {
-            var sender = value(normalised, "sender", field);
-            if (sender != null) {
-                return new Key("sender." + field, sender, number, date);
-            }
-        }
-        return null;
+        return new Invoices.SameInvoice(vatId, taxNumber, name, number, date);
     }
 
     // A value as data, also a doubtful one that has a value: a VAT id with a wrong check digit still names the same
@@ -108,8 +103,6 @@ class Repetition implements AnalysisStep {
         var value = normalised.path(group).path(field).path("value");
         return value.isString() && !value.asString().isBlank() ? value.asString() : null;
     }
-
-    record Key(String senderField, String sender, String number, String invoiceDate) {}
 
     enum Result {
         /** No invoice of the organization is this one: the invoice follows. */
