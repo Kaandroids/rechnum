@@ -112,7 +112,12 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
       found: values.every((value) => !!value.place),
       derived: null,
       places,
-      placeless: places.length > 0 ? null : placeless(values),
+      placeless:
+        places.length > 0
+          ? null
+          : changed
+            ? $localize`Typed by a person: the value has no place on the document.`
+            : placeless(values),
       fields,
       changed,
     };
@@ -281,18 +286,35 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     return [];
   }
   const read = new Map(invoice.values.map((value) => [value.field, value]));
-  return group.rows.flatMap((row) =>
-    row.fields.map((field) => {
-      const value = read.get(field);
-      return {
-        field,
-        label: row.fields.length > 1 ? (PART_LABELS[field]?.() ?? row.label) : row.label,
-        text: value?.printed ?? '',
-        places: value?.place ? [value.place] : [],
-      };
-    }),
-  );
+  const shown = new Set(group.rows.flatMap((row) => row.fields));
+  // Shown only when read, but a person may add them when the analysis missed them.
+  const missing = (OPTIONAL[group.key] ?? [])
+    .filter(([field]) => !shown.has(field))
+    .map(([field, label]) => ({ field, label: label(), text: '', places: [] }));
+  return [
+    ...group.rows.flatMap((row) =>
+      row.fields.map((field) => {
+        const value = read.get(field);
+        return {
+          field,
+          label: row.fields.length > 1 ? (PART_LABELS[field]?.() ?? row.label) : row.label,
+          text: value?.printed ?? '',
+          places: value?.place ? [value.place] : [],
+        };
+      }),
+    ),
+    ...missing,
+  ];
 }
+
+// The fields a group shows only when the document prints them (valueGroups' optional rows).
+const OPTIONAL: Partial<Record<ValueGroup['key'], [string, () => string][]>> = {
+  identity: [
+    ['identity.correctedInvoiceNumber', () => $localize`Corrected invoice`],
+    ['identity.serviceDateNote', () => $localize`Note on the service date`],
+  ],
+  recipient: [['recipient.country', () => $localize`Country`]],
+};
 
 /** Why a person changed a value, in words (design canvas version 114, "Rechnung"). */
 export function reasonLabel(reason: ValueChange.ReasonEnum): string {
@@ -318,7 +340,8 @@ export function changeNote(group: ValueGroup, invoice: InvoiceDetail): string | 
   const fields = new Set(group.rows.flatMap((row) => row.fields));
   const latest = (invoice.changes ?? [])
     .filter((change) => fields.has(change.field))
-    .sort((a, b) => b.changedAt.localeCompare(a.changedAt))[0];
+    // By time, not by text: the API leaves out a fraction of a second that is zero.
+    .sort((a, b) => Date.parse(b.changedAt) - Date.parse(a.changedAt))[0];
   if (!latest) {
     return null;
   }
