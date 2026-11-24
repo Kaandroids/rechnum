@@ -305,8 +305,17 @@ export class Invoices {
 
   /** Opens the invoice in its window; focus comes back to its row when it closes. */
   protected open(invoice: InvoiceSummary): void {
-    this.window = openInvoiceWindow(this.dialog, invoice);
-    this.window.closed.subscribe(() => (this.window = null));
+    const ref = (this.window = openInvoiceWindow(this.dialog, invoice));
+    // Taken now: the CDK lets go of the component once the window closes.
+    const window = ref.componentInstance;
+    ref.closed.subscribe(() => {
+      this.window = null;
+      // A value changed in it may change its status, number or sender here (#352).
+      if (window?.changed() && !this.destroyRef.destroyed) {
+        void this.loadCounts();
+        void this.reload();
+      }
+    });
   }
 
   protected viewLabel(view: View): string {

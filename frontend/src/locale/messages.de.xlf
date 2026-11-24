@@ -132,6 +132,12 @@
         <target>Erneut senden: Einladung an <ph id="0" equiv="email" disp="invitation.email"/></target>
       </segment>
     </unit>
+    <unit id="1314532926174851924">
+      <segment state="translated">
+        <source>This change cannot be saved: close the invoice and open it again.</source>
+        <target>Diese Änderung lässt sich nicht speichern: Schließen Sie die Rechnung und öffnen Sie sie erneut.</target>
+      </segment>
+    </unit>
     <unit id="1317756516242347302">
       <segment state="translated">
         <source>View of the pages</source>
@@ -292,12 +298,6 @@
         <target>Bitte prüfen: Der Grund steht unter der Angabe.</target>
       </segment>
     </unit>
-    <unit id="1539113513920641823">
-      <segment state="translated">
-        <source>Editing</source>
-        <target>Bearbeitung</target>
-      </segment>
-    </unit>
     <unit id="6453098595803131790">
       <segment state="translated">
         <source>Page <ph id="0" equiv="INTERPOLATION" disp="{{ visiblePage() }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ count }}"/></source>
@@ -368,6 +368,12 @@
       <segment state="translated">
         <source>Sender not found</source>
         <target>Absender nicht erkannt</target>
+      </segment>
+    </unit>
+    <unit id="1680141238829537988">
+      <segment state="translated">
+        <source>Nothing has changed, so nothing was saved.</source>
+        <target>Nichts geändert, also nichts gespeichert.</target>
       </segment>
     </unit>
     <unit id="1701067091138811265">
@@ -1340,6 +1346,12 @@
       <segment state="translated">
         <source>This link no longer works</source>
         <target>Dieser Link funktioniert nicht mehr</target>
+      </segment>
+    </unit>
+    <unit id="6555924560835208744">
+      <segment state="translated">
+        <source>Editing <ph id="0" equiv="group" disp="group.label"/></source>
+        <target><ph id="0" equiv="group" disp="group.label"/> bearbeiten</target>
       </segment>
     </unit>
     <unit id="6563969590415443945">
@@ -2573,12 +2585,6 @@
         <target>„<ph id="0" equiv="fileName" disp="document.fileName"/>“ wird erneut analysiert.</target>
       </segment>
     </unit>
-    <unit id="6891864115071328709">
-      <segment state="translated">
-        <source><ph id="0" equiv="group" disp="group.label"/> edit</source>
-        <target><ph id="0" equiv="group" disp="group.label"/> bearbeiten</target>
-      </segment>
-    </unit>
     <unit id="6897531003433815816">
       <segment state="translated">
         <source>The analysis failed.</source>
@@ -3782,6 +3788,18 @@
       <segment state="translated">
         <source>We have sent you a new link.</source>
         <target>Wir haben Ihnen einen neuen Link gesendet.</target>
+      </segment>
+    </unit>
+    <unit id="978069029836532441">
+      <segment state="translated">
+        <source>Typed by a person: the value has no place on the document.</source>
+        <target>Von Hand eingegeben: Die Angabe hat keine Stelle auf dem Beleg.</target>
+      </segment>
+    </unit>
+    <unit id="991983455782441988">
+      <segment state="translated">
+        <source>With “Other reason”, a field for your own words follows, at most 200 characters.</source>
+        <target>Bei „Anderer Grund“ folgt ein Feld für Ihre eigenen Worte, höchstens 200 Zeichen.</target>
       </segment>
     </unit>
   </file>

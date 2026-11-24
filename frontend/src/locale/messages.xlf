@@ -111,6 +111,11 @@
         <source>Send again: invitation to <ph id="0" equiv="email" disp="invitation.email"/></source>
       </segment>
     </unit>
+    <unit id="1314532926174851924">
+      <segment>
+        <source>This change cannot be saved: close the invoice and open it again.</source>
+      </segment>
+    </unit>
     <unit id="1317756516242347302">
       <segment>
         <source>View of the pages</source>
@@ -246,11 +251,6 @@
         <source>Please check: the reason is under the value.</source>
       </segment>
     </unit>
-    <unit id="1539113513920641823">
-      <segment>
-        <source>Editing</source>
-      </segment>
-    </unit>
     <unit id="6453098595803131790">
       <segment>
         <source>Page <ph id="0" equiv="INTERPOLATION" disp="{{ visiblePage() }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ count }}"/></source>
@@ -309,6 +309,11 @@
     <unit id="1679108604735009389">
       <segment>
         <source>Sender not found</source>
+      </segment>
+    </unit>
+    <unit id="1680141238829537988">
+      <segment>
+        <source>Nothing has changed, so nothing was saved.</source>
       </segment>
     </unit>
     <unit id="1701067091138811265">
@@ -1122,6 +1127,11 @@
     <unit id="6538911721374470922">
       <segment>
         <source>This link no longer works</source>
+      </segment>
+    </unit>
+    <unit id="6555924560835208744">
+      <segment>
+        <source>Editing <ph id="0" equiv="group" disp="group.label"/></source>
       </segment>
     </unit>
     <unit id="6563969590415443945">
@@ -2155,11 +2165,6 @@
         <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is being analysed again.</source>
       </segment>
     </unit>
-    <unit id="6891864115071328709">
-      <segment>
-        <source><ph id="0" equiv="group" disp="group.label"/> edit</source>
-      </segment>
-    </unit>
     <unit id="6897531003433815816">
       <segment>
         <source>The analysis failed.</source>
@@ -3167,6 +3172,16 @@
     <unit id="97386998223718992">
       <segment>
         <source>We have sent you a new link.</source>
+      </segment>
+    </unit>
+    <unit id="978069029836532441">
+      <segment>
+        <source>Typed by a person: the value has no place on the document.</source>
+      </segment>
+    </unit>
+    <unit id="991983455782441988">
+      <segment>
+        <source>With “Other reason”, a field for your own words follows, at most 200 characters.</source>
       </segment>
     </unit>
   </file>

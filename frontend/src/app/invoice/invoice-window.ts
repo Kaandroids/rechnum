@@ -7,6 +7,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -120,6 +121,8 @@ const REASONS: ValueChange.ReasonEnum[] = [
   // scrolls as a whole. In full screen it fills the screen, for the pages (#306).
   host: {
     class: 'relative flex flex-col bg-surface max-md:overflow-y-auto',
+    // On a phone the bar of an edit sticks to the bottom: what is focused is scrolled clear of it.
+    '[class.max-md:scroll-pb-32]': 'editing() !== null',
     '[class]':
       "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] h-[calc(100dvh-1.5rem)] ' + round",
   },
@@ -283,6 +286,7 @@ const REASONS: ValueChange.ReasonEnum[] = [
                       <h4 class="min-w-0 flex-1">
                         <button
                           type="button"
+                          [id]="'head-' + group.key"
                           class="flex w-full cursor-pointer items-center gap-2 bg-ground px-3.5 py-2.5 text-left font-mono text-xs tracking-wider text-muted uppercase hover:bg-subtle hover:text-ink"
                           [class]="insetOutline"
                           [attr.aria-expanded]="isOpen(group)"
@@ -342,6 +346,7 @@ const REASONS: ValueChange.ReasonEnum[] = [
                         class="flex flex-col gap-4 border-t border-subtle px-3.5 py-3.5"
                         [attr.aria-label]="formLabel(group)"
                         (submit)="$event.preventDefault(); save()"
+                        (keydown.escape)="escape($event)"
                       >
                         @for (field of fieldsInEdit(); track field.field) {
                           <div class="flex items-end gap-2">
@@ -365,12 +370,17 @@ const REASONS: ValueChange.ReasonEnum[] = [
                             </ui-form-field>
                           </div>
                         }
-                        <ui-form-field label="Reason for the change (optional)" i18n-label>
+                        <ui-form-field
+                          label="Reason for the change (optional)"
+                          i18n-label
+                          hint="With “Other reason”, a field for your own words follows, at most 200 characters."
+                          i18n-hint
+                        >
                           <select uiSelect (change)="pickReason($any($event.target).value)">
                             <option value="" [selected]="reason() === ''" i18n>No reason</option>
                             @for (choice of reasons; track choice) {
                               <option [value]="choice" [selected]="reason() === choice">
-                                {{ reasonText(choice) }}
+                                {{ reasonLabel(choice) }}
                               </option>
                             }
                           </select>
@@ -390,13 +400,6 @@ const REASONS: ValueChange.ReasonEnum[] = [
                             />
                           </ui-form-field>
                         }
-                        <!-- Enter in a field saves, as the bar's button does. -->
-                        <button
-                          type="submit"
-                          class="hidden"
-                          tabindex="-1"
-                          aria-hidden="true"
-                        ></button>
                       </form>
                     } @else if (isOpen(group)) {
                       <dl [id]="'group-' + group.key">
@@ -500,8 +503,7 @@ const REASONS: ValueChange.ReasonEnum[] = [
                    window's bottom on a phone. -->
               <div
                 role="group"
-                aria-label="Editing"
-                i18n-aria-label
+                [attr.aria-label]="editingLabel()"
                 class="z-10 flex flex-wrap items-center gap-2 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
               >
                 <span class="basis-full text-sm text-muted">{{ editingLabel() }}</span>
@@ -515,21 +517,24 @@ const REASONS: ValueChange.ReasonEnum[] = [
                 >
                   Cancel
                 </button>
+                <!-- The form's own submit, though it stands in the bar: found with the form's fields. -->
                 <button
                   uiButton="primary"
                   size="small"
-                  type="button"
+                  type="submit"
+                  [attr.form]="'group-' + editing()"
                   [attr.aria-disabled]="saving() || null"
-                  (click)="save()"
                   i18n
                 >
                   Save
                 </button>
-                @if (saveFailure(); as failure) {
-                  <p role="alert" class="basis-full text-sm font-semibold text-danger-ink">
-                    {{ failure }}
-                  </p>
-                }
+                <!-- There from the start of the edit, so a failure is read out, the same one again too. -->
+                <p
+                  aria-live="assertive"
+                  class="basis-full text-sm font-semibold text-danger-ink empty:hidden"
+                >
+                  {{ saveFailure() }}
+                </p>
               </div>
             }
           </aside>
@@ -746,9 +751,12 @@ export class InvoiceWindow {
           kind,
         }),
       );
-    add(hot, 'hover');
-    add(this.held(), 'held');
-    add(this.focused(), 'focus');
+    // While a group is edited, its own marks only: others would mix with its numbers.
+    if (!this.editing()) {
+      add(hot, 'hover');
+      add(this.held(), 'held');
+      add(this.focused(), 'focus');
+    }
     // While a group is edited, each of its values with a place, numbered as its field in the form; the
     // field in focus strongly, and scrolled to.
     const badges = this.badges();
@@ -778,6 +786,10 @@ export class InvoiceWindow {
   protected readonly saveFailure = signal<string | null>(null);
   /** The field of the form in focus: its place is marked strongly. */
   protected readonly editFocus = signal<string | null>(null);
+  // Counts the edits begun: an answer for an earlier one is not applied to a later one.
+  private editSession = 0;
+  /** Whether a person's change was saved, for the list that opened the window to read it again. */
+  readonly changed = signal(false);
   protected readonly fieldsInEdit = computed(() => {
     const invoice = this.invoice();
     const group = this.groups().find((each) => each.key === this.editing());
@@ -801,7 +813,7 @@ export class InvoiceWindow {
   }
 
   protected formLabel(group: ValueGroup): string {
-    return $localize`${group.label}:group: edit`;
+    return $localize`Editing ${group.label}:group:`;
   }
 
   protected note(group: ValueGroup): string | null {
@@ -809,9 +821,7 @@ export class InvoiceWindow {
     return invoice ? changeNote(group, invoice) : null;
   }
 
-  protected reasonText(reason: ValueChange.ReasonEnum): string {
-    return reasonLabel(reason);
-  }
+  protected readonly reasonLabel = reasonLabel;
 
   protected startEdit(group: ValueGroup): void {
     this.draft.set({});
@@ -819,8 +829,11 @@ export class InvoiceWindow {
     this.reasonWords.set('');
     this.reasonError.set(null);
     this.saveFailure.set(null);
+    this.editSession++;
     this.editing.set(group.key);
+    // Only the group's own marks while it is edited: none pointed at or held from before.
     this.hot.set(null);
+    this.held.set(null);
     const first = this.fieldsInEdit()[0];
     if (first) {
       // The form field gives its input its own id: the field is found by its name.
@@ -829,12 +842,19 @@ export class InvoiceWindow {
   }
 
   protected cancelEdit(): void {
+    this.editSession++;
     const group = this.editing();
     this.editing.set(null);
     this.editFocus.set(null);
     if (group) {
-      this.focusElement(`edit-${group}`);
+      this.focusGroup(group);
     }
+  }
+
+  /** Esc leaves the edit, not the window: the window closes with a second one. */
+  protected escape(event: Event): void {
+    event.stopPropagation();
+    this.cancelEdit();
   }
 
   protected type(field: string, text: string): void {
@@ -861,14 +881,21 @@ export class InvoiceWindow {
     }
     const standing = new Map(this.fieldsInEdit().map((field) => [field.field, field.text]));
     const values = Object.fromEntries(
-      Object.entries(this.draft()).filter(([field, text]) => text.trim() !== standing.get(field)),
+      Object.entries(this.draft()).filter(
+        ([field, text]) => text.trim() !== (standing.get(field) ?? '').trim(),
+      ),
     );
     if (Object.keys(values).length === 0) {
+      // Said, not only done: a reason chosen is not kept without a change it belongs to.
       this.cancelEdit();
+      this.toast().say($localize`Nothing has changed, so nothing was saved.`);
       return;
     }
     this.saving.set(true);
     this.saveFailure.set(null);
+    const session = this.editSession;
+    // The invoice changed whatever the edit does now: the answer counts for the invoice.
+    const current = () => !this.destroyRef.destroyed && session === this.editSession;
     try {
       const saved = await firstValueFrom(
         this.api.changeInvoiceValues(invoice.id, {
@@ -881,26 +908,38 @@ export class InvoiceWindow {
         return;
       }
       this.invoice.set(saved);
+      this.changed.set(true);
+      if (!current()) {
+        return;
+      }
       this.editing.set(null);
       this.editFocus.set(null);
-      this.located.set($localize`The changes are saved.`);
-      this.focusElement(`edit-${group}`);
+      this.announce($localize`The changes are saved.`);
+      this.focusGroup(group);
     } catch (error) {
-      if (this.destroyRef.destroyed) {
+      if (!current()) {
         return;
       }
       const failure = apiFailure(error);
       const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
       if (rejected(HttpStatusCode.Forbidden)) {
-        // Rights come with the list of organizations: loaded again, the edit buttons go.
+        // Rights come with the list of organizations: loaded again, the edit buttons go, and so does
+        // the form: saving it again could only fail again.
         await this.organizations.selectAny().catch(() => undefined);
-        this.saveFailure.set($localize`You may no longer change invoices in this organization.`);
+        if (!current()) {
+          return;
+        }
+        this.editing.set(null);
+        this.editFocus.set(null);
+        this.toast().say($localize`You may no longer change invoices in this organization.`);
+        this.focusGroup(group);
+      } else if (rejected(HttpStatusCode.BadRequest)) {
+        // Trying again cannot help: the invoice was read anew meanwhile, and a field is gone.
+        this.fail($localize`This change cannot be saved: close the invoice and open it again.`);
       } else if (rejected(HttpStatusCode.NotFound)) {
-        this.saveFailure.set(
-          $localize`The invoice is gone meanwhile, or its document was put in the trash.`,
-        );
+        this.fail($localize`The invoice is gone meanwhile, or its document was put in the trash.`);
       } else {
-        this.saveFailure.set(
+        this.fail(
           failure.kind === 'rate-limited'
             ? apiFailureMessage(failure)
             : $localize`The changes could not be saved. Please try again in a few minutes.`,
@@ -911,8 +950,26 @@ export class InvoiceWindow {
     }
   }
 
-  private focusElement(id: string): void {
-    afterNextRender(() => this.page.getElementById(id)?.focus(), { injector: this.injector });
+  /** Back on the group's Edit button, or on its heading once the right to edit is gone. */
+  private focusGroup(group: ValueGroup['key']): void {
+    afterNextRender(
+      () =>
+        (
+          this.page.getElementById(`edit-${group}`) ?? this.page.getElementById(`head-${group}`)
+        )?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  private fail(text: string): void {
+    this.saveFailure.set(null);
+    afterNextRender(() => this.saveFailure.set(text), { injector: this.injector });
+  }
+
+  /** Said again, also when the same words were said before: emptied first, then set. */
+  private announce(text: string): void {
+    this.located.set('');
+    afterNextRender(() => this.located.set(text), { injector: this.injector });
   }
 
   private focusSelector(selector: string): void {
@@ -922,6 +979,8 @@ export class InvoiceWindow {
   }
 
   constructor() {
+    // Typed values are not lost to a click beside the window: the edit is left through its bar.
+    effect(() => (this.ref.disableClose = this.editing() !== null));
     void this.load();
     this.destroyRef.onDestroy(() => clearTimeout(this.focusTimer));
   }
@@ -961,11 +1020,15 @@ export class InvoiceWindow {
     this.focusTimer = setTimeout(() => this.focused.set(null), 1400);
   }
 
+  // A group being edited is open: its form shows whatever the heading said before.
   protected isOpen(group: ValueGroup): boolean {
-    return this.opened().has(group.key);
+    return this.editing() === group.key || this.opened().has(group.key);
   }
 
   protected toggle(group: ValueGroup): void {
+    if (this.editing() === group.key) {
+      return;
+    }
     const opened = new Set(this.opened());
     if (!opened.delete(group.key)) {
       opened.add(group.key);
@@ -975,6 +1038,9 @@ export class InvoiceWindow {
 
   /** To the next value to check: its group opens, and focus moves to it, so it is read out. */
   protected next(): void {
+    if (this.editing()) {
+      return;
+    }
     const all = this.toCheck();
     this.checked = (this.checked + 1) % all.length;
     const { group, row } = all[this.checked];
