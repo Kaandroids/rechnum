@@ -1,6 +1,6 @@
 # Invoices
 
-An invoice is what a document became once the analysis read it as one (ADR 0039): it belongs to its document, holds each value as printed and as data with the evidence for it, and is analysed or needs action (ADR 0041). Only a run of the analysis creates one; a person can correct its values (ADR 0045).
+An invoice is what a document became once the analysis read it as one (ADR 0039): it belongs to its document, holds each value as printed and as data with the evidence for it, and is analysed or needs action (ADR 0041). Only a run of the analysis creates one; a person can correct its values (ADR 0045) and check it (ADR 0046).
 
 ## Reading
 
@@ -23,7 +23,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     Person->>Invoice: PATCH /api/organizations/current/invoices/{id}/values<br/>(new texts by field, a reason, the person's own words for OTHER)
     Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>own words with OTHER only, else 400
-    Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)
+    Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
     Invoice->>DB: a row in invoice_value_changes per value that changes:<br/>field, text before and after, reason, author
     Invoice->>Analysis: judge the invoice with every correction (InvoiceJudge)
     Analysis->>DB: the outputs read, locate and assess of the document's last judged run
@@ -37,3 +37,20 @@ sequenceDiagram
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
+
+## Checking
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Open: the analysis records the invoice
+    Open --> Checked: POST …/invoices/{id}/check<br/>audit entry invoice.checked
+    Checked --> Open: DELETE …/invoices/{id}/check<br/>audit entry invoice.check_withdrawn
+    Open --> [*]: its document is discarded and deleted
+```
+
+- Members who may edit documents (`EDIT_DOCUMENTS`) check an invoice and take the check back; neither asks for a reason. Checking twice, or taking back a check that is not there, answers 409.
+- A checked invoice is read-only: a change of its values answers 409. Its document can neither be put in the trash nor deleted (409); the document as listed says so (`invoiceChecked`), and the screens offer neither.
+- The document module reads the check through the view the invoice module publishes (`invoice_standing`). Checking holds the document first, as a discard does, so a discard at the same moment either waits and then sees the check, or comes first and the check finds the document in the trash (404).
+- A checked invoice no longer counts as needing action; its status stays what the analysis judged.
+- The release, a later milestone, builds on the check: only a checked invoice is released, and a released one is no longer taken back (ADR 0034).
