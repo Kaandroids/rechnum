@@ -7,6 +7,8 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import de.rechnum.document.DocumentFixtures.Member;
+import de.rechnum.invoice.InvoiceRateLimitsAccess;
+import de.rechnum.ratelimit.RateLimiter;
 import java.io.IOException;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +47,18 @@ class CorrectingInvoicesTest {
 
     @Autowired
     private JsonMapper json;
+
+    @Autowired
+    private RateLimiter rateLimiter;
+
+    @Autowired
+    private de.rechnum.invoice.Invoices invoices;
+
+    @Autowired
+    private de.rechnum.tenancy.RowLevelSecurity rowLevelSecurity;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transaction;
 
     private DocumentFixtures fixtures;
     private UUID organization;
@@ -134,6 +148,110 @@ class CorrectingInvoicesTest {
         assertThat(change.get("reasonText").asString()).isEqualTo("Steht so nicht drauf");
     }
 
+    // A no-break space is as blank to the analysis as a space: the value is not on the document.
+    @Test
+    void onlySpacesOfAnyKindSayAValueIsNotOnTheDocument() {
+        var detail = body(change("""
+                {"values": {"recipient.name": "\\u00a0\\u202f"}}"""));
+
+        assertThat(detail.get("values")
+                        .valueStream()
+                        .map(each -> each.get("field").asString()))
+                .doesNotContain("recipient.name");
+        assertThat(superuser
+                        .sql("select coalesce(after_text, '-') from invoice_value_changes where invoice_id = ?")
+                        .param(invoice)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("-");
+    }
+
+    // A later call A may no longer read a field: its old correction is left out, and stops nothing.
+    @Test
+    void aCorrectionOfAFieldTheReadingNoLongerHasStopsNothing() {
+        superuser.sql("""
+                        insert into invoice_value_changes (tenant_id, invoice_id, field, after_text, changed_by)
+                        values (?, ?, 'sender.formerField', 'alt', ?)""").params(organization, invoice, accountant.userId()).update();
+
+        assertThat(change("""
+                        {"values": {"sender.name": "Kaiser Büro AG"}}""")).hasStatusOk();
+        superuser
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .param(document)
+                .update();
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/documents/{id}/analysis/retry", document)
+                        .with(accountant.accessToken()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        worker.work();
+
+        assertThat(superuser
+                        .sql("select status from analysis_runs where document_id = ? order by created_at desc limit 1")
+                        .param(document)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("DONE");
+    }
+
+    // Judged again from the run that recorded the invoice, not from one still going that may read otherwise.
+    @Test
+    void aChangeIsJudgedFromTheLastRunThatIsDone() {
+        var done = superuser
+                .sql("select id from analysis_runs where document_id = ? and status = 'DONE'")
+                .param(document)
+                .query(UUID.class)
+                .single();
+        var going = superuser
+                .sql("""
+                        insert into analysis_runs (tenant_id, document_id, status, created_at)
+                        values (?, ?, 'RUNNING', now() + interval '1 minute') returning id""")
+                .params(organization, document)
+                .query(UUID.class)
+                .single();
+        superuser.sql("""
+                        insert into analysis_steps (tenant_id, run_id, step, step_version, status, attempt, started_at,
+                                                    finished_at, output)
+                        select tenant_id, ?, step, step_version, status, attempt, started_at, finished_at,
+                               case when step = 'read'
+                                    then jsonb_set(output, '{identity,invoiceNumber,text}', '"FROM-THE-RUN-GOING"')
+                                    else output end
+                        from analysis_steps where run_id = ?""").params(going, done).update();
+
+        var detail = body(change("""
+                {"values": {"sender.name": "Kaiser Büro AG"}}"""));
+
+        assertThat(value(detail, "identity.invoiceNumber").get("printed").asString())
+                .isEqualTo("RE-2026-11-4711");
+    }
+
+    // A run that ends while a person saves a change waits for the change, or the change for the run: never a half.
+    @Test
+    void theEndOfARunHoldsTheInvoiceBeforeItReadsTheCorrections() throws Exception {
+        var held = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var holder = new Thread(() ->
+                transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(organization, () -> {
+                    invoices.corrections(organization, document);
+                    held.countDown();
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return null;
+                })));
+        holder.start();
+        held.await();
+        var saving = java.util.concurrent.CompletableFuture.supplyAsync(() -> change("""
+                {"values": {"sender.name": "Kaiser Büro AG"}}"""));
+
+        Thread.sleep(500);
+        assertThat(saving).isNotDone();
+        release.countDown();
+        holder.join();
+        assertThat(saving.get()).hasStatusOk();
+    }
+
     // ADR 0042: the log names who changed what and why, and holds no value and no words of the person.
     @Test
     void theChangeIsInTheAuditLogWithoutItsContent() {
@@ -205,6 +323,13 @@ class CorrectingInvoicesTest {
                         {"values": {"sender.name": "X"}, "reason": "OTHER"}""")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(change("""
                         {"values": {"sender.name": "X"}, "reason": "WRONGLY_READ", "reasonText": "weil"}""")).hasStatus(HttpStatus.BAD_REQUEST);
+        // Also a wrong name given with no change: said, not passed over.
+        assertThat(change("""
+                        {"values": {"identity.amount": null}}""")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(change("""
+                        {"values": {"document.kind": null}}""")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(change("""
+                        {"values": {"sender.name\\u0000": "X"}}""")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(change("""
                         {"values": {}}""")).hasStatus(HttpStatus.BAD_REQUEST);
         // None of them left anything behind.
@@ -245,6 +370,24 @@ class CorrectingInvoicesTest {
         assertThat(change("""
                         {"values": {"sender.name": "X"}}""")).hasStatus(HttpStatus.NOT_FOUND);
         // Refused before anything is written, not only not shown.
+        assertThat(superuser
+                        .sql("select count(*) from invoice_value_changes where invoice_id = ?")
+                        .param(invoice)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
+    // Each correction judges the invoice again and adds to records that are never thinned out.
+    @Test
+    void changesAreLimitedPerPerson() {
+        rateLimiter.consume(
+                InvoiceRateLimitsAccess.CHANGES_PER_MEMBER,
+                accountant.userId() + ":" + organization,
+                InvoiceRateLimitsAccess.CHANGES_PER_MEMBER.requests());
+
+        assertThat(change("""
+                        {"values": {"sender.name": "X"}}""")).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(superuser
                         .sql("select count(*) from invoice_value_changes where invoice_id = ?")
                         .param(invoice)
