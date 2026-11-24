@@ -1,5 +1,5 @@
-import { InvoiceDetail, InvoiceValue } from '../api';
-import { doubtText, valueGroups } from './invoice-values';
+import { InvoiceDetail, InvoiceValue, ValueChange } from '../api';
+import { changeNote, doubtText, editFields, valueGroups } from './invoice-values';
 
 function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): InvoiceDetail {
   return {
@@ -219,5 +219,76 @@ describe('doubtText', () => {
       'rechnum does not know this country by this name.',
     ]);
     expect(say('A_NEW_REASON')).toBe('Please check this value.');
+  });
+});
+
+describe('editing values (#352)', () => {
+  const change = (field: string, details: Partial<ValueChange> = {}): ValueChange => ({
+    field,
+    changedBy: { firstName: 'Anna', lastName: 'Neumann' },
+    changedAt: '2026-11-24T10:00:00Z',
+    ...details,
+  });
+  const group = (detail: InvoiceDetail, key: string) =>
+    valueGroups(detail, 'en').find((each) => each.key === key)!;
+
+  it('gives each field of a group on its own, with its text, and none of the document', () => {
+    const detail = invoice([
+      read('sender.postcode', '20095', {
+        place: { page: 1, x: 0.1, y: 0.1, width: 0.1, height: 0.01 },
+      }),
+      read('sender.city', 'Hamburg'),
+    ]);
+
+    const fields = editFields(group(detail, 'sender'), detail);
+
+    expect(fields.map((field) => `${field.label}=${field.text}`)).toEqual([
+      'Name=',
+      'Street=',
+      'Postcode=20095',
+      'City=Hamburg',
+      'Country=',
+      'VAT ID=',
+      'Tax number=',
+    ]);
+    expect(fields.find((field) => field.field === 'sender.postcode')?.places.length).toBe(1);
+    expect(editFields(group(detail, 'document'), detail)).toEqual([]);
+  });
+
+  it('shows a changed value as no guess of the model', () => {
+    const detail = invoice([read('identity.invoiceNumber', 'RE-1')], {
+      changes: [change('identity.invoiceNumber')],
+    });
+
+    const number = group(detail, 'identity').rows.find((row) => row.key === 'invoiceNumber')!;
+    expect(number.changed).toBe(true);
+    expect(number.confidence).toBeNull();
+  });
+
+  it('says who changed the group last and why', () => {
+    const detail = invoice([], {
+      changes: [
+        change('sender.name', { reason: 'WRONGLY_READ', changedAt: '2026-11-24T09:00:00Z' }),
+        change('sender.city', {
+          reason: 'OTHER',
+          reasonText: 'Mit Frau Weber geklärt',
+          changedAt: '2026-11-24T11:00:00Z',
+        }),
+      ],
+    });
+
+    expect(changeNote(group(detail, 'sender'), detail)).toBe(
+      'Changed by hand by Anna Neumann · Reason: Mit Frau Weber geklärt',
+    );
+    expect(changeNote(group(detail, 'recipient'), detail)).toBeNull();
+  });
+
+  // As the documents name people: none for an account that no longer exists (ADR 0024).
+  it('names no one for a deleted account, and says when there was no reason', () => {
+    const detail = invoice([], { changes: [change('sender.name', { changedBy: {} })] });
+
+    expect(changeNote(group(detail, 'sender'), detail)).toBe(
+      'Changed by hand by a deleted account · without a reason',
+    );
   });
 });
