@@ -1,5 +1,5 @@
 import { AnalysisResult, DocumentSummary } from '../api';
-import { actionReasonText, analysisLine } from './analysis-line';
+import { actionReasonText, analysisLine, stoppedByAnalysis } from './analysis-line';
 
 const say = (result: Omit<AnalysisResult, 'documentId'>) =>
   analysisLine({ documentId: 'doc-1', ...result }).text;
@@ -18,6 +18,28 @@ describe('analysisLine', () => {
   it('says what a document was taken for, and nothing more when the kind is unknown', () => {
     expect(say({ state: 'NOT_AN_INVOICE', kind: 'ANGEBOT' })).toBe('Not an invoice: Quotation');
     expect(say({ state: 'NOT_AN_INVOICE' })).toBe('Not an invoice');
+  });
+
+  // #343: the invoice it repeats, opened from the line while it is there.
+  it('names the invoice a document repeats, and says when that is gone', () => {
+    const repeats = (result: Partial<AnalysisResult>) =>
+      analysisLine({ documentId: 'doc-1', state: 'REPEATS_INVOICE', ...result });
+
+    expect(repeats({ invoiceId: 'inv-1', number: 'RE-1', repeatsGone: false })).toEqual({
+      mark: 'attention',
+      text: 'The same invoice as RE-1, which is here already',
+      opens: true,
+    });
+    expect(repeats({ invoiceId: 'inv-1', number: 'RE-1', repeatsGone: true })).toEqual({
+      mark: 'attention',
+      text: 'The same invoice as RE-1, which is in the trash',
+      opens: false,
+    });
+    expect(repeats({ repeatsGone: true })).toEqual({
+      mark: 'attention',
+      text: 'The same invoice as one that has been deleted',
+      opens: false,
+    });
   });
 
   // Trying again would not help: the member learns what to change about the file (ADR 0040).
@@ -53,6 +75,21 @@ describe('actionReasonText', () => {
     expect(actionReasonText(document('SEVERAL_DOCUMENTS'))).toBe(
       'Several documents in one file: please upload them one by one',
     );
+    expect(actionReasonText(document('REPEATS_INVOICE'))).toBe(
+      'This invoice is here already: the same sender, number and date',
+    );
     expect(actionReasonText(document(null))).toBeNull();
+  });
+});
+
+describe('stoppedByAnalysis', () => {
+  // The list may have been read before the analysis settled: its result tells then.
+  it('takes a document for stopped once its analysis says so, also before the document does', () => {
+    const document = { actionReason: null } as DocumentSummary;
+
+    expect(stoppedByAnalysis(document, { documentId: 'doc-1', state: 'REPEATS_INVOICE' })).toBe(
+      true,
+    );
+    expect(stoppedByAnalysis(document, { documentId: 'doc-1', state: 'INVOICE' })).toBe(false);
   });
 });
