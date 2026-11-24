@@ -14,7 +14,7 @@ flowchart TD
         step1["1 · inspect v1<br/>Opens the file: does it open, how many pages, which carry text."]:::code
         step2["2 · read v1<br/>Call A: reads the document's kind, its number and dates, sender and recipient, as printed."]:::ai
         step1 --> step2
-        step3["3 · gate v1<br/>Decides whether the document becomes an invoice."]:::code
+        step3["3 · gate v1<br/>Decides whether the document becomes an invoice, or a person took it as one."]:::code
         step2 --> step3
         step4["4 · normalise v2<br/>Reads the printed values as dates, tax ids and countries, and applies the rules for the service date."]:::code
         step3 --> step4
@@ -45,7 +45,7 @@ Blue steps are rules in code, orange steps call a model, green steps call anothe
 |---|------|---------|------|------|-------|-------|
 | 1 | `inspect` | 1 | Code | Opens the file: does it open, how many pages, which carry text. | the document | page count, pages with text, whether the file is encrypted |
 | 2 | `read` | 1 | AI | Call A: reads the document's kind, its number and dates, sender and recipient, as printed. | the document | kind, title, language, readability, short description, whether the file holds several documents, number, dates and references, sender and recipient, for each value: the text as printed, its page, its label and the model's confidence |
-| 3 | `gate` | 1 | Code | Decides whether the document becomes an invoice. | `read` | the result: an invoice, no invoice, or several documents in one file |
+| 3 | `gate` | 1 | Code | Decides whether the document becomes an invoice, or a person took it as one. | `read` | the result: an invoice, no invoice, or several documents in one file |
 | 4 | `normalise` | 2 | Code | Reads the printed values as dates, tax ids and countries, and applies the rules for the service date. | `read` | each value in rechnum's notation, why a value is doubtful, if it cannot be read as what it should be, when the service was provided, and the rule that said so |
 | 5 | `repeat` | 1 | Code | Looks for an invoice of the organization with the same sender, number and date. | `normalise` | the result: a new invoice, or the invoice it repeats, whether the invoice could be compared at all |
 | 6 | `locate` | 1 | Code | Finds each printed value on its page: the evidence that it is printed, and where to highlight it. | `read` | for each value: the page and the box it stands in, as fractions of the page, or that it was not found on the document, or that its page is a picture without text |

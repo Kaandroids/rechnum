@@ -56,6 +56,7 @@ sequenceDiagram
 | Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
 | Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
 | Start a failed analysis again (not for a document in the trash, in doubt as a copy, or one that cannot be analysed) | Same | `POST …/documents/{id}/analysis/retry` | `document.analysis_retried` |
+| Take a document the analysis stopped as no invoice or as a repeat as an invoice all the same; the analysis goes on, and every later run keeps the decision (ADR 0048) | Same | `POST …/documents/{id}/analysis/take-as-invoice` | `document.taken_as_invoice` |
 | Delete from the trash for good | Owner or admin (`DELETE_DOCUMENTS`) | `DELETE …/documents/{id}` | `document.deleted` (name, size, hash), `document.doubt_cleared` for each copy in doubt |
 
 - A step that does not fit where the document is now answers `409`, as does a change by someone else at the same moment; each step checks the state it acts on. A document whose invoice is checked is neither discarded nor deleted (`409`, ADR 0046): the check is read through the view the invoice module publishes (`invoice_standing`), after the discard wrote its row, so a check made at the same moment is seen.
@@ -97,6 +98,6 @@ stateDiagram-v2
     Trash --> [*]: delete for good, or after the year following the discarding
 ```
 
-Why the analysis stopped a document is apart from the state too: `actionReason` is `NOT_AN_INVOICE` or `SEVERAL_DOCUMENTS` once a run's gate stopped it, or `REPEATS_INVOICE` once its `repeat` step found that the organization has this invoice already (ADR 0047), and cleared by a later run that lets it through ([analysis](analysis.md), ADR 0043). Such a document is in the view "Action needed" as a copy in doubt is; one that repeats an invoice is listed as a duplicate, and is not let through by itself when the invoice it repeats goes to the trash later.
+Why the analysis stopped a document is apart from the state too: `actionReason` is `NOT_AN_INVOICE` or `SEVERAL_DOCUMENTS` once a run's gate stopped it, or `REPEATS_INVOICE` once its `repeat` step found that the organization has this invoice already (ADR 0047), and cleared by a later run that lets it through ([analysis](analysis.md), ADR 0043), or at once when a person takes it as an invoice (ADR 0048). Such a document is in the view "Action needed" as a copy in doubt is; one that repeats an invoice is listed as a duplicate, and is not let through by itself when the invoice it repeats goes to the trash later.
 
 Being in the trash is apart from the state: a restored document returns to the state it had, unless restoring finds an exact copy outside the trash of one never taken for a copy (ADR 0031). Keeping, discarding and restoring need `EDIT_DOCUMENTS` (#262); deleting from the trash `DELETE_DOCUMENTS`, owners and admins only (#263). A document whose invoice is checked is neither discarded nor deleted until the check is taken back (ADR 0046). Later milestones add released and exported; released documents are locked and cannot be discarded (ADR 0034).
