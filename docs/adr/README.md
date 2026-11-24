@@ -52,3 +52,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0042](0042-recording-invoices-at-a-runs-end.md) | Invoices as a module of their own, recorded at a run's end | Accepted |
 | [0043](0043-documents-the-analysis-stopped.md) | Documents the analysis stopped ask for action | Accepted |
 | [0044](0044-reading-another-modules-rows-through-a-view.md) | Reading another module's rows through a view it publishes | Accepted |
+| [0045](0045-correcting-what-the-analysis-read.md) | Correcting what the analysis read | Accepted |
