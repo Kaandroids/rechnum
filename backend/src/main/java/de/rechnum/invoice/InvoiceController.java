@@ -1,8 +1,10 @@
 package de.rechnum.invoice;
 
 import de.rechnum.identity.AccessTokenClaims;
+import de.rechnum.organization.CurrentMember;
 import de.rechnum.organization.Permission;
 import de.rechnum.organization.RequiresPermission;
+import de.rechnum.ratelimit.RateLimiter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -40,10 +42,14 @@ class InvoiceController {
 
     private final InvoiceListing listing;
     private final InvoiceChanges changes;
+    private final RateLimiter rateLimiter;
+    private final CurrentMember member;
 
-    InvoiceController(InvoiceListing listing, InvoiceChanges changes) {
+    InvoiceController(InvoiceListing listing, InvoiceChanges changes, RateLimiter rateLimiter, CurrentMember member) {
         this.listing = listing;
         this.changes = changes;
+        this.rateLimiter = rateLimiter;
+        this.member = member;
     }
 
     /**
@@ -119,6 +125,10 @@ class InvoiceController {
             responseCode = "404",
             description = "No such invoice in this organization, or its document is in the trash",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Too many changes; see Retry-After",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     InvoiceListing.InvoiceDetail changeInvoiceValues(
             @PathVariable UUID invoiceId,
             @RequestBody @Valid ValueChanges change,
@@ -131,7 +141,9 @@ class InvoiceController {
         if (other != (words != null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "reasonText comes with the reason OTHER only");
         }
-        changes.change(invoiceId, change.values(), change.reason(), words, AccessTokenClaims.userId(accessToken));
+        var userId = AccessTokenClaims.userId(accessToken);
+        rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
+        changes.change(invoiceId, change.values(), change.reason(), words, userId);
         return listing.one(invoiceId);
     }
 
