@@ -28,6 +28,9 @@ function summary(id: string, fileName: string, details: Partial<DocumentSummary>
   } satisfies DocumentSummary;
 }
 
+const LONG_NAME =
+  'Eingangsrechnung_Generalunternehmer_Baustelle_Musterstraße_123_Abschlagszahlung_Nr_7_von_12_November_2026.pdf';
+
 const COPY = summary('doc-3', 'RE-2026-11-4711 (1).pdf', {
   state: 'NEEDS_ATTENTION',
   duplicateOf: 'doc-1',
@@ -241,7 +244,7 @@ describe('DocumentWindow', () => {
       await settle();
       expect(dialog().textContent).toContain('Take as an invoice?');
       expect(dialog().textContent).toContain(
-        'The analysis did not read this document as an invoice. Taken, it is analysed as one.',
+        'The analysis did not read this document as an invoice. If you take it, it is analysed as one.',
       );
       expect(dialog().textContent).toContain('the audit log names you');
       inDialog('Take as an invoice').click();
@@ -276,6 +279,66 @@ describe('DocumentWindow', () => {
       inDialog('Cancel').click();
       await settle();
       http.expectNone(`${DOCUMENTS}/doc-1/analysis/take-as-invoice`);
+    });
+
+    it('says when the invoice it repeats is in the trash', async () => {
+      const { http } = await open({ ...ORIGINAL, actionReason: 'REPEATS_INVOICE' }, OWNER, {
+        documentId: 'doc-1',
+        state: 'REPEATS_INVOICE',
+        invoiceId: 'inv-1',
+        number: 'RE-2026-11-4711',
+        repeatsGone: true,
+      });
+      file(http, 'doc-1');
+      await settle();
+
+      button('Take as an invoice')!.click();
+      await settle();
+
+      expect(dialog().textContent).toContain(
+        'the same invoice as RE-2026-11-4711, which is in the trash. Take it if it is to be booked instead.',
+      );
+    });
+
+    // The document's reason is newer than the analysis the list read: a file of several stays one.
+    it('follows the document when the analysis it was given is older', async () => {
+      const { http } = await open({ ...ORIGINAL, actionReason: 'SEVERAL_DOCUMENTS' }, OWNER, {
+        documentId: 'doc-1',
+        state: 'REPEATS_INVOICE',
+        invoiceId: 'inv-1',
+        number: 'RE-2026-11-4711',
+        repeatsGone: false,
+      });
+      file(http, 'doc-1');
+      await settle();
+
+      expect(button('Take as an invoice')).toBeUndefined();
+    });
+
+    it('says when taking it failed, and stays open to try again', async () => {
+      const { http } = await open(
+        { ...ORIGINAL, fileName: LONG_NAME, actionReason: 'NOT_AN_INVOICE' },
+        OWNER,
+      );
+      file(http, 'doc-1');
+      http
+        .expectOne((request) => request.url === `${DOCUMENTS}/analysis`)
+        .flush([{ documentId: 'doc-1', state: 'NOT_AN_INVOICE', kind: 'LIEFERSCHEIN' }]);
+      await settle();
+
+      button('Take as an invoice')!.click();
+      await settle();
+      inDialog('Take as an invoice').click();
+      await settle();
+      http
+        .expectOne(`${DOCUMENTS}/doc-1/analysis/take-as-invoice`)
+        .flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+
+      expect(window()).not.toBeNull();
+      expect(window().querySelector('[role="alert"]')?.textContent?.trim()).toBeTruthy();
+      expect(button('Take as an invoice')).toBeTruthy();
     });
 
     it('offers it only for no invoice and a repeat, and only to members who may edit', async () => {
