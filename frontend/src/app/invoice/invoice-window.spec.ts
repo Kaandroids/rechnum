@@ -761,13 +761,18 @@ describe('InvoiceWindow', () => {
       select.dispatchEvent(new Event('change'));
     }
 
-    // Each mark with the number beside it: drawn right after the mark, not inside it.
-    function marks(): { kind: string | null; label: string }[] {
-      return Array.from(window().querySelectorAll<HTMLElement>('[data-mark]'), (mark) => ({
-        kind: mark.getAttribute('data-kind'),
-        label: mark.nextElementSibling?.hasAttribute('data-mark-label')
-          ? (mark.nextElementSibling.textContent?.trim() ?? '')
-          : '',
+    function marks(): (string | null)[] {
+      return Array.from(window().querySelectorAll<HTMLElement>('[data-mark]'), (mark) =>
+        mark.getAttribute('data-kind'),
+      );
+    }
+
+    // The numbers beside the marks, with where they stand.
+    function tags(): { label: string; left: string; top: string }[] {
+      return Array.from(window().querySelectorAll<HTMLElement>('[data-mark-label]'), (tag) => ({
+        label: tag.textContent?.trim() ?? '',
+        left: tag.style.left,
+        top: tag.style.top,
       }));
     }
 
@@ -799,10 +804,12 @@ describe('InvoiceWindow', () => {
       expect(document.activeElement).toBe(field('identity.invoiceNumber'));
       expect(text()).toContain('Identity is being edited');
       // Each value with a place, lightly and numbered; the field in focus strongly.
-      expect(marks().map((mark) => mark.label)).toEqual(['1', '2', '3', '4']);
-      expect(marks().filter((mark) => mark.kind === 'focus')).toEqual([
-        { kind: 'focus', label: '1' },
-      ]);
+      expect(
+        tags()
+          .map((tag) => tag.label)
+          .sort(),
+      ).toEqual(['1', '2', '3', '4']);
+      expect(marks().filter((kind) => kind === 'focus').length).toBe(1);
     });
 
     it('saves what changed with the reason, and shows who changed it and why', async () => {
@@ -1066,6 +1073,59 @@ describe('InvoiceWindow', () => {
 
       expect(field('identity.correctedInvoiceNumber').value).toBe('');
       expect(field('identity.serviceDateNote')).toBeTruthy();
+    });
+
+    // Where the page is crowded, a number on it can be turned off from the form, and on again.
+    it('turns a number on the page off and on from its field', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      const number = button('Number 1 on the document: Invoice number');
+      expect(number.getAttribute('aria-pressed')).toBe('true');
+      number.click();
+      await settle();
+      expect(number.getAttribute('aria-pressed')).toBe('false');
+      expect(
+        tags()
+          .map((tag) => tag.label)
+          .sort(),
+      ).toEqual(['2', '3', '4']);
+      // Its value stays marked, without the number.
+      expect(marks().length).toBe(4);
+
+      number.click();
+      await settle();
+      expect(
+        tags()
+          .map((tag) => tag.label)
+          .sort(),
+      ).toEqual(['1', '2', '3', '4']);
+    });
+
+    // Values on one line, as a period's start and end, keep their numbers apart: side by side,
+    // left of the line's first value, also when one of them is turned off.
+    it('puts the numbers of one line side by side, left of its first value', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      const invoice = detail();
+      invoice.values = invoice.values.map((each) =>
+        each.field === 'identity.servicePeriodStart'
+          ? { ...each, place: { page: 1, x: 0.5, y: 0.6, width: 0.1, height: 0.01 } }
+          : each.field === 'identity.servicePeriodEnd'
+            ? { ...each, place: { page: 1, x: 0.62, y: 0.6, width: 0.1, height: 0.01 } }
+            : each,
+      );
+      await loaded(http, invoice);
+      button('Edit Identity').click();
+      await settle();
+
+      const period = tags().filter((tag) => ['3', '4'].includes(tag.label));
+      expect(period.map((tag) => tag.left)).toEqual(['calc(50% - 25px)', 'calc(50% - 6px)']);
+      expect(new Set(period.map((tag) => tag.top)).size).toBe(1);
+
+      button('Number 3 on the document: Service period: start').click();
+      await settle();
+      expect(tags().find((tag) => tag.label === '4')?.left).toBe('calc(50% - 6px)');
     });
   });
 });
