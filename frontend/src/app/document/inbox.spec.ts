@@ -1517,7 +1517,7 @@ describe('Inbox', () => {
       expect(line(fixture, 'doc-1')).toBe('');
     });
 
-    // #343: the same invoice in another file is listed as a duplicate, and opens the invoice it repeats.
+    // #343: the same invoice in another file is listed as a duplicate, naming the invoice it repeats.
     it('names the invoice a document repeats as text, and lists it as a duplicate', async () => {
       const { fixture, http } = await render();
       counts(http);
