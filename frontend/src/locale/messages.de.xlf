@@ -637,10 +637,10 @@
         <target>Rechnungen, die rechnum in den Belegen im Eingang erkannt hat. Jede Rechnung bleibt mit ihrem Beleg verbunden.</target>
       </segment>
     </unit>
-    <unit id="2262997809916921182">
+    <unit id="749658669781279678">
       <segment state="translated">
-        <source>The analysis did not read this document as an invoice. Taken, it is analysed as one.</source>
-        <target>Die Analyse hat diesen Beleg nicht als Rechnung gelesen. Übernommen, wird er als Rechnung analysiert.</target>
+        <source>The analysis did not read this document as an invoice. If you take it, it is analysed as one.</source>
+        <target>Die Analyse hat diesen Beleg nicht als Rechnung gelesen. Wenn Sie ihn übernehmen, wird er als Rechnung analysiert.</target>
       </segment>
     </unit>
     <unit id="2273088133016853024">
@@ -3408,6 +3408,12 @@
       <segment state="translated">
         <source>Decline</source>
         <target>Ablehnen</target>
+      </segment>
+    </unit>
+    <unit id="8136643284940302055">
+      <segment state="translated">
+        <source>The analysis takes this document for the same invoice as <ph id="0" equiv="number" disp="repeated"/>, which is in the trash. Take it if it is to be booked instead.</source>
+        <target>Die Analyse hält diesen Beleg für dieselbe Rechnung wie <ph id="0" equiv="number" disp="repeated"/>, die im Papierkorb liegt. Übernehmen Sie ihn, wenn er stattdessen gebucht werden soll.</target>
       </segment>
     </unit>
     <unit id="8154358142763300729">

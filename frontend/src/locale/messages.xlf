@@ -534,9 +534,9 @@
         <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
       </segment>
     </unit>
-    <unit id="2262997809916921182">
+    <unit id="749658669781279678">
       <segment>
-        <source>The analysis did not read this document as an invoice. Taken, it is analysed as one.</source>
+        <source>The analysis did not read this document as an invoice. If you take it, it is analysed as one.</source>
       </segment>
     </unit>
     <unit id="2273088133016853024">
@@ -2851,6 +2851,11 @@
     <unit id="8116175184239166510">
       <segment>
         <source>Decline</source>
+      </segment>
+    </unit>
+    <unit id="8136643284940302055">
+      <segment>
+        <source>The analysis takes this document for the same invoice as <ph id="0" equiv="number" disp="repeated"/>, which is in the trash. Take it if it is to be booked instead.</source>
       </segment>
     </unit>
     <unit id="8154358142763300729">

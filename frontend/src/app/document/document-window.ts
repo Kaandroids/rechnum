@@ -869,12 +869,14 @@ export class DocumentWindow {
 
   /** Why the analysis stopped the document, if a person may take it as an invoice all the same. */
   private stoppedAs(): 'NOT_AN_INVOICE' | 'REPEATS_INVOICE' | null {
-    const state = this.analysisOf(this.document)?.state;
-    const reason = this.document.actionReason;
-    if (reason === 'REPEATS_INVOICE' || state === 'REPEATS_INVOICE') {
+    // The document's own reason first: the analysis the list gave may be older. Only a document
+    // read before its analysis ended has none, and then the analysis tells.
+    const analysis = this.document.actionReason ? undefined : this.analysisOf(this.document);
+    if (repeatsInvoice(this.document, analysis)) {
       return 'REPEATS_INVOICE';
     }
-    return reason === 'NOT_AN_INVOICE' || state === 'NOT_AN_INVOICE' ? 'NOT_AN_INVOICE' : null;
+    const reason = this.document.actionReason ?? analysis?.state;
+    return reason === 'NOT_AN_INVOICE' ? 'NOT_AN_INVOICE' : null;
   }
 
   /**
@@ -886,16 +888,19 @@ export class DocumentWindow {
     if (this.busy() || !stoppedAs) {
       return;
     }
-    const repeated = this.analysisOf(this.document)?.number;
+    const analysis = this.analysisOf(this.document);
+    const repeated = analysis?.number;
     const confirmed = await this.dialogs.confirm({
       tone: 'consequential',
       title: $localize`Take as an invoice?`,
       text:
         stoppedAs === 'REPEATS_INVOICE'
-          ? repeated
-            ? $localize`The analysis takes this document for the same invoice as ${repeated}:number:. Only take it if it is an invoice of its own, or it is booked twice.`
-            : $localize`The analysis takes this document for an invoice the organization has already. Only take it if it is an invoice of its own, or it is booked twice.`
-          : $localize`The analysis did not read this document as an invoice. Taken, it is analysed as one.`,
+          ? repeated && analysis?.repeatsGone
+            ? $localize`The analysis takes this document for the same invoice as ${repeated}:number:, which is in the trash. Take it if it is to be booked instead.`
+            : repeated
+              ? $localize`The analysis takes this document for the same invoice as ${repeated}:number:. Only take it if it is an invoice of its own, or it is booked twice.`
+              : $localize`The analysis takes this document for an invoice the organization has already. Only take it if it is an invoice of its own, or it is booked twice.`
+          : $localize`The analysis did not read this document as an invoice. If you take it, it is analysed as one.`,
       note: $localize`The decision holds when the document is analysed again, and the audit log names you.`,
       action: $localize`Take as an invoice`,
     });
