@@ -600,7 +600,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: Not in the trash
+          description: "Not in the trash, or its invoice is checked (ADR 0046)"
       summary: Delete a document in the trash for good
       tags:
       - documents
@@ -692,7 +692,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: "Already in the trash, or changed by someone else meanwhile"
+          description: "Already in the trash, its invoice is checked (ADR 0046), or\
+            \ changed by someone else meanwhile"
       summary: Put a document in the trash
       tags:
       - documents
@@ -978,6 +979,83 @@ paths:
       summary: Read an invoice with every value the analysis read
       tags:
       - invoices
+  /api/organizations/current/invoices/{invoiceId}/check:
+    delete:
+      operationId: withdrawInvoiceCheck
+      parameters:
+      - in: path
+        name: invoiceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetail"
+          description: The invoice as it now is
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such invoice in this organization, or its document is in\
+            \ the trash"
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The invoice is not checked
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many changes; see Retry-After
+      summary: Take back the check of an invoice
+      tags:
+      - invoices
+    post:
+      operationId: checkInvoice
+      parameters:
+      - in: path
+        name: invoiceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetail"
+          description: The invoice as it now is
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such invoice in this organization, or its document is in\
+            \ the trash"
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The invoice is checked already
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many changes; see Retry-After
+      summary: Check an invoice
+      tags:
+      - invoices
   /api/organizations/current/invoices/{invoiceId}/values:
     patch:
       operationId: changeInvoiceValues
@@ -1015,6 +1093,12 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "No such invoice in this organization, or its document is in\
             \ the trash"
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The invoice is checked; take the check back first
         "429":
           content:
             application/json:
@@ -1252,6 +1336,17 @@ components:
           type:
           - string
           - "null"
+    Check:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: "#/components/schemas/ChangedBy"
+      required:
+      - at
+      - by
     CompleteRegistrationRequest:
       type: object
       properties:
@@ -1460,6 +1555,8 @@ components:
         id:
           type: string
           format: uuid
+        invoiceChecked:
+          type: boolean
         sha256:
           type: string
         size:
@@ -1478,6 +1575,7 @@ components:
       required:
       - fileName
       - id
+      - invoiceChecked
       - sha256
       - size
       - state
@@ -1607,6 +1705,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ValueChange"
+        checked:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/Check"
         documentId:
           type: string
           format: uuid
@@ -1712,6 +1815,8 @@ components:
         arrivedAt:
           type: string
           format: date-time
+        checked:
+          type: boolean
         documentId:
           type: string
           format: uuid
@@ -1742,6 +1847,7 @@ components:
           - ACTION_NEEDED
       required:
       - arrivedAt
+      - checked
       - documentId
       - id
       - status
