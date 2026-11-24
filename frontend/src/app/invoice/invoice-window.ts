@@ -1,5 +1,5 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { DOCUMENT, formatDate } from '@angular/common';
+import { DATE_PIPE_DEFAULT_OPTIONS, DOCUMENT, formatDate } from '@angular/common';
 import { HttpResponse, HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -321,7 +321,13 @@ const REASONS: ValueChange.ReasonEnum[] = [
                           }
                         </button>
                       </h4>
-                      @if (canEdit() && group.key !== 'document' && !editing() && !checked()) {
+                      @if (
+                        canEdit() &&
+                        group.key !== 'document' &&
+                        !editing() &&
+                        !checked() &&
+                        !checking()
+                      ) {
                         <button
                           uiButton="text"
                           size="small"
@@ -662,6 +668,7 @@ export class InvoiceWindow {
   private readonly dialogs = inject(UiDialogs);
   private readonly organizations = inject(Organizations);
   private readonly locale = inject(LOCALE_ID);
+  private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
   private readonly page = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
@@ -844,7 +851,7 @@ export class InvoiceWindow {
       return null;
     }
     const name = personName(check.by) ?? $localize`:after "checked by":a deleted account`;
-    const at = formatDate(check.at, 'mediumDate', this.locale);
+    const at = formatDate(check.at, 'mediumDate', this.locale, this.timezone);
     return $localize`Checked by ${name}:name: on ${at}:date:`;
   });
   /** The field of the form in focus: its place is marked strongly. */
@@ -1025,7 +1032,7 @@ export class InvoiceWindow {
           $localize`Someone else marked the invoice as checked meanwhile, so the changes were not saved.`,
         );
         await this.refresh(invoice.id);
-        if (!this.destroyRef.destroyed) {
+        if (current()) {
           this.focusSelector('#check');
         }
       } else if (rejected(HttpStatusCode.NotFound)) {
