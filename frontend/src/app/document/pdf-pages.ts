@@ -30,7 +30,9 @@ export interface PageMark {
   y: number;
   width: number;
   height: number;
-  kind: 'hover' | 'held' | 'focus';
+  kind: 'hover' | 'held' | 'focus' | 'edit';
+  /** A number shown at the mark, such as the field's in a group being edited (#352). */
+  label?: string;
 }
 
 // Told apart by colour and strength: a light blue frame for hover, an orange fill for held.
@@ -38,6 +40,8 @@ const MARK_CLASSES: Record<PageMark['kind'], string> = {
   hover: 'bg-info-mark/10 ring-1 ring-info-mark/70',
   held: 'bg-marker/35 ring-1 ring-attention-mark/60',
   focus: 'bg-marker/45 ring-2 ring-attention-mark/80',
+  // Every value of a group being edited, lightly, each with its number.
+  edit: 'bg-marker/20 ring-1 ring-attention-mark/50',
 };
 
 // A little room around the text, so a mark frames it instead of touching its letters.
@@ -101,7 +105,15 @@ const FALLBACK_WIDTH = 640;
               [style.top]="edge(mark.y, -markRoom.y)"
               [style.width]="edge(mark.width, 2 * markRoom.x)"
               [style.height]="edge(mark.height, 2 * markRoom.y)"
-            ></span>
+            >
+              @if (mark.label) {
+                <!-- Outside the multiplied box, so the number keeps its own colours. -->
+                <span
+                  class="absolute -top-2.5 -left-2.5 flex size-5 items-center justify-center rounded-full bg-attention-mark font-sans text-xs font-extrabold text-white mix-blend-normal"
+                  >{{ mark.label }}</span
+                >
+              }
+            </span>
           }
         </div>
       }
