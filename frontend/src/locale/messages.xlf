@@ -36,6 +36,11 @@
         <source>Invoices come about by themselves: as soon as documents in the inbox are analysed, each invoice found appears here.</source>
       </segment>
     </unit>
+    <unit id="1184703093680814278">
+      <segment>
+        <source>Pencil</source>
+      </segment>
+    </unit>
     <unit id="1196383034362327871">
       <segment>
         <source>Cannot be analysed: the file is damaged.</source>
@@ -163,6 +168,11 @@
         <source>Set up your account</source>
       </segment>
     </unit>
+    <unit id="8941103381184790455">
+      <segment>
+        <source>Changed by hand by <ph id="0" equiv="name" disp="name"/> · Reason: <ph id="1" equiv="reason" disp="reason"/></source>
+      </segment>
+    </unit>
     <unit id="894965666917873756">
       <notes>
         <note category="description">group of values</note>
@@ -234,6 +244,11 @@
     <unit id="1531087447057312384">
       <segment>
         <source>Please check: the reason is under the value.</source>
+      </segment>
+    </unit>
+    <unit id="1539113513920641823">
+      <segment>
+        <source>Editing</source>
       </segment>
     </unit>
     <unit id="6453098595803131790">
@@ -376,6 +391,11 @@
         <source>The check digit of this VAT ID does not fit: please compare it with the document.</source>
       </segment>
     </unit>
+    <unit id="1940878621012578963">
+      <segment>
+        <source>Postcode</source>
+      </segment>
+    </unit>
     <unit id="1952731229772601491">
       <segment>
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
@@ -494,6 +514,11 @@
         <source>Leave</source>
       </segment>
     </unit>
+    <unit id="2283496213622505122">
+      <segment>
+        <source>Please describe the reason in your own words.</source>
+      </segment>
+    </unit>
     <unit id="2290357708250890092">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is in the trash.</source>
@@ -504,9 +529,22 @@
         <source>We have sent the invitation to <ph id="0" equiv="email" disp="invitation.email"/> again.</source>
       </segment>
     </unit>
+    <unit id="2294880435279285974">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment>
+        <source>Wrongly read</source>
+      </segment>
+    </unit>
     <unit id="2309981312184323774">
       <segment>
         <source><ph id="0" equiv="size" disp="size"/> · uploaded by <ph id="1" equiv="name" disp="uploader"/></source>
+      </segment>
+    </unit>
+    <unit id="2314075913167237221">
+      <segment>
+        <source>City</source>
       </segment>
     </unit>
     <unit id="2330577642930707695">
@@ -557,6 +595,11 @@
     <unit id="2415322164901361125">
       <segment>
         <source>You may no longer see invoices in this organization.</source>
+      </segment>
+    </unit>
+    <unit id="2427398903048196770">
+      <segment>
+        <source>In your own words</source>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -614,6 +657,11 @@
         <source>1 document</source>
       </segment>
     </unit>
+    <unit id="2621229140081610171">
+      <segment>
+        <source>Changed by hand by <ph id="0" equiv="name" disp="name"/> · without a reason</source>
+      </segment>
+    </unit>
     <unit id="2634265024545519524">
       <segment>
         <source>(current)</source>
@@ -644,6 +692,11 @@
         <source>Postcode and city</source>
       </segment>
     </unit>
+    <unit id="2752652359518491990">
+      <segment>
+        <source>Changed by hand: the value no longer comes from the analysis.</source>
+      </segment>
+    </unit>
     <unit id="2764735871621965349">
       <segment>
         <source>: open the invoice</source>
@@ -657,6 +710,11 @@
     <unit id="2807800733729323332">
       <segment>
         <source>Yes</source>
+      </segment>
+    </unit>
+    <unit id="2811743563543717697">
+      <segment>
+        <source>The changes could not be saved. Please try again in a few minutes.</source>
       </segment>
     </unit>
     <unit id="2822452221497586519">
@@ -719,6 +777,11 @@
         <source>Organization</source>
       </segment>
     </unit>
+    <unit id="3084006318376926852">
+      <segment>
+        <source>The invoice is gone meanwhile, or its document was put in the trash.</source>
+      </segment>
+    </unit>
     <unit id="311237892335411584">
       <segment>
         <source>Uploaded by</source>
@@ -764,6 +827,11 @@
         <source>{VAR_PLURAL, plural, =1 {1 member} other {<ph id="0" equiv="INTERPOLATION"/> members}}</source>
       </segment>
     </unit>
+    <unit id="3234123797895464395">
+      <segment>
+        <source><ph id="0" equiv="group" disp="group.label"/> is being edited</source>
+      </segment>
+    </unit>
     <unit id="5580238460815346397">
       <segment>
         <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
@@ -795,6 +863,11 @@
     <unit id="3323226814267271798">
       <segment>
         <source>Go to sign in</source>
+      </segment>
+    </unit>
+    <unit id="333175104633527519">
+      <segment>
+        <source>Service period: start</source>
       </segment>
     </unit>
     <unit id="3333620894534219587">
@@ -941,6 +1014,14 @@
     <unit id="3542042671420335679">
       <segment>
         <source>No</source>
+      </segment>
+    </unit>
+    <unit id="3556237944038479405">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment>
+        <source>Other reason</source>
       </segment>
     </unit>
     <unit id="3561870444388042041">
@@ -1109,6 +1190,11 @@
     <unit id="5824687338843931431">
       <segment>
         <source>You may no longer do this in this organization.</source>
+      </segment>
+    </unit>
+    <unit id="582844552427713271">
+      <segment>
+        <source>You may no longer change invoices in this organization.</source>
       </segment>
     </unit>
     <unit id="584777877857686118">
@@ -1554,6 +1640,11 @@
         <source>The period ends before it starts.</source>
       </segment>
     </unit>
+    <unit id="5377078063439833222">
+      <segment>
+        <source>Edit</source>
+      </segment>
+    </unit>
     <unit id="5383393371835174951">
       <segment>
         <source>Consistent: every entry up to no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedUpTo }}"/> matches its checksum and the entry before it. Checked on <ph id="1" equiv="INTERPOLATION_1" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
@@ -1562,6 +1653,11 @@
     <unit id="5392455880983989413">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
+      </segment>
+    </unit>
+    <unit id="5394256476379660097">
+      <segment>
+        <source>Edit <ph id="0" equiv="group" disp="group.label"/></source>
       </segment>
     </unit>
     <unit id="542783023966474099">
@@ -1652,6 +1748,14 @@
         <source>Choose a new password</source>
       </segment>
     </unit>
+    <unit id="4226822632852226931">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment>
+        <source>Clarified with the sender</source>
+      </segment>
+    </unit>
     <unit id="4233423182723023072">
       <notes>
         <note category="description">kind of document</note>
@@ -1740,6 +1844,11 @@
     <unit id="6057885441363582668">
       <segment>
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
+      </segment>
+    </unit>
+    <unit id="6068731871817468323">
+      <segment>
+        <source>Changed by hand</source>
       </segment>
     </unit>
     <unit id="6073785941826478679">
@@ -1988,6 +2097,14 @@
         <source>Send again</source>
       </segment>
     </unit>
+    <unit id="6735316186609588396">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment>
+        <source>Own entry corrected</source>
+      </segment>
+    </unit>
     <unit id="6770769801335635194">
       <segment>
         <source>Restore</source>
@@ -2023,6 +2140,11 @@
         <source>Comparison</source>
       </segment>
     </unit>
+    <unit id="6835658388850938359">
+      <segment>
+        <source>No reason</source>
+      </segment>
+    </unit>
     <unit id="6855409030977157389">
       <segment>
         <source>What the marks mean</source>
@@ -2031,6 +2153,11 @@
     <unit id="6891294705700176761">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is being analysed again.</source>
+      </segment>
+    </unit>
+    <unit id="6891864115071328709">
+      <segment>
+        <source><ph id="0" equiv="group" disp="group.label"/> edit</source>
       </segment>
     </unit>
     <unit id="6897531003433815816">
@@ -2081,6 +2208,11 @@
     <unit id="2949150997160654358">
       <segment>
         <source>Last 30 days</source>
+      </segment>
+    </unit>
+    <unit id="2950258890307680751">
+      <segment>
+        <source>Service period: end</source>
       </segment>
     </unit>
     <unit id="2950817972624980974">
@@ -2219,6 +2351,11 @@
     <unit id="7274414473747018286">
       <segment>
         <source>The invoice date is after the day the document arrived (<ph id="0" equiv="day" disp="day"/>).</source>
+      </segment>
+    </unit>
+    <unit id="7282653666345936078">
+      <segment>
+        <source>Reason for the change (optional)</source>
       </segment>
     </unit>
     <unit id="730375002837424457">
@@ -2728,6 +2865,9 @@
       </segment>
     </unit>
     <unit id="8504406762647329766">
+      <notes>
+        <note category="description">after &quot;changed by&quot;</note>
+      </notes>
       <segment>
         <source>a deleted account</source>
       </segment>
@@ -2968,9 +3108,22 @@
         <source>Check</source>
       </segment>
     </unit>
+    <unit id="1454269567101737846">
+      <segment>
+        <source>The changes are saved.</source>
+      </segment>
+    </unit>
     <unit id="906364785081741148">
       <segment>
         <source>Your password is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">changed.</pc></source>
+      </segment>
+    </unit>
+    <unit id="9072047823968757002">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment>
+        <source>Incompletely read</source>
       </segment>
     </unit>
     <unit id="9087635992412726969">

@@ -42,6 +42,12 @@
         <target>Rechnungen entstehen von selbst: Sobald Belege im Eingang analysiert sind, erscheint hier jede gefundene Rechnung.</target>
       </segment>
     </unit>
+    <unit id="1184703093680814278">
+      <segment state="translated">
+        <source>Pencil</source>
+        <target>Stift</target>
+      </segment>
+    </unit>
     <unit id="1196383034362327871">
       <segment state="translated">
         <source>Cannot be analysed: the file is damaged.</source>
@@ -193,6 +199,12 @@
         <target>Konto einrichten</target>
       </segment>
     </unit>
+    <unit id="8941103381184790455">
+      <segment state="translated">
+        <source>Changed by hand by <ph id="0" equiv="name" disp="name"/> · Reason: <ph id="1" equiv="reason" disp="reason"/></source>
+        <target>Von Hand geändert von <ph id="0" equiv="name" disp="name"/> · Grund: <ph id="1" equiv="reason" disp="reason"/></target>
+      </segment>
+    </unit>
     <unit id="894965666917873756">
       <notes>
         <note category="description">group of values</note>
@@ -278,6 +290,12 @@
       <segment state="translated">
         <source>Please check: the reason is under the value.</source>
         <target>Bitte prüfen: Der Grund steht unter der Angabe.</target>
+      </segment>
+    </unit>
+    <unit id="1539113513920641823">
+      <segment state="translated">
+        <source>Editing</source>
+        <target>Bearbeitung</target>
       </segment>
     </unit>
     <unit id="6453098595803131790">
@@ -448,6 +466,12 @@
         <target>Die Prüfziffer dieser USt-IdNr. stimmt nicht: bitte mit dem Beleg vergleichen.</target>
       </segment>
     </unit>
+    <unit id="1940878621012578963">
+      <segment state="translated">
+        <source>Postcode</source>
+        <target>PLZ</target>
+      </segment>
+    </unit>
     <unit id="1952731229772601491">
       <segment state="translated">
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
@@ -589,6 +613,12 @@
         <target>Verlassen</target>
       </segment>
     </unit>
+    <unit id="2283496213622505122">
+      <segment state="translated">
+        <source>Please describe the reason in your own words.</source>
+        <target>Bitte beschreiben Sie den Grund in eigenen Worten.</target>
+      </segment>
+    </unit>
     <unit id="2290357708250890092">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is in the trash.</source>
@@ -601,10 +631,25 @@
         <target>Wir haben die Einladung erneut an <ph id="0" equiv="email" disp="invitation.email"/> gesendet.</target>
       </segment>
     </unit>
+    <unit id="2294880435279285974">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment state="translated">
+        <source>Wrongly read</source>
+        <target>Falsch erkannt</target>
+      </segment>
+    </unit>
     <unit id="2309981312184323774">
       <segment state="translated">
         <source><ph id="0" equiv="size" disp="size"/> · uploaded by <ph id="1" equiv="name" disp="uploader"/></source>
         <target><ph id="0" equiv="size" disp="size"/> · hochgeladen von <ph id="1" equiv="name" disp="uploader"/></target>
+      </segment>
+    </unit>
+    <unit id="2314075913167237221">
+      <segment state="translated">
+        <source>City</source>
+        <target>Ort</target>
       </segment>
     </unit>
     <unit id="2330577642930707695">
@@ -665,6 +710,12 @@
       <segment state="translated">
         <source>You may no longer see invoices in this organization.</source>
         <target>Sie dürfen in dieser Organisation keine Rechnungen mehr sehen.</target>
+      </segment>
+    </unit>
+    <unit id="2427398903048196770">
+      <segment state="translated">
+        <source>In your own words</source>
+        <target>In eigenen Worten</target>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -733,6 +784,12 @@
         <target>1 Beleg</target>
       </segment>
     </unit>
+    <unit id="2621229140081610171">
+      <segment state="translated">
+        <source>Changed by hand by <ph id="0" equiv="name" disp="name"/> · without a reason</source>
+        <target>Von Hand geändert von <ph id="0" equiv="name" disp="name"/> · ohne Grund</target>
+      </segment>
+    </unit>
     <unit id="2634265024545519524">
       <segment state="translated">
         <source>(current)</source>
@@ -769,6 +826,12 @@
         <target>PLZ und Ort</target>
       </segment>
     </unit>
+    <unit id="2752652359518491990">
+      <segment state="translated">
+        <source>Changed by hand: the value no longer comes from the analysis.</source>
+        <target>Von Hand geändert: Die Angabe stammt nicht mehr aus der Analyse.</target>
+      </segment>
+    </unit>
     <unit id="2764735871621965349">
       <segment state="translated">
         <source>: open the invoice</source>
@@ -785,6 +848,12 @@
       <segment state="translated">
         <source>Yes</source>
         <target>Ja</target>
+      </segment>
+    </unit>
+    <unit id="2811743563543717697">
+      <segment state="translated">
+        <source>The changes could not be saved. Please try again in a few minutes.</source>
+        <target>Die Änderungen konnten nicht gespeichert werden. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
       </segment>
     </unit>
     <unit id="2822452221497586519">
@@ -859,6 +928,12 @@
         <target>Organisation</target>
       </segment>
     </unit>
+    <unit id="3084006318376926852">
+      <segment state="translated">
+        <source>The invoice is gone meanwhile, or its document was put in the trash.</source>
+        <target>Die Rechnung gibt es inzwischen nicht mehr, oder ihr Beleg liegt im Papierkorb.</target>
+      </segment>
+    </unit>
     <unit id="311237892335411584">
       <segment state="translated">
         <source>Uploaded by</source>
@@ -913,6 +988,12 @@
         <target>{VAR_PLURAL, plural, =1 {1 Mitglied} other {<ph id="0" equiv="INTERPOLATION"/> Mitglieder}}</target>
       </segment>
     </unit>
+    <unit id="3234123797895464395">
+      <segment state="translated">
+        <source><ph id="0" equiv="group" disp="group.label"/> is being edited</source>
+        <target><ph id="0" equiv="group" disp="group.label"/> wird bearbeitet</target>
+      </segment>
+    </unit>
     <unit id="5580238460815346397">
       <segment state="translated">
         <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
@@ -950,6 +1031,12 @@
       <segment state="translated">
         <source>Go to sign in</source>
         <target>Zur Anmeldung</target>
+      </segment>
+    </unit>
+    <unit id="333175104633527519">
+      <segment state="translated">
+        <source>Service period: start</source>
+        <target>Leistungszeitraum: Beginn</target>
       </segment>
     </unit>
     <unit id="3333620894534219587">
@@ -1124,6 +1211,15 @@
       <segment state="translated">
         <source>No</source>
         <target>Nein</target>
+      </segment>
+    </unit>
+    <unit id="3556237944038479405">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment state="translated">
+        <source>Other reason</source>
+        <target>Anderer Grund</target>
       </segment>
     </unit>
     <unit id="3561870444388042041">
@@ -1325,6 +1421,12 @@
       <segment state="translated">
         <source>You may no longer do this in this organization.</source>
         <target>Das dürfen Sie in dieser Organisation nicht mehr.</target>
+      </segment>
+    </unit>
+    <unit id="582844552427713271">
+      <segment state="translated">
+        <source>You may no longer change invoices in this organization.</source>
+        <target>Sie dürfen in dieser Organisation keine Rechnungen mehr ändern.</target>
       </segment>
     </unit>
     <unit id="584777877857686118">
@@ -1858,6 +1960,12 @@
         <target>Der Zeitraum endet, bevor er beginnt.</target>
       </segment>
     </unit>
+    <unit id="5377078063439833222">
+      <segment state="translated">
+        <source>Edit</source>
+        <target>Bearbeiten</target>
+      </segment>
+    </unit>
     <unit id="5383393371835174951">
       <segment state="translated">
         <source>Consistent: every entry up to no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.checkedUpTo }}"/> matches its checksum and the entry before it. Checked on <ph id="1" equiv="INTERPOLATION_1" disp="{{ check()?.checkedAt | date: &apos;medium&apos; }}"/>.</source>
@@ -1868,6 +1976,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once.</source>
         <target><ph id="0" equiv="name" disp="name"/> verliert sofort den Zugang zu <ph id="1" equiv="organization" disp="organization"/>.</target>
+      </segment>
+    </unit>
+    <unit id="5394256476379660097">
+      <segment state="translated">
+        <source>Edit <ph id="0" equiv="group" disp="group.label"/></source>
+        <target><ph id="0" equiv="group" disp="group.label"/> bearbeiten</target>
       </segment>
     </unit>
     <unit id="542783023966474099">
@@ -1975,6 +2089,15 @@
         <target>Wählen Sie ein neues Passwort</target>
       </segment>
     </unit>
+    <unit id="4226822632852226931">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment state="translated">
+        <source>Clarified with the sender</source>
+        <target>Mit dem Rechnungssteller geklärt</target>
+      </segment>
+    </unit>
     <unit id="4233423182723023072">
       <notes>
         <note category="description">kind of document</note>
@@ -2079,6 +2202,12 @@
       <segment state="translated">
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
         <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> erneuern</target>
+      </segment>
+    </unit>
+    <unit id="6068731871817468323">
+      <segment state="translated">
+        <source>Changed by hand</source>
+        <target>Von Hand geändert</target>
       </segment>
     </unit>
     <unit id="6073785941826478679">
@@ -2375,6 +2504,15 @@
         <target>Erneut senden</target>
       </segment>
     </unit>
+    <unit id="6735316186609588396">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment state="translated">
+        <source>Own entry corrected</source>
+        <target>Eigene Eingabe korrigiert</target>
+      </segment>
+    </unit>
     <unit id="6770769801335635194">
       <segment state="translated">
         <source>Restore</source>
@@ -2417,6 +2555,12 @@
         <target>Vergleich</target>
       </segment>
     </unit>
+    <unit id="6835658388850938359">
+      <segment state="translated">
+        <source>No reason</source>
+        <target>Kein Grund</target>
+      </segment>
+    </unit>
     <unit id="6855409030977157389">
       <segment state="translated">
         <source>What the marks mean</source>
@@ -2427,6 +2571,12 @@
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is being analysed again.</source>
         <target>„<ph id="0" equiv="fileName" disp="document.fileName"/>“ wird erneut analysiert.</target>
+      </segment>
+    </unit>
+    <unit id="6891864115071328709">
+      <segment state="translated">
+        <source><ph id="0" equiv="group" disp="group.label"/> edit</source>
+        <target><ph id="0" equiv="group" disp="group.label"/> bearbeiten</target>
       </segment>
     </unit>
     <unit id="6897531003433815816">
@@ -2487,6 +2637,12 @@
       <segment state="translated">
         <source>Last 30 days</source>
         <target>Letzte 30 Tage</target>
+      </segment>
+    </unit>
+    <unit id="2950258890307680751">
+      <segment state="translated">
+        <source>Service period: end</source>
+        <target>Leistungszeitraum: Ende</target>
       </segment>
     </unit>
     <unit id="2950817972624980974">
@@ -2652,6 +2808,12 @@
       <segment state="translated">
         <source>The invoice date is after the day the document arrived (<ph id="0" equiv="day" disp="day"/>).</source>
         <target>Das Rechnungsdatum liegt nach dem Tag, an dem der Beleg eingegangen ist (<ph id="0" equiv="day" disp="day"/>).</target>
+      </segment>
+    </unit>
+    <unit id="7282653666345936078">
+      <segment state="translated">
+        <source>Reason for the change (optional)</source>
+        <target>Grund der Änderung (optional)</target>
       </segment>
     </unit>
     <unit id="730375002837424457">
@@ -3261,9 +3423,12 @@
       </segment>
     </unit>
     <unit id="8504406762647329766">
+      <notes>
+        <note category="description">after &quot;changed by&quot;</note>
+      </notes>
       <segment state="translated">
         <source>a deleted account</source>
-        <target>ein gelöschtes Konto</target>
+        <target>einem gelöschten Konto</target>
       </segment>
     </unit>
     <unit id="8539325943407755549">
@@ -3547,10 +3712,25 @@
         <target>Prüfen</target>
       </segment>
     </unit>
+    <unit id="1454269567101737846">
+      <segment state="translated">
+        <source>The changes are saved.</source>
+        <target>Die Änderungen sind gespeichert.</target>
+      </segment>
+    </unit>
     <unit id="906364785081741148">
       <segment state="translated">
         <source>Your password is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">changed.</pc></source>
         <target>Ihr Passwort ist <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">geändert.</pc></target>
+      </segment>
+    </unit>
+    <unit id="9072047823968757002">
+      <notes>
+        <note category="description">reason for a change</note>
+      </notes>
+      <segment state="translated">
+        <source>Incompletely read</source>
+        <target>Unvollständig erkannt</target>
       </segment>
     </unit>
     <unit id="9087635992412726969">
