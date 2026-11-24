@@ -30,8 +30,8 @@ class InvoiceListing {
     // A page of invoices first, in the order of their documents' arrival, which the documents' index gives without
     // reading the others; then what each row shows, read from the values of call A.
     private static final String PAGE = """
-            select p.id, p.document_id, p.status, p.uploaded_at, v.kind, v.number, v.invoice_date, v.sender
-            from (select i.id, i.document_id, i.status, d.uploaded_at
+            select p.id, p.document_id, p.status, p.checked, p.uploaded_at, v.kind, v.number, v.invoice_date, v.sender
+            from (select i.id, i.document_id, i.status, i.checked_at is not null as checked, d.uploaded_at
                   from document_standing d
                   join invoices i on i.document_id = d.id and i.tenant_id = :organization
                   where d.tenant_id = :organization and d.discarded_at is null and %s%s%s
@@ -53,6 +53,7 @@ class InvoiceListing {
             row.getObject("document_id", UUID.class),
             row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
             InvoiceStatus.valueOf(row.getString("status")),
+            row.getBoolean("checked"),
             row.getString("kind"),
             row.getString("number"),
             // Written by the normalisation as a date in ISO notation, or not at all.
@@ -138,45 +139,68 @@ class InvoiceListing {
         return jdbc.sql("""
                         select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
                                i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
-                               i.service_to, i.service_rule
+                               i.service_to, i.service_rule, i.checked_at, i.checked_by
                         from invoices i
                         join document_standing d on d.id = i.document_id and d.tenant_id = :organization
                         where i.tenant_id = :organization and i.id = :id and d.discarded_at is null""")
                 .param("organization", member.organizationId())
                 .param("id", id)
-                .query((row, number) -> new InvoiceDetail(
-                        row.getObject("id", UUID.class),
-                        row.getObject("document_id", UUID.class),
-                        row.getString("file_name"),
-                        row.getObject("uploaded_at", OffsetDateTime.class).toInstant(),
-                        InvoiceStatus.valueOf(row.getString("status")),
-                        row.getInt("average_confidence"),
-                        row.getInt("average_threshold"),
-                        row.getInt("minimum_threshold"),
-                        row.getString("service_rule") == null
-                                ? null
-                                : new Service(
-                                        row.getObject("service_date", LocalDate.class),
-                                        row.getObject("service_from", LocalDate.class),
-                                        row.getObject("service_to", LocalDate.class),
-                                        row.getString("service_rule")),
-                        values,
-                        List.<ValueChange>of()))
+                .query((row, number) -> new Found(
+                        new InvoiceDetail(
+                                row.getObject("id", UUID.class),
+                                row.getObject("document_id", UUID.class),
+                                row.getString("file_name"),
+                                row.getObject("uploaded_at", OffsetDateTime.class)
+                                        .toInstant(),
+                                InvoiceStatus.valueOf(row.getString("status")),
+                                row.getInt("average_confidence"),
+                                row.getInt("average_threshold"),
+                                row.getInt("minimum_threshold"),
+                                row.getString("service_rule") == null
+                                        ? null
+                                        : new Service(
+                                                row.getObject("service_date", LocalDate.class),
+                                                row.getObject("service_from", LocalDate.class),
+                                                row.getObject("service_to", LocalDate.class),
+                                                row.getString("service_rule")),
+                                values,
+                                List.<ValueChange>of(),
+                                null),
+                        row.getObject("checked_at", OffsetDateTime.class),
+                        row.getObject("checked_by", UUID.class)))
                 .optional()
-                .map(found -> new InvoiceDetail(
-                        found.id(),
-                        found.documentId(),
-                        found.fileName(),
-                        found.arrivedAt(),
-                        found.status(),
-                        found.averageConfidence(),
-                        found.averageThreshold(),
-                        found.minimumThreshold(),
-                        found.service(),
-                        found.values(),
-                        // Only for an invoice that is found: none is read for one gone or in the trash.
-                        changes(id)))
+                .map(found -> {
+                    var detail = found.detail();
+                    // Only for an invoice that is found: none is read for one gone or in the trash.
+                    return new InvoiceDetail(
+                            detail.id(),
+                            detail.documentId(),
+                            detail.fileName(),
+                            detail.arrivedAt(),
+                            detail.status(),
+                            detail.averageConfidence(),
+                            detail.averageThreshold(),
+                            detail.minimumThreshold(),
+                            detail.service(),
+                            detail.values(),
+                            changes(id),
+                            found.checkedAt() == null ? null : check(found.checkedBy(), found.checkedAt()));
+                })
                 .orElseThrow(InvoiceNotFoundException::new);
+    }
+
+    private record Found(
+            InvoiceDetail detail,
+            @Nullable OffsetDateTime checkedAt,
+            @Nullable UUID checkedBy) {}
+
+    /** Who checked the invoice and when (ADR 0046), named as the changes name people. */
+    private Check check(@Nullable UUID userId, OffsetDateTime at) {
+        var people = userId == null ? List.<UUID>of() : List.of(userId);
+        var profiles = accounts.profilesOf(people);
+        var members = member.membersAmong(people);
+        return new Check(
+                userId == null ? new ChangedBy(null, null, null) : person(userId, profiles, members), at.toInstant());
     }
 
     /** Each field's latest change by a person (ADR 0045), with who made it and why. */
@@ -287,6 +311,7 @@ class InvoiceListing {
             UUID documentId,
             Instant arrivedAt,
             InvoiceStatus status,
+            boolean checked,
             @Schema(types = {"string", "null"}) @Nullable String kind,
             @Schema(types = {"string", "null"}) @Nullable String number,
 
@@ -315,6 +340,7 @@ class InvoiceListing {
      * @param service when the service was provided, as the rules found it; null if the document does not say
      * @param values the values read, by field; a field that is not among them is not printed on the document
      * @param changes each field's latest change by a person, if any (ADR 0045)
+     * @param checked who checked it and when; null while it is not checked (ADR 0046)
      */
     record InvoiceDetail(
             UUID id,
@@ -327,7 +353,11 @@ class InvoiceListing {
             int minimumThreshold,
             @Schema(types = {"object", "null"}) @Nullable Service service,
             List<InvoiceValue> values,
-            List<ValueChange> changes) {}
+            List<ValueChange> changes,
+            @Schema(types = {"object", "null"}) @Nullable Check checked) {}
+
+    /** A person's check of the invoice (ADR 0046): while it stands, the invoice is read-only. */
+    record Check(ChangedBy by, Instant at) {}
 
     /**
      * A field's latest change by a person (ADR 0045). The field may since be gone from the values, when the person said

@@ -49,6 +49,7 @@ class InvoiceChanges {
      * @param reasonText the person's own words, for {@link ChangeReason#OTHER} only
      * @throws InvoiceNotFoundException if the organization has no such invoice outside the trash
      * @throws InvoiceJudge.UnknownFieldException if a field is not one a person may change
+     * @throws InvoiceCheckedException if the invoice is checked
      */
     @Transactional
     void change(
@@ -62,15 +63,21 @@ class InvoiceChanges {
         // The document is only read: a discard at the same moment may still let this change through, which keeps it
         // with the invoice, out of sight until the document is restored.
         var invoice = jdbc.sql("""
-                        select i.document_id, i.values_salt from invoices i
+                        select i.document_id, i.values_salt, i.checked_at is not null as checked from invoices i
                         join document_standing d on d.tenant_id = i.tenant_id and d.id = i.document_id
                         where i.tenant_id = ? and i.id = ? and d.discarded_at is null
                         for update of i""")
                 .params(organizationId, invoiceId)
-                .query((row, number) ->
-                        new Held(row.getObject("document_id", UUID.class), row.getString("values_salt")))
+                .query((row, number) -> new Held(
+                        row.getObject("document_id", UUID.class),
+                        row.getString("values_salt"),
+                        row.getBoolean("checked")))
                 .optional()
                 .orElseThrow(InvoiceNotFoundException::new);
+        // Held above, so a check made at the same moment is seen, or waits for this change (ADR 0046).
+        if (invoice.checked()) {
+            throw new InvoiceCheckedException("The invoice is checked");
+        }
         // Every field asked for is checked, also one given as it stands: a wrong name is said, not passed over.
         var changeable = judge.changeable(organizationId, invoice.documentId());
         if (!changeable.containsAll(values.keySet())) {
@@ -136,5 +143,5 @@ class InvoiceChanges {
                 || given.codePoints().allMatch(point -> Character.isWhitespace(point) || Character.isSpaceChar(point));
     }
 
-    private record Held(UUID documentId, String salt) {}
+    private record Held(UUID documentId, String salt, boolean checked) {}
 }
