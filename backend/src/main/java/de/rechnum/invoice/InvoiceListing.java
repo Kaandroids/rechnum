@@ -1,6 +1,7 @@
 package de.rechnum.invoice;
 
 import de.rechnum.SearchTerms;
+import de.rechnum.identity.Accounts;
 import de.rechnum.organization.CurrentMember;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
@@ -9,6 +10,8 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.RowMapper;
@@ -58,10 +61,12 @@ class InvoiceListing {
 
     private final JdbcClient jdbc;
     private final CurrentMember member;
+    private final Accounts accounts;
 
-    InvoiceListing(JdbcClient jdbc, CurrentMember member) {
+    InvoiceListing(JdbcClient jdbc, CurrentMember member, Accounts accounts) {
         this.jdbc = jdbc;
         this.member = member;
+        this.accounts = accounts;
     }
 
     /**
@@ -129,6 +134,7 @@ class InvoiceListing {
                                         row.getDouble("width"),
                                         row.getDouble("height"))))
                 .list();
+        var changes = changes(id);
         // Read together with the values, in one transaction: the run that rewrites them commits both or neither.
         return jdbc.sql("""
                         select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
@@ -155,15 +161,63 @@ class InvoiceListing {
                                         row.getObject("service_from", LocalDate.class),
                                         row.getObject("service_to", LocalDate.class),
                                         row.getString("service_rule")),
-                        values))
+                        values,
+                        changes))
                 .optional()
                 .orElseThrow(InvoiceNotFoundException::new);
     }
 
+    /** Each field's latest change by a person (ADR 0045), with who made it and why. */
+    private List<ValueChange> changes(UUID id) {
+        var rows = jdbc.sql("""
+                        select distinct on (field) field, changed_by, changed_at, reason, reason_text
+                        from invoice_value_changes
+                        where tenant_id = :organization and invoice_id = :id
+                        order by field, changed_at desc, id desc""")
+                .param("organization", member.organizationId())
+                .param("id", id)
+                .query((row, number) -> new ChangeRow(
+                        row.getString("field"),
+                        row.getObject("changed_by", UUID.class),
+                        row.getObject("changed_at", OffsetDateTime.class).toInstant(),
+                        row.getString("reason"),
+                        row.getString("reason_text")))
+                .list();
+        var people = rows.stream().map(ChangeRow::changedBy).distinct().toList();
+        var profiles = accounts.profilesOf(people);
+        var members = member.membersAmong(people);
+        return rows.stream()
+                .map(row -> new ValueChange(
+                        row.field(),
+                        person(row.changedBy(), profiles, members),
+                        row.changedAt(),
+                        row.reason() == null ? null : ChangeReason.valueOf(row.reason()),
+                        row.reasonText()))
+                .toList();
+    }
+
     /**
-     * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
-     * parameter, never built from the request's value.
+     * Shown by name; the email address only for a current member without one, as the documents show people. A member
+     * who has left is not to be reached through the invoices (GDPR Art. 5(1)(c)); a deleted account shows nothing.
      */
+    private static ChangedBy person(UUID userId, Map<UUID, Accounts.Profile> profiles, Set<UUID> members) {
+        var profile = profiles.get(userId);
+        if (profile == null) {
+            return new ChangedBy(null, null, null);
+        }
+        var name = profile.name();
+        var named = name.firstName() != null || name.lastName() != null;
+        return new ChangedBy(
+                name.firstName(), name.lastName(), !named && members.contains(userId) ? profile.email() : null);
+    }
+
+    private record ChangeRow(
+            String field,
+            UUID changedBy,
+            Instant changedAt,
+            @Nullable String reason,
+            @Nullable String reasonText) {}
+
     /**
      * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
      * parameter, never built from the request's value.
@@ -248,6 +302,7 @@ class InvoiceListing {
      * @param minimumThreshold the organization's threshold for a single value when the invoice was judged
      * @param service when the service was provided, as the rules found it; null if the document does not say
      * @param values the values read, by field; a field that is not among them is not printed on the document
+     * @param changes each field's latest change by a person, if any (ADR 0045)
      */
     record InvoiceDetail(
             UUID id,
@@ -259,7 +314,28 @@ class InvoiceListing {
             int averageThreshold,
             int minimumThreshold,
             @Schema(types = {"object", "null"}) @Nullable Service service,
-            List<InvoiceValue> values) {}
+            List<InvoiceValue> values,
+            List<ValueChange> changes) {}
+
+    /**
+     * A field's latest change by a person (ADR 0045). The field may since be gone from the values, when the person said
+     * it is not on the document.
+     *
+     * @param reason why; null without a reason
+     * @param reasonText the person's own words, for the reason {@code OTHER}
+     */
+    record ValueChange(
+            String field,
+            ChangedBy changedBy,
+            Instant changedAt,
+            @Schema(types = {"string", "null"}) @Nullable ChangeReason reason,
+            @Schema(types = {"string", "null"}) @Nullable String reasonText) {}
+
+    /** Who changed a value, as far as it is shown: all null for an account that no longer exists. */
+    record ChangedBy(
+            @Schema(types = {"string", "null"}) @Nullable String firstName,
+            @Schema(types = {"string", "null"}) @Nullable String lastName,
+            @Schema(types = {"string", "null"}) @Nullable String email) {}
 
     /**
      * When the service was provided (§ 14 Abs. 4 Nr. 6 UStG): one day, or a period.

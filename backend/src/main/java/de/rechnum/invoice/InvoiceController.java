@@ -1,5 +1,6 @@
 package de.rechnum.invoice;
 
+import de.rechnum.identity.AccessTokenClaims;
 import de.rechnum.organization.Permission;
 import de.rechnum.organization.RequiresPermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,14 +11,19 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,9 +39,11 @@ import org.springframework.web.server.ResponseStatusException;
 class InvoiceController {
 
     private final InvoiceListing listing;
+    private final InvoiceChanges changes;
 
-    InvoiceController(InvoiceListing listing) {
+    InvoiceController(InvoiceListing listing, InvoiceChanges changes) {
         this.listing = listing;
+        this.changes = changes;
     }
 
     /**
@@ -94,6 +102,55 @@ class InvoiceController {
     InvoiceListing.InvoiceDetail getInvoice(@PathVariable UUID invoiceId) {
         return listing.one(invoiceId);
     }
+
+    /**
+     * Corrects values the analysis read (ADR 0045): each counts as certain, is checked by the rules a reading is, and
+     * stays when the document is analysed again. Answers the invoice as it now is.
+     */
+    @PatchMapping("/{invoiceId}/values")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @Operation(summary = "Correct values of an invoice")
+    @ApiResponse(responseCode = "200", description = "The invoice as it now is")
+    @ApiResponse(
+            responseCode = "400",
+            description = "A field a person cannot change, or a reason of their own without their words",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such invoice in this organization, or its document is in the trash",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    InvoiceListing.InvoiceDetail changeInvoiceValues(
+            @PathVariable UUID invoiceId,
+            @RequestBody @Valid ValueChanges change,
+            @AuthenticationPrincipal Jwt accessToken) {
+        // The person's own words come with the reason that asks for them, and only with it.
+        var other = change.reason() == ChangeReason.OTHER;
+        var words = change.reasonText() == null || change.reasonText().isBlank()
+                ? null
+                : change.reasonText().strip();
+        if (other != (words != null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "reasonText comes with the reason OTHER only");
+        }
+        changes.change(invoiceId, change.values(), change.reason(), words, AccessTokenClaims.userId(accessToken));
+        return listing.one(invoiceId);
+    }
+
+    /**
+     * Values a person changes, with why.
+     *
+     * @param values each field's new text, by field such as {@code identity.invoiceNumber}, as it is printed or should
+     *     be; empty or null where the value is not on the document
+     * @param reason why; none, as a change may go without one unless the organization asks for it (#386)
+     * @param reasonText the person's own words, for the reason {@code OTHER} only
+     */
+    record ValueChanges(
+            @NotNull @Size(min = 1, max = 40)
+            Map<@Size(max = 100) String, @Nullable @Size(max = 500) @Pattern(regexp = "[^\\x00]*") String> values,
+
+            @Nullable ChangeReason reason,
+
+            @Schema(types = {"string", "null"}) @Nullable @Size(max = 200) @Pattern(regexp = "[^\\x00]*")
+            String reasonText) {}
 
     private static InvoiceListing.@Nullable Cursor cursor(@Nullable Instant arrivedAt, @Nullable UUID id) {
         if ((arrivedAt == null) != (id == null)) {
