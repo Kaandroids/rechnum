@@ -70,15 +70,21 @@ class Gate implements AnalysisStep {
                 Kind.CODE,
                 "Decides whether the document becomes an invoice, or a person took it as one.",
                 List.of("read"),
-                List.of("the result: an invoice, no invoice, or several documents in one file"),
+                List.of(
+                        "the result: an invoice, no invoice, or several documents in one file",
+                        "whether a person took it as an invoice"),
                 ends);
     }
 
     @Override
     public Object run(StepContext context) {
-        return Map.of(
-                "result",
-                decide(context.output("read"), takeovers.taken(context.organizationId(), context.documentId())));
+        var read = context.output("read");
+        var taken = takeovers.taken(context.organizationId(), context.documentId(), Result.NOT_AN_INVOICE.name());
+        var result = decide(read, taken);
+        // Said when the decision made the difference, for the run's audit entry (ADR 0048).
+        return result == decide(read, false)
+                ? Map.of("result", result)
+                : Map.of("result", result, "takenAsInvoice", true);
     }
 
     /**

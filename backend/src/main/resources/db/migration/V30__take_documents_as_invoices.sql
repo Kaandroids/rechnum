@@ -1,12 +1,16 @@
 -- A person's decision that a document the analysis stopped is an invoice all the same (#348, ADR 0048): taken for no
 -- invoice, or for an invoice the organization has already. Kept for every later run of the document, which passes the
--- gate and the repeat check then. Goes with the document.
+-- stop that was overruled then, and only that one: a document taken for an invoice is still compared with the others.
+-- Goes with the document.
 create table analysis_takeovers (
     tenant_id   uuid        not null references organizations (id),
     document_id uuid        not null,
+    -- The stop overruled: NOT_AN_INVOICE (the gate) or REPEATS_INVOICE (the repeat step).
+    stopped_as  text        not null,
     taken_by    uuid        not null,
     taken_at    timestamptz not null default now(),
-    primary key (tenant_id, document_id),
+    primary key (tenant_id, document_id, stopped_as),
+    constraint analysis_takeovers_stopped_as_check check (stopped_as in ('NOT_AN_INVOICE', 'REPEATS_INVOICE')),
     constraint analysis_takeovers_document_fk foreign key (tenant_id, document_id)
         references documents (tenant_id, id) on delete cascade
 );

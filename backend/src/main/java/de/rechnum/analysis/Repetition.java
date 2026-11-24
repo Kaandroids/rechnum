@@ -60,11 +60,13 @@ class Repetition implements AnalysisStep {
         ends.put(Result.REPEATS_INVOICE.name(), "the organization has this invoice already");
         return new StepDescription(
                 StepDescription.Kind.CODE,
-                "Looks for an invoice of the organization with the same sender, number and date.",
+                "Looks for an invoice of the organization with the same sender, number and date, unless a person took the"
+                        + " document as one of its own.",
                 List.of("normalise"),
                 List.of(
                         "the result: a new invoice, or the invoice it repeats",
-                        "whether the invoice could be compared at all"),
+                        "whether the invoice could be compared at all",
+                        "whether a person took it as an invoice"),
                 ends);
     }
 
@@ -72,13 +74,14 @@ class Repetition implements AnalysisStep {
     public Object run(StepContext context) {
         var key = key(context.output("normalise"));
         var output = new LinkedHashMap<String, @Nullable Object>();
-        output.put("compared", key != null);
-        if (takeovers.taken(context.organizationId(), context.documentId())) {
-            // A person said it is an invoice of its own.
+        if (takeovers.taken(context.organizationId(), context.documentId(), Result.REPEATS_INVOICE.name())) {
+            // A person said it is an invoice of its own: nothing is compared.
+            output.put("compared", false);
             output.put("takenAsInvoice", true);
             output.put("result", Result.NEW.name());
             return output;
         }
+        output.put("compared", key != null);
         if (key == null) {
             // Without a sender, a number or a day it cannot be told: the invoice is taken as new.
             output.put("result", Result.NEW.name());

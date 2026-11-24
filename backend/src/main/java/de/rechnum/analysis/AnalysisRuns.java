@@ -152,9 +152,10 @@ class AnalysisRuns {
             throw new AnalysisStateException("The analysis did not stop the document as no invoice or a repeat");
         }
         var organizationId = member.organizationId();
-        // Taken once: a second take finds the run queued here, held as the document is, and is refused above.
-        jdbc.sql("insert into analysis_takeovers (tenant_id, document_id, taken_by) values (?, ?, ?)")
-                .params(organizationId, documentId, userId)
+        // Once per stop: a second take finds the run queued here, held as the document is, and is refused above. One
+        // taken for an invoice can still be stopped as a repeat later, and be taken over that stop too.
+        jdbc.sql("insert into analysis_takeovers (tenant_id, document_id, stopped_as, taken_by) values (?, ?, ?, ?)")
+                .params(organizationId, documentId, stop, userId)
                 .update();
         // It no longer waits for a person: the run decides now, and says so when it ends.
         documents.analysed(organizationId, documentId, null);
