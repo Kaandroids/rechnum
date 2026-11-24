@@ -7,6 +7,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -16,7 +17,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DocumentsService, InvoiceDetail, InvoicesService, InvoiceSummary } from '../api';
+import {
+  DocumentsService,
+  InvoiceDetail,
+  InvoicesService,
+  InvoiceSummary,
+  ValueChange,
+} from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { PageToolbar } from '../document/page-toolbar';
 import { PageZoom } from '../document/page-zoom';
@@ -30,13 +37,23 @@ import {
   UiButton,
   UiDialogs,
   UiIcon,
+  UiFormField,
+  UiInput,
+  UiSelect,
   UiStatus,
   UiToast,
   UiTooltip,
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { calendarDay, kindLabel } from './invoice-format';
-import { ValueGroup, valueGroups, ValueRow } from './invoice-values';
+import {
+  changeNote,
+  editFields,
+  reasonLabel,
+  ValueGroup,
+  valueGroups,
+  ValueRow,
+} from './invoice-values';
 
 /**
  * What the window needs to begin with: the invoice and what its head says until it is loaded. A
@@ -69,6 +86,15 @@ export function openInvoiceWindow(
   });
 }
 
+// The common reasons, in the order the design canvas shows them; the last asks for the person's words.
+const REASONS: ValueChange.ReasonEnum[] = [
+  'WRONGLY_READ',
+  'INCOMPLETELY_READ',
+  'CLARIFIED_WITH_SENDER',
+  'OWN_ENTRY_CORRECTED',
+  'OTHER',
+];
+
 /**
  * An invoice in a window (#345, design canvas version 121, board "Rechnung"): its document on the
  * left, the values the analysis read on the right, each with how sure the analysis is and why it is
@@ -77,12 +103,26 @@ export function openInvoiceWindow(
  */
 @Component({
   selector: 'app-invoice-window',
-  imports: [PageToolbar, PdfPages, UiAlert, UiButton, UiIcon, UiStatus, UiToast, UiTooltip],
+  imports: [
+    PageToolbar,
+    PdfPages,
+    UiAlert,
+    UiButton,
+    UiFormField,
+    UiIcon,
+    UiInput,
+    UiSelect,
+    UiStatus,
+    UiToast,
+    UiTooltip,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // As tall as the screen allows, so the document keeps its height; on a phone one column that
   // scrolls as a whole. In full screen it fills the screen, for the pages (#306).
   host: {
     class: 'relative flex flex-col bg-surface max-md:overflow-y-auto',
+    // On a phone the bar of an edit sticks to the bottom: what is focused is scrolled clear of it.
+    '[class.max-md:scroll-pb-32]': 'editing() !== null',
     '[class]':
       "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] h-[calc(100dvh-1.5rem)] ' + round",
   },
@@ -242,40 +282,136 @@ export function openInvoiceWindow(
               <div class="shrink-0 overflow-hidden rounded-lg border border-subtle">
                 @for (group of groups(); track group.key) {
                   <div class="border-subtle not-first:border-t">
-                    <h4>
-                      <button
-                        type="button"
-                        class="flex w-full cursor-pointer items-center gap-2 bg-ground px-3.5 py-2.5 text-left font-mono text-xs tracking-wider text-muted uppercase hover:bg-subtle hover:text-ink"
-                        [class]="insetOutline"
-                        [attr.aria-expanded]="isOpen(group)"
-                        [attr.aria-controls]="'group-' + group.key"
-                        (click)="toggle(group)"
-                        (mouseenter)="hot.set('group:' + group.key)"
-                        (mouseleave)="hot.set(null)"
-                        (focus)="hot.set('group:' + group.key)"
-                        (blur)="hot.set(null)"
-                      >
-                        <ui-icon
-                          name="expand"
-                          [size]="14"
-                          class="shrink-0 transition-transform motion-reduce:transition-none"
-                          [class.-rotate-90]="!isOpen(group)"
-                        />
-                        <span class="flex-1">{{ group.label }}</span>
-                        @if (!isOpen(group) && group.doubts > 0) {
-                          <!-- The number in the ink of the tone: the mark's orange is for shapes, not small text. -->
-                          <span
-                            class="font-sans text-xs font-extrabold tracking-normal text-attention-ink normal-case"
-                          >
-                            <span aria-hidden="true"
-                              ><span class="text-attention-mark">◆</span> {{ group.doubts }}</span
+                    <div class="flex items-stretch bg-ground">
+                      <h4 class="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          [id]="'head-' + group.key"
+                          class="flex w-full cursor-pointer items-center gap-2 bg-ground px-3.5 py-2.5 text-left font-mono text-xs tracking-wider text-muted uppercase hover:bg-subtle hover:text-ink"
+                          [class]="insetOutline"
+                          [attr.aria-expanded]="isOpen(group)"
+                          [attr.aria-controls]="'group-' + group.key"
+                          (click)="toggle(group)"
+                          (mouseenter)="hot.set('group:' + group.key)"
+                          (mouseleave)="hot.set(null)"
+                          (focus)="hot.set('group:' + group.key)"
+                          (blur)="hot.set(null)"
+                        >
+                          <ui-icon
+                            name="expand"
+                            [size]="14"
+                            class="shrink-0 transition-transform motion-reduce:transition-none"
+                            [class.-rotate-90]="!isOpen(group)"
+                          />
+                          <span class="flex-1">{{ group.label }}</span>
+                          @if (!isOpen(group) && group.doubts > 0) {
+                            <!-- The number in the ink of the tone: the mark's orange is for shapes, not small text. -->
+                            <span
+                              class="font-sans text-xs font-extrabold tracking-normal text-attention-ink normal-case"
                             >
-                            <span class="sr-only" i18n>{{ group.doubts }} to check</span>
-                          </span>
+                              <span aria-hidden="true"
+                                ><span class="text-attention-mark">◆</span> {{ group.doubts }}</span
+                              >
+                              <span class="sr-only" i18n>{{ group.doubts }} to check</span>
+                            </span>
+                          }
+                        </button>
+                      </h4>
+                      @if (canEdit() && group.key !== 'document' && !editing()) {
+                        <button
+                          uiButton="text"
+                          size="small"
+                          type="button"
+                          class="mr-1.5 self-center"
+                          [id]="'edit-' + group.key"
+                          [attr.aria-label]="editLabel(group)"
+                          (click)="startEdit(group)"
+                          i18n
+                        >
+                          Edit
+                        </button>
+                      }
+                    </div>
+                    @if (editing() !== group.key && note(group); as note) {
+                      <p class="border-t border-subtle bg-ground px-3.5 py-2 text-xs text-muted">
+                        <span aria-hidden="true" class="font-extrabold text-accent">✎</span>
+                        {{ note }}
+                      </p>
+                    }
+                    @if (editing() === group.key) {
+                      <!-- Each field on its own, numbered as its place on the page is; the reason
+                           under them. Saved from the bar at the bottom of the column. -->
+                      <form
+                        [id]="'group-' + group.key"
+                        class="flex flex-col gap-4 border-t border-subtle px-3.5 py-3.5"
+                        [attr.aria-label]="formLabel(group)"
+                        (submit)="$event.preventDefault(); save()"
+                        (keydown.escape)="escape($event)"
+                      >
+                        @for (field of fieldsInEdit(); track field.field) {
+                          <div class="relative">
+                            <ui-form-field [label]="field.label">
+                              <input
+                                uiInput
+                                [attr.data-field]="field.field"
+                                maxlength="500"
+                                [value]="draft()[field.field] ?? field.text"
+                                (input)="type(field.field, $any($event.target).value)"
+                                (focus)="editFocus.set(field.field)"
+                                (blur)="editFocus.set(null)"
+                              />
+                            </ui-form-field>
+                            <!-- At the field's top right, on its label's line: the number turns its twin on the
+                                 page off and on, where the page is crowded. -->
+                            @if (badges().get(field.field); as number) {
+                              <button
+                                type="button"
+                                class="absolute top-0 right-0 flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-attention-mark text-xs font-extrabold"
+                                [class]="buttonOutline"
+                                [class.bg-attention-mark]="!tagsHidden().has(field.field)"
+                                [class.text-white]="!tagsHidden().has(field.field)"
+                                [class.text-attention-ink]="tagsHidden().has(field.field)"
+                                [attr.aria-pressed]="!tagsHidden().has(field.field)"
+                                [attr.aria-label]="tagLabel(number, field.label)"
+                                (click)="toggleTag(field.field)"
+                              >
+                                {{ number }}
+                              </button>
+                            }
+                          </div>
                         }
-                      </button>
-                    </h4>
-                    @if (isOpen(group)) {
+                        <ui-form-field
+                          label="Reason for the change (optional)"
+                          i18n-label
+                          hint="With “Other reason”, a field for your own words follows, at most 200 characters."
+                          i18n-hint
+                        >
+                          <select uiSelect (change)="pickReason($any($event.target).value)">
+                            <option value="" [selected]="reason() === ''" i18n>No reason</option>
+                            @for (choice of reasons; track choice) {
+                              <option [value]="choice" [selected]="reason() === choice">
+                                {{ reasonLabel(choice) }}
+                              </option>
+                            }
+                          </select>
+                        </ui-form-field>
+                        @if (reason() === 'OTHER') {
+                          <ui-form-field
+                            label="In your own words"
+                            i18n-label
+                            [error]="reasonError()"
+                          >
+                            <input
+                              uiInput
+                              data-field="reason-words"
+                              maxlength="200"
+                              [value]="reasonWords()"
+                              (input)="reasonWords.set($any($event.target).value)"
+                            />
+                          </ui-form-field>
+                        }
+                      </form>
+                    } @else if (isOpen(group)) {
                       <dl [id]="'group-' + group.key">
                         @for (row of group.rows; track row.key) {
                           <!-- One group of the list: the label, the value, how sure, and the reasons
@@ -326,6 +462,11 @@ export function openInvoiceWindow(
                                   >◆</span
                                 >
                                 <span class="sr-only" i18n>Please check</span>
+                              } @else if (row.changed) {
+                                <span class="text-sm font-extrabold text-accent" aria-hidden="true"
+                                  >✎</span
+                                >
+                                <span class="sr-only" i18n>Changed by hand</span>
                               } @else if (row.found) {
                                 <span
                                   class="text-sm font-extrabold text-success-mark"
@@ -367,6 +508,45 @@ export function openInvoiceWindow(
                 }
               </div>
             </div>
+            @if (editing()) {
+              <!-- At the bottom of the column, as the document window's decisions; across the
+                   window's bottom on a phone. -->
+              <div
+                role="group"
+                [attr.aria-label]="editingLabel()"
+                class="z-10 flex flex-wrap items-center gap-2 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
+              >
+                <span class="basis-full text-sm text-muted">{{ editingLabel() }}</span>
+                <button
+                  uiButton="secondary"
+                  class="ml-auto"
+                  size="small"
+                  type="button"
+                  (click)="cancelEdit()"
+                  i18n
+                >
+                  Cancel
+                </button>
+                <!-- The form's own submit, though it stands in the bar: found with the form's fields. -->
+                <button
+                  uiButton="primary"
+                  size="small"
+                  type="submit"
+                  [attr.form]="'group-' + editing()"
+                  [attr.aria-disabled]="saving() || null"
+                  i18n
+                >
+                  Save
+                </button>
+                <!-- There from the start of the edit, so a failure is read out, the same one again too. -->
+                <p
+                  aria-live="assertive"
+                  class="basis-full text-sm font-semibold text-danger-ink empty:hidden"
+                >
+                  {{ saveFailure() }}
+                </p>
+              </div>
+            }
           </aside>
         }
       </div>
@@ -418,6 +598,10 @@ export function openInvoiceWindow(
           <span aria-hidden="true">◆</span><span class="sr-only" i18n>Diamond</span>
         </dt>
         <dd i18n>Please check: the reason is under the value.</dd>
+        <dt class="text-center font-extrabold text-accent">
+          <span aria-hidden="true">✎</span><span class="sr-only" i18n>Pencil</span>
+        </dt>
+        <dd i18n>Changed by hand: the value no longer comes from the analysis.</dd>
         <dt class="text-center font-mono text-xs text-muted">98 %</dt>
         <dd i18n>How sure the analysis is of this value.</dd>
       </dl>
@@ -577,13 +761,253 @@ export class InvoiceWindow {
           kind,
         }),
       );
-    add(hot, 'hover');
-    add(this.held(), 'held');
-    add(this.focused(), 'focus');
+    // While a group is edited, its own marks only: others would mix with its numbers.
+    if (!this.editing()) {
+      add(hot, 'hover');
+      add(this.held(), 'held');
+      add(this.focused(), 'focus');
+    }
+    // While a group is edited, each of its values with a place, numbered as its field in the form; the
+    // field in focus strongly, and scrolled to.
+    const badges = this.badges();
+    for (const field of this.fieldsInEdit()) {
+      const kind = this.editFocus() === field.field ? 'focus' : 'edit';
+      field.places.forEach((place) =>
+        marks.set(JSON.stringify([place.page, place.x, place.y, place.width, place.height]), {
+          ...place,
+          kind,
+          label: this.tagsHidden().has(field.field) ? undefined : String(badges.get(field.field)),
+        }),
+      );
+    }
     return [...marks.values()];
   });
 
+  protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
+  protected readonly reasons = REASONS;
+  /** The group being edited (#352, design canvas version 114, "Rechnung"); one at a time. */
+  protected readonly editing = signal<ValueGroup['key'] | null>(null);
+  /** What the person typed, by field; a field not in it stands as it is. */
+  protected readonly draft = signal<Record<string, string>>({});
+  protected readonly reason = signal<ValueChange.ReasonEnum | ''>('');
+  protected readonly reasonWords = signal('');
+  protected readonly reasonError = signal<string | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly saveFailure = signal<string | null>(null);
+  /** The field of the form in focus: its place is marked strongly. */
+  protected readonly editFocus = signal<string | null>(null);
+  /** Fields whose number is turned off on the page, where numbers crowd; all on at the start. */
+  protected readonly tagsHidden = signal<ReadonlySet<string>>(new Set());
+  // Counts the edits begun: an answer for an earlier one is not applied to a later one.
+  private editSession = 0;
+  /** Whether a person's change was saved, for the list that opened the window to read it again. */
+  readonly changed = signal(false);
+  protected readonly fieldsInEdit = computed(() => {
+    const invoice = this.invoice();
+    const group = this.groups().find((each) => each.key === this.editing());
+    return invoice && group ? editFields(group, invoice) : [];
+  });
+  /** Each field with a place gets a number, at its place on the page and at its field. */
+  protected readonly badges = computed(() => {
+    const badges = new Map<string, number>();
+    this.fieldsInEdit()
+      .filter((field) => field.places.length > 0)
+      .forEach((field) => badges.set(field.field, badges.size + 1));
+    return badges;
+  });
+  protected readonly editingLabel = computed(() => {
+    const group = this.groups().find((each) => each.key === this.editing());
+    return group ? $localize`${group.label}:group: is being edited` : '';
+  });
+
+  protected editLabel(group: ValueGroup): string {
+    return $localize`Edit ${group.label}:group:`;
+  }
+
+  protected formLabel(group: ValueGroup): string {
+    return $localize`Editing ${group.label}:group:`;
+  }
+
+  protected note(group: ValueGroup): string | null {
+    const invoice = this.invoice();
+    return invoice ? changeNote(group, invoice) : null;
+  }
+
+  protected readonly reasonLabel = reasonLabel;
+
+  protected startEdit(group: ValueGroup): void {
+    this.draft.set({});
+    this.reason.set('');
+    this.reasonWords.set('');
+    this.reasonError.set(null);
+    this.saveFailure.set(null);
+    this.editSession++;
+    this.tagsHidden.set(new Set());
+    this.editing.set(group.key);
+    // Only the group's own marks while it is edited: none pointed at or held from before.
+    this.hot.set(null);
+    this.held.set(null);
+    const first = this.fieldsInEdit()[0];
+    if (first) {
+      // The form field gives its input its own id: the field is found by its name.
+      this.focusSelector(`[data-field="${first.field}"]`);
+    }
+  }
+
+  protected tagLabel(number: number, label: string): string {
+    return $localize`Number ${number}:number: on the document: ${label}:label:`;
+  }
+
+  protected toggleTag(field: string): void {
+    this.tagsHidden.update((hidden) => {
+      const next = new Set(hidden);
+      if (!next.delete(field)) {
+        next.add(field);
+      }
+      return next;
+    });
+  }
+
+  protected cancelEdit(): void {
+    this.editSession++;
+    const group = this.editing();
+    this.editing.set(null);
+    this.editFocus.set(null);
+    if (group) {
+      this.focusGroup(group);
+    }
+  }
+
+  /** Esc leaves the edit, not the window: the window closes with a second one. */
+  protected escape(event: Event): void {
+    event.stopPropagation();
+    this.cancelEdit();
+  }
+
+  protected type(field: string, text: string): void {
+    this.draft.update((draft) => ({ ...draft, [field]: text }));
+  }
+
+  protected pickReason(reason: string): void {
+    this.reason.set(reason as ValueChange.ReasonEnum | '');
+    this.reasonError.set(null);
+  }
+
+  /** Saves what changed in the group, with the reason; the invoice comes back judged again (ADR 0045). */
+  protected async save(): Promise<void> {
+    const invoice = this.invoice();
+    const group = this.editing();
+    if (!invoice || !group || this.saving()) {
+      return;
+    }
+    const words = this.reasonWords().trim();
+    if (this.reason() === 'OTHER' && !words) {
+      this.reasonError.set($localize`Please describe the reason in your own words.`);
+      this.focusSelector('[data-field="reason-words"]');
+      return;
+    }
+    const standing = new Map(this.fieldsInEdit().map((field) => [field.field, field.text]));
+    const values = Object.fromEntries(
+      Object.entries(this.draft()).filter(
+        ([field, text]) => text.trim() !== (standing.get(field) ?? '').trim(),
+      ),
+    );
+    if (Object.keys(values).length === 0) {
+      // Said, not only done: a reason chosen is not kept without a change it belongs to.
+      this.cancelEdit();
+      this.toast().say($localize`Nothing has changed, so nothing was saved.`);
+      return;
+    }
+    this.saving.set(true);
+    this.saveFailure.set(null);
+    const session = this.editSession;
+    // The invoice changed whatever the edit does now: the answer counts for the invoice.
+    const current = () => !this.destroyRef.destroyed && session === this.editSession;
+    try {
+      const saved = await firstValueFrom(
+        this.api.changeInvoiceValues(invoice.id, {
+          values,
+          reason: this.reason() || undefined,
+          reasonText: this.reason() === 'OTHER' ? words : undefined,
+        }),
+      );
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.invoice.set(saved);
+      this.changed.set(true);
+      if (!current()) {
+        return;
+      }
+      this.editing.set(null);
+      this.editFocus.set(null);
+      this.announce($localize`The changes are saved.`);
+      this.focusGroup(group);
+    } catch (error) {
+      if (!current()) {
+        return;
+      }
+      const failure = apiFailure(error);
+      const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
+      if (rejected(HttpStatusCode.Forbidden)) {
+        // Rights come with the list of organizations: loaded again, the edit buttons go, and so does
+        // the form: saving it again could only fail again.
+        await this.organizations.selectAny().catch(() => undefined);
+        if (!current()) {
+          return;
+        }
+        this.editing.set(null);
+        this.editFocus.set(null);
+        this.toast().say($localize`You may no longer change invoices in this organization.`);
+        this.focusGroup(group);
+      } else if (rejected(HttpStatusCode.BadRequest)) {
+        // Trying again cannot help: the invoice was read anew meanwhile, and a field is gone.
+        this.fail($localize`This change cannot be saved: close the invoice and open it again.`);
+      } else if (rejected(HttpStatusCode.NotFound)) {
+        this.fail($localize`The invoice is gone meanwhile, or its document was put in the trash.`);
+      } else {
+        this.fail(
+          failure.kind === 'rate-limited'
+            ? apiFailureMessage(failure)
+            : $localize`The changes could not be saved. Please try again in a few minutes.`,
+        );
+      }
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** Back on the group's Edit button, or on its heading once the right to edit is gone. */
+  private focusGroup(group: ValueGroup['key']): void {
+    afterNextRender(
+      () =>
+        (
+          this.page.getElementById(`edit-${group}`) ?? this.page.getElementById(`head-${group}`)
+        )?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  private fail(text: string): void {
+    this.saveFailure.set(null);
+    afterNextRender(() => this.saveFailure.set(text), { injector: this.injector });
+  }
+
+  /** Said again, also when the same words were said before: emptied first, then set. */
+  private announce(text: string): void {
+    this.located.set('');
+    afterNextRender(() => this.located.set(text), { injector: this.injector });
+  }
+
+  private focusSelector(selector: string): void {
+    afterNextRender(() => this.page.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
   constructor() {
+    // Typed values are not lost to a click beside the window: the edit is left through its bar.
+    effect(() => (this.ref.disableClose = this.editing() !== null));
     void this.load();
     this.destroyRef.onDestroy(() => clearTimeout(this.focusTimer));
   }
@@ -623,11 +1047,15 @@ export class InvoiceWindow {
     this.focusTimer = setTimeout(() => this.focused.set(null), 1400);
   }
 
+  // A group being edited is open: its form shows whatever the heading said before.
   protected isOpen(group: ValueGroup): boolean {
-    return this.opened().has(group.key);
+    return this.editing() === group.key || this.opened().has(group.key);
   }
 
   protected toggle(group: ValueGroup): void {
+    if (this.editing() === group.key) {
+      return;
+    }
     const opened = new Set(this.opened());
     if (!opened.delete(group.key)) {
       opened.add(group.key);
@@ -637,6 +1065,9 @@ export class InvoiceWindow {
 
   /** To the next value to check: its group opens, and focus moves to it, so it is read out. */
   protected next(): void {
+    if (this.editing()) {
+      return;
+    }
     const all = this.toCheck();
     this.checked = (this.checked + 1) % all.length;
     const { group, row } = all[this.checked];

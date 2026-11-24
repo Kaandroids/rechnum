@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
-import { InvoiceDetail, InvoiceValue, Place } from '../api';
+import { InvoiceDetail, InvoiceValue, Place, ValueChange } from '../api';
+import { personName } from '../document/document-format';
 import { calendarDay, kindLabel } from './invoice-format';
 
 const NOT_PRINTED = () => $localize`This value is not printed on the document.`;
@@ -59,6 +60,10 @@ export interface ValueRow {
   places: Place[];
   /** Why there is no place to show, in words; null when there is one. */
   placeless: string | null;
+  /** The fields of call A the row shows, such as a postcode and a city; none for a derived value. */
+  fields: string[];
+  /** Changed by a person (ADR 0045): no longer the analysis's reading. */
+  changed: boolean;
 }
 
 export interface ValueGroup {
@@ -76,9 +81,11 @@ export interface ValueGroup {
  */
 export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[] {
   const read = new Map(invoice.values.map((value) => [value.field, value]));
+  const changes = new Set((invoice.changes ?? []).map((change) => change.field));
   const say = (codes: string[]) => codes.map((code) => doubtText(code, invoice, locale));
   const row = (key: string, label: string, ...fields: string[]): ValueRow => {
     const values = fields.map((field) => read.get(field)).filter((value) => value !== undefined);
+    const changed = fields.some((field) => changes.has(field));
     if (values.length === 0) {
       return {
         key,
@@ -90,6 +97,8 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
         derived: null,
         places: [],
         placeless: NOT_PRINTED(),
+        fields,
+        changed,
       };
     }
     const places = joined(values.flatMap((value) => (value.place ? [value.place] : [])));
@@ -97,12 +106,20 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
       key,
       label,
       value: values.map((value) => value.printed ?? '').join(key === 'servicePeriod' ? ' – ' : ' '),
-      confidence: Math.min(...values.map((value) => value.confidence)),
+      // A person's value is no model's guess: no confidence to show (ADR 0045).
+      confidence: changed ? null : Math.min(...values.map((value) => value.confidence)),
       doubts: say([...new Set(values.flatMap((value) => value.doubts))]),
       found: values.every((value) => !!value.place),
       derived: null,
       places,
-      placeless: places.length > 0 ? null : placeless(values),
+      placeless:
+        places.length > 0
+          ? null
+          : changed
+            ? $localize`Typed by a person: the value has no place on the document.`
+            : placeless(values),
+      fields,
+      changed,
     };
   };
   // Not printed as values: the model's answer, judged by its confidence alone.
@@ -234,7 +251,110 @@ function service(
     derived: value === null ? null : ruleText(found?.rule),
     places,
     placeless: places.length > 0 ? null : value === null ? NOT_PRINTED() : placeless(from),
+    // Derived by a rule, so not changed itself: a person changes what it is derived from.
+    fields: [],
+    changed: false,
   };
+}
+
+/** A field a person can change, as the form of its group shows it. */
+export interface EditField {
+  field: string;
+  label: string;
+  /** As printed or as a person last gave it; empty when it is not on the document. */
+  text: string;
+  /** Where it stands, for the mark with its number on the page; none for a value not found. */
+  places: Place[];
+}
+
+// Rows that show two fields: each gets a label of its own in the form.
+const PART_LABELS: Record<string, () => string> = {
+  'identity.servicePeriodStart': () => $localize`Service period: start`,
+  'identity.servicePeriodEnd': () => $localize`Service period: end`,
+  'sender.postcode': () => $localize`Postcode`,
+  'sender.city': () => $localize`City`,
+  'recipient.postcode': () => $localize`Postcode`,
+  'recipient.city': () => $localize`City`,
+};
+
+/**
+ * The fields of a group a person can change (ADR 0045): the values call A reads, each on its own,
+ * not what the gate decided by and not what a rule derived.
+ */
+export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField[] {
+  if (group.key === 'document') {
+    return [];
+  }
+  const read = new Map(invoice.values.map((value) => [value.field, value]));
+  const shown = new Set(group.rows.flatMap((row) => row.fields));
+  // Shown only when read, but a person may add them when the analysis missed them.
+  const missing = (OPTIONAL[group.key] ?? [])
+    .filter(([field]) => !shown.has(field))
+    .map(([field, label]) => ({ field, label: label(), text: '', places: [] }));
+  return [
+    ...group.rows.flatMap((row) =>
+      row.fields.map((field) => {
+        const value = read.get(field);
+        return {
+          field,
+          label: row.fields.length > 1 ? (PART_LABELS[field]?.() ?? row.label) : row.label,
+          text: value?.printed ?? '',
+          places: value?.place ? [value.place] : [],
+        };
+      }),
+    ),
+    ...missing,
+  ];
+}
+
+// The fields a group shows only when the document prints them (valueGroups' optional rows).
+const OPTIONAL: Partial<Record<ValueGroup['key'], [string, () => string][]>> = {
+  identity: [
+    ['identity.correctedInvoiceNumber', () => $localize`Corrected invoice`],
+    ['identity.serviceDateNote', () => $localize`Note on the service date`],
+  ],
+  recipient: [['recipient.country', () => $localize`Country`]],
+};
+
+/** Why a person changed a value, in words (design canvas version 114, "Rechnung"). */
+export function reasonLabel(reason: ValueChange.ReasonEnum): string {
+  switch (reason) {
+    case 'WRONGLY_READ':
+      return $localize`:reason for a change:Wrongly read`;
+    case 'INCOMPLETELY_READ':
+      return $localize`:reason for a change:Incompletely read`;
+    case 'CLARIFIED_WITH_SENDER':
+      return $localize`:reason for a change:Clarified with the sender`;
+    case 'OWN_ENTRY_CORRECTED':
+      return $localize`:reason for a change:Own entry corrected`;
+    case 'OTHER':
+      return $localize`:reason for a change:Other reason`;
+  }
+}
+
+/**
+ * Who changed the group last and why, as the group says it under its heading: "Changed by hand by
+ * Anna Neumann · Reason: Wrongly read". Null for a group no person changed.
+ */
+export function changeNote(group: ValueGroup, invoice: InvoiceDetail): string | null {
+  const fields = new Set(group.rows.flatMap((row) => row.fields));
+  const latest = (invoice.changes ?? [])
+    .filter((change) => fields.has(change.field))
+    // By time, not by text: the API leaves out a fraction of a second that is zero.
+    .sort((a, b) => Date.parse(b.changedAt) - Date.parse(a.changedAt))[0];
+  if (!latest) {
+    return null;
+  }
+  // As the documents name people: none for an account that no longer exists (ADR 0024).
+  const name = personName(latest.changedBy) ?? $localize`:after "changed by":a deleted account`;
+  const reason = latest.reason
+    ? latest.reason === 'OTHER' && latest.reasonText
+      ? latest.reasonText
+      : reasonLabel(latest.reason)
+    : null;
+  return reason
+    ? $localize`Changed by hand by ${name}:name: · Reason: ${reason}:reason:`
+    : $localize`Changed by hand by ${name}:name: · without a reason`;
 }
 
 function ruleText(rule: string | undefined): string {

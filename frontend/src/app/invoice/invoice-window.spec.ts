@@ -2,11 +2,11 @@ import { InteractivityChecker } from '@angular/cdk/a11y';
 import { Dialog } from '@angular/cdk/dialog';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { InvoiceDetail, InvoiceSummary, InvoiceValue } from '../api';
+import { InvoiceDetail, InvoiceSummary, InvoiceValue, Permission } from '../api';
 import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
 import { OpenedPdf, PdfRenderer } from '../document/pdf-renderer';
 import { Organizations } from '../organization/organizations';
-import { answerSelection, organization, VIEWER } from '../organization/testing';
+import { ACCOUNTANT, answerSelection, organization, VIEWER } from '../organization/testing';
 import { openInvoiceWindow } from './invoice-window';
 
 const INVOICE = '/api/organizations/current/invoices/inv-1';
@@ -115,7 +115,7 @@ describe('InvoiceWindow', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
   });
 
-  async function open(summary: InvoiceSummary = SUMMARY) {
+  async function open(summary: InvoiceSummary = SUMMARY, permissions: Permission[] = VIEWER) {
     const isButton = (element: Element) => element instanceof HTMLButtonElement;
     TestBed.configureTestingModule({
       providers: [
@@ -138,7 +138,7 @@ describe('InvoiceWindow', () => {
     const selected = TestBed.inject(Organizations).selectAny();
     http
       .expectOne('/api/organizations')
-      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions }]);
     await Promise.resolve();
     answerSelection('org-1');
     await selected;
@@ -733,6 +733,399 @@ describe('InvoiceWindow', () => {
       expect(text(window().querySelector('ui-toast')!)).toBe(
         'The document cannot be shown here, so nothing can be marked on it.',
       );
+    });
+  });
+
+  describe('editing a group (#352)', () => {
+    const VALUES = `${INVOICE}/values`;
+
+    async function editor() {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http);
+      return opened;
+    }
+
+    function field(name: string): HTMLInputElement {
+      return window().querySelector<HTMLInputElement>(`[data-field="${name}"]`)!;
+    }
+
+    function typeInto(name: string, text: string) {
+      const input = field(name);
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    }
+
+    function pick(reason: string) {
+      const select = window().querySelector<HTMLSelectElement>('form select')!;
+      select.value = reason;
+      select.dispatchEvent(new Event('change'));
+    }
+
+    function marks(): (string | null)[] {
+      return Array.from(window().querySelectorAll<HTMLElement>('[data-mark]'), (mark) =>
+        mark.getAttribute('data-kind'),
+      );
+    }
+
+    // The numbers beside the marks, with where they stand.
+    function tags(): { label: string; left: string; top: string }[] {
+      return Array.from(window().querySelectorAll<HTMLElement>('[data-mark-label]'), (tag) => ({
+        label: tag.textContent?.trim() ?? '',
+        left: tag.style.left,
+        top: tag.style.top,
+      }));
+    }
+
+    it('offers to edit the groups a person can change, to members who may edit', async () => {
+      await editor();
+
+      expect(button('Edit Identity')).toBeTruthy();
+      expect(button('Edit Sender')).toBeTruthy();
+      // What the gate decided by is not changed here.
+      expect(button('Edit Document')).toBeUndefined();
+    });
+
+    it('offers no editing to a member who may only see', async () => {
+      const { http } = await open();
+      await loaded(http);
+
+      expect(button('Edit Identity')).toBeUndefined();
+    });
+
+    it('shows each field of the group with its text, numbered as its place on the page', async () => {
+      await editor();
+
+      button('Edit Identity').click();
+      await settle();
+
+      expect(field('identity.invoiceNumber').value).toBe('RE-2026-11-4711');
+      // A field the document does not print is empty, to be filled in.
+      expect(field('identity.deliveryDate').value).toBe('');
+      expect(document.activeElement).toBe(field('identity.invoiceNumber'));
+      expect(text()).toContain('Identity is being edited');
+      // Each value with a place, lightly and numbered; the field in focus strongly.
+      expect(
+        tags()
+          .map((tag) => tag.label)
+          .sort(),
+      ).toEqual(['1', '2', '3', '4']);
+      expect(marks().filter((kind) => kind === 'focus').length).toBe(1);
+    });
+
+    it('saves what changed with the reason, and shows who changed it and why', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+      pick('WRONGLY_READ');
+      button('Save').click();
+      await settle();
+
+      const request = http.expectOne({ url: VALUES, method: 'PATCH' });
+      // Only what changed: the other fields stand as they are.
+      expect(request.request.body).toEqual({
+        values: { 'identity.invoiceNumber': 'RE-2026-11-4712' },
+        reason: 'WRONGLY_READ',
+      });
+      const changed = detail();
+      changed.values = changed.values.map((each) =>
+        each.field === 'identity.invoiceNumber'
+          ? {
+              ...each,
+              printed: 'RE-2026-11-4712',
+              value: 'RE-2026-11-4712',
+              confidence: 100,
+              place: undefined,
+            }
+          : each,
+      );
+      changed.changes = [
+        {
+          field: 'identity.invoiceNumber',
+          changedBy: { firstName: 'Anna', lastName: 'Neumann' },
+          changedAt: '2026-11-24T10:00:00Z',
+          reason: 'WRONGLY_READ',
+        },
+      ];
+      request.flush(changed);
+      await settle();
+      await settle();
+      // Back on the group's button, which the window stays on.
+      expect(document.activeElement?.id).toBe('edit-identity');
+      button('Identity').click();
+      await settle();
+
+      expect(text()).toContain('Changed by hand by Anna Neumann · Reason: Wrongly read');
+      expect(row('invoiceNumber')).toContain('RE-2026-11-4712 ✎ Changed by hand');
+      expect(row('invoiceNumber')).not.toContain('%');
+      expect(text()).toContain('The changes are saved.');
+    });
+
+    it("asks for the person's words with the other reason, before anything is sent", async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+      pick('OTHER');
+      await settle();
+      button('Save').click();
+      await settle();
+
+      expect(text()).toContain('Please describe the reason in your own words.');
+      expect(document.activeElement).toBe(field('reason-words'));
+      http.expectNone(VALUES);
+
+      typeInto('reason-words', 'Mit Frau Weber geklärt');
+      button('Save').click();
+      await settle();
+      expect(http.expectOne(VALUES).request.body).toEqual({
+        values: { 'identity.invoiceNumber': 'RE-2026-11-4712' },
+        reason: 'OTHER',
+        reasonText: 'Mit Frau Weber geklärt',
+      });
+    });
+
+    it('sends nothing when nothing changed, and goes back to the group when cancelled', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      // Typed and typed back: no change either.
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4711 ');
+      button('Save').click();
+      await settle();
+      http.expectNone(VALUES);
+      expect(window().querySelector('form')).toBeNull();
+
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+      button('Cancel').click();
+      await settle();
+      http.expectNone(VALUES);
+      expect(document.activeElement?.id).toBe('edit-identity');
+      button('Identity').click();
+      await settle();
+      expect(row('invoiceNumber')).toContain('RE-2026-11-4711');
+    });
+
+    it('keeps what was typed and says so when saving fails', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+
+      button('Save').click();
+      await settle();
+      http.expectOne(VALUES).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+
+      expect(text()).toContain(
+        'The changes could not be saved. Please try again in a few minutes.',
+      );
+      expect(field('identity.invoiceNumber').value).toBe('RE-2026-11-4712');
+    });
+
+    it('says when the invoice is gone meanwhile', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+
+      button('Save').click();
+      await settle();
+      http.expectOne(VALUES).flush(null, { status: 404, statusText: 'Not Found' });
+      await settle();
+      await settle();
+
+      expect(text()).toContain(
+        'The invoice is gone meanwhile, or its document was put in the trash.',
+      );
+    });
+
+    it('loads the permissions again when changing is no longer allowed', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+
+      button('Save').click();
+      await settle();
+      http.expectOne(VALUES).flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle();
+      await settle();
+      http
+        .expectOne('/api/organizations')
+        .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+      await settle();
+      await settle();
+
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'You may no longer change invoices in this organization.',
+      );
+    });
+
+    it('keeps the group open while it is edited, and leaves the edit with Esc, not the window', async () => {
+      const { ref } = await editor();
+      button('Edit Sender').click();
+      await settle();
+
+      expect(button('Sender').getAttribute('aria-expanded')).toBe('true');
+      button('Sender').click();
+      await settle();
+      expect(button('Sender').getAttribute('aria-expanded')).toBe('true');
+      // A click beside the window does not lose what was typed.
+      expect(ref.disableClose).toBe(true);
+
+      field('sender.name').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await settle();
+      expect(window().querySelector('form')).toBeNull();
+      expect(window()).toBeTruthy();
+      expect(document.activeElement?.id).toBe('edit-sender');
+      expect(ref.disableClose).toBe(false);
+    });
+
+    it('says so when nothing changed, though a reason was chosen', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      pick('WRONGLY_READ');
+      button('Save').click();
+      await settle();
+
+      http.expectNone(VALUES);
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'Nothing has changed, so nothing was saved.',
+      );
+    });
+
+    it('applies no answer to an edit begun after the one it is for', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+      button('Save').click();
+      await settle();
+      const request = http.expectOne(VALUES);
+
+      button('Cancel').click();
+      await settle();
+      button('Edit Sender').click();
+      await settle();
+      typeInto('sender.name', 'Kaiser Büro AG');
+      request.flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+
+      // The sender is still being edited, as typed, and hears nothing of the other save.
+      expect(field('sender.name').value).toBe('Kaiser Büro AG');
+      expect(text()).not.toContain('could not be saved');
+    });
+
+    it('says when a change cannot be saved at all', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+
+      button('Save').click();
+      await settle();
+      http.expectOne(VALUES).flush(null, { status: 400, statusText: 'Bad Request' });
+      await settle();
+      await settle();
+
+      expect(text()).toContain('This change cannot be saved: close the invoice and open it again.');
+    });
+
+    it('closes the form when changing is no longer allowed, and stays in the window', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+
+      button('Save').click();
+      await settle();
+      http.expectOne(VALUES).flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle();
+      http
+        .expectOne('/api/organizations')
+        .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+      await settle();
+      await settle();
+
+      expect(window().querySelector('form')).toBeNull();
+      expect(button('Edit Identity')).toBeUndefined();
+      // On the group's heading: its Edit button went with the right.
+      expect(document.activeElement?.id).toBe('head-identity');
+    });
+
+    it('offers to add what the group shows only when the document prints it', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      expect(field('identity.correctedInvoiceNumber').value).toBe('');
+      expect(field('identity.serviceDateNote')).toBeTruthy();
+    });
+
+    // Where the page is crowded, a number on it can be turned off from the form, and on again.
+    it('turns a number on the page off and on from its field', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      const number = button('Number 1 on the document: Invoice number');
+      expect(number.getAttribute('aria-pressed')).toBe('true');
+      number.click();
+      await settle();
+      expect(number.getAttribute('aria-pressed')).toBe('false');
+      expect(
+        tags()
+          .map((tag) => tag.label)
+          .sort(),
+      ).toEqual(['2', '3', '4']);
+      // Its value stays marked, without the number.
+      expect(marks().length).toBe(4);
+
+      number.click();
+      await settle();
+      expect(
+        tags()
+          .map((tag) => tag.label)
+          .sort(),
+      ).toEqual(['1', '2', '3', '4']);
+    });
+
+    // Values on one line, as a period's start and end, keep their numbers apart: side by side,
+    // left of the line's first value, also when one of them is turned off.
+    it('puts the numbers of one line side by side, left of its first value', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      const invoice = detail();
+      invoice.values = invoice.values.map((each) =>
+        each.field === 'identity.servicePeriodStart'
+          ? { ...each, place: { page: 1, x: 0.5, y: 0.6, width: 0.1, height: 0.01 } }
+          : each.field === 'identity.servicePeriodEnd'
+            ? { ...each, place: { page: 1, x: 0.62, y: 0.6, width: 0.1, height: 0.01 } }
+            : each,
+      );
+      await loaded(http, invoice);
+      button('Edit Identity').click();
+      await settle();
+
+      const period = tags().filter((tag) => ['3', '4'].includes(tag.label));
+      expect(period.map((tag) => tag.left)).toEqual(['calc(50% - 25px)', 'calc(50% - 6px)']);
+      expect(new Set(period.map((tag) => tag.top)).size).toBe(1);
+
+      button('Number 3 on the document: Service period: start').click();
+      await settle();
+      expect(tags().find((tag) => tag.label === '4')?.left).toBe('calc(50% - 6px)');
     });
   });
 });

@@ -30,7 +30,9 @@ export interface PageMark {
   y: number;
   width: number;
   height: number;
-  kind: 'hover' | 'held' | 'focus';
+  kind: 'hover' | 'held' | 'focus' | 'edit';
+  /** A number shown at the mark, such as the field's in a group being edited (#352). */
+  label?: string;
 }
 
 // Told apart by colour and strength: a light blue frame for hover, an orange fill for held.
@@ -38,10 +40,15 @@ const MARK_CLASSES: Record<PageMark['kind'], string> = {
   hover: 'bg-info-mark/10 ring-1 ring-info-mark/70',
   held: 'bg-marker/35 ring-1 ring-attention-mark/60',
   focus: 'bg-marker/45 ring-2 ring-attention-mark/80',
+  // Every value of a group being edited, lightly, each with its number.
+  edit: 'bg-marker/20 ring-1 ring-attention-mark/50',
 };
 
 // A little room around the text, so a mark frames it instead of touching its letters.
 const MARK_ROOM = { x: 4, y: 2 };
+
+// How far apart numbers side by side stand, in pixels: a number's width and a little room.
+const TAG_STEP = 19;
 
 // Drawn this wide when the space for it cannot be measured, such as before the window has a size.
 const FALLBACK_WIDTH = 640;
@@ -102,6 +109,20 @@ const FALLBACK_WIDTH = 640;
               [style.width]="edge(mark.width, 2 * markRoom.x)"
               [style.height]="edge(mark.height, 2 * markRoom.y)"
             ></span>
+          }
+          <!-- The numbers of a group being edited, beside the values, not on them: on the line's
+               middle, each line's numbers side by side left of its first value, so values that
+               stand close, such as a period's start and end, keep theirs apart. Not blended with the
+               page, so they keep their colours. -->
+          @for (tag of tagsOn(page); track tag.label) {
+            <span
+              aria-hidden="true"
+              data-mark-label
+              class="pointer-events-none absolute flex size-4 -translate-x-full -translate-y-1/2 items-center justify-center rounded-full bg-attention-mark font-sans text-[0.625rem] font-extrabold text-white ring-2 ring-white"
+              [style.left]="edge(tag.x, -tag.before)"
+              [style.top.%]="tag.y * 100"
+              >{{ tag.label }}</span
+            >
           }
         </div>
       }
@@ -217,6 +238,39 @@ export class PdfPages {
 
   protected marksOn(page: number): readonly PageMark[] {
     return this.marks().filter((mark) => mark.page === page);
+  }
+
+  /**
+   * Where the numbers of a page's marks go: marks that share a line (their boxes overlap in height)
+   * get theirs side by side, left of the line's first box, in their order along it.
+   */
+  protected tagsOn(page: number): { label: string; x: number; y: number; before: number }[] {
+    // Lines are found from every mark, also one whose number is turned off: the numbers left stay
+    // left of the line's first value, not on it.
+    const marks = [...this.marksOn(page)].sort((a, b) => a.y - b.y || a.x - b.x);
+    const lines: PageMark[][] = [];
+    for (const mark of marks) {
+      const line = lines.find((each) =>
+        each.some((other) => other.y < mark.y + mark.height && mark.y < other.y + other.height),
+      );
+      if (line) {
+        line.push(mark);
+      } else {
+        lines.push([mark]);
+      }
+    }
+    return lines.flatMap((line) => {
+      const first = [...line].sort((a, b) => a.x - b.x)[0];
+      const ordered = line.filter((mark) => mark.label).sort((a, b) => a.x - b.x);
+      const middle = first.y + first.height / 2;
+      return ordered.map((mark, index) => ({
+        label: mark.label!,
+        x: first.x,
+        y: middle,
+        // In pixels left of the first box: its room, a gap, and the numbers after this one.
+        before: this.markRoom.x + 2 + (ordered.length - 1 - index) * TAG_STEP,
+      }));
+    });
   }
 
   protected pageLabel(page: number): string {
