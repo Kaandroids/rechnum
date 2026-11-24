@@ -24,7 +24,7 @@ class GateTest {
     // No person took a document as an invoice here; what a decision does is tested with decide.
     private final Gate gate = new Gate(new Takeovers(null, null, null) {
         @Override
-        boolean taken(UUID organizationId, UUID documentId) {
+        boolean taken(UUID organizationId, UUID documentId, String stoppedAs) {
             return false;
         }
     });

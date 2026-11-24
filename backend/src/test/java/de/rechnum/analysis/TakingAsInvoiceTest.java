@@ -121,6 +121,29 @@ class TakingAsInvoiceTest {
         assertThat(actionReason(document)).isEqualTo("NONE");
     }
 
+    // Each decision is on one stop: taken for an invoice, a document is still compared with the others.
+    @Test
+    void aDecisionOnOneStopDoesNotLetThroughAnother() throws IOException {
+        analysed(INVOICE);
+        var again = fixtures.upload(
+                accountant, AGAIN, new ClassPathResource("analysis/samples/" + AGAIN).getContentAsByteArray());
+        superuser.sql("""
+                        insert into analysis_takeovers (tenant_id, document_id, stopped_as, taken_by)
+                        values (?, ?, 'NOT_AN_INVOICE', ?)""").params(organization, again, accountant.userId()).update();
+        worker.work();
+        assertThat(actionReason(again)).isEqualTo("REPEATS_INVOICE");
+
+        var newsletter = fixtures.upload(
+                accountant,
+                NEWSLETTER,
+                new ClassPathResource("analysis/samples/" + NEWSLETTER).getContentAsByteArray());
+        superuser.sql("""
+                        insert into analysis_takeovers (tenant_id, document_id, stopped_as, taken_by)
+                        values (?, ?, 'REPEATS_INVOICE', ?)""").params(organization, newsletter, accountant.userId()).update();
+        worker.work();
+        assertThat(actionReason(newsletter)).isEqualTo("NOT_AN_INVOICE");
+    }
+
     @Test
     void takesOnlyWhatTheAnalysisStoppedAndOnlyOnce() throws IOException {
         assertThat(take(analysed(INVOICE))).hasStatus(HttpStatus.CONFLICT);
