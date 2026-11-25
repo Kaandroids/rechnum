@@ -194,11 +194,16 @@ class Assessment implements AnalysisStep {
         for (var path : paths) {
             var value = new LinkedHashMap<String, Object>();
             var doubts = new ArrayList<String>();
-            var printedValue = at(printed, path);
-            if (printedValue.isObject() && printedValue.has("text")) {
-                var confidence = confidence(printedValue, path);
-                value.put("confidence", confidence);
-                doubts.addAll(belowMinimum(confidence, thresholds));
+            var printedValue = at(printed, printedPath(path));
+            if (printedValue.path("text").isString()
+                    && !Printed.plain(printedValue.get("text").asString()).isEmpty()) {
+                var confidence = printedValue.path("confidence");
+                // As call A's: the schema's bounds are a wish to the model, not a promise.
+                if (!confidence.isInt() || confidence.asInt() < 0 || confidence.asInt() > 100) {
+                    throw new AmountNormalisation.NotAsCallBGivesIt(path + " has no confidence between 0 and 100");
+                }
+                value.put("confidence", confidence.asInt());
+                doubts.addAll(belowMinimum(confidence.asInt(), thresholds));
             }
             var asData = at(values, path);
             if (asData.path("doubt").isString()) {
@@ -220,10 +225,14 @@ class Assessment implements AnalysisStep {
         return result;
     }
 
-    // Every printed value of call B's answer, by its path; a list's entries by their index.
+    // Every printed value of call B's answer, by its path; a list's entries by their index. A value without text is not
+    // printed, as the normalisation takes it: nothing to judge. A choice's evidence is judged as the choice itself.
     private static void printedPaths(JsonNode node, String path, java.util.Set<String> paths) {
         if (node.isObject() && node.has("text") && node.has("confidence")) {
-            paths.add(path);
+            if (node.get("text").isString()
+                    && !Printed.plain(node.get("text").asString()).isEmpty()) {
+                paths.add(path.endsWith(".evidence") ? path.substring(0, path.length() - ".evidence".length()) : path);
+            }
             return;
         }
         if (node.isObject()) {
@@ -235,6 +244,11 @@ class Assessment implements AnalysisStep {
                 printedPaths(node.get(index), path + "[" + index + "]", paths);
             }
         }
+    }
+
+    // Where in call B's answer a judged value is printed: a choice, such as the payment method, by its evidence.
+    private static String printedPath(String path) {
+        return path.equals("payment.method") || path.equals("payment.paid") ? path + ".evidence" : path;
     }
 
     // The node a path names, as amounts.rates[0].tax.
