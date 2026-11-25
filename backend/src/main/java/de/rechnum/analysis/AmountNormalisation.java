@@ -45,9 +45,10 @@ class AmountNormalisation implements AnalysisStep {
         return "normaliseAmounts";
     }
 
+    // 2: the tax case, derived from the notes and amounts read (ADR 0050).
     @Override
     public int version() {
-        return 1;
+        return 2;
     }
 
     @Override
@@ -60,6 +61,7 @@ class AmountNormalisation implements AnalysisStep {
                 List.of(
                         "each value in rechnum's notation, amounts as exact decimals",
                         "why a value is doubtful, if it cannot be read as what it should be",
+                        "the tax case as a hint, with its reasons",
                         "computed values, such as the tax in a gross amount or a due date given in days, each with its"
                                 + " rule and the values it comes from"));
     }
@@ -93,7 +95,9 @@ class AmountNormalisation implements AnalysisStep {
                 throw new NotAsCallBGivesIt(group + " is no object");
             }
         }
-        return new Reading(read, normalised, arrival).values();
+        var values = new Reading(read, normalised, arrival).values();
+        values.put("taxCase", TaxCases.derive(values, normalised));
+        return values;
     }
 
     /** One answer read: the values, and the computed ones with how. */
