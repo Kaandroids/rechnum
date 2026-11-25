@@ -1,0 +1,103 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "0 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "€ 45.00",
+        "page" : 1,
+        "label" : "Subtotal",
+        "confidence" : 90
+      },
+      "tax" : null,
+      "itemLines" : 1
+    } ],
+    "net" : {
+      "text" : "€ 45.00",
+      "page" : 1,
+      "label" : "Subtotal",
+      "confidence" : 100
+    },
+    "tax" : null,
+    "gross" : {
+      "text" : "€ 45.00",
+      "page" : 1,
+      "label" : "Total",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "15.11.2026",
+      "page" : 1,
+      "label" : "Payment due by",
+      "confidence" : 100
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "to the account below",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 90
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "NL20 INGB 0001 2345 67",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "INGBNL2A",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : {
+      "text" : "2026-1188",
+      "page" : 1,
+      "label" : "Reference:",
+      "confidence" : 100
+    }
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Data transfer, additional 500 GB",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  }
+}

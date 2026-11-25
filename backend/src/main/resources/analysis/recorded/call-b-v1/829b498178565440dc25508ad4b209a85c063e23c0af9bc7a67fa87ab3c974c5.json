@@ -1,0 +1,118 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : "zzgl.",
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "75,70 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf",
+        "confidence" : 100
+      },
+      "tax" : {
+        "text" : "14,38 €",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "itemLines" : 4
+    } ],
+    "net" : {
+      "text" : "75,70 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : {
+      "text" : "14,38 €",
+      "page" : 1,
+      "label" : "zzgl. 19 % USt auf 75,70 €",
+      "confidence" : 100
+    },
+    "gross" : {
+      "text" : "90,08 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "15.11.2026",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 90
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "DIRECT_DEBIT",
+      "evidence" : {
+        "text" : "SEPA-Lastschrift",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    },
+    "paid" : {
+      "value" : "COLLECTED",
+      "evidence" : {
+        "text" : "Der Betrag wird am 15.11.2026 per SEPA-Lastschrift von Ihrem Konto eingezogen.",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 95
+      }
+    },
+    "iban" : {
+      "text" : "DE02 1203 0000 0000 2020 51",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "BYLADEM1001",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : {
+      "text" : "NH-55021-01",
+      "page" : 1,
+      "label" : "Mandatsreferenz",
+      "confidence" : 100
+    }
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Managed Server M (4 vCPU, 16 GB RAM), Zusätzlicher Speicher, 200 GB SSD, Domain muster-gmbh.example, Tägliches Backup, 30 Tage",
+      "page" : 1,
+      "label" : "Beschreibung",
+      "confidence" : 90
+    }
+  }
+}

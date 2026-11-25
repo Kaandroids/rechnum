@@ -1,0 +1,88 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "7 %",
+        "page" : 1,
+        "label" : "enthält",
+        "confidence" : 100
+      },
+      "net" : null,
+      "tax" : {
+        "text" : "5,88 €",
+        "page" : 1,
+        "label" : "enthält 7 % MwSt.",
+        "confidence" : 100
+      },
+      "itemLines" : null
+    } ],
+    "net" : null,
+    "tax" : {
+      "text" : "5,88 €",
+      "page" : 1,
+      "label" : "enthält 7 % MwSt.",
+      "confidence" : 100
+    },
+    "gross" : {
+      "text" : "89,90 €",
+      "page" : 1,
+      "label" : "Preis",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : null,
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "CARD",
+      "evidence" : {
+        "text" : "Kreditkarte",
+        "page" : 1,
+        "label" : "Bezahlt mit",
+        "confidence" : 100
+      }
+    },
+    "paid" : {
+      "value" : "PAID",
+      "evidence" : {
+        "text" : "Bezahlt mit Kreditkarte am 20.11.2026",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    },
+    "iban" : null,
+    "bic" : null,
+    "reference" : null
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Berlin Hbf > Hamburg Hbf",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  }
+}

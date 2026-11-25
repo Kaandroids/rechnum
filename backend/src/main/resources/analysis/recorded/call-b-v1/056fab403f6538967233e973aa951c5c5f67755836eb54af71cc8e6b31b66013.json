@@ -1,0 +1,113 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "0 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "545,00 €",
+        "page" : 1,
+        "label" : "Summe netto",
+        "confidence" : 100
+      },
+      "tax" : {
+        "text" : "0,00 €",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 50
+      },
+      "itemLines" : 2
+    } ],
+    "net" : {
+      "text" : "545,00 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : null,
+    "gross" : {
+      "text" : "545,00 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "03.12.2026",
+      "page" : 1,
+      "label" : "Zahlbar ohne Abzug bis zum",
+      "confidence" : 100
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "Konto",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 90
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "DE75 1203 0000 1020 3040 50",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "BYLADEM1001",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : {
+      "text" : "2026-031",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 90
+    }
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : {
+      "text" : "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Gestaltung Flyer DIN lang, zwei Entwürfe, Reinzeichnung und Druckdaten",
+      "page" : 1,
+      "label" : "Beschreibung",
+      "confidence" : 90
+    }
+  }
+}

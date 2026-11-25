@@ -1,0 +1,98 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "EUR",
+      "page" : 1,
+      "label" : "Summe",
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : "darin",
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "62,18",
+        "page" : 1,
+        "label" : "Netto",
+        "confidence" : 100
+      },
+      "tax" : {
+        "text" : "11,82",
+        "page" : 1,
+        "label" : "darin 19 % MwSt.",
+        "confidence" : 100
+      },
+      "itemLines" : 1
+    } ],
+    "net" : {
+      "text" : "62,18",
+      "page" : 1,
+      "label" : "Netto",
+      "confidence" : 100
+    },
+    "tax" : {
+      "text" : "11,82",
+      "page" : 1,
+      "label" : "darin 19 % MwSt.",
+      "confidence" : 100
+    },
+    "gross" : {
+      "text" : "74,00",
+      "page" : 1,
+      "label" : "Summe EUR",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : null,
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "CARD",
+      "evidence" : {
+        "text" : "Kartenzahlung girocard",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    },
+    "paid" : {
+      "value" : "PAID",
+      "evidence" : {
+        "text" : "Kartenzahlung",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 90
+      }
+    },
+    "iban" : null,
+    "bic" : null,
+    "reference" : null
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Super E10 42,31 l x 1,749",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  }
+}

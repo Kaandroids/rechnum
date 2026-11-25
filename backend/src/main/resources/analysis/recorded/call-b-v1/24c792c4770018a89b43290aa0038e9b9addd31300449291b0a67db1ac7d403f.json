@@ -1,0 +1,123 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "7 %",
+        "page" : 1,
+        "label" : "zzgl.",
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "260,00 €",
+        "page" : 1,
+        "label" : "auf",
+        "confidence" : 100
+      },
+      "tax" : {
+        "text" : "18,20 €",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "itemLines" : 1
+    }, {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : "zzgl.",
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "146,40 €",
+        "page" : 1,
+        "label" : "auf",
+        "confidence" : 100
+      },
+      "tax" : {
+        "text" : "27,82 €",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "itemLines" : 2
+    } ],
+    "net" : {
+      "text" : "406,40 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : null,
+    "gross" : {
+      "text" : "452,42 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : null,
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "CARD",
+      "evidence" : {
+        "text" : "Kreditkarte",
+        "page" : 1,
+        "label" : "Bezahlt mit",
+        "confidence" : 100
+      }
+    },
+    "paid" : {
+      "value" : "PAID",
+      "evidence" : {
+        "text" : "Bezahlt",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    },
+    "iban" : {
+      "text" : "DE34 2004 0000 0123 4567 89",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "COBADEHHXXX",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : null
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Mittagsmenü (Speisen), Getränke (Wasser, Saft, Kaffee), Wein, Flasche 0,75 l",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    }
+  }
+}

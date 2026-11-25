@@ -1,0 +1,113 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : "zzgl.",
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "47,90 €",
+        "page" : 1,
+        "label" : "auf",
+        "confidence" : 100
+      },
+      "tax" : {
+        "text" : "9,11 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf 47,90 €",
+        "confidence" : 100
+      },
+      "itemLines" : 3
+    } ],
+    "net" : {
+      "text" : "47,90 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : {
+      "text" : "9,11 €",
+      "page" : 1,
+      "label" : "zzgl. 19 % USt auf 47,90 €",
+      "confidence" : 100
+    },
+    "gross" : {
+      "text" : "57,01 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "04.12.2026",
+      "page" : 1,
+      "label" : "bis zum",
+      "confidence" : 100
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "Konto",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 90
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "DE89 3704 0044 0532 0130 00",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "COBADEFFXXX",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : {
+      "text" : "RE-2026-11-4840",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 100
+    }
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Radiergummi weiß, Bleistift HB, Kopierpapier A4, 80 g/m², 500 Blatt",
+      "page" : 1,
+      "label" : "Beschreibung",
+      "confidence" : 90
+    }
+  }
+}
