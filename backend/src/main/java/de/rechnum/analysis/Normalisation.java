@@ -122,18 +122,25 @@ class Normalisation implements AnalysisStep {
     // the document tells the country, is held to the German build. A VAT id that could not be read tells nothing.
     private static Map<String, @Nullable Normalised> sender(JsonNode group) {
         var sender = fields(group);
-        var country = undoubted(sender.get("country"));
-        var vatId = sender.get("vatId");
-        var vatIdTellsItsCountry =
-                vatId != null && (vatId.doubt() == null || vatId.doubt() == Doubt.VAT_ID_OF_UNKNOWN_COUNTRY);
-        var abroad = country != null
-                ? !country.equals("DE")
-                : vatIdTellsItsCountry && !vatId.value().startsWith("DE");
         var taxNumber = printed(group, "taxNumber");
-        if (abroad && taxNumber != null) {
+        if (abroad(sender.get("country"), sender.get("vatId")) && taxNumber != null) {
             sender.put("taxNumber", PrintedAddresses.text(taxNumber));
         }
         return sender;
+    }
+
+    /**
+     * Whether the sender is abroad, as far as the document tells: by its country, or else by the country its VAT id
+     * names. A VAT id that could not be read tells nothing; nothing that tells is taken as Germany.
+     */
+    static boolean abroad(@Nullable Normalised country, @Nullable Normalised vatId) {
+        var named = undoubted(country);
+        if (named != null) {
+            return !named.equals("DE");
+        }
+        var vatIdTellsItsCountry =
+                vatId != null && (vatId.doubt() == null || vatId.doubt() == Doubt.VAT_ID_OF_UNKNOWN_COUNTRY);
+        return vatIdTellsItsCountry && !vatId.value().startsWith("DE");
     }
 
     /**

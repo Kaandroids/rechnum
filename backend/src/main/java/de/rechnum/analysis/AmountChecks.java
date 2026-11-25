@@ -94,8 +94,8 @@ final class AmountChecks {
             var lines = rate.path("itemLines").isIntegralNumber()
                     ? rate.get("itemLines").asInt()
                     : 0;
-            // One cent for the rate, half a cent for each of its lines where the document rounds each line.
-            var ofThisRate = CENT.max(HALF_A_CENT.multiply(BigDecimal.valueOf(lines)));
+            // One cent for the rate, and half a cent for each of its lines where the document rounds each line.
+            var ofThisRate = CENT.add(HALF_A_CENT.multiply(BigDecimal.valueOf(lines)));
             tolerance = tolerance.add(ofThisRate);
             var percent = number(rate.path("rate"));
             var net = number(rate.path("net"));
@@ -106,12 +106,21 @@ final class AmountChecks {
                 if (expected.subtract(tax).abs().compareTo(ofThisRate) > 0) {
                     findings.add(new Finding(
                             Failed.RATE_AND_TAX_DO_NOT_FIT,
-                            List.of(path + ".net", path + ".tax"),
+                            List.of(path + ".rate", path + ".net", path + ".tax"),
                             expected.toPlainString(),
                             tax.toPlainString()));
                 }
             }
-            if (percent != null && inGermany(normalised) && !GERMAN_RATES.contains(percent.stripTrailingZeros())) {
+            var implied = "IMPLIED_BY_NET_AND_GROSS"
+                    .equals(values.path("computed")
+                            .path(path + ".rate")
+                            .path("rule")
+                            .asString(""));
+            if (percent != null
+                    && inGermany(normalised)
+                    && !(implied
+                            ? fitsAGermanRate(net, tax, ofThisRate)
+                            : GERMAN_RATES.contains(percent.stripTrailingZeros()))) {
                 findings.add(new Finding(Failed.UNKNOWN_RATE, List.of(path + ".rate"), null, percent.toPlainString()));
             }
         }
@@ -154,18 +163,41 @@ final class AmountChecks {
         }
         currencies(printed, findings);
         var kind = read.at("/document/kind/value").asString("");
-        if (!NEGATIVE_KINDS.contains(kind) && gross != null && gross.signum() < 0) {
-            findings.add(
-                    new Finding(Failed.NEGATIVE_ON_AN_INVOICE, List.of("amounts.gross"), null, gross.toPlainString()));
+        if (!NEGATIVE_KINDS.contains(kind)) {
+            var negative = new ArrayList<String>();
+            var found = new ArrayList<String>();
+            for (var total : List.of("net", "tax", "gross", "payable")) {
+                var value = number(amounts.path(total));
+                if (value != null && value.signum() < 0) {
+                    negative.add("amounts." + total);
+                    found.add(value.toPlainString());
+                }
+            }
+            if (!negative.isEmpty()) {
+                findings.add(new Finding(Failed.NEGATIVE_ON_AN_INVOICE, negative, null, String.join(", ", found)));
+            }
         }
         dates(values.path("payment"), normalised, findings);
         return findings;
     }
 
-    // The rates' parts add up to the total, where every rate has the part: one cent for each rate.
+    // Net and gross imply a rate rounded to the cent: a German one gives the same tax within rounding.
+    private static boolean fitsAGermanRate(@Nullable BigDecimal net, @Nullable BigDecimal tax, BigDecimal tolerance) {
+        return net == null
+                || tax == null
+                || GERMAN_RATES.stream()
+                        .anyMatch(rate -> net.multiply(rate)
+                                        .divide(HUNDRED, 2, RoundingMode.HALF_UP)
+                                        .subtract(tax)
+                                        .abs()
+                                        .compareTo(tolerance)
+                                <= 0);
+    }
+
+    // The rates' parts add up to the total, where every rate has the part, one rate too: one cent for each rate.
     private static void addsUp(
             JsonNode rates, String part, @Nullable BigDecimal total, String field, List<Finding> findings) {
-        if (total == null || rates.size() < 2) {
+        if (total == null || rates.isEmpty()) {
             return;
         }
         var sum = BigDecimal.ZERO;
@@ -189,16 +221,29 @@ final class AmountChecks {
     private static void currencies(JsonNode printed, List<Finding> findings) {
         var signs = new LinkedHashMap<String, String>();
         var amounts = printed.path("amounts");
-        for (var field : List.of("net", "tax", "gross", "payable")) {
-            var text = amounts.path(field).path("text");
-            if (text.isString()) {
-                // A sign several currencies use, $ alone, still differs from €: kept as printed.
-                PrintedAmounts.currencyOf(text.asString()).ifPresent(sign -> {
-                    var currency = PrintedAmounts.currency(sign);
-                    signs.put("amounts." + field, currency.doubt() == null ? currency.value() : sign);
-                });
+        var currency = amounts.path("currency").path("text");
+        if (currency.isString()) {
+            signs.put("amounts.currency", code(currency.asString()));
+        }
+        var fields = new LinkedHashMap<String, JsonNode>();
+        for (var total : List.of("net", "tax", "gross", "payable")) {
+            fields.put("amounts." + total, amounts.path(total));
+        }
+        for (var list : List.of("rates", "advances")) {
+            for (var index = 0; index < amounts.path(list).size(); index++) {
+                for (var part : List.of("net", "tax", "gross")) {
+                    fields.put(
+                            "amounts." + list + "[" + index + "]." + part,
+                            amounts.path(list).get(index).path(part));
+                }
             }
         }
+        fields.forEach((field, value) -> {
+            var text = value.path("text");
+            if (text.isString()) {
+                PrintedAmounts.currencyOf(text.asString()).ifPresent(sign -> signs.put(field, code(sign)));
+            }
+        });
         if (signs.values().stream().distinct().count() > 1) {
             findings.add(new Finding(
                     Failed.SEVERAL_CURRENCIES,
@@ -208,6 +253,12 @@ final class AmountChecks {
         }
     }
 
+    // A sign several currencies use, $ alone, still differs from €: kept as printed.
+    private static String code(String sign) {
+        var currency = PrintedAmounts.currency(sign);
+        return currency.doubt() == null ? currency.value() : Printed.plain(sign);
+    }
+
     private static void dates(JsonNode payment, JsonNode normalised, List<Finding> findings) {
         var invoiceDate = day(normalised.at("/identity/invoiceDate"));
         var due = day(payment.path("dueDate"));
@@ -215,14 +266,14 @@ final class AmountChecks {
         if (invoiceDate != null && due != null && due.isBefore(invoiceDate)) {
             findings.add(new Finding(
                     Failed.DUE_BEFORE_THE_INVOICE_DATE,
-                    List.of("payment.dueDate"),
+                    List.of("identity.invoiceDate", "payment.dueDate"),
                     invoiceDate.toString(),
                     due.toString()));
         }
         if (due != null && discount != null && discount.isAfter(due)) {
             findings.add(new Finding(
                     Failed.DISCOUNT_AFTER_THE_DUE_DATE,
-                    List.of("payment.discountDate"),
+                    List.of("payment.dueDate", "payment.discountDate"),
                     due.toString(),
                     discount.toString()));
         }
@@ -230,12 +281,19 @@ final class AmountChecks {
 
     // Held to German rates unless something on the document says the sender is abroad, as the tax number is.
     private static boolean inGermany(JsonNode normalised) {
-        var country = normalised.at("/sender/country");
-        if (!country.path("doubt").isString() && country.path("value").isString()) {
-            return country.get("value").asString().equals("DE");
+        return !Normalisation.abroad(
+                normalisedOf(normalised.at("/sender/country")), normalisedOf(normalised.at("/sender/vatId")));
+    }
+
+    private static @Nullable Normalised normalisedOf(JsonNode value) {
+        if (!value.isObject()) {
+            return null;
         }
-        var vatId = normalised.at("/sender/vatId/value");
-        return !vatId.isString() || vatId.asString().startsWith("DE");
+        return new Normalised(
+                value.path("value").isString() ? value.get("value").asString() : null,
+                value.path("doubt").isString()
+                        ? Normalised.Doubt.valueOf(value.get("doubt").asString())
+                        : null);
     }
 
     // Only a value read without doubt: one in doubt is a reason of its own already.
