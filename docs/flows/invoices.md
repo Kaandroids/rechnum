@@ -53,8 +53,8 @@ sequenceDiagram
     Invoice->>Analysis: may it be entered by hand?<br/>its last run failed, cannot be analysed, or stopped it as several documents,<br/>none queued or under way (else 409)
     Invoice->>DB: no invoice of the document yet (else 409)
     Invoice->>Invoice: every field one an invoice has (else 400),<br/>the number, the date and the sender's name given (else 400)
-    Invoice->>Analysis: judge the values as corrections of an empty reading (InvoiceJudge)
-    Analysis-->>Invoice: the invoice as judged, by the organization's thresholds<br/>and the day the document arrived
+    Invoice->>Analysis: judge the values as corrections of an empty reading<br/>of call A and call B (InvoiceJudge)<br/>(a choice such as the payment method: one of its options, else 400)
+    Analysis-->>Invoice: the invoice as judged, by the organization's thresholds<br/>and the day the document arrived: amounts entered<br/>are checked as read ones, so a sum that does not add up needs action
     Invoice->>DB: no invoice of the organization with the same sender,<br/>number and date (else 422, ADR 0047)
     Invoice->>DB: the invoice and its values,<br/>audit entry invoice.created (the person, entered by hand, no values),<br/>a row in invoice_value_changes per value, with its author
     Invoice->>Document: no longer asks for action
