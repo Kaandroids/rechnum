@@ -1,0 +1,114 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "RECHNUNG",
+      "confidence" : 100
+    },
+    "title" : {
+      "text" : "Rechnung",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Lena Vogt Grafikdesign stellt der Muster GmbH Leistungen für die Gestaltung von Flyern und Druckdaten in Rechnung."
+  },
+  "identity" : {
+    "invoiceNumber" : {
+      "text" : "2026-031",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 100
+    },
+    "invoiceDate" : {
+      "text" : "19.11.2026",
+      "page" : 1,
+      "label" : "Rechnungsdatum",
+      "confidence" : 100
+    },
+    "deliveryDate" : null,
+    "servicePeriodStart" : {
+      "text" : "November 2026",
+      "page" : 1,
+      "label" : "Leistungszeitraum",
+      "confidence" : 100
+    },
+    "servicePeriodEnd" : null,
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : null
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Lena Vogt Grafikdesign",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Weserstraße 17",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "12047",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : null,
+    "taxNumber" : {
+      "text" : "21/315/04711",
+      "page" : 1,
+      "label" : "Steuernummer",
+      "confidence" : 100
+    }
+  },
+  "recipient" : {
+    "name" : {
+      "text" : "Muster GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Musterstraße 1",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10115",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE123456788",
+      "page" : 1,
+      "label" : "Ihre USt-IdNr.",
+      "confidence" : 100
+    }
+  }
+}
