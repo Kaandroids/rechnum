@@ -17,7 +17,7 @@ answers without calling Google. A change to the generator that changes a file's 
 answer recorded again (`tools/ask-model.sh <pdf> --record`).
 
 The business they are addressed to is **Muster GmbH**, Musterstraße 1, 10115 Berlin
-(USt-IdNr. DE123456788). VAT ids and IBANs carry valid check digits.
+(USt-IdNr. DE123456788). VAT ids and IBANs carry valid check digits, except one IBAN printed wrong on purpose (`Kaiser_RE-2026-11-4862_IBAN_Tippfehler.pdf`); a few suppliers have no VAT id.
 
 The file picker offers only PDFs; drag `scan_ohne_endung` and `Foto_Quittung.jpg` onto the field
 instead.

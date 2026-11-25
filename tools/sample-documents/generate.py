@@ -16,7 +16,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 # All of it is invented: names, addresses, VAT ids and bank accounts are examples, not real ones.
-# The VAT ids and IBANs carry valid check digits, so a check of their form takes them.
+# The VAT ids and IBANs carry valid check digits, so a check of their form takes them; one IBAN is printed with wrong
+# ones on purpose (Kaiser_RE-2026-11-4862_IBAN_Tippfehler.pdf), and a few suppliers have no VAT id.
 CUSTOMER = ["Muster GmbH", "z. Hd. Buchhaltung", "Musterstraße 1", "10115 Berlin"]
 CUSTOMER_VAT_ID = "DE123456788"
 
@@ -42,6 +43,11 @@ class Supplier:
     tax_number: str = ""
     # Only for a supplier abroad, printed after the city.
     country: str = ""
+
+    @property
+    def place(self) -> str:
+        """The city, and the country for a supplier abroad, wherever the address is printed."""
+        return f"{self.city} · {self.country}" if self.country else self.city
 
 
 KAISER = Supplier(
@@ -152,7 +158,6 @@ class Invoice:
     customer_number: str
     items: list
     due: str
-    note: str = ""
     direct_debit: bool = False
     title: str = "Rechnung"
     extra_lines: list = field(default_factory=list)
@@ -172,7 +177,7 @@ class Invoice:
     currency: str = "EUR"
 
 
-def money(value: Decimal, currency: str = "EUR", english: bool = False) -> str:
+def money(value: Decimal, currency: str, english: bool) -> str:
     """German format: 1.234,56 €; in English 1,234.56, with the currency's code or sign."""
     text = f"{value:,.2f}"
     if not english:
@@ -182,9 +187,9 @@ def money(value: Decimal, currency: str = "EUR", english: bool = False) -> str:
     return f"€ {text}" if english else f"{text} €"
 
 
-def amount(value: Decimal) -> str:
+def amount(value: Decimal, english: bool) -> str:
     text = f"{value.normalize():f}" if value == value.to_integral() else f"{value:.2f}"
-    return text.replace(".", ",")
+    return text if english else text.replace(".", ",")
 
 
 # --- A small PDF writer: text in the standard Helvetica fonts, lines, images, optional RC4. ---
@@ -360,21 +365,19 @@ def write_pdf(path: Path, pages, title: str, password=None, salt: str = ""):
 
 def letterhead(page: Page, supplier: Supplier, top: float):
     page.text(56, top, supplier.name, 16, bold=True)
-    city = f"{supplier.city} · {supplier.country}" if supplier.country else supplier.city
-    page.text(56, top - 16, f"{supplier.street} · {city}", 9, gray=0.35)
+    page.text(56, top - 16, f"{supplier.street} · {supplier.place}", 9, gray=0.35)
     page.text(56, top - 28, f"Tel. {supplier.phone} · {supplier.email}", 9, gray=0.35)
 
 
-def footer(page: Page, supplier: Supplier, number: int = 1, count: int = 1):
+def footer(page: Page, supplier: Supplier, number: int, count: int, english: bool):
     page.line(56, 78, A4[0] - 56, 78)
-    city = f"{supplier.city} · {supplier.country}" if supplier.country else supplier.city
-    tax = (f"USt-IdNr. {supplier.vat_id}" if supplier.vat_id
+    tax = (f"{'VAT ID' if english else 'USt-IdNr.'} {supplier.vat_id}" if supplier.vat_id
            else f"Steuernummer {supplier.tax_number}" if supplier.tax_number else "")
-    lines = [
-        f"{supplier.name} · {supplier.street} · {city}",
+    lines = [line for line in [
+        f"{supplier.name} · {supplier.street} · {supplier.place}",
         " · ".join(part for part in [supplier.register, supplier.managing, tax] if part),
         f"{supplier.bank} · IBAN {supplier.iban} · BIC {supplier.bic}" if supplier.iban else supplier.bank,
-    ]
+    ] if line]
     for index, line in enumerate(lines):
         page.text(56, 64 - index * 11, line, 7.5, gray=0.35)
     if count > 1:
@@ -412,7 +415,7 @@ def invoice_pages(invoice: Invoice, rows_per_page: int = 18):
         letterhead(page, supplier, 780)
         y = 700
         if page_index == 0:
-            page.text(56, 712, f"{supplier.name} · {supplier.street} · {supplier.city}", 7, gray=0.4)
+            page.text(56, 712, f"{supplier.name} · {supplier.street} · {supplier.place}", 7, gray=0.4)
             for index, line in enumerate(CUSTOMER):
                 page.text(56, 696 - index * 13, line, 10)
             # A row the invoice leaves empty is not printed: an invoice may lack what it must have.
@@ -445,7 +448,7 @@ def invoice_pages(invoice: Invoice, rows_per_page: int = 18):
             position += 1
             page.text(60, y, str(position), 9)
             page.text(92, y, item.text, 9)
-            page.right(360, y, f"{amount(item.quantity)} {item.unit}", 9)
+            page.right(360, y, f"{amount(item.quantity, invoice.english)} {item.unit}", 9)
             page.right(425, y, cash(item.price), 9)
             page.right(470, y, f"{item.rate} %", 9)
             page.right(A4[0] - 60, y, cash(item.net), 9)
@@ -453,7 +456,7 @@ def invoice_pages(invoice: Invoice, rows_per_page: int = 18):
         last = page_index == len(chunks) - 1
         if last:
             y = totals(page, invoice, y, words, cash)
-        footer(page, supplier, page_index + 1, len(chunks))
+        footer(page, supplier, page_index + 1, len(chunks), invoice.english)
         pages.append(page)
     return pages
 
@@ -507,8 +510,7 @@ def totals(page: Page, invoice: Invoice, y: float, words: dict, cash) -> float:
     else:
         payment = [f"Zahlbar ohne Abzug bis zum {invoice.due} auf das unten genannte Konto.",
                    f"Bitte geben Sie als Verwendungszweck die Rechnungsnummer {invoice.number} an."]
-    for line in payment + ([""] if invoice.note or invoice.notes else []) + ([invoice.note] if invoice.note else []) \
-            + invoice.notes:
+    for line in payment + ([""] + invoice.notes if invoice.notes else []):
         page.text(56, y, line, 9.5)
         y -= 13
     return y
@@ -666,7 +668,7 @@ def amounts_and_taxes():
                 Item("Bürodrehstuhl Ergo Pro, schwarz", d(6), "St.", d("310.00"), 0),
                 Item("Lieferung frei Haus Berlin", d(1), "", d("150.00"), 0)], "12.12.2026",
             vat_shown=False,
-            notes=["Steuerfreie innergemeinschaftliche Lieferung (Art. 138 MwStSystRL, § 4 Nr. 1 b UStG).",
+            notes=["Steuerfreie innergemeinschaftliche Lieferung gemäß Art. 6 Abs. 1 iVm Art. 7 UStG 1994 (Art. 138 MwStSystRL).",
                    "USt-IdNr. Lieferer ATU61234569 · USt-IdNr. Empfänger DE123456788"]),
         "Brightlane_Invoice_USD.pdf": Invoice(
             BRIGHTLANE, "BL-58213", "10.11.2026", "10.11.2026 – 09.11.2027", "ACC-7731", [
@@ -717,7 +719,7 @@ def amounts_and_taxes():
             payment=["Den Betrag schreiben wir Ihnen bis zum 08.12.2026 auf Ihr Konto gut."]),
         "Nordhandel_Gutschrift_Provision_Oktober.pdf": Invoice(
             NORDHANDEL, "GS-2026-0412", "05.11.2026", "01.10.2026 – 31.10.2026", "P-1180", [
-                Item("Vermittlungsprovision Oktober 2026, 5 % auf 12.400,00 € Umsatz", d(1), "", d("620.00"), 19)],
+                Item("Vermittlungsprovision 10/2026 (5 % auf 12.400 €)", d(1), "", d("620.00"), 19)],
             "", title="Gutschrift",
             extra_lines=["Abrechnung Ihrer Leistungen im Gutschriftsverfahren"],
             payment=["Den Betrag überweisen wir am 15.11.2026 auf Ihr bei uns hinterlegtes Konto."]),
@@ -737,7 +739,8 @@ def ticket(path: Path):
         ("1 Erwachsener · Flexpreis", 9, False), ("", 8, False),
         ("Preis                      89,90 €", 10, True),
         ("enthält 7 % MwSt.           5,88 €", 9, False), ("", 8, False),
-        ("Auftragsnummer RBN-7H2K9Q", 8, False), ("Bezahlt mit Kreditkarte am 20.11.2026", 8, False),
+        ("Auftragsnummer RBN-7H2K9Q · ausgestellt am 20.11.2026", 8, False),
+        ("Bezahlt mit Kreditkarte am 20.11.2026", 8, False),
         ("Regio Bahn Nord GmbH · Hafenstraße 1 · 20359 Hamburg", 7, False),
     ]
     y = 390
