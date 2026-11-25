@@ -94,6 +94,59 @@ class EnteringInvoicesTest {
         assertThat(result.get("number").asString()).isEqualTo("RE-2026-11-4711");
     }
 
+    // Entered, not changed without a reason: the invoice and its values say so, and a later change is a change.
+    @Test
+    void saysTheInvoiceWasEnteredByHandAndALaterChangeIsAChange() throws IOException {
+        var invoice =
+                json.readTree(enter(KAISER.formatted(locked)).getResponse().getContentAsByteArray());
+        var id = invoice.get("id").asString();
+        assertThat(invoice.get("enteredByHand").asBoolean()).isTrue();
+        assertThat(invoice.get("changes")
+                        .valueStream()
+                        .map(change -> change.get("enteredByHand").asBoolean()))
+                .containsOnly(true);
+
+        assertThat(mvc.patch()
+                        .uri("/api/organizations/current/invoices/{id}/values", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"values\": {\"identity.invoiceNumber\": \"RE-2026-11-4712\"}}")
+                        .with(accountant.accessToken()))
+                .hasStatusOk();
+        var changed = json.readTree(mvc.get()
+                .uri("/api/organizations/current/invoices/{id}", id)
+                .with(accountant.accessToken())
+                .exchange()
+                .getResponse()
+                .getContentAsByteArray());
+        assertThat(changed.get("enteredByHand").asBoolean()).isTrue();
+        assertThat(changed.get("changes")
+                        .valueStream()
+                        .filter(change -> change.get("field").asString().equals("identity.invoiceNumber"))
+                        .map(change -> change.get("enteredByHand").asBoolean()))
+                .containsExactly(false);
+
+        var read = fixtures.upload(
+                accountant,
+                "RE-2026-11-4711_Kaiser_Buerobedarf.pdf",
+                new ClassPathResource("analysis/samples/RE-2026-11-4711_Kaiser_Buerobedarf.pdf")
+                        .getContentAsByteArray());
+        worker.work();
+        var analysed = superuser
+                .sql("select id from invoices where document_id = ?")
+                .param(read)
+                .query(UUID.class)
+                .single();
+        assertThat(json.readTree(mvc.get()
+                                .uri("/api/organizations/current/invoices/{id}", analysed)
+                                .with(accountant.accessToken())
+                                .exchange()
+                                .getResponse()
+                                .getContentAsByteArray())
+                        .get("enteredByHand")
+                        .asBoolean())
+                .isFalse();
+    }
+
     // The rules apply to what is typed as to what is read: a day that does not exist needs a look.
     @Test
     void aValueTheRulesDoubtAsksForAction() {
