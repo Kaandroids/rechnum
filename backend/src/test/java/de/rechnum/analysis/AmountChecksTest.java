@@ -248,19 +248,24 @@ class AmountChecksTest {
         var computed = json.readTree("""
                 {"amounts": {"rates": [], "gross": {"value": "1.00"}}, "payment": {},
                  "computed": {"amounts.gross": {"rule": "GROSS_LESS_ADVANCES"}}}""");
-        JsonNode computedOverBlank = json.valueToTree(
-                Assessment.amounts(blank, computed, kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT));
+        JsonNode computedOverBlank = json.valueToTree(Assessment.amounts(
+                blank, computed, json.readTree("{}"), kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT));
         assertThat(computedOverBlank.at("/values/amounts.gross").isObject()).isTrue();
         assertThat(computedOverBlank.at("/values/amounts.gross/confidence").isMissingNode())
                 .isTrue();
-        JsonNode judged = json.valueToTree(
-                Assessment.amounts(blank, empty, kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT));
+        JsonNode judged = json.valueToTree(Assessment.amounts(
+                blank, empty, json.readTree("{}"), kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT));
         assertThat(judged.at("/values").size()).isZero();
 
         var wild = json.readTree("""
                 {"amounts": {"rates": [], "gross": {"text": "1,00 €", "confidence": 101}}, "payment": {}}""");
         assertThatThrownBy(() -> Assessment.amounts(
-                        wild, empty, kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT))
+                        wild,
+                        empty,
+                        json.readTree("{}"),
+                        kind("RECHNUNG"),
+                        germanSender(),
+                        Assessment.Thresholds.DEFAULT))
                 .isInstanceOf(AmountNormalisation.NotAsCallBGivesIt.class)
                 .hasMessageContaining("call B");
     }
@@ -271,7 +276,8 @@ class AmountChecksTest {
         var printed = PromptFiles.answer(callB);
         JsonNode values =
                 json.valueToTree(AmountNormalisation.normalise(printed, normalised, () -> LocalDate.of(2026, 11, 25)));
-        return json.valueToTree(Assessment.amounts(printed, values, read, normalised, Assessment.Thresholds.DEFAULT));
+        return json.valueToTree(Assessment.amounts(
+                printed, values, json.readTree("{}"), read, normalised, Assessment.Thresholds.DEFAULT));
     }
 
     private JsonNode callA(Path callB) {
