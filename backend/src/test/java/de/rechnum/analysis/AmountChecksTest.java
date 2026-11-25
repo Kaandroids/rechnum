@@ -1,6 +1,7 @@
 package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.rechnum.analysis.AmountChecks.Failed;
 import de.rechnum.analysis.AmountChecks.Finding;
@@ -53,18 +54,47 @@ class AmountChecksTest {
                         "1546.97"));
     }
 
-    // One cent per rate, and half a cent per line where each line is rounded: the sample rounded per line passes.
+    // One cent per rate, and half a cent for each line where each line is rounded: six lines allow four cents.
     @Test
     void allowsForRoundingPerLine() {
         var rounded = values("""
-                "rates": [{"rate": {"value": "19"}, "net": {"value": "100.00"}, "tax": {"value": "19.03"},
+                "rates": [{"rate": {"value": "19"}, "net": {"value": "100.00"}, "tax": {"value": "19.04"},
                            "itemLines": 6}], "net": null, "tax": null, "gross": null""");
         var beyond = values("""
-                "rates": [{"rate": {"value": "19"}, "net": {"value": "100.00"}, "tax": {"value": "19.04"},
+                "rates": [{"rate": {"value": "19"}, "net": {"value": "100.00"}, "tax": {"value": "19.05"},
                            "itemLines": 6}], "net": null, "tax": null, "gross": null""");
 
         assertThat(checks(rounded)).isEmpty();
-        assertThat(checks(beyond)).containsExactly(Failed.RATE_AND_TAX_DO_NOT_FIT);
+        // The rate too: it may be the one read wrong.
+        assertThat(AmountChecks.check(beyond, kind("RECHNUNG"), germanSender(), json.readTree("{}"))
+                        .getFirst()
+                        .fields())
+                .containsExactly("amounts.rates[0].rate", "amounts.rates[0].net", "amounts.rates[0].tax");
+    }
+
+    // Net and gross imply a rate rounded to the cent: 8,40 € and 10,00 € make 19.05 %, which is 19 % rounded.
+    @Test
+    void takesARateNetAndGrossImplyByTheTaxItGives() {
+        var implied = "{\"amounts.rates[0].rate\": {\"rule\": \"IMPLIED_BY_NET_AND_GROSS\"}}";
+        var nineteen = values("""
+                "rates": [{"rate": {"value": "19.05"}, "net": {"value": "8.40"}, "tax": {"value": "1.60"}}],
+                "net": {"value": "8.40"}, "tax": {"value": "1.60"}, "gross": {"value": "10.00"}""", implied);
+        var seventeen = values("""
+                "rates": [{"rate": {"value": "17"}, "net": {"value": "100.00"}, "tax": {"value": "17.00"}}],
+                "net": {"value": "100.00"}, "tax": {"value": "17.00"}, "gross": {"value": "117.00"}""", implied);
+
+        assertThat(checks(nineteen)).isEmpty();
+        assertThat(checks(seventeen)).containsExactly(Failed.UNKNOWN_RATE);
+    }
+
+    // One rate too: its net amount is the total's.
+    @Test
+    void findsTheOnlyRateThatIsNotTheTotal() {
+        var values = values("""
+                "rates": [{"rate": {"value": "19"}, "net": {"value": "100.00"}, "tax": {"value": "19.00"}}],
+                "net": {"value": "1000.00"}, "tax": {"value": "19.00"}, "gross": {"value": "1019.00"}""");
+
+        assertThat(checks(values)).containsExactly(Failed.RATES_DO_NOT_ADD_UP);
     }
 
     @Test
@@ -88,9 +118,10 @@ class AmountChecksTest {
 
     @Test
     void findsNegativeTotalsOnlyOnAnInvoiceThatShouldHaveNone() {
-        var negative = values("\"rates\": [], \"net\": null, \"tax\": null, \"gross\": {\"value\": \"-76.16\"}");
+        var negative = values("\"rates\": [], \"net\": {\"value\": \"-64.00\"}, \"tax\": null, \"gross\": null");
 
-        assertThat(checks(negative, "RECHNUNG", germanSender())).containsExactly(Failed.NEGATIVE_ON_AN_INVOICE);
+        assertThat(AmountChecks.check(negative, kind("RECHNUNG"), germanSender(), json.readTree("{}")))
+                .containsExactly(new Finding(Failed.NEGATIVE_ON_AN_INVOICE, List.of("amounts.net"), null, "-64.00"));
         assertThat(checks(negative, "RECHNUNGSKORREKTUR", germanSender())).isEmpty();
         assertThat(checks(negative, "GUTSCHRIFT", germanSender())).isEmpty();
     }
@@ -105,9 +136,32 @@ class AmountChecksTest {
 
         assertThat(checks(twenty, "RECHNUNG", germanSender())).containsExactly(Failed.UNKNOWN_RATE);
         assertThat(checks(twenty, "RECHNUNG", austrian)).isEmpty();
+        // A VAT id that could not be read tells nothing: the sender is taken as in Germany, as call A's reading takes
+        // it.
+        var misread = json.readTree(
+                "{\"sender\": {\"country\": null, \"vatId\": {\"value\": \"0E811111113\", \"doubt\": \"NOT_A_VAT_ID\"}}}");
+        assertThat(checks(twenty, "RECHNUNG", misread)).containsExactly(Failed.UNKNOWN_RATE);
         var flatRate =
                 values("\"rates\": [{\"rate\": {\"value\": \"7.8\"}}], \"net\": null, \"tax\": null, \"gross\": null");
         assertThat(checks(flatRate, "RECHNUNG", germanSender())).isEmpty();
+    }
+
+    // A rate's amount and the currency printed apart count too.
+    @Test
+    void findsACurrencyOfARateOrPrintedApart() {
+        var printed = json.readTree("""
+                {"amounts": {"currency": {"text": "CHF"}, "gross": {"text": "100,00 €"},
+                             "rates": [{"net": {"text": "100,00 $"}}]}}""");
+
+        var findings = AmountChecks.check(
+                values("\"rates\": [], \"net\": null, \"tax\": null, \"gross\": null"),
+                kind("RECHNUNG"),
+                germanSender(),
+                printed);
+
+        assertThat(findings.getFirst().fields())
+                .containsExactly("amounts.currency", "amounts.gross", "amounts.rates[0].net");
+        assertThat(findings.getFirst().found()).isEqualTo("CHF, EUR, $");
     }
 
     @Test
@@ -132,8 +186,11 @@ class AmountChecksTest {
                 {"amounts": {"rates": []}, "payment": {"dueDate": {"value": "2026-11-10"},
                  "discountDate": {"value": "2026-11-20"}}}""");
 
-        assertThat(checks(values))
-                .containsExactly(Failed.DUE_BEFORE_THE_INVOICE_DATE, Failed.DISCOUNT_AFTER_THE_DUE_DATE);
+        assertThat(AmountChecks.check(values, kind("RECHNUNG"), germanSender(), json.readTree("{}")).stream()
+                        .map(Finding::fields))
+                .containsExactly(
+                        List.of("identity.invoiceDate", "payment.dueDate"),
+                        List.of("payment.dueDate", "payment.discountDate"));
     }
 
     // A doubtful value is a reason of its own already: checked with, it would only add a second one. A misread year
@@ -166,10 +223,46 @@ class AmountChecksTest {
 
         var discount = judged(sample(
                 answer -> "2 %".equals(answer.at("/payment/discountRate/text").asString(null))));
+        assertThat(discount.at("/values/payment.discountAmount").isObject()).isTrue();
         assertThat(discount.at("/values/payment.discountAmount/confidence").isMissingNode())
+                .isTrue();
+        assertThat(discount.at("/values/payment.discountAmount/doubts").isArray())
                 .isTrue();
         assertThat(discount.at("/values/payment.discountAmount/doubts").isEmpty())
                 .isTrue();
+        // A choice is judged under its own name, by its evidence's confidence.
+        var card = judged(sample(
+                answer -> "CARD".equals(answer.at("/payment/method/value").asString(null))
+                        && answer.at("/payment/method/evidence").isObject()));
+        assertThat(card.at("/values/payment.method/confidence").isInt()).isTrue();
+        assertThat(card.at("/values/payment.method.evidence").isMissingNode()).isTrue();
+    }
+
+    // A value not printed is not judged; a confidence the schema does not allow fails the step, naming call B.
+    @Test
+    void judgesNoValueThatIsNotPrintedAndRefusesAConfidenceOutOfBounds() {
+        var blank = json.readTree("""
+                {"amounts": {"rates": [], "gross": {"text": " ", "confidence": 40}}, "payment": {}}""");
+        var empty = json.readTree("{\"amounts\": {\"rates\": []}, \"payment\": {}, \"computed\": {}}");
+        // Computed where the answer has a blank text: judged as computed, without the blank's confidence.
+        var computed = json.readTree("""
+                {"amounts": {"rates": [], "gross": {"value": "1.00"}}, "payment": {},
+                 "computed": {"amounts.gross": {"rule": "GROSS_LESS_ADVANCES"}}}""");
+        JsonNode computedOverBlank = json.valueToTree(
+                Assessment.amounts(blank, computed, kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT));
+        assertThat(computedOverBlank.at("/values/amounts.gross").isObject()).isTrue();
+        assertThat(computedOverBlank.at("/values/amounts.gross/confidence").isMissingNode())
+                .isTrue();
+        JsonNode judged = json.valueToTree(
+                Assessment.amounts(blank, empty, kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT));
+        assertThat(judged.at("/values").size()).isZero();
+
+        var wild = json.readTree("""
+                {"amounts": {"rates": [], "gross": {"text": "1,00 €", "confidence": 101}}, "payment": {}}""");
+        assertThatThrownBy(() -> Assessment.amounts(
+                        wild, empty, kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT))
+                .isInstanceOf(AmountNormalisation.NotAsCallBGivesIt.class)
+                .hasMessageContaining("call B");
     }
 
     private JsonNode judged(Path callB) {
@@ -220,7 +313,11 @@ class AmountChecksTest {
     }
 
     private JsonNode values(String amounts) {
-        return json.readTree("{\"amounts\": {" + amounts + "}, \"payment\": {}}");
+        return values(amounts, "{}");
+    }
+
+    private JsonNode values(String amounts, String computed) {
+        return json.readTree("{\"amounts\": {" + amounts + "}, \"payment\": {}, \"computed\": " + computed + "}");
     }
 
     private JsonNode kind(String kind) {
