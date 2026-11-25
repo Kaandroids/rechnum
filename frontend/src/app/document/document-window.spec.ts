@@ -431,6 +431,51 @@ describe('DocumentWindow', () => {
       });
     });
 
+    // Call B's values too (ADR 0050): the amounts typed, the payment method chosen.
+    it('enters the amounts and the payment method with the invoice', async () => {
+      const { http } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      button('Enter by hand')!.click();
+      await settle();
+      await settle();
+
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4711');
+      typeInto('identity.invoiceDate', '16.11.2026');
+      (document.getElementById('entry-head-sender') as HTMLButtonElement).click();
+      await settle();
+      typeInto('sender.name', 'Kaiser Bürobedarf GmbH');
+      (document.getElementById('entry-head-amounts') as HTMLButtonElement).click();
+      (document.getElementById('entry-head-payment') as HTMLButtonElement).click();
+      await settle();
+      typeInto('amounts.gross', '119,00 €');
+      // How to type an amount and a rate, as for a date.
+      expect(text()).toContain('Such as 1.234,56 €');
+      expect(text()).toContain('Such as 19 %');
+      const method = window().querySelector<HTMLSelectElement>('[data-field="payment.method"]')!;
+      expect(Array.from(method.options, (option) => option.text.trim())).toEqual([
+        'not on the document',
+        'Transfer',
+        'Direct debit',
+        'Card',
+        'Cash',
+        'PayPal',
+        'Other',
+      ]);
+      method.value = 'CARD';
+      method.dispatchEvent(new Event('change'));
+      button('Save')!.click();
+      await settle();
+
+      expect(http.expectOne({ url: INVOICES, method: 'POST' }).request.body.values).toEqual({
+        'identity.invoiceNumber': 'RE-2026-11-4711',
+        'identity.invoiceDate': '16.11.2026',
+        'sender.name': 'Kaiser Bürobedarf GmbH',
+        'amounts.gross': '119,00 €',
+        'payment.method': 'CARD',
+      });
+    });
+
     // Grouped as the edit form: the identity open, the others to open; a needed value in a closed
     // group opens it when saving.
     it('opens the identity only, and a group with a needed value missing on saving', async () => {

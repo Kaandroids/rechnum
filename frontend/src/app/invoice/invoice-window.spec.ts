@@ -79,6 +79,47 @@ function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
   };
 }
 
+/** The invoice with call B's values: one rate, a wrong sum, a cash discount computed, the tax case. */
+function amounts(): InvoiceDetail {
+  const invoice = detail({
+    status: 'ACTION_NEEDED',
+    computed: [
+      {
+        field: 'payment.discountAmount',
+        value: '30.94',
+        rule: 'DISCOUNT_OF_TOTAL',
+        from: ['payment.discountRate', 'amounts.gross'],
+        doubts: [],
+      },
+    ],
+    taxCase: {
+      taxCase: 'REGULAR',
+      reasons: [
+        { reason: 'TAX_SHOWN', field: 'amounts.tax' },
+        { reason: 'SENDER_IN_GERMANY', field: 'sender.vatId', country: 'DE' },
+      ],
+    },
+  });
+  return {
+    ...invoice,
+    values: [
+      ...invoice.values,
+      value('amounts.currency', '€', { value: 'EUR' }),
+      value('amounts.rates[0].rate', '19 %', { value: '19' }),
+      value('amounts.rates[0].net', '1.242,90 €', { value: '1242.90' }),
+      value('amounts.rates[0].tax', '236,15 €', { value: '236.15' }),
+      value('amounts.net', '1.242,90 €', { value: '1242.90' }),
+      value('amounts.tax', '236,15 €', { value: '236.15' }),
+      value('amounts.gross', '1.546,97 €', {
+        value: '1546.97',
+        doubts: ['NET_AND_TAX_ARE_NOT_GROSS'],
+      }),
+      value('payment.discountRate', '2 %', { value: '2' }),
+      value('payment.method', 'Konto', { value: 'TRANSFER' }),
+    ],
+  };
+}
+
 /** The invoice without these values, as one whose document does not print them. */
 function without(...fields: string[]): InvoiceDetail {
   const invoice = detail();
@@ -180,9 +221,44 @@ describe('InvoiceWindow', () => {
     )!;
   }
 
+  function head(group: string): HTMLButtonElement {
+    return document.getElementById(`head-${group}`) as HTMLButtonElement;
+  }
+
   function row(key: string): string {
     return text(document.getElementById(`value-${key}`)!);
   }
+
+  // Call B's values (design canvas version 137): read, computed with "=", and the tax case as a hint.
+  it('shows the amounts, the payment and the tax', async () => {
+    const { http } = await open();
+    await loaded(http, amounts());
+
+    head('amounts').click();
+    await settle();
+    expect(row('net')).toBe('Net total 1.242,90 € 98 % ✓ Found on the document');
+    expect(row('tax')).toBe('VAT 19 % 236,15 € 98 % ✓ Found on the document');
+    expect(row('gross')).toContain('1.546,97 € 98 % ◆ Please check');
+    expect(row('gross')).toContain('Net total and VAT do not add up to the gross total');
+
+    head('payment').click();
+    await settle();
+    expect(row('discountAmount')).toBe(
+      // Said once: the mark has no words of its own.
+      'Cash discount amount €30.94 computed: 2 % of 1.546,97 € =',
+    );
+    expect(row('method')).toContain('Transfer chosen from: Transfer');
+
+    head('tax').click();
+    await settle();
+    expect(row('case')).toContain('Regular taxation, 19 %');
+    expect(row('case')).toContain('because: VAT shown · sender in Germany.');
+    expect(row('note')).toBe('Tax note not on the document');
+    // Closed, the amounts said how many of their values to check.
+    head('amounts').click();
+    await settle();
+    expect(text(head('amounts'))).toBe('Amounts ◆ 1 1 to check');
+  });
 
   // ADR 0049: where it came from, only when a person entered it.
   it('says in the head that a person entered the invoice', async () => {
@@ -218,7 +294,15 @@ describe('InvoiceWindow', () => {
     const groups = Array.from(window().querySelectorAll('h4 button')).map(
       (each) => `${text(each)} ${each.getAttribute('aria-expanded')}`,
     );
-    expect(groups).toEqual(['Document true', 'Identity false', 'Sender false', 'Recipient false']);
+    expect(groups).toEqual([
+      'Document true',
+      'Identity false',
+      'Sender false',
+      'Recipient false',
+      'Amounts false',
+      'Payment false',
+      'Tax false',
+    ]);
     expect(row('kind')).toBe('Kind Invoice 99 %');
     expect(row('several')).toBe('One document in the file Yes 99 %');
 
@@ -1142,6 +1226,37 @@ describe('InvoiceWindow', () => {
       button('Number 3 on the document: Service period: start').click();
       await settle();
       expect(tags().find((tag) => tag.label === '4')?.left).toBe('calc(50% - 6px)');
+    });
+
+    // A choice is picked among its options and sent as its option (ADR 0050).
+    it('changes the payment method by choosing it', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, amounts());
+      button('Edit Payment').click();
+      await settle();
+
+      const method = window().querySelector<HTMLSelectElement>('[data-field="payment.method"]')!;
+      expect(method.value).toBe('TRANSFER');
+      method.value = 'CASH';
+      method.dispatchEvent(new Event('change'));
+      button('Save').click();
+      await settle();
+
+      expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
+        'payment.method': 'CASH',
+      });
+    });
+
+    // What a rule computed and the tax case are not typed: they follow.
+    it('offers the amounts to change, not what was computed', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, amounts());
+      button('Edit Amounts').click();
+      await settle();
+
+      expect(window().querySelector('[data-field="amounts.gross"]')).not.toBeNull();
+      expect(window().querySelector('[data-field="payment.discountAmount"]')).toBeNull();
+      expect(text()).toContain('Amounts is being edited');
     });
   });
 

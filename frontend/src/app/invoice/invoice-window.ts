@@ -377,15 +377,36 @@ const REASONS: ValueChange.ReasonEnum[] = [
                         @for (field of fieldsInEdit(); track field.field) {
                           <div class="relative">
                             <ui-form-field [label]="field.label">
-                              <input
-                                uiInput
-                                [attr.data-field]="field.field"
-                                maxlength="500"
-                                [value]="draft()[field.field] ?? field.text"
-                                (input)="type(field.field, $any($event.target).value)"
-                                (focus)="editFocus.set(field.field)"
-                                (blur)="editFocus.set(null)"
-                              />
+                              @if (field.options) {
+                                <select
+                                  uiSelect
+                                  [attr.data-field]="field.field"
+                                  (change)="type(field.field, $any($event.target).value)"
+                                  (focus)="editFocus.set(field.field)"
+                                  (blur)="editFocus.set(null)"
+                                >
+                                  @for (option of field.options; track option.value) {
+                                    <option
+                                      [value]="option.value"
+                                      [selected]="
+                                        (draft()[field.field] ?? field.text) === option.value
+                                      "
+                                    >
+                                      {{ option.label }}
+                                    </option>
+                                  }
+                                </select>
+                              } @else {
+                                <input
+                                  uiInput
+                                  [attr.data-field]="field.field"
+                                  maxlength="500"
+                                  [value]="draft()[field.field] ?? field.text"
+                                  (input)="type(field.field, $any($event.target).value)"
+                                  (focus)="editFocus.set(field.field)"
+                                  (blur)="editFocus.set(null)"
+                                />
+                              }
                             </ui-form-field>
                             <!-- At the field's top right, on its label's line: the number turns its twin on the
                                  page off and on, where the page is crowded. -->
@@ -472,7 +493,9 @@ const REASONS: ValueChange.ReasonEnum[] = [
                                 <span class="text-sm font-bold wrap-anywhere">{{ row.value }}</span>
                               }
                               @if (row.derived) {
-                                <span class="text-xs text-muted">{{ row.derived }}</span>
+                                <span class="text-xs whitespace-pre-line text-muted">{{
+                                  row.derived
+                                }}</span>
                               }
                             </dd>
                             <dd class="flex items-center gap-1.5 pt-px">
@@ -493,6 +516,11 @@ const REASONS: ValueChange.ReasonEnum[] = [
                                   >✎</span
                                 >
                                 <span class="sr-only" i18n>Changed by hand</span>
+                              } @else if (row.computed) {
+                                <!-- No words of its own: the note under the value says "computed: …" already. -->
+                                <span class="text-sm font-extrabold text-muted" aria-hidden="true"
+                                  >=</span
+                                >
                               } @else if (row.found) {
                                 <span
                                   class="text-sm font-extrabold text-success-mark"

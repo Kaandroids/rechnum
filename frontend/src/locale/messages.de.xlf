@@ -12,6 +12,12 @@
         <target>Aktion nötig</target>
       </segment>
     </unit>
+    <unit id="1045189801684393618">
+      <segment state="translated">
+        <source>computed: the only rate, so the totals are its own</source>
+        <target>berechnet: der einzige Satz, die Summen sind also seine</target>
+      </segment>
+    </unit>
     <unit id="1116292907767978556">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -36,6 +42,18 @@
         <target>Seitenleiste einklappen</target>
       </segment>
     </unit>
+    <unit id="1153788834558806599">
+      <segment state="translated">
+        <source>computed: the sum of all rates</source>
+        <target>berechnet: Summe aller Sätze</target>
+      </segment>
+    </unit>
+    <unit id="1154605974674168171">
+      <segment state="translated">
+        <source>Refund by</source>
+        <target>Erstattung bis</target>
+      </segment>
+    </unit>
     <unit id="1155146537618256690">
       <segment state="translated">
         <source>Invoices come about by themselves: as soon as documents in the inbox are analysed, each invoice found appears here.</source>
@@ -52,6 +70,12 @@
       <segment state="translated">
         <source>Cannot be analysed: the file is damaged.</source>
         <target>Kann nicht analysiert werden: Die Datei ist beschädigt.</target>
+      </segment>
+    </unit>
+    <unit id="1205693122660708551">
+      <segment state="translated">
+        <source>Rate <ph id="0" equiv="number" disp="number"/>: net amount</source>
+        <target>Satz <ph id="0" equiv="number" disp="number"/>: Nettobetrag</target>
       </segment>
     </unit>
     <unit id="1214672368671071012">
@@ -72,10 +96,22 @@
         <target>Kann nicht analysiert werden: Die Datei ist zu groß oder zu aufwendig.</target>
       </segment>
     </unit>
+    <unit id="1239482498563043550">
+      <segment state="translated">
+        <source>Note on reverse charge</source>
+        <target>Hinweis auf Reverse Charge</target>
+      </segment>
+    </unit>
     <unit id="1244184589216515225">
       <segment state="translated">
         <source>Load more invoices</source>
         <target>Weitere Rechnungen laden</target>
+      </segment>
+    </unit>
+    <unit id="1257341081524794429">
+      <segment state="translated">
+        <source>computed: gross total less VAT</source>
+        <target>berechnet: Summe brutto abzüglich USt</target>
       </segment>
     </unit>
     <unit id="1258715745774406204">
@@ -132,6 +168,12 @@
         <target>Erneut senden: Einladung an <ph id="0" equiv="email" disp="invitation.email"/></target>
       </segment>
     </unit>
+    <unit id="1311412951321156135">
+      <segment state="translated">
+        <source>Cash discount until</source>
+        <target>Skonto bis</target>
+      </segment>
+    </unit>
     <unit id="1314532926174851924">
       <segment state="translated">
         <source>This change cannot be saved: close the invoice and open it again.</source>
@@ -150,10 +192,22 @@
         <target>Keine Rechnung</target>
       </segment>
     </unit>
+    <unit id="1323882346347159497">
+      <segment state="translated">
+        <source>The check digits of this IBAN do not fit: please compare it with the document before you pay.</source>
+        <target>Die Prüfziffer dieser IBAN stimmt nicht: Bitte vergleichen Sie sie mit dem Beleg, bevor Sie überweisen.</target>
+      </segment>
+    </unit>
     <unit id="1326250887783164173">
       <segment state="translated">
         <source>declined the invitation.</source>
         <target>hat die Einladung abgelehnt.</target>
+      </segment>
+    </unit>
+    <unit id="1333153913306039026">
+      <segment state="translated">
+        <source>computed: <ph id="0" equiv="rate" disp="rate"/> of <ph id="1" equiv="gross" disp="gross"/></source>
+        <target>berechnet: <ph id="0" equiv="rate" disp="rate"/> von <ph id="1" equiv="gross" disp="gross"/></target>
       </segment>
     </unit>
     <unit id="1354488011534618902">
@@ -256,10 +310,22 @@
         <target>Am</target>
       </segment>
     </unit>
+    <unit id="8998802692531239500">
+      <segment state="translated">
+        <source>The reasons have no place on the document.</source>
+        <target>Die Gründe haben keine Stelle auf dem Beleg.</target>
+      </segment>
+    </unit>
     <unit id="1431416938026210429">
       <segment state="translated">
         <source>Password</source>
         <target>Passwort</target>
+      </segment>
+    </unit>
+    <unit id="1434783096213682629">
+      <segment state="translated">
+        <source>The invoice is due before its own date.</source>
+        <target>Die Rechnung ist vor ihrem eigenen Datum fällig.</target>
       </segment>
     </unit>
     <unit id="146511234532655197">
@@ -298,6 +364,12 @@
         <target>Zeitraum</target>
       </segment>
     </unit>
+    <unit id="150873759555627518">
+      <segment state="translated">
+        <source>Net total and VAT do not add up to the gross total: one of them is misread or miscalculated.</source>
+        <target>Summe netto und USt ergeben nicht die Summe brutto: Eine der Angaben ist falsch gelesen oder falsch gerechnet.</target>
+      </segment>
+    </unit>
     <unit id="1522506609787972779">
       <segment state="translated">
         <source>Zoom level</source>
@@ -308,6 +380,12 @@
       <segment state="translated">
         <source>Please check: the reason is under the value.</source>
         <target>Bitte prüfen: Der Grund steht unter der Angabe.</target>
+      </segment>
+    </unit>
+    <unit id="1540833819131166799">
+      <segment state="translated">
+        <source>The VAT does not fit the rate and the net amount: one of them is misread or miscalculated.</source>
+        <target>Die USt passt nicht zu Satz und Nettobetrag: Eine der Angaben ist falsch gelesen oder falsch gerechnet.</target>
       </segment>
     </unit>
     <unit id="6453098595803131790">
@@ -326,6 +404,12 @@
       <segment state="translated">
         <source>Recently opened</source>
         <target>Zuletzt geöffnet</target>
+      </segment>
+    </unit>
+    <unit id="1556058655390315498">
+      <segment state="translated">
+        <source>BIC</source>
+        <target>BIC</target>
       </segment>
     </unit>
     <unit id="1556270137829928334">
@@ -368,6 +452,12 @@
       <segment state="translated">
         <source>All</source>
         <target>Alles</target>
+      </segment>
+    </unit>
+    <unit id="162838114924655453">
+      <segment state="translated">
+        <source>This is not an amount rechnum can read.</source>
+        <target>Das ist kein Betrag, den rechnum lesen kann.</target>
       </segment>
     </unit>
     <unit id="1633278272166665023">
@@ -416,6 +506,12 @@
       <segment state="translated">
         <source>This invoice no longer exists, or its document is in the trash.</source>
         <target>Diese Rechnung gibt es nicht mehr, oder ihr Beleg liegt im Papierkorb.</target>
+      </segment>
+    </unit>
+    <unit id="1752835901966787357">
+      <segment state="translated">
+        <source>Rate <ph id="0" equiv="number" disp="number"/>: VAT</source>
+        <target>Satz <ph id="0" equiv="number" disp="number"/>: USt</target>
       </segment>
     </unit>
     <unit id="176582944453303482">
@@ -478,6 +574,24 @@
         <target>„<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ wird als Rechnung analysiert.</target>
       </segment>
     </unit>
+    <unit id="1882492622898576243">
+      <notes>
+        <note category="description">paid</note>
+      </notes>
+      <segment state="translated">
+        <source>paid</source>
+        <target>bezahlt</target>
+      </segment>
+    </unit>
+    <unit id="1883966103999718948">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment state="translated">
+        <source>Direct debit</source>
+        <target>Lastschrift</target>
+      </segment>
+    </unit>
     <unit id="1891099440805315549">
       <segment state="translated">
         <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
@@ -502,6 +616,12 @@
         <target>Von Hand erfassen</target>
       </segment>
     </unit>
+    <unit id="1929090931055755726">
+      <segment state="translated">
+        <source>This is not a number of days rechnum can read.</source>
+        <target>Das ist keine Anzahl Tage, die rechnum lesen kann.</target>
+      </segment>
+    </unit>
     <unit id="1934843952962746202">
       <segment state="translated">
         <source>The check digit of this VAT ID does not fit: please compare it with the document.</source>
@@ -514,6 +634,12 @@
         <target>PLZ</target>
       </segment>
     </unit>
+    <unit id="1943634095679440142">
+      <segment state="translated">
+        <source>Net at rate <ph id="0" equiv="number" disp="index + 1"/></source>
+        <target>Netto Satz <ph id="0" equiv="number" disp="index + 1"/></target>
+      </segment>
+    </unit>
     <unit id="1952731229772601491">
       <segment state="translated">
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
@@ -524,6 +650,12 @@
       <segment state="translated">
         <source>Owners and administrators can manage members.</source>
         <target>Mitglieder verwalten können Inhaber und Administratoren.</target>
+      </segment>
+    </unit>
+    <unit id="2043812569496737334">
+      <segment state="translated">
+        <source>Advance payment <ph id="0" equiv="number" disp="index + 1"/></source>
+        <target>Abschlag <ph id="0" equiv="number" disp="index + 1"/></target>
       </segment>
     </unit>
     <unit id="2047711072972209539">
@@ -542,6 +674,12 @@
       <segment state="translated">
         <source>Your name is how your team sees you in rechnum.</source>
         <target>Unter Ihrem Namen sieht Ihr Team Sie in rechnum.</target>
+      </segment>
+    </unit>
+    <unit id="2076573224371919944">
+      <segment state="translated">
+        <source>Note on travel services</source>
+        <target>Hinweis auf Reiseleistungen</target>
       </segment>
     </unit>
     <unit id="2092984207354902746">
@@ -599,6 +737,12 @@
       <segment state="translated">
         <source>Credit note</source>
         <target>Gutschrift</target>
+      </segment>
+    </unit>
+    <unit id="2153486979694590438">
+      <segment state="translated">
+        <source>The rates do not add up to this total: one of them is misread or miscalculated.</source>
+        <target>Die Sätze ergeben nicht diese Summe: Eine der Angaben ist falsch gelesen oder falsch gerechnet.</target>
       </segment>
     </unit>
     <unit id="2159130950882492111">
@@ -671,6 +815,12 @@
       <segment state="translated">
         <source>Please describe the reason in your own words.</source>
         <target>Bitte beschreiben Sie den Grund in eigenen Worten.</target>
+      </segment>
+    </unit>
+    <unit id="2285633751366262143">
+      <segment state="translated">
+        <source>computed</source>
+        <target>berechnet</target>
       </segment>
     </unit>
     <unit id="2290357708250890092">
@@ -772,6 +922,12 @@
         <target>In eigenen Worten</target>
       </segment>
     </unit>
+    <unit id="2432775116399917143">
+      <segment state="translated">
+        <source>Net at <ph id="0" equiv="rate" disp="rateText(index)"/></source>
+        <target>Netto <ph id="0" equiv="rate" disp="rateText(index)"/></target>
+      </segment>
+    </unit>
     <unit id="2488802128673382183">
       <segment state="translated">
         <source>Forgot it?</source>
@@ -808,6 +964,12 @@
         <target>Zurückziehen</target>
       </segment>
     </unit>
+    <unit id="2545923216111591074">
+      <segment state="translated">
+        <source>Gross total</source>
+        <target>Summe brutto</target>
+      </segment>
+    </unit>
     <unit id="2547486955585569345">
       <segment state="translated">
         <source>Several documents in one file: please upload them one by one</source>
@@ -832,10 +994,25 @@
         <target>Bereich</target>
       </segment>
     </unit>
+    <unit id="261330938182681156">
+      <segment state="translated">
+        <source>VAT</source>
+        <target>Umsatzsteuer</target>
+      </segment>
+    </unit>
     <unit id="2614607010577950577">
       <segment state="translated">
         <source>Overview</source>
         <target>Übersicht</target>
+      </segment>
+    </unit>
+    <unit id="2617580077225620079">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment state="translated">
+        <source>Tax</source>
+        <target>Steuer</target>
       </segment>
     </unit>
     <unit id="2618120988172402957">
@@ -872,6 +1049,12 @@
       <segment state="translated">
         <source>Member since</source>
         <target>Dabei seit</target>
+      </segment>
+    </unit>
+    <unit id="2655866165286565701">
+      <segment state="translated">
+        <source>Notes on reverse charge (§ 13b)</source>
+        <target>Hinweise auf Reverse Charge (§ 13b)</target>
       </segment>
     </unit>
     <unit id="2686999751911304140">
@@ -934,6 +1117,12 @@
         <target>Keine Einträge für diese Auswahl.</target>
       </segment>
     </unit>
+    <unit id="2822492198168336756">
+      <segment state="translated">
+        <source>Cash discount amount</source>
+        <target>Skonto-Betrag</target>
+      </segment>
+    </unit>
     <unit id="2867415718051666925">
       <segment state="translated">
         <source>Leave anyway</source>
@@ -970,10 +1159,25 @@
         <target>Mit dieser Adresse gibt es noch kein Konto. Legen Sie es jetzt an, dann sind Sie sofort dabei.</target>
       </segment>
     </unit>
+    <unit id="3009115114130700234">
+      <notes>
+        <note category="description">paid</note>
+      </notes>
+      <segment state="translated">
+        <source>collected by direct debit</source>
+        <target>per Lastschrift eingezogen</target>
+      </segment>
+    </unit>
     <unit id="3009430959155898399">
       <segment state="translated">
         <source>Newest entry then</source>
         <target>Damals neuester Eintrag</target>
+      </segment>
+    </unit>
+    <unit id="304360023230847944">
+      <segment state="translated">
+        <source>Payment reference</source>
+        <target>Verwendungszweck</target>
       </segment>
     </unit>
     <unit id="3060799438695159300">
@@ -1000,6 +1204,12 @@
         <target>Protokoll</target>
       </segment>
     </unit>
+    <unit id="6278415708319162185">
+      <segment state="translated">
+        <source>Such as 1.234,56 €</source>
+        <target>Etwa 1.234,56 €</target>
+      </segment>
+    </unit>
     <unit id="6279799473546702884">
       <segment state="translated">
         <source>Possibly a duplicate</source>
@@ -1024,10 +1234,22 @@
         <target>Hochgeladen von</target>
       </segment>
     </unit>
+    <unit id="3116061342285670597">
+      <segment state="translated">
+        <source>Regular taxation, <ph id="0" equiv="rates" disp="new Intl.ListFormat(locale, { type: &apos;conjunction&apos; }).format(rates)"/></source>
+        <target>Regelbesteuert, <ph id="0" equiv="rates" disp="new Intl.ListFormat(locale, { type: &apos;conjunction&apos; }).format(rates)"/></target>
+      </segment>
+    </unit>
     <unit id="3121331443110101627">
       <segment state="translated">
         <source>rechnum does not know this country by this name.</source>
         <target>Dieses Land kennt rechnum unter diesem Namen nicht.</target>
+      </segment>
+    </unit>
+    <unit id="3124041681359125068">
+      <segment state="translated">
+        <source>Computed from values that have no place on the document.</source>
+        <target>Berechnet aus Angaben, die keine Stelle auf dem Beleg haben.</target>
       </segment>
     </unit>
     <unit id="3136712122297844293">
@@ -1064,6 +1286,12 @@
       <segment state="translated">
         <source>Inbox · rechnum</source>
         <target>Eingang · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="3216024844173735471">
+      <segment state="translated">
+        <source>Note on the margin scheme</source>
+        <target>Hinweis auf Differenzbesteuerung</target>
       </segment>
     </unit>
     <unit id="3221703638828955024">
@@ -1153,6 +1381,12 @@
         <target>Melden Sie sich an. Den Rest erledigen wir.</target>
       </segment>
     </unit>
+    <unit id="338654861666440862">
+      <segment state="translated">
+        <source>The cash discount runs past the due date.</source>
+        <target>Das Skonto läuft über die Fälligkeit hinaus.</target>
+      </segment>
+    </unit>
     <unit id="3389831603997020535">
       <segment state="translated">
         <source>Make <ph id="0" equiv="name" disp="name"/> an owner?</source>
@@ -1181,6 +1415,12 @@
       <segment state="translated">
         <source>Inbox</source>
         <target>Eingang</target>
+      </segment>
+    </unit>
+    <unit id="5758509681895775887">
+      <segment state="translated">
+        <source>German VAT has no such rate: please compare it with the document.</source>
+        <target>Diesen Satz kennt die deutsche Umsatzsteuer nicht: Bitte vergleichen Sie ihn mit dem Beleg.</target>
       </segment>
     </unit>
     <unit id="5775346636203685655">
@@ -1279,6 +1519,12 @@
         <target>Diese Rechnung gibt es schon: gleicher Absender, gleiche Nummer, gleiches Datum.</target>
       </segment>
     </unit>
+    <unit id="3486023490288881645">
+      <segment state="translated">
+        <source>The totals are negative, though the document is neither a correction nor a credit note.</source>
+        <target>Die Summen sind negativ, obwohl der Beleg weder eine Korrektur noch eine Gutschrift ist.</target>
+      </segment>
+    </unit>
     <unit id="3491327562616528122">
       <segment state="translated">
         <source>We could not load your organizations. Please try again in a few minutes.</source>
@@ -1334,6 +1580,12 @@
       <segment state="translated">
         <source>Restore</source>
         <target>Zurückholen</target>
+      </segment>
+    </unit>
+    <unit id="3577593060997190514">
+      <segment state="translated">
+        <source>IBAN</source>
+        <target>IBAN</target>
       </segment>
     </unit>
     <unit id="3580994983642955443">
@@ -1480,6 +1732,18 @@
         <target>seit <ph id="0" equiv="INTERPOLATION" disp="{{ discardedAt | date: &apos;mediumDate&apos; }}"/>, wird nach dem <ph id="1" equiv="INTERPOLATION_1" disp="{{ lastDay(discardedAt) }}"/> gelöscht</target>
       </segment>
     </unit>
+    <unit id="4054490722343329362">
+      <segment state="translated">
+        <source>VAT shown</source>
+        <target>USt ausgewiesen</target>
+      </segment>
+    </unit>
+    <unit id="6584931221257161258">
+      <segment state="translated">
+        <source>Advance payment <ph id="0" equiv="number" disp="number"/>: net amount</source>
+        <target>Abschlag <ph id="0" equiv="number" disp="number"/>: Nettobetrag</target>
+      </segment>
+    </unit>
     <unit id="6586970281585607273">
       <segment state="translated">
         <source>changed the role of <ph id="0" equiv="member" disp="subject"/> from <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> to <ph id="2" equiv="after" disp="this.role(entry.newValue)"/>.</source>
@@ -1504,6 +1768,12 @@
         <target>Wird exportiert …</target>
       </segment>
     </unit>
+    <unit id="5722353260643724736">
+      <segment state="translated">
+        <source>Payment method</source>
+        <target>Zahlungsart</target>
+      </segment>
+    </unit>
     <unit id="5725365996591994374">
       <segment state="translated">
         <source>Send link</source>
@@ -1514,6 +1784,12 @@
       <segment state="translated">
         <source>Invoice</source>
         <target>Rechnung</target>
+      </segment>
+    </unit>
+    <unit id="5733624219951602662">
+      <segment state="translated">
+        <source>computed: the VAT contained in the gross amount</source>
+        <target>berechnet: die im Bruttobetrag enthaltene USt</target>
       </segment>
     </unit>
     <unit id="5734888861256751765">
@@ -1546,6 +1822,12 @@
         <target>Sie dürfen in dieser Organisation keine Rechnungen mehr ändern.</target>
       </segment>
     </unit>
+    <unit id="5847035505117481597">
+      <segment state="translated">
+        <source>Note on a triangular trade</source>
+        <target>Hinweis auf ein Dreiecksgeschäft</target>
+      </segment>
+    </unit>
     <unit id="584777877857686118">
       <segment state="translated">
         <source>This visit · 1 file</source>
@@ -1570,6 +1852,18 @@
         <target>Einladung ablehnen?</target>
       </segment>
     </unit>
+    <unit id="5912623543095444035">
+      <segment state="translated">
+        <source>The days are working days: rechnum does not count them into a date.</source>
+        <target>Die Tage sind Werktage: rechnum rechnet sie nicht in ein Datum um.</target>
+      </segment>
+    </unit>
+    <unit id="594858713261754300">
+      <segment state="translated">
+        <source>Cash discount</source>
+        <target>Skonto</target>
+      </segment>
+    </unit>
     <unit id="5968132631442328843">
       <segment state="translated">
         <source>Results</source>
@@ -1588,10 +1882,22 @@
         <target><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="number"/></target>
       </segment>
     </unit>
+    <unit id="6006615237795852243">
+      <segment state="translated">
+        <source>computed: the rate applied to the net amount</source>
+        <target>berechnet: der Satz auf den Nettobetrag</target>
+      </segment>
+    </unit>
     <unit id="6025304043847581648">
       <segment state="translated">
         <source>The other document could not be loaded.</source>
         <target>Der andere Beleg konnte nicht geladen werden.</target>
+      </segment>
+    </unit>
+    <unit id="6025944241598978474">
+      <segment state="translated">
+        <source>computed: the rate that net and gross total give</source>
+        <target>berechnet: der Satz, den Summe netto und brutto ergeben</target>
       </segment>
     </unit>
     <unit id="4300708506223703901">
@@ -1604,6 +1910,18 @@
       <segment state="translated">
         <source>invited person, without an account</source>
         <target>eingeladene Person, ohne Konto</target>
+      </segment>
+    </unit>
+    <unit id="4316652611703695863">
+      <segment state="translated">
+        <source>a tax note</source>
+        <target>ein Steuerhinweis</target>
+      </segment>
+    </unit>
+    <unit id="4327471061205783634">
+      <segment state="translated">
+        <source>Currency</source>
+        <target>Währung</target>
       </segment>
     </unit>
     <unit id="4870887661121832217">
@@ -1631,6 +1949,15 @@
       <segment state="translated">
         <source>More organizations</source>
         <target>Weitere Organisationen</target>
+      </segment>
+    </unit>
+    <unit id="435443293805862826">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment state="translated">
+        <source>Amounts</source>
+        <target>Beträge</target>
       </segment>
     </unit>
     <unit id="4358455225948940524">
@@ -1783,6 +2110,18 @@
         <target>Organisation suchen</target>
       </segment>
     </unit>
+    <unit id="4661246795343043616">
+      <segment state="translated">
+        <source>computed: the days printed, counted from the invoice date</source>
+        <target>berechnet: die gedruckten Tage ab dem Rechnungsdatum</target>
+      </segment>
+    </unit>
+    <unit id="4689033988469032635">
+      <segment state="translated">
+        <source>Note on an intra-community supply</source>
+        <target>Hinweis auf eine innergemeinschaftliche Lieferung</target>
+      </segment>
+    </unit>
     <unit id="4691887509600985309">
       <segment state="translated">
         <source>Members</source>
@@ -1823,6 +2162,12 @@
       <segment state="translated">
         <source>Loading invitations…</source>
         <target>Einladungen werden geladen…</target>
+      </segment>
+    </unit>
+    <unit id="476279984385445890">
+      <segment state="translated">
+        <source>no VAT shown</source>
+        <target>keine USt ausgewiesen</target>
       </segment>
     </unit>
     <unit id="4768749765465246664">
@@ -1879,10 +2224,22 @@
         <target>Der Papierkorb ist leer</target>
       </segment>
     </unit>
+    <unit id="487825622338109282">
+      <segment state="translated">
+        <source>Notes on a tax exemption</source>
+        <target>Hinweise auf eine Steuerbefreiung</target>
+      </segment>
+    </unit>
     <unit id="4879787332391854647">
       <segment state="translated">
         <source>Load older entries</source>
         <target>Ältere Einträge laden</target>
+      </segment>
+    </unit>
+    <unit id="4886804862632753427">
+      <segment state="translated">
+        <source>This sign stands for more than one currency: please compare it with the document.</source>
+        <target>Dieses Zeichen steht für mehr als eine Währung: Bitte vergleichen Sie es mit dem Beleg.</target>
       </segment>
     </unit>
     <unit id="488890027546751667">
@@ -1897,10 +2254,25 @@
         <target>Bitte die Rechnungsnummer angeben.</target>
       </segment>
     </unit>
+    <unit id="4892553839051604445">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment state="translated">
+        <source>Payment</source>
+        <target>Zahlung</target>
+      </segment>
+    </unit>
     <unit id="4902015375534811388">
       <segment state="translated">
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
         <target>Der Link funktioniert dann nicht mehr. Für einen späteren Beitritt braucht <ph id="0" equiv="email" disp="invitation.email"/> eine neue Einladung.</target>
+      </segment>
+    </unit>
+    <unit id="4908668018643294167">
+      <segment state="translated">
+        <source>Payment term in days</source>
+        <target>Zahlungsziel in Tagen</target>
       </segment>
     </unit>
     <unit id="4908932208058171785">
@@ -1933,6 +2305,12 @@
         <target>Verwenden Sie höchstens 128 Zeichen.</target>
       </segment>
     </unit>
+    <unit id="4951833237069297268">
+      <segment state="translated">
+        <source>A BIC is not built like this.</source>
+        <target>Eine BIC ist nicht so aufgebaut.</target>
+      </segment>
+    </unit>
     <unit id="4970933334544639083">
       <segment state="translated">
         <source>More documents loaded: <ph id="0" equiv="count" disp="page.documents.length"/>.</source>
@@ -1957,6 +2335,12 @@
         <target>Verlassen: <ph id="0" equiv="organization" disp="this.organizations.current()?.name"/></target>
       </segment>
     </unit>
+    <unit id="5007832205663848470">
+      <segment state="translated">
+        <source>chosen from: <ph id="0" equiv="options" disp="options.map(label).join(&apos;, &apos;)"/></source>
+        <target>gewählt aus: <ph id="0" equiv="options" disp="options.map(label).join(&apos;, &apos;)"/></target>
+      </segment>
+    </unit>
     <unit id="5029244883907487277">
       <segment state="translated">
         <source>Enter your first name.</source>
@@ -1973,6 +2357,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
         <target><ph id="0" equiv="name" disp="name"/> hat jetzt die Rolle <ph id="1" equiv="role" disp="roleLabel(role)"/>.</target>
+      </segment>
+    </unit>
+    <unit id="1002816278279400456">
+      <segment state="translated">
+        <source>This amount can be read in two ways: please compare it with the document.</source>
+        <target>Dieser Betrag lässt sich auf zwei Arten lesen: Bitte vergleichen Sie ihn mit dem Beleg.</target>
       </segment>
     </unit>
     <unit id="1010483813445982792">
@@ -2035,6 +2425,12 @@
         <target>Dieselbe Rechnung wie <ph id="0" equiv="number" disp="number"/>, die im Papierkorb liegt</target>
       </segment>
     </unit>
+    <unit id="5200027088383325879">
+      <segment state="translated">
+        <source>Rate <ph id="0" equiv="number" disp="number"/>: VAT rate</source>
+        <target>Satz <ph id="0" equiv="number" disp="number"/>: Steuersatz</target>
+      </segment>
+    </unit>
     <unit id="5203279511751768967">
       <segment state="translated">
         <source>From</source>
@@ -2047,6 +2443,12 @@
         <target>Anmelden</target>
       </segment>
     </unit>
+    <unit id="5220449289255914732">
+      <segment state="translated">
+        <source>This is not a rate rechnum can read.</source>
+        <target>Das ist kein Steuersatz, den rechnum lesen kann.</target>
+      </segment>
+    </unit>
     <unit id="5240157043716703007">
       <segment state="translated">
         <source>Invoice without a number</source>
@@ -2057,6 +2459,15 @@
       <segment state="translated">
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
         <target>Zu viele Versuche. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> Minuten erneut.</target>
+      </segment>
+    </unit>
+    <unit id="525378870317084455">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment state="translated">
+        <source>PayPal</source>
+        <target>PayPal</target>
       </segment>
     </unit>
     <unit id="5256143210368584338">
@@ -2089,6 +2500,12 @@
         <target>In den Papierkorb</target>
       </segment>
     </unit>
+    <unit id="5324954780477164519">
+      <segment state="translated">
+        <source>sender in Germany</source>
+        <target>Absender in Deutschland</target>
+      </segment>
+    </unit>
     <unit id="5328956594846283441">
       <segment state="translated">
         <source>Change the organization&apos;s details, invite and manage members.</source>
@@ -2111,6 +2528,12 @@
       <segment state="translated">
         <source>The same invoice as one in the trash</source>
         <target>Dieselbe Rechnung wie eine im Papierkorb</target>
+      </segment>
+    </unit>
+    <unit id="5368520601859172614">
+      <segment state="translated">
+        <source>In short, as on the document: for the statement of the supply an invoice must make (§ 14 Abs. 4 Nr. 5 UStG)</source>
+        <target>Kurz, wie auf dem Beleg: für die Pflichtangabe der Leistung (§ 14 Abs. 4 Nr. 5 UStG)</target>
       </segment>
     </unit>
     <unit id="5377078063439833222">
@@ -2161,10 +2584,22 @@
         <target>Eine angeklickte Angabe: Sie bleibt markiert.</target>
       </segment>
     </unit>
+    <unit id="5434541393464001725">
+      <segment state="translated">
+        <source>Notes on an intra-community acquisition</source>
+        <target>Hinweise auf einen innergemeinschaftlichen Erwerb</target>
+      </segment>
+    </unit>
     <unit id="5461568368723854398">
       <segment state="translated">
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
         <target>Details zu Eintrag Nr. <ph id="0" equiv="position" disp="entry.position"/></target>
+      </segment>
+    </unit>
+    <unit id="5495986996692194124">
+      <segment state="translated">
+        <source>sender in <ph id="0" equiv="country" disp="country"/>, in the EU</source>
+        <target>Absender in <ph id="0" equiv="country" disp="country"/>, in der EU</target>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -2204,6 +2639,12 @@
       <segment state="translated">
         <source>You have exported often in the last hour. Please try again in a minute.</source>
         <target>Sie haben in der letzten Stunde oft exportiert. Bitte versuchen Sie es in einer Minute erneut.</target>
+      </segment>
+    </unit>
+    <unit id="4075421068826394855">
+      <segment state="translated">
+        <source>Tax note</source>
+        <target>Steuerhinweis</target>
       </segment>
     </unit>
     <unit id="4081076425717376057">
@@ -2290,6 +2731,12 @@
         <target>Gesamter Zeitraum</target>
       </segment>
     </unit>
+    <unit id="5611930015500103572">
+      <segment state="translated">
+        <source>Regular taxation</source>
+        <target>Regelbesteuert</target>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment state="translated">
         <source>VAT amount is correct</source>
@@ -2321,6 +2768,21 @@
       <segment state="translated">
         <source>Compare with the original</source>
         <target>Mit dem Original vergleichen</target>
+      </segment>
+    </unit>
+    <unit id="5683764122721956978">
+      <segment state="translated">
+        <source>Such as 19 %</source>
+        <target>Etwa 19 %</target>
+      </segment>
+    </unit>
+    <unit id="5691966639616932851">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment state="translated">
+        <source>Card</source>
+        <target>Karte</target>
       </segment>
     </unit>
     <unit id="5695157036278702587">
@@ -2361,6 +2823,12 @@
       <segment state="translated">
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
         <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> erneuern</target>
+      </segment>
+    </unit>
+    <unit id="6059234996867110866">
+      <segment state="translated">
+        <source>Note on a small business</source>
+        <target>Hinweis auf Kleinunternehmer</target>
       </segment>
     </unit>
     <unit id="606020276180690038">
@@ -2516,10 +2984,22 @@
         <target>Server in der EU</target>
       </segment>
     </unit>
+    <unit id="6291504319734807749">
+      <segment state="translated">
+        <source>computed: the days printed, counted from the day the document arrived</source>
+        <target>berechnet: die gedruckten Tage ab dem Eingang des Belegs</target>
+      </segment>
+    </unit>
     <unit id="6297950127540572260">
       <segment state="translated">
         <source>Member</source>
         <target>Mitglied</target>
+      </segment>
+    </unit>
+    <unit id="6302966311579233196">
+      <segment state="translated">
+        <source>The amount is negative: you get money back.</source>
+        <target>Der Betrag ist negativ: Sie bekommen Geld zurück.</target>
       </segment>
     </unit>
     <unit id="6304363979462684983">
@@ -2538,6 +3018,12 @@
       <segment state="translated">
         <source>We could not sign you out. Please try again.</source>
         <target>Die Abmeldung hat nicht geklappt. Bitte versuchen Sie es erneut.</target>
+      </segment>
+    </unit>
+    <unit id="6313138903296458009">
+      <segment state="translated">
+        <source>VAT shown, but not readable</source>
+        <target>USt ausgewiesen, aber nicht lesbar</target>
       </segment>
     </unit>
     <unit id="6345091572552883764">
@@ -2574,6 +3060,12 @@
       <segment state="translated">
         <source>Too many attempts. Please try again in a minute.</source>
         <target>Zu viele Versuche. Bitte versuchen Sie es in einer Minute erneut.</target>
+      </segment>
+    </unit>
+    <unit id="6391515144583935159">
+      <segment state="translated">
+        <source>Notes on a small business (§ 19)</source>
+        <target>Hinweise auf Kleinunternehmer (§ 19)</target>
       </segment>
     </unit>
     <unit id="6398208736739483730">
@@ -2696,6 +3188,18 @@
         <target>Eigene Eingabe korrigiert</target>
       </segment>
     </unit>
+    <unit id="6737859089178865375">
+      <segment state="translated">
+        <source>VAT <ph id="0" equiv="rate" disp="rateText(rates[0])"/></source>
+        <target>Umsatzsteuer <ph id="0" equiv="rate" disp="rateText(rates[0])"/></target>
+      </segment>
+    </unit>
+    <unit id="6738587054017049592">
+      <segment state="translated">
+        <source>The amounts are printed in more than one currency.</source>
+        <target>Die Beträge sind in mehr als einer Währung gedruckt.</target>
+      </segment>
+    </unit>
     <unit id="6770769801335635194">
       <segment state="translated">
         <source>Restore</source>
@@ -2750,6 +3254,18 @@
         <target>Geprüft: Der Beleg bleibt, bis die Prüfung zurückgenommen wird.</target>
       </segment>
     </unit>
+    <unit id="6846893236220457176">
+      <segment state="translated">
+        <source>The gross total less the advance payments is not the amount payable.</source>
+        <target>Die Summe brutto abzüglich der Abschläge ist nicht der Zahlbetrag.</target>
+      </segment>
+    </unit>
+    <unit id="6847576329655857925">
+      <segment state="translated">
+        <source>sender in <ph id="0" equiv="country" disp="country"/>, outside the EU</source>
+        <target>Absender in <ph id="0" equiv="country" disp="country"/>, außerhalb der EU</target>
+      </segment>
+    </unit>
     <unit id="6855409030977157389">
       <segment state="translated">
         <source>What the marks mean</source>
@@ -2766,6 +3282,18 @@
       <segment state="translated">
         <source>The analysis failed.</source>
         <target>Analyse fehlgeschlagen.</target>
+      </segment>
+    </unit>
+    <unit id="6899765752046903604">
+      <segment state="translated">
+        <source>Cash discount in days</source>
+        <target>Skonto in Tagen</target>
+      </segment>
+    </unit>
+    <unit id="692769135412248457">
+      <segment state="translated">
+        <source>Advance payment <ph id="0" equiv="number" disp="number"/>: VAT</source>
+        <target>Abschlag <ph id="0" equiv="number" disp="number"/>: USt</target>
       </segment>
     </unit>
     <unit id="6932865105766151309">
@@ -2796,6 +3324,12 @@
       <segment state="translated">
         <source>a member</source>
         <target>ein Mitglied</target>
+      </segment>
+    </unit>
+    <unit id="6992750076155424882">
+      <segment state="translated">
+        <source>An IBAN is not built like this.</source>
+        <target>Eine IBAN ist nicht so aufgebaut.</target>
       </segment>
     </unit>
     <unit id="2908344970875341826">
@@ -2888,6 +3422,12 @@
         <target><ph id="0" equiv="fileName" disp="upload.file.name"/> wird hochgeladen</target>
       </segment>
     </unit>
+    <unit id="7073103781873242130">
+      <segment state="translated">
+        <source>note “<ph id="0" equiv="note" disp="note"/>”</source>
+        <target>Hinweis „<ph id="0" equiv="note" disp="note"/>“</target>
+      </segment>
+    </unit>
     <unit id="7074971123367450361">
       <segment state="translated">
         <source><ph id="0" equiv="kind" disp="kind"/> <ph id="1" equiv="number" disp="number"/> of <ph id="2" equiv="date" disp="date"/></source>
@@ -2916,6 +3456,12 @@
       <segment state="translated">
         <source>no. <ph id="0" equiv="position" disp="String(head.position)"/>, checksum <ph id="1" equiv="hash" disp="String(head.hash)"/></source>
         <target>Nr. <ph id="0" equiv="position" disp="String(head.position)"/>, Prüfsumme <ph id="1" equiv="hash" disp="String(head.hash)"/></target>
+      </segment>
+    </unit>
+    <unit id="7135025634118569572">
+      <segment state="translated">
+        <source>the document does not say where the sender is</source>
+        <target>der Beleg sagt nicht, wo der Absender sitzt</target>
       </segment>
     </unit>
     <unit id="7141664613387690457">
@@ -2955,6 +3501,12 @@
       <segment state="translated">
         <source>Former member</source>
         <target>Ehemaliges Mitglied</target>
+      </segment>
+    </unit>
+    <unit id="7196490246783241097">
+      <segment state="translated">
+        <source>Notes on the margin scheme</source>
+        <target>Hinweise auf Differenzbesteuerung</target>
       </segment>
     </unit>
     <unit id="7203970842767770783">
@@ -3041,6 +3593,12 @@
         <target>Sie können sich jetzt mit Ihrer E-Mail-Adresse und Ihrem Passwort anmelden.</target>
       </segment>
     </unit>
+    <unit id="7338690314848833539">
+      <segment state="translated">
+        <source>Only a hint from the document: the booking key is set later by the account assignment.</source>
+        <target>Nur ein Hinweis aus dem Beleg: Den Buchungsschlüssel legt später die Kontierung fest.</target>
+      </segment>
+    </unit>
     <unit id="6103338866465030014">
       <segment state="translated">
         <source>Not uploaded: you may no longer upload documents in this organization.</source>
@@ -3063,6 +3621,12 @@
       <segment state="translated">
         <source>not on the document</source>
         <target>nicht auf dem Beleg</target>
+      </segment>
+    </unit>
+    <unit id="7416433954191117805">
+      <segment state="translated">
+        <source>computed: the currency of the gross total</source>
+        <target>berechnet: die Währung der Summe brutto</target>
       </segment>
     </unit>
     <unit id="7454909008150139834">
@@ -3119,10 +3683,22 @@
         <target>USt-IdNr. gültig</target>
       </segment>
     </unit>
+    <unit id="7569746344981015008">
+      <segment state="translated">
+        <source>VAT total</source>
+        <target>Summe USt</target>
+      </segment>
+    </unit>
     <unit id="758782614059773492">
       <segment state="translated">
         <source>The organization needs another owner first: make another member an owner.</source>
         <target>Die Organisation braucht zuerst einen weiteren Inhaber: Ernennen Sie ein anderes Mitglied zum Inhaber.</target>
+      </segment>
+    </unit>
+    <unit id="7588264307390576200">
+      <segment state="translated">
+        <source>Net total</source>
+        <target>Summe netto</target>
       </segment>
     </unit>
     <unit id="7621166630086361628">
@@ -3218,6 +3794,12 @@
         <target>Die Prüfung ist zurückgenommen. Die Rechnung kann wieder geändert werden.</target>
       </segment>
     </unit>
+    <unit id="5504429825252461500">
+      <segment state="translated">
+        <source>rechnum does not know this currency.</source>
+        <target>rechnum kennt diese Währung nicht.</target>
+      </segment>
+    </unit>
     <unit id="5535679608577687264">
       <segment state="translated">
         <source>You may no longer change roles in this organization.</source>
@@ -3240,6 +3822,12 @@
       <segment state="translated">
         <source>Invitation · rechnum</source>
         <target>Einladung · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="5577340769908560862">
+      <segment state="translated">
+        <source>Note on self-billing</source>
+        <target>Hinweis auf Gutschrift (Abrechnung durch den Empfänger)</target>
       </segment>
     </unit>
     <unit id="780431528326221321">
@@ -3266,6 +3854,12 @@
         <target>Prüfen Sie, ob jeder Eintrag noch zu seiner Prüfsumme und zum Eintrag davor passt.</target>
       </segment>
     </unit>
+    <unit id="7862432772994964770">
+      <segment state="translated">
+        <source>computed: gross total less the advance payments</source>
+        <target>berechnet: Summe brutto abzüglich der Abschläge</target>
+      </segment>
+    </unit>
     <unit id="7876255344144259979">
       <segment state="translated">
         <source>This visit · <ph id="0" equiv="count" disp="count"/> files</source>
@@ -3276,6 +3870,30 @@
       <segment state="translated">
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/> to check</source>
         <target><ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/> zu prüfen</target>
+      </segment>
+    </unit>
+    <unit id="787798817533231355">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment state="translated">
+        <source>Cash</source>
+        <target>Bar</target>
+      </segment>
+    </unit>
+    <unit id="7900678119044933994">
+      <segment state="translated">
+        <source><ph id="0" equiv="net" disp="net.value ?? &apos;–&apos;"/> · VAT <ph id="1" equiv="tax" disp="tax.value ?? &apos;–&apos;"/></source>
+        <target><ph id="0" equiv="net" disp="net.value ?? &apos;–&apos;"/> · USt <ph id="1" equiv="tax" disp="tax.value ?? &apos;–&apos;"/></target>
+      </segment>
+    </unit>
+    <unit id="7902377813887823815">
+      <notes>
+        <note category="description">tax case</note>
+      </notes>
+      <segment state="translated">
+        <source>Unclear</source>
+        <target>Unklar</target>
       </segment>
     </unit>
     <unit id="7915117690791247786">
@@ -3416,6 +4034,12 @@
         <target>Rechnungen durchsuchen</target>
       </segment>
     </unit>
+    <unit id="3969288442694370213">
+      <segment state="translated">
+        <source>Note on a tax exemption</source>
+        <target>Hinweis auf eine Steuerbefreiung</target>
+      </segment>
+    </unit>
     <unit id="3996308916090796629">
       <segment state="translated">
         <source>Recognised values</source>
@@ -3524,6 +4148,12 @@
         <target>Entfernen</target>
       </segment>
     </unit>
+    <unit id="8215809916755206157">
+      <segment state="translated">
+        <source>computed: gross total less net total</source>
+        <target>berechnet: Summe brutto abzüglich Summe netto</target>
+      </segment>
+    </unit>
     <unit id="8222944238757802324">
       <segment state="translated">
         <source>Create organization</source>
@@ -3566,10 +4196,28 @@
         <target>Rechnung wird von Hand erfasst</target>
       </segment>
     </unit>
+    <unit id="8282940047848889809">
+      <segment state="translated">
+        <source>Paid</source>
+        <target>Bezahlt</target>
+      </segment>
+    </unit>
     <unit id="8286132465275124807">
       <segment state="translated">
         <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</source>
         <target>Der Link funktioniert bis <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8295108131288033981">
+      <segment state="translated">
+        <source>Advance payment <ph id="0" equiv="number" disp="number"/>: gross amount</source>
+        <target>Abschlag <ph id="0" equiv="number" disp="number"/>: Bruttobetrag</target>
+      </segment>
+    </unit>
+    <unit id="2232429506523405129">
+      <segment state="translated">
+        <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
+        <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</target>
       </segment>
     </unit>
     <unit id="8327427010096017">
@@ -3594,6 +4242,15 @@
       <segment state="translated">
         <source>Reset search and filters</source>
         <target>Suche und Filter zurücksetzen</target>
+      </segment>
+    </unit>
+    <unit id="8402696305361715603">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment state="translated">
+        <source>Transfer</source>
+        <target>Überweisung</target>
       </segment>
     </unit>
     <unit id="8422997027677061157">
@@ -3653,6 +4310,12 @@
         <target>Verwenden Sie nur Buchstaben, Leerzeichen und Satzzeichen.</target>
       </segment>
     </unit>
+    <unit id="8471233177844400323">
+      <segment state="translated">
+        <source>computed: the days printed, counted from the delivery date</source>
+        <target>berechnet: die gedruckten Tage ab dem Lieferdatum</target>
+      </segment>
+    </unit>
     <unit id="8504406762647329766">
       <notes>
         <note category="description">after &quot;changed by&quot;</note>
@@ -3660,6 +4323,12 @@
       <segment state="translated">
         <source>a deleted account</source>
         <target>einem gelöschten Konto</target>
+      </segment>
+    </unit>
+    <unit id="8526356285331611191">
+      <segment state="translated">
+        <source>Due on</source>
+        <target>Fällig am</target>
       </segment>
     </unit>
     <unit id="8539325943407755549">
@@ -3779,6 +4448,15 @@
         <target>Eingegangen</target>
       </segment>
     </unit>
+    <unit id="8693603235657020323">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment state="translated">
+        <source>Other</source>
+        <target>Sonstiges</target>
+      </segment>
+    </unit>
     <unit id="8702227600273897668">
       <segment state="translated">
         <source>Exactly this file was uploaded before.</source>
@@ -3789,6 +4467,12 @@
       <segment state="translated">
         <source>The entries shown, as a CSV file for audit tools. Import it rather than opening it by double-click.</source>
         <target>Die angezeigten Einträge als CSV-Datei für Prüfprogramme. Importieren Sie sie, statt sie per Doppelklick zu öffnen.</target>
+      </segment>
+    </unit>
+    <unit id="8711599621915997246">
+      <segment state="translated">
+        <source>Amount payable</source>
+        <target>Zahlbetrag</target>
       </segment>
     </unit>
     <unit id="8783719746917465199">
@@ -3807,6 +4491,12 @@
       <segment state="translated">
         <source>In the trash</source>
         <target>Im Papierkorb</target>
+      </segment>
+    </unit>
+    <unit id="8815292557730425189">
+      <segment state="translated">
+        <source>computed: the cash discount rate of the gross total</source>
+        <target>berechnet: der Skontosatz von der Summe brutto</target>
       </segment>
     </unit>
     <unit id="882309810677639826">
@@ -3916,6 +4606,9 @@
       </segment>
     </unit>
     <unit id="9010413891924313175">
+      <notes>
+        <note category="description">paid</note>
+      </notes>
       <segment state="translated">
         <source>open</source>
         <target>öffnen</target>
@@ -3982,10 +4675,22 @@
         <target>Wird nach dem <ph id="0" equiv="INTERPOLATION" disp="{{ deletedAfter(document) }}"/> gelöscht</target>
       </segment>
     </unit>
+    <unit id="90888625107764090">
+      <segment state="translated">
+        <source>Tax case</source>
+        <target>Steuerfall</target>
+      </segment>
+    </unit>
     <unit id="9093313975676151461">
       <segment state="translated">
         <source>Invite a member</source>
         <target>Mitglied einladen</target>
+      </segment>
+    </unit>
+    <unit id="9099699072484162110">
+      <segment state="translated">
+        <source>Supply</source>
+        <target>Leistung</target>
       </segment>
     </unit>
     <unit id="910656806257300801">

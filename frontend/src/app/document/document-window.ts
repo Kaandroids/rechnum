@@ -46,6 +46,7 @@ import {
   UiFormField,
   UiIcon,
   UiInput,
+  UiSelect,
   UiMenu,
   UiMenuItem,
   UiMenuTrigger,
@@ -108,6 +109,8 @@ interface Action {
 
 /** The date fields of an entry, which get an example. */
 const ENTRY_DATES = new Set([
+  'payment.dueDate',
+  'payment.discountDate',
   'identity.invoiceDate',
   'identity.deliveryDate',
   'identity.servicePeriodStart',
@@ -115,6 +118,10 @@ const ENTRY_DATES = new Set([
 ]);
 
 /** What an entered invoice needs at least, with what is said when it is missing (ADR 0049). */
+// Amounts and rates, as the analysis reads them: with a decimal comma, the sign may be left out.
+const ENTRY_RATES = /(\.rate|discountRate)$/;
+const ENTRY_AMOUNTS = /^amounts\.(?!currency).*(net|tax|gross|payable)$/;
+
 const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
   'identity.invoiceNumber': () => $localize`Please enter the invoice number.`,
   'identity.invoiceDate': () => $localize`Please enter the invoice date, such as 16.11.2026.`,
@@ -142,6 +149,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
     UiMenu,
     UiMenuItem,
     UiMenuTrigger,
+    UiSelect,
     UiStatus,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -406,14 +414,31 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                                 [hint]="field.hint"
                                 [error]="entryError(field.field)"
                               >
-                                <input
-                                  uiInput
-                                  [attr.data-field]="field.field"
-                                  [attr.aria-required]="field.needed || null"
-                                  maxlength="500"
-                                  [value]="entry()[field.field] ?? ''"
-                                  (input)="typeEntry(field.field, $any($event.target).value)"
-                                />
+                                @if (field.options) {
+                                  <select
+                                    uiSelect
+                                    [attr.data-field]="field.field"
+                                    (change)="typeEntry(field.field, $any($event.target).value)"
+                                  >
+                                    @for (option of field.options; track option.value) {
+                                      <option
+                                        [value]="option.value"
+                                        [selected]="(entry()[field.field] ?? '') === option.value"
+                                      >
+                                        {{ option.label }}
+                                      </option>
+                                    }
+                                  </select>
+                                } @else {
+                                  <input
+                                    uiInput
+                                    [attr.data-field]="field.field"
+                                    [attr.aria-required]="field.needed || null"
+                                    maxlength="500"
+                                    [value]="entry()[field.field] ?? ''"
+                                    (input)="typeEntry(field.field, $any($event.target).value)"
+                                  />
+                                }
                               </ui-form-field>
                             }
                           </fieldset>
@@ -1160,7 +1185,13 @@ export class DocumentWindow {
           ...field,
           needed: !!ENTRY_NEEDED[field.field],
           // Shown before anything is typed: an empty date field gives no example to follow.
-          hint: ENTRY_DATES.has(field.field) ? $localize`Such as 16.11.2026` : undefined,
+          hint: ENTRY_DATES.has(field.field)
+            ? $localize`Such as 16.11.2026`
+            : ENTRY_RATES.test(field.field)
+              ? $localize`Such as 19 %`
+              : ENTRY_AMOUNTS.test(field.field)
+                ? $localize`Such as 1.234,56 €`
+                : undefined,
         })),
       }));
   });

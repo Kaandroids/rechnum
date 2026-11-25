@@ -11,6 +11,11 @@
         <source>Action needed</source>
       </segment>
     </unit>
+    <unit id="1045189801684393618">
+      <segment>
+        <source>computed: the only rate, so the totals are its own</source>
+      </segment>
+    </unit>
     <unit id="1116292907767978556">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -31,6 +36,16 @@
         <source>Collapse sidebar</source>
       </segment>
     </unit>
+    <unit id="1153788834558806599">
+      <segment>
+        <source>computed: the sum of all rates</source>
+      </segment>
+    </unit>
+    <unit id="1154605974674168171">
+      <segment>
+        <source>Refund by</source>
+      </segment>
+    </unit>
     <unit id="1155146537618256690">
       <segment>
         <source>Invoices come about by themselves: as soon as documents in the inbox are analysed, each invoice found appears here.</source>
@@ -44,6 +59,11 @@
     <unit id="1196383034362327871">
       <segment>
         <source>Cannot be analysed: the file is damaged.</source>
+      </segment>
+    </unit>
+    <unit id="1205693122660708551">
+      <segment>
+        <source>Rate <ph id="0" equiv="number" disp="number"/>: net amount</source>
       </segment>
     </unit>
     <unit id="1214672368671071012">
@@ -61,9 +81,19 @@
         <source>Cannot be analysed: the file is too large or too complex.</source>
       </segment>
     </unit>
+    <unit id="1239482498563043550">
+      <segment>
+        <source>Note on reverse charge</source>
+      </segment>
+    </unit>
     <unit id="1244184589216515225">
       <segment>
         <source>Load more invoices</source>
+      </segment>
+    </unit>
+    <unit id="1257341081524794429">
+      <segment>
+        <source>computed: gross total less VAT</source>
       </segment>
     </unit>
     <unit id="1258715745774406204">
@@ -111,6 +141,11 @@
         <source>Send again: invitation to <ph id="0" equiv="email" disp="invitation.email"/></source>
       </segment>
     </unit>
+    <unit id="1311412951321156135">
+      <segment>
+        <source>Cash discount until</source>
+      </segment>
+    </unit>
     <unit id="1314532926174851924">
       <segment>
         <source>This change cannot be saved: close the invoice and open it again.</source>
@@ -126,9 +161,19 @@
         <source>Not an invoice</source>
       </segment>
     </unit>
+    <unit id="1323882346347159497">
+      <segment>
+        <source>The check digits of this IBAN do not fit: please compare it with the document before you pay.</source>
+      </segment>
+    </unit>
     <unit id="1326250887783164173">
       <segment>
         <source>declined the invitation.</source>
+      </segment>
+    </unit>
+    <unit id="1333153913306039026">
+      <segment>
+        <source>computed: <ph id="0" equiv="rate" disp="rate"/> of <ph id="1" equiv="gross" disp="gross"/></source>
       </segment>
     </unit>
     <unit id="1354488011534618902">
@@ -216,9 +261,19 @@
         <source>On</source>
       </segment>
     </unit>
+    <unit id="8998802692531239500">
+      <segment>
+        <source>The reasons have no place on the document.</source>
+      </segment>
+    </unit>
     <unit id="1431416938026210429">
       <segment>
         <source>Password</source>
+      </segment>
+    </unit>
+    <unit id="1434783096213682629">
+      <segment>
+        <source>The invoice is due before its own date.</source>
       </segment>
     </unit>
     <unit id="146511234532655197">
@@ -251,6 +306,11 @@
         <source>Period</source>
       </segment>
     </unit>
+    <unit id="150873759555627518">
+      <segment>
+        <source>Net total and VAT do not add up to the gross total: one of them is misread or miscalculated.</source>
+      </segment>
+    </unit>
     <unit id="1522506609787972779">
       <segment>
         <source>Zoom level</source>
@@ -259,6 +319,11 @@
     <unit id="1531087447057312384">
       <segment>
         <source>Please check: the reason is under the value.</source>
+      </segment>
+    </unit>
+    <unit id="1540833819131166799">
+      <segment>
+        <source>The VAT does not fit the rate and the net amount: one of them is misread or miscalculated.</source>
       </segment>
     </unit>
     <unit id="6453098595803131790">
@@ -274,6 +339,11 @@
     <unit id="1550778856107055522">
       <segment>
         <source>Recently opened</source>
+      </segment>
+    </unit>
+    <unit id="1556058655390315498">
+      <segment>
+        <source>BIC</source>
       </segment>
     </unit>
     <unit id="1556270137829928334">
@@ -309,6 +379,11 @@
     <unit id="1616102757855967475">
       <segment>
         <source>All</source>
+      </segment>
+    </unit>
+    <unit id="162838114924655453">
+      <segment>
+        <source>This is not an amount rechnum can read.</source>
       </segment>
     </unit>
     <unit id="1633278272166665023">
@@ -349,6 +424,11 @@
     <unit id="1728323424162362283">
       <segment>
         <source>This invoice no longer exists, or its document is in the trash.</source>
+      </segment>
+    </unit>
+    <unit id="1752835901966787357">
+      <segment>
+        <source>Rate <ph id="0" equiv="number" disp="number"/>: VAT</source>
       </segment>
     </unit>
     <unit id="176582944453303482">
@@ -401,6 +481,22 @@
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is analysed as an invoice.</source>
       </segment>
     </unit>
+    <unit id="1882492622898576243">
+      <notes>
+        <note category="description">paid</note>
+      </notes>
+      <segment>
+        <source>paid</source>
+      </segment>
+    </unit>
+    <unit id="1883966103999718948">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment>
+        <source>Direct debit</source>
+      </segment>
+    </unit>
     <unit id="1891099440805315549">
       <segment>
         <source>This address already has an account. Sign in, and you come back here to accept the invitation.</source>
@@ -421,6 +517,11 @@
         <source>Enter by hand</source>
       </segment>
     </unit>
+    <unit id="1929090931055755726">
+      <segment>
+        <source>This is not a number of days rechnum can read.</source>
+      </segment>
+    </unit>
     <unit id="1934843952962746202">
       <segment>
         <source>The check digit of this VAT ID does not fit: please compare it with the document.</source>
@@ -431,6 +532,11 @@
         <source>Postcode</source>
       </segment>
     </unit>
+    <unit id="1943634095679440142">
+      <segment>
+        <source>Net at rate <ph id="0" equiv="number" disp="index + 1"/></source>
+      </segment>
+    </unit>
     <unit id="1952731229772601491">
       <segment>
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
@@ -439,6 +545,11 @@
     <unit id="204331462017240645">
       <segment>
         <source>Owners and administrators can manage members.</source>
+      </segment>
+    </unit>
+    <unit id="2043812569496737334">
+      <segment>
+        <source>Advance payment <ph id="0" equiv="number" disp="index + 1"/></source>
       </segment>
     </unit>
     <unit id="2047711072972209539">
@@ -454,6 +565,11 @@
     <unit id="2071356912567579304">
       <segment>
         <source>Your name is how your team sees you in rechnum.</source>
+      </segment>
+    </unit>
+    <unit id="2076573224371919944">
+      <segment>
+        <source>Note on travel services</source>
       </segment>
     </unit>
     <unit id="2092984207354902746">
@@ -502,6 +618,11 @@
       </notes>
       <segment>
         <source>Credit note</source>
+      </segment>
+    </unit>
+    <unit id="2153486979694590438">
+      <segment>
+        <source>The rates do not add up to this total: one of them is misread or miscalculated.</source>
       </segment>
     </unit>
     <unit id="2159130950882492111">
@@ -562,6 +683,11 @@
     <unit id="2283496213622505122">
       <segment>
         <source>Please describe the reason in your own words.</source>
+      </segment>
+    </unit>
+    <unit id="2285633751366262143">
+      <segment>
+        <source>computed</source>
       </segment>
     </unit>
     <unit id="2290357708250890092">
@@ -647,6 +773,11 @@
         <source>In your own words</source>
       </segment>
     </unit>
+    <unit id="2432775116399917143">
+      <segment>
+        <source>Net at <ph id="0" equiv="rate" disp="rateText(index)"/></source>
+      </segment>
+    </unit>
     <unit id="2488802128673382183">
       <segment>
         <source>Forgot it?</source>
@@ -677,6 +808,11 @@
         <source>Withdraw</source>
       </segment>
     </unit>
+    <unit id="2545923216111591074">
+      <segment>
+        <source>Gross total</source>
+      </segment>
+    </unit>
     <unit id="2547486955585569345">
       <segment>
         <source>Several documents in one file: please upload them one by one</source>
@@ -697,9 +833,22 @@
         <source>Area</source>
       </segment>
     </unit>
+    <unit id="261330938182681156">
+      <segment>
+        <source>VAT</source>
+      </segment>
+    </unit>
     <unit id="2614607010577950577">
       <segment>
         <source>Overview</source>
+      </segment>
+    </unit>
+    <unit id="2617580077225620079">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment>
+        <source>Tax</source>
       </segment>
     </unit>
     <unit id="2618120988172402957">
@@ -730,6 +879,11 @@
     <unit id="2655432586386509438">
       <segment>
         <source>Member since</source>
+      </segment>
+    </unit>
+    <unit id="2655866165286565701">
+      <segment>
+        <source>Notes on reverse charge (§ 13b)</source>
       </segment>
     </unit>
     <unit id="2686999751911304140">
@@ -782,6 +936,11 @@
         <source>No entries for this selection.</source>
       </segment>
     </unit>
+    <unit id="2822492198168336756">
+      <segment>
+        <source>Cash discount amount</source>
+      </segment>
+    </unit>
     <unit id="2867415718051666925">
       <segment>
         <source>Leave anyway</source>
@@ -812,9 +971,22 @@
         <source>This address has no account yet. Create it now, and you join straight away.</source>
       </segment>
     </unit>
+    <unit id="3009115114130700234">
+      <notes>
+        <note category="description">paid</note>
+      </notes>
+      <segment>
+        <source>collected by direct debit</source>
+      </segment>
+    </unit>
     <unit id="3009430959155898399">
       <segment>
         <source>Newest entry then</source>
+      </segment>
+    </unit>
+    <unit id="304360023230847944">
+      <segment>
+        <source>Payment reference</source>
       </segment>
     </unit>
     <unit id="3060799438695159300">
@@ -837,6 +1009,11 @@
         <source>Audit log</source>
       </segment>
     </unit>
+    <unit id="6278415708319162185">
+      <segment>
+        <source>Such as 1.234,56 €</source>
+      </segment>
+    </unit>
     <unit id="6279799473546702884">
       <segment>
         <source>Possibly a duplicate</source>
@@ -857,9 +1034,19 @@
         <source>Uploaded by</source>
       </segment>
     </unit>
+    <unit id="3116061342285670597">
+      <segment>
+        <source>Regular taxation, <ph id="0" equiv="rates" disp="new Intl.ListFormat(locale, { type: &apos;conjunction&apos; }).format(rates)"/></source>
+      </segment>
+    </unit>
     <unit id="3121331443110101627">
       <segment>
         <source>rechnum does not know this country by this name.</source>
+      </segment>
+    </unit>
+    <unit id="3124041681359125068">
+      <segment>
+        <source>Computed from values that have no place on the document.</source>
       </segment>
     </unit>
     <unit id="3136712122297844293">
@@ -890,6 +1077,11 @@
     <unit id="3215016624538115864">
       <segment>
         <source>Inbox · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="3216024844173735471">
+      <segment>
+        <source>Note on the margin scheme</source>
       </segment>
     </unit>
     <unit id="3221703638828955024">
@@ -965,6 +1157,11 @@
         <source>Sign in. We take care of the rest.</source>
       </segment>
     </unit>
+    <unit id="338654861666440862">
+      <segment>
+        <source>The cash discount runs past the due date.</source>
+      </segment>
+    </unit>
     <unit id="3389831603997020535">
       <segment>
         <source>Make <ph id="0" equiv="name" disp="name"/> an owner?</source>
@@ -988,6 +1185,11 @@
     <unit id="799485662157076328">
       <segment>
         <source>Inbox</source>
+      </segment>
+    </unit>
+    <unit id="5758509681895775887">
+      <segment>
+        <source>German VAT has no such rate: please compare it with the document.</source>
       </segment>
     </unit>
     <unit id="5775346636203685655">
@@ -1071,6 +1273,11 @@
         <source>This invoice is here already: the same sender, number and date.</source>
       </segment>
     </unit>
+    <unit id="3486023490288881645">
+      <segment>
+        <source>The totals are negative, though the document is neither a correction nor a credit note.</source>
+      </segment>
+    </unit>
     <unit id="3491327562616528122">
       <segment>
         <source>We could not load your organizations. Please try again in a few minutes.</source>
@@ -1117,6 +1324,11 @@
     <unit id="3565945316550033944">
       <segment>
         <source>Restore</source>
+      </segment>
+    </unit>
+    <unit id="3577593060997190514">
+      <segment>
+        <source>IBAN</source>
       </segment>
     </unit>
     <unit id="3580994983642955443">
@@ -1239,6 +1451,16 @@
         <source>since <ph id="0" equiv="INTERPOLATION" disp="{{ discardedAt | date: &apos;mediumDate&apos; }}"/>, deleted after <ph id="1" equiv="INTERPOLATION_1" disp="{{ lastDay(discardedAt) }}"/></source>
       </segment>
     </unit>
+    <unit id="4054490722343329362">
+      <segment>
+        <source>VAT shown</source>
+      </segment>
+    </unit>
+    <unit id="6584931221257161258">
+      <segment>
+        <source>Advance payment <ph id="0" equiv="number" disp="number"/>: net amount</source>
+      </segment>
+    </unit>
     <unit id="6586970281585607273">
       <segment>
         <source>changed the role of <ph id="0" equiv="member" disp="subject"/> from <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> to <ph id="2" equiv="after" disp="this.role(entry.newValue)"/>.</source>
@@ -1259,6 +1481,11 @@
         <source>Exporting…</source>
       </segment>
     </unit>
+    <unit id="5722353260643724736">
+      <segment>
+        <source>Payment method</source>
+      </segment>
+    </unit>
     <unit id="5725365996591994374">
       <segment>
         <source>Send link</source>
@@ -1267,6 +1494,11 @@
     <unit id="5731972491580424912">
       <segment>
         <source>Invoice</source>
+      </segment>
+    </unit>
+    <unit id="5733624219951602662">
+      <segment>
+        <source>computed: the VAT contained in the gross amount</source>
       </segment>
     </unit>
     <unit id="5734888861256751765">
@@ -1294,6 +1526,11 @@
         <source>You may no longer change invoices in this organization.</source>
       </segment>
     </unit>
+    <unit id="5847035505117481597">
+      <segment>
+        <source>Note on a triangular trade</source>
+      </segment>
+    </unit>
     <unit id="584777877857686118">
       <segment>
         <source>This visit · 1 file</source>
@@ -1314,6 +1551,16 @@
         <source>Decline the invitation?</source>
       </segment>
     </unit>
+    <unit id="5912623543095444035">
+      <segment>
+        <source>The days are working days: rechnum does not count them into a date.</source>
+      </segment>
+    </unit>
+    <unit id="594858713261754300">
+      <segment>
+        <source>Cash discount</source>
+      </segment>
+    </unit>
     <unit id="5968132631442328843">
       <segment>
         <source>Results</source>
@@ -1329,9 +1576,19 @@
         <source><ph id="0" equiv="kind" disp="kind"/> · <ph id="1" equiv="number" disp="number"/></source>
       </segment>
     </unit>
+    <unit id="6006615237795852243">
+      <segment>
+        <source>computed: the rate applied to the net amount</source>
+      </segment>
+    </unit>
     <unit id="6025304043847581648">
       <segment>
         <source>The other document could not be loaded.</source>
+      </segment>
+    </unit>
+    <unit id="6025944241598978474">
+      <segment>
+        <source>computed: the rate that net and gross total give</source>
       </segment>
     </unit>
     <unit id="4300708506223703901">
@@ -1342,6 +1599,16 @@
     <unit id="4313375896376507361">
       <segment>
         <source>invited person, without an account</source>
+      </segment>
+    </unit>
+    <unit id="4316652611703695863">
+      <segment>
+        <source>a tax note</source>
+      </segment>
+    </unit>
+    <unit id="4327471061205783634">
+      <segment>
+        <source>Currency</source>
       </segment>
     </unit>
     <unit id="4870887661121832217">
@@ -1365,6 +1632,14 @@
     <unit id="434713590835818068">
       <segment>
         <source>More organizations</source>
+      </segment>
+    </unit>
+    <unit id="435443293805862826">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment>
+        <source>Amounts</source>
       </segment>
     </unit>
     <unit id="4358455225948940524">
@@ -1492,6 +1767,16 @@
         <source>Search organizations</source>
       </segment>
     </unit>
+    <unit id="4661246795343043616">
+      <segment>
+        <source>computed: the days printed, counted from the invoice date</source>
+      </segment>
+    </unit>
+    <unit id="4689033988469032635">
+      <segment>
+        <source>Note on an intra-community supply</source>
+      </segment>
+    </unit>
     <unit id="4691887509600985309">
       <segment>
         <source>Members</source>
@@ -1525,6 +1810,11 @@
     <unit id="4757507927002475818">
       <segment>
         <source>Loading invitations…</source>
+      </segment>
+    </unit>
+    <unit id="476279984385445890">
+      <segment>
+        <source>no VAT shown</source>
       </segment>
     </unit>
     <unit id="4768749765465246664">
@@ -1572,9 +1862,19 @@
         <source>The trash is empty</source>
       </segment>
     </unit>
+    <unit id="487825622338109282">
+      <segment>
+        <source>Notes on a tax exemption</source>
+      </segment>
+    </unit>
     <unit id="4879787332391854647">
       <segment>
         <source>Load older entries</source>
+      </segment>
+    </unit>
+    <unit id="4886804862632753427">
+      <segment>
+        <source>This sign stands for more than one currency: please compare it with the document.</source>
       </segment>
     </unit>
     <unit id="488890027546751667">
@@ -1587,9 +1887,22 @@
         <source>Please enter the invoice number.</source>
       </segment>
     </unit>
+    <unit id="4892553839051604445">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment>
+        <source>Payment</source>
+      </segment>
+    </unit>
     <unit id="4902015375534811388">
       <segment>
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
+      </segment>
+    </unit>
+    <unit id="4908668018643294167">
+      <segment>
+        <source>Payment term in days</source>
       </segment>
     </unit>
     <unit id="4908932208058171785">
@@ -1617,6 +1930,11 @@
         <source>Use at most 128 characters.</source>
       </segment>
     </unit>
+    <unit id="4951833237069297268">
+      <segment>
+        <source>A BIC is not built like this.</source>
+      </segment>
+    </unit>
     <unit id="4970933334544639083">
       <segment>
         <source>More documents loaded: <ph id="0" equiv="count" disp="page.documents.length"/>.</source>
@@ -1637,6 +1955,11 @@
         <source>Leave <ph id="0" equiv="organization" disp="this.organizations.current()?.name"/></source>
       </segment>
     </unit>
+    <unit id="5007832205663848470">
+      <segment>
+        <source>chosen from: <ph id="0" equiv="options" disp="options.map(label).join(&apos;, &apos;)"/></source>
+      </segment>
+    </unit>
     <unit id="5029244883907487277">
       <segment>
         <source>Enter your first name.</source>
@@ -1650,6 +1973,11 @@
     <unit id="5056640568364364865">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
+      </segment>
+    </unit>
+    <unit id="1002816278279400456">
+      <segment>
+        <source>This amount can be read in two ways: please compare it with the document.</source>
       </segment>
     </unit>
     <unit id="1010483813445982792">
@@ -1702,6 +2030,11 @@
         <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is in the trash</source>
       </segment>
     </unit>
+    <unit id="5200027088383325879">
+      <segment>
+        <source>Rate <ph id="0" equiv="number" disp="number"/>: VAT rate</source>
+      </segment>
+    </unit>
     <unit id="5203279511751768967">
       <segment>
         <source>From</source>
@@ -1712,6 +2045,11 @@
         <source>Sign in</source>
       </segment>
     </unit>
+    <unit id="5220449289255914732">
+      <segment>
+        <source>This is not a rate rechnum can read.</source>
+      </segment>
+    </unit>
     <unit id="5240157043716703007">
       <segment>
         <source>Invoice without a number</source>
@@ -1720,6 +2058,14 @@
     <unit id="5253352473623357119">
       <segment>
         <source>Too many attempts. Please try again in <ph id="0" equiv="minutes" disp="failure.retryAfterMinutes"/> minutes.</source>
+      </segment>
+    </unit>
+    <unit id="525378870317084455">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment>
+        <source>PayPal</source>
       </segment>
     </unit>
     <unit id="5256143210368584338">
@@ -1747,6 +2093,11 @@
         <source>Put in the trash</source>
       </segment>
     </unit>
+    <unit id="5324954780477164519">
+      <segment>
+        <source>sender in Germany</source>
+      </segment>
+    </unit>
     <unit id="5328956594846283441">
       <segment>
         <source>Change the organization&apos;s details, invite and manage members.</source>
@@ -1765,6 +2116,11 @@
     <unit id="536122034635056043">
       <segment>
         <source>The same invoice as one in the trash</source>
+      </segment>
+    </unit>
+    <unit id="5368520601859172614">
+      <segment>
+        <source>In short, as on the document: for the statement of the supply an invoice must make (§ 14 Abs. 4 Nr. 5 UStG)</source>
       </segment>
     </unit>
     <unit id="5377078063439833222">
@@ -1807,9 +2163,19 @@
         <source>A value you clicked: it stays marked.</source>
       </segment>
     </unit>
+    <unit id="5434541393464001725">
+      <segment>
+        <source>Notes on an intra-community acquisition</source>
+      </segment>
+    </unit>
     <unit id="5461568368723854398">
       <segment>
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
+      </segment>
+    </unit>
+    <unit id="5495986996692194124">
+      <segment>
+        <source>sender in <ph id="0" equiv="country" disp="country"/>, in the EU</source>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -1843,6 +2209,11 @@
     <unit id="4036852318232836267">
       <segment>
         <source>You have exported often in the last hour. Please try again in a minute.</source>
+      </segment>
+    </unit>
+    <unit id="4075421068826394855">
+      <segment>
+        <source>Tax note</source>
       </segment>
     </unit>
     <unit id="4081076425717376057">
@@ -1916,6 +2287,11 @@
         <source>Any time</source>
       </segment>
     </unit>
+    <unit id="5611930015500103572">
+      <segment>
+        <source>Regular taxation</source>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment>
         <source>VAT amount is correct</source>
@@ -1942,6 +2318,19 @@
     <unit id="5666649633482527922">
       <segment>
         <source>Compare with the original</source>
+      </segment>
+    </unit>
+    <unit id="5683764122721956978">
+      <segment>
+        <source>Such as 19 %</source>
+      </segment>
+    </unit>
+    <unit id="5691966639616932851">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment>
+        <source>Card</source>
       </segment>
     </unit>
     <unit id="5695157036278702587">
@@ -1976,6 +2365,11 @@
     <unit id="6057885441363582668">
       <segment>
         <source>Renew the invitation for <ph id="0" equiv="email" disp="invitation.email"/></source>
+      </segment>
+    </unit>
+    <unit id="6059234996867110866">
+      <segment>
+        <source>Note on a small business</source>
       </segment>
     </unit>
     <unit id="606020276180690038">
@@ -2106,9 +2500,19 @@
         <source>Servers in the EU</source>
       </segment>
     </unit>
+    <unit id="6291504319734807749">
+      <segment>
+        <source>computed: the days printed, counted from the day the document arrived</source>
+      </segment>
+    </unit>
     <unit id="6297950127540572260">
       <segment>
         <source>Member</source>
+      </segment>
+    </unit>
+    <unit id="6302966311579233196">
+      <segment>
+        <source>The amount is negative: you get money back.</source>
       </segment>
     </unit>
     <unit id="6304363979462684983">
@@ -2124,6 +2528,11 @@
     <unit id="6307809583866005379">
       <segment>
         <source>We could not sign you out. Please try again.</source>
+      </segment>
+    </unit>
+    <unit id="6313138903296458009">
+      <segment>
+        <source>VAT shown, but not readable</source>
       </segment>
     </unit>
     <unit id="6345091572552883764">
@@ -2154,6 +2563,11 @@
     <unit id="6381854368068329499">
       <segment>
         <source>Too many attempts. Please try again in a minute.</source>
+      </segment>
+    </unit>
+    <unit id="6391515144583935159">
+      <segment>
+        <source>Notes on a small business (§ 19)</source>
       </segment>
     </unit>
     <unit id="6398208736739483730">
@@ -2257,6 +2671,16 @@
         <source>Own entry corrected</source>
       </segment>
     </unit>
+    <unit id="6737859089178865375">
+      <segment>
+        <source>VAT <ph id="0" equiv="rate" disp="rateText(rates[0])"/></source>
+      </segment>
+    </unit>
+    <unit id="6738587054017049592">
+      <segment>
+        <source>The amounts are printed in more than one currency.</source>
+      </segment>
+    </unit>
     <unit id="6770769801335635194">
       <segment>
         <source>Restore</source>
@@ -2302,6 +2726,16 @@
         <source>Checked: the document stays until the check is taken back.</source>
       </segment>
     </unit>
+    <unit id="6846893236220457176">
+      <segment>
+        <source>The gross total less the advance payments is not the amount payable.</source>
+      </segment>
+    </unit>
+    <unit id="6847576329655857925">
+      <segment>
+        <source>sender in <ph id="0" equiv="country" disp="country"/>, outside the EU</source>
+      </segment>
+    </unit>
     <unit id="6855409030977157389">
       <segment>
         <source>What the marks mean</source>
@@ -2315,6 +2749,16 @@
     <unit id="6897531003433815816">
       <segment>
         <source>The analysis failed.</source>
+      </segment>
+    </unit>
+    <unit id="6899765752046903604">
+      <segment>
+        <source>Cash discount in days</source>
+      </segment>
+    </unit>
+    <unit id="692769135412248457">
+      <segment>
+        <source>Advance payment <ph id="0" equiv="number" disp="number"/>: VAT</source>
       </segment>
     </unit>
     <unit id="6932865105766151309">
@@ -2340,6 +2784,11 @@
     <unit id="6988163642565549513">
       <segment>
         <source>a member</source>
+      </segment>
+    </unit>
+    <unit id="6992750076155424882">
+      <segment>
+        <source>An IBAN is not built like this.</source>
       </segment>
     </unit>
     <unit id="2908344970875341826">
@@ -2417,6 +2866,11 @@
         <source><ph id="0" equiv="fileName" disp="upload.file.name"/> is being uploaded</source>
       </segment>
     </unit>
+    <unit id="7073103781873242130">
+      <segment>
+        <source>note “<ph id="0" equiv="note" disp="note"/>”</source>
+      </segment>
+    </unit>
     <unit id="7074971123367450361">
       <segment>
         <source><ph id="0" equiv="kind" disp="kind"/> <ph id="1" equiv="number" disp="number"/> of <ph id="2" equiv="date" disp="date"/></source>
@@ -2440,6 +2894,11 @@
     <unit id="7134401849199621198">
       <segment>
         <source>no. <ph id="0" equiv="position" disp="String(head.position)"/>, checksum <ph id="1" equiv="hash" disp="String(head.hash)"/></source>
+      </segment>
+    </unit>
+    <unit id="7135025634118569572">
+      <segment>
+        <source>the document does not say where the sender is</source>
       </segment>
     </unit>
     <unit id="7141664613387690457">
@@ -2473,6 +2932,11 @@
     <unit id="7172702633032210797">
       <segment>
         <source>Former member</source>
+      </segment>
+    </unit>
+    <unit id="7196490246783241097">
+      <segment>
+        <source>Notes on the margin scheme</source>
       </segment>
     </unit>
     <unit id="7203970842767770783">
@@ -2545,6 +3009,11 @@
         <source>You can now sign in with your email and password.</source>
       </segment>
     </unit>
+    <unit id="7338690314848833539">
+      <segment>
+        <source>Only a hint from the document: the booking key is set later by the account assignment.</source>
+      </segment>
+    </unit>
     <unit id="6103338866465030014">
       <segment>
         <source>Not uploaded: you may no longer upload documents in this organization.</source>
@@ -2563,6 +3032,11 @@
     <unit id="7409756179032566831">
       <segment>
         <source>not on the document</source>
+      </segment>
+    </unit>
+    <unit id="7416433954191117805">
+      <segment>
+        <source>computed: the currency of the gross total</source>
       </segment>
     </unit>
     <unit id="7454909008150139834">
@@ -2610,9 +3084,19 @@
         <source>VAT ID is valid</source>
       </segment>
     </unit>
+    <unit id="7569746344981015008">
+      <segment>
+        <source>VAT total</source>
+      </segment>
+    </unit>
     <unit id="758782614059773492">
       <segment>
         <source>The organization needs another owner first: make another member an owner.</source>
+      </segment>
+    </unit>
+    <unit id="7588264307390576200">
+      <segment>
+        <source>Net total</source>
       </segment>
     </unit>
     <unit id="7621166630086361628">
@@ -2693,6 +3177,11 @@
         <source>The check is taken back. The invoice can be changed again.</source>
       </segment>
     </unit>
+    <unit id="5504429825252461500">
+      <segment>
+        <source>rechnum does not know this currency.</source>
+      </segment>
+    </unit>
     <unit id="5535679608577687264">
       <segment>
         <source>You may no longer change roles in this organization.</source>
@@ -2711,6 +3200,11 @@
     <unit id="5576304735275207740">
       <segment>
         <source>Invitation · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="5577340769908560862">
+      <segment>
+        <source>Note on self-billing</source>
       </segment>
     </unit>
     <unit id="780431528326221321">
@@ -2733,6 +3227,11 @@
         <source>Check whether every entry still matches its checksum and the entry before it.</source>
       </segment>
     </unit>
+    <unit id="7862432772994964770">
+      <segment>
+        <source>computed: gross total less the advance payments</source>
+      </segment>
+    </unit>
     <unit id="7876255344144259979">
       <segment>
         <source>This visit · <ph id="0" equiv="count" disp="count"/> files</source>
@@ -2741,6 +3240,27 @@
     <unit id="7876339772967795866">
       <segment>
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/> to check</source>
+      </segment>
+    </unit>
+    <unit id="787798817533231355">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment>
+        <source>Cash</source>
+      </segment>
+    </unit>
+    <unit id="7900678119044933994">
+      <segment>
+        <source><ph id="0" equiv="net" disp="net.value ?? &apos;–&apos;"/> · VAT <ph id="1" equiv="tax" disp="tax.value ?? &apos;–&apos;"/></source>
+      </segment>
+    </unit>
+    <unit id="7902377813887823815">
+      <notes>
+        <note category="description">tax case</note>
+      </notes>
+      <segment>
+        <source>Unclear</source>
       </segment>
     </unit>
     <unit id="7915117690791247786">
@@ -2858,6 +3378,11 @@
         <source>Search invoices</source>
       </segment>
     </unit>
+    <unit id="3969288442694370213">
+      <segment>
+        <source>Note on a tax exemption</source>
+      </segment>
+    </unit>
     <unit id="3996308916090796629">
       <segment>
         <source>Recognised values</source>
@@ -2948,6 +3473,11 @@
         <source>Remove</source>
       </segment>
     </unit>
+    <unit id="8215809916755206157">
+      <segment>
+        <source>computed: gross total less net total</source>
+      </segment>
+    </unit>
     <unit id="8222944238757802324">
       <segment>
         <source>Create organization</source>
@@ -2983,9 +3513,24 @@
         <source>Entering the invoice</source>
       </segment>
     </unit>
+    <unit id="8282940047848889809">
+      <segment>
+        <source>Paid</source>
+      </segment>
+    </unit>
     <unit id="8286132465275124807">
       <segment>
         <source>The link works until <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/>, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invitation.expiresAt | date: &apos;shortTime&apos; }}"/>.</source>
+      </segment>
+    </unit>
+    <unit id="8295108131288033981">
+      <segment>
+        <source>Advance payment <ph id="0" equiv="number" disp="number"/>: gross amount</source>
+      </segment>
+    </unit>
+    <unit id="2232429506523405129">
+      <segment>
+        <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
       </segment>
     </unit>
     <unit id="8327427010096017">
@@ -3006,6 +3551,14 @@
     <unit id="8354238005190393980">
       <segment>
         <source>Reset search and filters</source>
+      </segment>
+    </unit>
+    <unit id="8402696305361715603">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment>
+        <source>Transfer</source>
       </segment>
     </unit>
     <unit id="8422997027677061157">
@@ -3056,12 +3609,22 @@
         <source>Use only letters, spaces and punctuation.</source>
       </segment>
     </unit>
+    <unit id="8471233177844400323">
+      <segment>
+        <source>computed: the days printed, counted from the delivery date</source>
+      </segment>
+    </unit>
     <unit id="8504406762647329766">
       <notes>
         <note category="description">after &quot;changed by&quot;</note>
       </notes>
       <segment>
         <source>a deleted account</source>
+      </segment>
+    </unit>
+    <unit id="8526356285331611191">
+      <segment>
+        <source>Due on</source>
       </segment>
     </unit>
     <unit id="8539325943407755549">
@@ -3162,6 +3725,14 @@
         <source>Received</source>
       </segment>
     </unit>
+    <unit id="8693603235657020323">
+      <notes>
+        <note category="description">payment method</note>
+      </notes>
+      <segment>
+        <source>Other</source>
+      </segment>
+    </unit>
     <unit id="8702227600273897668">
       <segment>
         <source>Exactly this file was uploaded before.</source>
@@ -3170,6 +3741,11 @@
     <unit id="8710196465373591300">
       <segment>
         <source>The entries shown, as a CSV file for audit tools. Import it rather than opening it by double-click.</source>
+      </segment>
+    </unit>
+    <unit id="8711599621915997246">
+      <segment>
+        <source>Amount payable</source>
       </segment>
     </unit>
     <unit id="8783719746917465199">
@@ -3185,6 +3761,11 @@
     <unit id="880553482759388504">
       <segment>
         <source>In the trash</source>
+      </segment>
+    </unit>
+    <unit id="8815292557730425189">
+      <segment>
+        <source>computed: the cash discount rate of the gross total</source>
       </segment>
     </unit>
     <unit id="882309810677639826">
@@ -3277,6 +3858,9 @@
       </segment>
     </unit>
     <unit id="9010413891924313175">
+      <notes>
+        <note category="description">paid</note>
+      </notes>
       <segment>
         <source>open</source>
       </segment>
@@ -3333,9 +3917,19 @@
         <source>Will be deleted after <ph id="0" equiv="INTERPOLATION" disp="{{ deletedAfter(document) }}"/></source>
       </segment>
     </unit>
+    <unit id="90888625107764090">
+      <segment>
+        <source>Tax case</source>
+      </segment>
+    </unit>
     <unit id="9093313975676151461">
       <segment>
         <source>Invite a member</source>
+      </segment>
+    </unit>
+    <unit id="9099699072484162110">
+      <segment>
+        <source>Supply</source>
       </segment>
     </unit>
     <unit id="910656806257300801">

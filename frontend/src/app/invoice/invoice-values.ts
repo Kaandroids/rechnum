@@ -1,6 +1,17 @@
 import { formatDate } from '@angular/common';
 import { InvoiceDetail, InvoiceValue, Place, ValueChange } from '../api';
 import { personName } from '../document/document-format';
+import {
+  amountGroups,
+  indices,
+  METHODS,
+  methodLabel,
+  PAID,
+  paidLabel,
+  RATES,
+  refund,
+  TAX_NOTES,
+} from './invoice-amounts';
 import { calendarDay, kindLabel } from './invoice-format';
 
 const NOT_PRINTED = () => $localize`This value is not printed on the document.`;
@@ -64,10 +75,12 @@ export interface ValueRow {
   fields: string[];
   /** Changed by a person (ADR 0045): no longer the analysis's reading. */
   changed: boolean;
+  /** Computed by a rule from other values, not read (ADR 0050): marked "=". */
+  computed: boolean;
 }
 
 export interface ValueGroup {
-  key: 'document' | 'identity' | 'sender' | 'recipient';
+  key: 'document' | 'identity' | 'sender' | 'recipient' | 'amounts' | 'payment' | 'tax';
   label: string;
   rows: ValueRow[];
   /** How many of its values are to be checked, shown while the group is closed. */
@@ -99,6 +112,7 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
         placeless: NOT_PRINTED(),
         fields,
         changed,
+        computed: false,
       };
     }
     const places = joined(values.flatMap((value) => (value.place ? [value.place] : [])));
@@ -120,6 +134,7 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
             : placeless(values),
       fields,
       changed,
+      computed: false,
     };
   };
   // Not printed as values: the model's answer, judged by its confidence alone.
@@ -184,6 +199,12 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
           $localize`Note on the service date`,
           'identity.serviceDateNote',
         ),
+        {
+          ...row('supply', $localize`Supply`, 'supply.description'),
+          derived: read.has('supply.description')
+            ? $localize`In short, as on the document: for the statement of the supply an invoice must make (§ 14 Abs. 4 Nr. 5 UStG)`
+            : null,
+        },
       ],
     },
     {
@@ -209,6 +230,7 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
         row('recipientVatId', $localize`VAT ID`, 'recipient.vatId'),
       ],
     },
+    ...amountGroups(invoice, locale, row, say),
   ];
   return groups.map((group) => ({
     ...group,
@@ -254,6 +276,7 @@ function service(
     // Derived by a rule, so not changed itself: a person changes what it is derived from.
     fields: [],
     changed: false,
+    computed: false,
   };
 }
 
@@ -265,6 +288,8 @@ export interface EditField {
   text: string;
   /** Where it stands, for the mark with its number on the page; none for a value not found. */
   places: Place[];
+  /** For a choice, such as the payment method: its options, the first for none; typed otherwise. */
+  options?: { value: string; label: string }[];
 }
 
 // Rows that show two fields: each gets a label of its own in the form.
@@ -286,6 +311,90 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     return [];
   }
   const read = new Map(invoice.values.map((value) => [value.field, value]));
+  const field = (name: string, label: string): EditField => {
+    const value = read.get(name);
+    return {
+      field: name,
+      label,
+      text: value?.printed ?? '',
+      places: value?.place ? [value.place] : [],
+    };
+  };
+  const picked = (
+    name: string,
+    label: string,
+    options: string[],
+    say: (value: string) => string,
+    // What it stands at when nothing says: none for most, open for whether paid, as the backend takes it.
+    unset: string | null = null,
+  ) => ({
+    ...field(name, label),
+    // A choice is given as its option, not as the text it rests on (ADR 0050).
+    text: read.get(name)?.value ?? unset ?? '',
+    options: [
+      ...(unset === null ? [{ value: '', label: $localize`not on the document` }] : []),
+      ...options.map((value) => ({ value, label: say(value) })),
+    ],
+  });
+  switch (group.key) {
+    case 'amounts': {
+      // The rates read, and one more to add up to the three of German VAT; what a rule computed is
+      // not typed: it follows.
+      const rates = indices(invoice, 'amounts.rates');
+      // As many as the backend takes: the three of German VAT, or more where more were read.
+      const count = Math.max(RATES, rates.length);
+      return [
+        ...Array.from({ length: count }, (_, index) => {
+          const number = index + 1;
+          return [
+            field(`amounts.rates[${index}].rate`, $localize`Rate ${number}:number:: VAT rate`),
+            field(`amounts.rates[${index}].net`, $localize`Rate ${number}:number:: net amount`),
+            field(`amounts.rates[${index}].tax`, $localize`Rate ${number}:number:: VAT`),
+          ];
+        }).flat(),
+        field('amounts.net', $localize`Net total`),
+        field('amounts.tax', $localize`VAT total`),
+        field('amounts.gross', $localize`Gross total`),
+        ...indices(invoice, 'amounts.advances').flatMap((index) => {
+          const number = index + 1;
+          return [
+            field(
+              `amounts.advances[${index}].net`,
+              $localize`Advance payment ${number}:number:: net amount`,
+            ),
+            field(
+              `amounts.advances[${index}].tax`,
+              $localize`Advance payment ${number}:number:: VAT`,
+            ),
+            field(
+              `amounts.advances[${index}].gross`,
+              $localize`Advance payment ${number}:number:: gross amount`,
+            ),
+          ];
+        }),
+        field('amounts.payable', $localize`Amount payable`),
+        field('amounts.currency', $localize`Currency`),
+      ];
+    }
+    case 'payment': {
+      // As the row says it: a negative invoice is refunded, not paid.
+      return [
+        field('payment.dueDate', refund(invoice) ? $localize`Refund by` : $localize`Due on`),
+        field('payment.dueDays', $localize`Payment term in days`),
+        field('payment.discountRate', $localize`Cash discount`),
+        field('payment.discountDate', $localize`Cash discount until`),
+        field('payment.discountDays', $localize`Cash discount in days`),
+        picked('payment.method', $localize`Payment method`, METHODS, methodLabel),
+        picked('payment.paid', $localize`Paid`, PAID, paidLabel, 'OPEN'),
+        field('payment.iban', $localize`IBAN`),
+        field('payment.bic', $localize`BIC`),
+        field('payment.reference', $localize`Payment reference`),
+      ];
+    }
+    case 'tax':
+      // The tax case follows the notes: only they are typed.
+      return TAX_NOTES.map(([name, label]) => field(name, label()));
+  }
   const shown = new Set(group.rows.flatMap((row) => row.fields));
   // Shown only when read, but a person may add them when the analysis missed them.
   const missing = (OPTIONAL[group.key] ?? [])
@@ -404,6 +513,44 @@ export function doubtText(code: string, invoice: InvoiceDetail, locale: string):
       return $localize`A German tax number is not built like this.`;
     case 'UNKNOWN_COUNTRY':
       return $localize`rechnum does not know this country by this name.`;
+    case 'RATE_AND_TAX_DO_NOT_FIT':
+      return $localize`The VAT does not fit the rate and the net amount: one of them is misread or miscalculated.`;
+    case 'RATES_DO_NOT_ADD_UP':
+      return $localize`The rates do not add up to this total: one of them is misread or miscalculated.`;
+    case 'NET_AND_TAX_ARE_NOT_GROSS':
+      return $localize`Net total and VAT do not add up to the gross total: one of them is misread or miscalculated.`;
+    case 'ADVANCES_DO_NOT_ADD_UP':
+      return $localize`The gross total less the advance payments is not the amount payable.`;
+    case 'SEVERAL_CURRENCIES':
+      return $localize`The amounts are printed in more than one currency.`;
+    case 'NEGATIVE_ON_AN_INVOICE':
+      return $localize`The totals are negative, though the document is neither a correction nor a credit note.`;
+    case 'UNKNOWN_RATE':
+      return $localize`German VAT has no such rate: please compare it with the document.`;
+    case 'DUE_BEFORE_THE_INVOICE_DATE':
+      return $localize`The invoice is due before its own date.`;
+    case 'DISCOUNT_AFTER_THE_DUE_DATE':
+      return $localize`The cash discount runs past the due date.`;
+    case 'NOT_AN_AMOUNT':
+      return $localize`This is not an amount rechnum can read.`;
+    case 'AMBIGUOUS_AMOUNT':
+      return $localize`This amount can be read in two ways: please compare it with the document.`;
+    case 'NOT_A_RATE':
+      return $localize`This is not a rate rechnum can read.`;
+    case 'AMBIGUOUS_CURRENCY':
+      return $localize`This sign stands for more than one currency: please compare it with the document.`;
+    case 'UNKNOWN_CURRENCY':
+      return $localize`rechnum does not know this currency.`;
+    case 'NOT_DAYS':
+      return $localize`This is not a number of days rechnum can read.`;
+    case 'WORKING_DAYS':
+      return $localize`The days are working days: rechnum does not count them into a date.`;
+    case 'NOT_AN_IBAN':
+      return $localize`An IBAN is not built like this.`;
+    case 'IBAN_CHECK_DIGITS':
+      return $localize`The check digits of this IBAN do not fit: please compare it with the document before you pay.`;
+    case 'NOT_A_BIC':
+      return $localize`A BIC is not built like this.`;
     default:
       // A reason the app does not know yet still says that the value is to be checked.
       return $localize`Please check this value.`;
