@@ -15,7 +15,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Turns what call B read into data, and computes what the document leaves out (ADR 0050): the model reports amounts,
@@ -30,7 +29,6 @@ import tools.jackson.databind.json.JsonMapper;
 class AmountNormalisation implements AnalysisStep {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final Assessment assessment;
     private final RowLevelSecurity rowLevelSecurity;
@@ -98,7 +96,7 @@ class AmountNormalisation implements AnalysisStep {
             }
         }
         var values = new Reading(read, normalised, arrival).values();
-        values.put("taxCase", TaxCases.derive(JSON.valueToTree(values), normalised));
+        values.put("taxCase", TaxCases.derive(values, normalised));
         return values;
     }
 
