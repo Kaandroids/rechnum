@@ -13,6 +13,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -34,6 +35,7 @@ import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { editFields, valueGroups } from '../invoice/invoice-values';
 import { Organizations } from '../organization/organizations';
+import { focusOnceDrawn } from '../ui/focus';
 import {
   ROUND_OVERLAY,
   ROUND_OVERLAY_PANE,
@@ -104,12 +106,14 @@ interface Action {
   run: () => void;
 }
 
-/**
- * A document of the inbox in a window (#267, ADR 0031; design canvas "Belegfenster A"): its pages,
- * what is known about it and what a member may decide about it. A possible duplicate is compared
- * with its original side by side, each with its own state and decisions. A decision on the
- * document itself closes the window and the list says what happened.
- */
+/** The date fields of an entry, which get an example. */
+const ENTRY_DATES = new Set([
+  'identity.invoiceDate',
+  'identity.deliveryDate',
+  'identity.servicePeriodStart',
+  'identity.servicePeriodEnd',
+]);
+
 /** What an entered invoice needs at least, with what is said when it is missing (ADR 0049). */
 const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
   'identity.invoiceNumber': () => $localize`Please enter the invoice number.`,
@@ -117,6 +121,12 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
   'sender.name': () => $localize`Please enter the sender's name.`,
 };
 
+/**
+ * A document of the inbox in a window (#267, ADR 0031; design canvas "Belegfenster A"): its pages,
+ * what is known about it and what a member may decide about it. A possible duplicate is compared
+ * with its original side by side, each with its own state and decisions. A decision on the
+ * document itself closes the window and the list says what happened.
+ */
 @Component({
   selector: 'app-document-window',
   imports: [
@@ -143,7 +153,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
       "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] ' + (comparing() ? 'max-h-[calc(100dvh-1.5rem)] ' : 'h-[calc(100dvh-1.5rem)] ') + round",
     '[style.scroll-padding-top.px]': 'headerHeight()',
     // On a phone the decisions stick to the bottom: what is focused is scrolled clear of them too.
-    '[class.max-md:scroll-pb-24]': 'ownActions().length > 0',
+    '[class.max-md:scroll-pb-24]': 'ownActions().length > 0 || entering()',
   },
   template: `
     <!-- Above the page toolbar, which comes after it and scrolls under it on a phone. Stays in view
@@ -346,22 +356,35 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                   aria-labelledby="entry-title"
                   novalidate
                   (submit)="$event.preventDefault(); saveEntry()"
-                  (keydown.escape)="cancelEntry()"
+                  (keydown.escape)="escapeEntry($event)"
                 >
                   <h3 id="entry-title" class="font-bold" i18n>Enter the invoice by hand</h3>
                   <p class="text-sm text-muted" i18n>
                     Values marked * are needed. Everything else as it stands on the document.
                   </p>
+                  @if (entryRepeats()) {
+                    <div id="entry-repeats" tabindex="-1" class="outline-none">
+                      <ui-alert tone="danger" i18n
+                        >This invoice is here already: the same sender, number and date.</ui-alert
+                      >
+                    </div>
+                  }
                   @for (group of entryGroups(); track group.key) {
                     <fieldset class="flex flex-col gap-3">
                       <legend class="mb-1 font-mono text-xs tracking-wider text-muted uppercase">
                         {{ group.label }}
                       </legend>
                       @for (field of group.fields; track field.field) {
-                        <ui-form-field [label]="field.label" [error]="entryError(field.field)">
+                        <ui-form-field
+                          [label]="field.label"
+                          [required]="field.needed"
+                          [hint]="field.hint"
+                          [error]="entryError(field.field)"
+                        >
                           <input
                             uiInput
                             [attr.data-field]="field.field"
+                            [attr.aria-required]="field.needed || null"
                             maxlength="500"
                             [value]="entry()[field.field] ?? ''"
                             (input)="typeEntry(field.field, $any($event.target).value)"
@@ -816,6 +839,9 @@ export class DocumentWindow {
   private loadingOriginalFile = false;
 
   constructor() {
+    // Typed values are not lost to a click beside the window, nor a decision under way: derived
+    // here, so no path leaves it open while either holds.
+    effect(() => (this.ref.disableClose = this.entering() || this.busy()));
     // Measured, not assumed: a long name or larger text makes the header taller.
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') {
@@ -1066,6 +1092,7 @@ export class DocumentWindow {
   /** What a person typed, by field. */
   protected readonly entry = signal<Record<string, string>>({});
   private readonly entryTried = signal(false);
+  protected readonly entryRepeats = signal(false);
 
   /** The fields of the edit form, for an invoice of which nothing is read yet. */
   protected readonly entryGroups = computed(() => {
@@ -1088,7 +1115,9 @@ export class DocumentWindow {
         label: group.label,
         fields: editFields(group, empty).map((field) => ({
           ...field,
-          label: ENTRY_NEEDED[field.field] ? `${field.label} *` : field.label,
+          needed: !!ENTRY_NEEDED[field.field],
+          // Shown before anything is typed: an empty date field gives no example to follow.
+          hint: ENTRY_DATES.has(field.field) ? $localize`Such as 16.11.2026` : undefined,
         })),
       }));
   });
@@ -1105,16 +1134,22 @@ export class DocumentWindow {
   private startEntry(): void {
     this.entering.set(true);
     this.entryTried.set(false);
+    this.entryRepeats.set(false);
     this.message.set(null);
-    this.ref.disableClose = true;
     this.focusSelector('[data-field="identity.invoiceNumber"]');
+  }
+
+  /** Esc leaves the form only, not the window: the window's own Esc never sees it. */
+  protected escapeEntry(event: Event): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.cancelEntry();
   }
 
   /** Back to the decisions; what was typed is dropped. */
   protected cancelEntry(): void {
     this.entering.set(false);
     this.entry.set({});
-    this.ref.disableClose = false;
     this.focus('enter-by-hand');
   }
 
@@ -1133,18 +1168,38 @@ export class DocumentWindow {
       this.focusSelector(`[data-field="${missing[0]}"]`);
       return;
     }
+    this.entryRepeats.set(false);
     await this.act(
-      () => firstValueFrom(this.invoices.enterInvoice({ documentId: this.document.id, values })),
-      () =>
+      async () => {
+        try {
+          return await firstValueFrom(
+            this.invoices.enterInvoice({ documentId: this.document.id, values }),
+          );
+        } catch (error) {
+          const failure = apiFailure(error);
+          if (
+            failure.kind === 'rejected' &&
+            failure.status === HttpStatusCode.UnprocessableEntity
+          ) {
+            // The same invoice is there already (ADR 0047): said at the form, which stays to
+            // correct what was typed.
+            return null;
+          }
+          throw error;
+        }
+      },
+      (answer) => {
+        if (answer === null) {
+          this.entryRepeats.set(true);
+          this.focus('entry-repeats');
+          return;
+        }
         this.ref.close({
           notice: $localize`“${this.document.fileName}:fileName:” has its invoice now.`,
           document: { ...this.document, actionReason: null },
-        }),
+        });
+      },
     );
-    // Typed values are not lost to a click beside the window while the form is open.
-    if (!this.destroyRef.destroyed && this.entering()) {
-      this.ref.disableClose = true;
-    }
   }
 
   /** Why the analysis stopped the document, if a person may take it as an invoice all the same. */
@@ -1332,12 +1387,10 @@ export class DocumentWindow {
       return;
     }
     this.busy.set(true);
-    this.ref.disableClose = true;
     this.message.set(null);
     try {
       const answer = await call();
       if (!this.destroyRef.destroyed) {
-        this.ref.disableClose = false;
         await done(answer);
       }
     } catch (error) {
@@ -1350,7 +1403,6 @@ export class DocumentWindow {
         (failure.status === HttpStatusCode.Conflict || failure.status === HttpStatusCode.NotFound)
       ) {
         // Decided by someone else meanwhile: the list shows how it is now.
-        this.ref.disableClose = false;
         this.ref.close({
           notice: $localize`“${subject}:fileName:” was changed by someone else meanwhile. The list shows it as it is now.`,
         });
@@ -1367,7 +1419,6 @@ export class DocumentWindow {
       }
       this.fail(apiFailureMessage(failure));
     } finally {
-      this.ref.disableClose = false;
       if (!this.destroyRef.destroyed) {
         this.busy.set(false);
       }
@@ -1386,9 +1437,7 @@ export class DocumentWindow {
   }
 
   private focusSelector(selector: string): void {
-    afterNextRender(() => this.page.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
+    focusOnceDrawn(this.page, selector, this.injector);
   }
 
   private async loadFile(): Promise<void> {

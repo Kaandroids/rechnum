@@ -1273,6 +1273,12 @@
         <target>Brutto</target>
       </segment>
     </unit>
+    <unit id="3477518096228535460">
+      <segment state="translated">
+        <source>This invoice is here already: the same sender, number and date.</source>
+        <target>Diese Rechnung gibt es schon: gleicher Absender, gleiche Nummer, gleiches Datum.</target>
+      </segment>
+    </unit>
     <unit id="3491327562616528122">
       <segment state="translated">
         <source>We could not load your organizations. Please try again in a few minutes.</source>
@@ -3039,6 +3045,12 @@
       <segment state="translated">
         <source>Download the original</source>
         <target>Original herunterladen</target>
+      </segment>
+    </unit>
+    <unit id="7400734082890809802">
+      <segment state="translated">
+        <source>Such as 16.11.2026</source>
+        <target>Etwa 16.11.2026</target>
       </segment>
     </unit>
     <unit id="7409756179032566831">

@@ -1066,6 +1066,11 @@
         <source>Total</source>
       </segment>
     </unit>
+    <unit id="3477518096228535460">
+      <segment>
+        <source>This invoice is here already: the same sender, number and date.</source>
+      </segment>
+    </unit>
     <unit id="3491327562616528122">
       <segment>
         <source>We could not load your organizations. Please try again in a few minutes.</source>
@@ -2543,6 +2548,11 @@
     <unit id="6114177037184002117">
       <segment>
         <source>Download the original</source>
+      </segment>
+    </unit>
+    <unit id="7400734082890809802">
+      <segment>
+        <source>Such as 16.11.2026</source>
       </segment>
     </unit>
     <unit id="7409756179032566831">

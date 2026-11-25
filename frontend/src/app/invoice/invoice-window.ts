@@ -45,7 +45,7 @@ import {
   UiToast,
   UiTooltip,
 } from '../ui';
-import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
+import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
 import { calendarDay, kindLabel } from './invoice-format';
 import {
   changeNote,
@@ -1158,9 +1158,7 @@ export class InvoiceWindow {
   }
 
   private focusSelector(selector: string): void {
-    afterNextRender(() => this.page.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
+    focusOnceDrawn(this.page, selector, this.injector);
   }
 
   constructor() {
