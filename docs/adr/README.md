@@ -57,3 +57,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0047](0047-the-same-invoice-again.md) | The same invoice again gets no invoice of its own | Accepted |
 | [0048](0048-taking-a-stopped-document-as-an-invoice.md) | A person can take a stopped document as an invoice | Accepted |
 | [0049](0049-entering-an-invoice-by-hand.md) | An invoice the analysis cannot read is entered by hand | Accepted |
+| [0050](0050-call-b-reads-the-amounts.md) | Call B reads the amounts, the payment and the tax notes | Accepted |
