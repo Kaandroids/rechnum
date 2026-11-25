@@ -3,8 +3,11 @@ package de.rechnum.analysis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -24,9 +27,7 @@ class TaxCasesTest {
         assertThat(taxCase.get("case").asString()).isEqualTo("REVERSE_CHARGE");
         assertThat(reasons(taxCase))
                 .containsExactly(
-                        "NOTE taxNotes.reverseCharge",
-                        "NO_TAX_SHOWN amounts.tax",
-                        "SENDER_IN_THE_EU sender.country NL");
+                        "NOTE taxNotes.reverseCharge", "NO_TAX_SHOWN amounts.tax", "SENDER_IN_THE_EU sender.vatId NL");
     }
 
     // The same supplier with neither tax nor a note: the invoice does not say, the account assignment decides.
@@ -36,7 +37,7 @@ class TaxCasesTest {
                 answer -> "€ 45.00".equals(answer.at("/amounts/gross/text").asString(null)));
 
         assertThat(taxCase.get("case").asString()).isEqualTo("UNCLEAR");
-        assertThat(reasons(taxCase)).containsExactly("NO_TAX_SHOWN amounts.tax", "SENDER_IN_THE_EU sender.country NL");
+        assertThat(reasons(taxCase)).containsExactly("NO_TAX_SHOWN amounts.tax", "SENDER_IN_THE_EU sender.vatId NL");
     }
 
     @Test
@@ -99,16 +100,93 @@ class TaxCasesTest {
         assertThat(reasons(unknown)).contains("SENDER_UNKNOWN sender");
     }
 
-    private JsonNode made(String note, String tax, String vatIdCountry) {
-        var values = json.readTree("""
-                {"amounts": {"rates": [{"rate": {"value": "19", "doubt": null}, "tax": {"value": "%s", "doubt": null}}],
-                             "tax": {"value": "%s", "doubt": null}},
-                 "taxNotes": {%s}}""".formatted(
-                tax, tax, note == null ? "" : "\"" + note + "\": {\"value\": \"wie gedruckt\", \"doubt\": null}"));
-        var normalised = json.readTree(
-                vatIdCountry == null
-                        ? "{\"sender\": {}}"
-                        : "{\"sender\": {\"vatId\": {\"value\": \"" + vatIdCountry + "123456789\", \"doubt\": null}}}");
+    // The VAT id the invoice is written under decides, not the address: a company abroad registered in Germany
+    // charges German tax.
+    @Test
+    void takesTheVatIdBeforeTheAddress() {
+        var registered = made(null, Normalised.of("19.00"), "DE", "LU", Map.of());
+
+        assertThat(registered.get("case").asString()).isEqualTo("REGULAR");
+        assertThat(reasons(registered)).contains("SENDER_IN_GERMANY sender.vatId DE");
+    }
+
+    // Where a note and the rest do not agree, the hint says no more than the invoice does.
+    @Test
+    void leavesANoteThatDoesNotFitWhereTheSenderIsUnclear() {
+        assertThat(made("intraCommunitySupply", "0.00", "DE").get("case").asString())
+                .isEqualTo("UNCLEAR");
+        assertThat(made("intraCommunitySupply", "0.00", null).get("case").asString())
+                .isEqualTo("UNCLEAR");
+        assertThat(made("intraCommunitySupply", "0.00", "AT").get("case").asString())
+                .isEqualTo("INTRA_COMMUNITY_ACQUISITION");
+        // Tax-free from another member state is often the recipient's tax to declare (Art. 196 VAT Directive).
+        assertThat(made("exemption", "0.00", "IE").get("case").asString()).isEqualTo("UNCLEAR");
+    }
+
+    @Test
+    void saysWhenThePrintedTaxCannotBeRead() {
+        var unreadable = made(null, Normalised.doubtful(null, Normalised.Doubt.AMBIGUOUS_AMOUNT), "DE", null, Map.of());
+
+        assertThat(unreadable.get("case").asString()).isEqualTo("UNCLEAR");
+        assertThat(reasons(unreadable)).contains("TAX_UNREADABLE amounts.rates[0].tax");
+    }
+
+    // Tax computed from other values is not tax printed: the hint rests on what the document says.
+    @Test
+    void takesNoComputedTaxForTaxPrinted() {
+        var computed = made(
+                null,
+                Normalised.of("0.01"),
+                "DE",
+                null,
+                Map.of("amounts.rates[0].tax", Map.of("rule", "GROSS_LESS_NET")));
+
+        assertThat(computed.get("case").asString()).isEqualTo("UNCLEAR");
+        assertThat(reasons(computed)).contains("NO_TAX_SHOWN amounts.tax");
+    }
+
+    // Northern Ireland's goods are in the EU's VAT area; Greece's VAT ids say EL, its country is GR.
+    @Test
+    void namesTheCountriesAsTheEuKnowsThem() {
+        assertThat(reasons(made("intraCommunitySupply", "0.00", "XI"))).contains("SENDER_IN_THE_EU sender.vatId XI");
+        assertThat(reasons(made("reverseCharge", "0.00", "EL"))).contains("SENDER_IN_THE_EU sender.vatId GR");
+    }
+
+    private JsonNode made(@Nullable String note, String tax, @Nullable String vatIdCountry) {
+        return made(note, Normalised.of(tax), vatIdCountry, null, Map.of());
+    }
+
+    /** An invoice of one rate with this tax, a note if one is named, and a sender with this VAT id or country. */
+    private JsonNode made(
+            @Nullable String note,
+            Normalised tax,
+            @Nullable String vatIdCountry,
+            @Nullable String country,
+            Map<String, Object> computed) {
+        var rate = new LinkedHashMap<String, @Nullable Object>();
+        rate.put("rate", Normalised.of("19"));
+        rate.put("tax", tax);
+        var amounts = new LinkedHashMap<String, Object>();
+        amounts.put("rates", List.of(rate));
+        var notes = new LinkedHashMap<String, @Nullable Normalised>();
+        if (note != null) {
+            notes.put(note, Normalised.of("wie gedruckt"));
+        }
+        var values = new LinkedHashMap<String, Object>();
+        values.put("amounts", amounts);
+        values.put("taxNotes", notes);
+        values.put("computed", computed);
+        var sender = new StringBuilder("{");
+        if (vatIdCountry != null) {
+            sender.append("\"vatId\": {\"value\": \"").append(vatIdCountry).append("123456789\", \"doubt\": null}");
+        }
+        if (country != null) {
+            sender.append(vatIdCountry != null ? ", " : "")
+                    .append("\"country\": {\"value\": \"")
+                    .append(country)
+                    .append("\", \"doubt\": null}");
+        }
+        var normalised = json.readTree("{\"sender\": " + sender.append("}") + "}");
         return json.valueToTree(TaxCases.derive(values, normalised));
     }
 
