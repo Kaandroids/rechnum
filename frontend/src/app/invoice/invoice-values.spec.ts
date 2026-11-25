@@ -116,7 +116,7 @@ describe('valueGroups', () => {
       'en',
     );
 
-    expect(groups.map((group) => group.doubts)).toEqual([0, 0, 2, 0]);
+    expect(groups.map((group) => group.doubts)).toEqual([0, 0, 2, 0, 0, 0, 0]);
   });
 });
 
