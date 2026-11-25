@@ -1,16 +1,22 @@
 package de.rechnum.analysis;
 
 import de.rechnum.analysis.Assessment.Thresholds;
+import de.rechnum.document.Documents;
 import de.rechnum.invoice.AnalysedInvoice;
 import de.rechnum.invoice.InvoiceJudge;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -33,16 +39,21 @@ class ReadingCorrections implements InvoiceJudge {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final Documents documents;
 
-    ReadingCorrections(JdbcClient jdbc, JsonMapper json) {
+    ReadingCorrections(JdbcClient jdbc, JsonMapper json, Documents documents) {
         this.jdbc = jdbc;
         this.json = json;
+        this.documents = documents;
     }
 
-    /** Judged from the outputs of the document's last run that is done. In the caller's transaction and tenant. */
+    /**
+     * Judged from the outputs of the document's last run that is done, or from an empty reading for a document no run
+     * judged, whose invoice a person entered by hand (ADR 0049). In the caller's transaction and tenant.
+     */
     @Override
     public AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections) {
-        var outputs = outputs(organizationId, documentId);
+        var outputs = outputs(organizationId, documentId).orElseGet(() -> empty(organizationId, documentId));
         return corrected(
                 organizationId,
                 documentId,
@@ -54,7 +65,9 @@ class ReadingCorrections implements InvoiceJudge {
 
     @Override
     public Set<String> changeable(UUID organizationId, UUID documentId) {
-        var read = outputs(organizationId, documentId).get("read");
+        var read = outputs(organizationId, documentId)
+                .orElseGet(() -> empty(organizationId, documentId))
+                .get("read");
         var fields = new LinkedHashSet<String>();
         for (var group : GROUPS) {
             read.path(group).propertyNames().forEach(field -> fields.add(group + "." + field));
@@ -66,7 +79,67 @@ class ReadingCorrections implements InvoiceJudge {
      * What the document's last run that is done read, found and judged: the run that recorded its invoice, or a later
      * one that did. A run still going, or one cancelled, recorded nothing.
      */
-    private Map<String, JsonNode> outputs(UUID organizationId, UUID documentId) {
+    @Override
+    public boolean enterableByHand(UUID organizationId, UUID documentId) {
+        // The last run, not one still going: a run under way may yet give the document its invoice.
+        return jdbc.sql("""
+                        select r.status = 'FAILED'
+                               or (r.status = 'DONE' and gate.output ->> 'result' = 'SEVERAL_DOCUMENTS')
+                        from analysis_runs r
+                        left join analysis_steps gate on gate.run_id = r.id and gate.step = 'gate'
+                            and gate.status = 'DONE'
+                        where r.tenant_id = ? and r.document_id = ?
+                        order by r.created_at desc, r.id desc limit 1""")
+                .params(organizationId, documentId)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
+    }
+
+    /**
+     * What a document no run judged is judged from (ADR 0049): a reading of call A's fields with nothing read, an
+     * invoice by kind, and no place on the document; judged by the organization's thresholds now and the day the
+     * document arrived.
+     */
+    private Map<String, JsonNode> empty(UUID organizationId, UUID documentId) {
+        var schema = json.readTree(SCHEMA);
+        var read = json.createObjectNode();
+        var document = read.putObject("document");
+        document.putObject("kind").put("value", "RECHNUNG").put("confidence", 100);
+        document.putObject("severalDocuments").put("value", false).put("confidence", 100);
+        var places = json.createObjectNode();
+        for (var group : GROUPS) {
+            var fields = read.putObject(group);
+            places.putObject(group);
+            schema.at("/properties/" + group + "/properties").propertyNames().forEach(fields::putNull);
+        }
+        var thresholds = jdbc.sql("select average, minimum from analysis_thresholds where tenant_id = ?")
+                .param(organizationId)
+                .query((row, number) -> new Thresholds(row.getInt("average"), row.getInt("minimum")))
+                .optional()
+                .orElse(Thresholds.DEFAULT);
+        var arrived = documents
+                .arrivedAt(documentId)
+                .orElseThrow(() -> new IllegalStateException("No document " + documentId));
+        var assessed = json.createObjectNode();
+        assessed.putObject("thresholds").put("average", thresholds.average()).put("minimum", thresholds.minimum());
+        assessed.put("arrivedOn", Assessment.dayInGermany(arrived).toString());
+        return Map.of("read", read, "locate", places, "assess", assessed);
+    }
+
+    // The fields call A reads, as the version the analysis asks with names them.
+    private static final String SCHEMA =
+            resource("analysis/" + DocumentReading.PROMPT + "/schema-v" + DocumentReading.VERSION + ".json");
+
+    private static String resource(String path) {
+        try {
+            return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private Optional<Map<String, JsonNode>> outputs(UUID organizationId, UUID documentId) {
         var outputs = jdbc
                 .sql("""
                         select s.step, s.output from analysis_steps s
@@ -81,11 +154,8 @@ class ReadingCorrections implements InvoiceJudge {
                 .list()
                 .stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-        if (outputs.size() != 3) {
-            // The invoice was recorded by a run that judged it: one without its outputs is a fault.
-            throw new IllegalStateException("No judged run of document " + documentId);
-        }
-        return outputs;
+        // None for a document no run judged, whose invoice a person entered (ADR 0049).
+        return outputs.size() == 3 ? Optional.of(outputs) : Optional.empty();
     }
 
     /**
