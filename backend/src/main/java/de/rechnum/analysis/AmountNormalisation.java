@@ -195,15 +195,19 @@ class AmountNormalisation implements AnalysisStep {
                                     path + ".rate"));
                 }
             }
+            // A rate with nothing in it, as one a person emptied or left out among the rates they gave, is no rate.
+            var given = rates.stream()
+                    .filter(rate -> rate.get("rate") != null || rate.get("net") != null || rate.get("tax") != null)
+                    .toList();
             if (tax == null
-                    && !rates.isEmpty()
-                    && rates.stream().allMatch(rate -> undoubted(rate.get("tax")) != null)) {
-                tax = compute("amounts.tax", sum(rates, "tax"), "SUM_OF_RATES", "amounts.rates");
+                    && !given.isEmpty()
+                    && given.stream().allMatch(rate -> undoubted(rate.get("tax")) != null)) {
+                tax = compute("amounts.tax", sum(given, "tax"), "SUM_OF_RATES", "amounts.rates");
             }
             if (net == null
-                    && !rates.isEmpty()
-                    && rates.stream().allMatch(rate -> undoubted(rate.get("net")) != null)) {
-                net = compute("amounts.net", sum(rates, "net"), "SUM_OF_RATES", "amounts.rates");
+                    && !given.isEmpty()
+                    && given.stream().allMatch(rate -> undoubted(rate.get("net")) != null)) {
+                net = compute("amounts.net", sum(given, "net"), "SUM_OF_RATES", "amounts.rates");
             }
             if (net == null && undoubted(gross) != null && undoubted(tax) != null) {
                 net = compute(
