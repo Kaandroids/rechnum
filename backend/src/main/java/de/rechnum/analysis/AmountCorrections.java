@@ -30,9 +30,11 @@ final class AmountCorrections {
     private static final String ADVANCES = "amounts.advances";
     private static final String RATES_PATH = "amounts.rates";
 
-    // What a choice is when a person says it is not on the document: what call B answers for it then.
-    private static final Map<String, String> NOT_GIVEN =
-            Map.of("payment.method", "NOT_PRINTED", "payment.paid", "OPEN");
+    private static final String NOT_PRINTED = "NOT_PRINTED";
+
+    // What a choice without an option for nothing printed is when a person says it is not on the document: what call
+    // B answers for it then. An invoice says it is paid, or it is open.
+    private static final Map<String, String> NOT_GIVEN = Map.of("payment.paid", "OPEN");
 
     // Each value a person may change, by its path, with a list's entries as {@code []}: null for a printed text, the
     // options for a choice.
@@ -42,6 +44,20 @@ final class AmountCorrections {
     AmountCorrections(JsonNode schema) {
         this.schema = schema;
         collect(schema, "");
+        fields.forEach((path, options) -> notGiven(path));
+    }
+
+    // What a choice is when nothing is given for it: its option for nothing printed, else what call B answers then.
+    private String notGiven(String path) {
+        var options = fields.get(path);
+        if (options != null && options.contains(NOT_PRINTED)) {
+            return NOT_PRINTED;
+        }
+        var given = NOT_GIVEN.get(path);
+        if (options != null && given == null) {
+            throw new IllegalStateException("No value for " + path + " when nothing is given");
+        }
+        return given == null ? NOT_PRINTED : given;
     }
 
     private void collect(JsonNode node, String path) {
@@ -99,7 +115,7 @@ final class AmountCorrections {
         return empty(schema, "");
     }
 
-    private static JsonNode empty(JsonNode node, String path) {
+    private JsonNode empty(JsonNode node, String path) {
         var factory = JsonNodeFactory.instance;
         var type = node.path("type").asString("");
         if (PRINTED.equals(node.path("$ref").asString(""))) {
@@ -110,7 +126,7 @@ final class AmountCorrections {
         }
         if (node.has("enum")) {
             // A choice of the answer's own, such as what days count from: the option for nothing printed.
-            return factory.stringNode("NOT_PRINTED");
+            return factory.stringNode(NOT_PRINTED);
         }
         if (!type.equals("object")) {
             return factory.nullNode();
@@ -118,7 +134,7 @@ final class AmountCorrections {
         var object = factory.objectNode();
         var properties = node.path("properties");
         if (properties.has("value") && properties.has("evidence")) {
-            object.put("value", NOT_GIVEN.get(path));
+            object.put("value", notGiven(path));
             object.putNull("evidence");
             return object;
         }
@@ -130,29 +146,43 @@ final class AmountCorrections {
     }
 
     /**
+     * Refuses a choice given as other than one of its options, as a person gives it. Not where corrections are applied
+     * again: one a later version of the schema no longer offers must not stop the document's runs.
+     *
+     * @throws NotAChoiceException if a choice is given as other than one of its options
+     */
+    void requireChoices(Map<String, @Nullable String> corrections) {
+        corrections.forEach((path, text) -> {
+            var options = fields.get(listed(path));
+            if (options != null && text != null && !options.contains(text)) {
+                throw new NotAChoiceException(path, options);
+            }
+        });
+    }
+
+    /**
      * The answer with each correction of its values applied, and their places marked as typed by a person. A correction
-     * of a value this answer does not have is left out, as for call A's.
+     * of a value this answer does not have is left out, as for call A's, and so is a choice no longer among its
+     * options.
      *
      * @param places locate's places of call B's values, by path; changed in place
-     * @throws NotAChoiceException if a choice is given as other than one of its options
      */
     JsonNode apply(JsonNode answer, Map<String, @Nullable String> corrections, ObjectNode places) {
         var corrected = (ObjectNode) answer.deepCopy();
         var changeable = changeable(answer);
         corrections.forEach((path, text) -> {
-            if (!changeable.contains(path)) {
+            var options = fields.get(listed(path));
+            if (!changeable.contains(path) || (options != null && text != null && !options.contains(text))) {
                 return;
             }
-            var options = fields.get(path.replaceAll("\\[\\d+]", "[]"));
             var at = slot(corrected, path);
             if (options != null) {
-                if (text != null && !options.contains(text)) {
-                    throw new NotAChoiceException(path, options);
-                }
                 // The person's pick is its own evidence: what they gave, as for a typed value.
                 var choice = at.parent().putObject(at.name());
-                choice.put("value", text == null ? NOT_GIVEN.get(path) : text);
-                if (text == null) {
+                // Picked as not printed: as nothing given, with no evidence, not as a printed text of that name.
+                var none = text == null || text.equals(NOT_PRINTED);
+                choice.put("value", none ? notGiven(listed(path)) : text);
+                if (none) {
                     choice.putNull("evidence");
                 } else {
                     choice.putObject("evidence").put("text", text).put("confidence", 100);
@@ -165,6 +195,16 @@ final class AmountCorrections {
             places.putObject(path).put("status", ReadingCorrections.BY_A_PERSON);
         });
         return corrected;
+    }
+
+    /** Whether a field is a choice, given as one of its options rather than typed. */
+    boolean isChoice(String path) {
+        return fields.get(listed(path)) != null;
+    }
+
+    // A path as the schema names it: a list's entries as {@code []}.
+    private static String listed(String path) {
+        return path.replaceAll("\\[\\d+]", "[]");
     }
 
     private record Slot(ObjectNode parent, String name) {}
@@ -184,7 +224,8 @@ final class AmountCorrections {
             var position = Integer.parseInt(part.substring(list + 1, part.length() - 1));
             var entries = (ArrayNode) node.get(name);
             while (entries.size() <= position) {
-                entries.add(empty(schema.at("/properties/amounts/properties/" + name + "/items"), path));
+                entries.add(empty(
+                        schema.at("/properties/amounts/properties/" + name + "/items"), "amounts." + name + "[]"));
             }
             node = (ObjectNode) entries.get(position);
         }

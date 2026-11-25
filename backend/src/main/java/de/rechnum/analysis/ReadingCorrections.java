@@ -32,6 +32,9 @@ class ReadingCorrections implements InvoiceJudge {
     /** The place of a corrected value: a person typed it, so it is not looked for on the document. */
     static final String BY_A_PERSON = "BY_A_PERSON";
 
+    // Marks the outputs of an empty reading (ADR 0049): not a run's, so call B's empty answer stands for nothing read.
+    private static final String BY_HAND = "byHand";
+
     private final JdbcClient jdbc;
     private final JsonMapper json;
     private final Assessment assessment;
@@ -55,6 +58,7 @@ class ReadingCorrections implements InvoiceJudge {
      */
     @Override
     public AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections) {
+        amountCorrections.requireChoices(corrections);
         return corrected(organizationId, documentId, reading(organizationId, documentId), corrections);
     }
 
@@ -72,6 +76,11 @@ class ReadingCorrections implements InvoiceJudge {
             fields.addAll(amountCorrections.changeable(amounts));
         }
         return fields;
+    }
+
+    @Override
+    public boolean isChoice(String field) {
+        return amountCorrections.isChoice(field);
     }
 
     @Override
@@ -126,7 +135,17 @@ class ReadingCorrections implements InvoiceJudge {
         var assessed = json.createObjectNode();
         assessed.putObject("thresholds").put("average", thresholds.average()).put("minimum", thresholds.minimum());
         assessed.put("arrivedOn", assessment.arrivedOn(documentId).toString());
-        return Map.of("read", read, "locate", places, "assess", assessed, "amounts", amountCorrections.empty());
+        return Map.of(
+                "read",
+                read,
+                "locate",
+                places,
+                "assess",
+                assessed,
+                "amounts",
+                amountCorrections.empty(),
+                BY_HAND,
+                json.getNodeFactory().booleanNode(true));
     }
 
     /**
@@ -195,6 +214,10 @@ class ReadingCorrections implements InvoiceJudge {
                     : json.createObjectNode();
             amounts = amountCorrections.apply(answer, corrections, placesB);
             correctedPlaces.set(ValuePlaces.CALL_B, placesB);
+            if (outputs.containsKey(BY_HAND) && placesB.isEmpty()) {
+                // Entered by hand without amounts: nothing to judge them or the tax case by, as before call B.
+                amounts = null;
+            }
         }
         var normalised = json.valueToTree(Normalisation.normalise(correctedRead));
         var thresholds = new Thresholds(
