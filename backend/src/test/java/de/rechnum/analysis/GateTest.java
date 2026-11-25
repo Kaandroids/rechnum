@@ -108,8 +108,10 @@ class GateTest {
                     })
                     .toList();
 
-            assertThat(results).hasSize(12);
-            assertThat(results).filteredOn(Result.INVOICE::equals).hasSize(9);
+            // Every invoice of tools/sample-documents, the train ticket and the receipt among them, and the three that
+            // are none: the delivery note, the newsletter and the large scan.
+            assertThat(results).hasSize(33);
+            assertThat(results).filteredOn(Result.INVOICE::equals).hasSize(30);
             assertThat(results).filteredOn(Result.NOT_AN_INVOICE::equals).hasSize(3);
         }
     }
