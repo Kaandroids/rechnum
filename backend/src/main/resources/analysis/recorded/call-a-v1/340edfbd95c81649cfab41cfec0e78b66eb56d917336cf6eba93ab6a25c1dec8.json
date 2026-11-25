@@ -1,0 +1,124 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "SCHLUSSRECHNUNG",
+      "confidence" : 100
+    },
+    "title" : {
+      "text" : "Schlussrechnung",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Schlussrechnung für den Holzrahmenbau einer Dachaufstockung von Holzbau Brandner GmbH an Muster GmbH."
+  },
+  "identity" : {
+    "invoiceNumber" : {
+      "text" : "SR-2026-0251",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 100
+    },
+    "invoiceDate" : {
+      "text" : "20.11.2026",
+      "page" : 1,
+      "label" : "Rechnungsdatum",
+      "confidence" : 100
+    },
+    "deliveryDate" : null,
+    "servicePeriodStart" : {
+      "text" : "01.09.2026",
+      "page" : 1,
+      "label" : "Leistungszeitraum",
+      "confidence" : 100
+    },
+    "servicePeriodEnd" : {
+      "text" : "13.11.2026",
+      "page" : 1,
+      "label" : "Leistungszeitraum",
+      "confidence" : 100
+    },
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : {
+      "text" : "BV-4410",
+      "page" : 1,
+      "label" : "Kundennummer",
+      "confidence" : 100
+    }
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Holzbau Brandner GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Köpenicker Straße 88",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10179",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE855123459",
+      "page" : 1,
+      "label" : "USt-IdNr.",
+      "confidence" : 100
+    },
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : {
+      "text" : "Muster GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Musterstraße 1",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10115",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE123456788",
+      "page" : 1,
+      "label" : "Ihre USt-IdNr.",
+      "confidence" : 100
+    }
+  }
+}

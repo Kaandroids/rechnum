@@ -1,0 +1,84 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "QUITTUNG",
+      "confidence" : 95
+    },
+    "title" : {
+      "text" : "Fahrkarte",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 90
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Fahrkarte für eine einfache Fahrt von Berlin Hbf nach Hamburg Hbf von Regio Bahn Nord GmbH."
+  },
+  "identity" : {
+    "invoiceNumber" : null,
+    "invoiceDate" : {
+      "text" : "20.11.2026",
+      "page" : 1,
+      "label" : "Bezahlt mit Kreditkarte am",
+      "confidence" : 90
+    },
+    "deliveryDate" : {
+      "text" : "26.11.2026",
+      "page" : 1,
+      "label" : "Hinfahrt am",
+      "confidence" : 90
+    },
+    "servicePeriodStart" : null,
+    "servicePeriodEnd" : null,
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : {
+      "text" : "RBN-7H2K9Q",
+      "page" : 1,
+      "label" : "Auftragsnummer",
+      "confidence" : 100
+    },
+    "customerNumber" : null
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Regio Bahn Nord GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Hafenstraße 1",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "20359",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Hamburg",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : null,
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : null,
+    "street" : null,
+    "postcode" : null,
+    "city" : null,
+    "country" : null,
+    "vatId" : null
+  }
+}

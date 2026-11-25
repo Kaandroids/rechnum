@@ -1,0 +1,129 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "RECHNUNG",
+      "confidence" : 100
+    },
+    "title" : {
+      "text" : "Invoice",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "language" : "en",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Rechnung der Datastroom B.V. über Cloud-Speicher und Support-Plan für die Muster GmbH."
+  },
+  "identity" : {
+    "invoiceNumber" : {
+      "text" : "2026-1107",
+      "page" : 1,
+      "label" : "Invoice number",
+      "confidence" : 100
+    },
+    "invoiceDate" : {
+      "text" : "01.11.2026",
+      "page" : 1,
+      "label" : "Invoice date",
+      "confidence" : 100
+    },
+    "deliveryDate" : null,
+    "servicePeriodStart" : {
+      "text" : "01.10.2026",
+      "page" : 1,
+      "label" : "Service period",
+      "confidence" : 100
+    },
+    "servicePeriodEnd" : {
+      "text" : "31.10.2026",
+      "page" : 1,
+      "label" : "Service period",
+      "confidence" : 100
+    },
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : {
+      "text" : "C-20931",
+      "page" : 1,
+      "label" : "Customer number",
+      "confidence" : 100
+    }
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Datastroom B.V.",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Keizersgracht 120",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "1015 CW",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Amsterdam",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : {
+      "text" : "Niederlande",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "vatId" : {
+      "text" : "NL812345678B01",
+      "page" : 1,
+      "label" : "USt-IdNr.",
+      "confidence" : 100
+    },
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : {
+      "text" : "Muster GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Musterstraße 1",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10115",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE123456788",
+      "page" : 1,
+      "label" : "Your VAT ID",
+      "confidence" : 100
+    }
+  }
+}

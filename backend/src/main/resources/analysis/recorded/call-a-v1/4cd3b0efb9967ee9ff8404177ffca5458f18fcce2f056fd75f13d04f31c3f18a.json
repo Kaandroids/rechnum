@@ -1,0 +1,124 @@
+{
+  "document" : {
+    "kind" : {
+      "value" : "GUTSCHRIFT",
+      "confidence" : 100
+    },
+    "title" : {
+      "text" : "Gutschrift",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "language" : "de",
+    "severalDocuments" : {
+      "value" : false,
+      "confidence" : 100
+    },
+    "readability" : "GOOD",
+    "description" : "Nordhandel Marktplatz GmbH rechnet Vermittlungsprovisionen für Oktober 2026 im Gutschriftsverfahren gegenüber der Muster GmbH ab."
+  },
+  "identity" : {
+    "invoiceNumber" : {
+      "text" : "GS-2026-0412",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 100
+    },
+    "invoiceDate" : {
+      "text" : "05.11.2026",
+      "page" : 1,
+      "label" : "Rechnungsdatum",
+      "confidence" : 100
+    },
+    "deliveryDate" : null,
+    "servicePeriodStart" : {
+      "text" : "01.10.2026",
+      "page" : 1,
+      "label" : "Leistungszeitraum",
+      "confidence" : 100
+    },
+    "servicePeriodEnd" : {
+      "text" : "31.10.2026",
+      "page" : 1,
+      "label" : "Leistungszeitraum",
+      "confidence" : 100
+    },
+    "serviceDateNote" : null,
+    "correctedInvoiceNumber" : null,
+    "orderNumber" : null,
+    "customerNumber" : {
+      "text" : "P-1180",
+      "page" : 1,
+      "label" : "Kundennummer",
+      "confidence" : 100
+    }
+  },
+  "sender" : {
+    "name" : {
+      "text" : "Nordhandel Marktplatz GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Am Sandtorkai 40",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "20457",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Hamburg",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE888001239",
+      "page" : 1,
+      "label" : "USt-IdNr.",
+      "confidence" : 100
+    },
+    "taxNumber" : null
+  },
+  "recipient" : {
+    "name" : {
+      "text" : "Muster GmbH",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "street" : {
+      "text" : "Musterstraße 1",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "postcode" : {
+      "text" : "10115",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "city" : {
+      "text" : "Berlin",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "country" : null,
+    "vatId" : {
+      "text" : "DE123456788",
+      "page" : 1,
+      "label" : "Ihre USt-IdNr.",
+      "confidence" : 100
+    }
+  }
+}
