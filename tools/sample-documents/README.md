@@ -14,7 +14,7 @@ again is always found to be a copy.
 The backend holds the model's recorded answers for these files, found by their bytes
 (`backend/src/main/resources/analysis/recorded/`): locally the analysis of a sample document
 answers without calling Google. A change to the generator that changes a file's bytes needs its
-answer recorded again (`tools/ask-model.sh <pdf> --record`, and with `--call-b` for an invoice, which call B reads too).
+answer recorded again (`tools/ask-model.sh <pdf> --record`, and with `--call-b` for every sample but a file of several documents: call B reads an invoice, and a document a person takes as one).
 
 The business they are addressed to is **Muster GmbH**, Musterstraße 1, 10115 Berlin
 (USt-IdNr. DE123456788). VAT ids and IBANs carry valid check digits, except one IBAN printed wrong on purpose (`Kaiser_RE-2026-11-4862_IBAN_Tippfehler.pdf`); a few suppliers have no VAT id.
