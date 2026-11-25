@@ -4,26 +4,26 @@
       "text" : "EUR",
       "page" : 1,
       "label" : "Summe",
-      "confidence" : 100
+      "confidence" : 95
     },
     "rates" : [ {
       "rate" : {
         "text" : "19 %",
         "page" : 1,
         "label" : "darin",
-        "confidence" : 100
+        "confidence" : 95
       },
       "net" : {
         "text" : "62,18",
         "page" : 1,
         "label" : "Netto",
-        "confidence" : 100
+        "confidence" : 95
       },
       "tax" : {
         "text" : "11,82",
         "page" : 1,
         "label" : "darin 19 % MwSt.",
-        "confidence" : 100
+        "confidence" : 95
       },
       "itemLines" : 1
     } ],
@@ -31,19 +31,19 @@
       "text" : "62,18",
       "page" : 1,
       "label" : "Netto",
-      "confidence" : 100
+      "confidence" : 95
     },
     "tax" : {
       "text" : "11,82",
       "page" : 1,
       "label" : "darin 19 % MwSt.",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "74,00",
       "page" : 1,
       "label" : "Summe EUR",
-      "confidence" : 100
+      "confidence" : 95
     },
     "advances" : [ ],
     "payable" : null
@@ -67,7 +67,7 @@
     "paid" : {
       "value" : "PAID",
       "evidence" : {
-        "text" : "Kartenzahlung",
+        "text" : "Kartenzahlung girocard",
         "page" : 1,
         "label" : null,
         "confidence" : 90

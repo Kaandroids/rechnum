@@ -11,19 +11,19 @@
         "text" : "19 %",
         "page" : 1,
         "label" : "zzgl.",
-        "confidence" : 100
+        "confidence" : 95
       },
       "net" : {
         "text" : "63,60 €",
         "page" : 1,
         "label" : "auf",
-        "confidence" : 100
+        "confidence" : 95
       },
       "tax" : {
         "text" : "12,08 €",
         "page" : 1,
         "label" : "zzgl. 19 % USt auf 63,60 €",
-        "confidence" : 100
+        "confidence" : 95
       },
       "itemLines" : 2
     } ],
@@ -37,7 +37,7 @@
       "text" : "12,08 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 63,60 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "75,68 €",
@@ -52,8 +52,8 @@
     "dueDate" : {
       "text" : "30.11.2026",
       "page" : 1,
-      "label" : "Zahlbar ohne Abzug bis zum",
-      "confidence" : 100
+      "label" : "bis zum",
+      "confidence" : 95
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -63,10 +63,10 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "auf das unten genannte Konto.",
+        "text" : "Konto",
         "page" : 1,
         "label" : null,
-        "confidence" : 90
+        "confidence" : 75
       }
     },
     "paid" : {
@@ -88,8 +88,8 @@
     "reference" : {
       "text" : "RE-2026-11-4801",
       "page" : 1,
-      "label" : "die Rechnungsnummer",
-      "confidence" : 100
+      "label" : "Rechnungsnummer",
+      "confidence" : 95
     }
   },
   "taxNotes" : {
@@ -106,7 +106,7 @@
     "description" : {
       "text" : "Kopierpapier A4, 80 g/m², 500 Blatt, Kugelschreiber blau, 10 Stück",
       "page" : 1,
-      "label" : null,
+      "label" : "Beschreibung",
       "confidence" : 90
     }
   }

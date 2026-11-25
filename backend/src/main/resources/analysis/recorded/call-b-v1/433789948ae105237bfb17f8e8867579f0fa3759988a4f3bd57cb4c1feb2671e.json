@@ -13,7 +13,12 @@
         "label" : null,
         "confidence" : 100
       },
-      "net" : null,
+      "net" : {
+        "text" : "1.010,00 €",
+        "page" : 1,
+        "label" : "Summe netto",
+        "confidence" : 95
+      },
       "tax" : null,
       "itemLines" : 2
     } ],
@@ -38,7 +43,7 @@
       "text" : "28.11.2026",
       "page" : 1,
       "label" : "Zahlbar ohne Abzug bis zum",
-      "confidence" : 100
+      "confidence" : 95
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -48,7 +53,7 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "Konto",
+        "text" : "auf das unten genannte Konto",
         "page" : 1,
         "label" : null,
         "confidence" : 90
@@ -74,7 +79,7 @@
       "text" : "H-2026-117",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 95
+      "confidence" : 90
     }
   },
   "taxNotes" : {
@@ -83,7 +88,7 @@
     "smallBusiness" : null,
     "exemption" : null,
     "marginScheme" : {
-      "text" : "Gebrauchtgegenstände/Sonderregelung (§ 25a UStG). Die Umsatzsteuer wird nicht gesondert ausgewiesen.",
+      "text" : "Gebrauchtgegenstände/Sonderregelung (§ 25a UStG).",
       "page" : 1,
       "label" : null,
       "confidence" : 100
@@ -97,7 +102,7 @@
       "text" : "Konferenztisch Eiche, gebraucht, Stühle Freischwinger, gebraucht",
       "page" : 1,
       "label" : null,
-      "confidence" : 90
+      "confidence" : 80
     }
   }
 }

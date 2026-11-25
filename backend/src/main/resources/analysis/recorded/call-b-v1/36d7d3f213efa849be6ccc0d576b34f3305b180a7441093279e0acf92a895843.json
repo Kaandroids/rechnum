@@ -10,19 +10,19 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : "zzgl. 19 % USt auf 1.242,90 €",
         "confidence" : 100
       },
       "net" : {
         "text" : "1.242,90 €",
         "page" : 1,
-        "label" : "zzgl. 19 % USt auf",
+        "label" : "zzgl. 19 % USt auf 1.242,90 €",
         "confidence" : 100
       },
       "tax" : {
         "text" : "249,15 €",
         "page" : 1,
-        "label" : "zzgl. 19 % USt auf 1.242,90 €",
+        "label" : null,
         "confidence" : 100
       },
       "itemLines" : 3
@@ -63,9 +63,9 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "Konto",
+        "text" : "auf das unten genannte Konto.",
         "page" : 1,
-        "label" : null,
+        "label" : "Zahlbar ohne Abzug bis zum 05.12.2026",
         "confidence" : 90
       }
     },

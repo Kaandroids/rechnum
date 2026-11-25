@@ -4,41 +4,36 @@
       "text" : "€",
       "page" : 1,
       "label" : null,
-      "confidence" : 100
+      "confidence" : 95
     },
     "rates" : [ {
       "rate" : {
         "text" : "0 %",
         "page" : 1,
         "label" : null,
-        "confidence" : 100
+        "confidence" : 95
       },
       "net" : {
         "text" : "545,00 €",
         "page" : 1,
         "label" : "Summe netto",
-        "confidence" : 100
+        "confidence" : 95
       },
-      "tax" : {
-        "text" : "0,00 €",
-        "page" : 1,
-        "label" : null,
-        "confidence" : 50
-      },
+      "tax" : null,
       "itemLines" : 2
     } ],
     "net" : {
       "text" : "545,00 €",
       "page" : 1,
       "label" : "Summe netto",
-      "confidence" : 100
+      "confidence" : 95
     },
     "tax" : null,
     "gross" : {
       "text" : "545,00 €",
       "page" : 1,
       "label" : "Rechnungsbetrag",
-      "confidence" : 100
+      "confidence" : 95
     },
     "advances" : [ ],
     "payable" : null
@@ -47,8 +42,8 @@
     "dueDate" : {
       "text" : "03.12.2026",
       "page" : 1,
-      "label" : "Zahlbar ohne Abzug bis zum",
-      "confidence" : 100
+      "label" : "bis zum",
+      "confidence" : 95
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -61,7 +56,7 @@
         "text" : "Konto",
         "page" : 1,
         "label" : null,
-        "confidence" : 90
+        "confidence" : 75
       }
     },
     "paid" : {
@@ -72,19 +67,19 @@
       "text" : "DE75 1203 0000 1020 3040 50",
       "page" : 1,
       "label" : "IBAN",
-      "confidence" : 100
+      "confidence" : 95
     },
     "bic" : {
       "text" : "BYLADEM1001",
       "page" : 1,
       "label" : "BIC",
-      "confidence" : 100
+      "confidence" : 95
     },
     "reference" : {
       "text" : "2026-031",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 90
+      "confidence" : 95
     }
   },
   "taxNotes" : {
@@ -94,7 +89,7 @@
       "text" : "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
       "page" : 1,
       "label" : null,
-      "confidence" : 100
+      "confidence" : 95
     },
     "exemption" : null,
     "marginScheme" : null,

@@ -63,7 +63,7 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "auf das unten genannte Konto.",
+        "text" : "Konto",
         "page" : 1,
         "label" : null,
         "confidence" : 90
@@ -89,7 +89,7 @@
       "text" : "AR-2026-0233",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 100
+      "confidence" : 90
     }
   },
   "taxNotes" : {

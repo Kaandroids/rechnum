@@ -10,20 +10,20 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : "19 %",
         "confidence" : 100
       },
       "net" : {
         "text" : "18.000,00 €",
         "page" : 1,
-        "label" : "auf",
-        "confidence" : 100
+        "label" : "zzgl. 19 % USt auf",
+        "confidence" : 95
       },
       "tax" : {
         "text" : "3.420,00 €",
         "page" : 1,
         "label" : null,
-        "confidence" : 100
+        "confidence" : 95
       },
       "itemLines" : 1
     } ],
@@ -37,7 +37,7 @@
       "text" : "3.420,00 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 18.000,00 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "21.420,00 €",
@@ -56,13 +56,13 @@
         "text" : "8.000,00 €",
         "page" : 1,
         "label" : "netto",
-        "confidence" : 100
+        "confidence" : 95
       },
       "tax" : {
         "text" : "1.520,00 €",
         "page" : 1,
         "label" : "zzgl. 19 % USt",
-        "confidence" : 100
+        "confidence" : 95
       },
       "gross" : {
         "text" : "-9.520,00 €",
@@ -81,13 +81,13 @@
         "text" : "6.000,00 €",
         "page" : 1,
         "label" : "netto",
-        "confidence" : 100
+        "confidence" : 95
       },
       "tax" : {
         "text" : "1.140,00 €",
         "page" : 1,
         "label" : "zzgl. 19 % USt",
-        "confidence" : 100
+        "confidence" : 95
       },
       "gross" : {
         "text" : "-7.140,00 €",
@@ -107,8 +107,8 @@
     "dueDate" : {
       "text" : "04.12.2026",
       "page" : 1,
-      "label" : "Zahlbar ohne Abzug bis zum",
-      "confidence" : 100
+      "label" : "bis zum",
+      "confidence" : 95
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -118,7 +118,7 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "Konto",
+        "text" : "auf das unten genannte Konto.",
         "page" : 1,
         "label" : null,
         "confidence" : 90
@@ -144,7 +144,7 @@
       "text" : "SR-2026-0251",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 100
+      "confidence" : 95
     }
   },
   "taxNotes" : {
@@ -161,7 +161,7 @@
     "description" : {
       "text" : "Holzrahmenbau Dachaufstockung lt. Aufmaß",
       "page" : 1,
-      "label" : "Beschreibung",
+      "label" : null,
       "confidence" : 100
     }
   }

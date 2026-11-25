@@ -10,13 +10,13 @@
       "rate" : {
         "text" : "7 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : "zzgl. 7 % USt auf 260,00 €",
         "confidence" : 100
       },
       "net" : {
         "text" : "260,00 €",
         "page" : 1,
-        "label" : "auf",
+        "label" : "zzgl. 7 % USt auf 260,00 €",
         "confidence" : 100
       },
       "tax" : {
@@ -30,13 +30,13 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : "zzgl. 19 % USt auf 146,40 €",
         "confidence" : 100
       },
       "net" : {
         "text" : "146,40 €",
         "page" : 1,
-        "label" : "auf",
+        "label" : "zzgl. 19 % USt auf 146,40 €",
         "confidence" : 100
       },
       "tax" : {
@@ -75,8 +75,8 @@
       "evidence" : {
         "text" : "Kreditkarte",
         "page" : 1,
-        "label" : "Bezahlt mit",
-        "confidence" : 100
+        "label" : "Bezahlt mit Kreditkarte am 20.11.2026. Vielen Dank für Ihren Besuch!",
+        "confidence" : 95
       }
     },
     "paid" : {
@@ -84,8 +84,8 @@
       "evidence" : {
         "text" : "Bezahlt",
         "page" : 1,
-        "label" : null,
-        "confidence" : 100
+        "label" : "Bezahlt mit Kreditkarte am 20.11.2026. Vielen Dank für Ihren Besuch!",
+        "confidence" : 95
       }
     },
     "iban" : {
@@ -117,7 +117,7 @@
       "text" : "Mittagsmenü (Speisen), Getränke (Wasser, Saft, Kaffee), Wein, Flasche 0,75 l",
       "page" : 1,
       "label" : null,
-      "confidence" : 95
+      "confidence" : 90
     }
   }
 }

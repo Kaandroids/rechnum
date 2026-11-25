@@ -10,13 +10,13 @@
       "rate" : {
         "text" : "0 %",
         "page" : 1,
-        "label" : null,
+        "label" : "VAT",
         "confidence" : 100
       },
       "net" : {
         "text" : "€ 45.00",
         "page" : 1,
-        "label" : "Subtotal",
+        "label" : null,
         "confidence" : 90
       },
       "tax" : null,
@@ -78,7 +78,7 @@
     "reference" : {
       "text" : "2026-1188",
       "page" : 1,
-      "label" : "Reference:",
+      "label" : "Reference",
       "confidence" : 100
     }
   },
@@ -96,7 +96,7 @@
     "description" : {
       "text" : "Data transfer, additional 500 GB",
       "page" : 1,
-      "label" : null,
+      "label" : "Description",
       "confidence" : 100
     }
   }

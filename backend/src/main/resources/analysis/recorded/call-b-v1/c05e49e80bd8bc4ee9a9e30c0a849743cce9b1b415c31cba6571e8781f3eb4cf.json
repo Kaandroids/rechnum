@@ -13,19 +13,24 @@
         "label" : null,
         "confidence" : 100
       },
-      "net" : null,
+      "net" : {
+        "text" : "€ 410.00",
+        "page" : 1,
+        "label" : "Subtotal",
+        "confidence" : 95
+      },
       "tax" : null,
       "itemLines" : 2
     } ],
     "net" : {
-      "text" : "410.00",
+      "text" : "€ 410.00",
       "page" : 1,
       "label" : "Subtotal",
       "confidence" : 100
     },
     "tax" : null,
     "gross" : {
-      "text" : "410.00",
+      "text" : "€ 410.00",
       "page" : 1,
       "label" : "Total",
       "confidence" : 100
@@ -79,7 +84,7 @@
   },
   "taxNotes" : {
     "reverseCharge" : {
-      "text" : "Reverse charge: VAT to be accounted for by the recipient (Art. 196 VAT Directive).\nSteuerschuldnerschaft des Leistungsempfängers.",
+      "text" : "Reverse charge: VAT to be accounted for by the recipient (Art. 196 VAT Directive).",
       "page" : 1,
       "label" : null,
       "confidence" : 100

@@ -10,14 +10,14 @@
       "rate" : {
         "text" : "0 %",
         "page" : 1,
-        "label" : "USt",
+        "label" : null,
         "confidence" : 100
       },
       "net" : {
         "text" : "2.010,00 €",
         "page" : 1,
         "label" : "Summe netto",
-        "confidence" : 95
+        "confidence" : 100
       },
       "tax" : null,
       "itemLines" : 2
@@ -53,10 +53,10 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "Konto",
+        "text" : "IBAN",
         "page" : 1,
         "label" : null,
-        "confidence" : 85
+        "confidence" : 90
       }
     },
     "paid" : {
@@ -79,7 +79,7 @@
       "text" : "AT-26-0815",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 90
+      "confidence" : 95
     }
   },
   "taxNotes" : {

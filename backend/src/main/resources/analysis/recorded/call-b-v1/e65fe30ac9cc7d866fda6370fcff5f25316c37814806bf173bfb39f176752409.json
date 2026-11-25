@@ -11,19 +11,19 @@
         "text" : "19 %",
         "page" : 1,
         "label" : "zzgl.",
-        "confidence" : 100
+        "confidence" : 95
       },
       "net" : {
         "text" : "245,28 €",
         "page" : 1,
         "label" : "auf",
-        "confidence" : 100
+        "confidence" : 90
       },
       "tax" : {
         "text" : "46,60 €",
         "page" : 1,
         "label" : "zzgl. 19 % USt auf 245,28 €",
-        "confidence" : 100
+        "confidence" : 95
       },
       "itemLines" : 6
     } ],
@@ -37,7 +37,7 @@
       "text" : "46,60 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 245,28 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "291,88 €",
@@ -53,7 +53,7 @@
       "text" : "30.11.2026",
       "page" : 1,
       "label" : "bis zum",
-      "confidence" : 100
+      "confidence" : 95
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -63,7 +63,7 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "Konto",
+        "text" : "auf das unten genannte Konto.",
         "page" : 1,
         "label" : null,
         "confidence" : 90
@@ -89,7 +89,7 @@
       "text" : "RE-2026-11-4711",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 100
+      "confidence" : 95
     }
   },
   "taxNotes" : {
@@ -107,7 +107,7 @@
       "text" : "Kopierpapier A4, 80 g/m², 500 Blatt, Kugelschreiber blau, 10 Stück, Ordner A4, breit, grau, Toner schwarz für Laserdrucker LX-200, Haftnotizen 76 x 76 mm, 12 Blöcke, Lieferpauschale",
       "page" : 1,
       "label" : "Beschreibung",
-      "confidence" : 95
+      "confidence" : 90
     }
   }
 }

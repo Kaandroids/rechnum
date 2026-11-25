@@ -16,13 +16,13 @@
       "net" : {
         "text" : "8.063,90 €",
         "page" : 3,
-        "label" : "zzgl. 19 % USt auf",
+        "label" : "auf",
         "confidence" : 100
       },
       "tax" : {
         "text" : "1.532,14 €",
         "page" : 3,
-        "label" : null,
+        "label" : "zzgl. 19 % USt auf 8.063,90 €",
         "confidence" : 100
       },
       "itemLines" : 42
@@ -63,9 +63,9 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "auf das unten genannte Konto",
+        "text" : "auf das unten genannte Konto.",
         "page" : 3,
-        "label" : null,
+        "label" : "Zahlbar ohne Abzug bis zum 26.11.2026",
         "confidence" : 90
       }
     },
@@ -89,7 +89,7 @@
       "text" : "1142",
       "page" : 3,
       "label" : "Rechnungsnummer",
-      "confidence" : 90
+      "confidence" : 100
     }
   },
   "taxNotes" : {
@@ -106,8 +106,8 @@
     "description" : {
       "text" : "Arbeitszeit Elektromeister, Arbeitszeit Geselle, Anfahrtspauschale, NYM-J 3x1,5 mm², Ring 100 m, NYM-J 5x2,5 mm², Ring 50 m, Schalterprogramm reinweiß, Wechselschalter, Steckdose mit Klappdeckel, IP44, Unterputzdose tief, 60 mm, LED-Panel 62 x 62 cm, 36 W, neutralweiß, FI/LS-Schalter B16, 30 mA, Leitungsschutzschalter B16, Verteilerkasten 3-reihig, Aufputz, Kabelkanal 40 x 60 mm, 2 m, Netzwerkdose Cat. 6a, 2-fach, Patchkabel Cat. 6a, 2 m, Datenkabel Cat. 7, Ring 100 m, Messung und Prüfprotokoll nach DIN VDE 0100-600, Bewegungsmelder Decke, 360°, Notleuchte Rettungsweg, LED, Erdungsklemme, Kupfer, Kleinmaterial (Dübel, Schrauben, Klemmen), Entsorgung Altmaterial, Verlegung Leerrohr M25, je Meter, Durchbruch Trockenbauwand, Brandschutzabschottung, je Durchbruch, Beschriftung Verteiler und Dosen, Inbetriebnahme Netzwerk, je Port, Dokumentation Bestandsplan, Arbeitszeit Elektromeister, Abnahme, Hubarbeitsbühne, Tagesmiete, Zuschlag Arbeiten nach 18 Uhr, Anfahrt Nachtermin, Ersatzteil Vorschaltgerät, Leuchtmittel LED E27, 10 W, Abdeckrahmen 3-fach, Fehlersuche Altinstallation, Zählerschrank-Umbau, Material, Schlussreinigung Arbeitsbereich, Abschlussbesprechung vor Ort, Garantieverlängerung LED-Panels, 5 Jahre, Fahrtkosten Materialbeschaffung, Prüfplakette",
       "page" : 1,
-      "label" : null,
-      "confidence" : 90
+      "label" : "Beschreibung",
+      "confidence" : 95
     }
   }
 }

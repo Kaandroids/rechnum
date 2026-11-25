@@ -10,13 +10,13 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
-        "confidence" : 95
+        "label" : null,
+        "confidence" : 100
       },
       "net" : {
         "text" : "240,00 €",
         "page" : 1,
-        "label" : "auf",
+        "label" : "zzgl. 19 % USt auf",
         "confidence" : 95
       },
       "tax" : {
@@ -37,7 +37,7 @@
       "text" : "45,60 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 240,00 €",
-      "confidence" : 95
+      "confidence" : 90
     },
     "gross" : {
       "text" : "285,60 €",
@@ -63,7 +63,7 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "Konto",
+        "text" : "auf das unten genannte Konto.",
         "page" : 1,
         "label" : null,
         "confidence" : 90
@@ -86,10 +86,10 @@
       "confidence" : 100
     },
     "reference" : {
-      "text" : "2026-032",
+      "text" : "Rechnungsnummer 2026-032",
       "page" : 1,
-      "label" : "Rechnungsnummer",
-      "confidence" : 90
+      "label" : "Verwendungszweck",
+      "confidence" : 100
     }
   },
   "taxNotes" : {

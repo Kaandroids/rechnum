@@ -10,7 +10,7 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : "USt",
         "confidence" : 100
       },
       "net" : {
@@ -53,7 +53,7 @@
       "text" : "15.11.2026",
       "page" : 1,
       "label" : null,
-      "confidence" : 90
+      "confidence" : 100
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -75,7 +75,7 @@
         "text" : "Der Betrag wird am 15.11.2026 per SEPA-Lastschrift von Ihrem Konto eingezogen.",
         "page" : 1,
         "label" : null,
-        "confidence" : 95
+        "confidence" : 100
       }
     },
     "iban" : {
@@ -91,9 +91,9 @@
       "confidence" : 100
     },
     "reference" : {
-      "text" : "NH-55021-01",
+      "text" : "Mandatsreferenz NH-55021-01",
       "page" : 1,
-      "label" : "Mandatsreferenz",
+      "label" : null,
       "confidence" : 100
     }
   },
@@ -111,7 +111,7 @@
     "description" : {
       "text" : "Managed Server M (4 vCPU, 16 GB RAM), Zusätzlicher Speicher, 200 GB SSD, Domain muster-gmbh.example, Tägliches Backup, 30 Tage",
       "page" : 1,
-      "label" : "Beschreibung",
+      "label" : null,
       "confidence" : 90
     }
   }

@@ -11,19 +11,19 @@
         "text" : "16 %",
         "page" : 1,
         "label" : "zzgl.",
-        "confidence" : 100
+        "confidence" : 95
       },
       "net" : {
         "text" : "1.298,00 €",
         "page" : 1,
         "label" : "auf",
-        "confidence" : 100
+        "confidence" : 95
       },
       "tax" : {
         "text" : "207,68 €",
         "page" : 1,
         "label" : "zzgl. 16 % USt auf 1.298,00 €",
-        "confidence" : 100
+        "confidence" : 95
       },
       "itemLines" : 2
     } ],
@@ -52,8 +52,8 @@
     "dueDate" : {
       "text" : "07.12.2026",
       "page" : 1,
-      "label" : "Zahlbar ohne Abzug bis zum",
-      "confidence" : 100
+      "label" : "bis zum",
+      "confidence" : 95
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -65,8 +65,8 @@
       "evidence" : {
         "text" : "auf das unten genannte Konto.",
         "page" : 1,
-        "label" : "Zahlbar ohne Abzug bis zum 07.12.2026",
-        "confidence" : 95
+        "label" : null,
+        "confidence" : 90
       }
     },
     "paid" : {
@@ -89,7 +89,7 @@
       "text" : "1187",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 100
+      "confidence" : 95
     }
   },
   "taxNotes" : {
@@ -106,7 +106,7 @@
     "description" : {
       "text" : "Arbeitszeit Elektromeister, Wallbox 11 kW inkl. Montagematerial",
       "page" : 1,
-      "label" : "Beschreibung",
+      "label" : null,
       "confidence" : 90
     }
   }

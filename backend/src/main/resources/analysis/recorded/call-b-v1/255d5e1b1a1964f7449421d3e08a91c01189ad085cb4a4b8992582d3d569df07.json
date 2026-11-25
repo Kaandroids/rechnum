@@ -10,19 +10,19 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : null,
         "confidence" : 100
       },
       "net" : {
         "text" : "692,00 €",
         "page" : 1,
-        "label" : "auf",
+        "label" : "zzgl. 19 % USt auf",
         "confidence" : 100
       },
       "tax" : {
         "text" : "131,48 €",
         "page" : 1,
-        "label" : "zzgl. 19 % USt auf 692,00 €",
+        "label" : null,
         "confidence" : 100
       },
       "itemLines" : 3

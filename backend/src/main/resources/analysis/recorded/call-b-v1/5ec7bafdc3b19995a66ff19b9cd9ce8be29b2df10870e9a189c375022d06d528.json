@@ -10,8 +10,8 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
-        "confidence" : 95
+        "label" : null,
+        "confidence" : 100
       },
       "net" : {
         "text" : "620,00 €",
@@ -22,8 +22,8 @@
       "tax" : {
         "text" : "117,80 €",
         "page" : 1,
-        "label" : null,
-        "confidence" : 90
+        "label" : "zzgl. 19 % USt auf 620,00 €",
+        "confidence" : 95
       },
       "itemLines" : 1
     } ],
@@ -37,7 +37,7 @@
       "text" : "117,80 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 620,00 €",
-      "confidence" : 95
+      "confidence" : 100
     },
     "gross" : {
       "text" : "737,80 €",
@@ -49,12 +49,7 @@
     "payable" : null
   },
   "payment" : {
-    "dueDate" : {
-      "text" : "15.11.2026",
-      "page" : 1,
-      "label" : null,
-      "confidence" : 90
-    },
+    "dueDate" : null,
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
     "discountRate" : null,
@@ -66,7 +61,7 @@
         "text" : "überweisen",
         "page" : 1,
         "label" : null,
-        "confidence" : 90
+        "confidence" : 95
       }
     },
     "paid" : {
@@ -99,14 +94,14 @@
       "text" : "Abrechnung Ihrer Leistungen im Gutschriftsverfahren",
       "page" : 1,
       "label" : null,
-      "confidence" : 95
+      "confidence" : 100
     }
   },
   "supply" : {
     "description" : {
       "text" : "Vermittlungsprovision 10/2026 (5 % auf 12.400 €)",
       "page" : 1,
-      "label" : "Beschreibung",
+      "label" : null,
       "confidence" : 100
     }
   }

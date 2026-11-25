@@ -10,19 +10,19 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl. 19 % USt auf",
+        "label" : "zzgl.",
         "confidence" : 100
       },
       "net" : {
         "text" : "1.242,90 €",
         "page" : 1,
-        "label" : "zzgl. 19 % USt auf",
-        "confidence" : 100
+        "label" : "auf",
+        "confidence" : 95
       },
       "tax" : {
         "text" : "236,15 €",
         "page" : 1,
-        "label" : null,
+        "label" : "zzgl. 19 % USt auf 1.242,90 €",
         "confidence" : 95
       },
       "itemLines" : 3
@@ -37,7 +37,7 @@
       "text" : "236,15 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 1.242,90 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "1.546,97 €",
@@ -52,7 +52,7 @@
     "dueDate" : {
       "text" : "03.12.2026",
       "page" : 1,
-      "label" : "Zahlbar ohne Abzug bis zum",
+      "label" : "bis zum",
       "confidence" : 100
     },
     "dueDays" : null,
@@ -63,7 +63,7 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "auf das unten genannte Konto.",
+        "text" : "Konto",
         "page" : 1,
         "label" : null,
         "confidence" : 90
@@ -88,7 +88,7 @@
     "reference" : {
       "text" : "RE-2026-11-4833",
       "page" : 1,
-      "label" : "Rechnungsnummer",
+      "label" : "Verwendungszweck",
       "confidence" : 100
     }
   },
@@ -106,7 +106,7 @@
     "description" : {
       "text" : "Kopierpapier A4, 80 g/m², 500 Blatt, Schreibtisch höhenverstellbar, 160 x 80 cm, Montage",
       "page" : 1,
-      "label" : "Beschreibung",
+      "label" : null,
       "confidence" : 90
     }
   }

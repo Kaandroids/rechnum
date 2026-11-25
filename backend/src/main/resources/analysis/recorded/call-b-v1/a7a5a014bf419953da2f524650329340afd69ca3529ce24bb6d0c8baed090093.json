@@ -10,13 +10,13 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : "zzgl. 19 % USt auf 47,90 €",
         "confidence" : 100
       },
       "net" : {
         "text" : "47,90 €",
         "page" : 1,
-        "label" : "auf",
+        "label" : "zzgl. 19 % USt auf 47,90 €",
         "confidence" : 100
       },
       "tax" : {
@@ -37,7 +37,7 @@
       "text" : "9,11 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 47,90 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "57,01 €",
@@ -63,7 +63,7 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "Konto",
+        "text" : "auf das unten genannte Konto.",
         "page" : 1,
         "label" : null,
         "confidence" : 90
@@ -89,7 +89,7 @@
       "text" : "RE-2026-11-4840",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 100
+      "confidence" : 95
     }
   },
   "taxNotes" : {

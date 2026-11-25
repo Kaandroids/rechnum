@@ -10,7 +10,7 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : null,
+        "label" : "USt",
         "confidence" : 100
       },
       "net" : {
@@ -37,7 +37,7 @@
       "text" : "22,61 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 119,00 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "141,61 €",
@@ -65,7 +65,7 @@
       "evidence" : {
         "text" : "auf das unten genannte Konto.",
         "page" : 1,
-        "label" : "Zahlbar ohne Abzug bis zum 01.12.2026",
+        "label" : null,
         "confidence" : 90
       }
     },
@@ -106,7 +106,7 @@
     "description" : {
       "text" : "SSL-Zertifikat Wildcard, 1 Jahr",
       "page" : 1,
-      "label" : "Beschreibung",
+      "label" : null,
       "confidence" : 100
     }
   }

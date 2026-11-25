@@ -11,19 +11,19 @@
         "text" : "16 %",
         "page" : 1,
         "label" : "zzgl.",
-        "confidence" : 100
+        "confidence" : 95
       },
       "net" : {
         "text" : "792,00 €",
         "page" : 1,
-        "label" : "auf",
-        "confidence" : 100
+        "label" : "zzgl. 16 % USt auf",
+        "confidence" : 95
       },
       "tax" : {
         "text" : "126,72 €",
         "page" : 1,
-        "label" : null,
-        "confidence" : 100
+        "label" : "zzgl. 16 % USt auf 792,00 €",
+        "confidence" : 95
       },
       "itemLines" : 2
     } ],
@@ -37,7 +37,7 @@
       "text" : "126,72 €",
       "page" : 1,
       "label" : "zzgl. 16 % USt auf 792,00 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "918,72 €",
@@ -52,7 +52,7 @@
     "dueDate" : {
       "text" : "11.12.2020",
       "page" : 1,
-      "label" : "bis zum",
+      "label" : "Zahlbar ohne Abzug bis zum",
       "confidence" : 100
     },
     "dueDays" : null,
@@ -63,9 +63,9 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "Konto",
+        "text" : "auf das unten genannte Konto.",
         "page" : 1,
-        "label" : null,
+        "label" : "Zahlbar ohne Abzug bis zum 11.12.2020",
         "confidence" : 90
       }
     },
@@ -89,7 +89,7 @@
       "text" : "2020-0412",
       "page" : 1,
       "label" : "Rechnungsnummer",
-      "confidence" : 100
+      "confidence" : 90
     }
   },
   "taxNotes" : {
@@ -106,7 +106,7 @@
     "description" : {
       "text" : "Arbeitszeit Elektromeister, Unterverteilung erneuert, Material",
       "page" : 1,
-      "label" : null,
+      "label" : "Beschreibung",
       "confidence" : 90
     }
   }

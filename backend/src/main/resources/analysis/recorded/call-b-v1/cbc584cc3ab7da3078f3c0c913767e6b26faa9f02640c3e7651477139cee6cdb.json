@@ -17,12 +17,12 @@
         "text" : "280,00 €",
         "page" : 1,
         "label" : "zzgl. 19 % USt auf",
-        "confidence" : 95
+        "confidence" : 100
       },
       "tax" : {
         "text" : "53,20 €",
         "page" : 1,
-        "label" : null,
+        "label" : "zzgl. 19 % USt auf 280,00 €",
         "confidence" : 100
       },
       "itemLines" : 1
@@ -37,7 +37,7 @@
       "text" : "53,20 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 280,00 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "333,20 €",
@@ -53,7 +53,7 @@
       "text" : "09.12.2026",
       "page" : 1,
       "label" : "Bitte überweisen Sie den Betrag bis zum",
-      "confidence" : 95
+      "confidence" : 100
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -66,7 +66,7 @@
         "text" : "überweisen",
         "page" : 1,
         "label" : null,
-        "confidence" : 95
+        "confidence" : 100
       }
     },
     "paid" : {
@@ -101,7 +101,7 @@
     "description" : {
       "text" : "Winterdienst und Treppenhausreinigung",
       "page" : 1,
-      "label" : "Beschreibung",
+      "label" : null,
       "confidence" : 100
     }
   }

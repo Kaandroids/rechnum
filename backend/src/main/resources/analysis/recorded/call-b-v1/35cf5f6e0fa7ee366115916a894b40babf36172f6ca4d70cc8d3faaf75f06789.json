@@ -10,7 +10,7 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : null,
         "confidence" : 100
       },
       "net" : {
@@ -65,7 +65,7 @@
     "discountRate" : {
       "text" : "2 %",
       "page" : 1,
-      "label" : "gewähren wir",
+      "label" : null,
       "confidence" : 100
     },
     "discountDate" : {
@@ -77,7 +77,7 @@
     "discountDays" : {
       "text" : "10 Tagen",
       "page" : 1,
-      "label" : "Bei Zahlung innerhalb von",
+      "label" : "innerhalb von",
       "confidence" : 100
     },
     "method" : {

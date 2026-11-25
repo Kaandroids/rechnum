@@ -65,7 +65,12 @@
     },
     "iban" : null,
     "bic" : null,
-    "reference" : null
+    "reference" : {
+      "text" : "RBN-7H2K9Q",
+      "page" : 1,
+      "label" : "Auftragsnummer",
+      "confidence" : 100
+    }
   },
   "taxNotes" : {
     "reverseCharge" : null,

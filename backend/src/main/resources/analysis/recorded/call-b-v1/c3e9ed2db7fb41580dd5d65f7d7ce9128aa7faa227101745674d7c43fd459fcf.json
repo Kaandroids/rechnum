@@ -16,14 +16,14 @@
       "net" : {
         "text" : "-64,00 €",
         "page" : 1,
-        "label" : "zzgl. 19 % USt auf",
-        "confidence" : 100
+        "label" : "zzgl. 19 % USt auf -64,00 €",
+        "confidence" : 90
       },
       "tax" : {
         "text" : "-12,16 €",
         "page" : 1,
-        "label" : null,
-        "confidence" : 100
+        "label" : "zzgl. 19 % USt auf -64,00 €",
+        "confidence" : 90
       },
       "itemLines" : 1
     } ],
@@ -37,7 +37,7 @@
       "text" : "-12,16 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf -64,00 €",
-      "confidence" : 100
+      "confidence" : 90
     },
     "gross" : {
       "text" : "-76,16 €",
@@ -49,7 +49,12 @@
     "payable" : null
   },
   "payment" : {
-    "dueDate" : null,
+    "dueDate" : {
+      "text" : "08.12.2026",
+      "page" : 1,
+      "label" : "bis zum",
+      "confidence" : 90
+    },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
     "discountRate" : null,
@@ -58,10 +63,10 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "IBAN",
+        "text" : "Konto",
         "page" : 1,
         "label" : null,
-        "confidence" : 90
+        "confidence" : 75
       }
     },
     "paid" : {
@@ -96,7 +101,7 @@
     "description" : {
       "text" : "Rücknahme Toner schwarz LX-200 (falsch geliefert)",
       "page" : 1,
-      "label" : "Beschreibung",
+      "label" : null,
       "confidence" : 100
     }
   }

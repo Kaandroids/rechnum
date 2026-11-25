@@ -10,20 +10,20 @@
       "rate" : {
         "text" : "19 %",
         "page" : 1,
-        "label" : "zzgl.",
+        "label" : null,
         "confidence" : 100
       },
       "net" : {
         "text" : "42,90 €",
         "page" : 1,
-        "label" : "auf",
-        "confidence" : 100
+        "label" : "zzgl. 19 % USt auf",
+        "confidence" : 95
       },
       "tax" : {
         "text" : "8,15 €",
         "page" : 1,
-        "label" : "zzgl. 19 % USt auf 42,90 €",
-        "confidence" : 100
+        "label" : null,
+        "confidence" : 95
       },
       "itemLines" : 1
     } ],
@@ -37,7 +37,7 @@
       "text" : "8,15 €",
       "page" : 1,
       "label" : "zzgl. 19 % USt auf 42,90 €",
-      "confidence" : 100
+      "confidence" : 95
     },
     "gross" : {
       "text" : "51,05 €",
@@ -52,8 +52,8 @@
     "dueDate" : {
       "text" : "06.12.2026",
       "page" : 1,
-      "label" : "bis zum",
-      "confidence" : 100
+      "label" : "Zahlbar ohne Abzug bis zum",
+      "confidence" : 95
     },
     "dueDays" : null,
     "daysFrom" : "NOT_PRINTED",
@@ -65,7 +65,7 @@
       "evidence" : {
         "text" : "auf das Konto",
         "page" : 1,
-        "label" : null,
+        "label" : "Zahlbar ohne Abzug bis zum 06.12.2026",
         "confidence" : 90
       }
     },

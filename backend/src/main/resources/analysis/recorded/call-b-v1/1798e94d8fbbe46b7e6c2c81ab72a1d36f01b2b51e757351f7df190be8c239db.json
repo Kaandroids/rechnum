@@ -16,13 +16,13 @@
       "net" : {
         "text" : "168,80 €",
         "page" : 1,
-        "label" : "auf",
+        "label" : "zzgl. 7 % USt auf",
         "confidence" : 100
       },
       "tax" : {
         "text" : "11,82 €",
         "page" : 1,
-        "label" : "zzgl. 7 % USt auf 168,80 €",
+        "label" : null,
         "confidence" : 100
       },
       "itemLines" : 2
@@ -36,13 +36,13 @@
       "net" : {
         "text" : "4,95 €",
         "page" : 1,
-        "label" : "auf",
+        "label" : "zzgl. 19 % USt auf",
         "confidence" : 100
       },
       "tax" : {
         "text" : "0,94 €",
         "page" : 1,
-        "label" : "zzgl. 19 % USt auf 4,95 €",
+        "label" : null,
         "confidence" : 100
       },
       "itemLines" : 1
@@ -67,7 +67,7 @@
     "dueDate" : {
       "text" : "24.11.2026",
       "page" : 1,
-      "label" : "bis zum",
+      "label" : "Zahlbar ohne Abzug bis zum",
       "confidence" : 100
     },
     "dueDays" : null,
@@ -78,7 +78,7 @@
     "method" : {
       "value" : "TRANSFER",
       "evidence" : {
-        "text" : "auf das unten genannte Konto",
+        "text" : "auf das unten genannte Konto.",
         "page" : 1,
         "label" : null,
         "confidence" : 90
@@ -101,7 +101,7 @@
       "confidence" : 100
     },
     "reference" : {
-      "text" : "Rechnungsnummer 88213",
+      "text" : "88213",
       "page" : 1,
       "label" : "Rechnungsnummer",
       "confidence" : 100
@@ -121,8 +121,8 @@
     "description" : {
       "text" : "Handbuch Umsatzsteuer 2026, Praxisleitfaden GoBD, 3. Auflage, Versand",
       "page" : 1,
-      "label" : null,
-      "confidence" : 90
+      "label" : "Beschreibung",
+      "confidence" : 95
     }
   }
 }
