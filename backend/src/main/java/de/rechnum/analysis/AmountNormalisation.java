@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Turns what call B read into data, and computes what the document leaves out (ADR 0050): the model reports amounts,
@@ -29,6 +30,7 @@ import tools.jackson.databind.JsonNode;
 class AmountNormalisation implements AnalysisStep {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final Assessment assessment;
     private final RowLevelSecurity rowLevelSecurity;
@@ -45,9 +47,10 @@ class AmountNormalisation implements AnalysisStep {
         return "normaliseAmounts";
     }
 
+    // 2: the tax case, derived from the notes and amounts read (ADR 0050).
     @Override
     public int version() {
-        return 1;
+        return 2;
     }
 
     @Override
@@ -60,6 +63,7 @@ class AmountNormalisation implements AnalysisStep {
                 List.of(
                         "each value in rechnum's notation, amounts as exact decimals",
                         "why a value is doubtful, if it cannot be read as what it should be",
+                        "the tax case as a hint, with its reasons",
                         "computed values, such as the tax in a gross amount or a due date given in days, each with its"
                                 + " rule and the values it comes from"));
     }
@@ -93,7 +97,9 @@ class AmountNormalisation implements AnalysisStep {
                 throw new NotAsCallBGivesIt(group + " is no object");
             }
         }
-        return new Reading(read, normalised, arrival).values();
+        var values = new Reading(read, normalised, arrival).values();
+        values.put("taxCase", TaxCases.derive(JSON.valueToTree(values), normalised));
+        return values;
     }
 
     /** One answer read: the values, and the computed ones with how. */
