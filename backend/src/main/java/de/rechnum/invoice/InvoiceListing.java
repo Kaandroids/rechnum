@@ -50,11 +50,13 @@ class InvoiceListing {
                                   'payment.paid', 'payment.method')
             ) a on true""";
 
-    // How the payment stands on :today, the day in Germany (#429): paid as the invoice says; a refund is waited for,
+    // How the payment stands on :today, the day in Germany (#429): paid, or to be collected by direct debit, as the
+    // invoice says, neither of which anyone has to pay or can be late with; a refund is waited for,
     // never late; overdue after its due date; soon when the due date, or a cash discount still to take, is within a
     // week; else open.
     private static final String PAYMENT = """
-            case when a.paid in ('PAID', 'COLLECTED') then 'PAID'
+            case when a.paid = 'PAID' then 'PAID'
+                 when a.paid = 'COLLECTED' then 'COLLECTED'
                  when cast(a.gross as numeric) < 0 then 'OPEN'
                  when cast(a.due_date as date) < :today then 'OVERDUE'
                  when cast(a.due_date as date) <= :today + 7
@@ -73,7 +75,8 @@ class InvoiceListing {
     // shows, read from the values of call A.
     private static final String PAGE = """
             select p.id, p.document_id, p.status, p.checked, p.uploaded_at, p.tax_case, p.gross, p.currency,
-                   p.due_date, p.discount_date, p.method, p.payment, v.kind, v.number, v.invoice_date, v.sender
+                   p.due_date, p.discount_date, p.method, p.payment, v.kind, v.number, v.invoice_date, v.sender,
+                   cast(p.due_date as date) - :today as due_in, cast(p.discount_date as date) - :today as discount_in
             from (select i.id, i.document_id, i.status, i.checked_at is not null as checked, d.uploaded_at, i.tax_case,
                          a.gross, a.currency, a.due_date, a.discount_date, a.method, %s as payment
                   """ + FROM + """
@@ -108,7 +111,9 @@ class InvoiceListing {
             row.getString("discount_date") == null ? null : LocalDate.parse(row.getString("discount_date")),
             row.getString("method"),
             Payment.valueOf(row.getString("payment")),
-            row.getString("tax_case"));
+            row.getString("tax_case"),
+            row.getObject("due_in", Integer.class),
+            row.getObject("discount_in", Integer.class));
 
     private final JdbcClient jdbc;
     private final CurrentMember member;
@@ -197,7 +202,8 @@ class InvoiceListing {
                     payment == Payment.OPEN
                             // Open as a filter: all not paid, so also those soon due or overdue.
                             ? payments.entrySet().stream()
-                                    .filter(entry -> !entry.getKey().equals(Payment.PAID.name()))
+                                    .filter(entry -> !entry.getKey().equals(Payment.PAID.name())
+                                            && !entry.getKey().equals(Payment.COLLECTED.name()))
                                     .mapToLong(Map.Entry::getValue)
                                     .sum()
                             : payments.getOrDefault(payment.name(), 0L));
@@ -402,20 +408,20 @@ class InvoiceListing {
             boolean enteredByHand) {}
 
     /**
-     * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
-     * parameter, never built from the request's value.
+     * How the payment of an invoice stands; as a filter, {@code OPEN} is every invoice not paid. Collected is to be
+     * taken by direct debit: nobody pays it, and it is not late, though it is not paid yet.
      */
-    /** How the payment of an invoice stands; as a filter, {@code OPEN} is every invoice not paid. */
     enum Payment {
         OPEN,
         SOON,
         OVERDUE,
+        COLLECTED,
         PAID
     }
 
     // In euro as read; in another one, or in one that could not be read, such as "$". An invoice without a gross amount
     // is in neither: it has no amount to be in a currency.
-    private static final String EURO = "a.currency = 'EUR'";
+    private static final String EURO = "a.gross is not null and a.currency = 'EUR'";
     private static final String OTHER_CURRENCY = "a.gross is not null and a.currency is distinct from 'EUR'";
 
     /** Invoices in euro, or in another currency or one that could not be read. */
@@ -451,7 +457,9 @@ class InvoiceListing {
             }
             if (payment != null && except != Filter.PAYMENT) {
                 condition.append(
-                        payment == Payment.OPEN ? " and " + PAYMENT + " <> 'PAID'" : " and " + PAYMENT + " = :payment");
+                        payment == Payment.OPEN
+                                ? " and " + PAYMENT + " not in ('PAID', 'COLLECTED')"
+                                : " and " + PAYMENT + " = :payment");
             }
             if (currency != null && except != Filter.CURRENCY) {
                 condition.append(" and ").append(currency == CurrencyFilter.EUR ? EURO : OTHER_CURRENCY);
@@ -471,6 +479,10 @@ class InvoiceListing {
         }
     }
 
+    /**
+     * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
+     * parameter, never built from the request's value.
+     */
     private record Search(@Nullable String pattern) {
 
         static Search of(@Nullable String query) {
@@ -525,6 +537,9 @@ class InvoiceListing {
      * @param paymentMethod how it is paid as call B chooses it, such as {@code CARD}
      * @param payment how the payment stands today in Germany
      * @param taxCase the tax case as a hint, such as {@code REVERSE_CHARGE}; null without call B's values
+     * @param dueInDays days from today in Germany to the due date, negative once it passed; so the list says how near
+     *     by the server's day, as it judges the payment
+     * @param discountInDays days from today in Germany to the cash discount's last day
      */
     record InvoiceSummary(
             UUID id,
@@ -559,13 +574,13 @@ class InvoiceListing {
 
             @Schema(types = {"string", "null"}) @Nullable String paymentMethod,
             Payment payment,
-            @Schema(types = {"string", "null"}) @Nullable String taxCase) {}
+            @Schema(types = {"string", "null"}) @Nullable String taxCase,
+            @Schema(types = {"integer", "null"}) @Nullable Integer dueInDays,
+            @Schema(types = {"integer", "null"}) @Nullable Integer discountInDays) {}
 
     /**
      * @param all the invoices whose document is not in the trash
      * @param actionNeeded those of them that need a person's action
-     */
-    /**
      * @param taxCases in the view shown, how many each tax case would find; one no invoice has is left out
      * @param payments in the view shown, how many each payment filter would find
      * @param currencies in the view shown, how many are in euro and how many in another currency

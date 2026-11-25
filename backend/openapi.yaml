@@ -1955,6 +1955,7 @@ components:
           - OPEN
           - SOON
           - OVERDUE
+          - COLLECTED
           - PAID
           - null
         query:
@@ -2005,6 +2006,7 @@ components:
           - OPEN
           - SOON
           - OVERDUE
+          - COLLECTED
           - PAID
           - null
         query:
@@ -2050,6 +2052,11 @@ components:
           - string
           - "null"
           format: date
+        discountInDays:
+          type:
+          - integer
+          - "null"
+          format: int32
         documentId:
           type: string
           format: uuid
@@ -2058,6 +2065,11 @@ components:
           - string
           - "null"
           format: date
+        dueInDays:
+          type:
+          - integer
+          - "null"
+          format: int32
         gross:
           type:
           - number
@@ -2084,6 +2096,7 @@ components:
           - OPEN
           - SOON
           - OVERDUE
+          - COLLECTED
           - PAID
         paymentMethod:
           type:
