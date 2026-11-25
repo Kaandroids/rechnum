@@ -1,0 +1,108 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "620,00 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf",
+        "confidence" : 95
+      },
+      "tax" : {
+        "text" : "117,80 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf 620,00 €",
+        "confidence" : 95
+      },
+      "itemLines" : 1
+    } ],
+    "net" : {
+      "text" : "620,00 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : {
+      "text" : "117,80 €",
+      "page" : 1,
+      "label" : "zzgl. 19 % USt auf 620,00 €",
+      "confidence" : 100
+    },
+    "gross" : {
+      "text" : "737,80 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : null,
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "überweisen",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 95
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "DE34 2005 0550 1234 5678 90",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "HASPDEHHXXX",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : null
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : {
+      "text" : "Abrechnung Ihrer Leistungen im Gutschriftsverfahren",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Vermittlungsprovision 10/2026 (5 % auf 12.400 €)",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  }
+}

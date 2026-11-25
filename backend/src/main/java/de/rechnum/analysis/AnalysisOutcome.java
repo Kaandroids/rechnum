@@ -109,6 +109,19 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                     return analysed;
                 })
                 .single();
+        // Call B's prompt too, for a run that read the amounts (ADR 0050): what the invoice's amounts came from.
+        jdbc.sql("""
+                        select c.prompt_version
+                        from analysis_model_calls c join analysis_runs r on r.id = c.run_id
+                        where r.tenant_id = ? and r.document_id = ? and c.step = 'amounts' and c.error is null
+                        order by c.created_at desc limit 1""")
+                .params(organizationId, documentId)
+                .query(Integer.class)
+                .optional()
+                .ifPresent(version -> {
+                    analysed.put("amountsPrompt", AmountReading.PROMPT);
+                    analysed.put("amountsPromptVersion", version);
+                });
         // No person acted: the entry names the model instead (ADR 0016).
         events.publishEvent(new AuditEvent(
                 organizationId,

@@ -10,9 +10,9 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Asks the real model about one PDF with the prompt of call A, by hand, and says what came back and what it cost:
- * {@code tools/ask-model.sh <pdf> [--record]}. Never part of a normal run: it calls Google and costs money. Customers'
- * documents are not for it until the contract with Google allows them (ADR 0038, #360).
+ * Asks the real model about one PDF with the prompt of call A or call B, by hand, and says what came back and what it
+ * cost: {@code tools/ask-model.sh <pdf> [--record] [--call-b]}. Never part of a normal run: it calls Google and costs
+ * money. Customers' documents are not for it until the contract with Google allows them (ADR 0038, #360).
  *
  * <p>With {@code --record} the answer is kept as the recorded answer for that file, which the stand-in model gives
  * locally, in tests and in CI.
@@ -60,7 +60,9 @@ class AskTheModel {
                 GeminiModel.TIMEOUT,
                 Duration.ofSeconds(2),
                 json);
-        var question = new DocumentReading(null, null, json).question(pdf);
+        var question = "call-b".equals(System.getProperty("prompt"))
+                ? new AmountReading(null, null, json).question(pdf)
+                : new DocumentReading(null, null, json).question(pdf);
 
         var answer = model.ask(question);
 

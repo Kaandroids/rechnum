@@ -1,0 +1,108 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "0 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "€ 410.00",
+        "page" : 1,
+        "label" : "Subtotal",
+        "confidence" : 95
+      },
+      "tax" : null,
+      "itemLines" : 2
+    } ],
+    "net" : {
+      "text" : "€ 410.00",
+      "page" : 1,
+      "label" : "Subtotal",
+      "confidence" : 100
+    },
+    "tax" : null,
+    "gross" : {
+      "text" : "€ 410.00",
+      "page" : 1,
+      "label" : "Total",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "15.11.2026",
+      "page" : 1,
+      "label" : "Payment due by",
+      "confidence" : 100
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "to the account below",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 90
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "NL20 INGB 0001 2345 67",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "INGBNL2A",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : {
+      "text" : "2026-1107",
+      "page" : 1,
+      "label" : "Reference",
+      "confidence" : 100
+    }
+  },
+  "taxNotes" : {
+    "reverseCharge" : {
+      "text" : "Reverse charge: VAT to be accounted for by the recipient (Art. 196 VAT Directive).",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Cloud storage, 2 TB, October 2026, Support plan Business",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 90
+    }
+  }
+}

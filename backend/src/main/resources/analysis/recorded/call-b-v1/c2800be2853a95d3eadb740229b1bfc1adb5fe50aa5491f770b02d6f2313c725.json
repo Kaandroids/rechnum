@@ -1,0 +1,88 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "$",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "0 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "$ 1,152.00",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 95
+      },
+      "tax" : null,
+      "itemLines" : 1
+    } ],
+    "net" : {
+      "text" : "$ 1,152.00",
+      "page" : 1,
+      "label" : "Subtotal",
+      "confidence" : 100
+    },
+    "tax" : null,
+    "gross" : {
+      "text" : "$ 1,152.00",
+      "page" : 1,
+      "label" : "Total",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : null,
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "CARD",
+      "evidence" : {
+        "text" : "Paid by credit card ending in 4242 on 10.11.2026.",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    },
+    "paid" : {
+      "value" : "PAID",
+      "evidence" : {
+        "text" : "Paid by credit card ending in 4242 on 10.11.2026.",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    },
+    "iban" : null,
+    "bic" : null,
+    "reference" : null
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Brightlane Team plan, annual, 12 seats",
+      "page" : 1,
+      "label" : "Description",
+      "confidence" : 100
+    }
+  }
+}

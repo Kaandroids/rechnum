@@ -2,13 +2,8 @@ package de.rechnum.analysis;
 
 import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.document.DocumentFiles;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -32,14 +27,12 @@ class DocumentReading implements AnalysisStep {
 
     private final DocumentFiles files;
     private final ModelCalls model;
-    private final String instructions;
-    private final JsonNode schema;
+    private final Prompt prompt;
 
     DocumentReading(DocumentFiles files, ModelCalls model, JsonMapper json) {
         this.files = files;
         this.model = model;
-        this.instructions = resource("prompt-v" + VERSION + ".md");
-        this.schema = json.readTree(resource("schema-v" + VERSION + ".json"));
+        this.prompt = Prompt.load(PROMPT, VERSION, json);
     }
 
     @Override
@@ -73,14 +66,6 @@ class DocumentReading implements AnalysisStep {
     }
 
     ModelQuestion question(byte[] file) {
-        return new ModelQuestion(PROMPT, VERSION, instructions, VERSION, schema, file);
-    }
-
-    private static String resource(String name) {
-        try {
-            return new ClassPathResource("analysis/" + PROMPT + "/" + name).getContentAsString(StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return prompt.question(file);
     }
 }

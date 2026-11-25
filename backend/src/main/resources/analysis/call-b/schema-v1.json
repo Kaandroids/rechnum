@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "$defs": {
+    "printed": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "text",
+        "page",
+        "label",
+        "confidence"
+      ]
+    }
+  },
+  "properties": {
+    "amounts": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "$ref": "#/$defs/printed"
+        },
+        "rates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rate": {
+                "$ref": "#/$defs/printed"
+              },
+              "net": {
+                "$ref": "#/$defs/printed"
+              },
+              "tax": {
+                "$ref": "#/$defs/printed"
+              },
+              "itemLines": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "required": [
+              "rate",
+              "net",
+              "tax",
+              "itemLines"
+            ]
+          }
+        },
+        "net": {
+          "$ref": "#/$defs/printed"
+        },
+        "tax": {
+          "$ref": "#/$defs/printed"
+        },
+        "gross": {
+          "$ref": "#/$defs/printed"
+        },
+        "advances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "description": {
+                "$ref": "#/$defs/printed"
+              },
+              "net": {
+                "$ref": "#/$defs/printed"
+              },
+              "tax": {
+                "$ref": "#/$defs/printed"
+              },
+              "gross": {
+                "$ref": "#/$defs/printed"
+              }
+            },
+            "required": [
+              "description",
+              "net",
+              "tax",
+              "gross"
+            ]
+          }
+        },
+        "payable": {
+          "$ref": "#/$defs/printed"
+        }
+      },
+      "required": [
+        "currency",
+        "rates",
+        "net",
+        "tax",
+        "gross",
+        "advances",
+        "payable"
+      ]
+    },
+    "payment": {
+      "type": "object",
+      "properties": {
+        "dueDate": {
+          "$ref": "#/$defs/printed"
+        },
+        "dueDays": {
+          "$ref": "#/$defs/printed"
+        },
+        "daysFrom": {
+          "type": "string",
+          "enum": [
+            "INVOICE_DATE",
+            "RECEIPT",
+            "DELIVERY",
+            "NOT_PRINTED"
+          ]
+        },
+        "discountRate": {
+          "$ref": "#/$defs/printed"
+        },
+        "discountDate": {
+          "$ref": "#/$defs/printed"
+        },
+        "discountDays": {
+          "$ref": "#/$defs/printed"
+        },
+        "method": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "TRANSFER",
+                "DIRECT_DEBIT",
+                "CARD",
+                "CASH",
+                "PAYPAL",
+                "OTHER",
+                "NOT_PRINTED"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/printed"
+            }
+          },
+          "required": [
+            "value",
+            "evidence"
+          ]
+        },
+        "paid": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "PAID",
+                "COLLECTED",
+                "OPEN"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/printed"
+            }
+          },
+          "required": [
+            "value",
+            "evidence"
+          ]
+        },
+        "iban": {
+          "$ref": "#/$defs/printed"
+        },
+        "bic": {
+          "$ref": "#/$defs/printed"
+        },
+        "reference": {
+          "$ref": "#/$defs/printed"
+        }
+      },
+      "required": [
+        "dueDate",
+        "dueDays",
+        "daysFrom",
+        "discountRate",
+        "discountDate",
+        "discountDays",
+        "method",
+        "paid",
+        "iban",
+        "bic",
+        "reference"
+      ]
+    },
+    "taxNotes": {
+      "type": "object",
+      "properties": {
+        "reverseCharge": {
+          "$ref": "#/$defs/printed"
+        },
+        "intraCommunitySupply": {
+          "$ref": "#/$defs/printed"
+        },
+        "smallBusiness": {
+          "$ref": "#/$defs/printed"
+        },
+        "exemption": {
+          "$ref": "#/$defs/printed"
+        },
+        "marginScheme": {
+          "$ref": "#/$defs/printed"
+        },
+        "travelServices": {
+          "$ref": "#/$defs/printed"
+        },
+        "triangularTrade": {
+          "$ref": "#/$defs/printed"
+        },
+        "selfBilling": {
+          "$ref": "#/$defs/printed"
+        }
+      },
+      "required": [
+        "reverseCharge",
+        "intraCommunitySupply",
+        "smallBusiness",
+        "exemption",
+        "marginScheme",
+        "travelServices",
+        "triangularTrade",
+        "selfBilling"
+      ]
+    },
+    "supply": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/printed"
+        }
+      },
+      "required": [
+        "description"
+      ]
+    }
+  },
+  "required": [
+    "amounts",
+    "payment",
+    "taxNotes",
+    "supply"
+  ]
+}

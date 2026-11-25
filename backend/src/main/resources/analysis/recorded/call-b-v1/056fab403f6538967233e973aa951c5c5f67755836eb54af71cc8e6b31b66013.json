@@ -1,0 +1,108 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "0 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 95
+      },
+      "net" : {
+        "text" : "545,00 €",
+        "page" : 1,
+        "label" : "Summe netto",
+        "confidence" : 95
+      },
+      "tax" : null,
+      "itemLines" : 2
+    } ],
+    "net" : {
+      "text" : "545,00 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 95
+    },
+    "tax" : null,
+    "gross" : {
+      "text" : "545,00 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 95
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "03.12.2026",
+      "page" : 1,
+      "label" : "bis zum",
+      "confidence" : 95
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "Konto",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 75
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "DE75 1203 0000 1020 3040 50",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 95
+    },
+    "bic" : {
+      "text" : "BYLADEM1001",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 95
+    },
+    "reference" : {
+      "text" : "2026-031",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 95
+    }
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : {
+      "text" : "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    },
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Gestaltung Flyer DIN lang, zwei Entwürfe, Reinzeichnung und Druckdaten",
+      "page" : 1,
+      "label" : "Beschreibung",
+      "confidence" : 90
+    }
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : "19 %",
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "18.000,00 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf",
+        "confidence" : 95
+      },
+      "tax" : {
+        "text" : "3.420,00 €",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 95
+      },
+      "itemLines" : 1
+    } ],
+    "net" : {
+      "text" : "18.000,00 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : {
+      "text" : "3.420,00 €",
+      "page" : 1,
+      "label" : "zzgl. 19 % USt auf 18.000,00 €",
+      "confidence" : 95
+    },
+    "gross" : {
+      "text" : "21.420,00 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ {
+      "description" : {
+        "text" : "abzgl. Abschlag 1 (02.10.2026)",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "8.000,00 €",
+        "page" : 1,
+        "label" : "netto",
+        "confidence" : 95
+      },
+      "tax" : {
+        "text" : "1.520,00 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt",
+        "confidence" : 95
+      },
+      "gross" : {
+        "text" : "-9.520,00 €",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    }, {
+      "description" : {
+        "text" : "abzgl. Abschlag 2 (02.11.2026)",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "6.000,00 €",
+        "page" : 1,
+        "label" : "netto",
+        "confidence" : 95
+      },
+      "tax" : {
+        "text" : "1.140,00 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt",
+        "confidence" : 95
+      },
+      "gross" : {
+        "text" : "-7.140,00 €",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    } ],
+    "payable" : {
+      "text" : "4.760,00 €",
+      "page" : 1,
+      "label" : "Zahlbetrag",
+      "confidence" : 100
+    }
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "04.12.2026",
+      "page" : 1,
+      "label" : "bis zum",
+      "confidence" : 95
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "auf das unten genannte Konto.",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 90
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "DE83 1005 0000 0190 0123 45",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "BELADEBEXXX",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : {
+      "text" : "SR-2026-0251",
+      "page" : 1,
+      "label" : "Rechnungsnummer",
+      "confidence" : 95
+    }
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Holzrahmenbau Dachaufstockung lt. Aufmaß",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  }
+}

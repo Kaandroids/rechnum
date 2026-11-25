@@ -1,0 +1,128 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "1.242,90 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf",
+        "confidence" : 100
+      },
+      "tax" : {
+        "text" : "236,15 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf 1.242,90 €",
+        "confidence" : 100
+      },
+      "itemLines" : 3
+    } ],
+    "net" : {
+      "text" : "1.242,90 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : {
+      "text" : "236,15 €",
+      "page" : 1,
+      "label" : "zzgl. 19 % USt auf 1.242,90 €",
+      "confidence" : 100
+    },
+    "gross" : {
+      "text" : "1.479,05 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "18.12.2026",
+      "page" : 1,
+      "label" : "bis zum",
+      "confidence" : 100
+    },
+    "dueDays" : {
+      "text" : "30 Tagen",
+      "page" : 1,
+      "label" : "Zahlbar innerhalb von",
+      "confidence" : 100
+    },
+    "daysFrom" : "INVOICE_DATE",
+    "discountRate" : {
+      "text" : "2 %",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "discountDate" : {
+      "text" : "28.11.2026",
+      "page" : 1,
+      "label" : "bis zum",
+      "confidence" : 100
+    },
+    "discountDays" : {
+      "text" : "10 Tagen",
+      "page" : 1,
+      "label" : "innerhalb von",
+      "confidence" : 100
+    },
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : null
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "DE89 3704 0044 0532 0130 00",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "COBADEFFXXX",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : {
+      "text" : "RE-2026-11-4820",
+      "page" : 1,
+      "label" : "Verwendungszweck",
+      "confidence" : 100
+    }
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Kopierpapier A4, 80 g/m², 500 Blatt, Schreibtisch höhenverstellbar, 160 x 80 cm, Montage",
+      "page" : 1,
+      "label" : "Beschreibung",
+      "confidence" : 90
+    }
+  }
+}

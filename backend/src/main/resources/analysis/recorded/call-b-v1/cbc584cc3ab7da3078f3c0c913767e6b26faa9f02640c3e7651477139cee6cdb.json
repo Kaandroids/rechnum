@@ -1,0 +1,108 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "280,00 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf",
+        "confidence" : 100
+      },
+      "tax" : {
+        "text" : "53,20 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf 280,00 €",
+        "confidence" : 100
+      },
+      "itemLines" : 1
+    } ],
+    "net" : {
+      "text" : "280,00 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : {
+      "text" : "53,20 €",
+      "page" : 1,
+      "label" : "zzgl. 19 % USt auf 280,00 €",
+      "confidence" : 95
+    },
+    "gross" : {
+      "text" : "333,20 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "09.12.2026",
+      "page" : 1,
+      "label" : "Bitte überweisen Sie den Betrag bis zum",
+      "confidence" : 100
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "überweisen",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "DE86 1002 0890 0033 4455 66",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "HYVEDEMM488",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : null
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Winterdienst und Treppenhausreinigung",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  }
+}

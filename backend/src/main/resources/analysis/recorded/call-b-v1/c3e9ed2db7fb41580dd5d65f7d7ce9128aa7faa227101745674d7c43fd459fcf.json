@@ -1,0 +1,108 @@
+{
+  "amounts" : {
+    "currency" : {
+      "text" : "€",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    },
+    "rates" : [ {
+      "rate" : {
+        "text" : "19 %",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 100
+      },
+      "net" : {
+        "text" : "-64,00 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf -64,00 €",
+        "confidence" : 90
+      },
+      "tax" : {
+        "text" : "-12,16 €",
+        "page" : 1,
+        "label" : "zzgl. 19 % USt auf -64,00 €",
+        "confidence" : 90
+      },
+      "itemLines" : 1
+    } ],
+    "net" : {
+      "text" : "-64,00 €",
+      "page" : 1,
+      "label" : "Summe netto",
+      "confidence" : 100
+    },
+    "tax" : {
+      "text" : "-12,16 €",
+      "page" : 1,
+      "label" : "zzgl. 19 % USt auf -64,00 €",
+      "confidence" : 90
+    },
+    "gross" : {
+      "text" : "-76,16 €",
+      "page" : 1,
+      "label" : "Rechnungsbetrag",
+      "confidence" : 100
+    },
+    "advances" : [ ],
+    "payable" : null
+  },
+  "payment" : {
+    "dueDate" : {
+      "text" : "08.12.2026",
+      "page" : 1,
+      "label" : "bis zum",
+      "confidence" : 90
+    },
+    "dueDays" : null,
+    "daysFrom" : "NOT_PRINTED",
+    "discountRate" : null,
+    "discountDate" : null,
+    "discountDays" : null,
+    "method" : {
+      "value" : "TRANSFER",
+      "evidence" : {
+        "text" : "Konto",
+        "page" : 1,
+        "label" : null,
+        "confidence" : 75
+      }
+    },
+    "paid" : {
+      "value" : "OPEN",
+      "evidence" : null
+    },
+    "iban" : {
+      "text" : "DE89 3704 0044 0532 0130 00",
+      "page" : 1,
+      "label" : "IBAN",
+      "confidence" : 100
+    },
+    "bic" : {
+      "text" : "COBADEFFXXX",
+      "page" : 1,
+      "label" : "BIC",
+      "confidence" : 100
+    },
+    "reference" : null
+  },
+  "taxNotes" : {
+    "reverseCharge" : null,
+    "intraCommunitySupply" : null,
+    "smallBusiness" : null,
+    "exemption" : null,
+    "marginScheme" : null,
+    "travelServices" : null,
+    "triangularTrade" : null,
+    "selfBilling" : null
+  },
+  "supply" : {
+    "description" : {
+      "text" : "Rücknahme Toner schwarz LX-200 (falsch geliefert)",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  }
+}
