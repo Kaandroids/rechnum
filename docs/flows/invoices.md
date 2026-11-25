@@ -1,6 +1,6 @@
 # Invoices
 
-An invoice is what a document became once the analysis read it as one (ADR 0039): it belongs to its document, holds each value as printed and as data with the evidence for it, and is analysed or needs action (ADR 0041). Only a run of the analysis creates one; a person can correct its values (ADR 0045) and check it (ADR 0046).
+An invoice is what a document became once the analysis read it as one (ADR 0039): it belongs to its document, holds each value as printed and as data with the evidence for it, and is analysed or needs action (ADR 0041). A run of the analysis creates one, or a person enters it by hand for a document the analysis cannot read (ADR 0049); a person can correct its values (ADR 0045) and check it (ADR 0046).
 
 ## Reading
 
