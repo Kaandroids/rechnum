@@ -41,6 +41,8 @@ const REPEATS: AnalysisResult = {
   repeatsDocumentId: 'doc-1',
 };
 
+const INVOICES = '/api/organizations/current/invoices';
+
 const COPY = summary('doc-3', 'RE-2026-11-4711 (1).pdf', {
   state: 'NEEDS_ATTENTION',
   duplicateOf: 'doc-1',
@@ -366,6 +368,128 @@ describe('DocumentWindow', () => {
     await settle();
 
     expect(button('Compare with the original')).toBeUndefined();
+  });
+
+  // #348, ADR 0049: the invoice the analysis cannot read is entered by hand.
+  describe('entering an invoice by hand', () => {
+    const LOCKED: AnalysisResult = {
+      documentId: 'doc-1',
+      state: 'CANNOT_BE_ANALYSED',
+      reason: 'ENCRYPTED',
+    };
+
+    function field(name: string): HTMLInputElement {
+      return window().querySelector<HTMLInputElement>(`[data-field="${name}"]`)!;
+    }
+
+    function typeInto(name: string, text: string): void {
+      field(name).value = text;
+      field(name).dispatchEvent(new Event('input'));
+    }
+
+    it('asks for what is needed, then enters it and hands the list what changed', async () => {
+      const { http, closed } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      expect(text()).toContain('Cannot be analysed: the file is protected by a password.');
+      expect(text()).toContain('You can enter the invoice by hand.');
+      expect(button('Put in the trash')).toBeTruthy();
+
+      button('Enter by hand')!.click();
+      await settle();
+      await settle();
+      expect(text()).toContain('Values marked * are needed.');
+      expect(document.activeElement).toBe(field('identity.invoiceNumber'));
+      expect(button('Put in the trash')).toBeUndefined();
+
+      button('Save')!.click();
+      await settle();
+      await settle();
+      expect(text()).toContain('Please enter the invoice number.');
+      expect(text()).toContain('Please enter the sender');
+      http.expectNone(INVOICES);
+
+      typeInto('identity.invoiceNumber', ' RE-2026-11-4711 ');
+      typeInto('identity.invoiceDate', '16.11.2026');
+      typeInto('sender.name', 'Kaiser Bürobedarf GmbH');
+      button('Save')!.click();
+      await settle();
+      const request = http.expectOne({ url: INVOICES, method: 'POST' });
+      expect(request.request.body).toEqual({
+        documentId: 'doc-1',
+        values: {
+          'identity.invoiceNumber': 'RE-2026-11-4711',
+          'identity.invoiceDate': '16.11.2026',
+          'sender.name': 'Kaiser Bürobedarf GmbH',
+        },
+      });
+      request.flush({});
+
+      expect(await closed).toEqual({
+        notice: '“RE-2026-11-4711.pdf” has its invoice now.',
+        document: { ...ORIGINAL, actionReason: null },
+      });
+    });
+
+    it('goes back to the decisions on cancel, dropping what was typed', async () => {
+      const { http } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      button('Enter by hand')!.click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-1');
+
+      button('Cancel')!.click();
+      await settle();
+      await settle();
+
+      expect(document.activeElement?.id).toBe('enter-by-hand');
+      button('Enter by hand')!.click();
+      await settle();
+      expect(field('identity.invoiceNumber').value).toBe('');
+    });
+
+    it('says when saving failed, and keeps the form', async () => {
+      const { http } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      button('Enter by hand')!.click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-1');
+      typeInto('identity.invoiceDate', '16.11.2026');
+      typeInto('sender.name', 'Kaiser');
+
+      button('Save')!.click();
+      await settle();
+      http.expectOne(INVOICES).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+
+      expect(window().querySelector('#window-message')!.textContent?.trim()).toBeTruthy();
+      expect(field('identity.invoiceNumber').value).toBe('RE-1');
+    });
+
+    it('offers it for a failed analysis and several documents, not to members who may only see', async () => {
+      const failed = await open(ORIGINAL, OWNER, { documentId: 'doc-1', state: 'FAILED' });
+      file(failed.http, 'doc-1');
+      await settle();
+      expect(button('Enter by hand')).toBeTruthy();
+      TestBed.resetTestingModule();
+      document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
+
+      const several = await open({ ...ORIGINAL, actionReason: 'SEVERAL_DOCUMENTS' });
+      file(several.http, 'doc-1');
+      await settle();
+      expect(button('Enter by hand')).toBeTruthy();
+      TestBed.resetTestingModule();
+      document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
+
+      const viewer = await open(ORIGINAL, VIEWER, LOCKED);
+      file(viewer.http, 'doc-1');
+      await settle();
+      expect(button('Enter by hand')).toBeUndefined();
+      expect(text()).not.toContain('You can enter the invoice by hand.');
+    });
   });
 
   // #348, ADR 0048: a person says a document the analysis stopped is an invoice all the same.
