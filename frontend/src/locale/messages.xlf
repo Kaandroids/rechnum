@@ -532,6 +532,11 @@
         <source>Postcode</source>
       </segment>
     </unit>
+    <unit id="1943634095679440142">
+      <segment>
+        <source>Net at rate <ph id="0" equiv="number" disp="index + 1"/></source>
+      </segment>
+    </unit>
     <unit id="1952731229772601491">
       <segment>
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
@@ -1002,6 +1007,11 @@
     <unit id="3071051343671085363">
       <segment>
         <source>Audit log</source>
+      </segment>
+    </unit>
+    <unit id="6278415708319162185">
+      <segment>
+        <source>Such as 1.234,56 €</source>
       </segment>
     </unit>
     <unit id="6279799473546702884">
@@ -1677,11 +1687,6 @@
         <source><ph id="0" equiv="name" disp="name"/>, page <ph id="1" equiv="page" disp="page"/> of <ph id="2" equiv="count" disp="count"/></source>
       </segment>
     </unit>
-    <unit id="4451843193776551979">
-      <segment>
-        <source>Computed</source>
-      </segment>
-    </unit>
     <unit id="4455927318494066319">
       <segment>
         <source>Zoom: fit width</source>
@@ -1893,6 +1898,11 @@
     <unit id="4902015375534811388">
       <segment>
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
+      </segment>
+    </unit>
+    <unit id="4908668018643294167">
+      <segment>
+        <source>Payment term in days</source>
       </segment>
     </unit>
     <unit id="4908932208058171785">
@@ -2308,6 +2318,11 @@
     <unit id="5666649633482527922">
       <segment>
         <source>Compare with the original</source>
+      </segment>
+    </unit>
+    <unit id="5683764122721956978">
+      <segment>
+        <source>Such as 19 %</source>
       </segment>
     </unit>
     <unit id="5691966639616932851">
@@ -2734,6 +2749,11 @@
     <unit id="6897531003433815816">
       <segment>
         <source>The analysis failed.</source>
+      </segment>
+    </unit>
+    <unit id="6899765752046903604">
+      <segment>
+        <source>Cash discount in days</source>
       </segment>
     </unit>
     <unit id="692769135412248457">
@@ -3508,9 +3528,9 @@
         <source>Advance payment <ph id="0" equiv="number" disp="number"/>: gross amount</source>
       </segment>
     </unit>
-    <unit id="8325534659029273219">
+    <unit id="2232429506523405129">
       <segment>
-        <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/></source>
+        <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
       </segment>
     </unit>
     <unit id="8327427010096017">

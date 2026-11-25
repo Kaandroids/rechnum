@@ -634,6 +634,12 @@
         <target>PLZ</target>
       </segment>
     </unit>
+    <unit id="1943634095679440142">
+      <segment state="translated">
+        <source>Net at rate <ph id="0" equiv="number" disp="index + 1"/></source>
+        <target>Netto Satz <ph id="0" equiv="number" disp="index + 1"/></target>
+      </segment>
+    </unit>
     <unit id="1952731229772601491">
       <segment state="translated">
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
@@ -1196,6 +1202,12 @@
       <segment state="translated">
         <source>Audit log</source>
         <target>Protokoll</target>
+      </segment>
+    </unit>
+    <unit id="6278415708319162185">
+      <segment state="translated">
+        <source>Such as 1.234,56 €</source>
+        <target>Etwa 1.234,56 €</target>
       </segment>
     </unit>
     <unit id="6279799473546702884">
@@ -2002,12 +2014,6 @@
         <target><ph id="0" equiv="name" disp="name"/>, Seite <ph id="1" equiv="page" disp="page"/> von <ph id="2" equiv="count" disp="count"/></target>
       </segment>
     </unit>
-    <unit id="4451843193776551979">
-      <segment state="translated">
-        <source>Computed</source>
-        <target>Berechnet</target>
-      </segment>
-    </unit>
     <unit id="4455927318494066319">
       <segment state="translated">
         <source>Zoom: fit width</source>
@@ -2261,6 +2267,12 @@
       <segment state="translated">
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
         <target>Der Link funktioniert dann nicht mehr. Für einen späteren Beitritt braucht <ph id="0" equiv="email" disp="invitation.email"/> eine neue Einladung.</target>
+      </segment>
+    </unit>
+    <unit id="4908668018643294167">
+      <segment state="translated">
+        <source>Payment term in days</source>
+        <target>Zahlungsziel in Tagen</target>
       </segment>
     </unit>
     <unit id="4908932208058171785">
@@ -2756,6 +2768,12 @@
       <segment state="translated">
         <source>Compare with the original</source>
         <target>Mit dem Original vergleichen</target>
+      </segment>
+    </unit>
+    <unit id="5683764122721956978">
+      <segment state="translated">
+        <source>Such as 19 %</source>
+        <target>Etwa 19 %</target>
       </segment>
     </unit>
     <unit id="5691966639616932851">
@@ -3264,6 +3282,12 @@
       <segment state="translated">
         <source>The analysis failed.</source>
         <target>Analyse fehlgeschlagen.</target>
+      </segment>
+    </unit>
+    <unit id="6899765752046903604">
+      <segment state="translated">
+        <source>Cash discount in days</source>
+        <target>Skonto in Tagen</target>
       </segment>
     </unit>
     <unit id="692769135412248457">
@@ -4190,10 +4214,10 @@
         <target>Abschlag <ph id="0" equiv="number" disp="number"/>: Bruttobetrag</target>
       </segment>
     </unit>
-    <unit id="8325534659029273219">
+    <unit id="2232429506523405129">
       <segment state="translated">
-        <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/></source>
-        <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/></target>
+        <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
+        <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</target>
       </segment>
     </unit>
     <unit id="8327427010096017">
