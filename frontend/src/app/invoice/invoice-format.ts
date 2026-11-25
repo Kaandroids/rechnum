@@ -9,6 +9,22 @@ export function calendarDay(day: string, locale: string): string {
 }
 
 /**
+ * An amount in its currency, in the user's language; one whose currency was not read as the number
+ * alone, never in a currency guessed. A code the browser does not know follows the number.
+ */
+export function money(value: number, currency: string | null | undefined, locale: string): string {
+  const number = () => new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(value);
+  if (!currency) {
+    return number();
+  }
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
+  } catch {
+    return `${number()} ${currency}`;
+  }
+}
+
+/**
  * The kind of a document as people read it, for the kinds call A gives (ADR 0039). One the app does
  * not know yet is shown as it comes, rather than as nothing.
  */

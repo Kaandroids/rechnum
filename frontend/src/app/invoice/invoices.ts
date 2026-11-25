@@ -33,15 +33,13 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
-import { calendarDay, kindLabel } from './invoice-format';
+import { calendarDay, kindLabel, money } from './invoice-format';
 import {
-  amount,
   dueLines,
   Payment,
   PAYMENTS,
   paymentLabel,
   sumText,
-  TAX_CASES,
   taxCaseLabel,
   taxTag,
 } from './invoice-list';
@@ -162,7 +160,7 @@ interface Cursor {
       id="invoices"
       tabindex="-1"
       [attr.aria-label]="listLabel()"
-      class="overflow-hidden rounded-lg border border-subtle bg-surface"
+      class="@container overflow-hidden rounded-lg border border-subtle bg-surface"
       [class]="focusOutline"
     >
       <!-- What a view or a further page brought, for those who cannot see the list change. -->
@@ -190,18 +188,28 @@ interface Cursor {
           >
             @if (searching()) {
               <p class="font-extrabold" i18n>No invoices found</p>
-              <p class="max-w-xl text-sm text-muted" i18n>
-                No invoice in this view matches the search.
-              </p>
+              @if (chips().length > 0) {
+                <p class="max-w-xl text-sm text-muted" i18n>
+                  No invoice in this view matches the search and the filters.
+                </p>
+              } @else {
+                <p class="max-w-xl text-sm text-muted" i18n>
+                  No invoice in this view matches the search.
+                </p>
+              }
               <button
                 uiButton="secondary"
                 size="small"
                 type="button"
                 class="mt-2 self-start"
                 (click)="resetSearch()"
-                i18n
               >
-                Reset search
+                <!-- Says what it takes off: the filters too, where they are on. -->
+                @if (chips().length > 0) {
+                  <ng-container i18n>Reset search and filters</ng-container>
+                } @else {
+                  <ng-container i18n>Reset search</ng-container>
+                }
               </button>
             } @else if (view() === 'ACTION_NEEDED') {
               <p class="font-extrabold" i18n>No action needed</p>
@@ -232,7 +240,7 @@ interface Cursor {
           <!-- The columns named once, on a wide screen; read out by each value's own words. -->
           <div
             aria-hidden="true"
-            class="hidden items-center gap-x-4 border-b border-subtle bg-ground px-5 py-2.5 font-mono text-xs tracking-wider text-muted uppercase sm:grid"
+            class="hidden items-center gap-x-4 border-b border-subtle bg-ground px-5 py-2.5 font-mono text-xs tracking-wider text-muted uppercase @3xl:grid"
             [class]="columns"
           >
             <span class="pl-13" i18n>Invoice</span>
@@ -247,7 +255,7 @@ interface Cursor {
               <li
                 [id]="'invoice-' + invoice.id"
                 tabindex="-1"
-                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:grid sm:px-5"
+                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:px-5 @3xl:grid"
                 [class]="focusOutline + ' ' + columns"
               >
                 <button
@@ -272,16 +280,17 @@ interface Cursor {
                 <!-- In a column of its own, right-aligned, so every tag ends on one line; none for
                      regular taxation. On a phone the row wraps: each value as wide as it is, an
                      empty tag taking no room. -->
-                <span class="flex shrink-0 empty:hidden sm:justify-end sm:empty:flex">
+                <span class="flex shrink-0 empty:hidden @3xl:justify-end @3xl:empty:flex">
                   @if (tag(invoice); as tag) {
                     <span
-                      class="inline-flex h-6 items-center rounded-sm border border-line bg-ground px-2 text-xs font-bold whitespace-nowrap"
+                      class="inline-flex min-h-6 items-center rounded-sm border border-line bg-ground px-2 py-0.5 text-right text-xs font-bold"
                       >{{ tag }}</span
                     >
                   }
                 </span>
                 <span class="shrink-0 text-sm text-muted">
                   @if (invoice.invoiceDate) {
+                    <span class="sr-only" i18n>Invoice date</span>
                     {{ day(invoice.invoiceDate) }}
                   } @else {
                     <ng-container i18n>No date</ng-container>
@@ -295,14 +304,29 @@ interface Cursor {
                       [class.text-danger-ink]="line.tone === 'late'"
                       [class.text-muted]="line.tone === 'small' || line.tone === 'plain'"
                       [class.text-xs]="line.tone === 'small'"
-                      >{{ line.text }}</span
                     >
+                      @if (line.label) {
+                        <!-- Shown on a phone, where no column head says what the date is. -->
+                        <span class="@3xl:sr-only">{{ line.label }} </span>
+                      }
+                      @if (line.spoken) {
+                        <span aria-hidden="true">{{ line.text }}</span>
+                        <span class="sr-only">{{ line.spoken }}</span>
+                      } @else {
+                        {{ line.text }}
+                      }
+                    </span>
                   }
                 </span>
                 <span
-                  class="ml-auto flex shrink-0 flex-col items-end text-right text-sm font-bold tabular-nums sm:ml-0"
+                  class="ml-auto flex shrink-0 flex-col items-end text-right text-sm font-bold tabular-nums @3xl:ml-0"
                 >
-                  <span>{{ gross(invoice) }}</span>
+                  @if (invoice.gross === null || invoice.gross === undefined) {
+                    <span aria-hidden="true">–</span>
+                    <span class="sr-only" i18n>no amount</span>
+                  } @else {
+                    <span>{{ gross(invoice) }}</span>
+                  }
                   @if (invoice.gross !== null && invoice.gross !== undefined && !invoice.currency) {
                     <!-- Under the amount, so the column keeps its width: such as "$", which could be
                          several currencies. -->
@@ -381,10 +405,10 @@ export class Invoices {
   protected readonly views = VIEWS;
   protected readonly skeletons = ['48%', '36%', '55%', '42%'];
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
-  // The columns on a wide screen, the same for the head and each row, so they line up; on a phone a
-  // row wraps instead.
+  // The columns where the list is wide enough for them, the same for the head and each row, so they
+  // line up; narrower, as on a tablet or zoomed in, a row wraps instead of being cut off.
   protected readonly columns =
-    'sm:grid-cols-[minmax(0,1fr)_7.5rem_5.75rem_9.25rem_6.5rem_7.75rem] sm:gap-x-3';
+    '@3xl:grid-cols-[minmax(0,1fr)_7.5rem_5.75rem_9.25rem_6.5rem_7.75rem] @3xl:gap-x-3';
   protected readonly buttonOutline = FOCUS_OUTLINE;
   protected readonly MAX_QUERY_LENGTH = MAX_QUERY_LENGTH;
   // Only those who may upload are asked to.
@@ -392,7 +416,6 @@ export class Invoices {
 
   protected readonly view = signal<View>('ALL');
   protected readonly filters = signal<Filters>(NO_FILTERS);
-  private readonly today = new Date();
   protected readonly invoices = signal<InvoiceSummary[] | null>(null);
   protected readonly next = signal<Cursor | null>(null);
   protected readonly counts = signal<InvoiceCounts | null>(null);
@@ -434,16 +457,17 @@ export class Invoices {
     return chips;
   });
 
-  protected readonly taxCaseChoices = computed(() =>
-    this.choices(
-      TAX_CASES.filter(
-        (taxCase) =>
-          (this.counts()?.taxCases[taxCase] ?? 0) > 0 || taxCase === this.filters().taxCase,
-      ),
+  // The tax cases the server counted, as it derives them: a new one is offered as soon as it exists.
+  protected readonly taxCaseChoices = computed(() => {
+    const counted = this.counts()?.taxCases ?? {};
+    const chosen = this.filters().taxCase;
+    const taxCases = Object.keys(counted);
+    return this.choices(
+      chosen && !taxCases.includes(chosen) ? [...taxCases, chosen] : taxCases,
       taxCaseLabel,
-      (taxCase) => this.counts()?.taxCases[taxCase],
-    ),
-  );
+      (taxCase) => counted[taxCase],
+    );
+  });
   protected readonly paymentChoices = computed(() =>
     this.choices(PAYMENTS, paymentLabel, (payment) => this.counts()?.payments[payment]),
   );
@@ -512,28 +536,26 @@ export class Invoices {
   }
 
   protected due(invoice: InvoiceSummary) {
-    return dueLines(invoice, this.today, this.locale);
+    return dueLines(invoice, this.locale);
   }
 
   protected gross(invoice: InvoiceSummary): string {
-    if (invoice.gross == null) {
-      return '–';
-    }
     // The currency not read: the number alone here, said under it.
-    return invoice.currency
-      ? amount(invoice.gross, invoice.currency, this.locale)
-      : new Intl.NumberFormat(this.locale, { minimumFractionDigits: 2 }).format(invoice.gross);
+    return money(invoice.gross ?? 0, invoice.currency, this.locale);
   }
 
   /** Narrows the list by one filter, or takes it off with ''; the counts follow. */
   protected filter(change: Partial<Filters>): void {
     this.filters.set({ ...this.filters(), ...change });
+    // The counts and the sum of the filters before are not those of these.
+    this.counts.set(null);
     void this.reload();
     void this.loadCounts();
   }
 
   protected clearFilters(): void {
     this.filters.set(NO_FILTERS);
+    this.counts.set(null);
     void this.reload();
     void this.loadCounts();
     // The button goes with the chips: focus moves to the Filter button.
@@ -586,6 +608,8 @@ export class Invoices {
   protected pick(view: View): void {
     if (view !== this.view()) {
       this.view.set(view);
+      // The sum and the filters' counts of the view before are not those of this one.
+      this.counts.set(null);
       void this.reload();
       // The filters' counts and the sum are those of the view shown.
       void this.loadCounts();

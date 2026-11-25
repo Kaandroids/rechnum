@@ -1,6 +1,6 @@
 import { InvoiceSummary, Sum } from '../api';
 import { methodLabel } from './invoice-amounts';
-import { calendarDay } from './invoice-format';
+import { calendarDay, money } from './invoice-format';
 
 /** How the payment of an invoice stands, as the list filters it. */
 export type Payment = InvoiceSummary['payment'];
@@ -9,20 +9,13 @@ export type Payment = InvoiceSummary['payment'];
 export interface DueLine {
   text: string;
   tone: 'urgent' | 'late' | 'plain' | 'small';
+  /** Says what a bare date is, where no words around it do: read out, and shown on a phone. */
+  label?: string;
+  /** What a sign such as "–" means, read out instead of it. */
+  spoken?: string;
 }
 
-/** The tax cases the analysis derives (ADR 0050), as the filter offers them. */
-export const TAX_CASES = [
-  'REGULAR',
-  'REVERSE_CHARGE',
-  'INTRA_COMMUNITY_ACQUISITION',
-  'SMALL_BUSINESS',
-  'EXEMPT',
-  'MARGIN_SCHEME',
-  'UNCLEAR',
-];
-
-export const PAYMENTS: Payment[] = ['OPEN', 'SOON', 'OVERDUE', 'PAID'];
+export const PAYMENTS: Payment[] = ['OPEN', 'SOON', 'OVERDUE', 'COLLECTED', 'PAID'];
 
 /** The tax case as the filter names it. */
 export function taxCaseLabel(taxCase: string): string {
@@ -82,16 +75,11 @@ export function paymentLabel(payment: Payment): string {
       return $localize`:payment filter:Due within 7 days`;
     case 'OVERDUE':
       return $localize`:payment filter:Overdue`;
+    case 'COLLECTED':
+      return $localize`:payment filter:Collected by direct debit`;
     case 'PAID':
       return $localize`:payment filter:Paid`;
   }
-}
-
-// Whole days from today to a calendar day, both as the user's calendar has them.
-function daysUntil(day: string, today: Date): number {
-  const [year, month, date] = day.split('-').map(Number);
-  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  return Math.round((Date.UTC(year, month - 1, date) - start) / 86_400_000);
 }
 
 // A day without its year, as "28.11." in German.
@@ -112,7 +100,7 @@ function dueIn(days: number): string {
       : $localize`due in ${days}:days: days`;
 }
 
-function discountIn(days: number): string {
+function discountSoon(days: number): string {
   return days === 0
     ? $localize`cash discount today`
     : days === 1
@@ -126,7 +114,7 @@ function discountIn(days: number): string {
  * alone tells it (WCAG 1.4.1); otherwise the date, with a cash discount still to take under it. How
  * the payment stands comes from the server, by the day in Germany.
  */
-export function dueLines(invoice: InvoiceSummary, today: Date, locale: string): DueLine[] {
+export function dueLines(invoice: InvoiceSummary, locale: string): DueLine[] {
   const day = (value: string) => calendarDay(value, locale);
   if (invoice.payment === 'PAID') {
     return [
@@ -138,19 +126,23 @@ export function dueLines(invoice: InvoiceSummary, today: Date, locale: string): 
       },
     ];
   }
+  if (invoice.payment === 'COLLECTED') {
+    // Taken by direct debit: nobody pays it, so no date to keep.
+    return [{ text: $localize`to be collected by direct debit`, tone: 'plain' }];
+  }
+  // How near, by the server's day in Germany, as it judges the payment: never the browser's own.
+  const discountIn = invoice.discountInDays ?? null;
   const discount =
-    invoice.discountDate && daysUntil(invoice.discountDate, today) >= 0
-      ? invoice.discountDate
-      : null;
+    invoice.discountDate && discountIn !== null && discountIn >= 0 ? invoice.discountDate : null;
   if (!invoice.dueDate) {
     return discount
       ? [{ text: $localize`Cash discount until ${day(discount)}:day:`, tone: 'plain' }]
-      : [{ text: '–', tone: 'plain' }];
+      : [{ text: '–', tone: 'plain', spoken: $localize`no due date` }];
   }
   if ((invoice.gross ?? 0) < 0) {
     return [{ text: $localize`Refund by ${day(invoice.dueDate)}:day:`, tone: 'plain' }];
   }
-  const due = daysUntil(invoice.dueDate, today);
+  const due = invoice.dueInDays ?? 0;
   if (invoice.payment === 'OVERDUE') {
     const late = Math.max(1, -due);
     return [
@@ -167,9 +159,9 @@ export function dueLines(invoice: InvoiceSummary, today: Date, locale: string): 
       { text: day(invoice.dueDate), tone: 'small' },
     ];
   }
-  if (discount && daysUntil(discount, today) <= 7) {
+  if (discount && discountIn !== null && discountIn <= 7) {
     return [
-      { text: discountIn(daysUntil(discount, today)), tone: 'urgent' },
+      { text: discountSoon(discountIn), tone: 'urgent' },
       {
         // Both dates in one short line, without the year, so the column keeps two lines.
         text: $localize`until ${short(discount, locale)}:discount: · due ${short(invoice.dueDate, locale)}:due:`,
@@ -178,25 +170,11 @@ export function dueLines(invoice: InvoiceSummary, today: Date, locale: string): 
     ];
   }
   return [
-    { text: day(invoice.dueDate), tone: 'plain' },
+    { text: day(invoice.dueDate), tone: 'plain', label: $localize`Due on` },
     ...(discount
       ? [{ text: $localize`Cash discount until ${day(discount)}:day:`, tone: 'small' as const }]
       : []),
   ];
-}
-
-/** An amount in its currency, in the user's language; one whose currency was not read says so. */
-export function amount(value: number, currency: string | null | undefined, locale: string): string {
-  if (!currency) {
-    const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(value);
-    return $localize`${number}:amount: (currency unclear)`;
-  }
-  try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
-  } catch {
-    // A code the browser does not know: the amount with its code, rather than none at all.
-    return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(value)} ${currency}`;
-  }
 }
 
 /**
@@ -209,7 +187,11 @@ export function sumText(found: number, sums: Sum[], locale: string): string {
     return invoices;
   }
   const amounts = new Intl.ListFormat(locale, { type: 'conjunction' }).format(
-    sums.map((sum) => amount(sum.amount, sum.currency, locale)),
+    sums.map((sum) =>
+      sum.currency
+        ? money(sum.amount, sum.currency, locale)
+        : $localize`${money(sum.amount, null, locale)}:amount: (currency unclear)`,
+    ),
   );
   return $localize`${invoices}:invoices: · together ${amounts}:amounts:`;
 }

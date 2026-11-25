@@ -1,5 +1,5 @@
 import { ComputedValue, InvoiceDetail, InvoiceValue, TaxReason } from '../api';
-import { calendarDay } from './invoice-format';
+import { calendarDay, money } from './invoice-format';
 import type { ValueGroup, ValueRow } from './invoice-values';
 
 /** Builds the row of a value read, by its fields, as the other groups do. */
@@ -327,16 +327,7 @@ function shown(field: string, value: string, currency: string | undefined, local
   if (field === 'amounts.currency') {
     return value;
   }
-  if (!currency) {
-    // No currency read: the amount alone, rather than one guessed.
-    return new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(Number(value));
-  }
-  try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Number(value));
-  } catch {
-    // A currency the browser does not know: the amount with its code, rather than none at all.
-    return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(Number(value))} ${currency}`;
-  }
+  return money(Number(value), currency, locale);
 }
 
 /** How a rule computed a value (ADR 0050), as the prototype says it: "computed: …". */
