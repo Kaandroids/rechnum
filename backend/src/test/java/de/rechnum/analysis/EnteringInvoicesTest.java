@@ -318,6 +318,42 @@ class EnteringInvoicesTest {
         assertThat(invoices(locked)).isZero();
     }
 
+    // Call B's values are entered with call A's, judged by the same checks (ADR 0050).
+    @Test
+    void entersTheAmountsWithTheInvoiceAndChecksThem() {
+        var answer = enter("""
+                {"documentId": "%s", "values": {
+                  "identity.invoiceNumber": "RE-2026-11-4711", "identity.invoiceDate": "16.11.2026",
+                  "sender.name": "Kaiser Bürobedarf GmbH", "sender.vatId": "DE811111113",
+                  "amounts.rates[0].rate": "19 %%", "amounts.rates[0].net": "100,00 €", "amounts.rates[0].tax": "19,00 €",
+                  "amounts.net": "100,00 €", "amounts.tax": "19,00 €", "amounts.gross": "120,00 €",
+                  "payment.method": "TRANSFER"}}""".formatted(locked));
+
+        assertThat(answer).hasStatus(HttpStatus.CREATED);
+        var invoice = json.readTree(answer.getResponse().getContentAsByteArray());
+        assertThat(value(invoice, "amounts.rates[0].net").get("value").asString())
+                .isEqualTo("100.00");
+        assertThat(value(invoice, "payment.method").get("value").asString()).isEqualTo("TRANSFER");
+        assertThat(invoice.at("/taxCase/taxCase").asString()).isEqualTo("REGULAR");
+        // Typed as wrongly as printed: 100 and 19 are not 120.
+        assertThat(value(invoice, "amounts.gross").get("doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("NET_AND_TAX_ARE_NOT_GROSS");
+        assertThat(invoice.get("status").asString()).isEqualTo("ACTION_NEEDED");
+    }
+
+    // Without amounts, as before call B: nothing to check them by, so they ask for nothing.
+    @Test
+    void anInvoiceEnteredWithoutAmountsIsJudgedByItsOtherValues() {
+        var invoice =
+                json.readTree(enter(KAISER.formatted(locked)).getResponse().getContentAsByteArray());
+
+        assertThat(invoice.get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(invoice.get("values")
+                        .valueStream()
+                        .map(each -> each.get("field").asString()))
+                .noneMatch(field -> field.startsWith("amounts.") || field.startsWith("payment."));
+    }
+
     private MvcTestResult enter(String body) {
         return mvc.post()
                 .uri("/api/organizations/current/invoices")
