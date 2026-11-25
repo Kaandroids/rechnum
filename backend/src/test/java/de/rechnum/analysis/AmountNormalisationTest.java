@@ -96,6 +96,19 @@ class AmountNormalisationTest {
                 .containsExactly("amounts.gross", "amounts.rates[0].rate");
     }
 
+    // A net amount printed for the rate is kept, and not replaced by one computed from the gross amount: if the two do
+    // not fit, the checks are to see it.
+    @Test
+    void keepsANetAmountPrintedForTheRate() {
+        var values = normalise(answer("""
+                "rates": [{"rate": %s, "net": %s, "tax": null, "itemLines": 1}],
+                "net": null, "tax": null, "gross": %s, "advances": [], "payable": null""".formatted(printed("19 %"), printed("10,00 €"), printed("12,00 €"))));
+
+        assertThat(value(values, "/amounts/rates/0/net")).isEqualTo("10.00");
+        assertThat(values.at("/computed/amounts.rates[0].net").isMissingNode()).isTrue();
+        assertThat(value(values, "/amounts/rates/0/tax")).isEqualTo("1.90");
+    }
+
     // Nothing is computed from a doubtful value: what it gave would only look sure.
     @Test
     void computesNothingFromADoubtfulValue() {
@@ -139,6 +152,9 @@ class AmountNormalisationTest {
         assertThat(value(values, "/amounts/rates/0/rate")).isEqualTo("19");
         assertThat(value(values, "/amounts/tax")).isEqualTo("190.00");
         assertThat(values.at("/computed/amounts.rates[0].rate/rule").asString()).isEqualTo("IMPLIED_BY_NET_AND_GROSS");
+        // Its net and tax are the totals: computed, so they are not looked for on the document.
+        assertThat(values.at("/computed/amounts.rates[0].net/rule").asString()).isEqualTo("THE_ONLY_RATE");
+        assertThat(values.at("/computed/amounts.rates[0].tax/rule").asString()).isEqualTo("GROSS_LESS_NET");
     }
 
     @Test

@@ -16,6 +16,11 @@ class PrintedAmountsTest {
             value = {
                 "1.479,05 €|1479.05",
                 "-76,16 €|-76.16",
+                "-€76,16|-76.16",
+                "- € 76,16|-76.16",
+                "-$1,152.00|-1152.00",
+                "Fr. 12.50|12.50",
+                "100,00EUR|100.00",
                 "−9.520,00 €|-9520.00",
                 "50,00-|-50.00",
                 "(12,00)|-12.00",
@@ -37,13 +42,13 @@ class PrintedAmountsTest {
 
     // A thousand in German, one and a bit in English: not guessed.
     @ParameterizedTest
-    @ValueSource(strings = {"1.234", "1,234", "0,945 €"})
+    @ValueSource(strings = {"1.234", "1,234", "0,945 €", "1,234.567"})
     void doubtsAnAmountThatReadsTwoWays(String printed) {
         assertThat(PrintedAmounts.amount(printed)).isEqualTo(Normalised.doubtful(null, Doubt.AMBIGUOUS_AMOUNT));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"siehe Anlage", "€", "12,34,56,78.9.1"})
+    @ValueSource(strings = {"siehe Anlage", "€", "12,34,56,78.9.1", "1.234.56", "1,234,56"})
     void doubtsWhatIsNoAmount(String printed) {
         assertThat(PrintedAmounts.amount(printed)).isEqualTo(Normalised.doubtful(null, Doubt.NOT_AN_AMOUNT));
     }
@@ -51,7 +56,7 @@ class PrintedAmountsTest {
     @ParameterizedTest
     @CsvSource(
             delimiter = '|',
-            value = {"19 %|19", "7%|7", "5,5 %|5.5", "0 %|0", "19,00%|19", "USt 16 %|16"})
+            value = {"19 %|19", "7%|7", "5,5 %|5.5", "0 %|0", "19,00%|19", "USt 16 %|16", "19|19", "7,0|7"})
     void readsARate(String printed, String value) {
         assertThat(PrintedAmounts.rate(printed)).isEqualTo(Normalised.of(value));
     }
@@ -69,6 +74,20 @@ class PrintedAmountsTest {
     @ValueSource(strings = {"$", "¥"})
     void doubtsASignSeveralCurrenciesUse(String printed) {
         assertThat(PrintedAmounts.currency(printed)).isEqualTo(Normalised.doubtful(null, Doubt.AMBIGUOUS_CURRENCY));
+    }
+
+    // Not the tail of a longer number.
+    @ParameterizedTest
+    @ValueSource(strings = {"100 %", "19.000 %", "ohne"})
+    void doubtsWhatIsNoRate(String printed) {
+        assertThat(PrintedAmounts.rate(printed)).isEqualTo(Normalised.doubtful(null, Doubt.NOT_A_RATE));
+    }
+
+    // Which days work, the document does not say: not counted as calendar days.
+    @ParameterizedTest
+    @ValueSource(strings = {"14 Werktage", "10 Arbeitstagen netto", "5 business days"})
+    void doubtsWorkingDays(String printed) {
+        assertThat(PrintedAmounts.days(printed).doubt()).isEqualTo(Doubt.WORKING_DAYS);
     }
 
     @ParameterizedTest
