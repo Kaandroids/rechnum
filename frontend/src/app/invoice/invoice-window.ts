@@ -517,10 +517,10 @@ const REASONS: ValueChange.ReasonEnum[] = [
                                 >
                                 <span class="sr-only" i18n>Changed by hand</span>
                               } @else if (row.computed) {
+                                <!-- No words of its own: the note under the value says "computed: …" already. -->
                                 <span class="text-sm font-extrabold text-muted" aria-hidden="true"
                                   >=</span
                                 >
-                                <span class="sr-only" i18n>Computed</span>
                               } @else if (row.found) {
                                 <span
                                   class="text-sm font-extrabold text-success-mark"

@@ -9,6 +9,7 @@ import {
   PAID,
   paidLabel,
   RATES,
+  refund,
   TAX_NOTES,
 } from './invoice-amounts';
 import { calendarDay, kindLabel } from './invoice-format';
@@ -229,7 +230,7 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
         row('recipientVatId', $localize`VAT ID`, 'recipient.vatId'),
       ],
     },
-    ...amountGroups(invoice, locale, row),
+    ...amountGroups(invoice, locale, row, say),
   ];
   return groups.map((group) => ({
     ...group,
@@ -324,12 +325,14 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     label: string,
     options: string[],
     say: (value: string) => string,
+    // What it stands at when nothing says: none for most, open for whether paid, as the backend takes it.
+    unset: string | null = null,
   ) => ({
     ...field(name, label),
     // A choice is given as its option, not as the text it rests on (ADR 0050).
-    text: read.get(name)?.value ?? '',
+    text: read.get(name)?.value ?? unset ?? '',
     options: [
-      { value: '', label: $localize`not on the document` },
+      ...(unset === null ? [{ value: '', label: $localize`not on the document` }] : []),
       ...options.map((value) => ({ value, label: say(value) })),
     ],
   });
@@ -338,7 +341,8 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
       // The rates read, and one more to add up to the three of German VAT; what a rule computed is
       // not typed: it follows.
       const rates = indices(invoice, 'amounts.rates');
-      const count = Math.min(RATES, rates.length + 1);
+      // As many as the backend takes: the three of German VAT, or more where more were read.
+      const count = Math.max(RATES, rates.length);
       return [
         ...Array.from({ length: count }, (_, index) => {
           const number = index + 1;
@@ -374,16 +378,14 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     }
     case 'payment': {
       // As the row says it: a negative invoice is refunded, not paid.
-      const gross = read.get('amounts.gross')?.value;
       return [
-        field(
-          'payment.dueDate',
-          gross && Number(gross) < 0 ? $localize`Refund by` : $localize`Due on`,
-        ),
+        field('payment.dueDate', refund(invoice) ? $localize`Refund by` : $localize`Due on`),
+        field('payment.dueDays', $localize`Payment term in days`),
         field('payment.discountRate', $localize`Cash discount`),
         field('payment.discountDate', $localize`Cash discount until`),
+        field('payment.discountDays', $localize`Cash discount in days`),
         picked('payment.method', $localize`Payment method`, METHODS, methodLabel),
-        picked('payment.paid', $localize`Paid`, PAID, paidLabel),
+        picked('payment.paid', $localize`Paid`, PAID, paidLabel, 'OPEN'),
         field('payment.iban', $localize`IBAN`),
         field('payment.bic', $localize`BIC`),
         field('payment.reference', $localize`Payment reference`),

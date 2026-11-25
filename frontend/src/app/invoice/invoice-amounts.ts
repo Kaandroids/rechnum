@@ -66,7 +66,12 @@ export const TAX_NOTES: [string, () => string][] = [
  * the tax case as a hint with its reasons. One rate shows its tax as a row of its own; several show
  * a row per rate first.
  */
-export function amountGroups(invoice: InvoiceDetail, locale: string, row: RowOf): AmountGroup[] {
+export function amountGroups(
+  invoice: InvoiceDetail,
+  locale: string,
+  row: RowOf,
+  say: (codes: string[]) => string[],
+): AmountGroup[] {
   const read = new Map(invoice.values.map((value) => [value.field, value]));
   const computed = new Map((invoice.computed ?? []).map((value) => [value.field, value]));
   const known = (field: string) => read.has(field) || computed.has(field);
@@ -86,7 +91,7 @@ export function amountGroups(invoice: InvoiceDetail, locale: string, row: RowOf)
     return {
       ...row(key, label, 'none'),
       value: shown(field, made.value, currency, locale),
-      doubts: made.doubts,
+      doubts: say(made.doubts),
       derived: ruleText(made, read),
       computed: true,
       places,
@@ -103,45 +108,71 @@ export function amountGroups(invoice: InvoiceDetail, locale: string, row: RowOf)
     value(key, label, fields.find(known) ?? fields[0]);
 
   const rates = indices(invoice, 'amounts.rates');
+  // A rate as data; one read but not readable as a rate as printed, never as "0 %".
   const rateText = (index: number) => {
-    const rate =
-      read.get(`amounts.rates[${index}].rate`) ?? computed.get(`amounts.rates[${index}].rate`);
-    return rate ? shown('amounts.rates[].rate', rate.value ?? '', currency, locale) : '';
+    const printed = read.get(`amounts.rates[${index}].rate`);
+    const value = printed?.value ?? computed.get(`amounts.rates[${index}].rate`)?.value;
+    return value
+      ? shown('amounts.rates[].rate', value, currency, locale)
+      : (printed?.printed ?? '');
+  };
+  // What a row shows, with the doubts and changes of the values it rests on but does not show, such
+  // as a rate's own percentage: so its doubt is said, counted and corrected where it is seen.
+  const withParts = (shownRow: ValueRow, ...fields: string[]): ValueRow => {
+    const parts = fields.filter((field) => read.has(field) && !shownRow.fields.includes(field));
+    const extra = parts.map((field) => row('part', '', field));
+    return {
+      ...shownRow,
+      doubts: [...new Set([...shownRow.doubts, ...extra.flatMap((each) => each.doubts)])],
+      fields: [...shownRow.fields, ...parts],
+      changed: shownRow.changed || extra.some((each) => each.changed),
+    };
   };
   const several = rates.length > 1;
   const advances = indices(invoice, 'amounts.advances');
-  const gross = read.get('amounts.gross')?.value ?? computed.get('amounts.gross')?.value;
-  const refund = !!gross && Number(gross) < 0;
+  const negative = refund(invoice);
 
   const amounts: ValueRow[] = [
     ...(several
       ? rates.map((index) => {
           const net = first(`rate${index}`, '', `amounts.rates[${index}].net`);
           const tax = first(`rate${index}`, '', `amounts.rates[${index}].tax`);
-          return {
-            ...net,
-            label: $localize`Net at ${rateText(index)}:rate:`,
-            value:
-              net.value === null && tax.value === null
-                ? null
-                : $localize`${net.value ?? '–'}:net: · VAT ${tax.value ?? '–'}:tax:`,
-            confidence: lowest(net.confidence, tax.confidence),
-            doubts: [...new Set([...net.doubts, ...tax.doubts])],
-            found: net.found && tax.found,
-            places: [...net.places, ...tax.places],
-            fields: [...net.fields, ...tax.fields],
-            changed: net.changed || tax.changed,
-            computed: net.computed || tax.computed,
-          };
+          return withParts(
+            {
+              ...net,
+              // A rate that could not be read is named by its place among the rates.
+              label: rateText(index)
+                ? $localize`Net at ${rateText(index)}:rate:`
+                : $localize`Net at rate ${index + 1}:number:`,
+              value:
+                net.value === null && tax.value === null
+                  ? null
+                  : $localize`${net.value ?? '–'}:net: · VAT ${tax.value ?? '–'}:tax:`,
+              confidence: lowest(net.confidence, tax.confidence),
+              doubts: [...new Set([...net.doubts, ...tax.doubts])],
+              found: net.found && tax.found,
+              places: [...net.places, ...tax.places],
+              fields: [...net.fields, ...tax.fields],
+              changed: net.changed || tax.changed,
+              computed: net.computed || tax.computed,
+            },
+            `amounts.rates[${index}].rate`,
+          );
         })
       : []),
     first('net', $localize`Net total`, 'amounts.net'),
     rates.length === 1
-      ? first(
-          'tax',
-          $localize`VAT ${rateText(rates[0])}:rate:`,
-          'amounts.tax',
-          'amounts.rates[0].tax',
+      ? // One rate: its own values are this row's, as the rate is named in it.
+        withParts(
+          first(
+            'tax',
+            rateText(rates[0]) ? $localize`VAT ${rateText(rates[0])}:rate:` : $localize`VAT`,
+            'amounts.tax',
+            `amounts.rates[${rates[0]}].tax`,
+          ),
+          `amounts.rates[${rates[0]}].rate`,
+          `amounts.rates[${rates[0]}].net`,
+          `amounts.rates[${rates[0]}].tax`,
         )
       : first('tax', $localize`VAT`, 'amounts.tax'),
     first('gross', $localize`Gross total`, 'amounts.gross'),
@@ -165,23 +196,33 @@ export function amountGroups(invoice: InvoiceDetail, locale: string, row: RowOf)
     currencyRow(value('currency', $localize`Currency`, 'amounts.currency'), read),
   ];
 
-  const due = value('due', refund ? $localize`Refund by` : $localize`Due on`, 'payment.dueDate');
-  const discount = ['payment.discountRate', 'payment.discountDate', 'payment.discountAmount'].some(
-    known,
+  const due = withParts(
+    value('due', negative ? $localize`Refund by` : $localize`Due on`, 'payment.dueDate'),
+    // Days printed instead of a date, such as "30 Tage": their doubts, such as working days, too.
+    'payment.dueDays',
   );
+  const discount = [
+    'payment.discountRate',
+    'payment.discountDate',
+    'payment.discountDays',
+    'payment.discountAmount',
+  ].some(known);
   const payment: ValueRow[] = [
     {
       ...due,
       derived:
         due.derived ??
-        (refund && due.value !== null
+        (negative && due.value !== null
           ? $localize`The amount is negative: you get money back.`
           : null),
     },
     ...(discount
       ? [
           value('discountRate', $localize`Cash discount`, 'payment.discountRate'),
-          value('discountDate', $localize`Cash discount until`, 'payment.discountDate'),
+          withParts(
+            value('discountDate', $localize`Cash discount until`, 'payment.discountDate'),
+            'payment.discountDays',
+          ),
           value('discountAmount', $localize`Cash discount amount`, 'payment.discountAmount'),
         ]
       : []),
@@ -194,9 +235,10 @@ export function amountGroups(invoice: InvoiceDetail, locale: string, row: RowOf)
 
   const notes = TAX_NOTES.filter(([field]) => read.has(field));
   const tax: ValueRow[] = [
-    taxCase(invoice, read, row, rates.map(rateText).filter(Boolean), locale),
+    taxCase(invoice, read, row, taxedRates(invoice, rates, rateText), locale),
     ...(notes.length > 0
-      ? notes.map(([field]) => row(`note-${field}`, $localize`Tax note`, field))
+      ? // Each note by its own name: several are told apart, also by their buttons' names.
+        notes.map(([field, label]) => row(`note-${field}`, label(), field))
       : [row('note', $localize`Tax note`, 'none')]),
   ];
 
@@ -205,6 +247,28 @@ export function amountGroups(invoice: InvoiceDetail, locale: string, row: RowOf)
     { key: 'payment', label: $localize`:group of values:Payment`, rows: payment },
     { key: 'tax', label: $localize`:group of values:Tax`, rows: tax },
   ];
+}
+
+/** Whether the invoice is refunded rather than paid: its gross total, read or computed, is negative. */
+export function refund(invoice: InvoiceDetail): boolean {
+  const gross =
+    invoice.values.find((value) => value.field === 'amounts.gross')?.value ??
+    invoice.computed?.find((value) => value.field === 'amounts.gross')?.value;
+  return !!gross && Number(gross) < 0;
+}
+
+// The rates a regular invoice is taxed at, as the backend names them: each once, only rates read
+// without a doubt.
+function taxedRates(
+  invoice: InvoiceDetail,
+  rates: number[],
+  rateText: (index: number) => string,
+): string[] {
+  const sure = rates.filter((index) => {
+    const rate = invoice.values.find((value) => value.field === `amounts.rates[${index}].rate`);
+    return rate?.value && rate.doubts.length === 0;
+  });
+  return [...new Set(sure.map(rateText))];
 }
 
 // The lower of two confidences; none where neither has one, as for values a person typed.
@@ -263,10 +327,12 @@ function shown(field: string, value: string, currency: string | undefined, local
   if (field === 'amounts.currency') {
     return value;
   }
+  if (!currency) {
+    // No currency read: the amount alone, rather than one guessed.
+    return new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(Number(value));
+  }
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: currency ?? 'EUR' }).format(
-      Number(value),
-    );
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Number(value));
   } catch {
     // A currency the browser does not know: the amount with its code, rather than none at all.
     return `${new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(Number(value))} ${currency}`;
@@ -333,14 +399,16 @@ function taxCase(
   const reasons = hint.reasons.map((reason) => reasonText(reason, read, locale));
   const places = hint.reasons.flatMap((reason) =>
     invoice.values
-      .filter((each) => each.field === reason.field || each.field.startsWith(`${reason.field}.`))
+      // The value it names, only: a reason such as "where the sender is, is not said" names none.
+      .filter((each) => each.field === reason.field)
       .flatMap((each) => (each.place ? [each.place] : [])),
   );
   return {
     ...base,
     value: caseLabel(hint.taxCase, rates, locale),
     derived: [
-      $localize`because: ${reasons.join(' · ')}:reasons:`,
+      // Ends with a full stop: a screen reader reads the two lines as two sentences.
+      $localize`because: ${reasons.join(' · ')}:reasons:.`,
       $localize`Only a hint from the document: the booking key is set later by the account assignment.`,
     ].join('\n'),
     places,
