@@ -238,6 +238,14 @@ class InvoiceController {
                     + " invoice",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
+            responseCode = "422",
+            description = "The organization has this invoice already: the same sender, number and date",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "The organization has this invoice already: the same sender, number and date",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
             responseCode = "429",
             description = "Too many changes; see Retry-After",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))

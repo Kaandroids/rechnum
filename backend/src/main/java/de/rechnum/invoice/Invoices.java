@@ -52,14 +52,10 @@ public class Invoices {
     }
 
     /**
-     * Records an invoice a person entered by hand (ADR 0049): as a run records one, but the audit entry names the
-     * person and says so. The caller makes sure the document has no invoice yet.
+     * @param userId the person who entered the invoice by hand (ADR 0049), whom the audit entry names and says so of;
+     *     null for a run of the analysis. The caller makes sure the document has no invoice yet.
      */
-    UUID enteredByHand(AnalysedInvoice invoice, UUID userId, @Nullable String role) {
-        return record(invoice, userId, role);
-    }
-
-    private UUID record(AnalysedInvoice invoice, @Nullable UUID userId, @Nullable String role) {
+    UUID record(AnalysedInvoice invoice, @Nullable UUID userId, @Nullable String role) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("An invoice is recorded in the transaction that ends its run");
         }

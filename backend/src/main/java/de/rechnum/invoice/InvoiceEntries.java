@@ -2,9 +2,11 @@ package de.rechnum.invoice;
 
 import de.rechnum.document.Documents;
 import de.rechnum.organization.CurrentMember;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -45,6 +47,7 @@ class InvoiceEntries {
      * @throws InvoiceEntryException if the document is in the trash or in doubt, the analysis may still read it, or it
      *     has an invoice
      * @throws UnknownFieldException if a field is not one an invoice has
+     * @throws InvoiceRepeatedException if the organization has this invoice already
      */
     @Transactional
     UUID enter(UUID documentId, Map<String, @Nullable String> values, UUID userId) {
@@ -72,7 +75,8 @@ class InvoiceEntries {
         }
         var typed = new LinkedHashMap<String, @Nullable String>();
         values.forEach((field, text) -> {
-            if (text != null && !text.isBlank()) {
+            // Blank as a change takes it: no-break spaces too, which the analysis reads as nothing.
+            if (!InvoiceChanges.blank(text)) {
                 typed.put(field, text.strip());
             }
         });
@@ -80,7 +84,13 @@ class InvoiceEntries {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "An invoice needs its number, its date and its sender's name");
         }
-        var id = invoices.enteredByHand(judge.judge(organizationId, documentId, typed), userId, member.role());
+        var invoice = judge.judge(organizationId, documentId, typed);
+        // Not a second copy of an invoice the organization has (ADR 0047): the analysis would have stopped it too.
+        var repeated = same(invoice).flatMap(same -> invoices.repeated(organizationId, documentId, same));
+        if (repeated.isPresent()) {
+            throw new InvoiceRepeatedException(repeated.get());
+        }
+        var id = invoices.record(invoice, userId, member.role());
         // The history of the invoice says who entered each value; a later run applies them over its reading.
         typed.forEach((field, text) ->
                 jdbc.sql("""
@@ -89,5 +99,23 @@ class InvoiceEntries {
         // It no longer waits for a person.
         documents.analysed(organizationId, documentId, null);
         return id;
+    }
+
+    /** What the entered invoice is told from others by, as data; none without a sender, number or date. */
+    private static Optional<Invoices.SameInvoice> same(AnalysedInvoice invoice) {
+        var values = new HashMap<String, String>();
+        for (var value : invoice.values()) {
+            if (value.value() != null) {
+                values.put(value.field(), value.value());
+            }
+        }
+        var number = values.get("identity.invoiceNumber");
+        var date = values.get("identity.invoiceDate");
+        var vatId = values.get("sender.vatId");
+        var taxNumber = values.get("sender.taxNumber");
+        var name = values.get("sender.name");
+        return number == null || date == null || (vatId == null && taxNumber == null && name == null)
+                ? Optional.empty()
+                : Optional.of(new Invoices.SameInvoice(vatId, taxNumber, name, number, date));
     }
 }

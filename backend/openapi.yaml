@@ -972,6 +972,13 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "The document is in the trash or in doubt, the analysis may\
             \ still read it, or it has an invoice"
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "The organization has this invoice already: the same sender,\
+            \ number and date"
         "429":
           content:
             application/json:
