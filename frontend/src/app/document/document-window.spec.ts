@@ -431,6 +431,38 @@ describe('DocumentWindow', () => {
       });
     });
 
+    // Esc leaves the form, as in the edit form, and not the window with what was typed.
+    it('leaves only the form on Esc', async () => {
+      const { http } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      button('Enter by hand')!.click();
+      await settle();
+
+      field('identity.invoiceNumber').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+      );
+      await settle();
+      await settle();
+
+      expect(window()).not.toBeNull();
+      expect(document.activeElement?.id).toBe('enter-by-hand');
+    });
+
+    it('says which values are needed, to screen readers too, and how a date is written', async () => {
+      const { http } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      button('Enter by hand')!.click();
+      await settle();
+
+      expect(field('identity.invoiceNumber').getAttribute('aria-required')).toBe('true');
+      expect(field('identity.orderNumber').getAttribute('aria-required')).toBeNull();
+      expect(text()).toContain('Such as 16.11.2026');
+      // Room under a focused field for the bar that sticks to the bottom on a phone.
+      expect(window().classList).toContain('max-md:scroll-pb-24');
+    });
+
     it('goes back to the decisions on cancel, dropping what was typed', async () => {
       const { http } = await open(ORIGINAL, OWNER, LOCKED);
       file(http, 'doc-1');
@@ -447,6 +479,32 @@ describe('DocumentWindow', () => {
       button('Enter by hand')!.click();
       await settle();
       expect(field('identity.invoiceNumber').value).toBe('');
+    });
+
+    // ADR 0047: not a second copy of an invoice the organization has; the form stays to correct it.
+    it('says at the form when the organization has this invoice already', async () => {
+      const { http, window: component } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      button('Enter by hand')!.click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-1');
+      typeInto('identity.invoiceDate', '16.11.2026');
+      typeInto('sender.name', 'Kaiser');
+
+      button('Save')!.click();
+      await settle();
+      http.expectOne(INVOICES).flush(null, { status: 422, statusText: 'Unprocessable Content' });
+      await settle();
+      await settle();
+
+      expect(text()).toContain('This invoice is here already: the same sender, number and date.');
+      expect(document.activeElement?.id).toBe('entry-repeats');
+      expect(field('identity.invoiceNumber').value).toBe('RE-1');
+      // What was typed is not lost to a click beside the window.
+      expect((component as unknown as { ref: { disableClose: boolean } }).ref.disableClose).toBe(
+        true,
+      );
     });
 
     it('says when saving failed, and keeps the form', async () => {
