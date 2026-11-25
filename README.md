@@ -10,7 +10,16 @@
 
 rechnum turns the documents a business receives into invoices its tax advisor can trust. A document is uploaded, the analysis reads it with Gemini, deterministic checks test every value, and the invoice is recorded with how certain each value is, why a value is doubtful and where it stands on the page. Organizations own their data; tax advisors work on it within a mandate. Data stays in the EU, and GoBD and GDPR shape the design.
 
-> **Status:** in active development, not deployed yet (target: Google Cloud Run, set up with Terraform in #86). Everything below runs locally.
+> **Status:** in active development, not deployed yet (target: Google Cloud Run, set up with Terraform in #86). The application runs locally with Docker.
+
+## What it does
+
+- **Accounts and organizations:** sign-up, sign-in, password reset; organizations with members, roles and invitations.
+- **Documents:** upload, warnings about possible duplicates, a trash; originals kept in Cloud Storage.
+- **Invoices from documents:** each document is analysed and becomes an invoice that is ready or asks for action. People correct what was read, enter an invoice by hand when the analysis cannot read a document, and mark invoices as checked.
+- **Audit log:** every change, by a person or the analysis, can be read, checked and exported.
+
+Next: changing call B's values on the invoice screen, then a second pipeline that analyses recorded invoices, such as their account assignment and legal checks.
 
 ## Highlights
 
@@ -19,25 +28,25 @@ rechnum turns the documents a business receives into invoices its tax advisor ca
 - **Reproducible AI.** Every model call is recorded with its prompt version. Tests and local runs answer from recorded answers for generated sample documents, so CI never calls Google and a prompt change shows its effect as a diff (ADR 0038, 0039).
 - **Tenant isolation in two layers.** One schema, `tenant_id` on every row, enforced by Hibernate and by PostgreSQL row-level security under a role that cannot bypass it; a test fails for any table that is not covered (ADR 0003, 0020).
 - **An audit log that proves itself.** Every change to an organization's data writes a hash-chained entry in the same transaction, and the chain can be checked and exported from the app. Invoice values appear only as salted hashes, so the log proves what was recorded without keeping personal data longer than the document (ADR 0004, 0016, 0027, 0028, 0042).
-- **Decisions on record.** Fifty architecture decision records explain what was decided and why; new screens are agreed as clickable prototypes before they are built (ADR 0033).
+- **Decisions on record.** Architecture decision records explain what was decided and why; new screens are agreed as clickable prototypes before they are built (ADR 0033).
 - **Security in CI.** Secret scanning, dependency advisories, static analysis and a check against breaking API changes run on every pull request, next to the tests and a 90 % coverage gate.
 
 ## How a document becomes an invoice
 
 ```mermaid
-flowchart LR
+flowchart TD
     upload([PDF uploaded]) --> inspect[Open the file<br/>pages, text, limits]
-    inspect --> callA[Call A<br/>kind, sender, recipient,<br/>number, dates]
+    inspect --> callA[Call A<br/>kind, sender, recipient, number, dates]
     callA --> gate{An invoice?}
-    gate -- no --> person([A person decides])
-    gate -- yes --> normalise[Normalise]
+    gate -- "no, or several documents" --> person([A person decides,<br/>and may take it as an invoice])
+    gate -- yes --> normalise[Normalise call A's values]
     normalise --> repeat{Seen before?}
     repeat -- yes --> person
-    repeat -- no --> callB[Call B<br/>amounts, payment terms,<br/>tax notes, supply]
-    callB --> checks[Normalise and check<br/>sums, rates, dates, tax case]
-    checks --> locate[Locate each value<br/>on the page]
-    locate --> assess[Judge against<br/>the thresholds]
-    assess --> invoice([Invoice recorded<br/>to check or ready])
+    repeat -- no --> callB[Call B<br/>amounts, payment terms, tax notes, supply]
+    callB --> normaliseB[Normalise call B's values<br/>compute what follows, derive the tax case]
+    normaliseB --> locate[Locate each value on the page]
+    locate --> assess[Check sums, rates and dates,<br/>judge against the thresholds]
+    assess --> invoice([Invoice recorded:<br/>analysed, or action needed])
     classDef model fill:#fff4e5,stroke:#b45309,color:#3b2100
     class callA,callB model
 ```
@@ -56,11 +65,13 @@ flowchart LR
         gcs[("Cloud Storage<br/>document originals")]
         model["Gemini<br/>EU location"]
     end
+    mail["Mail server (SMTP)"]
     browser -- "/api, JSON" --> api
     api -- "row-level security per tenant" --> db
     api --> redis
     api --> gcs
     api -- "PDF, prompt, schema" --> model
+    api -- "links and notices" --> mail
 ```
 
 - **Modular monolith** (ADR 0001): one Spring Boot application split into feature modules (`identity`, `organization`, `document`, `analysis`, `invoice`, `audit`, ...) that use each other only through their public API, checked by Spring Modulith.
@@ -83,7 +94,7 @@ More: [architecture](docs/architecture.md) · [all diagrams](docs/README.md) · 
 
 ## Getting started
 
-Prerequisites: Docker, JDK 25 (`JAVA_HOME` pointing to it), Node.js 24.
+Prerequisites: Docker, JDK 25 (`JAVA_HOME` pointing to it), Node.js 24, and Python 3.9 or later for the sample documents.
 
 ```bash
 # Backend: starts PostgreSQL, Redis, Mailpit and fake-gcs-server through Docker Compose, then the API on :8080
@@ -105,7 +116,7 @@ To see an analysis, generate the sample documents and upload some of them: invoi
 python3 tools/sample-documents/generate.py   # writes them to tools/sample-documents/out/
 ```
 
-What each sample is for: [tools/sample-documents](tools/sample-documents/README.md).
+What each sample is for: [tools/sample-documents](tools/sample-documents/README.md). The recordings are found by the files' bytes; `python3 tools/sample-documents/check-recordings.py` says whether yours match. If they do not (another zlib may pack them differently), the few samples the tests use are committed as they were recorded, in `backend/src/test/resources/analysis/samples/`.
 
 ## Repository
 
@@ -125,14 +136,14 @@ Repository-wide rules (language, comments, Git workflow): [CLAUDE.md](CLAUDE.md)
 
 The same checks run in CI on every pull request; `CI OK` must pass.
 
-|                                                                           | Command                                                                                             |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Backend build, tests (Testcontainers, needs Docker), formatting, coverage | `cd backend && ./mvnw verify`                                                                       |
-| Backend formatting fix                                                    | `cd backend && ./mvnw spotless:apply`                                                               |
-| Frontend tests, lint, formatting, build                                   | `cd frontend && npm test -- --watch=false && npm run lint && npm run format:check && npm run build` |
-| Translations                                                              | `cd frontend && npm run i18n:extract && npm run i18n:check`                                         |
-| API spec after API changes                                                | `cd backend && ./mvnw test -Dtest=OpenApiSpecTest -Dopenapi.update=true`                            |
-| Analysis flow after changing a step                                       | `cd backend && ./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true`               |
+|                                                                           | Command                                                                                                        |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Backend build, tests (Testcontainers, needs Docker), formatting, coverage | `cd backend && ./mvnw verify`                                                                                  |
+| Backend formatting fix                                                    | `cd backend && ./mvnw spotless:apply`                                                                          |
+| Frontend tests, lint, formatting, build                                   | `cd frontend && npm test -- --watch=false --coverage && npm run lint && npm run format:check && npm run build` |
+| Translations                                                              | `cd frontend && npm run i18n:extract && npm run i18n:check`                                                    |
+| API spec after API changes                                                | `cd backend && ./mvnw test -Dtest=OpenApiSpecTest -Dopenapi.update=true`                                       |
+| Analysis flow after changing a step                                       | `cd backend && ./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true`                          |
 
 ## Troubleshooting
 
