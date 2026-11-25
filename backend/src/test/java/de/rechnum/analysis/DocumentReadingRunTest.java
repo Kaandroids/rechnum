@@ -60,6 +60,7 @@ class DocumentReadingRunTest {
                         "normalise DONE",
                         "repeat DONE",
                         "amounts DONE",
+                        "normaliseAmounts DONE",
                         "locate DONE",
                         "assess DONE");
         assertThat(gate(run)).isEqualTo("INVOICE");
@@ -109,6 +110,14 @@ class DocumentReadingRunTest {
         // As printed, nothing computed (ADR 0050).
         assertThat(amounts.at("/amounts/gross/text").asString()).isEqualTo("291,88 €");
         assertThat(amounts.at("/payment/iban/text").asString()).isEqualTo("DE89 3704 0044 0532 0130 00");
+        var values = json.readTree(superuser
+                .sql("select output::text from analysis_steps where run_id = ? and step = 'normaliseAmounts'")
+                .param(run)
+                .query(String.class)
+                .single());
+        // As data, with a due date the document prints (ADR 0050).
+        assertThat(values.at("/amounts/gross/value").asString()).isEqualTo("291.88");
+        assertThat(values.at("/payment/dueDate/value").asString()).isEqualTo("2026-11-30");
     }
 
     @Test
