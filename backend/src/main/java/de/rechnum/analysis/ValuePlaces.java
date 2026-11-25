@@ -32,9 +32,13 @@ class ValuePlaces implements AnalysisStep {
         return "locate";
     }
 
+    /** Where call B's values stand, by their paths (CallBValues). */
+    static final String CALL_B = "callB";
+
+    // 2: call B's values too (ADR 0050).
     @Override
     public int version() {
-        return 1;
+        return 2;
     }
 
     @Override
@@ -42,7 +46,7 @@ class ValuePlaces implements AnalysisStep {
         return new StepDescription(
                 Kind.CODE,
                 "Finds each printed value on its page: the evidence that it is printed, and where to highlight it.",
-                List.of("read"),
+                List.of("read", "amounts"),
                 List.of(
                         "for each value: the page and the box it stands in, as fractions of the page",
                         "or that it was not found on the document",
@@ -53,11 +57,11 @@ class ValuePlaces implements AnalysisStep {
     public Object run(StepContext context) {
         // Cloud Storage not answering may pass: an ordinary failure, tried again.
         var file = files.read(context.organizationId(), context.documentId());
-        return locate(context.output("read"), PageText.of(file, FileInspection.MAX_TIME));
+        return locate(context.output("read"), context.output("amounts"), PageText.of(file, FileInspection.MAX_TIME));
     }
 
     /** @throws Normalisation.NotAsCallAGivesIt if the answer is not built as call A's schema says */
-    static Map<String, Object> locate(JsonNode read, List<PageText> pages) {
+    static Map<String, Object> locate(JsonNode read, JsonNode amounts, List<PageText> pages) {
         Normalisation.requireShape(read);
         var places = new LinkedHashMap<String, Object>();
         var title = new LinkedHashMap<String, @Nullable Place>();
@@ -70,6 +74,9 @@ class ValuePlaces implements AnalysisStep {
             }
             places.put(group, fields);
         }
+        var callB = new LinkedHashMap<String, @Nullable Place>();
+        CallBValues.printed(amounts).forEach((path, value) -> callB.put(path, place(value, pages)));
+        places.put(CALL_B, callB);
         return places;
     }
 

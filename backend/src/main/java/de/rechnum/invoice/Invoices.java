@@ -73,7 +73,7 @@ public class Invoices {
             throw new IllegalStateException("A checked invoice is not analysed again");
         }
         var salt = existing == null ? UUID.randomUUID().toString() : existing.salt();
-        var hash = hash(salt, invoice.values());
+        var hash = hash(salt, invoice);
         var service = invoice.service();
         Map<String, Object> before = null;
         UUID id;
@@ -82,8 +82,8 @@ public class Invoices {
                             insert into invoices
                                 (tenant_id, document_id, status, average_confidence, average_threshold,
                                  minimum_threshold, service_date, service_from, service_to, service_rule,
-                                 values_salt, values_hash)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id""")
+                                 values_salt, values_hash, tax_case, tax_case_reasons)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb) returning id""")
                     .params(
                             invoice.organizationId(),
                             invoice.documentId(),
@@ -96,7 +96,9 @@ public class Invoices {
                             service == null ? null : service.to(),
                             service == null ? null : service.rule(),
                             salt,
-                            hash)
+                            hash,
+                            invoice.taxCase() == null ? null : invoice.taxCase().taxCase(),
+                            invoice.taxCase() == null ? null : invoice.taxCase().reasons())
                     .query(UUID.class)
                     .single();
             writeValues(id, invoice);
@@ -126,7 +128,7 @@ public class Invoices {
      * entry records it: no entry of its own.
      */
     void judgedAgain(UUID id, String salt, AnalysedInvoice invoice) {
-        write(id, invoice, hash(salt, invoice.values()));
+        write(id, invoice, hash(salt, invoice));
     }
 
     /** An invoice's status, judgement and values replaced by these. */
@@ -136,7 +138,7 @@ public class Invoices {
                             update invoices
                             set status = ?, average_confidence = ?, average_threshold = ?, minimum_threshold = ?,
                                 service_date = ?, service_from = ?, service_to = ?, service_rule = ?,
-                                values_hash = ?, updated_at = now()
+                                values_hash = ?, tax_case = ?, tax_case_reasons = ?::jsonb, updated_at = now()
                             where id = ?""")
                 .params(
                         invoice.status().name(),
@@ -148,6 +150,8 @@ public class Invoices {
                         service == null ? null : service.to(),
                         service == null ? null : service.rule(),
                         hash,
+                        invoice.taxCase() == null ? null : invoice.taxCase().taxCase(),
+                        invoice.taxCase() == null ? null : invoice.taxCase().reasons(),
                         id)
                 .update();
         jdbc.sql("delete from invoice_fields where invoice_id = ?").param(id).update();
@@ -175,6 +179,22 @@ public class Invoices {
                             place == null ? null : place.y(),
                             place == null ? null : place.width(),
                             place == null ? null : place.height())
+                    .update();
+        }
+        // A computed value names its rule and what it comes from instead of a confidence (ADR 0050).
+        for (var computed : invoice.computed()) {
+            jdbc.sql("""
+                            insert into invoice_fields
+                                (tenant_id, invoice_id, field, value, doubts, computed_rule, computed_from)
+                            values (?, ?, ?, ?, ?, ?, ?)""")
+                    .params(
+                            invoice.organizationId(),
+                            id,
+                            computed.field(),
+                            computed.value(),
+                            computed.doubts().toArray(String[]::new),
+                            computed.rule(),
+                            computed.from().toArray(String[]::new))
                     .update();
         }
     }
@@ -243,6 +263,17 @@ public class Invoices {
      * organization.
      */
     public Optional<UUID> repeated(UUID organizationId, UUID documentId, SameInvoice invoice) {
+        // Held to the transaction's end (ADR 0050): two transactions that would record the same invoice, such as two
+        // runs ending at once, ask one after the other, and the later sees the earlier's invoice once it is committed.
+        // By number and date, which every way of telling the sender shares.
+        jdbc.sql(
+                        "select pg_advisory_xact_lock(hashtextextended(cast(:organization as text) || '|' || %s || '|' || :date, 0))"
+                                .formatted(COMPARED.formatted("cast(:number as text)")))
+                .param("organization", organizationId)
+                .param("number", invoice.number())
+                .param("date", invoice.invoiceDate())
+                .query((row, number) -> true)
+                .single();
         // The sender by the surest field both invoices have: a VAT id names one business, a name may not. Two VAT ids
         // that differ are two senders, whatever their names say.
         var sender = new StringBuilder("case");
@@ -299,6 +330,24 @@ public class Invoices {
 
         /** The sender's fields, the surest first, as {@code sender.<field>} names them. */
         public static final List<String> SENDER_FIELDS = List.of("vatId", "taxNumber", "name");
+
+        /** What an invoice is told by, from its values as data; none without a sender, number or date. */
+        public static java.util.Optional<SameInvoice> of(AnalysedInvoice invoice) {
+            var values = new java.util.HashMap<String, String>();
+            for (var value : invoice.values()) {
+                if (value.value() != null) {
+                    values.put(value.field(), value.value());
+                }
+            }
+            var number = values.get("identity.invoiceNumber");
+            var date = values.get("identity.invoiceDate");
+            var vatId = values.get("sender.vatId");
+            var taxNumber = values.get("sender.taxNumber");
+            var name = values.get("sender.name");
+            return number == null || date == null || (vatId == null && taxNumber == null && name == null)
+                    ? java.util.Optional.empty()
+                    : java.util.Optional.of(new SameInvoice(vatId, taxNumber, name, number, date));
+        }
 
         public SameInvoice {
             if (vatId == null && taxNumber == null && name == null) {
@@ -389,11 +438,18 @@ public class Invoices {
                 })
                 .single();
         var values = new LinkedHashMap<String, Object>();
-        jdbc.sql("select field, confidence, doubts from invoice_fields where invoice_id = ? order by field")
+        jdbc.sql("""
+                        select field, confidence, computed_rule, doubts from invoice_fields
+                        where invoice_id = ? order by field""")
                 .param(id)
                 .query((row, number) -> {
                     var value = new LinkedHashMap<String, Object>();
-                    value.put("confidence", row.getInt("confidence"));
+                    var confidence = row.getObject("confidence", Integer.class);
+                    if (confidence != null) {
+                        value.put("confidence", confidence);
+                    } else {
+                        value.put("computed", row.getString("computed_rule"));
+                    }
                     value.put(
                             "doubts", List.of((String[]) row.getArray("doubts").getArray()));
                     return values.put(row.getString("field"), value);
@@ -401,6 +457,36 @@ public class Invoices {
                 .list();
         invoice.put("values", values);
         return invoice;
+    }
+
+    /**
+     * The values' hash, with what a rule computed and the tax case, which drive the booking as the values do (ADR
+     * 0050): proven alike, without saying them.
+     */
+    static String hash(String salt, AnalysedInvoice invoice) {
+        var content = new StringBuilder(hash(salt, invoice.values()));
+        invoice.computed().stream()
+                .sorted(Comparator.comparing(AnalysedInvoice.Computed::field))
+                .forEach(computed -> content.append(RECORD)
+                        .append(computed.field())
+                        .append(UNIT)
+                        .append(computed.value())
+                        .append(UNIT)
+                        .append(computed.rule())
+                        .append(UNIT)
+                        .append(String.join(",", computed.from())));
+        if (invoice.taxCase() != null) {
+            content.append(RECORD)
+                    .append("taxCase")
+                    .append(UNIT)
+                    .append(invoice.taxCase().taxCase())
+                    .append(UNIT)
+                    .append(invoice.taxCase().reasons());
+        }
+        // Over the values' own hash: an invoice with neither keeps the hash it had.
+        return invoice.computed().isEmpty() && invoice.taxCase() == null
+                ? content.toString()
+                : sha256(content.toString());
     }
 
     /**

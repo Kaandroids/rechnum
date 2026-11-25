@@ -142,7 +142,7 @@ class ValuePlacesTest {
         var pages = pages(TestPdfs.withPages(List.of("Rechnung")));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                        () -> ValuePlaces.locate(json.readTree("{\"document\": {}}"), pages))
+                        () -> ValuePlaces.locate(json.readTree("{\"document\": {}}"), json.readTree("{}"), pages))
                 .isInstanceOf(NoUseTryingAgain.class);
     }
 
@@ -190,7 +190,7 @@ class ValuePlacesTest {
     }
 
     private JsonNode locate(String read, List<PageText> pages) {
-        return json.valueToTree(ValuePlaces.locate(json.readTree(read), pages));
+        return json.valueToTree(ValuePlaces.locate(json.readTree(read), json.readTree("{}"), pages));
     }
 
     private static List<PageText> pages(byte[] file) {

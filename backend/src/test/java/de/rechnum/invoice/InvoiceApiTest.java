@@ -341,7 +341,7 @@ class InvoiceApiTest {
                 new AnalysedInvoice.Service(null, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 13), "PERIOD");
         return transaction.execute(state -> rowLevelSecurity.inTenant(
                 organization,
-                () -> invoices.record(
-                        new AnalysedInvoice(organization, document, status, 92, 85, 70, service, values))));
+                () -> invoices.record(new AnalysedInvoice(
+                        organization, document, status, 92, 85, 70, service, values, List.of(), null))));
     }
 }

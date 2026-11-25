@@ -1148,6 +1148,7 @@ export class DocumentWindow {
       minimumThreshold: 0,
       values: [],
       changes: [],
+      computed: [],
       enteredByHand: true,
     };
     return valueGroups(empty, this.locale)

@@ -58,7 +58,8 @@ class Assessment implements AnalysisStep {
 
     @Override
     public int version() {
-        return 1;
+        // 2: call B's values count in the status and the average, and are looked for on the document (ADR 0050).
+        return 2;
     }
 
     // The thresholds and the day of arrival come from the database, not from the steps before: an earlier run's
@@ -107,21 +108,19 @@ class Assessment implements AnalysisStep {
     public Object run(StepContext context) {
         return transaction.execute(status -> rowLevelSecurity.inTenant(context.organizationId(), () -> {
             var thresholds = thresholds(context.organizationId());
-            var assessed = assess(
+            return assess(
                     context.output("read"),
                     context.output("normalise"),
                     context.output("locate"),
-                    thresholds,
-                    arrivedOn(context.documentId()));
-            assessed.put(
-                    "amounts",
                     amounts(
                             context.output("amounts"),
                             context.output("normaliseAmounts"),
+                            context.output("locate").path(ValuePlaces.CALL_B),
                             context.output("read"),
                             context.output("normalise"),
-                            thresholds));
-            return assessed;
+                            thresholds),
+                    thresholds,
+                    arrivedOn(context.documentId()));
         }));
     }
 
@@ -132,11 +131,19 @@ class Assessment implements AnalysisStep {
     }
 
     /**
+     * @param amounts call B's values as judged ({@link #amounts}), counted in the status and the average as call A's
+     *     are (ADR 0050); null for an invoice without them, such as one a person entered without amounts
      * @param arrivedOn the day the document arrived, in Germany
      * @throws NotAsCallAGivesIt if the answer is not built as call A's schema says
      */
+    @SuppressWarnings("unchecked")
     static Map<String, Object> assess(
-            JsonNode read, JsonNode normalised, JsonNode places, Thresholds thresholds, LocalDate arrivedOn) {
+            JsonNode read,
+            JsonNode normalised,
+            JsonNode places,
+            @Nullable Map<String, Object> amounts,
+            Thresholds thresholds,
+            LocalDate arrivedOn) {
         Normalisation.requireShape(read);
         var assessed = new LinkedHashMap<String, Object>();
 
@@ -162,8 +169,19 @@ class Assessment implements AnalysisStep {
             assessed.put(group, fields);
         }
 
+        if (amounts != null) {
+            for (var value : ((Map<String, Map<String, Object>>) amounts.get("values")).values()) {
+                // A computed value has no confidence of its own: only its doubts count.
+                judgedValues.add(
+                        new Judged((Integer) value.getOrDefault("confidence", -1), (List<String>) value.get("doubts")));
+            }
+        }
         // Rounded down, so the average shown is below the threshold exactly when the invoice is held to be.
-        var average = judgedValues.stream().mapToInt(Judged::confidence).sum() / judgedValues.size();
+        var confidences = judgedValues.stream()
+                .mapToInt(Judged::confidence)
+                .filter(confidence -> confidence >= 0)
+                .toArray();
+        var average = java.util.Arrays.stream(confidences).sum() / confidences.length;
         var doubtful = judgedValues.stream().anyMatch(judged -> !judged.doubts().isEmpty());
         var result = new LinkedHashMap<String, Object>();
         result.put(
@@ -173,6 +191,9 @@ class Assessment implements AnalysisStep {
         result.put("thresholds", thresholds);
         result.put("arrivedOn", arrivedOn.toString());
         result.putAll(assessed);
+        if (amounts != null) {
+            result.put("amounts", amounts);
+        }
         return result;
     }
 
@@ -181,22 +202,24 @@ class Assessment implements AnalysisStep {
      * and every one, a computed one too, by the checks of the amounts against each other. Keyed by the value's path, as
      * {@code amounts.rates[0].tax}.
      */
-    // TODO(#426): count them in the invoice's status and average once the invoice carries them; until then a doubt
-    // here would ask for an action the person cannot see the reason for.
     static Map<String, Object> amounts(
-            JsonNode printed, JsonNode values, JsonNode read, JsonNode normalised, Thresholds thresholds) {
+            JsonNode printed,
+            JsonNode values,
+            JsonNode places,
+            JsonNode read,
+            JsonNode normalised,
+            Thresholds thresholds) {
         var findings = AmountChecks.check(values, read, normalised, printed);
         var failed = AmountChecks.doubtsByField(findings);
         var judged = new LinkedHashMap<String, Map<String, Object>>();
-        var paths = new java.util.LinkedHashSet<String>();
-        printedPaths(printed, "", paths);
+        var printedValues = CallBValues.printed(printed);
+        var paths = new java.util.LinkedHashSet<String>(printedValues.keySet());
         values.path("computed").propertyNames().forEach(paths::add);
         for (var path : paths) {
             var value = new LinkedHashMap<String, Object>();
             var doubts = new ArrayList<String>();
-            var printedValue = at(printed, printedPath(path));
-            if (printedValue.path("text").isString()
-                    && !Printed.plain(printedValue.get("text").asString()).isEmpty()) {
+            var printedValue = printedValues.get(path);
+            if (printedValue != null) {
                 var confidence = printedValue.path("confidence");
                 // As call A's: the schema's bounds are a wish to the model, not a promise.
                 if (!confidence.isInt() || confidence.asInt() < 0 || confidence.asInt() > 100) {
@@ -204,8 +227,24 @@ class Assessment implements AnalysisStep {
                 }
                 value.put("confidence", confidence.asInt());
                 doubts.addAll(belowMinimum(confidence.asInt(), thresholds));
+                // As call A's values: printed and not found on the document is a doubt of its own. Not the supply's
+                // description, which call B may sum up from the item lines' own words: it need not stand as one text.
+                switch (path.equals("supply.description")
+                        ? ""
+                        : places.path(path).path("status").asString("")) {
+                    case "NOT_FOUND" -> doubts.add(Doubt.NOT_ON_THE_DOCUMENT.name());
+                    case "NO_TEXT" -> doubts.add(Doubt.PAGE_WITHOUT_TEXT.name());
+                    case "FOUND", "" -> {
+                        if (!path.equals("supply.description")
+                                && !places.path(path).has("status")) {
+                            // As for call A's values: a value locate gave no place for is not taken as found.
+                            throw new NoPlace(path);
+                        }
+                    }
+                    default -> throw new NoPlace(path);
+                }
             }
-            var asData = at(values, path);
+            var asData = CallBValues.at(values, path);
             if (asData.path("doubt").isString()) {
                 doubts.add(asData.get("doubt").asString());
             }
@@ -223,38 +262,6 @@ class Assessment implements AnalysisStep {
         result.put("values", judged);
         result.put("checks", findings);
         return result;
-    }
-
-    // Every printed value of call B's answer, by its path; a list's entries by their index. A value without text is not
-    // printed, as the normalisation takes it: nothing to judge. A choice's evidence is judged as the choice itself.
-    private static void printedPaths(JsonNode node, String path, java.util.Set<String> paths) {
-        if (node.isObject() && node.has("text") && node.has("confidence")) {
-            if (node.get("text").isString()
-                    && !Printed.plain(node.get("text").asString()).isEmpty()) {
-                paths.add(path.endsWith(".evidence") ? path.substring(0, path.length() - ".evidence".length()) : path);
-            }
-            return;
-        }
-        if (node.isObject()) {
-            for (var name : node.propertyNames()) {
-                printedPaths(node.get(name), path.isEmpty() ? name : path + "." + name, paths);
-            }
-        } else if (node.isArray()) {
-            for (var index = 0; index < node.size(); index++) {
-                printedPaths(node.get(index), path + "[" + index + "]", paths);
-            }
-        }
-    }
-
-    // Where in call B's answer a judged value is printed: a choice, such as the payment method, by its evidence.
-    private static String printedPath(String path) {
-        return path.equals("payment.method") || path.equals("payment.paid") ? path + ".evidence" : path;
-    }
-
-    // The node a path names, as amounts.rates[0].tax.
-    private static JsonNode at(JsonNode root, String path) {
-        var pointer = "/" + path.replace(".", "/").replaceAll("\\[(\\d+)]", "/$1");
-        return root.at(pointer);
     }
 
     /** Null for a value that is not printed: there is nothing to judge, and nothing is made up for it. */

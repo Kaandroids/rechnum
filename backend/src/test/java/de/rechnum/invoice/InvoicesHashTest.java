@@ -58,4 +58,41 @@ class InvoicesHashTest {
     private static Value value(@Nullable String printed, String value) {
         return new Value("identity.invoiceDate", printed, value, 90, List.of(), null);
     }
+
+    // What a rule computed and the tax case drive the booking as the values do (ADR 0050): a change of either changes
+    // the hash; an invoice with neither keeps the hash its values give.
+    @Test
+    void provesTheComputedValuesAndTheTaxCaseToo() {
+        var plain = invoice(List.of(), null);
+        var computed = invoice(
+                List.of(new AnalysedInvoice.Computed(
+                        "amounts.tax", "11.82", "TAX_IN_GROSS", List.of("amounts.gross"), List.of())),
+                null);
+        var otherComputed = invoice(
+                List.of(new AnalysedInvoice.Computed(
+                        "amounts.tax", "11.83", "TAX_IN_GROSS", List.of("amounts.gross"), List.of())),
+                null);
+        var regular = invoice(List.of(), new AnalysedInvoice.TaxCase("REGULAR", "[]"));
+        var reverse = invoice(List.of(), new AnalysedInvoice.TaxCase("REVERSE_CHARGE", "[]"));
+
+        assertThat(Invoices.hash("salt", plain)).isEqualTo(Invoices.hash("salt", List.of(NUMBER, DATE)));
+        assertThat(Invoices.hash("salt", computed))
+                .isNotEqualTo(Invoices.hash("salt", plain))
+                .isNotEqualTo(Invoices.hash("salt", otherComputed));
+        assertThat(Invoices.hash("salt", regular)).isNotEqualTo(Invoices.hash("salt", reverse));
+    }
+
+    private static AnalysedInvoice invoice(List<AnalysedInvoice.Computed> computed, AnalysedInvoice.TaxCase taxCase) {
+        return new AnalysedInvoice(
+                java.util.UUID.randomUUID(),
+                java.util.UUID.randomUUID(),
+                de.rechnum.invoice.InvoiceStatus.ANALYSED,
+                100,
+                85,
+                70,
+                null,
+                List.of(NUMBER, DATE),
+                computed,
+                taxCase);
+    }
 }

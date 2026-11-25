@@ -264,7 +264,7 @@ class AssessmentTest {
     // Normalised by the step itself, as in a run.
     private JsonNode assess(ObjectNode read, JsonNode places, Thresholds thresholds, LocalDate arrivedOn) {
         return json.valueToTree(Assessment.assess(
-                read, json.valueToTree(Normalisation.normalise(read)), places, thresholds, arrivedOn));
+                read, json.valueToTree(Normalisation.normalise(read)), places, null, thresholds, arrivedOn));
     }
 
     /** Every printed value found, as on a document that carries text and holds them all. */
