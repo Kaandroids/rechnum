@@ -82,6 +82,11 @@ final class AnalysisDiagram {
                     .append(node(steps.size()))
                     .append(
                             " --> done([Run done<br/>the document's invoice is created or updated,<br/>with a person's corrections applied<br/>audit entries invoice.created or invoice.analysed_again,<br/>and document.analysed, noting a person's decision that let it through])\n");
+            // AnalysisOutcome (ADR 0050): the repeat asked once more at the end, as call B may have taken minutes.
+            page.append("    ")
+                    .append(node(steps.size()))
+                    .append(
+                            " -.->|\"the organization has this invoice already,<br/>recorded meanwhile by another run\"| endRepeat([Run done<br/>no invoice, the run names the invoice it repeats<br/>the document asks for action, saying why<br/>audit entry document.analysed])\n");
             page.append(
                     "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
             page.append(

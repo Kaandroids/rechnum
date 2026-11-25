@@ -257,6 +257,19 @@ class AmountChecksTest {
                 blank, empty, json.readTree("{}"), kind("RECHNUNG"), germanSender(), Assessment.Thresholds.DEFAULT));
         assertThat(judged.at("/values").size()).isZero();
 
+        // As for call A's values: one locate gave no place for is not taken as found.
+        var printedGross = json.readTree("""
+                {"amounts": {"rates": [], "gross": {"text": "1,00 €", "confidence": 90}}, "payment": {}}""");
+        assertThatThrownBy(() -> Assessment.amounts(
+                        printedGross,
+                        empty,
+                        json.readTree("{}"),
+                        kind("RECHNUNG"),
+                        germanSender(),
+                        Assessment.Thresholds.DEFAULT))
+                .isInstanceOf(Assessment.NoPlace.class)
+                .hasMessageContaining("amounts.gross");
+
         var wild = json.readTree("""
                 {"amounts": {"rates": [], "gross": {"text": "1,00 €", "confidence": 101}}, "payment": {}}""");
         assertThatThrownBy(() -> Assessment.amounts(
@@ -276,8 +289,17 @@ class AmountChecksTest {
         var printed = PromptFiles.answer(callB);
         JsonNode values =
                 json.valueToTree(AmountNormalisation.normalise(printed, normalised, () -> LocalDate.of(2026, 11, 25)));
-        return json.valueToTree(Assessment.amounts(
-                printed, values, json.readTree("{}"), read, normalised, Assessment.Thresholds.DEFAULT));
+        return json.valueToTree(
+                Assessment.amounts(printed, values, found(printed), read, normalised, Assessment.Thresholds.DEFAULT));
+    }
+
+    /** Every printed value found on the page, as on a document that carries text. */
+    private tools.jackson.databind.node.ObjectNode found(JsonNode printed) {
+        var places = json.createObjectNode();
+        CallBValues.printed(printed)
+                .keySet()
+                .forEach(path -> places.putObject(path).put("status", "FOUND"));
+        return places;
     }
 
     private JsonNode callA(Path callB) {

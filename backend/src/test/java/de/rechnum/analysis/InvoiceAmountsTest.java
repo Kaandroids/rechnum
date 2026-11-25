@@ -9,6 +9,7 @@ import de.rechnum.document.DocumentFixtures.Member;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -127,11 +128,7 @@ class InvoiceAmountsTest {
     void theSameInvoiceRecordedMeanwhileStopsTheRunAtItsEnd() throws IOException {
         // The second document's run went to its end while the first had no invoice yet: its repeat step found none.
         var again = analysed("RE-2026-11-4711_Kaiser_Buerobedarf_neu_gescannt.pdf");
-        var run = superuser
-                .sql("select id from analysis_runs where document_id = ?")
-                .param(again)
-                .query(UUID.class)
-                .single();
+        var run = runOf(again);
         superuser.sql("delete from invoices where document_id = ?").param(again).update();
         // Meanwhile the first document's run recorded the same invoice.
         var first = analysed("RE-2026-11-4711_Kaiser_Buerobedarf.pdf");
@@ -140,12 +137,7 @@ class InvoiceAmountsTest {
                 .param(first)
                 .query(UUID.class)
                 .single();
-        var given = new HashMap<String, JsonNode>();
-        superuser
-                .sql("select step, output::text as output from analysis_steps where run_id = ? and status = 'DONE'")
-                .param(run)
-                .query((row, number) -> given.put(row.getString("step"), json.readTree(row.getString("output"))))
-                .list();
+        var given = given(run);
 
         transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(organization, () -> {
             outcome.record(organization, run, again, given);
@@ -158,19 +150,115 @@ class InvoiceAmountsTest {
                         .query(Long.class)
                         .single())
                 .isZero();
+        // Kept with the run; the repeat step's output stays as the step gave it.
         assertThat(superuser
-                        .sql("select output ->> 'result' || ' ' || (output ->> 'invoice') from analysis_steps"
-                                + " where run_id = ? and step = 'repeat'")
+                        .sql("select repeats_invoice from analysis_runs where id = ?")
+                        .param(run)
+                        .query(UUID.class)
+                        .single())
+                .isEqualTo(original);
+        assertThat(superuser
+                        .sql("select output ->> 'result' from analysis_steps where run_id = ? and step = 'repeat'")
                         .param(run)
                         .query(String.class)
                         .single())
-                .isEqualTo("REPEATS_INVOICE " + original);
+                .isEqualTo("NEW");
+        // The inbox says the document repeats it, as for a repeat its step found.
+        var result = json.readTree(mvc.get()
+                        .uri("/api/organizations/current/documents/analysis?documentId={id}", again)
+                        .with(accountant.accessToken())
+                        .exchange()
+                        .getResponse()
+                        .getContentAsByteArray())
+                .get(0);
+        assertThat(result.get("state").asString()).isEqualTo("REPEATS_INVOICE");
+        assertThat(result.get("invoiceId").asString()).isEqualTo(original.toString());
         assertThat(superuser
                         .sql("select action_reason from documents where id = ?")
                         .param(again)
                         .query(String.class)
                         .single())
                 .isEqualTo("REPEATS_INVOICE");
+    }
+
+    // Two runs of the same invoice that end at once: the later one waits for the earlier's invoice and repeats it.
+    @Test
+    void twoRunsOfTheSameInvoiceEndingAtOnceRecordItOnce() throws Exception {
+        var second = analysed("RE-2026-11-4711_Kaiser_Buerobedarf_neu_gescannt.pdf");
+        superuser
+                .sql("delete from invoices where document_id = ?")
+                .param(second)
+                .update();
+        var first = analysed("RE-2026-11-4711_Kaiser_Buerobedarf.pdf");
+        superuser.sql("delete from invoices where document_id = ?").param(first).update();
+        var firstRun = runOf(first);
+        var secondRun = runOf(second);
+        var firstGiven = given(firstRun);
+        var secondGiven = given(secondRun);
+        var firstRecorded = new java.util.concurrent.CountDownLatch(1);
+        var firstMayCommit = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var ending = pool.submit(() ->
+                    transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(organization, () -> {
+                        outcome.record(organization, firstRun, first, firstGiven);
+                        firstRecorded.countDown();
+                        try {
+                            firstMayCommit.await();
+                        } catch (InterruptedException e) {
+                            throw new IllegalStateException(e);
+                        }
+                        return null;
+                    })));
+            firstRecorded.await();
+            var other = pool.submit(() ->
+                    transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(organization, () -> {
+                        outcome.record(organization, secondRun, second, secondGiven);
+                        return null;
+                    })));
+            // Long enough for the second to end without waiting, were it not held.
+            Thread.sleep(500);
+            firstMayCommit.countDown();
+            ending.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            other.get(30, java.util.concurrent.TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(superuser
+                        .sql("select count(*) from invoices where document_id = ?")
+                        .param(second)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+        assertThat(superuser
+                        .sql("select repeats_invoice from analysis_runs where id = ?")
+                        .param(secondRun)
+                        .query(UUID.class)
+                        .single())
+                .isEqualTo(superuser
+                        .sql("select id from invoices where document_id = ?")
+                        .param(first)
+                        .query(UUID.class)
+                        .single());
+    }
+
+    private UUID runOf(UUID document) {
+        return superuser
+                .sql("select id from analysis_runs where document_id = ?")
+                .param(document)
+                .query(UUID.class)
+                .single();
+    }
+
+    private Map<String, JsonNode> given(UUID run) {
+        var given = new HashMap<String, JsonNode>();
+        superuser
+                .sql("select step, output::text as output from analysis_steps where run_id = ? and status = 'DONE'")
+                .param(run)
+                .query((row, number) -> given.put(row.getString("step"), json.readTree(row.getString("output"))))
+                .list();
+        return given;
     }
 
     private UUID analysed(String sample) throws IOException {
