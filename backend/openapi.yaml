@@ -1808,9 +1808,32 @@ components:
         all:
           type: integer
           format: int64
+        currencies:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        payments:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        sums:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sum"
+        taxCases:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
       required:
       - actionNeeded
       - all
+      - currencies
+      - payments
+      - sums
+      - taxCases
     InvoiceDetail:
       type: object
       properties:
@@ -1916,6 +1939,24 @@ components:
     InvoiceQuery:
       type: object
       properties:
+        currency:
+          type:
+          - string
+          - "null"
+          enum:
+          - EUR
+          - OTHER
+          - null
+        payment:
+          type:
+          - string
+          - "null"
+          enum:
+          - OPEN
+          - SOON
+          - OVERDUE
+          - PAID
+          - null
         query:
           type:
           - string
@@ -1923,6 +1964,18 @@ components:
           maxLength: 200
           minLength: 0
           pattern: "[^\\x00]*"
+        taxCase:
+          type:
+          - string
+          - "null"
+          pattern: "[A-Z_]{1,40}"
+        view:
+          type: string
+          enum:
+          - ALL
+          - ACTION_NEEDED
+      required:
+      - view
     InvoiceSearch:
       type: object
       properties:
@@ -1936,6 +1989,24 @@ components:
           - string
           - "null"
           format: uuid
+        currency:
+          type:
+          - string
+          - "null"
+          enum:
+          - EUR
+          - OTHER
+          - null
+        payment:
+          type:
+          - string
+          - "null"
+          enum:
+          - OPEN
+          - SOON
+          - OVERDUE
+          - PAID
+          - null
         query:
           type:
           - string
@@ -1950,6 +2021,11 @@ components:
           format: int32
           maximum: 100
           minimum: 1
+        taxCase:
+          type:
+          - string
+          - "null"
+          pattern: "[A-Z_]{1,40}"
         view:
           type: string
           enum:
@@ -1965,9 +2041,27 @@ components:
           format: date-time
         checked:
           type: boolean
+        currency:
+          type:
+          - string
+          - "null"
+        discountDate:
+          type:
+          - string
+          - "null"
+          format: date
         documentId:
           type: string
           format: uuid
+        dueDate:
+          type:
+          - string
+          - "null"
+          format: date
+        gross:
+          type:
+          - number
+          - "null"
         id:
           type: string
           format: uuid
@@ -1984,6 +2078,17 @@ components:
           type:
           - string
           - "null"
+        payment:
+          type: string
+          enum:
+          - OPEN
+          - SOON
+          - OVERDUE
+          - PAID
+        paymentMethod:
+          type:
+          - string
+          - "null"
         sender:
           type:
           - string
@@ -1993,11 +2098,16 @@ components:
           enum:
           - ANALYSED
           - ACTION_NEEDED
+        taxCase:
+          type:
+          - string
+          - "null"
       required:
       - arrivedAt
       - checked
       - documentId
       - id
+      - payment
       - status
     InvoiceValue:
       type: object
@@ -2316,6 +2426,17 @@ components:
           format: date
       required:
       - rule
+    Sum:
+      type: object
+      properties:
+        amount:
+          type: number
+        currency:
+          type:
+          - string
+          - "null"
+      required:
+      - amount
     TaxCaseHint:
       type: object
       properties:

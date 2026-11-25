@@ -76,7 +76,7 @@ class InvoiceController {
             @RequestParam(required = false) @Nullable Instant beforeArrivedAt,
             @RequestParam(required = false) @Nullable UUID beforeDocumentId,
             @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
-        return listing.page(view, null, cursor(beforeArrivedAt, beforeDocumentId), size);
+        return listing.page(view, null, InvoiceListing.Filters.NONE, cursor(beforeArrivedAt, beforeDocumentId), size);
     }
 
     /**
@@ -90,6 +90,7 @@ class InvoiceController {
         return listing.page(
                 search.view() == null ? InvoiceView.ALL : search.view(),
                 search.query(),
+                new InvoiceListing.Filters(search.taxCase(), search.payment(), search.currency()),
                 cursor(search.beforeArrivedAt(), search.beforeDocumentId()),
                 search.size() == null ? 50 : search.size());
     }
@@ -98,15 +99,21 @@ class InvoiceController {
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
     @Operation(summary = "Count the invoices of each view")
     InvoiceListing.InvoiceCounts countInvoices() {
-        return listing.counts(null);
+        return listing.counts(InvoiceView.ALL, null, InvoiceListing.Filters.NONE);
     }
 
-    /** How many match in each view, so a search shows where else it found something (ADR 0036). */
+    /**
+     * How many match in each view, so a search shows where else it found something (ADR 0036); in the view given, how
+     * many each filter's options would find and what is found comes to (#429).
+     */
     @PostMapping("/search/counts")
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
     @Operation(summary = "Count the invoices of each view that match a search")
     InvoiceListing.InvoiceCounts countInvoiceSearch(@RequestBody @Valid InvoiceQuery query) {
-        return listing.counts(query.query());
+        return listing.counts(
+                query.view() == null ? InvoiceView.ALL : query.view(),
+                query.query(),
+                new InvoiceListing.Filters(query.taxCase(), query.payment(), query.currency()));
     }
 
     @GetMapping("/{invoiceId}")
@@ -294,10 +301,24 @@ class InvoiceController {
         return arrivedAt == null ? null : new InvoiceListing.Cursor(arrivedAt, id);
     }
 
-    /** @param query a part of the sender's name or of the number, in any case; empty: no search */
+    /**
+     * @param query a part of the sender's name or of the number, in any case; empty: no search
+     * @param view the view whose filter options are counted and whose invoices are summed; {@code ALL} when none
+     * @param taxCase only invoices of this tax case, such as {@code REVERSE_CHARGE}
+     * @param payment only invoices whose payment stands so; {@code OPEN}: all not paid
+     * @param currency only invoices in euro, or in another currency
+     */
     record InvoiceQuery(
             @Schema(types = {"string", "null"}) @Nullable @Size(max = 200) @Pattern(regexp = "[^\\x00]*")
-            String query) {}
+            String query,
+
+            @Nullable InvoiceView view,
+
+            @Schema(types = {"string", "null"}) @Nullable @Pattern(regexp = "[A-Z_]{1,40}")
+            String taxCase,
+
+            @Schema(types = {"string", "null"}) InvoiceListing.@Nullable Payment payment,
+            @Schema(types = {"string", "null"}) InvoiceListing.@Nullable CurrencyFilter currency) {}
 
     /**
      * A view, its search, and the page to read.
@@ -306,6 +327,9 @@ class InvoiceController {
      * @param query a part of the sender's name or of the number, in any case; empty: no search
      * @param beforeArrivedAt with {@code beforeDocumentId}, the {@code nextArrivedAt} of the page before
      * @param size 50 when none is given
+     * @param taxCase only invoices of this tax case, such as {@code REVERSE_CHARGE}
+     * @param payment only invoices whose payment stands so; {@code OPEN}: all not paid
+     * @param currency only invoices in euro, or in another currency
      */
     record InvoiceSearch(
             @Nullable InvoiceView view,
@@ -326,5 +350,11 @@ class InvoiceController {
             UUID beforeDocumentId,
 
             @Schema(types = {"integer", "null"}) @Nullable @Min(1) @Max(100)
-            Integer size) {}
+            Integer size,
+
+            @Schema(types = {"string", "null"}) @Nullable @Pattern(regexp = "[A-Z_]{1,40}")
+            String taxCase,
+
+            @Schema(types = {"string", "null"}) InvoiceListing.@Nullable Payment payment,
+            @Schema(types = {"string", "null"}) InvoiceListing.@Nullable CurrencyFilter currency) {}
 }
