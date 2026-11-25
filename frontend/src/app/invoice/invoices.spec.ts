@@ -143,9 +143,9 @@ describe('Invoices', () => {
 
     expect(tabs(fixture)).toEqual(['All 3 (on)', 'Action needed 1']);
     expect(rows(fixture)).toEqual([
-      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Nov 16, 2026 – – Action needed',
-      'Elektro Schulz e. K. Partial invoice · 1142 Nov 10, 2026 – – Checked',
-      'Sender not found Credit note without a number No date – – To check',
+      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Invoice date Nov 16, 2026 – no due date – no amount Action needed',
+      'Elektro Schulz e. K. Partial invoice · 1142 Invoice date Nov 10, 2026 – no due date – no amount Checked',
+      'Sender not found Credit note without a number No date – no due date – no amount To check',
     ]);
     expect(status(fixture)).toBe('3 invoices');
     expect(fixture.nativeElement.querySelector('#invoices').getAttribute('aria-label')).toBe(
@@ -219,10 +219,17 @@ describe('Invoices', () => {
     expect(param(request, 'view')).toBe('ACTION_NEEDED');
     request.flush({ invoices: [invoice('inv-9', { status: 'ACTION_NEEDED' })] });
     await settle(fixture);
+    // No sum of the view before under this one while its own is counted.
+    expect(text(fixture)).not.toContain('credits and corrections taken off');
+    // The filters' counts and the sum follow the view.
+    const counting = http.expectOne(SEARCH_COUNTS);
+    expect(counting.request.body).toEqual(expect.objectContaining({ view: 'ACTION_NEEDED' }));
+    counting.flush(COUNTED);
+    await settle(fixture);
 
     expect(tabs(fixture)).toEqual(['All 3', 'Action needed 1 (on)']);
     expect(rows(fixture)).toEqual([
-      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Nov 16, 2026 – – Action needed',
+      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Invoice date Nov 16, 2026 – no due date – no amount Action needed',
     ]);
     // Picking the view shown again asks for nothing.
     clickButton(fixture, 'Action needed 1');
@@ -470,7 +477,7 @@ describe('Invoices', () => {
     await settle(fixture);
 
     expect(rows(fixture)).toEqual([
-      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Nov 16, 2026 – – Action needed',
+      'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Invoice date Nov 16, 2026 – no due date – no amount Action needed',
     ]);
   });
 
@@ -605,12 +612,14 @@ describe('Invoices', () => {
             gross: 1479.05,
             currency: 'EUR',
             dueDate: inDays(3),
+            dueInDays: 3,
             payment: 'SOON',
           }),
           invoice('inv-2', {
             gross: 410,
             currency: 'EUR',
             dueDate: inDays(-10),
+            dueInDays: -10,
             payment: 'OVERDUE',
             taxCase: 'REVERSE_CHARGE',
           }),
@@ -675,8 +684,12 @@ describe('Invoices', () => {
       http.expectOne(SEARCH_COUNTS).flush(counted(0, 0));
       await settle(fixture);
       expect(chips(fixture).length).toBe(2);
-      // Filtered to nothing: said so, with a way back.
+      // Filtered to nothing: said so, with a way back that says it takes the filters off too.
       expect(text(fixture)).toContain('No invoices found');
+      expect(text(fixture)).toContain(
+        'No invoice in this view matches the search and the filters.',
+      );
+      expect(text(fixture)).toContain('Reset search and filters');
 
       clickButton(fixture, 'Remove all filters');
       await settle(fixture);
