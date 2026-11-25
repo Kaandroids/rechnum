@@ -58,7 +58,8 @@ class Assessment implements AnalysisStep {
 
     @Override
     public int version() {
-        return 1;
+        // 2: call B's values count in the status and the average, and are looked for on the document (ADR 0050).
+        return 2;
     }
 
     // The thresholds and the day of arrival come from the database, not from the steps before: an earlier run's
@@ -130,17 +131,10 @@ class Assessment implements AnalysisStep {
     }
 
     /**
-     * @param arrivedOn the day the document arrived, in Germany
-     * @throws NotAsCallAGivesIt if the answer is not built as call A's schema says
-     */
-    static Map<String, Object> assess(
-            JsonNode read, JsonNode normalised, JsonNode places, Thresholds thresholds, LocalDate arrivedOn) {
-        return assess(read, normalised, places, null, thresholds, arrivedOn);
-    }
-
-    /**
      * @param amounts call B's values as judged ({@link #amounts}), counted in the status and the average as call A's
      *     are (ADR 0050); null for an invoice without them, such as one a person entered without amounts
+     * @param arrivedOn the day the document arrived, in Germany
+     * @throws NotAsCallAGivesIt if the answer is not built as call A's schema says
      */
     @SuppressWarnings("unchecked")
     static Map<String, Object> assess(
@@ -240,7 +234,14 @@ class Assessment implements AnalysisStep {
                         : places.path(path).path("status").asString("")) {
                     case "NOT_FOUND" -> doubts.add(Doubt.NOT_ON_THE_DOCUMENT.name());
                     case "NO_TEXT" -> doubts.add(Doubt.PAGE_WITHOUT_TEXT.name());
-                    default -> {}
+                    case "FOUND", "" -> {
+                        if (!path.equals("supply.description")
+                                && !places.path(path).has("status")) {
+                            // As for call A's values: a value locate gave no place for is not taken as found.
+                            throw new NoPlace(path);
+                        }
+                    }
+                    default -> throw new NoPlace(path);
                 }
             }
             var asData = CallBValues.at(values, path);

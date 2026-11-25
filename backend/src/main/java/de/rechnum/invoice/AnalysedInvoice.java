@@ -32,29 +32,6 @@ public record AnalysedInvoice(
         computed = List.copyOf(computed);
     }
 
-    /** An invoice with no computed values and no tax case: call A's values alone. */
-    public AnalysedInvoice(
-            UUID organizationId,
-            UUID documentId,
-            InvoiceStatus status,
-            int averageConfidence,
-            int averageThreshold,
-            int minimumThreshold,
-            @Nullable Service service,
-            List<Value> values) {
-        this(
-                organizationId,
-                documentId,
-                status,
-                averageConfidence,
-                averageThreshold,
-                minimumThreshold,
-                service,
-                values,
-                List.of(),
-                null);
-    }
-
     /**
      * A value a rule computed (ADR 0050), as {@code amounts.tax} from the gross amount and the rate.
      *
