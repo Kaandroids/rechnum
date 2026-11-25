@@ -31,6 +31,16 @@ function summary(id: string, fileName: string, details: Partial<DocumentSummary>
 const LONG_NAME =
   'Eingangsrechnung_Generalunternehmer_Baustelle_Musterstraße_123_Abschlagszahlung_Nr_7_von_12_November_2026.pdf';
 
+/** The analysis of a document that repeats the invoice of doc-1. */
+const REPEATS: AnalysisResult = {
+  documentId: 'doc-1',
+  state: 'REPEATS_INVOICE',
+  invoiceId: 'inv-1',
+  number: 'RE-2026-11-4711',
+  repeatsGone: false,
+  repeatsDocumentId: 'doc-1',
+};
+
 const COPY = summary('doc-3', 'RE-2026-11-4711 (1).pdf', {
   state: 'NEEDS_ATTENTION',
   duplicateOf: 'doc-1',
@@ -204,17 +214,158 @@ describe('DocumentWindow', () => {
     );
   });
 
-  it('says a document repeats an invoice without its analysis, without asking for it', async () => {
+  it('asks for the invoice a document repeats when not given, and says the reason until then', async () => {
     const { http } = await open({ ...ORIGINAL, actionReason: 'REPEATS_INVOICE' });
     file(http, 'doc-1');
     await settle();
+    expect(text()).toContain(
+      'Action needed This invoice is here already: the same sender, number and date',
+    );
+
+    http.expectOne((request) => request.url === `${DOCUMENTS}/analysis`).flush([REPEATS]);
     await settle();
 
     expect(text()).toContain('Duplicate PDF');
     expect(text()).toContain(
-      'Action needed This invoice is here already: the same sender, number and date',
+      'Action needed The same invoice as RE-2026-11-4711, which is here already',
     );
-    http.expectNone((request) => request.url === `${DOCUMENTS}/analysis`);
+    expect(button('Compare with the original')).toBeTruthy();
+  });
+
+  // #343: the same invoice in another file is compared with the document of the invoice it repeats.
+  it('compares a document with the invoice it repeats, with its own decisions only', async () => {
+    const { http } = await open(
+      { ...COPY, state: 'RECEIVED', duplicateOf: null, actionReason: 'REPEATS_INVOICE' },
+      OWNER,
+      {
+        ...REPEATS,
+        documentId: 'doc-3',
+      },
+    );
+    file(http, 'doc-3');
+    await settle();
+
+    button('Compare with the original')!.click();
+    await settle();
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+
+    expect(window().querySelector('#comparison')).not.toBeNull();
+    // Said to open a question, as outside the comparison.
+    expect(button('Take as an invoice')!.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button('Put the new file in the trash')).toBeTruthy();
+    expect(button('Keep the new file')).toBeUndefined();
+    // The invoice it repeats is decided on in its own window.
+    await existing('Open the existing file');
+    expect(menuItems()).toEqual(['Open the existing file']);
+  });
+
+  // Decided on in its own window: what the analysis says of it is read anew afterwards.
+  it('reads the repeat anew after the existing file changed in its own window', async () => {
+    const repeating = {
+      ...COPY,
+      state: 'RECEIVED' as const,
+      duplicateOf: null,
+      actionReason: 'REPEATS_INVOICE' as const,
+    };
+    const { http } = await open(repeating, OWNER, { ...REPEATS, documentId: 'doc-3' });
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(ORIGINAL);
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+
+    (await existing('Open the existing file'))!.click();
+    await settle();
+    file(http, 'doc-1');
+    await settle();
+    const windows = document.querySelectorAll('app-document-window');
+    const inner = windows[windows.length - 1] as HTMLElement;
+    Array.from(inner.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Put in the trash')!
+      .click();
+    await settle();
+    http
+      .expectOne({ url: `${DOCUMENTS}/doc-1/discard`, method: 'POST' })
+      .flush({ ...ORIGINAL, discardedAt: '2026-11-24T10:00:00Z' });
+    await settle();
+    await settle();
+
+    http
+      .expectOne((request) => request.url === `${DOCUMENTS}/analysis`)
+      .flush([{ ...REPEATS, documentId: 'doc-3', repeatsGone: true }]);
+    await settle();
+
+    // The question says so: taken now, it is booked instead, not twice.
+    button('Take as an invoice')!.click();
+    await settle();
+    expect(document.querySelector('[role="alertdialog"]')!.textContent).toContain(
+      'which is in the trash. Take it if it is to be booked instead.',
+    );
+  });
+
+  // The document stays stopped: not "a document of its own" as a copy becomes.
+  it('closes saying so when the existing file is deleted for good from its own window', async () => {
+    const repeating = {
+      ...COPY,
+      state: 'RECEIVED' as const,
+      duplicateOf: null,
+      actionReason: 'REPEATS_INVOICE' as const,
+    };
+    const { http, closed } = await open(repeating, OWNER, { ...REPEATS, documentId: 'doc-3' });
+    file(http, 'doc-3');
+    await settle();
+    button('Compare with the original')!.click();
+    await settle();
+    const trashed = { ...ORIGINAL, discardedAt: '2026-11-24T10:00:00Z' };
+    http.expectOne(`${DOCUMENTS}/doc-1`).flush(trashed);
+    file(http, 'doc-1');
+    await settle();
+    await settle();
+
+    (await existing('Open the existing file'))!.click();
+    await settle();
+    file(http, 'doc-1');
+    await settle();
+    const windows = document.querySelectorAll('app-document-window');
+    const inner = windows[windows.length - 1] as HTMLElement;
+    Array.from(inner.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Delete for good…')!
+      .click();
+    await settle();
+    const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement;
+    dialog.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await settle();
+    Array.from(dialog.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Delete for good')!
+      .click();
+    await settle();
+    http
+      .expectOne({ url: `${DOCUMENTS}/doc-1`, method: 'DELETE' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(await closed).toEqual({
+      notice:
+        '“RE-2026-11-4711.pdf” was deleted for good. The audit log notes that the file existed.',
+      document: repeating,
+    });
+  });
+
+  it('offers no comparison once the invoice it repeats is deleted for good', async () => {
+    const { http } = await open({ ...ORIGINAL, actionReason: 'REPEATS_INVOICE' }, OWNER, {
+      documentId: 'doc-1',
+      state: 'REPEATS_INVOICE',
+      repeatsGone: true,
+    });
+    file(http, 'doc-1');
+    await settle();
+
+    expect(button('Compare with the original')).toBeUndefined();
   });
 
   // #348, ADR 0048: a person says a document the analysis stopped is an invoice all the same.
@@ -303,16 +454,14 @@ describe('DocumentWindow', () => {
     // The document's reason is newer than the analysis the list read: a file of several stays one.
     it('follows the document when the analysis it was given is older', async () => {
       const { http } = await open({ ...ORIGINAL, actionReason: 'SEVERAL_DOCUMENTS' }, OWNER, {
-        documentId: 'doc-1',
-        state: 'REPEATS_INVOICE',
-        invoiceId: 'inv-1',
-        number: 'RE-2026-11-4711',
-        repeatsGone: false,
+        ...REPEATS,
+        repeatsDocumentId: 'doc-9',
       });
       file(http, 'doc-1');
       await settle();
 
       expect(button('Take as an invoice')).toBeUndefined();
+      expect(button('Compare with the original')).toBeUndefined();
     });
 
     it('says when taking it failed, and stays open to try again', async () => {

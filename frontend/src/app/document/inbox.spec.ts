@@ -1517,8 +1517,8 @@ describe('Inbox', () => {
       expect(line(fixture, 'doc-1')).toBe('');
     });
 
-    // #343: the same invoice in another file is listed as a duplicate, and opens the invoice it repeats.
-    it('names the invoice a document repeats, lists it as a duplicate and opens that invoice', async () => {
+    // #343: the same invoice in another file is listed as a duplicate, naming the invoice it repeats.
+    it('names the invoice a document repeats as text, and lists it as a duplicate', async () => {
       const { fixture, http } = await render();
       counts(http);
       list(http).flush({
@@ -1542,22 +1542,15 @@ describe('Inbox', () => {
       await settle(fixture);
 
       expect(line(fixture, 'doc-9')).toBe(
-        '◆ The same invoice as RE-2026-11-4711, which is here already : open the invoice',
+        '◆ The same invoice as RE-2026-11-4711, which is here already',
       );
       expect(rows(fixture)[0].split(' | ').at(-1)).toBe('Duplicate');
-      // In the colour of what asks for action, underlined as it opens an invoice.
-      const link = (fixture.nativeElement as HTMLElement).querySelector(
-        '#document-doc-9 p button',
-      )!;
-      expect(link.classList).toContain('text-attention-ink!');
-      expect(link.classList).toContain('underline');
-
-      findButton(
-        fixture,
-        'The same invoice as RE-2026-11-4711, which is here already: open the invoice',
-      )!.click();
-      await settle(fixture);
-      http.expectOne(INVOICE);
+      // Named, not linked: a link opened the other invoice, taken for this one (product owner).
+      const line9 = (fixture.nativeElement as HTMLElement).querySelector('#document-doc-9 p')!;
+      expect(line9.querySelector('button')).toBeNull();
+      expect(line9.querySelector('span:last-child span')!.classList).toContain(
+        'text-attention-ink',
+      );
     });
 
     it('opens the invoice a document became', async () => {

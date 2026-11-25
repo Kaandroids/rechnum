@@ -355,6 +355,20 @@ interface Action {
                   <div class="flex flex-col gap-2">
                     <strong i18n>Action needed</strong>
                     <span class="font-normal">{{ reason }}</span>
+                    <!-- The same invoice in another file: compared as a copy is (#343). -->
+                    @if (repeatedDocumentId()) {
+                      <button
+                        id="compare"
+                        uiButton="secondary"
+                        size="small"
+                        type="button"
+                        class="mt-1 self-start"
+                        (click)="compare()"
+                        i18n
+                      >
+                        Compare with the original
+                      </button>
+                    }
                   </div>
                 </ui-alert>
               }
@@ -426,6 +440,7 @@ interface Action {
               [uiButton]="action.variant"
               size="small"
               type="button"
+              [attr.aria-haspopup]="action.dialog ? 'dialog' : null"
               [attr.aria-disabled]="busy() || null"
               (click)="action.run()"
             >
@@ -617,33 +632,44 @@ export class DocumentWindow {
   });
 
   /** In the comparison, the decisions on the new file, named after the file, not a voucher. */
-  protected readonly compareActions = computed<Action[]>(() =>
-    this.canEdit() && this.inDoubt()
-      ? [
-          ...(this.document.invoiceChecked
-            ? []
-            : [
-                {
-                  id: 'discard',
-                  label: $localize`Put the new file in the trash`,
-                  variant: 'danger-secondary' as const,
-                  run: () => void this.discard(),
-                },
-              ]),
+  protected readonly compareActions = computed<Action[]>(() => {
+    const repeats = !!this.repeatedDocumentId();
+    if (!this.canEdit() || (!repeats && !this.inDoubt())) {
+      return [];
+    }
+    const discard: Action[] = this.document.invoiceChecked
+      ? []
+      : [
           {
-            id: 'keep',
-            label: $localize`Keep the new file`,
-            variant: 'primary',
-            run: () => void this.keep(),
+            id: 'discard',
+            label: $localize`Put the new file in the trash`,
+            variant: 'danger-secondary',
+            run: () => void this.discard(),
           },
-        ]
-      : [],
-  );
+        ];
+    // A copy is kept as a document of its own; the same invoice again is taken as one (ADR 0048).
+    const decide: Action = repeats
+      ? {
+          id: 'take-as-invoice',
+          label: $localize`Take as an invoice`,
+          variant: 'primary',
+          dialog: true,
+          run: () => void this.takeAsInvoice(),
+        }
+      : {
+          id: 'keep',
+          label: $localize`Keep the new file`,
+          variant: 'primary',
+          run: () => void this.keep(),
+        };
+    return [...discard, decide];
+  });
 
   /** The decisions on the original, which stays in the window: the copy is still to be decided. */
   protected readonly originalActions = computed<Action[]>(() => {
     const original = this.original();
-    if (!original || !this.canEdit()) {
+    // The invoice it repeats is decided on in its own window: only opened from here.
+    if (!original || !this.canEdit() || this.repeatedDocumentId()) {
       return [];
     }
     if (!original.discardedAt) {
@@ -694,13 +720,15 @@ export class DocumentWindow {
       this.destroyRef.onDestroy(() => observer.disconnect());
     });
     this.fileLoaded = this.loadFile();
-    // The kind of a document that is no invoice comes from its analysis: asked for unless given.
+    // The kind of a document that is no invoice, and the invoice one repeats, come from its
+    // analysis: asked for unless given.
     if (
       !this.data.analysis &&
-      this.document.actionReason === 'NOT_AN_INVOICE' &&
+      (this.document.actionReason === 'NOT_AN_INVOICE' ||
+        this.document.actionReason === 'REPEATS_INVOICE') &&
       !this.document.discardedAt
     ) {
-      void this.loadKind();
+      void this.loadAnalysis();
     }
     if (this.document.duplicateOf && this.inDoubt()) {
       void this.loadOriginal(this.document.duplicateOf);
@@ -708,7 +736,7 @@ export class DocumentWindow {
   }
 
   /** Why the analysis stopped the document, in words; with its kind once that is known. */
-  protected readonly actionReason = signal(this.reasonFrom(this.data.analysis));
+  protected readonly actionReason = computed(() => this.reasonFrom(this.analysisOf(this.document)));
 
   private reasonFrom(analysis: AnalysisResult | undefined): string | null {
     // The invoice it repeats is named only by its analysis.
@@ -719,17 +747,18 @@ export class DocumentWindow {
       : actionReasonText(this.document, analysis?.kind);
   }
 
-  /** What the analysis took the document for, such as a reminder, said with its reason. */
-  private async loadKind(): Promise<void> {
+  /** What the analysis made of the document: what it took it for, or the invoice it repeats. */
+  private async loadAnalysis(): Promise<void> {
     try {
       const [result] = await firstValueFrom(
         this.analysisApi.readAnalysisResults([this.document.id]),
       );
-      if (!this.destroyRef.destroyed && result?.state === 'NOT_AN_INVOICE') {
-        this.actionReason.set(actionReasonText(this.document, result.kind));
+      if (this.destroyRef.destroyed || !result) {
+        return;
       }
+      this.readAnalysis.set(result);
     } catch {
-      // The reason stands without the kind.
+      // The reason stands without the kind or the invoice it repeats, and nothing to compare.
     }
   }
 
@@ -737,10 +766,27 @@ export class DocumentWindow {
     return stoppedByAnalysis(document, this.analysisOf(document));
   }
 
+  /** What the analysis made of this document, as given or, without that, read on opening. */
+  private readonly readAnalysis = signal<AnalysisResult | undefined>(undefined);
+
   // The analysis given applies to this document only, not to an original shown beside it.
   private analysisOf(document: DocumentSummary): AnalysisResult | undefined {
-    return document.id === this.document.id ? this.data.analysis : undefined;
+    // One read here is newer than the one the list gave.
+    return document.id === this.document.id
+      ? (this.readAnalysis() ?? this.data.analysis)
+      : undefined;
   }
+
+  /** The document of the invoice this one repeats (#343), to compare with while it is there. */
+  protected readonly repeatedDocumentId = computed(() => {
+    const analysis = this.analysisOf(this.document);
+    return !this.inDoubt() &&
+      !this.document.discardedAt &&
+      this.stoppedAs() === 'REPEATS_INVOICE' &&
+      analysis?.state === 'REPEATS_INVOICE'
+      ? (analysis.repeatsDocumentId ?? null)
+      : null;
+  });
 
   protected tone(document: DocumentSummary): StatusTone {
     if (document.discardedAt) {
@@ -795,6 +841,14 @@ export class DocumentWindow {
     if (!done || this.destroyRef.destroyed) {
       return;
     }
+    if (done.document === null && this.repeatedDocumentId()) {
+      // The invoice it repeated is gone with its document; the list shows this one as it now is.
+      this.ref.close({
+        notice: $localize`“${original.fileName}:fileName:” was deleted for good. The audit log notes that the file existed.`,
+        document: this.document,
+      });
+      return;
+    }
     if (done.document === null) {
       // Gone for good: nothing left to compare, and the copy is a document of its own then.
       this.ref.close({
@@ -807,6 +861,10 @@ export class DocumentWindow {
     if (done.document) {
       this.original.set(done.document);
     }
+    if (this.repeatedDocumentId()) {
+      // What the analysis says of the invoice it repeats, such as now in the trash, read anew.
+      void this.loadAnalysis();
+    }
     this.message.set({ text: done.notice, tone: 'success' });
     this.focus('window-message');
   }
@@ -814,7 +872,11 @@ export class DocumentWindow {
   protected compare(): void {
     this.comparing.set(true);
     this.focus('comparison');
-    const original = this.document.duplicateOf;
+    const original = this.inDoubt() ? this.document.duplicateOf : this.repeatedDocumentId();
+    if (original && !this.original() && !this.loadingOriginal && this.repeatedDocumentId()) {
+      // A copy's original is read when the window opens; a repeated invoice's document only here.
+      void this.loadOriginal(original);
+    }
     if (original && !this.originalFile() && !this.loadingOriginalFile) {
       void this.loadOriginalFile(original);
     }
@@ -1125,14 +1187,20 @@ export class DocumentWindow {
     }
   }
 
+  private loadingOriginal = false;
+
   private async loadOriginal(id: string): Promise<void> {
+    this.loadingOriginal = true;
     try {
       const original = await firstValueFrom(this.api.getDocument(id));
       if (!this.destroyRef.destroyed) {
         this.original.set(original);
       }
     } catch {
-      // The doubt is then told without naming who uploaded the original; nothing else depends on it.
+      // The doubt is then told without naming who uploaded the original, and the comparison shows
+      // its pages without offering to open it: the pages are what is compared.
+    } finally {
+      this.loadingOriginal = false;
     }
   }
 

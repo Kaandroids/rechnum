@@ -305,7 +305,7 @@ public class Invoices {
         }
         return jdbc
                 .sql("""
-                        select i.id, d.discarded_at is not null as in_trash,
+                        select i.id, i.document_id, d.discarded_at is not null as in_trash,
                                max(f.printed) filter (where f.field = 'identity.invoiceNumber') as number,
                                max(f.printed) filter (where f.field = 'sender.name') as sender
                         from invoices i
@@ -313,11 +313,12 @@ public class Invoices {
                         left join invoice_fields f on f.tenant_id = i.tenant_id and f.invoice_id = i.id
                             and f.field in ('identity.invoiceNumber', 'sender.name')
                         where i.tenant_id = :organization and i.id in (:invoices)
-                        group by i.id, d.discarded_at""")
+                        group by i.id, i.document_id, d.discarded_at""")
                 .param("organization", organizationId)
                 .param("invoices", invoiceIds)
                 .query((row, number) -> new Named(
                         row.getObject("id", UUID.class),
+                        row.getObject("document_id", UUID.class),
                         row.getString("number"),
                         row.getString("sender"),
                         row.getBoolean("in_trash")))
@@ -331,10 +332,15 @@ public class Invoices {
      *
      * @param number the invoice's number as printed
      * @param sender the sender's name as printed
+     * @param documentId the document it was read from, to compare another with
      * @param inTrash whether its document is in the trash
      */
     public record Named(
-            UUID id, @Nullable String number, @Nullable String sender, boolean inTrash) {}
+            UUID id,
+            UUID documentId,
+            @Nullable String number,
+            @Nullable String sender,
+            boolean inTrash) {}
 
     /**
      * An invoice as the document it was read from names it.

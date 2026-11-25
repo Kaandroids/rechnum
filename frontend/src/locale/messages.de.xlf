@@ -3857,7 +3857,7 @@
     </unit>
     <unit id="9038296584036732466">
       <segment state="translated">
-        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
+        <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
         <target>„<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ wurde endgültig gelöscht. Im Protokoll ist vermerkt, dass es die Datei gab.</target>
       </segment>
     </unit>

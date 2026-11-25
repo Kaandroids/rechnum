@@ -80,6 +80,8 @@ class RepeatedInvoicesTest {
         assertThat(result.get("number").asString()).isEqualTo("RE-2026-11-4711");
         assertThat(result.get("sender").asString()).isEqualTo("Kaiser Bürobedarf GmbH");
         assertThat(result.get("repeatsGone").asBoolean()).isFalse();
+        // To compare the two documents side by side.
+        assertThat(result.get("repeatsDocumentId").asString()).isEqualTo(first.toString());
         var entry = analysedEntry(again);
         assertThat(entry.get("result").asString()).isEqualTo("REPEATS_INVOICE");
         assertThat(entry.get("repeats").asString()).isEqualTo(original.toString());
