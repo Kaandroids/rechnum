@@ -159,6 +159,50 @@ class ChangingAmountsTest {
         assertThat(change(invoice, "{\"amounts.rates[3].rate\": \"5 %\"}")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    // Typed as rechnum notes it, to confirm a doubtful amount: a change, which makes it certain. Only a choice is given
+    // as its value.
+    @Test
+    void anAmountTypedAsItsValueIsAChange() throws IOException {
+        var invoice = analysed(WRONG_SUM);
+
+        assertThat(change(invoice, "{\"amounts.gross\": \"1546.97\"}")).hasStatusOk();
+
+        var changed = detail(invoice);
+        assertThat(changed.get("changes").size()).isEqualTo(1);
+        assertThat(value(changed, "amounts.gross").get("confidence").asInt()).isEqualTo(100);
+    }
+
+    // Picked as not printed, it is not on the document, as when the person clears it: not a text of that name.
+    @Test
+    void aChoicePickedAsNotPrintedIsNotOnTheDocument() throws IOException {
+        var invoice = analysed(WRONG_SUM);
+
+        assertThat(change(invoice, "{\"payment.method\": \"NOT_PRINTED\"}")).hasStatusOk();
+
+        assertThat(detail(invoice)
+                        .get("values")
+                        .valueStream()
+                        .map(value -> value.get("field").asString()))
+                .doesNotContain("payment.method");
+    }
+
+    // A rate given third, with none second: the empty second is no rate, and the rates are still added up.
+    @Test
+    void anEmptyRateDoesNotStopTheRatesBeingAddedUp() throws IOException {
+        var invoice = analysed(CASH_DISCOUNT);
+
+        assertThat(change(
+                        invoice,
+                        "{\"amounts.rates[2].rate\": \"7 %\", \"amounts.rates[2].net\": \"100,00 €\","
+                                + " \"amounts.rates[2].tax\": \"7,00 €\"}"))
+                .hasStatusOk();
+
+        var changed = detail(invoice);
+        assertThat(value(changed, "amounts.net").get("doubts").valueStream().map(JsonNode::asString))
+                .contains("RATES_DO_NOT_ADD_UP");
+        assertThat(changed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+    }
+
     private UUID analysed(String sample) throws IOException {
         var document = fixtures.upload(
                 accountant, sample, new ClassPathResource("analysis/samples/" + sample).getContentAsByteArray());

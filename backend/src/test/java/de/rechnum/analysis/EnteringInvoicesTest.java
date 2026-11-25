@@ -341,6 +341,28 @@ class EnteringInvoicesTest {
         assertThat(invoice.get("status").asString()).isEqualTo("ACTION_NEEDED");
     }
 
+    // Two rates given as the first and the third: the empty second is no rate, so the sums come from the two.
+    @Test
+    void sumsTheRatesGivenAroundAnEmptyOne() {
+        var answer = enter("""
+                {"documentId": "%s", "values": {
+                  "identity.invoiceNumber": "RE-2026-11-4711", "identity.invoiceDate": "16.11.2026",
+                  "sender.name": "Kaiser Bürobedarf GmbH",
+                  "amounts.rates[0].rate": "19 %%", "amounts.rates[0].net": "100,00 €", "amounts.rates[0].tax": "19,00 €",
+                  "amounts.rates[2].rate": "7 %%", "amounts.rates[2].net": "100,00 €", "amounts.rates[2].tax": "7,00 €",
+                  "amounts.gross": "226,00 €"}}""".formatted(locked));
+
+        assertThat(answer).hasStatus(HttpStatus.CREATED);
+        var net = json.readTree(answer.getResponse().getContentAsByteArray())
+                .get("computed")
+                .valueStream()
+                .filter(each -> each.get("field").asString().equals("amounts.net"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(net.get("value").asString()).isEqualTo("200.00");
+        assertThat(net.get("rule").asString()).isEqualTo("SUM_OF_RATES");
+    }
+
     // Without amounts, as before call B: nothing to check them by, so they ask for nothing.
     @Test
     void anInvoiceEnteredWithoutAmountsIsJudgedByItsOtherValues() {
@@ -348,6 +370,8 @@ class EnteringInvoicesTest {
                 json.readTree(enter(KAISER.formatted(locked)).getResponse().getContentAsByteArray());
 
         assertThat(invoice.get("status").asString()).isEqualTo("ANALYSED");
+        // Nor a tax case: nothing on the invoice as entered tells.
+        assertThat(invoice.get("taxCase").isNull()).isTrue();
         assertThat(invoice.get("values")
                         .valueStream()
                         .map(each -> each.get("field").asString()))
