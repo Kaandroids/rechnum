@@ -223,7 +223,7 @@ class Normalisation implements AnalysisStep {
         return service;
     }
 
-    private static Normalised date(LocalDate date) {
+    static Normalised date(LocalDate date) {
         return date.getYear() < EARLIEST_YEAR || date.getYear() > LATEST_YEAR
                 ? Normalised.doubtful(date.toString(), Doubt.IMPLAUSIBLE_DATE)
                 : Normalised.of(date.toString());
