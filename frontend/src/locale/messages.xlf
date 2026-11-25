@@ -241,6 +241,11 @@
         <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” was changed by someone else meanwhile and is no longer in the trash.</source>
       </segment>
     </unit>
+    <unit id="150371705730099634">
+      <segment>
+        <source>Please enter the sender&apos;s name.</source>
+      </segment>
+    </unit>
     <unit id="1507949699959470925">
       <segment>
         <source>Period</source>
@@ -294,6 +299,11 @@
     <unit id="1602324406300235133">
       <segment>
         <source>derived</source>
+      </segment>
+    </unit>
+    <unit id="1611801445905591985">
+      <segment>
+        <source>Enter the invoice by hand</source>
       </segment>
     </unit>
     <unit id="1616102757855967475">
@@ -404,6 +414,11 @@
     <unit id="1909352455947053937">
       <segment>
         <source>Cannot be analysed.</source>
+      </segment>
+    </unit>
+    <unit id="1922413040861434195">
+      <segment>
+        <source>Enter by hand</source>
       </segment>
     </unit>
     <unit id="1934843952962746202">
@@ -737,6 +752,11 @@
         <source>Postcode and city</source>
       </segment>
     </unit>
+    <unit id="2725023742529908526">
+      <segment>
+        <source>Please enter the invoice date, such as 16.11.2026.</source>
+      </segment>
+    </unit>
     <unit id="2752652359518491990">
       <segment>
         <source>Changed by hand: the value no longer comes from the analysis.</source>
@@ -805,6 +825,11 @@
     <unit id="3060799438695159300">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> may then do everything in <ph id="1" equiv="organization" disp="organization"/>, also make and remove owners.</source>
+      </segment>
+    </unit>
+    <unit id="3063369406350791551">
+      <segment>
+        <source>You can enter the invoice by hand.</source>
       </segment>
     </unit>
     <unit id="3070979385454887749">
@@ -1402,6 +1427,11 @@
         <source>derived: from the service period</source>
       </segment>
     </unit>
+    <unit id="4497294556049785166">
+      <segment>
+        <source>Values marked * are needed. Everything else as it stands on the document.</source>
+      </segment>
+    </unit>
     <unit id="4506261473181558247">
       <segment>
         <source>Go to the inbox</source>
@@ -1545,6 +1575,11 @@
     <unit id="488890027546751667">
       <segment>
         <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
+      </segment>
+    </unit>
+    <unit id="4889411704113852750">
+      <segment>
+        <source>Please enter the invoice number.</source>
       </segment>
     </unit>
     <unit id="4902015375534811388">
@@ -2628,6 +2663,11 @@
         <source>Blue outline</source>
       </segment>
     </unit>
+    <unit id="7774300988610086185">
+      <segment>
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” has its invoice now.</source>
+      </segment>
+    </unit>
     <unit id="77798740521168448">
       <segment>
         <source>The check is taken back. The invoice can be changed again.</source>
@@ -2916,6 +2956,11 @@
     <unit id="8274239919017231243">
       <segment>
         <source><ph id="0" equiv="kind" disp="kind"/> without a number</source>
+      </segment>
+    </unit>
+    <unit id="8276961440172434306">
+      <segment>
+        <source>Entering the invoice</source>
       </segment>
     </unit>
     <unit id="8286132465275124807">
