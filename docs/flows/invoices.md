@@ -27,7 +27,7 @@ sequenceDiagram
     Invoice->>DB: a row in invoice_value_changes per value that changes:<br/>field, text before and after, reason, author
     Invoice->>Analysis: judge the invoice with every correction (InvoiceJudge)
     Analysis->>DB: the outputs read, locate and assess of the document's last judged run,<br/>or, if no run judged it, an empty reading with the organization's thresholds<br/>and the day the document arrived (ADR 0049)
-    Analysis->>Analysis: each correction replaces call A's text of its field,<br/>with confidence 100 and no place to look for,<br/>normalise and assess again, without the model<br/>(a field call A does not read, or the gate decided by: 400)
+    Analysis->>Analysis: each correction replaces call A's text of its field,<br/>with confidence 100 and no place to look for,<br/>normalise and assess again, call B's values and checks too,<br/>without the model (ADR 0050)<br/>(a field call A does not read, or the gate decided by: 400)
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
     Invoice-->>Person: 200 with the invoice as it now is
