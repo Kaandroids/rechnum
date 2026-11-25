@@ -2,51 +2,45 @@ package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The prompt, the schema and the recorded answers of call B, which are files: kept in step with each other here. */
 class AmountReadingTest {
 
-    private static final Path RECORDED = Path.of("src/main/resources/analysis/recorded");
-
     private final JsonMapper json = JsonMapper.builder().build();
     private final AmountReading reading = new AmountReading(null, null, json);
     private final ModelQuestion question = reading.question(new byte[] {'%', 'P', 'D', 'F'});
 
     @Test
-    void asksWithThePromptAndTheSchemaOfItsVersion() throws IOException {
+    void asksWithThePromptAndTheSchemaOfItsVersion() {
         assertThat(question.prompt()).isEqualTo("call-b");
         assertThat(question.promptVersion()).isEqualTo(reading.version());
         assertThat(question.schemaVersion()).isEqualTo(reading.version());
-        assertThat(question.instructions()).isEqualTo(resource("analysis/call-b/prompt-v" + reading.version() + ".md"));
+        assertThat(question.instructions())
+                .isEqualTo(PromptFiles.resource("analysis/call-b/prompt-v" + reading.version() + ".md"));
         assertThat(question.schema())
-                .isEqualTo(json.readTree(resource("analysis/call-b/schema-v" + reading.version() + ".json")));
+                .isEqualTo(
+                        json.readTree(PromptFiles.resource("analysis/call-b/schema-v" + reading.version() + ".json")));
         assertThat(question.pdf()).containsExactly('%', 'P', 'D', 'F');
     }
 
-    // A field in the schema and not in the prompt is never explained; the fields of a list's items and every choice
-    // of a fixed list too.
+    // A field in the schema and not in the prompt is never explained; the fields of a list's items, each a bullet of
+    // its own under the list's, and every choice of a fixed list too.
     @Test
     void thePromptExplainsEveryFieldOfTheSchemaInItsGroupAndEveryChoice() {
         var explained = 0;
         for (var group : List.of("amounts", "payment", "taxNotes", "supply")) {
-            var section = section(group);
+            var section = PromptFiles.section(question.instructions(), group);
             var fields = question.schema().at("/properties/" + group + "/properties");
             for (var field : fields.propertyNames()) {
                 assertThat(section).as("%s in the section %s", field, group).containsPattern("`" + field + "[`.]");
                 explained++;
-                var items = fields.get(field).at("/items/properties");
-                for (var item : items.propertyNames()) {
-                    assertThat(section).as("%s of %s", item, field).contains("`" + item + "`");
+                for (var item : fields.get(field).at("/items/properties").propertyNames()) {
+                    assertThat(section).as("%s of %s", item, field).containsPattern("\n  - [^\n]*`" + item + "`");
                     explained++;
                 }
                 var choices = fields.get(field).has("enum")
@@ -62,34 +56,78 @@ class AmountReadingTest {
     }
 
     @Test
-    void everyRecordedAnswerFollowsTheSchema() throws IOException {
-        var answers = recordings(AmountReading.PROMPT, AmountReading.VERSION);
+    void everyRecordedAnswerFollowsTheSchema() {
+        var answers = PromptFiles.recordings(AmountReading.PROMPT, reading.version());
         assertThat(answers).isNotEmpty();
         for (var file : answers) {
-            assertThat(SchemaViolations.of(json.readTree(Files.readString(file)), question.schema()))
+            assertThat(SchemaViolations.of(PromptFiles.answer(file), question.schema()))
                     .as("%s against the schema", file.getFileName())
                     .isEmpty();
         }
     }
 
-    // Call B is asked for every document the gate lets through, and for one a person takes as an invoice all the same
-    // (ADR 0048): a sample invoice without its answer would fail its run locally, and an answer for a file that is no
-    // sample was recorded for nothing.
+    // Call B is asked for every document the gate lets through, a person's decision included (ADR 0048): a sample a
+    // person can take as an invoice without its answer would fail its run locally, and an answer for a file that is
+    // no sample was recorded for nothing.
     @Test
-    void everySampleInvoiceHasCallBsAnswer() throws IOException {
-        var read = recordings(DocumentReading.PROMPT, DocumentReading.VERSION).stream()
+    void everySampleAPersonCanTakeAsAnInvoiceHasCallBsAnswer() {
+        var read = PromptFiles.recordings(DocumentReading.PROMPT, DocumentReading.VERSION);
+        var throughTheGate = read.stream()
+                .filter(file -> Gate.decide(PromptFiles.answer(file), true) == Gate.Result.INVOICE)
                 .map(file -> file.getFileName().toString())
                 .toList();
-        var invoices = recordings(DocumentReading.PROMPT, DocumentReading.VERSION).stream()
-                .filter(file -> Gate.decide(read(file), false) == Gate.Result.INVOICE)
-                .map(file -> file.getFileName().toString())
-                .toList();
-        var answered = recordings(AmountReading.PROMPT, AmountReading.VERSION).stream()
+        var answered = PromptFiles.recordings(AmountReading.PROMPT, reading.version()).stream()
                 .map(file -> file.getFileName().toString())
                 .toList();
 
-        assertThat(answered).containsAll(invoices);
-        assertThat(read).containsAll(answered);
+        assertThat(answered).containsAll(throughTheGate);
+        assertThat(read.stream().map(file -> file.getFileName().toString())).containsAll(answered);
+    }
+
+    // The samples were made for these cases (tools/sample-documents): the answers the later steps are built and tested
+    // against must hold each of them, as printed.
+    @Test
+    void theRecordedAnswersHoldTheCasesTheSamplesWereMadeFor() {
+        var answers = PromptFiles.recordings(AmountReading.PROMPT, reading.version()).stream()
+                .map(PromptFiles::answer)
+                .toList();
+        Predicate<String> printed = pointer ->
+                answers.stream().anyMatch(answer -> !answer.at(pointer).isNull());
+
+        assertThat(answers).anyMatch(rates("7 %", "19 %"));
+        assertThat(answers)
+                .anyMatch(answer -> answer.at("/amounts/advances").size() == 2
+                        && "4.760,00 €"
+                                .equals(answer.at("/amounts/payable/text").asString(null)));
+        assertThat(answers)
+                .anyMatch(
+                        answer -> "$".equals(answer.at("/amounts/currency/text").asString(null)));
+        assertThat(answers)
+                .anyMatch(answer ->
+                        "-76,16 €".equals(answer.at("/amounts/gross/text").asString(null)));
+        assertThat(answers)
+                .anyMatch(answer ->
+                        "2 %".equals(answer.at("/payment/discountRate/text").asString(null)));
+        assertThat(answers)
+                .anyMatch(answer ->
+                        "COLLECTED".equals(answer.at("/payment/paid/value").asString()));
+        assertThat(answers)
+                .anyMatch(
+                        answer -> "PAID".equals(answer.at("/payment/paid/value").asString()));
+        assertThat(answers)
+                .anyMatch(answer -> answer.at("/payment/iban/text").asString("").endsWith("0130 01"));
+        for (var note :
+                List.of("reverseCharge", "intraCommunitySupply", "smallBusiness", "marginScheme", "selfBilling")) {
+            assertThat(printed).as("a sample's %s", note).accepts("/taxNotes/" + note);
+        }
+    }
+
+    private static Predicate<JsonNode> rates(String... printed) {
+        return answer -> answer.at("/amounts/rates")
+                .valueStream()
+                .map(rate -> rate.at("/rate/text").asString(""))
+                .toList()
+                .equals(List.of(printed));
     }
 
     // The check above is only worth what it refuses, in a list's items too.
@@ -109,31 +147,5 @@ class AmountReadingTest {
                         "$.payment.daysFrom is not one of the schema's values",
                         "$.payment lacks method",
                         "$.taxNotes lacks reverseCharge");
-    }
-
-    private List<Path> recordings(String prompt, int version) throws IOException {
-        try (Stream<Path> files = Files.list(RECORDED.resolve(prompt + "-v" + version))) {
-            return files.toList();
-        }
-    }
-
-    private JsonNode read(Path file) {
-        try {
-            return json.readTree(Files.readString(file));
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
-    }
-
-    private String section(String group) {
-        var prompt = question.instructions();
-        var start = prompt.indexOf("\n## " + group + "\n");
-        assertThat(start).as("the prompt's section %s", group).isNotNegative();
-        var end = prompt.indexOf("\n## ", start + 1);
-        return prompt.substring(start, end < 0 ? prompt.length() : end);
-    }
-
-    private static String resource(String path) throws IOException {
-        return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
     }
 }

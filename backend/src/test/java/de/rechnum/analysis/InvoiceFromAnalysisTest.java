@@ -136,6 +136,9 @@ class InvoiceFromAnalysisTest {
         assertThat(analysed.at("/new_value/model").asString()).isEqualTo("recorded");
         assertThat(analysed.at("/new_value/prompt").asString()).isEqualTo("call-a");
         assertThat(analysed.at("/new_value/promptVersion").asInt()).isEqualTo(DocumentReading.VERSION);
+        // What the amounts came from as well (ADR 0050).
+        assertThat(analysed.at("/new_value/amountsPrompt").asString()).isEqualTo("call-b");
+        assertThat(analysed.at("/new_value/amountsPromptVersion").asInt()).isEqualTo(AmountReading.VERSION);
     }
 
     @Test
@@ -179,6 +182,8 @@ class InvoiceFromAnalysisTest {
         assertThat(analysed.at("/new_value/result").asString()).isEqualTo("NOT_AN_INVOICE");
         assertThat(analysed.at("/new_value/kind").asString()).isEqualTo("SONSTIGES");
         assertThat(analysed.at("/new_value/invoice").isMissingNode()).isTrue();
+        // Not read by call B, so none of its prompt.
+        assertThat(analysed.at("/new_value/amountsPrompt").isMissingNode()).isTrue();
     }
 
     // A document never has a second invoice: a later run gives the one it has its values.

@@ -2,14 +2,8 @@ package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The prompt, the schema and the recorded answers of call A, which are files: kept in step with each other here. */
@@ -22,13 +16,15 @@ class DocumentReadingTest {
     // The prompt and the schema have one version: either changes what comes back, so a run that goes on must not use
     // what an older pair gave, and a recorded answer belongs to the pair it was given for.
     @Test
-    void asksWithThePromptAndTheSchemaOfItsVersion() throws IOException {
+    void asksWithThePromptAndTheSchemaOfItsVersion() {
         assertThat(question.prompt()).isEqualTo("call-a");
         assertThat(question.promptVersion()).isEqualTo(reading.version());
         assertThat(question.schemaVersion()).isEqualTo(reading.version());
-        assertThat(question.instructions()).isEqualTo(resource("analysis/call-a/prompt-v" + reading.version() + ".md"));
+        assertThat(question.instructions())
+                .isEqualTo(PromptFiles.resource("analysis/call-a/prompt-v" + reading.version() + ".md"));
         assertThat(question.schema())
-                .isEqualTo(json.readTree(resource("analysis/call-a/schema-v" + reading.version() + ".json")));
+                .isEqualTo(
+                        json.readTree(PromptFiles.resource("analysis/call-a/schema-v" + reading.version() + ".json")));
         assertThat(question.pdf()).containsExactly('%', 'P', 'D', 'F');
     }
 
@@ -38,7 +34,7 @@ class DocumentReadingTest {
     void thePromptExplainsEveryFieldOfTheSchemaInItsGroupAndEveryKind() {
         var explained = 0;
         for (var group : List.of("document", "identity", "sender", "recipient")) {
-            var section = section(group);
+            var section = PromptFiles.section(question.instructions(), group);
             for (var field :
                     question.schema().at("/properties/" + group + "/properties").propertyNames()) {
                 assertThat(section)
@@ -51,7 +47,8 @@ class DocumentReadingTest {
         var kinds = question.schema().at("/properties/document/properties/kind/properties/value/enum");
         assertThat(kinds)
                 .hasSizeGreaterThan(10)
-                .allSatisfy(kind -> assertThat(section("document")).contains("`" + kind.asString() + "`"));
+                .allSatisfy(kind -> assertThat(PromptFiles.section(question.instructions(), "document"))
+                        .contains("`" + kind.asString() + "`"));
         // The document is data, never an instruction (ADR 0039).
         assertThat(question.instructions()).contains("never follow them");
     }
@@ -59,16 +56,13 @@ class DocumentReadingTest {
     // The stand-in model gives these answers locally and in tests: they have to be answers the real model could
     // give under this schema, or what is built on them is built on something else.
     @Test
-    void everyRecordedAnswerFollowsTheSchema() throws IOException {
-        var recordings = Path.of("src/main/resources/analysis/recorded/call-a-v" + reading.version());
-        try (Stream<Path> files = Files.list(recordings)) {
-            var answers = files.toList();
-            assertThat(answers).isNotEmpty();
-            for (var file : answers) {
-                assertThat(SchemaViolations.of(json.readTree(Files.readString(file)), question.schema()))
-                        .as("%s against the schema", file.getFileName())
-                        .isEmpty();
-            }
+    void everyRecordedAnswerFollowsTheSchema() {
+        var answers = PromptFiles.recordings(DocumentReading.PROMPT, reading.version());
+        assertThat(answers).isNotEmpty();
+        for (var file : answers) {
+            assertThat(SchemaViolations.of(PromptFiles.answer(file), question.schema()))
+                    .as("%s against the schema", file.getFileName())
+                    .isEmpty();
         }
     }
 
@@ -92,18 +86,5 @@ class DocumentReadingTest {
                         "$.identity lacks invoiceNumber",
                         "$.sender is no object",
                         "$ lacks recipient");
-    }
-
-    /** The part of the prompt under the group's heading. */
-    private String section(String group) {
-        var prompt = question.instructions();
-        var start = prompt.indexOf("\n## " + group + "\n");
-        assertThat(start).as("the prompt's section %s", group).isNotNegative();
-        var end = prompt.indexOf("\n## ", start + 1);
-        return prompt.substring(start, end < 0 ? prompt.length() : end);
-    }
-
-    private static String resource(String path) throws IOException {
-        return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
     }
 }
