@@ -139,7 +139,10 @@ class InvoiceListing {
         return jdbc.sql("""
                         select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
                                i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
-                               i.service_to, i.service_rule, i.checked_at, i.checked_by
+                               i.service_to, i.service_rule, i.checked_at, i.checked_by,
+                               exists (select 1 from invoice_value_changes c
+                                       where c.tenant_id = i.tenant_id and c.invoice_id = i.id
+                                         and c.entered_by_hand) as entered_by_hand
                         from invoices i
                         join document_standing d on d.id = i.document_id and d.tenant_id = :organization
                         where i.tenant_id = :organization and i.id = :id and d.discarded_at is null""")
@@ -165,7 +168,8 @@ class InvoiceListing {
                                                 row.getString("service_rule")),
                                 values,
                                 List.<ValueChange>of(),
-                                null),
+                                null,
+                                row.getBoolean("entered_by_hand")),
                         row.getObject("checked_at", OffsetDateTime.class),
                         row.getObject("checked_by", UUID.class)))
                 .optional()
@@ -187,7 +191,8 @@ class InvoiceListing {
                             // Both or neither, as the table's constraint keeps them.
                             found.checkedAt() == null || found.checkedBy() == null
                                     ? null
-                                    : check(found.checkedBy(), found.checkedAt()));
+                                    : check(found.checkedBy(), found.checkedAt()),
+                            detail.enteredByHand());
                 })
                 .orElseThrow(InvoiceNotFoundException::new);
     }
@@ -206,7 +211,8 @@ class InvoiceListing {
     /** Each field's latest change by a person (ADR 0045), with who made it and why. */
     private List<ValueChange> changes(UUID id) {
         var rows = jdbc.sql("""
-                        select distinct on (field) field, changed_by, changed_at, reason, reason_text
+                        select distinct on (field) field, changed_by, changed_at, reason, reason_text,
+                               entered_by_hand
                         from invoice_value_changes
                         where tenant_id = :organization and invoice_id = :id
                         order by field, changed_at desc, id desc""")
@@ -217,7 +223,8 @@ class InvoiceListing {
                         row.getObject("changed_by", UUID.class),
                         row.getObject("changed_at", OffsetDateTime.class).toInstant(),
                         row.getString("reason"),
-                        row.getString("reason_text")))
+                        row.getString("reason_text"),
+                        row.getBoolean("entered_by_hand")))
                 .list();
         var people = rows.stream().map(ChangeRow::changedBy).distinct().toList();
         var profiles = accounts.profilesOf(people);
@@ -228,7 +235,8 @@ class InvoiceListing {
                         person(row.changedBy(), profiles, members),
                         row.changedAt(),
                         row.reason() == null ? null : ChangeReason.valueOf(row.reason()),
-                        row.reasonText()))
+                        row.reasonText(),
+                        row.enteredByHand()))
                 .toList();
     }
 
@@ -252,7 +260,8 @@ class InvoiceListing {
             UUID changedBy,
             Instant changedAt,
             @Nullable String reason,
-            @Nullable String reasonText) {}
+            @Nullable String reasonText,
+            boolean enteredByHand) {}
 
     /**
      * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
@@ -341,6 +350,7 @@ class InvoiceListing {
      * @param values the values read, by field; a field that is not among them is not printed on the document
      * @param changes each field's latest change by a person, if any (ADR 0045)
      * @param checked who checked it and when; null while it is not checked (ADR 0046)
+     * @param enteredByHand whether a person entered it, as the analysis could not read its document (ADR 0049)
      */
     record InvoiceDetail(
             UUID id,
@@ -354,7 +364,8 @@ class InvoiceListing {
             @Schema(types = {"object", "null"}) @Nullable Service service,
             List<InvoiceValue> values,
             List<ValueChange> changes,
-            @Schema(types = {"object", "null"}) @Nullable Check checked) {}
+            @Schema(types = {"object", "null"}) @Nullable Check checked,
+            boolean enteredByHand) {}
 
     /** A person's check of the invoice (ADR 0046): while it stands, the invoice is read-only. */
     record Check(ChangedBy by, Instant at) {}
@@ -365,13 +376,16 @@ class InvoiceListing {
      *
      * @param reason why; null without a reason
      * @param reasonText the person's own words, for the reason {@code OTHER}
+     * @param enteredByHand whether the person entered the value for an invoice the analysis could not read (ADR 0049),
+     *     rather than changed a value it read
      */
     record ValueChange(
             String field,
             ChangedBy changedBy,
             Instant changedAt,
             @Schema(types = {"string", "null"}) @Nullable ChangeReason reason,
-            @Schema(types = {"string", "null"}) @Nullable String reasonText) {}
+            @Schema(types = {"string", "null"}) @Nullable String reasonText,
+            boolean enteredByHand) {}
 
     /** Who changed a value, as far as it is shown: all null for an account that no longer exists. */
     record ChangedBy(

@@ -1812,6 +1812,8 @@ components:
         documentId:
           type: string
           format: uuid
+        enteredByHand:
+          type: boolean
         fileName:
           type: string
         id:
@@ -1840,6 +1842,7 @@ components:
       - averageThreshold
       - changes
       - documentId
+      - enteredByHand
       - fileName
       - id
       - minimumThreshold
@@ -2314,6 +2317,8 @@ components:
           format: date-time
         changedBy:
           $ref: "#/components/schemas/ChangedBy"
+        enteredByHand:
+          type: boolean
         field:
           type: string
         reason:
@@ -2334,6 +2339,7 @@ components:
       required:
       - changedAt
       - changedBy
+      - enteredByHand
       - field
     ValueChanges:
       type: object

@@ -94,8 +94,9 @@ class InvoiceEntries {
         // The history of the invoice says who entered each value; a later run applies them over its reading.
         typed.forEach((field, text) ->
                 jdbc.sql("""
-                        insert into invoice_value_changes (tenant_id, invoice_id, field, after_text, changed_by)
-                        values (?, ?, ?, ?, ?)""").params(organizationId, id, field, text, userId).update());
+                        insert into invoice_value_changes
+                            (tenant_id, invoice_id, field, after_text, changed_by, entered_by_hand)
+                        values (?, ?, ?, ?, ?, true)""").params(organizationId, id, field, text, userId).update());
         // It no longer waits for a person.
         documents.analysed(organizationId, documentId, null);
         return id;
