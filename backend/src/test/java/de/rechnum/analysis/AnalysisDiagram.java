@@ -95,6 +95,12 @@ final class AnalysisDiagram {
             // AnalysisRuns.takeAsInvoice (ADR 0048): from a stop as no invoice or as a repeat, never several documents.
             page.append(
                     "    stopped([A stop as no invoice<br/>or as a repeat]) -.->|a person takes it as an invoice:<br/>a new run, the decision kept| queued\n");
+            // InvoiceEntries (ADR 0049): no run, a person's values judged as corrections of an empty reading.
+            page.append(
+                    "    failed -.->|a person enters the invoice by hand| entered([Invoice entered by hand<br/>no run, audit entry invoice.created])\n");
+            page.append("    refused -.->|a person enters the invoice by hand| entered\n");
+            page.append(
+                    "    several([A stop as several documents]) -.->|a person enters the invoice by hand| entered\n");
             page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
             page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
             page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");

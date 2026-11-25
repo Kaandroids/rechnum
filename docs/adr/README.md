@@ -56,3 +56,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0046](0046-checking-an-invoice.md) | Checking an invoice locks it and its document | Accepted |
 | [0047](0047-the-same-invoice-again.md) | The same invoice again gets no invoice of its own | Accepted |
 | [0048](0048-taking-a-stopped-document-as-an-invoice.md) | A person can take a stopped document as an invoice | Accepted |
+| [0049](0049-entering-an-invoice-by-hand.md) | An invoice the analysis cannot read is entered by hand | Accepted |

@@ -138,7 +138,7 @@ class InvoiceChanges {
      * Empty, or only spaces: as the analysis takes a printed text, also no-break and narrow spaces, which
      * {@link String#isBlank()} keeps. Such a value is not on the document.
      */
-    private static boolean blank(@Nullable String given) {
+    static boolean blank(@Nullable String given) {
         return given == null
                 || given.codePoints().allMatch(point -> Character.isWhitespace(point) || Character.isSpaceChar(point));
     }

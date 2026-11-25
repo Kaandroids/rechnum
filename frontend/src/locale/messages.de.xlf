@@ -286,6 +286,12 @@
         <target>„<ph id="0" equiv="fileName" disp="document.fileName"/>“ wurde inzwischen von jemand anderem geändert und ist nicht mehr im Papierkorb.</target>
       </segment>
     </unit>
+    <unit id="150371705730099634">
+      <segment state="translated">
+        <source>Please enter the sender&apos;s name.</source>
+        <target>Bitte den Namen des Absenders angeben.</target>
+      </segment>
+    </unit>
     <unit id="1507949699959470925">
       <segment state="translated">
         <source>Period</source>
@@ -350,6 +356,12 @@
       <segment state="translated">
         <source>derived</source>
         <target>abgeleitet</target>
+      </segment>
+    </unit>
+    <unit id="1611801445905591985">
+      <segment state="translated">
+        <source>Enter the invoice by hand</source>
+        <target>Rechnung von Hand erfassen</target>
       </segment>
     </unit>
     <unit id="1616102757855967475">
@@ -482,6 +494,12 @@
       <segment state="translated">
         <source>Cannot be analysed.</source>
         <target>Kann nicht analysiert werden.</target>
+      </segment>
+    </unit>
+    <unit id="1922413040861434195">
+      <segment state="translated">
+        <source>Enter by hand</source>
+        <target>Von Hand erfassen</target>
       </segment>
     </unit>
     <unit id="1934843952962746202">
@@ -623,12 +641,6 @@
       <segment state="translated">
         <source>Fit width</source>
         <target>Breite anpassen</target>
-      </segment>
-    </unit>
-    <unit id="2228885796671105221">
-      <segment state="translated">
-        <source>Analysed</source>
-        <target>Analysiert</target>
       </segment>
     </unit>
     <unit id="2261096544907218082">
@@ -880,6 +892,12 @@
         <target>PLZ und Ort</target>
       </segment>
     </unit>
+    <unit id="2725023742529908526">
+      <segment state="translated">
+        <source>Please enter the invoice date, such as 16.11.2026.</source>
+        <target>Bitte das Rechnungsdatum angeben, etwa 16.11.2026.</target>
+      </segment>
+    </unit>
     <unit id="2752652359518491990">
       <segment state="translated">
         <source>Changed by hand: the value no longer comes from the analysis.</source>
@@ -962,6 +980,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> may then do everything in <ph id="1" equiv="organization" disp="organization"/>, also make and remove owners.</source>
         <target><ph id="0" equiv="name" disp="name"/> darf dann alles in <ph id="1" equiv="organization" disp="organization"/>, auch Inhaber ernennen und entfernen.</target>
+      </segment>
+    </unit>
+    <unit id="3063369406350791551">
+      <segment state="translated">
+        <source>You can enter the invoice by hand.</source>
+        <target>Sie können die Rechnung von Hand erfassen.</target>
       </segment>
     </unit>
     <unit id="3070979385454887749">
@@ -1241,6 +1265,18 @@
       <segment state="translated">
         <source>Total</source>
         <target>Brutto</target>
+      </segment>
+    </unit>
+    <unit id="9160019211988822333">
+      <segment state="translated">
+        <source>Entered by hand</source>
+        <target>Von Hand erfasst</target>
+      </segment>
+    </unit>
+    <unit id="3477518096228535460">
+      <segment state="translated">
+        <source>This invoice is here already: the same sender, number and date.</source>
+        <target>Diese Rechnung gibt es schon: gleicher Absender, gleiche Nummer, gleiches Datum.</target>
       </segment>
     </unit>
     <unit id="3491327562616528122">
@@ -1675,6 +1711,12 @@
         <target>abgeleitet: laut Leistungszeitraum</target>
       </segment>
     </unit>
+    <unit id="4497294556049785166">
+      <segment state="translated">
+        <source>Values marked * are needed. Everything else as it stands on the document.</source>
+        <target>Mit * markierte Angaben sind nötig. Alles Weitere, wie es auf dem Beleg steht.</target>
+      </segment>
+    </unit>
     <unit id="4506261473181558247">
       <segment state="translated">
         <source>Go to the inbox</source>
@@ -1847,6 +1889,12 @@
       <segment state="translated">
         <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
         <target>hat <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/> angelegt.</target>
+      </segment>
+    </unit>
+    <unit id="4889411704113852750">
+      <segment state="translated">
+        <source>Please enter the invoice number.</source>
+        <target>Bitte die Rechnungsnummer angeben.</target>
       </segment>
     </unit>
     <unit id="4902015375534811388">
@@ -2750,6 +2798,12 @@
         <target>ein Mitglied</target>
       </segment>
     </unit>
+    <unit id="2908344970875341826">
+      <segment state="translated">
+        <source>Entered by hand by <ph id="0" equiv="name" disp="name"/></source>
+        <target>Von Hand erfasst von <ph id="0" equiv="name" disp="name"/></target>
+      </segment>
+    </unit>
     <unit id="2917314929120683887">
       <segment state="translated">
         <source>Continue</source>
@@ -2999,6 +3053,12 @@
         <target>Original herunterladen</target>
       </segment>
     </unit>
+    <unit id="7400734082890809802">
+      <segment state="translated">
+        <source>Such as 16.11.2026</source>
+        <target>Etwa 16.11.2026</target>
+      </segment>
+    </unit>
     <unit id="7409756179032566831">
       <segment state="translated">
         <source>not on the document</source>
@@ -3083,6 +3143,12 @@
         <target>Sie haben keinen Zugriff mehr auf die Organisation, in der Sie in diesem Tab gearbeitet haben. Sie arbeiten jetzt in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</target>
       </segment>
     </unit>
+    <unit id="7673645852929007654">
+      <segment state="translated">
+        <source>To check</source>
+        <target>Zu prüfen</target>
+      </segment>
+    </unit>
     <unit id="7688539927710675281">
       <segment state="translated">
         <source>All people</source>
@@ -3138,6 +3204,12 @@
       <segment state="translated">
         <source>Blue outline</source>
         <target>Blauer Rahmen</target>
+      </segment>
+    </unit>
+    <unit id="7774300988610086185">
+      <segment state="translated">
+        <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” has its invoice now.</source>
+        <target>Die Rechnung zu „<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ ist gespeichert.</target>
       </segment>
     </unit>
     <unit id="77798740521168448">
@@ -3486,6 +3558,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="kind" disp="kind"/> without a number</source>
         <target><ph id="0" equiv="kind" disp="kind"/> ohne Nummer</target>
+      </segment>
+    </unit>
+    <unit id="8276961440172434306">
+      <segment state="translated">
+        <source>Entering the invoice</source>
+        <target>Rechnung wird von Hand erfasst</target>
       </segment>
     </unit>
     <unit id="8286132465275124807">

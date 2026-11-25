@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -79,25 +80,36 @@ class Assessment implements AnalysisStep {
                         "the invoice's status: analysed, or action needed"));
     }
 
+    /**
+     * The organization's thresholds an invoice is judged by now (ADR 0041); a run's and an invoice entered by hand's
+     * alike (ADR 0049). In the caller's transaction and tenant.
+     */
+    Thresholds thresholds(UUID organizationId) {
+        // Named, though row-level security lets no other organization's row through: both layers (ADR 0020).
+        return jdbc.sql("select average, minimum from analysis_thresholds where tenant_id = ?")
+                .param(organizationId)
+                .query((row, number) -> new Thresholds(row.getInt("average"), row.getInt("minimum")))
+                .optional()
+                .orElse(Thresholds.DEFAULT);
+    }
+
+    /** The day the document arrived, in Germany, which no invoice date may be after. */
+    LocalDate arrivedOn(UUID documentId) {
+        return dayInGermany(documents
+                .arrivedAt(documentId)
+                // Deleted meanwhile, and its run with it: nothing of this attempt is kept.
+                .orElseThrow(() -> new IllegalStateException("The document is gone")));
+    }
+
     @Override
     public Object run(StepContext context) {
         return transaction.execute(status -> rowLevelSecurity.inTenant(context.organizationId(), () -> {
-            // Named, though row-level security lets no other organization's row through: both layers (ADR 0020).
-            var thresholds = jdbc.sql("select average, minimum from analysis_thresholds where tenant_id = ?")
-                    .param(context.organizationId())
-                    .query((row, number) -> new Thresholds(row.getInt("average"), row.getInt("minimum")))
-                    .optional()
-                    .orElse(Thresholds.DEFAULT);
-            var arrivedOn = dayInGermany(documents
-                    .arrivedAt(context.documentId())
-                    // Deleted meanwhile, and its run with it: nothing of this attempt is kept.
-                    .orElseThrow(() -> new IllegalStateException("The document of the run is gone")));
             return assess(
                     context.output("read"),
                     context.output("normalise"),
                     context.output("locate"),
-                    thresholds,
-                    arrivedOn);
+                    thresholds(context.organizationId()),
+                    arrivedOn(context.documentId()));
         }));
     }
 

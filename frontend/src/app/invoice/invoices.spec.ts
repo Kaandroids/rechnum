@@ -128,7 +128,7 @@ describe('Invoices', () => {
     expect(rows(fixture)).toEqual([
       'Kaiser Bürobedarf GmbH Invoice · RE-2026-11-4711 Nov 16, 2026 Action needed',
       'Elektro Schulz e. K. Partial invoice · 1142 Nov 10, 2026 Checked',
-      'Sender not found Credit note without a number No date Analysed',
+      'Sender not found Credit note without a number No date To check',
     ]);
     expect(status(fixture)).toBe('3 invoices');
     expect(fixture.nativeElement.querySelector('#invoices').getAttribute('aria-label')).toBe(

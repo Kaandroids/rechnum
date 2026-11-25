@@ -13,6 +13,7 @@ function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): 
     minimumThreshold: 70,
     values,
     changes: [],
+    enteredByHand: false,
     ...details,
   };
 }
@@ -227,6 +228,7 @@ describe('editing values (#352)', () => {
     field,
     changedBy: { firstName: 'Anna', lastName: 'Neumann' },
     changedAt: '2026-11-24T10:00:00Z',
+    enteredByHand: false,
     ...details,
   });
   const group = (detail: InvoiceDetail, key: string) =>
@@ -313,6 +315,24 @@ describe('editing values (#352)', () => {
 
     expect(changeNote(group(detail, 'sender'), detail)).toBe(
       'Changed by hand by a deleted account · without a reason',
+    );
+  });
+
+  // ADR 0049: entered, not changed without a reason; a later change is a change again.
+  it('says a person entered the values the analysis could not read', () => {
+    const entered = invoice([], {
+      changes: [change('sender.name', { enteredByHand: true })],
+    });
+    expect(changeNote(group(entered, 'sender'), entered)).toBe('Entered by hand by Anna Neumann');
+
+    const changed = invoice([], {
+      changes: [
+        change('sender.name', { enteredByHand: true }),
+        change('sender.city', { changedAt: '2026-11-25T10:00:00Z', reason: 'WRONGLY_READ' }),
+      ],
+    });
+    expect(changeNote(group(changed, 'sender'), changed)).toBe(
+      'Changed by hand by Anna Neumann · Reason: Wrongly read',
     );
   });
 });

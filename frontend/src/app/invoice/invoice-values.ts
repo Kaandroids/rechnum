@@ -334,7 +334,9 @@ export function reasonLabel(reason: ValueChange.ReasonEnum): string {
 
 /**
  * Who changed the group last and why, as the group says it under its heading: "Changed by hand by
- * Anna Neumann · Reason: Wrongly read". Null for a group no person changed.
+ * Anna Neumann · Reason: Wrongly read", or "Entered by hand by Anna Neumann" for values a person
+ * entered as the analysis could not read the document (ADR 0049). Null for a group no person
+ * changed.
  */
 export function changeNote(group: ValueGroup, invoice: InvoiceDetail): string | null {
   const fields = new Set(group.rows.flatMap((row) => row.fields));
@@ -347,6 +349,9 @@ export function changeNote(group: ValueGroup, invoice: InvoiceDetail): string | 
   }
   // As the documents name people: none for an account that no longer exists (ADR 0024).
   const name = personName(latest.changedBy) ?? $localize`:after "changed by":a deleted account`;
+  if (latest.enteredByHand) {
+    return $localize`Entered by hand by ${name}:name:`;
+  }
   const reason = latest.reason
     ? latest.reason === 'OTHER' && latest.reasonText
       ? latest.reasonText

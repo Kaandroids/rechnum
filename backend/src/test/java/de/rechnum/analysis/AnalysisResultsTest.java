@@ -113,6 +113,11 @@ class AnalysisResultsTest {
         superuser.sql("""
                         update analysis_steps set output = '{"result": "SEVERAL_DOCUMENTS"}'
                         where step = 'gate' and run_id = (select id from analysis_runs where document_id = ?)""").param(document).update();
+        // Such a run records no invoice; one a person entered would be its invoice (ADR 0049).
+        superuser
+                .sql("delete from invoices where document_id = ?")
+                .param(document)
+                .update();
 
         assertThat(results(document).get(document).get("state").asString()).isEqualTo("SEVERAL_DOCUMENTS");
     }

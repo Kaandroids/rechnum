@@ -14,7 +14,7 @@ public interface InvoiceJudge {
     /**
      * The invoice of a document as the analysis judges it with these corrections applied to its last reading. The model
      * is not asked again. A correction of a field the reading no longer has, as after a new version of call A, no
-     * longer applies and is left out.
+     * longer applies and is left out. A document no run judged is judged from an empty reading (ADR 0049).
      *
      * @param corrections each field's text as a person gave it, by field such as {@code identity.invoiceNumber}; null
      *     where the value is not on the document
@@ -26,4 +26,10 @@ public interface InvoiceJudge {
      * decided by.
      */
     Set<String> changeable(UUID organizationId, UUID documentId);
+
+    /**
+     * Whether a person may enter the document's invoice by hand (ADR 0049): its last run failed, it cannot be analysed,
+     * or it was stopped as several documents. Not while a run is queued or under way.
+     */
+    boolean enterableByHand(UUID organizationId, UUID documentId);
 }

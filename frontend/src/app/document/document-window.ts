@@ -13,6 +13,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -27,10 +28,14 @@ import {
   DocumentResponse,
   DocumentsService,
   DocumentSummary,
+  InvoiceDetail,
+  InvoicesService,
 } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
+import { editFields, valueGroups } from '../invoice/invoice-values';
 import { Organizations } from '../organization/organizations';
+import { FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
 import {
   ROUND_OVERLAY,
   ROUND_OVERLAY_PANE,
@@ -38,7 +43,9 @@ import {
   UiAlert,
   UiButton,
   UiDialogs,
+  UiFormField,
   UiIcon,
+  UiInput,
   UiMenu,
   UiMenuItem,
   UiMenuTrigger,
@@ -99,6 +106,21 @@ interface Action {
   run: () => void;
 }
 
+/** The date fields of an entry, which get an example. */
+const ENTRY_DATES = new Set([
+  'identity.invoiceDate',
+  'identity.deliveryDate',
+  'identity.servicePeriodStart',
+  'identity.servicePeriodEnd',
+]);
+
+/** What an entered invoice needs at least, with what is said when it is missing (ADR 0049). */
+const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
+  'identity.invoiceNumber': () => $localize`Please enter the invoice number.`,
+  'identity.invoiceDate': () => $localize`Please enter the invoice date, such as 16.11.2026.`,
+  'sender.name': () => $localize`Please enter the sender's name.`,
+};
+
 /**
  * A document of the inbox in a window (#267, ADR 0031; design canvas "Belegfenster A"): its pages,
  * what is known about it and what a member may decide about it. A possible duplicate is compared
@@ -114,7 +136,9 @@ interface Action {
     PdfPages,
     UiAlert,
     UiButton,
+    UiFormField,
     UiIcon,
+    UiInput,
     UiMenu,
     UiMenuItem,
     UiMenuTrigger,
@@ -129,7 +153,7 @@ interface Action {
       "pages.full() ? 'h-dvh w-screen' : 'w-320 max-w-[calc(100vw-1.5rem)] ' + (comparing() ? 'max-h-[calc(100dvh-1.5rem)] ' : 'h-[calc(100dvh-1.5rem)] ') + round",
     '[style.scroll-padding-top.px]': 'headerHeight()',
     // On a phone the decisions stick to the bottom: what is focused is scrolled clear of them too.
-    '[class.max-md:scroll-pb-24]': 'ownActions().length > 0',
+    '[class.max-md:scroll-pb-24]': 'ownActions().length > 0 || entering()',
   },
   template: `
     <!-- Above the page toolbar, which comes after it and scrolls under it on a phone. Stays in view
@@ -323,75 +347,163 @@ interface Action {
             [class]="pagesRegionClasses"
           >
             <div class="flex flex-col gap-4.5 p-5">
-              @if (inDoubt()) {
-                <ui-alert tone="attention">
-                  <div class="flex flex-col gap-2">
-                    <strong i18n>Possibly a duplicate</strong>
-                    <span class="font-normal">{{ doubt() }}</span>
-                    @if (document.duplicateOf) {
-                      <button
-                        id="compare"
-                        uiButton="secondary"
-                        size="small"
-                        type="button"
-                        class="mt-1 self-start"
-                        (click)="compare()"
-                        i18n
+              @if (entering()) {
+                <!-- The invoice the analysis cannot read, field by field as the edit form has them
+                     (#348, ADR 0049, design canvas version 126, "Gestoppter Beleg"). -->
+                <form
+                  id="invoice-entry"
+                  class="flex flex-col gap-4"
+                  aria-labelledby="entry-title"
+                  novalidate
+                  (submit)="$event.preventDefault(); saveEntry()"
+                  (keydown.escape)="escapeEntry($event)"
+                >
+                  <h3 id="entry-title" class="font-bold" i18n>Enter the invoice by hand</h3>
+                  <p class="text-sm text-muted" i18n>
+                    Values marked * are needed. Everything else as it stands on the document.
+                  </p>
+                  @if (entryRepeats()) {
+                    <div id="entry-repeats" tabindex="-1" class="outline-none">
+                      <ui-alert tone="danger" i18n
+                        >This invoice is here already: the same sender, number and date.</ui-alert
                       >
-                        Compare with the original
-                      </button>
-                    }
-                    @if (!canEdit()) {
-                      <span class="font-normal" i18n
-                        >Accountants, administrators and owners decide whether it stays.</span
-                      >
+                    </div>
+                  }
+                  <!-- Grouped as the edit form is: the identity open, the others to open (product
+                       owner, 2026-11-25). -->
+                  <div class="overflow-hidden rounded-lg border border-subtle">
+                    @for (group of entryGroups(); track group.key) {
+                      <div class="border-subtle not-first:border-t">
+                        <h4>
+                          <button
+                            type="button"
+                            [id]="'entry-head-' + group.key"
+                            class="flex w-full cursor-pointer items-center gap-2 bg-ground px-3.5 py-2.5 text-left font-mono text-xs tracking-wider text-muted uppercase hover:bg-subtle hover:text-ink"
+                            [class]="insetOutline"
+                            [attr.aria-expanded]="entryOpen().has(group.key)"
+                            [attr.aria-controls]="'entry-group-' + group.key"
+                            (click)="toggleEntryGroup(group.key)"
+                          >
+                            <ui-icon
+                              name="expand"
+                              [size]="14"
+                              class="shrink-0 transition-transform motion-reduce:transition-none"
+                              [class.-rotate-90]="!entryOpen().has(group.key)"
+                            />
+                            <span class="flex-1">{{ group.label }}</span>
+                          </button>
+                        </h4>
+                        @if (entryOpen().has(group.key)) {
+                          <fieldset
+                            [id]="'entry-group-' + group.key"
+                            class="flex flex-col gap-3 border-t border-subtle px-3.5 py-3.5"
+                          >
+                            <legend class="sr-only">{{ group.label }}</legend>
+                            @for (field of group.fields; track field.field) {
+                              <ui-form-field
+                                [label]="field.label"
+                                [required]="field.needed"
+                                [hint]="field.hint"
+                                [error]="entryError(field.field)"
+                              >
+                                <input
+                                  uiInput
+                                  [attr.data-field]="field.field"
+                                  [attr.aria-required]="field.needed || null"
+                                  maxlength="500"
+                                  [value]="entry()[field.field] ?? ''"
+                                  (input)="typeEntry(field.field, $any($event.target).value)"
+                                />
+                              </ui-form-field>
+                            }
+                          </fieldset>
+                        }
+                      </div>
                     }
                   </div>
-                </ui-alert>
-              }
-              <!-- A copy in doubt is decided on first; the analysis stops only a document kept. -->
-              @if (!inDoubt() && !document.discardedAt && actionReason(); as reason) {
-                <ui-alert tone="attention">
-                  <div class="flex flex-col gap-2">
-                    <strong i18n>Action needed</strong>
-                    <span class="font-normal">{{ reason }}</span>
-                    <!-- The same invoice in another file: compared as a copy is (#343). -->
-                    @if (repeatedDocumentId()) {
-                      <button
-                        id="compare"
-                        uiButton="secondary"
-                        size="small"
-                        type="button"
-                        class="mt-1 self-start"
-                        (click)="compare()"
-                        i18n
-                      >
-                        Compare with the original
-                      </button>
-                    }
-                  </div>
-                </ui-alert>
-              }
-              <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
-                <dt class="text-xs text-muted" i18n>Uploaded by</dt>
-                <dd class="wrap-anywhere">{{ uploader(document) }}</dd>
-                <dt class="text-xs text-muted" i18n>On</dt>
-                <dd>{{ document.uploadedAt | date: 'short' }}</dd>
-                <dt class="text-xs text-muted" i18n>Checksum</dt>
-                <!-- Its ends tell files apart at a glance; the whole is in the audit log. -->
-                <dd class="font-mono text-xs">{{ shortChecksum }}</dd>
-                @if (document.invoiceChecked) {
-                  <dt class="text-xs text-muted" i18n>Invoice</dt>
-                  <dd i18n>Checked: the document stays until the check is taken back.</dd>
+                </form>
+              } @else {
+                @if (inDoubt()) {
+                  <ui-alert tone="attention">
+                    <div class="flex flex-col gap-2">
+                      <strong i18n>Possibly a duplicate</strong>
+                      <span class="font-normal">{{ doubt() }}</span>
+                      @if (document.duplicateOf) {
+                        <button
+                          id="compare"
+                          uiButton="secondary"
+                          size="small"
+                          type="button"
+                          class="mt-1 self-start"
+                          (click)="compare()"
+                          i18n
+                        >
+                          Compare with the original
+                        </button>
+                      }
+                      @if (!canEdit()) {
+                        <span class="font-normal" i18n
+                          >Accountants, administrators and owners decide whether it stays.</span
+                        >
+                      }
+                    </div>
+                  </ui-alert>
                 }
-                @if (document.discardedAt; as discardedAt) {
-                  <dt class="text-xs text-muted" i18n>In the trash</dt>
-                  <dd i18n>
-                    since {{ discardedAt | date: 'mediumDate' }}, deleted after
-                    {{ lastDay(discardedAt) }}
-                  </dd>
+                <!-- A copy in doubt is decided on first; the analysis stops only a document kept. -->
+                <!-- The analysis cannot read it: said, with what a person can do then (ADR 0049). -->
+                @if (unread(); as unread) {
+                  <ui-alert tone="attention">
+                    <div class="flex flex-col gap-2">
+                      <span class="font-normal">{{ unread }}</span>
+                      @if (enterable()) {
+                        <span class="font-normal" i18n>You can enter the invoice by hand.</span>
+                      }
+                    </div>
+                  </ui-alert>
                 }
-              </dl>
+                @if (!inDoubt() && !document.discardedAt && actionReason(); as reason) {
+                  <ui-alert tone="attention">
+                    <div class="flex flex-col gap-2">
+                      <strong i18n>Action needed</strong>
+                      <span class="font-normal">{{ reason }}</span>
+                      <!-- The same invoice in another file: compared as a copy is (#343). -->
+                      @if (repeatedDocumentId()) {
+                        <button
+                          id="compare"
+                          uiButton="secondary"
+                          size="small"
+                          type="button"
+                          class="mt-1 self-start"
+                          (click)="compare()"
+                          i18n
+                        >
+                          Compare with the original
+                        </button>
+                      }
+                    </div>
+                  </ui-alert>
+                }
+                <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
+                  <dt class="text-xs text-muted" i18n>Uploaded by</dt>
+                  <dd class="wrap-anywhere">{{ uploader(document) }}</dd>
+                  <dt class="text-xs text-muted" i18n>On</dt>
+                  <dd>{{ document.uploadedAt | date: 'short' }}</dd>
+                  <dt class="text-xs text-muted" i18n>Checksum</dt>
+                  <!-- Its ends tell files apart at a glance; the whole is in the audit log. -->
+                  <dd class="font-mono text-xs">{{ shortChecksum }}</dd>
+                  @if (document.invoiceChecked) {
+                    <dt class="text-xs text-muted" i18n>Invoice</dt>
+                    <dd i18n>Checked: the document stays until the check is taken back.</dd>
+                  }
+                  @if (document.discardedAt; as discardedAt) {
+                    <dt class="text-xs text-muted" i18n>In the trash</dt>
+                    <dd i18n>
+                      since {{ discardedAt | date: 'mediumDate' }}, deleted after
+                      {{ lastDay(discardedAt) }}
+                    </dd>
+                  }
+                </dl>
+              }
             </div>
           </aside>
           <!-- Under the details on a wide screen; across the window's bottom in one column. None
@@ -422,6 +534,38 @@ interface Action {
                   {{ action.label }}
                 </button>
               }
+            </div>
+          }
+          @if (entering()) {
+            <!-- Where the decisions stand, as tall as they are, so the lines still meet. -->
+            <div
+              role="group"
+              aria-label="Entering the invoice"
+              i18n-aria-label
+              class="z-10 flex flex-wrap items-center justify-between gap-2 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card md:border-l max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
+            >
+              <button
+                uiButton="secondary"
+                size="small"
+                type="button"
+                class="max-md:w-full"
+                (click)="cancelEntry()"
+                i18n
+              >
+                Cancel
+              </button>
+              <!-- The form's own submit, though it stands in the bar. -->
+              <button
+                uiButton="primary"
+                size="small"
+                type="submit"
+                form="invoice-entry"
+                class="max-md:w-full"
+                [attr.aria-disabled]="busy() || null"
+                i18n
+              >
+                Save
+              </button>
             </div>
           }
         }
@@ -496,6 +640,7 @@ export class DocumentWindow {
   private readonly organizations = inject(Organizations);
   private readonly dialogs = inject(UiDialogs);
   private readonly locale = inject(LOCALE_ID);
+  private readonly invoices = inject(InvoicesService);
   private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
   private readonly page = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -574,7 +719,7 @@ export class DocumentWindow {
 
   /** The decisions on this document, by its state and what the member may do. */
   protected readonly ownActions = computed<Action[]>(() => {
-    if (!this.canEdit()) {
+    if (!this.canEdit() || this.entering()) {
       return [];
     }
     if (this.document.discardedAt) {
@@ -605,6 +750,19 @@ export class DocumentWindow {
     };
     // A checked invoice keeps its document until the check is taken back (ADR 0046).
     const discards = this.document.invoiceChecked ? [] : [discard];
+    // The analysis cannot read it: a person enters its invoice (#348, ADR 0049).
+    if (this.enterable()) {
+      return [
+        {
+          id: 'enter-by-hand',
+          // Short, so it stands beside the trash in one line; the alert above says what is entered.
+          label: $localize`Enter by hand`,
+          variant: 'primary',
+          run: () => this.startEntry(),
+        },
+        ...discards,
+      ];
+    }
     // The analysis stopped it as no invoice or a repeat: a person may say it is one (#348, ADR 0048).
     if (!this.inDoubt() && this.stoppedAs()) {
       return [
@@ -709,6 +867,9 @@ export class DocumentWindow {
   private loadingOriginalFile = false;
 
   constructor() {
+    // Typed values are not lost to a click beside the window, nor a decision under way: derived
+    // here, so no path leaves it open while either holds.
+    effect(() => (this.ref.disableClose = this.entering() || this.busy()));
     // Measured, not assumed: a long name or larger text makes the header taller.
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') {
@@ -929,6 +1090,165 @@ export class DocumentWindow {
     );
   }
 
+  /**
+   * Whether a person may enter the invoice by hand (ADR 0049): the analysis failed, cannot read the
+   * file, or took it for several documents.
+   */
+  protected readonly enterable = computed(() => {
+    if (!this.canEdit() || this.document.discardedAt || this.inDoubt()) {
+      return false;
+    }
+    const state = this.analysisOf(this.document)?.state;
+    return (
+      state === 'FAILED' ||
+      state === 'CANNOT_BE_ANALYSED' ||
+      state === 'SEVERAL_DOCUMENTS' ||
+      this.document.actionReason === 'SEVERAL_DOCUMENTS'
+    );
+  });
+
+  /** Why the analysis gave no invoice of a file it could not read; the stops say theirs. */
+  protected readonly unread = computed(() => {
+    const analysis = this.analysisOf(this.document);
+    return !this.document.discardedAt &&
+      (analysis?.state === 'FAILED' || analysis?.state === 'CANNOT_BE_ANALYSED')
+      ? analysisLine(analysis).text
+      : null;
+  });
+
+  protected readonly entering = signal(false);
+  /** What a person typed, by field. */
+  protected readonly entry = signal<Record<string, string>>({});
+  private readonly entryTried = signal(false);
+  protected readonly entryRepeats = signal(false);
+  /** The groups of the entry form that are open: the identity, what is entered first. */
+  protected readonly entryOpen = signal<ReadonlySet<string>>(new Set(['identity']));
+  protected readonly insetOutline = FOCUS_OUTLINE_INSET;
+
+  protected toggleEntryGroup(key: string): void {
+    this.entryOpen.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(key)) {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
+  /** The fields of the edit form, for an invoice of which nothing is read yet. */
+  protected readonly entryGroups = computed(() => {
+    const empty: InvoiceDetail = {
+      id: '',
+      documentId: this.document.id,
+      fileName: this.document.fileName,
+      arrivedAt: this.document.uploadedAt,
+      status: 'ANALYSED',
+      averageConfidence: 0,
+      averageThreshold: 0,
+      minimumThreshold: 0,
+      values: [],
+      changes: [],
+      enteredByHand: true,
+    };
+    return valueGroups(empty, this.locale)
+      .filter((group) => group.key !== 'document')
+      .map((group) => ({
+        key: group.key,
+        label: group.label,
+        fields: editFields(group, empty).map((field) => ({
+          ...field,
+          needed: !!ENTRY_NEEDED[field.field],
+          // Shown before anything is typed: an empty date field gives no example to follow.
+          hint: ENTRY_DATES.has(field.field) ? $localize`Such as 16.11.2026` : undefined,
+        })),
+      }));
+  });
+
+  protected entryError(field: string): string | null {
+    const needed = ENTRY_NEEDED[field];
+    return needed && this.entryTried() && !(this.entry()[field] ?? '').trim() ? needed() : null;
+  }
+
+  protected typeEntry(field: string, text: string): void {
+    this.entry.update((entry) => ({ ...entry, [field]: text }));
+  }
+
+  private startEntry(): void {
+    this.entering.set(true);
+    this.entryTried.set(false);
+    this.entryRepeats.set(false);
+    this.entryOpen.set(new Set(['identity']));
+    this.message.set(null);
+    this.focusSelector('[data-field="identity.invoiceNumber"]');
+  }
+
+  /** Esc leaves the form only, not the window: the window's own Esc never sees it. */
+  protected escapeEntry(event: Event): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.cancelEntry();
+  }
+
+  /** Back to the decisions; what was typed is dropped. */
+  protected cancelEntry(): void {
+    this.entering.set(false);
+    this.entry.set({});
+    this.focus('enter-by-hand');
+  }
+
+  protected async saveEntry(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    const values = Object.fromEntries(
+      Object.entries(this.entry())
+        .map(([field, text]) => [field, text.trim()])
+        .filter(([, text]) => text),
+    );
+    const missing = Object.keys(ENTRY_NEEDED).filter((field) => !values[field]);
+    if (missing.length > 0) {
+      this.entryTried.set(true);
+      // A needed value in a closed group is opened, so its field and its error are seen.
+      this.entryOpen.update(
+        (open) => new Set([...open, ...missing.map((field) => field.split('.')[0])]),
+      );
+      this.focusSelector(`[data-field="${missing[0]}"]`);
+      return;
+    }
+    this.entryRepeats.set(false);
+    await this.act(
+      async () => {
+        try {
+          return await firstValueFrom(
+            this.invoices.enterInvoice({ documentId: this.document.id, values }),
+          );
+        } catch (error) {
+          const failure = apiFailure(error);
+          if (
+            failure.kind === 'rejected' &&
+            failure.status === HttpStatusCode.UnprocessableEntity
+          ) {
+            // The same invoice is there already (ADR 0047): said at the form, which stays to
+            // correct what was typed.
+            return null;
+          }
+          throw error;
+        }
+      },
+      (answer) => {
+        if (answer === null) {
+          this.entryRepeats.set(true);
+          this.focus('entry-repeats');
+          return;
+        }
+        this.ref.close({
+          notice: $localize`“${this.document.fileName}:fileName:” has its invoice now.`,
+          document: { ...this.document, actionReason: null },
+        });
+      },
+    );
+  }
+
   /** Why the analysis stopped the document, if a person may take it as an invoice all the same. */
   private stoppedAs(): 'NOT_AN_INVOICE' | 'REPEATS_INVOICE' | null {
     // The document's own reason first: the analysis the list gave may be older. Only a document
@@ -1114,12 +1434,10 @@ export class DocumentWindow {
       return;
     }
     this.busy.set(true);
-    this.ref.disableClose = true;
     this.message.set(null);
     try {
       const answer = await call();
       if (!this.destroyRef.destroyed) {
-        this.ref.disableClose = false;
         await done(answer);
       }
     } catch (error) {
@@ -1132,7 +1450,6 @@ export class DocumentWindow {
         (failure.status === HttpStatusCode.Conflict || failure.status === HttpStatusCode.NotFound)
       ) {
         // Decided by someone else meanwhile: the list shows how it is now.
-        this.ref.disableClose = false;
         this.ref.close({
           notice: $localize`“${subject}:fileName:” was changed by someone else meanwhile. The list shows it as it is now.`,
         });
@@ -1149,7 +1466,6 @@ export class DocumentWindow {
       }
       this.fail(apiFailureMessage(failure));
     } finally {
-      this.ref.disableClose = false;
       if (!this.destroyRef.destroyed) {
         this.busy.set(false);
       }
@@ -1165,6 +1481,10 @@ export class DocumentWindow {
   /** Once the change is drawn, so focus never falls back to the page behind the window. */
   private focus(id: string): void {
     afterNextRender(() => this.page.getElementById(id)?.focus(), { injector: this.injector });
+  }
+
+  private focusSelector(selector: string): void {
+    focusOnceDrawn(this.page, selector, this.injector);
   }
 
   private async loadFile(): Promise<void> {

@@ -48,6 +48,14 @@ public class Invoices {
      * @return the invoice's id
      */
     public UUID record(AnalysedInvoice invoice) {
+        return record(invoice, null, null);
+    }
+
+    /**
+     * @param userId the person who entered the invoice by hand (ADR 0049), whom the audit entry names and says so of;
+     *     null for a run of the analysis. The caller makes sure the document has no invoice yet.
+     */
+    UUID record(AnalysedInvoice invoice, @Nullable UUID userId, @Nullable String role) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("An invoice is recorded in the transaction that ends its run");
         }
@@ -98,14 +106,18 @@ public class Invoices {
             write(id, invoice, hash);
         }
         // After the rows: what changed is locked before the organization's audit chain, as everywhere (AuditLog).
+        var after = new LinkedHashMap<String, Object>(recorded(id));
+        if (userId != null) {
+            after.put("enteredByHand", true);
+        }
         events.publishEvent(new AuditEvent(
                 invoice.organizationId(),
-                null,
-                null,
+                userId,
+                role,
                 existing == null ? "invoice.created" : "invoice.analysed_again",
                 new AuditEvent.Target("invoice", id),
                 before,
-                recorded(id)));
+                after));
         return id;
     }
 
