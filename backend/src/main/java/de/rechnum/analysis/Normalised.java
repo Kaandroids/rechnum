@@ -37,6 +37,24 @@ record Normalised(@Nullable String value, @Nullable Doubt doubt) {
         /** Not built as a German tax number is. */
         NOT_A_TAX_NUMBER,
         /** A country rechnum does not know by this name. */
-        UNKNOWN_COUNTRY
+        UNKNOWN_COUNTRY,
+        /** Not an amount in any notation rechnum reads. */
+        NOT_AN_AMOUNT,
+        /** Digits that read as two different amounts, such as 1.234: a thousand in German, one and a bit in English. */
+        AMBIGUOUS_AMOUNT,
+        /** Not a percentage. */
+        NOT_A_RATE,
+        /** A sign several currencies use, such as $ alone. */
+        AMBIGUOUS_CURRENCY,
+        /** Not a currency rechnum knows by this sign or code. */
+        UNKNOWN_CURRENCY,
+        /** Not a number of days. */
+        NOT_DAYS,
+        /** Not built as an IBAN is. */
+        NOT_AN_IBAN,
+        /** An IBAN whose check digits do not fit: mistyped or misread. */
+        IBAN_CHECK_DIGITS,
+        /** Not built as a BIC is. */
+        NOT_A_BIC
     }
 }
