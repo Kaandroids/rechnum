@@ -46,6 +46,19 @@ final class TaxIds {
 
     private TaxIds() {}
 
+    /**
+     * Whether a VAT id's prefix or a country's code names a member state of the EU, Northern Ireland's goods included:
+     * the prefixes VIES knows, and GR, which VAT ids write EL.
+     */
+    static boolean inTheEu(String code) {
+        return NATIONAL.containsKey(code) || code.equals("GR");
+    }
+
+    /** The country a VAT id's prefix names, as its ISO code: Greece's VAT ids say EL, its country code is GR. */
+    static String country(String prefix) {
+        return prefix.equals("EL") ? "GR" : prefix;
+    }
+
     /** Without spaces and in capitals, such as {@code DE811111113}; doubtful if it is not built as one is. */
     static Normalised vatId(String printed) {
         var id = SEPARATORS.matcher(Printed.plain(printed)).replaceAll("").toUpperCase(Locale.ROOT);
