@@ -14,3 +14,8 @@ alter table invoices add column tax_case text;
 alter table invoices add column tax_case_reasons jsonb;
 alter table invoices add constraint invoices_tax_case_check check ((tax_case is null) = (tax_case_reasons is null));
 grant update (tax_case, tax_case_reasons) on invoices to rechnum_app;
+
+-- The invoice a run's end found the document to repeat, recorded by another run while call B read this one (ADR 0050).
+-- Kept with the run, apart from what its repeat step found, which stays as that step gave it.
+alter table analysis_runs add column repeats_invoice uuid;
+grant update (repeats_invoice) on analysis_runs to rechnum_app;

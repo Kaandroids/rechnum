@@ -43,6 +43,7 @@ class AnalysisResults {
         var organizationId = member.organizationId();
         var lastRuns = jdbc.sql("""
                         select distinct on (r.document_id) r.document_id, r.status, r.cannot_be_analysed,
+                               r.repeats_invoice,
                                gate.output ->> 'result' as gate,
                                repeat.output ->> 'result' as repeat, repeat.output ->> 'invoice' as repeats,
                                read.output #>> '{document,kind,value}' as kind
@@ -67,9 +68,10 @@ class AnalysisResults {
                         row.getString("status"),
                         row.getString("cannot_be_analysed"),
                         row.getString("gate"),
+                        // As the repeat step found it, or as the run's end found it later (ADR 0050).
                         Repetition.Result.REPEATS_INVOICE.name().equals(row.getString("repeat"))
                                 ? UUID.fromString(row.getString("repeats"))
-                                : null,
+                                : row.getObject("repeats_invoice", UUID.class),
                         row.getString("kind")))
                 .list();
         var invoicesOf = invoices.ofDocuments(

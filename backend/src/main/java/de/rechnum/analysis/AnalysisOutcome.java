@@ -22,6 +22,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * What a run that is done leaves behind (ADR 0039): the document's invoice if the run passed the gate, or else why the
@@ -90,12 +91,11 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 repeats = true;
                 repeatsInvoice = meanwhile.get().toString();
                 invoice = null;
-                // The run ends as the repeat step would have ended it, so the inbox says so.
-                jdbc.sql("""
-                                update analysis_steps
-                                set output = jsonb_set(jsonb_set(output, '{result}', '"REPEATS_INVOICE"'),
-                                                       '{invoice}', to_jsonb(cast(? as text)))
-                                where tenant_id = ? and run_id = ? and step = 'repeat'""").params(repeatsInvoice, organizationId, runId).update();
+                // The run ends as the repeat step would have ended it, so the inbox says so. Kept with the run: the
+                // repeat step's output stays as the step gave it, the evidence of what it found.
+                jdbc.sql("update analysis_runs set repeats_invoice = ? where tenant_id = ? and id = ?")
+                        .params(meanwhile.get(), organizationId, runId)
+                        .update();
             }
         }
         // A document a step stopped asks for a person's action and says why; one let through no longer does, whatever
@@ -190,7 +190,6 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                     continue;
                 }
                 var answer = read.get(group).get(field);
-                var place = places.path(group).path(field);
                 values.add(new Value(
                         group + "." + field,
                         text(answer.path("text")),
@@ -199,18 +198,8 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                                 ? answer.get("value").asString()
                                 : text(normalised.path(group).path(field).path("value")),
                         judged.get("confidence").asInt(),
-                        judged.get("doubts")
-                                .valueStream()
-                                .map(JsonNode::asString)
-                                .toList(),
-                        place.path("status").asString("").equals("FOUND")
-                                ? new Place(
-                                        place.get("page").asInt(),
-                                        place.get("x").asDouble(),
-                                        place.get("y").asDouble(),
-                                        place.get("width").asDouble(),
-                                        place.get("height").asDouble())
-                                : null));
+                        doubts(judged),
+                        place(places.path(group).path(field))));
             }
         }
         var computed = new ArrayList<Computed>();
@@ -218,7 +207,8 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
         var judged = assessed.at("/amounts/values");
         if (amounts != null && amountValues != null && judged.isObject()) {
             var placesB = places.path(ValuePlaces.CALL_B);
-            CallBValues.printed(amounts).forEach((path, printed) -> {
+            var printedB = CallBValues.printed(amounts);
+            printedB.forEach((path, printed) -> {
                 var asData = CallBValues.at(amountValues, path);
                 values.add(new Value(
                         path,
@@ -252,7 +242,7 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 if (!value.field().contains("[")
                         && judged.has(value.field())
                         && !more.isEmpty()
-                        && !CallBValues.printed(amounts).containsKey(value.field())) {
+                        && !printedB.containsKey(value.field())) {
                     var all = new ArrayList<>(value.doubts());
                     more.stream().filter(doubt -> !all.contains(doubt)).forEach(all::add);
                     values.set(
@@ -269,7 +259,8 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
             var hint = amountValues.path("taxCase");
             if (hint.path("case").isString()) {
                 taxCase = new TaxCase(
-                        hint.get("case").asString(), hint.get("reasons").toString());
+                        hint.get("case").asString(),
+                        inKeyOrder(hint.get("reasons")).toString());
             }
         }
         return new AnalysedInvoice(
@@ -283,6 +274,17 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 values,
                 computed,
                 taxCase);
+    }
+
+    // Each reason's keys in one order: a run's step outputs come back from jsonb in its own order, and the same
+    // reasons must be the same text, as the invoice's hash proves them (ADR 0050).
+    private static JsonNode inKeyOrder(JsonNode reasons) {
+        var ordered = JsonNodeFactory.instance.arrayNode();
+        for (var reason : reasons) {
+            var entry = ordered.addObject();
+            reason.propertyNames().stream().sorted().forEach(key -> entry.set(key, reason.get(key)));
+        }
+        return ordered;
     }
 
     private static List<String> doubts(JsonNode judged) {
