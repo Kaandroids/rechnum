@@ -234,6 +234,8 @@ class Assessment implements AnalysisStep {
                         : places.path(path).path("status").asString("")) {
                     case "NOT_FOUND" -> doubts.add(Doubt.NOT_ON_THE_DOCUMENT.name());
                     case "NO_TEXT" -> doubts.add(Doubt.PAGE_WITHOUT_TEXT.name());
+                    // Typed by a person (ADR 0045): not looked for on the document.
+                    case ReadingCorrections.BY_A_PERSON -> {}
                     case "FOUND", "" -> {
                         if (!path.equals("supply.description")
                                 && !places.path(path).has("status")) {

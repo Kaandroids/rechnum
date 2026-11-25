@@ -197,18 +197,23 @@ final class AmountChecks {
     // The rates' parts add up to the total, where every rate has the part, one rate too: one cent for each rate.
     private static void addsUp(
             JsonNode rates, String part, @Nullable BigDecimal total, String field, List<Finding> findings) {
-        if (total == null || rates.isEmpty()) {
+        // A rate with nothing in it, as one a person emptied or left out among the rates they gave, is no rate.
+        var given = rates.valueStream()
+                .filter(rate -> List.of("rate", "net", "tax").stream()
+                        .anyMatch(name -> rate.path(name).isObject()))
+                .toList();
+        if (total == null || given.isEmpty()) {
             return;
         }
         var sum = BigDecimal.ZERO;
-        for (var rate : rates) {
+        for (var rate : given) {
             var value = number(rate.path(part));
             if (value == null) {
                 return;
             }
             sum = sum.add(value);
         }
-        if (sum.subtract(total).abs().compareTo(CENT.multiply(BigDecimal.valueOf(rates.size()))) > 0) {
+        if (sum.subtract(total).abs().compareTo(CENT.multiply(BigDecimal.valueOf(given.size()))) > 0) {
             findings.add(new Finding(
                     Failed.RATES_DO_NOT_ADD_UP,
                     List.of(field, "amounts.rates"),

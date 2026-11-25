@@ -19,9 +19,9 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * A person's corrections applied to what call A read (ADR 0045): each replaces the model's text of its field, and the
- * normalisation and the assessment run again on that, by the rules that judged the reading. The model is not asked; a
- * corrected value counts as certain and has no place on the document to be searched for.
+ * A person's corrections applied to what call A and call B read (ADR 0045, 0050): each replaces the model's text of its
+ * field, and the normalisation and the assessment run again on that, by the rules that judged the reading. The model is
+ * not asked; a corrected value counts as certain and has no place on the document to be searched for.
  */
 @Component
 class ReadingCorrections implements InvoiceJudge {
@@ -32,11 +32,15 @@ class ReadingCorrections implements InvoiceJudge {
     /** The place of a corrected value: a person typed it, so it is not looked for on the document. */
     static final String BY_A_PERSON = "BY_A_PERSON";
 
+    // Marks the outputs of an empty reading (ADR 0049): not a run's, so call B's empty answer stands for nothing read.
+    private static final String BY_HAND = "byHand";
+
     private final JdbcClient jdbc;
     private final JsonMapper json;
     private final Assessment assessment;
     // The fields call A reads, as the version the analysis asks with names them.
     private final JsonNode schema;
+    private final AmountCorrections amountCorrections;
 
     ReadingCorrections(JdbcClient jdbc, JsonMapper json, Assessment assessment) {
         this.jdbc = jdbc;
@@ -44,6 +48,8 @@ class ReadingCorrections implements InvoiceJudge {
         this.assessment = assessment;
         this.schema = Prompt.load(DocumentReading.PROMPT, DocumentReading.VERSION, json)
                 .schema();
+        this.amountCorrections = new AmountCorrections(
+                Prompt.load(AmountReading.PROMPT, AmountReading.VERSION, json).schema());
     }
 
     /**
@@ -52,17 +58,29 @@ class ReadingCorrections implements InvoiceJudge {
      */
     @Override
     public AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections) {
+        amountCorrections.requireChoices(corrections);
         return corrected(organizationId, documentId, reading(organizationId, documentId), corrections);
     }
 
     @Override
     public Set<String> changeable(UUID organizationId, UUID documentId) {
-        var read = reading(organizationId, documentId).get("read");
+        var reading = reading(organizationId, documentId);
+        var read = reading.get("read");
         var fields = new LinkedHashSet<String>();
         for (var group : GROUPS) {
             read.path(group).propertyNames().forEach(field -> fields.add(group + "." + field));
         }
+        // Call B's too, where the reading has them: an invoice judged before call B was read has none (ADR 0050).
+        var amounts = reading.get("amounts");
+        if (amounts != null) {
+            fields.addAll(amountCorrections.changeable(amounts));
+        }
         return fields;
+    }
+
+    @Override
+    public boolean isChoice(String field) {
+        return amountCorrections.isChoice(field);
     }
 
     @Override
@@ -107,6 +125,7 @@ class ReadingCorrections implements InvoiceJudge {
         document.putObject("kind").put("value", "RECHNUNG").put("confidence", 100);
         document.putObject("severalDocuments").put("value", false).put("confidence", 100);
         var places = json.createObjectNode();
+        places.putObject(ValuePlaces.CALL_B);
         for (var group : GROUPS) {
             var fields = read.putObject(group);
             places.putObject(group);
@@ -116,7 +135,17 @@ class ReadingCorrections implements InvoiceJudge {
         var assessed = json.createObjectNode();
         assessed.putObject("thresholds").put("average", thresholds.average()).put("minimum", thresholds.minimum());
         assessed.put("arrivedOn", assessment.arrivedOn(documentId).toString());
-        return Map.of("read", read, "locate", places, "assess", assessed);
+        return Map.of(
+                "read",
+                read,
+                "locate",
+                places,
+                "assess",
+                assessed,
+                "amounts",
+                amountCorrections.empty(),
+                BY_HAND,
+                json.getNodeFactory().booleanNode(true));
     }
 
     /**
@@ -158,7 +187,7 @@ class ReadingCorrections implements InvoiceJudge {
         var read = outputs.get("read");
         var places = outputs.get("locate");
         var assessed = outputs.get("assess");
-        var amounts = outputs.get("amounts");
+        var answer = outputs.get("amounts");
         var correctedRead = (ObjectNode) read.deepCopy();
         var correctedPlaces = (ObjectNode) places.deepCopy();
         corrections.forEach((field, text) -> {
@@ -177,6 +206,19 @@ class ReadingCorrections implements InvoiceJudge {
             }
             correctedPlaces.withObjectProperty(parts[0]).putObject(parts[1]).put("status", BY_A_PERSON);
         });
+        // Call B's corrections applied to its answer, as call A's to its reading.
+        JsonNode amounts = null;
+        if (answer != null) {
+            var placesB = places.path(ValuePlaces.CALL_B).isObject()
+                    ? (ObjectNode) places.get(ValuePlaces.CALL_B).deepCopy()
+                    : json.createObjectNode();
+            amounts = amountCorrections.apply(answer, corrections, placesB);
+            correctedPlaces.set(ValuePlaces.CALL_B, placesB);
+            if (outputs.containsKey(BY_HAND) && placesB.isEmpty()) {
+                // Entered by hand without amounts: nothing to judge them or the tax case by, as before call B.
+                amounts = null;
+            }
+        }
         var normalised = json.valueToTree(Normalisation.normalise(correctedRead));
         var thresholds = new Thresholds(
                 assessed.at("/thresholds/average").asInt(),
@@ -192,7 +234,7 @@ class ReadingCorrections implements InvoiceJudge {
             judgedAmounts = Assessment.amounts(
                     amounts,
                     amountValues,
-                    places.path(ValuePlaces.CALL_B),
+                    correctedPlaces.path(ValuePlaces.CALL_B),
                     correctedRead,
                     (JsonNode) normalised,
                     thresholds);

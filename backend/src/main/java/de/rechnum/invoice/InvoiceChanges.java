@@ -84,15 +84,21 @@ class InvoiceChanges {
             throw new UnknownFieldException();
         }
         var standing = new HashMap<String, @Nullable String>();
-        jdbc.sql("select field, printed from invoice_fields where tenant_id = ? and invoice_id = ?")
+        var asData = new HashMap<String, @Nullable String>();
+        jdbc.sql("select field, printed, value from invoice_fields where tenant_id = ? and invoice_id = ?")
                 .params(organizationId, invoiceId)
-                .query((row, number) -> standing.put(row.getString("field"), row.getString("printed")))
+                .query((row, number) -> {
+                    asData.put(row.getString("field"), row.getString("value"));
+                    return standing.put(row.getString("field"), row.getString("printed"));
+                })
                 .list();
         var changed = new ArrayList<String>();
         values.forEach((field, given) -> {
             var after = blank(given) ? null : given.strip();
             var before = standing.get(field);
-            if (Objects.equals(before, after)) {
+            // A choice, such as the payment method, is given as its value, not as the text it was read from (ADR 0050).
+            if (Objects.equals(before, after)
+                    || (judge.isChoice(field) && after != null && after.equals(asData.get(field)))) {
                 return;
             }
             jdbc.sql("""

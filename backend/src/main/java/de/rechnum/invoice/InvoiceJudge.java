@@ -16,16 +16,24 @@ public interface InvoiceJudge {
      * is not asked again. A correction of a field the reading no longer has, as after a new version of call A, no
      * longer applies and is left out. A document no run judged is judged from an empty reading (ADR 0049).
      *
-     * @param corrections each field's text as a person gave it, by field such as {@code identity.invoiceNumber}; null
-     *     where the value is not on the document
+     * @param corrections each field's text as a person gave it, by field such as {@code identity.invoiceNumber} or
+     *     {@code amounts.rates[0].net}; for a choice such as {@code payment.method}, one of its options; null where the
+     *     value is not on the document
+     * @throws NotAChoiceException if a choice is given as other than one of its options
      */
     AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections);
 
     /**
      * The fields of a document's last reading that a person may change: the values call A reads, not what the gate
-     * decided by.
+     * decided by, and call B's printed values and choices, not what a rule computed or the tax case (ADR 0050).
      */
     Set<String> changeable(UUID organizationId, UUID documentId);
+
+    /**
+     * Whether a field is a choice, such as the payment method: given as one of its options, which is its value, not as
+     * a text read from the document (ADR 0050).
+     */
+    boolean isChoice(String field);
 
     /**
      * Whether a person may enter the document's invoice by hand (ADR 0049): its last run failed, it cannot be analysed,
