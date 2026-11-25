@@ -244,14 +244,15 @@ describe('InvoiceWindow', () => {
     head('payment').click();
     await settle();
     expect(row('discountAmount')).toBe(
-      'Cash discount amount €30.94 computed: 2 % of 1.546,97 € = Computed',
+      // Said once: the mark has no words of its own.
+      'Cash discount amount €30.94 computed: 2 % of 1.546,97 € =',
     );
     expect(row('method')).toContain('Transfer chosen from: Transfer');
 
     head('tax').click();
     await settle();
     expect(row('case')).toContain('Regular taxation, 19 %');
-    expect(row('case')).toContain('because: VAT shown · sender in Germany');
+    expect(row('case')).toContain('because: VAT shown · sender in Germany.');
     expect(row('note')).toBe('Tax note not on the document');
     // Closed, the amounts said how many of their values to check.
     head('amounts').click();

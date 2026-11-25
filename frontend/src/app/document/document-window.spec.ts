@@ -449,6 +449,9 @@ describe('DocumentWindow', () => {
       (document.getElementById('entry-head-payment') as HTMLButtonElement).click();
       await settle();
       typeInto('amounts.gross', '119,00 €');
+      // How to type an amount and a rate, as for a date.
+      expect(text()).toContain('Such as 1.234,56 €');
+      expect(text()).toContain('Such as 19 %');
       const method = window().querySelector<HTMLSelectElement>('[data-field="payment.method"]')!;
       expect(Array.from(method.options, (option) => option.text.trim())).toEqual([
         'not on the document',

@@ -99,6 +99,15 @@ describe('the amounts', () => {
       'Net at 19 %: 146,40 € · VAT 27,82 €',
     ]);
     expect(amounts.rows[0].confidence).toBe(90);
+    // A rate not read is named by its place.
+    const unread = group(
+      invoice([
+        read('amounts.rates[0].net', '10,00 €', '10.00'),
+        read('amounts.rates[1].net', '20,00 €', '20.00'),
+      ]),
+      'amounts',
+    );
+    expect(unread.rows[0].label).toBe('Net at rate 1');
     expect(amounts.rows[0].places).toHaveLength(2);
     expect(amounts.rows[2].label).toBe('Net total');
     // No total of the VAT printed: none to show.
@@ -148,7 +157,10 @@ describe('the amounts', () => {
 
     const tax = rows(detail).get('tax')!;
     expect(tax.derived).toBe('computed: the VAT contained in the gross amount');
-    expect(tax.doubts).toEqual(['UNKNOWN_RATE']);
+    // In words, as a read value's.
+    expect(tax.doubts).toEqual([
+      'German VAT has no such rate: please compare it with the document.',
+    ]);
     expect(rows(detail).get('due')!).toMatchObject({
       value: 'Dec 18, 2026',
       derived: 'computed: the days printed, counted from the invoice date',
@@ -185,6 +197,102 @@ describe('the amounts', () => {
       fields: ['amounts.advances[0].gross'],
     });
     expect(rows(detail).get('payable')!.value).toBe('11.900,00 €');
+  });
+});
+
+describe('the doubts behind a row', () => {
+  // A rate's own percentage is not a row: its doubt is said, and its change marked, where it is named.
+  it("say a rate's doubt and change at the row that names it", () => {
+    const one = invoice(
+      [
+        read('amounts.rates[0].rate', '16 %', '16', { doubts: ['UNKNOWN_RATE'] }),
+        read('amounts.rates[0].tax', '16,00 €', '16.00'),
+        read('amounts.tax', '16,00 €', '16.00'),
+      ],
+      {
+        changes: [
+          {
+            field: 'amounts.rates[0].rate',
+            changedBy: { firstName: 'Anna', lastName: 'Neumann' },
+            changedAt: '2026-11-24T10:00:00Z',
+            enteredByHand: false,
+          },
+        ],
+      },
+    );
+    const tax = rows(one).get('tax')!;
+    expect(tax.doubts).toEqual([
+      'German VAT has no such rate: please compare it with the document.',
+    ]);
+    expect(tax.changed).toBe(true);
+    expect(group(one, 'amounts').doubts).toBe(1);
+
+    const several = invoice([
+      read('amounts.rates[0].rate', '16 %', '16', { doubts: ['UNKNOWN_RATE'] }),
+      read('amounts.rates[0].net', '100,00 €', '100.00'),
+      read('amounts.rates[1].rate', '7 %', '7'),
+      read('amounts.rates[1].net', '50,00 €', '50.00'),
+    ]);
+    expect(rows(several).get('rate0')!.doubts).toHaveLength(1);
+  });
+
+  // "neunzehn" read, not readable as a rate: named as printed, never "0 %", and not a rate taxed at.
+  it('name a rate not readable as printed, and leave it out of the tax case', () => {
+    const detail = invoice(
+      [
+        read('amounts.rates[0].rate', 'neunzehn', '', { value: undefined, doubts: ['NOT_A_RATE'] }),
+        read('amounts.rates[0].tax', '19,00 €', '19.00'),
+      ],
+      {
+        taxCase: {
+          taxCase: 'REGULAR',
+          reasons: [{ reason: 'TAX_SHOWN', field: 'amounts.rates[0].tax' }],
+        },
+      },
+    );
+    expect(rows(detail).get('tax')!.label).toBe('VAT neunzehn');
+    expect(rows(detail).get('case')!.value).toBe('Regular taxation');
+  });
+
+  // "10 Werktage": no due date to compute, and the reason said at the due date.
+  it('say the doubt of days printed at their date', () => {
+    const due = rows(
+      invoice([
+        read('payment.dueDays', '10 Werktage', '', { value: undefined, doubts: ['WORKING_DAYS'] }),
+      ]),
+    ).get('due')!;
+    expect(due.value).toBeNull();
+    expect(due.doubts).toEqual([
+      'The days are working days: rechnum does not count them into a date.',
+    ]);
+  });
+
+  // No currency read: the amount alone, never one guessed.
+  it('show a computed amount without a currency read as the number alone', () => {
+    const detail = invoice([], {
+      computed: [computed('amounts.tax', '19.00', 'TAX_IN_GROSS', ['amounts.gross'])],
+    });
+    expect(rows(detail).get('tax')!.value).toBe('19.00');
+  });
+
+  // The value a reason names, only: "where the sender is, is not said" marks no sender value.
+  it('mark only the values the reasons name', () => {
+    const detail = invoice(
+      [read('sender.name', 'Kaiser'), read('sender.street', 'Spitalerstraße 12')],
+      {
+        taxCase: { taxCase: 'UNCLEAR', reasons: [{ reason: 'SENDER_UNKNOWN', field: 'sender' }] },
+      },
+    );
+    expect(rows(detail).get('case')!.places).toEqual([]);
+  });
+
+  // Refunded by the total, read or computed: the row and its form field say the same.
+  it('call the due date of a computed negative total the refund date, in the form too', () => {
+    const detail = invoice([read('payment.dueDate', '08.12.2026', '2026-12-08')], {
+      computed: [computed('amounts.gross', '-76.16', 'GROSS_LESS_TAX', ['amounts.net'])],
+    });
+    expect(rows(detail).get('due')!.label).toBe('Refund by');
+    expect(editFields(group(detail, 'payment'), detail)[0].label).toBe('Refund by');
   });
 });
 
@@ -235,15 +343,17 @@ describe('the tax', () => {
     const hint = rows(detail).get('case')!;
     expect(hint.value).toBe('Notes on reverse charge (§ 13b)');
     expect(hint.derived).toBe(
-      'because: note “Steuerschuldnerschaft des Leistungsempfängers” · no VAT shown · sender in Netherlands, in the EU\n' +
+      'because: note “Steuerschuldnerschaft des Leistungsempfängers” · no VAT shown · sender in Netherlands, in the EU.\n' +
         'Only a hint from the document: the booking key is set later by the account assignment.',
     );
     // Not changed by hand: the booking key, set later, is.
     expect(hint.fields).toEqual([]);
     expect(hint.places).toHaveLength(2);
-    expect(rows(detail).get('note-taxNotes.reverseCharge')!.value).toBe(
-      'Steuerschuldnerschaft des Leistungsempfängers',
-    );
+    // By its own name, so several notes are told apart.
+    expect(rows(detail).get('note-taxNotes.reverseCharge')).toMatchObject({
+      label: 'Note on reverse charge',
+      value: 'Steuerschuldnerschaft des Leistungsempfängers',
+    });
   });
 
   it('names the rates of a regular invoice, and says when nothing tells', () => {
@@ -272,7 +382,7 @@ describe('the tax', () => {
 });
 
 describe('editing the amounts, the payment and the tax', () => {
-  it('offers the rates read and one more, the totals, and what is not computed', () => {
+  it('offers the three rates of German VAT, the totals, and what is not computed', () => {
     const fields = editFields(group(invoice(ONE_RATE), 'amounts'), invoice(ONE_RATE));
 
     expect(fields.map((field) => field.label)).toEqual([
@@ -282,6 +392,9 @@ describe('editing the amounts, the payment and the tax', () => {
       'Rate 2: VAT rate',
       'Rate 2: net amount',
       'Rate 2: VAT',
+      'Rate 3: VAT rate',
+      'Rate 3: net amount',
+      'Rate 3: VAT',
       'Net total',
       'VAT total',
       'Gross total',
@@ -307,7 +420,11 @@ describe('editing the amounts, the payment and the tax', () => {
       'PayPal',
       'Other',
     ]);
-    expect(fields.find((field) => field.field === 'payment.paid')!.text).toBe('');
+    // Whether paid stands at open when nothing says, as the backend takes it; nothing else to pick.
+    const paid = fields.find((field) => field.field === 'payment.paid')!;
+    expect(paid.text).toBe('OPEN');
+    expect(paid.options!.map((option) => option.value)).toEqual(['PAID', 'COLLECTED', 'OPEN']);
+    expect(fields.map((field) => field.field)).toContain('payment.dueDays');
     expect(fields.find((field) => field.field === 'payment.iban')!.options).toBeUndefined();
   });
 
