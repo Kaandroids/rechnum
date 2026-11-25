@@ -26,7 +26,7 @@ sequenceDiagram
     Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
     Invoice->>DB: a row in invoice_value_changes per value that changes:<br/>field, text before and after, reason, author
     Invoice->>Analysis: judge the invoice with every correction (InvoiceJudge)
-    Analysis->>DB: the outputs read, locate and assess of the document's last judged run
+    Analysis->>DB: the outputs read, locate and assess of the document's last judged run,<br/>or, if no run judged it, an empty reading with the organization's thresholds<br/>and the day the document arrived (ADR 0049)
     Analysis->>Analysis: each correction replaces call A's text of its field,<br/>with confidence 100 and no place to look for,<br/>normalise and assess again, without the model<br/>(a field call A does not read, or the gate decided by: 400)
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
@@ -38,12 +38,38 @@ sequenceDiagram
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
 
+## Entering by hand
+
+```mermaid
+sequenceDiagram
+    actor Person as Accountant, admin or owner
+    participant Invoice as Invoice module
+    participant Document as Document module
+    participant Analysis as Analysis module
+    participant DB as PostgreSQL
+    Person->>Invoice: POST /api/organizations/current/invoices<br/>(the document, the values by field)
+    Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>at most 600 changes an hour per member, else 429
+    Invoice->>Document: hold the document (else 404),<br/>not in the trash and not in doubt as a copy (else 409)
+    Invoice->>Analysis: may it be entered by hand?<br/>its last run failed, cannot be analysed, or stopped it as several documents,<br/>none queued or under way (else 409)
+    Invoice->>DB: no invoice of the document yet (else 409)
+    Invoice->>Invoice: every field one an invoice has (else 400),<br/>the number, the date and the sender's name given (else 400)
+    Invoice->>Analysis: judge the values as corrections of an empty reading (InvoiceJudge)
+    Analysis-->>Invoice: the invoice as judged, by the organization's thresholds<br/>and the day the document arrived
+    Invoice->>DB: no invoice of the organization with the same sender,<br/>number and date (else 422, ADR 0047)
+    Invoice->>DB: the invoice and its values,<br/>audit entry invoice.created (the person, entered by hand, no values),<br/>a row in invoice_value_changes per value, with its author
+    Invoice->>Document: no longer asks for action
+    Invoice-->>Person: 201 with the invoice
+```
+
+- Typed values count as certain and have no place on the document; the rules still apply, so a day that does not exist needs a look (ADR 0049).
+- The values are the invoice's history: a later run of the document, after a retry, applies them over its own reading, and the invoice is changed afterwards as any other.
+
 ## Checking
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Open: the analysis records the invoice
+    [*] --> Open: the analysis records the invoice,<br/>or a person enters it by hand
     Open --> Checked: POST …/invoices/{id}/check<br/>audit entry invoice.checked
     Checked --> Open: DELETE …/invoices/{id}/check<br/>audit entry invoice.check_withdrawn
     Open --> [*]: its document is discarded and deleted
