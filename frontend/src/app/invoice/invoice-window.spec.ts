@@ -55,6 +55,7 @@ function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
     averageThreshold: 85,
     minimumThreshold: 70,
     changes: [],
+    enteredByHand: false,
     service: { date: null, from: '2026-11-02', to: '2026-11-13', rule: 'PERIOD' },
     values: [
       value('document.kind', null, { value: 'RECHNUNG', place: undefined, confidence: 99 }),
@@ -182,14 +183,25 @@ describe('InvoiceWindow', () => {
     return text(document.getElementById(`value-${key}`)!);
   }
 
+  // ADR 0049: where it came from, only when a person entered it.
+  it('says in the head that a person entered the invoice', async () => {
+    const { http } = await open();
+    await loaded(http, detail({ enteredByHand: true }));
+
+    const header = window().querySelector('#invoice-window-title')!.parentElement!.parentElement!;
+    expect(text(header)).toContain('To check Entered by hand · Invoice RE-2026-11-4711');
+  });
+
   it('shows the sender, the status, the kind, number and date, and the document', async () => {
     const { http } = await open();
     await loaded(http);
 
     const header = window().querySelector('#invoice-window-title')!.parentElement!.parentElement!;
     expect(text(header)).toContain('Kaiser Bürobedarf GmbH');
-    expect(text(header)).toContain('Analysed');
+    // What is next, not where it came from (product owner, 2026-11-25).
+    expect(text(header)).toContain('To check');
     expect(text(header)).toContain('Invoice RE-2026-11-4711 of Nov 16, 2026');
+    expect(text(header)).not.toContain('Entered by hand');
     expect(window().querySelector('app-pdf-pages')).not.toBeNull();
     // The pages scroll on their own here: the toolbar above them does not stick over the values.
     expect(window().querySelector('app-page-toolbar')!.className).not.toContain('sticky');
@@ -848,6 +860,7 @@ describe('InvoiceWindow', () => {
           changedBy: { firstName: 'Anna', lastName: 'Neumann' },
           changedAt: '2026-11-24T10:00:00Z',
           reason: 'WRONGLY_READ',
+          enteredByHand: false,
         },
       ];
       request.flush(changed);
