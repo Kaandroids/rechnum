@@ -97,7 +97,8 @@ class InvoiceChanges {
             var after = blank(given) ? null : given.strip();
             var before = standing.get(field);
             // A choice, such as the payment method, is given as its value, not as the text it was read from (ADR 0050).
-            if (Objects.equals(before, after) || (after != null && after.equals(asData.get(field)))) {
+            if (Objects.equals(before, after)
+                    || (judge.isChoice(field) && after != null && after.equals(asData.get(field)))) {
                 return;
             }
             jdbc.sql("""

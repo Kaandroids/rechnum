@@ -30,6 +30,12 @@ public interface InvoiceJudge {
     Set<String> changeable(UUID organizationId, UUID documentId);
 
     /**
+     * Whether a field is a choice, such as the payment method: given as one of its options, which is its value, not as
+     * a text read from the document (ADR 0050).
+     */
+    boolean isChoice(String field);
+
+    /**
      * Whether a person may enter the document's invoice by hand (ADR 0049): its last run failed, it cannot be analysed,
      * or it was stopped as several documents. Not while a run is queued or under way.
      */
