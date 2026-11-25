@@ -1971,12 +1971,13 @@ components:
           - "null"
           pattern: "[A-Z_]{1,40}"
         view:
-          type: string
+          type:
+          - string
+          - "null"
           enum:
           - ALL
           - ACTION_NEEDED
-      required:
-      - view
+          - null
     InvoiceSearch:
       type: object
       properties:

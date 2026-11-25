@@ -312,7 +312,8 @@ class InvoiceController {
             @Schema(types = {"string", "null"}) @Nullable @Size(max = 200) @Pattern(regexp = "[^\\x00]*")
             String query,
 
-            @Nullable InvoiceView view,
+            // Not required: a client of the counts before #429 sends none, and gets those of all invoices.
+            @Schema(types = {"string", "null"}) @Nullable InvoiceView view,
 
             @Schema(types = {"string", "null"}) @Nullable @Pattern(regexp = "[A-Z_]{1,40}")
             String taxCase,
