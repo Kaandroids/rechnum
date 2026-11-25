@@ -937,6 +937,50 @@ paths:
       summary: List the invoices of a view
       tags:
       - invoices
+    post:
+      operationId: enterInvoice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceEntry"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetail"
+          description: The invoice as it is now
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "A field an invoice does not have, or no number, date or sender's\
+            \ name"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "The document is in the trash or in doubt, the analysis may\
+            \ still read it, or it has an invoice"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many changes; see Retry-After
+      summary: Enter the invoice of a document by hand
+      tags:
+      - invoices
   /api/organizations/current/invoices/counts:
     get:
       operationId: countInvoices
@@ -1793,6 +1837,19 @@ components:
       - id
       - minimumThreshold
       - status
+      - values
+    InvoiceEntry:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        values:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - documentId
       - values
     InvoicePage:
       type: object

@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -44,6 +45,7 @@ class InvoiceController {
     private final InvoiceListing listing;
     private final InvoiceChanges changes;
     private final InvoiceChecks checks;
+    private final InvoiceEntries entries;
     private final RateLimiter rateLimiter;
     private final CurrentMember member;
 
@@ -51,11 +53,13 @@ class InvoiceController {
             InvoiceListing listing,
             InvoiceChanges changes,
             InvoiceChecks checks,
+            InvoiceEntries entries,
             RateLimiter rateLimiter,
             CurrentMember member) {
         this.listing = listing;
         this.changes = changes;
         this.checks = checks;
+        this.entries = entries;
         this.rateLimiter = rateLimiter;
         this.member = member;
     }
@@ -210,6 +214,52 @@ class InvoiceController {
         checks.withdraw(invoiceId, userId);
         return listing.one(invoiceId);
     }
+
+    /**
+     * Enters the invoice of a document the analysis cannot read by hand (ADR 0049): a run failed, the document cannot
+     * be analysed, or its file holds several documents. Judged by the analysis's rules; answers the invoice.
+     */
+    @PostMapping
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Enter the invoice of a document by hand")
+    @ApiResponse(responseCode = "201", description = "The invoice as it is now")
+    @ApiResponse(
+            responseCode = "400",
+            description = "A field an invoice does not have, or no number, date or sender's name",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The document is in the trash or in doubt, the analysis may still read it, or it has an"
+                    + " invoice",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Too many changes; see Retry-After",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    InvoiceListing.InvoiceDetail enterInvoice(
+            @RequestBody @Valid InvoiceEntry entry, @AuthenticationPrincipal Jwt accessToken) {
+        var userId = AccessTokenClaims.userId(accessToken);
+        rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
+        return listing.one(entries.enter(entry.documentId(), entry.values(), userId));
+    }
+
+    /**
+     * An invoice a person enters.
+     *
+     * @param documentId the document it is the invoice of
+     * @param values each field's text, by field such as {@code identity.invoiceNumber}, as it is printed; empty or null
+     *     where the value is not on the document
+     */
+    record InvoiceEntry(
+            @NotNull UUID documentId,
+
+            @NotNull @Size(min = 1, max = 40)
+            Map<@Size(max = 100) String, @Nullable @Size(max = 500) @Pattern(regexp = "[^\\x00]*") String> values) {}
 
     /**
      * Values a person changes, with why.

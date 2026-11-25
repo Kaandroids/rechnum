@@ -75,7 +75,7 @@ class AnalysisResults {
         var invoicesOf = invoices.ofDocuments(
                 organizationId,
                 lastRuns.stream()
-                        .filter(run -> "INVOICE".equals(run.gate()) && run.repeats() == null)
+                        .filter(run -> ("INVOICE".equals(run.gate()) && run.repeats() == null) || enterable(run))
                         .map(LastRun::documentId)
                         .toList());
         var repeated = invoices.named(
@@ -87,36 +87,58 @@ class AnalysisResults {
                         .toList());
         var results = new ArrayList<AnalysisResult>();
         for (var run : lastRuns) {
-            var result = switch (run.status()) {
-                case "QUEUED", "RUNNING" -> AnalysisResult.of(run.documentId(), State.ANALYSING);
-                case "FAILED" ->
-                    run.cannotBeAnalysed() == null
-                            ? AnalysisResult.of(run.documentId(), State.FAILED)
-                            : new AnalysisResult(
-                                    run.documentId(),
-                                    State.CANNOT_BE_ANALYSED,
-                                    null,
-                                    null,
-                                    null,
-                                    null,
-                                    run.cannotBeAnalysed(),
-                                    null,
-                                    null);
-                case "DONE" ->
-                    run.repeats() != null
-                            ? repeats(run, repeated.get(run.repeats()))
-                            : done(run, invoicesOf.get(run.documentId()));
-                // Its document went to the trash; restored, it has a newer run.
-                case "CANCELLED" -> null;
-                default ->
-                    throw new IllegalStateException(
-                            "A run has the status " + run.status() + ", which the inbox does not know");
-            };
+            // A person entered the invoice the analysis could not read (ADR 0049): the document has it now.
+            var entered = enterable(run) ? invoicesOf.get(run.documentId()) : null;
+            var result = entered != null
+                    ? invoice(run, entered)
+                    : switch (run.status()) {
+                        case "QUEUED", "RUNNING" -> AnalysisResult.of(run.documentId(), State.ANALYSING);
+                        case "FAILED" ->
+                            run.cannotBeAnalysed() == null
+                                    ? AnalysisResult.of(run.documentId(), State.FAILED)
+                                    : new AnalysisResult(
+                                            run.documentId(),
+                                            State.CANNOT_BE_ANALYSED,
+                                            null,
+                                            null,
+                                            null,
+                                            null,
+                                            run.cannotBeAnalysed(),
+                                            null,
+                                            null);
+                        case "DONE" ->
+                            run.repeats() != null
+                                    ? repeats(run, repeated.get(run.repeats()))
+                                    : done(run, invoicesOf.get(run.documentId()));
+                        // Its document went to the trash; restored, it has a newer run.
+                        case "CANCELLED" -> null;
+                        default ->
+                            throw new IllegalStateException(
+                                    "A run has the status " + run.status() + ", which the inbox does not know");
+                    };
             if (result != null) {
                 results.add(result);
             }
         }
         return results;
+    }
+
+    /** A run after which a person may enter the document's invoice by hand (ADR 0049). */
+    private static boolean enterable(LastRun run) {
+        return "FAILED".equals(run.status()) || ("DONE".equals(run.status()) && "SEVERAL_DOCUMENTS".equals(run.gate()));
+    }
+
+    private static AnalysisResult invoice(LastRun run, Invoices.OfDocument invoice) {
+        return new AnalysisResult(
+                run.documentId(),
+                State.INVOICE,
+                invoice.id(),
+                invoice.number(),
+                invoice.sender(),
+                null,
+                null,
+                null,
+                null);
     }
 
     private static AnalysisResult done(LastRun run, Invoices.@Nullable OfDocument invoice) {
@@ -127,16 +149,7 @@ class AnalysisResults {
                     throw new IllegalStateException(
                             "Run of document " + run.documentId() + " passed the gate but left no invoice");
                 }
-                yield new AnalysisResult(
-                        run.documentId(),
-                        State.INVOICE,
-                        invoice.id(),
-                        invoice.number(),
-                        invoice.sender(),
-                        null,
-                        null,
-                        null,
-                        null);
+                yield invoice(run, invoice);
             }
             case "NOT_AN_INVOICE" ->
                 new AnalysisResult(
