@@ -50,6 +50,8 @@ record Normalised(@Nullable String value, @Nullable Doubt doubt) {
         UNKNOWN_CURRENCY,
         /** Not a number of days. */
         NOT_DAYS,
+        /** Working days, which are not counted: which days work, the document does not say. */
+        WORKING_DAYS,
         /** Not built as an IBAN is. */
         NOT_AN_IBAN,
         /** An IBAN whose check digits do not fit: mistyped or misread. */

@@ -3,6 +3,7 @@ package de.rechnum.analysis;
 import de.rechnum.analysis.Normalised.Doubt;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -28,12 +29,21 @@ final class PrintedAmounts {
     private static final Pattern ISO_CODE = Pattern.compile("[A-Z]{3}");
     private static final Pattern SHARED_SIGNS = Pattern.compile("[$¥]|KR|KR\\.");
 
-    // The currency's sign or code, wherever it stands; what is left is the number.
-    private static final Pattern CURRENCY_PART = Pattern.compile("US\\$|[€$£¥]|\\b(?:EUR|USD|GBP|CHF|SFR|EURO)\\b");
-    private static final Pattern NUMBER = Pattern.compile("\\d{1,3}(?:[., ]\\d{3})*(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?");
-    private static final Pattern RATE = Pattern.compile("(\\d{1,2}(?:[.,]\\d{1,2})?) ?%");
+    // The currency's sign or code, wherever it stands, also written against the digits; what is left is the number.
+    private static final Pattern CURRENCY_PART =
+            Pattern.compile("US\\$|[€$£¥]|(?<![A-Z])(?:EURO|EUR|USD|GBP|CHF|SFR|FR\\.)(?![A-Z])");
+    // German, English and spaced thousands; a decimal part of up to three digits only so that 1.234 reads both ways.
+    private static final Pattern GERMAN = Pattern.compile("\\d{1,3}(?:\\.\\d{3})*(?:,\\d{1,3})?|\\d+(?:,\\d{1,3})?");
+    private static final Pattern ENGLISH = Pattern.compile("\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,3})?|\\d+(?:\\.\\d{1,3})?");
+    private static final Pattern SPACED = Pattern.compile("\\d{1,3}(?: \\d{3})+(?:[.,]\\d{1,2})?");
+    // Not the tail of a longer number: 100 % is no 0 %.
+    private static final Pattern RATE = Pattern.compile("(?<![\\d.,])(\\d{1,2}(?:[.,]\\d{1,2})?) ?%");
+    private static final Pattern BARE_RATE = Pattern.compile("\\d{1,2}(?:[.,]\\d{1,2})?");
     private static final Pattern DAYS =
-            Pattern.compile("(\\d{1,3}) ?(?:Tagen|Tage|Tag|days|day|Werktagen|Werktage)\\b", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(\\d{1,3}) ?(?:Tagen|Tage|Tag|days|day)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern WORKING_DAYS = Pattern.compile(
+            "(\\d{1,3}) ?(?:Werktagen|Werktage|Arbeitstagen|Arbeitstage|working days|business days)\\b",
+            Pattern.CASE_INSENSITIVE);
 
     private PrintedAmounts() {}
 
@@ -42,58 +52,46 @@ final class PrintedAmounts {
      * digits can be read two ways, as {@code 1.234} can, or when they are no amount at all.
      */
     static Normalised amount(String printed) {
-        var text = Printed.plain(printed).toUpperCase();
-        var negative =
-                text.matches(".*(?:^|[^\\d])-\\s*\\d.*") || text.matches(".*\\d\\s*-$") || text.matches("^\\(.*\\)$");
-        var digits = CURRENCY_PART
-                .matcher(text)
-                .replaceAll(" ")
-                .replaceAll("[()+-]", " ")
-                .strip();
-        if (!NUMBER.matcher(digits).matches()) {
+        var text = CURRENCY_PART.matcher(Printed.plain(printed).toUpperCase()).replaceAll(" ");
+        var signed = text.replace(" ", "");
+        // A minus before or after, wherever the currency stood, or brackets around: -€76,16, 76,16 €-, (76,16).
+        var negative = signed.startsWith("-") || signed.endsWith("-") || signed.startsWith("(") && signed.endsWith(")");
+        var digits = text.replaceAll("[()+-]", " ").strip().replaceAll(" +", " ");
+        var readings = new HashSet<BigDecimal>();
+        if (GERMAN.matcher(digits).matches()) {
+            readings.add(new BigDecimal(digits.replace(".", "").replace(',', '.')));
+        }
+        if (ENGLISH.matcher(digits).matches()) {
+            readings.add(new BigDecimal(digits.replace(",", "")));
+        }
+        if (SPACED.matcher(digits).matches()) {
+            readings.add(new BigDecimal(digits.replace(" ", "").replace(',', '.')));
+        }
+        if (readings.isEmpty()) {
             return Normalised.doubtful(null, Doubt.NOT_AN_AMOUNT);
         }
-        return decimal(digits)
-                .map(value -> Normalised.of(
-                        (negative ? value.negate() : value).setScale(2).toPlainString()))
-                .orElseGet(() -> Normalised.doubtful(null, Doubt.AMBIGUOUS_AMOUNT));
-    }
-
-    // The last separator followed by one or two digits is the decimal one; one followed by three digits, alone, may be
-    // either: 1.234 is a thousand in German and one and a bit in English.
-    private static Optional<BigDecimal> decimal(String digits) {
-        var plain = digits.replace(" ", "");
-        var last = Math.max(plain.lastIndexOf('.'), plain.lastIndexOf(','));
-        if (last < 0) {
-            return Optional.of(new BigDecimal(plain));
+        if (readings.size() > 1) {
+            return Normalised.doubtful(null, Doubt.AMBIGUOUS_AMOUNT);
         }
-        var after = plain.length() - last - 1;
-        var separator = plain.charAt(last);
-        var sameSeparatorBefore = plain.indexOf(separator) < last;
-        var otherSeparator = separator == '.' ? ',' : '.';
-        if (after == 3 && !sameSeparatorBefore && plain.indexOf(otherSeparator) < 0) {
-            return Optional.empty();
-        }
-        if (after == 3 || sameSeparatorBefore) {
-            // Only thousands: 1.234.567 or 1,234 after another group.
-            return Optional.of(new BigDecimal(plain.replace(".", "").replace(",", "")));
-        }
-        if (after > 2) {
-            return Optional.empty();
-        }
-        var whole = plain.substring(0, last).replace(".", "").replace(",", "");
-        return Optional.of(new BigDecimal(whole + "." + plain.substring(last + 1)));
+        var value = readings.iterator().next();
+        // Three decimals are no amount of money: a unit price per litre, or a misread.
+        return value.scale() > 2
+                ? Normalised.doubtful(null, Doubt.AMBIGUOUS_AMOUNT)
+                : Normalised.of((negative ? value.negate() : value).setScale(2).toPlainString());
     }
 
     /** A VAT rate in percent, such as {@code 19} or {@code 5.5}. */
     static Normalised rate(String printed) {
-        var matcher = RATE.matcher(Printed.plain(printed));
-        if (!matcher.find()) {
+        var plain = Printed.plain(printed);
+        var matcher = RATE.matcher(plain);
+        // A VAT table may put the % in its heading and the bare figure in each row.
+        var figure =
+                matcher.find() ? matcher.group(1) : BARE_RATE.matcher(plain).matches() ? plain : null;
+        if (figure == null) {
             return Normalised.doubtful(null, Doubt.NOT_A_RATE);
         }
-        return Normalised.of(new BigDecimal(matcher.group(1).replace(',', '.'))
-                .stripTrailingZeros()
-                .toPlainString());
+        return Normalised.of(
+                new BigDecimal(figure.replace(',', '.')).stripTrailingZeros().toPlainString());
     }
 
     /** A currency as its ISO code; a sign several currencies use, such as {@code $} alone, is doubtful. */
@@ -119,6 +117,11 @@ final class PrintedAmounts {
 
     /** A number of days, such as {@code 30} for {@code 30 Tagen}. */
     static Normalised days(String printed) {
+        var working = WORKING_DAYS.matcher(Printed.plain(printed));
+        if (working.find()) {
+            // Not counted as calendar days: which days work, the document does not say.
+            return Normalised.doubtful(working.group(1), Doubt.WORKING_DAYS);
+        }
         var matcher = DAYS.matcher(Printed.plain(printed));
         if (matcher.find()) {
             return Normalised.of(matcher.group(1));
