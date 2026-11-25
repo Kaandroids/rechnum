@@ -46,7 +46,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0036](0036-search-terms-in-request-bodies.md) | Search terms in request bodies, never in URLs | Accepted |
 | [0037](0037-coverage-thresholds.md) | Coverage thresholds of 90 % | Accepted |
 | [0038](0038-ai-provider-and-data-location.md) | AI provider and where documents are processed | Accepted |
-| [0039](0039-the-analysis-pipeline.md) | The analysis pipeline | Accepted, thresholds and which values count refined by 0041 |
+| [0039](0039-the-analysis-pipeline.md) | The analysis pipeline | Accepted, thresholds and which values count refined by 0041; call B and when the invoice is recorded by 0050 |
 | [0040](0040-reading-document-files-on-the-server.md) | Reading document files on the server | Accepted |
 | [0041](0041-judging-values-by-two-thresholds.md) | Judging an invoice's values by two thresholds of its organization | Accepted |
 | [0042](0042-recording-invoices-at-a-runs-end.md) | Invoices as a module of their own, recorded at a run's end | Accepted |
@@ -57,3 +57,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0047](0047-the-same-invoice-again.md) | The same invoice again gets no invoice of its own | Accepted |
 | [0048](0048-taking-a-stopped-document-as-an-invoice.md) | A person can take a stopped document as an invoice | Accepted |
 | [0049](0049-entering-an-invoice-by-hand.md) | An invoice the analysis cannot read is entered by hand | Accepted |
+| [0050](0050-call-b-reads-the-amounts.md) | Call B reads the amounts, the payment and the tax notes | Accepted |

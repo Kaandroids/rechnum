@@ -63,7 +63,7 @@ Client and advisor firm share a structured folder per mandate for everything tha
 
 `Received → Action needed → Checked → Released → Exported`, with `Discarded` reachable from any status before export. The client checks; the advisor or a client member with the permission releases. _Action needed_ collects everything a person must look at: a flagged duplicate, low confidence, a failed check, a document not addressed to this organization. Exported documents are final (GoBD); corrections are new entries.
 
-An invoice read from a document has its own status while it is worked on: analysing, analysed, action needed and checked (ADR 0039). While an invoice is checked, its document can no longer be discarded; the check can be withdrawn until the release.
+An invoice read from a document has its own status: to check ("Zu prüfen"), action needed and checked (ADR 0039, ADR 0050); while it is read, its document says so in the inbox. While an invoice is checked, its document can no longer be discarded; the check can be withdrawn until the release.
 
 ## AI assistant
 

@@ -1,6 +1,6 @@
 # 0039. The analysis pipeline
 
-- Status: Accepted (thresholds and which values count refined by [0041](0041-judging-values-by-two-thresholds.md))
+- Status: Accepted (thresholds and which values count refined by [0041](0041-judging-values-by-two-thresholds.md); call B, when the invoice is recorded and its statuses refined by [0050](0050-call-b-reads-the-amounts.md))
 - Date: 2026-11-20
 
 ## Context
