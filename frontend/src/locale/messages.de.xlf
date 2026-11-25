@@ -760,6 +760,15 @@
         <target>Abbrechen</target>
       </segment>
     </unit>
+    <unit id="2160762398311721440">
+      <notes>
+        <note category="description">payment filter</note>
+      </notes>
+      <segment state="translated">
+        <source>Collected by direct debit</source>
+        <target>Per Lastschrift</target>
+      </segment>
+    </unit>
     <unit id="2179066101660111613">
       <segment state="translated">
         <source>Areas of the organization</source>
@@ -954,8 +963,8 @@
     </unit>
     <unit id="2465465269078560321">
       <segment state="translated">
-        <source><ph id="0" equiv="amount" disp="number"/> (currency unclear)</source>
-        <target><ph id="0" equiv="amount" disp="number"/> (Währung unklar)</target>
+        <source><ph id="0" equiv="amount" disp="money(sum.amount, null, locale)"/> (currency unclear)</source>
+        <target><ph id="0" equiv="amount" disp="money(sum.amount, null, locale)"/> (Währung unklar)</target>
       </segment>
     </unit>
     <unit id="2471362302231619730">
@@ -2605,6 +2614,12 @@
         <target>, <ph id="0" equiv="INTERPOLATION" disp="{{ active() }}"/> aktiv</target>
       </segment>
     </unit>
+    <unit id="8088144477210776449">
+      <segment state="translated">
+        <source>no due date</source>
+        <target>kein Fälligkeitsdatum</target>
+      </segment>
+    </unit>
     <unit id="8088802831666839985">
       <segment state="translated">
         <source>Put in the trash</source>
@@ -2675,6 +2690,12 @@
       <segment state="translated">
         <source>Edit <ph id="0" equiv="group" disp="group.label"/></source>
         <target><ph id="0" equiv="group" disp="group.label"/> bearbeiten</target>
+      </segment>
+    </unit>
+    <unit id="5396338798411660484">
+      <segment state="translated">
+        <source>Reset search</source>
+        <target>Suche zurücksetzen</target>
       </segment>
     </unit>
     <unit id="542783023966474099">
@@ -3956,10 +3977,22 @@
         <target>Trotzdem wechseln</target>
       </segment>
     </unit>
+    <unit id="6223394863135290399">
+      <segment state="translated">
+        <source>to be collected by direct debit</source>
+        <target>wird per Lastschrift eingezogen</target>
+      </segment>
+    </unit>
     <unit id="622433713205081031">
       <segment state="translated">
         <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
         <target>Rechnungen entstehen von selbst: Laden Sie Belege im Eingang hoch, rechnum analysiert sie und legt für jede Rechnung einen Eintrag an.</target>
+      </segment>
+    </unit>
+    <unit id="7743010655493676762">
+      <segment state="translated">
+        <source>Reset search and filters</source>
+        <target>Suche und Filter zurücksetzen</target>
       </segment>
     </unit>
     <unit id="7748428154559240906">
@@ -4005,6 +4038,12 @@
       <segment state="translated">
         <source>rechnum does not know this currency.</source>
         <target>rechnum kennt diese Währung nicht.</target>
+      </segment>
+    </unit>
+    <unit id="5520419276740099995">
+      <segment state="translated">
+        <source>No invoice in this view matches the search and the filters.</source>
+        <target>Zu dieser Suche und diesen Filtern gibt es in dieser Ansicht keine Rechnung.</target>
       </segment>
     </unit>
     <unit id="5535679608577687264">
@@ -4221,6 +4260,12 @@
       <segment state="translated">
         <source>This link no longer works</source>
         <target>Dieser Link funktioniert nicht mehr</target>
+      </segment>
+    </unit>
+    <unit id="3909464838515797660">
+      <segment state="translated">
+        <source>no amount</source>
+        <target>kein Betrag</target>
       </segment>
     </unit>
     <unit id="3917190407918493911">

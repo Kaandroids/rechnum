@@ -638,6 +638,14 @@
         <source>Cancel</source>
       </segment>
     </unit>
+    <unit id="2160762398311721440">
+      <notes>
+        <note category="description">payment filter</note>
+      </notes>
+      <segment>
+        <source>Collected by direct debit</source>
+      </segment>
+    </unit>
     <unit id="2179066101660111613">
       <segment>
         <source>Areas of the organization</source>
@@ -801,7 +809,7 @@
     </unit>
     <unit id="2465465269078560321">
       <segment>
-        <source><ph id="0" equiv="amount" disp="number"/> (currency unclear)</source>
+        <source><ph id="0" equiv="amount" disp="money(sum.amount, null, locale)"/> (currency unclear)</source>
       </segment>
     </unit>
     <unit id="2471362302231619730">
@@ -2183,6 +2191,11 @@
         <source>, <ph id="0" equiv="INTERPOLATION" disp="{{ active() }}"/> active</source>
       </segment>
     </unit>
+    <unit id="8088144477210776449">
+      <segment>
+        <source>no due date</source>
+      </segment>
+    </unit>
     <unit id="8088802831666839985">
       <segment>
         <source>Put in the trash</source>
@@ -2241,6 +2254,11 @@
     <unit id="5394256476379660097">
       <segment>
         <source>Edit <ph id="0" equiv="group" disp="group.label"/></source>
+      </segment>
+    </unit>
+    <unit id="5396338798411660484">
+      <segment>
+        <source>Reset search</source>
       </segment>
     </unit>
     <unit id="542783023966474099">
@@ -3317,9 +3335,19 @@
         <source>Switch anyway</source>
       </segment>
     </unit>
+    <unit id="6223394863135290399">
+      <segment>
+        <source>to be collected by direct debit</source>
+      </segment>
+    </unit>
     <unit id="622433713205081031">
       <segment>
         <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
+      </segment>
+    </unit>
+    <unit id="7743010655493676762">
+      <segment>
+        <source>Reset search and filters</source>
       </segment>
     </unit>
     <unit id="7748428154559240906">
@@ -3358,6 +3386,11 @@
     <unit id="5504429825252461500">
       <segment>
         <source>rechnum does not know this currency.</source>
+      </segment>
+    </unit>
+    <unit id="5520419276740099995">
+      <segment>
+        <source>No invoice in this view matches the search and the filters.</source>
       </segment>
     </unit>
     <unit id="5535679608577687264">
@@ -3539,6 +3572,11 @@
     <unit id="3906677828948089587">
       <segment>
         <source>This link no longer works</source>
+      </segment>
+    </unit>
+    <unit id="3909464838515797660">
+      <segment>
+        <source>no amount</source>
       </segment>
     </unit>
     <unit id="3917190407918493911">
