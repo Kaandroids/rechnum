@@ -13,6 +13,7 @@ function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): 
     minimumThreshold: 70,
     values,
     changes: [],
+    computed: [],
     enteredByHand: false,
     ...details,
   };
