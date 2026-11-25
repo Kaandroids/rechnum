@@ -431,6 +431,31 @@ describe('DocumentWindow', () => {
       });
     });
 
+    // Grouped as the edit form: the identity open, the others to open; a needed value in a closed
+    // group opens it when saving.
+    it('opens the identity only, and a group with a needed value missing on saving', async () => {
+      const { http } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      button('Enter by hand')!.click();
+      await settle();
+
+      expect(button('Identity')!.getAttribute('aria-expanded')).toBe('true');
+      expect(button('Sender')!.getAttribute('aria-expanded')).toBe('false');
+      expect(button('Recipient')!.getAttribute('aria-expanded')).toBe('false');
+      expect(field('sender.name')).toBeNull();
+
+      typeInto('identity.invoiceNumber', 'RE-1');
+      typeInto('identity.invoiceDate', '16.11.2026');
+      button('Save')!.click();
+      await settle();
+      await settle();
+
+      expect(button('Sender')!.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(field('sender.name'));
+      expect(text()).toContain('Please enter the sender');
+    });
+
     // Esc leaves the form, as in the edit form, and not the window with what was typed.
     it('leaves only the form on Esc', async () => {
       const { http } = await open(ORIGINAL, OWNER, LOCKED);
@@ -490,6 +515,8 @@ describe('DocumentWindow', () => {
       await settle();
       typeInto('identity.invoiceNumber', 'RE-1');
       typeInto('identity.invoiceDate', '16.11.2026');
+      button('Sender')!.click();
+      await settle();
       typeInto('sender.name', 'Kaiser');
 
       button('Save')!.click();
@@ -515,6 +542,8 @@ describe('DocumentWindow', () => {
       await settle();
       typeInto('identity.invoiceNumber', 'RE-1');
       typeInto('identity.invoiceDate', '16.11.2026');
+      button('Sender')!.click();
+      await settle();
       typeInto('sender.name', 'Kaiser');
 
       button('Save')!.click();
