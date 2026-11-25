@@ -73,7 +73,7 @@ public class Invoices {
             throw new IllegalStateException("A checked invoice is not analysed again");
         }
         var salt = existing == null ? UUID.randomUUID().toString() : existing.salt();
-        var hash = hash(salt, invoice.values());
+        var hash = hash(salt, invoice);
         var service = invoice.service();
         Map<String, Object> before = null;
         UUID id;
@@ -128,7 +128,7 @@ public class Invoices {
      * entry records it: no entry of its own.
      */
     void judgedAgain(UUID id, String salt, AnalysedInvoice invoice) {
-        write(id, invoice, hash(salt, invoice.values()));
+        write(id, invoice, hash(salt, invoice));
     }
 
     /** An invoice's status, judgement and values replaced by these. */
@@ -263,6 +263,17 @@ public class Invoices {
      * organization.
      */
     public Optional<UUID> repeated(UUID organizationId, UUID documentId, SameInvoice invoice) {
+        // Held to the transaction's end (ADR 0050): two transactions that would record the same invoice, such as two
+        // runs ending at once, ask one after the other, and the later sees the earlier's invoice once it is committed.
+        // By number and date, which every way of telling the sender shares.
+        jdbc.sql(
+                        "select pg_advisory_xact_lock(hashtextextended(cast(:organization as text) || '|' || %s || '|' || :date, 0))"
+                                .formatted(COMPARED.formatted("cast(:number as text)")))
+                .param("organization", organizationId)
+                .param("number", invoice.number())
+                .param("date", invoice.invoiceDate())
+                .query((row, number) -> true)
+                .single();
         // The sender by the surest field both invoices have: a VAT id names one business, a name may not. Two VAT ids
         // that differ are two senders, whatever their names say.
         var sender = new StringBuilder("case");
@@ -446,6 +457,36 @@ public class Invoices {
                 .list();
         invoice.put("values", values);
         return invoice;
+    }
+
+    /**
+     * The values' hash, with what a rule computed and the tax case, which drive the booking as the values do (ADR
+     * 0050): proven alike, without saying them.
+     */
+    static String hash(String salt, AnalysedInvoice invoice) {
+        var content = new StringBuilder(hash(salt, invoice.values()));
+        invoice.computed().stream()
+                .sorted(Comparator.comparing(AnalysedInvoice.Computed::field))
+                .forEach(computed -> content.append(RECORD)
+                        .append(computed.field())
+                        .append(UNIT)
+                        .append(computed.value())
+                        .append(UNIT)
+                        .append(computed.rule())
+                        .append(UNIT)
+                        .append(String.join(",", computed.from())));
+        if (invoice.taxCase() != null) {
+            content.append(RECORD)
+                    .append("taxCase")
+                    .append(UNIT)
+                    .append(invoice.taxCase().taxCase())
+                    .append(UNIT)
+                    .append(invoice.taxCase().reasons());
+        }
+        // Over the values' own hash: an invoice with neither keeps the hash it had.
+        return invoice.computed().isEmpty() && invoice.taxCase() == null
+                ? content.toString()
+                : sha256(content.toString());
     }
 
     /**
