@@ -3,9 +3,6 @@ package de.rechnum.analysis;
 import de.rechnum.analysis.Assessment.Thresholds;
 import de.rechnum.invoice.AnalysedInvoice;
 import de.rechnum.invoice.InvoiceJudge;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,7 +12,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -46,8 +42,8 @@ class ReadingCorrections implements InvoiceJudge {
         this.jdbc = jdbc;
         this.json = json;
         this.assessment = assessment;
-        this.schema = json.readTree(
-                resource("analysis/" + DocumentReading.PROMPT + "/schema-v" + DocumentReading.VERSION + ".json"));
+        this.schema = Prompt.load(DocumentReading.PROMPT, DocumentReading.VERSION, json)
+                .schema();
     }
 
     /**
@@ -128,14 +124,6 @@ class ReadingCorrections implements InvoiceJudge {
         assessed.putObject("thresholds").put("average", thresholds.average()).put("minimum", thresholds.minimum());
         assessed.put("arrivedOn", assessment.arrivedOn(documentId).toString());
         return Map.of("read", read, "locate", places, "assess", assessed);
-    }
-
-    private static String resource(String path) {
-        try {
-            return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     /**
