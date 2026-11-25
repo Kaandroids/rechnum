@@ -46,6 +46,7 @@ import {
   UiFormField,
   UiIcon,
   UiInput,
+  UiSelect,
   UiMenu,
   UiMenuItem,
   UiMenuTrigger,
@@ -108,6 +109,8 @@ interface Action {
 
 /** The date fields of an entry, which get an example. */
 const ENTRY_DATES = new Set([
+  'payment.dueDate',
+  'payment.discountDate',
   'identity.invoiceDate',
   'identity.deliveryDate',
   'identity.servicePeriodStart',
@@ -142,6 +145,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
     UiMenu,
     UiMenuItem,
     UiMenuTrigger,
+    UiSelect,
     UiStatus,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -406,14 +410,31 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                                 [hint]="field.hint"
                                 [error]="entryError(field.field)"
                               >
-                                <input
-                                  uiInput
-                                  [attr.data-field]="field.field"
-                                  [attr.aria-required]="field.needed || null"
-                                  maxlength="500"
-                                  [value]="entry()[field.field] ?? ''"
-                                  (input)="typeEntry(field.field, $any($event.target).value)"
-                                />
+                                @if (field.options) {
+                                  <select
+                                    uiSelect
+                                    [attr.data-field]="field.field"
+                                    (change)="typeEntry(field.field, $any($event.target).value)"
+                                  >
+                                    @for (option of field.options; track option.value) {
+                                      <option
+                                        [value]="option.value"
+                                        [selected]="(entry()[field.field] ?? '') === option.value"
+                                      >
+                                        {{ option.label }}
+                                      </option>
+                                    }
+                                  </select>
+                                } @else {
+                                  <input
+                                    uiInput
+                                    [attr.data-field]="field.field"
+                                    [attr.aria-required]="field.needed || null"
+                                    maxlength="500"
+                                    [value]="entry()[field.field] ?? ''"
+                                    (input)="typeEntry(field.field, $any($event.target).value)"
+                                  />
+                                }
                               </ui-form-field>
                             }
                           </fieldset>
