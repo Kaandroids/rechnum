@@ -174,6 +174,68 @@ class EnteringInvoicesTest {
                 .isTrue();
     }
 
+    // Not a second copy of an invoice the organization has (ADR 0047), as the analysis would not make one.
+    @Test
+    void refusesTheSameInvoiceAgain() throws IOException {
+        fixtures.upload(
+                accountant,
+                "RE-2026-11-4711_Kaiser_Buerobedarf.pdf",
+                new ClassPathResource("analysis/samples/RE-2026-11-4711_Kaiser_Buerobedarf.pdf")
+                        .getContentAsByteArray());
+        worker.work();
+
+        // As the sample prints its sender's VAT id.
+        var answer = enter("""
+                {"documentId": "%s", "values": {
+                  "identity.invoiceNumber": "re-2026-11-4711 ", "identity.invoiceDate": "16.11.2026",
+                  "sender.name": "Kaiser Bürobedarf GmbH", "sender.vatId": "DE811111113"}}""".formatted(locked));
+
+        assertThat(answer).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(invoices(locked)).isZero();
+    }
+
+    // Blank as a change takes it: a no-break space is no invoice number.
+    @Test
+    void aNoBreakSpaceIsNoValue() {
+        assertThat(enter("""
+                        {"documentId": "%s", "values": {
+                          "identity.invoiceNumber": "\u00a0", "identity.invoiceDate": "16.11.2026",
+                          "sender.name": "Kaiser"}}""".formatted(locked))).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    // Only a document no run can judge is judged from an empty reading: one whose judged run is missing is a fault,
+    // not a reason to drop every value the analysis read.
+    @Test
+    void anInvoiceTheAnalysisReadIsNeverJudgedFromAnEmptyReading() throws IOException {
+        var read = fixtures.upload(
+                accountant,
+                "RE-2026-11-4711_Kaiser_Buerobedarf.pdf",
+                new ClassPathResource("analysis/samples/RE-2026-11-4711_Kaiser_Buerobedarf.pdf")
+                        .getContentAsByteArray());
+        worker.work();
+        var invoice = superuser
+                .sql("select id from invoices where document_id = ?")
+                .param(read)
+                .query(UUID.class)
+                .single();
+        superuser.sql("""
+                        delete from analysis_steps where step = 'assess'
+                        and run_id in (select id from analysis_runs where document_id = ?)""").param(read).update();
+
+        assertThat(mvc.patch()
+                        .uri("/api/organizations/current/invoices/{id}/values", invoice)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"values\": {\"identity.invoiceNumber\": \"RE-1\"}}")
+                        .with(accountant.accessToken()))
+                .hasFailed();
+        assertThat(superuser
+                        .sql("select count(*) from invoice_fields where invoice_id = ?")
+                        .param(invoice)
+                        .query(Long.class)
+                        .single())
+                .isGreaterThan(5);
+    }
+
     @Test
     void aDocumentInTheTrashGetsNone() {
         assertThat(mvc.post()
