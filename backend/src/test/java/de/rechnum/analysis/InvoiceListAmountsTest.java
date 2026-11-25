@@ -98,6 +98,10 @@ class InvoiceListAmountsTest {
         // The cash discount is near, though the due date is not.
         assertThat(rows.get(CASH_DISCOUNT).get("payment").asString()).isEqualTo("SOON");
         assertThat(rows.get(CASH_DISCOUNT).get("taxCase").asString()).isEqualTo("REGULAR");
+        // How near, by the server's day, as it judges the payment.
+        assertThat(rows.get(CASH_DISCOUNT).get("dueInDays").asInt()).isEqualTo(23);
+        assertThat(rows.get(CASH_DISCOUNT).get("discountInDays").asInt()).isEqualTo(3);
+        assertThat(rows.get(REVERSE_CHARGE).get("dueInDays").asInt()).isEqualTo(-10);
         assertThat(rows.get(WRONG_SUM).get("payment").asString()).isEqualTo("SOON");
         assertThat(rows.get(REVERSE_CHARGE).get("payment").asString()).isEqualTo("OVERDUE");
         assertThat(rows.get(REVERSE_CHARGE).get("taxCase").asString()).isEqualTo("REVERSE_CHARGE");
@@ -153,6 +157,36 @@ class InvoiceListAmountsTest {
         assertThat(dollars.at("/payments/SOON").asLong()).isZero();
         assertThat(dollars.at("/currencies/EUR").asLong()).isEqualTo(5);
         assertThat(dollars.get("sums").size()).isEqualTo(1);
+    }
+
+    // To be collected by direct debit: nobody pays it and it is not late, though it is not paid yet.
+    @Test
+    void anInvoiceCollectedByDirectDebitIsNeitherOpenNorPaid() {
+        var updated = superuser
+                .sql("update invoice_fields set value = 'COLLECTED' where invoice_id = ? and field = 'payment.paid'")
+                .param(invoices.get(PAID))
+                .update();
+        assertThat(updated).isEqualTo(1);
+
+        assertThat(rows(search("{}")).get(PAID).get("payment").asString()).isEqualTo("COLLECTED");
+        assertThat(rows(search("{\"payment\": \"COLLECTED\"}")).keySet()).containsExactly(PAID);
+        assertThat(rows(search("{\"payment\": \"OPEN\"}")).keySet()).doesNotContain(PAID);
+        assertThat(rows(search("{\"payment\": \"PAID\"}")).keySet()).doesNotContain(PAID);
+        var counts = counts("{}");
+        assertThat(counts.at("/payments/COLLECTED").asLong()).isEqualTo(1);
+        assertThat(counts.at("/payments/OPEN").asLong()).isEqualTo(4);
+    }
+
+    // No amount, no currency to be in: an invoice without a gross amount is in neither, euro included.
+    @Test
+    void anInvoiceWithoutAnAmountIsInNoCurrency() {
+        superuser
+                .sql("delete from invoice_fields where invoice_id = ? and field = 'amounts.gross'")
+                .param(invoices.get(WRONG_SUM))
+                .update();
+
+        assertThat(rows(search("{\"currency\": \"EUR\"}")).keySet()).doesNotContain(WRONG_SUM);
+        assertThat(counts("{}").at("/currencies/EUR").asLong()).isEqualTo(4);
     }
 
     private void date(String sample, String field, LocalDate day) {
