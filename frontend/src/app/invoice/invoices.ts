@@ -17,9 +17,13 @@ import { firstValueFrom } from 'rxjs';
 import { InvoiceCounts, InvoicesService, InvoiceSummary } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import {
+  Choice,
   UiAlert,
   UiButton,
+  UiChoiceGroup,
   UiFilterBar,
+  UiFilterChip,
+  UiFilterMenu,
   UiHeading,
   UiIcon,
   UiSearchField,
@@ -30,9 +34,30 @@ import {
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
 import { calendarDay, kindLabel } from './invoice-format';
+import {
+  amount,
+  dueLines,
+  Payment,
+  PAYMENTS,
+  paymentLabel,
+  sumText,
+  TAX_CASES,
+  taxCaseLabel,
+  taxTag,
+} from './invoice-list';
 import { InvoiceWindow, openInvoiceWindow } from './invoice-window';
 
 type View = 'ALL' | 'ACTION_NEEDED';
+type Currency = 'EUR' | 'OTHER';
+
+/** What the list is narrowed to besides the view and the search (#429); '' where nothing. */
+interface Filters {
+  taxCase: string;
+  payment: Payment | '';
+  currency: Currency | '';
+}
+
+const NO_FILTERS: Filters = { taxCase: '', payment: '', currency: '' };
 
 const VIEWS: readonly View[] = ['ALL', 'ACTION_NEEDED'];
 const PAGE_SIZE = 50;
@@ -56,6 +81,9 @@ interface Cursor {
     RouterLink,
     UiAlert,
     UiButton,
+    UiChoiceGroup,
+    UiFilterChip,
+    UiFilterMenu,
     UiFilterBar,
     UiHeading,
     UiIcon,
@@ -96,6 +124,38 @@ interface Cursor {
         [value]="query()"
         (valueChange)="type($event)"
       />
+      <!-- Each choice with how many it would find in the view, with the other filters as they are. -->
+      <ui-filter-menu>
+        <ui-choice-group
+          label="Tax case"
+          i18n-label
+          [choices]="taxCaseChoices()"
+          [value]="filters().taxCase"
+          (valueChange)="filter({ taxCase: $event })"
+        />
+        <ui-choice-group
+          label="Payment"
+          i18n-label
+          [choices]="paymentChoices()"
+          [value]="filters().payment"
+          (valueChange)="filter({ payment: $any($event) })"
+        />
+        <ui-choice-group
+          label="Currency"
+          i18n-label
+          [choices]="currencyChoices()"
+          [value]="filters().currency"
+          (valueChange)="filter({ currency: $any($event) })"
+        />
+      </ui-filter-menu>
+      @for (chip of chips(); track chip.label) {
+        <ui-filter-chip chips [label]="chip.label" (remove)="chip.remove()" />
+      }
+      @if (chips().length > 1) {
+        <button chips uiButton="text" size="small" type="button" (click)="clearFilters()" i18n>
+          Remove all filters
+        </button>
+      }
     </ui-filter-bar>
 
     <section
@@ -169,13 +229,26 @@ interface Cursor {
             }
           </div>
         } @else {
+          <!-- The columns named once, on a wide screen; read out by each value's own words. -->
+          <div
+            aria-hidden="true"
+            class="hidden items-center gap-x-4 border-b border-subtle bg-ground px-5 py-2.5 font-mono text-xs tracking-wider text-muted uppercase sm:grid"
+            [class]="columns"
+          >
+            <span class="pl-13" i18n>Invoice</span>
+            <span class="text-right" i18n>Tax case</span>
+            <span i18n>Date</span>
+            <span i18n>Due or paid</span>
+            <span class="text-right" i18n>Amount</span>
+            <span i18n>Status</span>
+          </div>
           <ul>
             @for (invoice of invoices; track invoice.id) {
               <li
                 [id]="'invoice-' + invoice.id"
                 tabindex="-1"
-                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:px-5"
-                [class]="focusOutline"
+                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:grid sm:px-5"
+                [class]="focusOutline + ' ' + columns"
               >
                 <button
                   type="button"
@@ -196,14 +269,47 @@ interface Cursor {
                     }}</span>
                   </span>
                 </button>
-                <span class="shrink-0 basis-28 text-sm text-muted">
+                <!-- In a column of its own, right-aligned, so every tag ends on one line; none for
+                     regular taxation. On a phone the row wraps: each value as wide as it is, an
+                     empty tag taking no room. -->
+                <span class="flex shrink-0 empty:hidden sm:justify-end sm:empty:flex">
+                  @if (tag(invoice); as tag) {
+                    <span
+                      class="inline-flex h-6 items-center rounded-sm border border-line bg-ground px-2 text-xs font-bold whitespace-nowrap"
+                      >{{ tag }}</span
+                    >
+                  }
+                </span>
+                <span class="shrink-0 text-sm text-muted">
                   @if (invoice.invoiceDate) {
                     {{ day(invoice.invoiceDate) }}
                   } @else {
                     <ng-container i18n>No date</ng-container>
                   }
                 </span>
-                <span class="shrink-0 basis-36">
+                <span class="flex shrink-0 flex-col gap-0.5 text-sm tabular-nums">
+                  @for (line of due(invoice); track $index) {
+                    <span
+                      [class.font-bold]="line.tone === 'urgent' || line.tone === 'late'"
+                      [class.text-attention-ink]="line.tone === 'urgent'"
+                      [class.text-danger-ink]="line.tone === 'late'"
+                      [class.text-muted]="line.tone === 'small' || line.tone === 'plain'"
+                      [class.text-xs]="line.tone === 'small'"
+                      >{{ line.text }}</span
+                    >
+                  }
+                </span>
+                <span
+                  class="ml-auto flex shrink-0 flex-col items-end text-right text-sm font-bold tabular-nums sm:ml-0"
+                >
+                  <span>{{ gross(invoice) }}</span>
+                  @if (invoice.gross !== null && invoice.gross !== undefined && !invoice.currency) {
+                    <!-- Under the amount, so the column keeps its width: such as "$", which could be
+                         several currencies. -->
+                    <span class="text-xs font-normal text-muted" i18n>currency unclear</span>
+                  }
+                </span>
+                <span class="shrink-0">
                   @if (invoice.checked) {
                     <ui-status tone="success" i18n>Checked</ui-status>
                   } @else if (invoice.status === 'ACTION_NEEDED') {
@@ -233,6 +339,15 @@ interface Cursor {
               Load more invoices
             </button>
           </div>
+        }
+        @if (sum(); as sum) {
+          <p class="border-t border-subtle px-4 py-3 text-sm text-muted sm:px-5">
+            <strong class="text-ink">{{ sum }}</strong>
+            <ng-container i18n
+              >· gross, credits and corrections taken off; over all invoices found, also those not
+              loaded yet</ng-container
+            >
+          </p>
         }
       } @else {
         <ul aria-hidden="true">
@@ -266,12 +381,18 @@ export class Invoices {
   protected readonly views = VIEWS;
   protected readonly skeletons = ['48%', '36%', '55%', '42%'];
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
+  // The columns on a wide screen, the same for the head and each row, so they line up; on a phone a
+  // row wraps instead.
+  protected readonly columns =
+    'sm:grid-cols-[minmax(0,1fr)_7.5rem_5.75rem_9.25rem_6.5rem_7.75rem] sm:gap-x-3';
   protected readonly buttonOutline = FOCUS_OUTLINE;
   protected readonly MAX_QUERY_LENGTH = MAX_QUERY_LENGTH;
   // Only those who may upload are asked to.
   protected readonly canUpload = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
 
   protected readonly view = signal<View>('ALL');
+  protected readonly filters = signal<Filters>(NO_FILTERS);
+  private readonly today = new Date();
   protected readonly invoices = signal<InvoiceSummary[] | null>(null);
   protected readonly next = signal<Cursor | null>(null);
   protected readonly counts = signal<InvoiceCounts | null>(null);
@@ -286,7 +407,60 @@ export class Invoices {
   protected readonly query = signal('');
   /** …and the search the list shows, taken from it when it is sent (ADR 0036: in the body). */
   private readonly applied = signal<string | null>(null);
-  protected readonly searching = computed(() => this.applied() !== null);
+  protected readonly searching = computed(() => this.applied() !== null || this.chips().length > 0);
+
+  /** The filters on, each a chip that takes it off. */
+  protected readonly chips = computed(() => {
+    const filters = this.filters();
+    const chips: { label: string; remove: () => void }[] = [];
+    if (filters.taxCase) {
+      chips.push({
+        label: $localize`Tax case: ${taxCaseLabel(filters.taxCase)}:taxCase:`,
+        remove: () => this.filter({ taxCase: '' }),
+      });
+    }
+    if (filters.payment) {
+      chips.push({
+        label: $localize`Payment: ${paymentLabel(filters.payment)}:payment:`,
+        remove: () => this.filter({ payment: '' }),
+      });
+    }
+    if (filters.currency) {
+      chips.push({
+        label: $localize`Currency: ${this.currencyLabel(filters.currency)}:currency:`,
+        remove: () => this.filter({ currency: '' }),
+      });
+    }
+    return chips;
+  });
+
+  protected readonly taxCaseChoices = computed(() =>
+    this.choices(
+      TAX_CASES.filter(
+        (taxCase) =>
+          (this.counts()?.taxCases[taxCase] ?? 0) > 0 || taxCase === this.filters().taxCase,
+      ),
+      taxCaseLabel,
+      (taxCase) => this.counts()?.taxCases[taxCase],
+    ),
+  );
+  protected readonly paymentChoices = computed(() =>
+    this.choices(PAYMENTS, paymentLabel, (payment) => this.counts()?.payments[payment]),
+  );
+  protected readonly currencyChoices = computed(() =>
+    this.choices(
+      ['EUR', 'OTHER'] as Currency[],
+      (currency) => this.currencyLabel(currency),
+      (currency) => this.counts()?.currencies[currency],
+    ),
+  );
+
+  /** What the invoices found come to, as the server counted them; none while they load. */
+  protected readonly sum = computed(() => {
+    const counts = this.counts();
+    const found = counts ? this.countOf(counts, this.view()) : 0;
+    return counts && found > 0 ? sumText(found, counts.sums, this.locale) : null;
+  });
   private readonly searchField = viewChild.required(UiSearchField);
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -333,6 +507,63 @@ export class Invoices {
     return $localize`Invoices: ${this.viewLabel(this.view())}:view:`;
   }
 
+  protected tag(invoice: InvoiceSummary): string | null {
+    return taxTag(invoice.taxCase);
+  }
+
+  protected due(invoice: InvoiceSummary) {
+    return dueLines(invoice, this.today, this.locale);
+  }
+
+  protected gross(invoice: InvoiceSummary): string {
+    if (invoice.gross == null) {
+      return '–';
+    }
+    // The currency not read: the number alone here, said under it.
+    return invoice.currency
+      ? amount(invoice.gross, invoice.currency, this.locale)
+      : new Intl.NumberFormat(this.locale, { minimumFractionDigits: 2 }).format(invoice.gross);
+  }
+
+  /** Narrows the list by one filter, or takes it off with ''; the counts follow. */
+  protected filter(change: Partial<Filters>): void {
+    this.filters.set({ ...this.filters(), ...change });
+    void this.reload();
+    void this.loadCounts();
+  }
+
+  protected clearFilters(): void {
+    this.filters.set(NO_FILTERS);
+    void this.reload();
+    void this.loadCounts();
+    // The button goes with the chips: focus moves to the Filter button.
+    afterNextRender(
+      () => globalThis.document.querySelector<HTMLElement>('ui-filter-menu button')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  private currencyLabel(currency: Currency): string {
+    return currency === 'EUR'
+      ? $localize`:currency filter:Euro`
+      : $localize`:currency filter:Other or unclear`;
+  }
+
+  // A filter's choices, "All" first, each with how many it would find.
+  private choices<T extends string>(
+    values: T[],
+    label: (value: T) => string,
+    count: (value: T) => number | undefined,
+  ): Choice[] {
+    return [
+      { value: '', label: $localize`:filter choice:All` },
+      ...values.map((value) => {
+        const found = count(value);
+        return { value, label: found === undefined ? label(value) : `${label(value)} (${found})` };
+      }),
+    ];
+  }
+
   protected countOf(counts: InvoiceCounts, view: View): number {
     return view === 'ALL' ? counts.all : counts.actionNeeded;
   }
@@ -356,6 +587,8 @@ export class Invoices {
     if (view !== this.view()) {
       this.view.set(view);
       void this.reload();
+      // The filters' counts and the sum are those of the view shown.
+      void this.loadCounts();
     }
   }
 
@@ -378,6 +611,7 @@ export class Invoices {
   /** Back to the whole view; the button goes with the search, so focus moves to the search field. */
   protected resetSearch(): void {
     this.query.set('');
+    this.filters.set(NO_FILTERS);
     this.search();
     afterNextRender(() => this.searchField().focus(), { injector: this.injector });
   }
@@ -510,9 +744,8 @@ export class Invoices {
     const version = ++this.countsVersion;
     const current = () => !this.destroyRef.destroyed && version === this.countsVersion;
     try {
-      const query = this.applied();
       const counts = await firstValueFrom(
-        query === null ? this.api.countInvoices() : this.api.countInvoiceSearch({ query }),
+        this.api.countInvoiceSearch({ query: this.applied(), view: this.view(), ...this.chosen() }),
       );
       if (current()) {
         this.counts.set(counts);
@@ -525,17 +758,29 @@ export class Invoices {
     }
   }
 
+  // The filters as the API takes them: none where nothing is chosen.
+  private chosen() {
+    const filters = this.filters();
+    return {
+      taxCase: filters.taxCase || null,
+      payment: filters.payment || null,
+      currency: filters.currency || null,
+    };
+  }
+
   private list(before?: Cursor) {
     const query = this.applied();
-    if (query === null) {
+    if (query === null && this.chips().length === 0) {
       return this.api.listInvoices(this.view(), before?.arrivedAt, before?.documentId, PAGE_SIZE);
     }
+    // A search or a filter travels in the body (ADR 0036).
     return this.api.searchInvoices({
       view: this.view(),
       query,
       beforeArrivedAt: before?.arrivedAt ?? null,
       beforeDocumentId: before?.documentId ?? null,
       size: PAGE_SIZE,
+      ...this.chosen(),
     });
   }
 
