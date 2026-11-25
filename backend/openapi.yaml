@@ -1468,6 +1468,29 @@ components:
       required:
       - password
       - token
+    ComputedValue:
+      type: object
+      properties:
+        doubts:
+          type: array
+          items:
+            type: string
+        field:
+          type: string
+        from:
+          type: array
+          items:
+            type: string
+        rule:
+          type: string
+        value:
+          type: string
+      required:
+      - doubts
+      - field
+      - from
+      - rule
+      - value
     CreateOrganizationRequest:
       type: object
       properties:
@@ -1809,6 +1832,10 @@ components:
           - object
           - "null"
           $ref: "#/components/schemas/Check"
+        computed:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComputedValue"
         documentId:
           type: string
           format: uuid
@@ -1832,6 +1859,11 @@ components:
           enum:
           - ANALYSED
           - ACTION_NEEDED
+        taxCase:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/TaxCaseHint"
         values:
           type: array
           items:
@@ -1841,6 +1873,7 @@ components:
       - averageConfidence
       - averageThreshold
       - changes
+      - computed
       - documentId
       - enteredByHand
       - fileName
@@ -2283,6 +2316,36 @@ components:
           format: date
       required:
       - rule
+    TaxCaseHint:
+      type: object
+      properties:
+        reasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxReason"
+        taxCase:
+          type: string
+      required:
+      - reasons
+      - taxCase
+    TaxReason:
+      type: object
+      properties:
+        country:
+          type:
+          - string
+          - "null"
+        field:
+          type: string
+        note:
+          type:
+          - string
+          - "null"
+        reason:
+          type: string
+      required:
+      - field
+      - reason
     UserOrganization:
       type: object
       properties:

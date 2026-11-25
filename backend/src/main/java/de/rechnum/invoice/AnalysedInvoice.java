@@ -12,6 +12,8 @@ import org.jspecify.annotations.Nullable;
  * @param averageThreshold the organization's threshold for that average at the time
  * @param minimumThreshold the organization's threshold for a single value at the time
  * @param service when the service was provided; null if the document does not say
+ * @param computed values a rule computed from others, where the document leaves them out (ADR 0050)
+ * @param taxCase what the invoice says about its tax, as a hint; null without call B's values
  */
 public record AnalysedInvoice(
         UUID organizationId,
@@ -21,11 +23,59 @@ public record AnalysedInvoice(
         int averageThreshold,
         int minimumThreshold,
         @Nullable Service service,
-        List<Value> values) {
+        List<Value> values,
+        List<Computed> computed,
+        @Nullable TaxCase taxCase) {
 
     public AnalysedInvoice {
         values = List.copyOf(values);
+        computed = List.copyOf(computed);
     }
+
+    /** An invoice with no computed values and no tax case: call A's values alone. */
+    public AnalysedInvoice(
+            UUID organizationId,
+            UUID documentId,
+            InvoiceStatus status,
+            int averageConfidence,
+            int averageThreshold,
+            int minimumThreshold,
+            @Nullable Service service,
+            List<Value> values) {
+        this(
+                organizationId,
+                documentId,
+                status,
+                averageConfidence,
+                averageThreshold,
+                minimumThreshold,
+                service,
+                values,
+                List.of(),
+                null);
+    }
+
+    /**
+     * A value a rule computed (ADR 0050), as {@code amounts.tax} from the gross amount and the rate.
+     *
+     * @param value in rechnum's notation
+     * @param rule the rule, such as {@code TAX_IN_GROSS}
+     * @param from the values it comes from, by their fields
+     * @param doubts why it is doubtful, as the checks of the amounts found; empty if it is not
+     */
+    public record Computed(String field, String value, String rule, List<String> from, List<String> doubts) {
+
+        public Computed {
+            from = List.copyOf(from);
+            doubts = List.copyOf(doubts);
+        }
+    }
+
+    /**
+     * @param taxCase as TaxCases names it, such as {@code REVERSE_CHARGE}
+     * @param reasons as JSON: each reason with the field it rests on
+     */
+    public record TaxCase(String taxCase, String reasons) {}
 
     /**
      * @param field named as call A names it, with its group, such as {@code identity.invoiceNumber}

@@ -82,8 +82,8 @@ public class Invoices {
                             insert into invoices
                                 (tenant_id, document_id, status, average_confidence, average_threshold,
                                  minimum_threshold, service_date, service_from, service_to, service_rule,
-                                 values_salt, values_hash)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id""")
+                                 values_salt, values_hash, tax_case, tax_case_reasons)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb) returning id""")
                     .params(
                             invoice.organizationId(),
                             invoice.documentId(),
@@ -96,7 +96,9 @@ public class Invoices {
                             service == null ? null : service.to(),
                             service == null ? null : service.rule(),
                             salt,
-                            hash)
+                            hash,
+                            invoice.taxCase() == null ? null : invoice.taxCase().taxCase(),
+                            invoice.taxCase() == null ? null : invoice.taxCase().reasons())
                     .query(UUID.class)
                     .single();
             writeValues(id, invoice);
@@ -136,7 +138,7 @@ public class Invoices {
                             update invoices
                             set status = ?, average_confidence = ?, average_threshold = ?, minimum_threshold = ?,
                                 service_date = ?, service_from = ?, service_to = ?, service_rule = ?,
-                                values_hash = ?, updated_at = now()
+                                values_hash = ?, tax_case = ?, tax_case_reasons = ?::jsonb, updated_at = now()
                             where id = ?""")
                 .params(
                         invoice.status().name(),
@@ -148,6 +150,8 @@ public class Invoices {
                         service == null ? null : service.to(),
                         service == null ? null : service.rule(),
                         hash,
+                        invoice.taxCase() == null ? null : invoice.taxCase().taxCase(),
+                        invoice.taxCase() == null ? null : invoice.taxCase().reasons(),
                         id)
                 .update();
         jdbc.sql("delete from invoice_fields where invoice_id = ?").param(id).update();
@@ -175,6 +179,22 @@ public class Invoices {
                             place == null ? null : place.y(),
                             place == null ? null : place.width(),
                             place == null ? null : place.height())
+                    .update();
+        }
+        // A computed value names its rule and what it comes from instead of a confidence (ADR 0050).
+        for (var computed : invoice.computed()) {
+            jdbc.sql("""
+                            insert into invoice_fields
+                                (tenant_id, invoice_id, field, value, doubts, computed_rule, computed_from)
+                            values (?, ?, ?, ?, ?, ?, ?)""")
+                    .params(
+                            invoice.organizationId(),
+                            id,
+                            computed.field(),
+                            computed.value(),
+                            computed.doubts().toArray(String[]::new),
+                            computed.rule(),
+                            computed.from().toArray(String[]::new))
                     .update();
         }
     }
@@ -300,6 +320,24 @@ public class Invoices {
         /** The sender's fields, the surest first, as {@code sender.<field>} names them. */
         public static final List<String> SENDER_FIELDS = List.of("vatId", "taxNumber", "name");
 
+        /** What an invoice is told by, from its values as data; none without a sender, number or date. */
+        public static java.util.Optional<SameInvoice> of(AnalysedInvoice invoice) {
+            var values = new java.util.HashMap<String, String>();
+            for (var value : invoice.values()) {
+                if (value.value() != null) {
+                    values.put(value.field(), value.value());
+                }
+            }
+            var number = values.get("identity.invoiceNumber");
+            var date = values.get("identity.invoiceDate");
+            var vatId = values.get("sender.vatId");
+            var taxNumber = values.get("sender.taxNumber");
+            var name = values.get("sender.name");
+            return number == null || date == null || (vatId == null && taxNumber == null && name == null)
+                    ? java.util.Optional.empty()
+                    : java.util.Optional.of(new SameInvoice(vatId, taxNumber, name, number, date));
+        }
+
         public SameInvoice {
             if (vatId == null && taxNumber == null && name == null) {
                 throw new IllegalArgumentException("An invoice without a sender cannot be compared");
@@ -389,11 +427,18 @@ public class Invoices {
                 })
                 .single();
         var values = new LinkedHashMap<String, Object>();
-        jdbc.sql("select field, confidence, doubts from invoice_fields where invoice_id = ? order by field")
+        jdbc.sql("""
+                        select field, confidence, computed_rule, doubts from invoice_fields
+                        where invoice_id = ? order by field""")
                 .param(id)
                 .query((row, number) -> {
                     var value = new LinkedHashMap<String, Object>();
-                    value.put("confidence", row.getInt("confidence"));
+                    var confidence = row.getObject("confidence", Integer.class);
+                    if (confidence != null) {
+                        value.put("confidence", confidence);
+                    } else {
+                        value.put("computed", row.getString("computed_rule"));
+                    }
                     value.put(
                             "doubts", List.of((String[]) row.getArray("doubts").getArray()));
                     return values.put(row.getString("field"), value);

@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Reads the current organization's invoices. An invoice whose document is in the trash is not among them: it leaves
@@ -63,11 +64,13 @@ class InvoiceListing {
     private final JdbcClient jdbc;
     private final CurrentMember member;
     private final Accounts accounts;
+    private final JsonMapper json;
 
-    InvoiceListing(JdbcClient jdbc, CurrentMember member, Accounts accounts) {
+    InvoiceListing(JdbcClient jdbc, CurrentMember member, Accounts accounts, JsonMapper json) {
         this.jdbc = jdbc;
         this.member = member;
         this.accounts = accounts;
+        this.json = json;
     }
 
     /**
@@ -116,7 +119,7 @@ class InvoiceListing {
         var values = jdbc.sql("""
                         select field, printed, value, confidence, doubts, page, x, y, width, height
                         from invoice_fields
-                        where tenant_id = :organization and invoice_id = :id
+                        where tenant_id = :organization and invoice_id = :id and computed_rule is null
                         order by field""")
                 .param("organization", member.organizationId())
                 .param("id", id)
@@ -135,11 +138,26 @@ class InvoiceListing {
                                         row.getDouble("width"),
                                         row.getDouble("height"))))
                 .list();
+        var computed = jdbc.sql("""
+                        select field, value, doubts, computed_rule, computed_from
+                        from invoice_fields
+                        where tenant_id = :organization and invoice_id = :id and computed_rule is not null
+                        order by field""")
+                .param("organization", member.organizationId())
+                .param("id", id)
+                .query((row, number) -> new ComputedValue(
+                        row.getString("field"),
+                        row.getString("value"),
+                        row.getString("computed_rule"),
+                        Arrays.asList((String[]) row.getArray("computed_from").getArray()),
+                        Arrays.asList((String[]) row.getArray("doubts").getArray())))
+                .list();
         // Read together with the values, in one transaction: the run that rewrites them commits both or neither.
         return jdbc.sql("""
                         select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
                                i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
-                               i.service_to, i.service_rule, i.checked_at, i.checked_by,
+                               i.service_to, i.service_rule, i.checked_at, i.checked_by, i.tax_case,
+                               i.tax_case_reasons::text as tax_case_reasons,
                                exists (select 1 from invoice_value_changes c
                                        where c.tenant_id = i.tenant_id and c.invoice_id = i.id
                                          and c.entered_by_hand) as entered_by_hand
@@ -167,6 +185,8 @@ class InvoiceListing {
                                                 row.getObject("service_to", LocalDate.class),
                                                 row.getString("service_rule")),
                                 values,
+                                computed,
+                                taxCase(row.getString("tax_case"), row.getString("tax_case_reasons")),
                                 List.<ValueChange>of(),
                                 null,
                                 row.getBoolean("entered_by_hand")),
@@ -187,6 +207,8 @@ class InvoiceListing {
                             detail.minimumThreshold(),
                             detail.service(),
                             detail.values(),
+                            detail.computed(),
+                            detail.taxCase(),
                             changes(id),
                             // Both or neither, as the table's constraint keeps them.
                             found.checkedAt() == null || found.checkedBy() == null
@@ -348,6 +370,8 @@ class InvoiceListing {
      * @param minimumThreshold the organization's threshold for a single value when the invoice was judged
      * @param service when the service was provided, as the rules found it; null if the document does not say
      * @param values the values read, by field; a field that is not among them is not printed on the document
+     * @param computed the values a rule computed where the document leaves them out (ADR 0050)
+     * @param taxCase what the invoice says about its tax, as a hint; null without call B's values
      * @param changes each field's latest change by a person, if any (ADR 0045)
      * @param checked who checked it and when; null while it is not checked (ADR 0046)
      * @param enteredByHand whether a person entered it, as the analysis could not read its document (ADR 0049)
@@ -363,9 +387,61 @@ class InvoiceListing {
             int minimumThreshold,
             @Schema(types = {"object", "null"}) @Nullable Service service,
             List<InvoiceValue> values,
+            List<ComputedValue> computed,
+            @Schema(types = {"object", "null"}) @Nullable TaxCaseHint taxCase,
             List<ValueChange> changes,
             @Schema(types = {"object", "null"}) @Nullable Check checked,
             boolean enteredByHand) {}
+
+    /**
+     * A value a rule computed from others (ADR 0050), such as the tax in a gross amount; it has no confidence.
+     *
+     * @param value in rechnum's notation
+     * @param rule which rule, such as {@code TAX_IN_GROSS}
+     * @param from the fields it comes from, whose places are its own on the document
+     * @param doubts why it is doubtful, as the checks of the amounts found; empty if it is not
+     */
+    record ComputedValue(String field, String value, String rule, List<String> from, List<String> doubts) {}
+
+    /**
+     * What the invoice says about its tax, as a hint (ADR 0050): not changed by hand, and no action asked for.
+     *
+     * @param taxCase such as {@code REGULAR}, {@code REVERSE_CHARGE} or {@code UNCLEAR}
+     * @param reasons why, each with the field it rests on
+     */
+    record TaxCaseHint(String taxCase, List<TaxReason> reasons) {}
+
+    /**
+     * @param reason such as {@code NOTE} or {@code SENDER_IN_THE_EU}
+     * @param field the value it rests on, as {@code taxNotes.reverseCharge}
+     * @param note for a note, which one
+     * @param country for where the sender is, the country's code
+     */
+    record TaxReason(
+            String reason,
+            String field,
+            @Schema(types = {"string", "null"}) @Nullable String note,
+            @Schema(types = {"string", "null"}) @Nullable String country) {}
+
+    private @Nullable TaxCaseHint taxCase(@Nullable String taxCase, @Nullable String reasons) {
+        if (taxCase == null || reasons == null) {
+            return null;
+        }
+        return new TaxCaseHint(
+                taxCase,
+                json.readTree(reasons)
+                        .valueStream()
+                        .map(reason -> new TaxReason(
+                                reason.get("reason").asString(),
+                                reason.get("field").asString(),
+                                reason.path("note").isString()
+                                        ? reason.get("note").asString()
+                                        : null,
+                                reason.path("country").isString()
+                                        ? reason.get("country").asString()
+                                        : null))
+                        .toList());
+    }
 
     /** A person's check of the invoice (ADR 0046): while it stands, the invoice is read-only. */
     record Check(ChangedBy by, Instant at) {}

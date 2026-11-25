@@ -52,14 +52,7 @@ class ReadingCorrections implements InvoiceJudge {
      */
     @Override
     public AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections) {
-        var outputs = reading(organizationId, documentId);
-        return corrected(
-                organizationId,
-                documentId,
-                outputs.get("read"),
-                outputs.get("locate"),
-                outputs.get("assess"),
-                corrections);
+        return corrected(organizationId, documentId, reading(organizationId, documentId), corrections);
     }
 
     @Override
@@ -134,7 +127,8 @@ class ReadingCorrections implements InvoiceJudge {
         var outputs = jdbc
                 .sql("""
                         select s.step, s.output from analysis_steps s
-                        where s.tenant_id = ? and s.status = 'DONE' and s.step in ('read', 'locate', 'assess')
+                        where s.tenant_id = ? and s.status = 'DONE'
+                          and s.step in ('read', 'locate', 'assess', 'amounts')
                           and s.run_id = (
                             select r.id from analysis_runs r
                             join analysis_steps a on a.run_id = r.id and a.step = 'assess' and a.status = 'DONE'
@@ -145,7 +139,10 @@ class ReadingCorrections implements InvoiceJudge {
                 .list()
                 .stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-        return outputs.size() == 3 ? Optional.of(outputs) : Optional.empty();
+        // Call B's answer is not needed: an invoice judged before it was read has none (ADR 0050).
+        return outputs.keySet().containsAll(List.of("read", "locate", "assess"))
+                ? Optional.of(outputs)
+                : Optional.empty();
     }
 
     /**
@@ -156,10 +153,12 @@ class ReadingCorrections implements InvoiceJudge {
     AnalysedInvoice corrected(
             UUID organizationId,
             UUID documentId,
-            JsonNode read,
-            JsonNode places,
-            JsonNode assessed,
+            Map<String, JsonNode> outputs,
             Map<String, @Nullable String> corrections) {
+        var read = outputs.get("read");
+        var places = outputs.get("locate");
+        var assessed = outputs.get("assess");
+        var amounts = outputs.get("amounts");
         var correctedRead = (ObjectNode) read.deepCopy();
         var correctedPlaces = (ObjectNode) places.deepCopy();
         corrections.forEach((field, text) -> {
@@ -182,13 +181,32 @@ class ReadingCorrections implements InvoiceJudge {
         var thresholds = new Thresholds(
                 assessed.at("/thresholds/average").asInt(),
                 assessed.at("/thresholds/minimum").asInt());
+        var arrivedOn = LocalDate.parse(assessed.get("arrivedOn").asString());
+        // Call B's values judged again too, as a corrected date may move a due date counted from it, and a check may
+        // now pass or fail (ADR 0050). In the run's own terms: the day of arrival the run was judged by.
+        JsonNode amountValues = null;
+        Map<String, Object> judgedAmounts = null;
+        if (amounts != null) {
+            amountValues =
+                    json.valueToTree(AmountNormalisation.normalise(amounts, (JsonNode) normalised, () -> arrivedOn));
+            judgedAmounts = Assessment.amounts(
+                    amounts,
+                    amountValues,
+                    places.path(ValuePlaces.CALL_B),
+                    correctedRead,
+                    (JsonNode) normalised,
+                    thresholds);
+        }
         var judged = json.valueToTree(Assessment.assess(
+                correctedRead, (JsonNode) normalised, correctedPlaces, judgedAmounts, thresholds, arrivedOn));
+        return AnalysisOutcome.invoice(
+                organizationId,
+                documentId,
                 correctedRead,
                 (JsonNode) normalised,
                 correctedPlaces,
-                thresholds,
-                LocalDate.parse(assessed.get("arrivedOn").asString())));
-        return AnalysisOutcome.invoice(
-                organizationId, documentId, correctedRead, (JsonNode) normalised, correctedPlaces, (JsonNode) judged);
+                (JsonNode) judged,
+                amounts,
+                amountValues);
     }
 }

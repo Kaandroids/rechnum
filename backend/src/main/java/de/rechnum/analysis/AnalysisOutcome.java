@@ -4,8 +4,10 @@ import de.rechnum.audit.AuditEvent;
 import de.rechnum.document.DocumentActionReason;
 import de.rechnum.document.Documents;
 import de.rechnum.invoice.AnalysedInvoice;
+import de.rechnum.invoice.AnalysedInvoice.Computed;
 import de.rechnum.invoice.AnalysedInvoice.Place;
 import de.rechnum.invoice.AnalysedInvoice.Service;
+import de.rechnum.invoice.AnalysedInvoice.TaxCase;
 import de.rechnum.invoice.AnalysedInvoice.Value;
 import de.rechnum.invoice.InvoiceStatus;
 import de.rechnum.invoice.Invoices;
@@ -59,6 +61,43 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                         .name()
                         .equals(repeat.path("result").asString(""));
         var result = Gate.Result.valueOf(gate.get("result").asString());
+        var assessed = given.get("assess");
+        AnalysedInvoice invoice = null;
+        String repeatsInvoice = repeats ? repeat.get("invoice").asString() : null;
+        if (assessed != null) {
+            // A person's corrections win over what this run read (ADR 0045): applied again to its reading.
+            var corrections = invoices.corrections(organizationId, documentId);
+            invoice = corrections.isEmpty()
+                    ? invoice(
+                            organizationId,
+                            documentId,
+                            read,
+                            given.get("normalise"),
+                            given.get("locate"),
+                            assessed,
+                            given.get("amounts"),
+                            given.get("normaliseAmounts"))
+                    : this.corrections.corrected(organizationId, documentId, given, corrections);
+            // Call B lies between the repeat step and this end, and may take minutes: another run of the same
+            // invoice may have recorded it meanwhile. Asked once more here, in this transaction (ADR 0050), unless a
+            // person took the document as an invoice of its own (ADR 0048).
+            var takenAsItsOwn = repeat != null && repeat.path("takenAsInvoice").asBoolean(false);
+            var meanwhile = takenAsItsOwn
+                    ? java.util.Optional.<UUID>empty()
+                    : Invoices.SameInvoice.of(invoice)
+                            .flatMap(same -> invoices.repeated(organizationId, documentId, same));
+            if (meanwhile.isPresent()) {
+                repeats = true;
+                repeatsInvoice = meanwhile.get().toString();
+                invoice = null;
+                // The run ends as the repeat step would have ended it, so the inbox says so.
+                jdbc.sql("""
+                                update analysis_steps
+                                set output = jsonb_set(jsonb_set(output, '{result}', '"REPEATS_INVOICE"'),
+                                                       '{invoice}', to_jsonb(cast(? as text)))
+                                where tenant_id = ? and run_id = ? and step = 'repeat'""").params(repeatsInvoice, organizationId, runId).update();
+            }
+        }
         // A document a step stopped asks for a person's action and says why; one let through no longer does, whatever
         // an earlier run said (ADR 0043).
         documents.analysed(
@@ -76,21 +115,14 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
         analysed.put("result", repeats ? Repetition.Result.REPEATS_INVOICE.name() : result.name());
         analysed.put("kind", read.at("/document/kind/value").asString());
         if (repeats) {
-            analysed.put("repeats", repeat.get("invoice").asString());
+            analysed.put("repeats", repeatsInvoice);
         }
         if (gate.path("takenAsInvoice").asBoolean(false)
                 || (repeat != null && repeat.path("takenAsInvoice").asBoolean(false))) {
             // A person's decision let it through (ADR 0048): the entry says so, as the gate alone did not.
             analysed.put("takenAsInvoice", true);
         }
-        var assessed = given.get("assess");
-        if (assessed != null) {
-            // A person's corrections win over what this run read (ADR 0045): applied again to its reading.
-            var corrections = invoices.corrections(organizationId, documentId);
-            var invoice = corrections.isEmpty()
-                    ? invoice(organizationId, documentId, read, given.get("normalise"), given.get("locate"), assessed)
-                    : this.corrections.corrected(
-                            organizationId, documentId, read, given.get("locate"), assessed, corrections);
+        if (invoice != null) {
             analysed.put("invoice", invoices.record(invoice));
             analysed.put("status", invoice.status().name());
         }
@@ -133,14 +165,22 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 analysed));
     }
 
-    /** The values the assessment judged, each with what was printed, what it is as data and where it stands. */
+    /**
+     * The values the assessment judged, each with what was printed, what it is as data and where it stands; call B's
+     * too, with the values a rule computed and the tax case, where the run read them (ADR 0050).
+     *
+     * @param amounts call B's answer; null for an invoice without it, such as one a person entered
+     * @param amountValues call B's normalisation; null with it
+     */
     static AnalysedInvoice invoice(
             UUID organizationId,
             UUID documentId,
             JsonNode read,
             JsonNode normalised,
             JsonNode places,
-            JsonNode assessed) {
+            JsonNode assessed,
+            @Nullable JsonNode amounts,
+            @Nullable JsonNode amountValues) {
         var values = new ArrayList<Value>();
         for (var group : List.of("document", "identity", "sender", "recipient")) {
             for (var field : assessed.get(group).propertyNames()) {
@@ -173,6 +213,65 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                                 : null));
             }
         }
+        var computed = new ArrayList<Computed>();
+        TaxCase taxCase = null;
+        var judged = assessed.at("/amounts/values");
+        if (amounts != null && amountValues != null && judged.isObject()) {
+            var placesB = places.path(ValuePlaces.CALL_B);
+            CallBValues.printed(amounts).forEach((path, printed) -> {
+                var asData = CallBValues.at(amountValues, path);
+                values.add(new Value(
+                        path,
+                        printed.get("text").asString(),
+                        // A choice, such as the payment method, is its value; its evidence is what is printed.
+                        asData.isString() ? asData.asString() : text(asData.path("value")),
+                        judged.path(path).path("confidence").asInt(),
+                        doubts(judged.path(path)),
+                        place(placesB.path(path))));
+            });
+            for (var path : amountValues.path("computed").propertyNames()) {
+                var how = amountValues.get("computed").get(path);
+                var value = text(CallBValues.at(amountValues, path).path("value"));
+                if (value != null) {
+                    computed.add(new Computed(
+                            path,
+                            value,
+                            how.get("rule").asString(),
+                            how.get("from")
+                                    .valueStream()
+                                    .map(JsonNode::asString)
+                                    .toList(),
+                            doubts(judged.path(path))));
+                }
+            }
+            // A check of call B's that marks one of call A's values, such as a due date before the invoice date, is
+            // that value's doubt too.
+            for (var index = 0; index < values.size(); index++) {
+                var value = values.get(index);
+                var more = doubts(judged.path(value.field()));
+                if (!value.field().contains("[")
+                        && judged.has(value.field())
+                        && !more.isEmpty()
+                        && !CallBValues.printed(amounts).containsKey(value.field())) {
+                    var all = new ArrayList<>(value.doubts());
+                    more.stream().filter(doubt -> !all.contains(doubt)).forEach(all::add);
+                    values.set(
+                            index,
+                            new Value(
+                                    value.field(),
+                                    value.printed(),
+                                    value.value(),
+                                    value.confidence(),
+                                    all,
+                                    value.place()));
+                }
+            }
+            var hint = amountValues.path("taxCase");
+            if (hint.path("case").isString()) {
+                taxCase = new TaxCase(
+                        hint.get("case").asString(), hint.get("reasons").toString());
+            }
+        }
         return new AnalysedInvoice(
                 organizationId,
                 documentId,
@@ -181,7 +280,24 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 assessed.at("/thresholds/average").asInt(),
                 assessed.at("/thresholds/minimum").asInt(),
                 service(normalised.get("service")),
-                values);
+                values,
+                computed,
+                taxCase);
+    }
+
+    private static List<String> doubts(JsonNode judged) {
+        return judged.path("doubts").valueStream().map(JsonNode::asString).toList();
+    }
+
+    private static @Nullable Place place(JsonNode place) {
+        return place.path("status").asString("").equals("FOUND")
+                ? new Place(
+                        place.get("page").asInt(),
+                        place.get("x").asDouble(),
+                        place.get("y").asDouble(),
+                        place.get("width").asDouble(),
+                        place.get("height").asDouble())
+                : null;
     }
 
     // Derived by the normalisation's rules, so no value of its own: a period printed as one text has no printed end.
