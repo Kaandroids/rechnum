@@ -23,6 +23,7 @@ const SUMMARY: InvoiceSummary = {
   number: 'RE-2026-11-4711',
   invoiceDate: '2026-11-16',
   sender: 'Kaiser Bürobedarf GmbH',
+  payment: 'OPEN',
 };
 
 // The API sends null for a value without a place; the generated type calls it undefined.
