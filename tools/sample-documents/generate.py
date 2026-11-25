@@ -16,7 +16,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 # All of it is invented: names, addresses, VAT ids and bank accounts are examples, not real ones.
-# The VAT ids and IBANs carry valid check digits, so a check of their form takes them.
+# The VAT ids and IBANs carry valid check digits, so a check of their form takes them; one IBAN is printed with wrong
+# ones on purpose (Kaiser_RE-2026-11-4862_IBAN_Tippfehler.pdf), and a few suppliers have no VAT id.
 CUSTOMER = ["Muster GmbH", "z. Hd. Buchhaltung", "Musterstraße 1", "10115 Berlin"]
 CUSTOMER_VAT_ID = "DE123456788"
 
@@ -38,6 +39,15 @@ class Supplier:
     managing: str
     phone: str
     email: str
+    # A small business (§ 19 UStG) has no VAT id, only the tax number the Finanzamt gave it.
+    tax_number: str = ""
+    # Only for a supplier abroad, printed after the city.
+    country: str = ""
+
+    @property
+    def place(self) -> str:
+        """The city, and the country for a supplier abroad, wherever the address is printed."""
+        return f"{self.city} · {self.country}" if self.country else self.city
 
 
 KAISER = Supplier(
@@ -64,6 +74,56 @@ SCHULZ = Supplier(
 )
 
 
+# For the amounts, the payment and the tax notes (call B, #351) and the legal checks of an invoice.
+HOLZBAU = Supplier(
+    "Holzbau Brandner GmbH", "Köpenicker Straße 88", "10179 Berlin", "DE855123459",
+    "DE83 1005 0000 0190 0123 45", "BELADEBEXXX", "Berliner Sparkasse",
+    "Amtsgericht Charlottenburg HRB 202020 B", "Thomas Brandner", "030 7788990", "rechnung@holzbau-brandner.example",
+)
+VOGT = Supplier(
+    "Lena Vogt Grafikdesign", "Weserstraße 17", "12047 Berlin", "",
+    "DE75 1203 0000 1020 3040 50", "BYLADEM1001", "DKB Berlin",
+    "", "", "0176 1234567", "hallo@lenavogt.example", tax_number="21/315/04711",
+)
+DATASTROOM = Supplier(
+    "Datastroom B.V.", "Keizersgracht 120", "1015 CW Amsterdam", "NL812345678B01",
+    "NL20 INGB 0001 2345 67", "INGBNL2A", "ING Bank",
+    "KvK 81234567", "Directeur: Sanne de Vries", "+31 20 555 0100", "billing@datastroom.example",
+    country="Niederlande",
+)
+ALPEN = Supplier(
+    "Alpen Büromöbel GmbH", "Mariahilfer Straße 50", "1070 Wien", "ATU61234569",
+    "AT87 2011 1827 1580 4400", "GIBAATWWXXX", "Erste Bank",
+    "FN 345678 a, Handelsgericht Wien", "Geschäftsführer: Florian Huber", "+43 1 5551234", "office@alpen-bueromoebel.example",
+    country="Österreich",
+)
+BRIGHTLANE = Supplier(
+    "Brightlane Software Inc.", "500 Market Street", "San Francisco, CA 94105", "",
+    "", "", "Wire transfer details on request",
+    "", "", "+1 415 555 0123", "billing@brightlane.example", country="USA",
+)
+LINDENHOF = Supplier(
+    "Gasthaus Zum Lindenhof", "Lindenstraße 5", "10969 Berlin", "DE866001231",
+    "DE34 2004 0000 0123 4567 89", "COBADEHHXXX", "Commerzbank Berlin",
+    "", "Inhaberin: Carola Lindner", "030 2223344", "reservierung@lindenhof.example",
+)
+HANSEN = Supplier(
+    "Gebrauchtmöbel Hansen", "Bahnhofstraße 9", "14467 Potsdam", "DE877004565",
+    "DE44 5001 0517 5407 3249 31", "INGDDEFFXXX", "ING Frankfurt",
+    "", "Inhaber: Jan Hansen", "0331 4455667", "verkauf@moebel-hansen.example",
+)
+NORDHANDEL = Supplier(
+    "Nordhandel Marktplatz GmbH", "Am Sandtorkai 40", "20457 Hamburg", "DE888001239",
+    "DE34 2005 0550 1234 5678 90", "HASPDEHHXXX", "Hamburger Sparkasse",
+    "Amtsgericht Hamburg HRB 765432", "Geschäftsführerin: Ina Petersen", "040 7654321", "partner@nordhandel.example",
+)
+KRUEGER = Supplier(
+    "Hausmeisterservice Krüger", "Gartenweg 3", "13403 Berlin", "",
+    "DE86 1002 0890 0033 4455 66", "HYVEDEMM488", "HypoVereinsbank Berlin",
+    "", "", "030 4561234", "krueger@hausmeister.example",
+)
+
+
 @dataclass
 class Item:
     text: str
@@ -78,6 +138,18 @@ class Item:
 
 
 @dataclass
+class Advance:
+    """An advance payment already invoiced, which a final invoice takes off with its tax (§ 14 Abs. 5 UStG)."""
+    text: str
+    net: Decimal
+    rate: int
+
+    @property
+    def tax(self) -> Decimal:
+        return (self.net * self.rate / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
+
+
+@dataclass
 class Invoice:
     supplier: Supplier
     number: str
@@ -86,21 +158,38 @@ class Invoice:
     customer_number: str
     items: list
     due: str
-    note: str = ""
     direct_debit: bool = False
     title: str = "Rechnung"
     extra_lines: list = field(default_factory=list)
+    # Printed below the payment, one line each: tax notes such as § 19 UStG or reverse charge.
+    notes: list = field(default_factory=list)
+    # The payment lines in place of the usual "Zahlbar ohne Abzug …".
+    payment: list = None
+    # False: no VAT is shown, the total is the net amount (small business, reverse charge, margin scheme).
+    vat_shown: bool = True
+    # The tax of each rate as the sum of each line's rounded tax, not the rate's sum rounded once.
+    round_per_line: bool = False
+    # What the supplier printed where it differs from what is right: the tax of a rate, or the total.
+    printed_tax: dict = field(default_factory=dict)
+    printed_total: Decimal = None
+    advances: list = field(default_factory=list)
+    english: bool = False
+    currency: str = "EUR"
 
 
-def money(value: Decimal) -> str:
-    """German format: 1.234,56 €."""
-    text = f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-    return f"{text} €"
+def money(value: Decimal, currency: str, english: bool) -> str:
+    """German format: 1.234,56 €; in English 1,234.56, with the currency's code or sign."""
+    text = f"{value:,.2f}"
+    if not english:
+        text = text.replace(",", "X").replace(".", ",").replace("X", ".")
+    if currency == "USD":
+        return f"$ {text}" if english else f"{text} $"
+    return f"€ {text}" if english else f"{text} €"
 
 
-def amount(value: Decimal) -> str:
+def amount(value: Decimal, english: bool) -> str:
     text = f"{value.normalize():f}" if value == value.to_integral() else f"{value:.2f}"
-    return text.replace(".", ",")
+    return text if english else text.replace(".", ",")
 
 
 # --- A small PDF writer: text in the standard Helvetica fonts, lines, images, optional RC4. ---
@@ -276,25 +365,48 @@ def write_pdf(path: Path, pages, title: str, password=None, salt: str = ""):
 
 def letterhead(page: Page, supplier: Supplier, top: float):
     page.text(56, top, supplier.name, 16, bold=True)
-    page.text(56, top - 16, f"{supplier.street} · {supplier.city}", 9, gray=0.35)
+    page.text(56, top - 16, f"{supplier.street} · {supplier.place}", 9, gray=0.35)
     page.text(56, top - 28, f"Tel. {supplier.phone} · {supplier.email}", 9, gray=0.35)
 
 
-def footer(page: Page, supplier: Supplier, number: int = 1, count: int = 1):
+def footer(page: Page, supplier: Supplier, number: int, count: int, english: bool):
     page.line(56, 78, A4[0] - 56, 78)
-    lines = [
-        f"{supplier.name} · {supplier.street} · {supplier.city}",
-        f"{supplier.register} · {supplier.managing} · USt-IdNr. {supplier.vat_id}",
-        f"{supplier.bank} · IBAN {supplier.iban} · BIC {supplier.bic}",
-    ]
+    tax = (f"{'VAT ID' if english else 'USt-IdNr.'} {supplier.vat_id}" if supplier.vat_id
+           else f"Steuernummer {supplier.tax_number}" if supplier.tax_number else "")
+    lines = [line for line in [
+        f"{supplier.name} · {supplier.street} · {supplier.place}",
+        " · ".join(part for part in [supplier.register, supplier.managing, tax] if part),
+        f"{supplier.bank} · IBAN {supplier.iban} · BIC {supplier.bic}" if supplier.iban else supplier.bank,
+    ] if line]
     for index, line in enumerate(lines):
         page.text(56, 64 - index * 11, line, 7.5, gray=0.35)
     if count > 1:
         page.right(A4[0] - 56, 64, f"Seite {number} von {count}", 7.5)
 
 
+GERMAN = {
+    "number": "Rechnungsnummer", "date": "Rechnungsdatum", "period": "Leistungszeitraum",
+    "customer": "Kundennummer", "vat_id": "Ihre USt-IdNr.", "position": "Pos.", "text": "Beschreibung",
+    "quantity": "Menge", "price": "Einzelpreis", "rate": "USt", "line": "Gesamt", "net": "Summe netto",
+    "tax": "zzgl. {rate} % USt auf {base}", "total": "Rechnungsbetrag", "continued": "Fortsetzung",
+    "advance": "abzgl. {text}", "advance_net": "netto {net} zzgl. {rate} % USt {tax}", "due": "Zahlbetrag",
+}
+ENGLISH = {
+    "number": "Invoice number", "date": "Invoice date", "period": "Service period",
+    "customer": "Customer number", "vat_id": "Your VAT ID", "position": "No.", "text": "Description",
+    "quantity": "Qty", "price": "Unit price", "rate": "VAT", "line": "Amount", "net": "Subtotal",
+    "tax": "VAT {rate} % on {base}", "total": "Total", "continued": "continued",
+    "advance": "less {text}", "advance_net": "net {net} plus {rate} % VAT {tax}", "due": "Amount due",
+}
+
+
 def invoice_pages(invoice: Invoice, rows_per_page: int = 18):
     supplier = invoice.supplier
+    words = ENGLISH if invoice.english else GERMAN
+
+    def cash(value: Decimal) -> str:
+        return money(value, invoice.currency, invoice.english)
+
     chunks = [invoice.items[i:i + rows_per_page] for i in range(0, len(invoice.items), rows_per_page)] or [[]]
     pages = []
     position = 0
@@ -303,16 +415,17 @@ def invoice_pages(invoice: Invoice, rows_per_page: int = 18):
         letterhead(page, supplier, 780)
         y = 700
         if page_index == 0:
-            page.text(56, 712, f"{supplier.name} · {supplier.street} · {supplier.city}", 7, gray=0.4)
+            page.text(56, 712, f"{supplier.name} · {supplier.street} · {supplier.place}", 7, gray=0.4)
             for index, line in enumerate(CUSTOMER):
                 page.text(56, 696 - index * 13, line, 10)
-            meta = [
-                ("Rechnungsnummer", invoice.number),
-                ("Rechnungsdatum", invoice.date),
-                ("Leistungszeitraum", invoice.period),
-                ("Kundennummer", invoice.customer_number),
-                ("Ihre USt-IdNr.", CUSTOMER_VAT_ID),
-            ]
+            # A row the invoice leaves empty is not printed: an invoice may lack what it must have.
+            meta = [(words[key], value) for key, value in [
+                ("number", invoice.number),
+                ("date", invoice.date),
+                ("period", invoice.period),
+                ("customer", invoice.customer_number),
+                ("vat_id", CUSTOMER_VAT_ID),
+            ] if value]
             for index, (label, value) in enumerate(meta):
                 page.text(340, 696 - index * 13, label, 9, gray=0.35)
                 page.right(A4[0] - 56, 696 - index * 13, value, 9)
@@ -323,54 +436,84 @@ def invoice_pages(invoice: Invoice, rows_per_page: int = 18):
                 y -= 13
             y -= 6
         else:
-            page.text(56, 720, f"{invoice.title} {invoice.number} · Fortsetzung", 11, bold=True)
+            page.text(56, 720, f"{invoice.title} {invoice.number} · {words['continued']}", 11, bold=True)
             y = 690
         # Table head.
         page.box(56, y - 4, A4[0] - 112, 16)
-        for x, label, align in [(60, "Pos.", "l"), (92, "Beschreibung", "l"), (360, "Menge", "r"),
-                                (425, "Einzelpreis", "r"), (470, "USt", "r"), (A4[0] - 60, "Gesamt", "r")]:
+        for x, label, align in [(60, words["position"], "l"), (92, words["text"], "l"), (360, words["quantity"], "r"),
+                                (425, words["price"], "r"), (470, words["rate"], "r"), (A4[0] - 60, words["line"], "r")]:
             (page.text if align == "l" else page.right)(x, y, label, 8.5, bold=True)
         y -= 20
         for item in chunk:
             position += 1
             page.text(60, y, str(position), 9)
             page.text(92, y, item.text, 9)
-            page.right(360, y, f"{amount(item.quantity)} {item.unit}", 9)
-            page.right(425, y, money(item.price), 9)
+            page.right(360, y, f"{amount(item.quantity, invoice.english)} {item.unit}", 9)
+            page.right(425, y, cash(item.price), 9)
             page.right(470, y, f"{item.rate} %", 9)
-            page.right(A4[0] - 60, y, money(item.net), 9)
+            page.right(A4[0] - 60, y, cash(item.net), 9)
             y -= 15
         last = page_index == len(chunks) - 1
         if last:
-            y -= 6
-            page.line(330, y + 8, A4[0] - 56, y + 8)
-            net = sum((item.net for item in invoice.items), Decimal("0"))
-            page.text(330, y - 4, "Summe netto", 9.5)
-            page.right(A4[0] - 60, y - 4, money(net), 9.5)
-            y -= 18
-            gross = net
-            for rate in sorted({item.rate for item in invoice.items}):
-                base = sum((item.net for item in invoice.items if item.rate == rate), Decimal("0"))
-                tax = (base * rate / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
-                gross += tax
-                page.text(330, y - 4, f"zzgl. {rate} % USt auf {money(base)}", 9.5)
-                page.right(A4[0] - 60, y - 4, money(tax), 9.5)
-                y -= 16
-            page.line(330, y + 6, A4[0] - 56, y + 6, width=1, gray=0)
-            page.text(330, y - 8, "Rechnungsbetrag", 11, bold=True)
-            page.right(A4[0] - 60, y - 8, money(gross), 11, bold=True)
-            y -= 40
-            if invoice.direct_debit:
-                page.text(56, y, f"Der Betrag wird am {invoice.due} per SEPA-Lastschrift von Ihrem Konto eingezogen.", 9.5)
-                page.text(56, y - 13, "Mandatsreferenz NH-55021-01 · Gläubiger-ID DE98ZZZ09999999999", 9.5)
-            else:
-                page.text(56, y, f"Zahlbar ohne Abzug bis zum {invoice.due} auf das unten genannte Konto.", 9.5)
-                page.text(56, y - 13, f"Bitte geben Sie als Verwendungszweck die Rechnungsnummer {invoice.number} an.", 9.5)
-            if invoice.note:
-                page.text(56, y - 32, invoice.note, 9.5)
-        footer(page, supplier, page_index + 1, len(chunks))
+            y = totals(page, invoice, y, words, cash)
+        footer(page, supplier, page_index + 1, len(chunks), invoice.english)
         pages.append(page)
     return pages
+
+
+def totals(page: Page, invoice: Invoice, y: float, words: dict, cash) -> float:
+    y -= 6
+    page.line(330, y + 8, A4[0] - 56, y + 8)
+    net = sum((item.net for item in invoice.items), Decimal("0"))
+    page.text(330, y - 4, words["net"], 9.5)
+    page.right(A4[0] - 60, y - 4, cash(net), 9.5)
+    y -= 18
+    total = net
+    if invoice.vat_shown:
+        for rate in sorted({item.rate for item in invoice.items}):
+            lines = [item for item in invoice.items if item.rate == rate]
+            base = sum((item.net for item in lines), Decimal("0"))
+            if invoice.round_per_line:
+                tax = sum(((item.net * rate / 100).quantize(Decimal("0.01"), ROUND_HALF_UP) for item in lines),
+                          Decimal("0"))
+            else:
+                tax = (base * rate / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
+            tax = invoice.printed_tax.get(rate, tax)
+            total += tax
+            page.text(330, y - 4, words["tax"].format(rate=rate, base=cash(base)), 9.5)
+            page.right(A4[0] - 60, y - 4, cash(tax), 9.5)
+            y -= 16
+    if invoice.printed_total is not None:
+        total = invoice.printed_total
+    page.line(330, y + 6, A4[0] - 56, y + 6, width=1, gray=0)
+    page.text(330, y - 8, words["total"], 11, bold=True)
+    page.right(A4[0] - 60, y - 8, cash(total), 11, bold=True)
+    y -= 24
+    if invoice.advances:
+        for advance in invoice.advances:
+            page.text(330, y - 4, words["advance"].format(text=advance.text), 9)
+            page.right(A4[0] - 60, y - 4, cash(-(advance.net + advance.tax)), 9)
+            page.text(340, y - 15, words["advance_net"].format(
+                net=cash(advance.net), rate=advance.rate, tax=cash(advance.tax)), 7.5, gray=0.35)
+            y -= 28
+            total -= advance.net + advance.tax
+        page.line(330, y + 10, A4[0] - 56, y + 10, width=1, gray=0)
+        page.text(330, y - 4, words["due"], 11, bold=True)
+        page.right(A4[0] - 60, y - 4, cash(total), 11, bold=True)
+        y -= 20
+    y -= 16
+    if invoice.payment is not None:
+        payment = invoice.payment
+    elif invoice.direct_debit:
+        payment = [f"Der Betrag wird am {invoice.due} per SEPA-Lastschrift von Ihrem Konto eingezogen.",
+                   "Mandatsreferenz NH-55021-01 · Gläubiger-ID DE98ZZZ09999999999"]
+    else:
+        payment = [f"Zahlbar ohne Abzug bis zum {invoice.due} auf das unten genannte Konto.",
+                   f"Bitte geben Sie als Verwendungszweck die Rechnungsnummer {invoice.number} an."]
+    for line in payment + ([""] + invoice.notes if invoice.notes else []):
+        page.text(56, y, line, 9.5)
+        y -= 13
+    return y
 
 
 def invoices():
@@ -472,6 +615,139 @@ def invoices():
             "01.12.2026",
         ),
     }
+
+
+def amounts_and_taxes():
+    """Invoices for call B and the legal checks, each with what it is for in the README."""
+    d = Decimal
+    paper = Item("Kopierpapier A4, 80 g/m², 500 Blatt", d(10), "Pak.", d("4.29"), 19)
+    desk = [Item("Schreibtisch höhenverstellbar, 160 x 80 cm", d(2), "St.", d("540.00"), 19),
+            Item("Montage", d(1), "", d("120.00"), 19)]
+    building = [Item("Holzrahmenbau Dachaufstockung lt. Aufmaß", d(1), "Pausch.", d("18000.00"), 19)]
+    advances = [Advance("Abschlag 1 (02.10.2026)", d("8000.00"), 19),
+                Advance("Abschlag 2 (02.11.2026)", d("6000.00"), 19)]
+    return {
+        "Kaiser_RE-2026-11-4820_Skonto.pdf": Invoice(
+            KAISER, "RE-2026-11-4820", "18.11.2026", "18.11.2026", "K-10442", [paper, *desk], "18.12.2026",
+            payment=["Zahlbar innerhalb von 30 Tagen netto bis zum 18.12.2026.",
+                     "Bei Zahlung innerhalb von 10 Tagen bis zum 28.11.2026 gewähren wir 2 % Skonto.",
+                     "Verwendungszweck: RE-2026-11-4820"]),
+        "Holzbau_Abschlagsrechnung_Nr_2.pdf": Invoice(
+            HOLZBAU, "AR-2026-0233", "02.11.2026", "Oktober 2026", "BV-4410",
+            [Item("2. Abschlag Dachaufstockung lt. Zahlungsplan", d(1), "", d("6000.00"), 19)], "16.11.2026",
+            title="Abschlagsrechnung Nr. 2", extra_lines=["Bauvorhaben: Dachaufstockung Musterstraße 1, Berlin"]),
+        "Holzbau_Schlussrechnung.pdf": Invoice(
+            HOLZBAU, "SR-2026-0251", "20.11.2026", "01.09.2026 – 13.11.2026", "BV-4410", building, "04.12.2026",
+            title="Schlussrechnung", advances=advances,
+            extra_lines=["Bauvorhaben: Dachaufstockung Musterstraße 1, Berlin, abgenommen am 13.11.2026"]),
+        "Vogt_Grafikdesign_Kleinunternehmerin.pdf": Invoice(
+            VOGT, "2026-031", "19.11.2026", "November 2026", "", [
+                Item("Gestaltung Flyer DIN lang, zwei Entwürfe", d(1), "", d("380.00"), 0),
+                Item("Reinzeichnung und Druckdaten", d(3), "Std.", d("55.00"), 0)], "03.12.2026",
+            vat_shown=False, notes=["Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."]),
+        "Vogt_Grafikdesign_mit_USt_ausgewiesen.pdf": Invoice(
+            VOGT, "2026-032", "21.11.2026", "November 2026", "", [
+                Item("Gestaltung Visitenkarten", d(1), "", d("240.00"), 19)], "05.12.2026",
+            notes=["Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."]),
+        "Datastroom_Invoice_2026-1107_Reverse_Charge.pdf": Invoice(
+            DATASTROOM, "2026-1107", "01.11.2026", "01.10.2026 – 31.10.2026", "C-20931", [
+                Item("Cloud storage, 2 TB, October 2026", d(1), "month", d("320.00"), 0),
+                Item("Support plan Business", d(1), "month", d("90.00"), 0)], "15.11.2026",
+            vat_shown=False, english=True, title="Invoice",
+            payment=["Payment due by 15.11.2026 to the account below. Reference: 2026-1107"],
+            notes=["Reverse charge: VAT to be accounted for by the recipient (Art. 196 VAT Directive).",
+                   "Steuerschuldnerschaft des Leistungsempfängers.",
+                   "Supplier VAT ID NL812345678B01 · Customer VAT ID DE123456788"]),
+        "Datastroom_Invoice_2026-1188_ohne_Hinweis.pdf": Invoice(
+            DATASTROOM, "2026-1188", "01.11.2026", "01.10.2026 – 31.10.2026", "C-20931", [
+                Item("Data transfer, additional 500 GB", d(1), "", d("45.00"), 0)], "15.11.2026",
+            vat_shown=False, english=True, title="Invoice",
+            payment=["Payment due by 15.11.2026 to the account below. Reference: 2026-1188"]),
+        "Alpen_Bueromoebel_innergemeinschaftliche_Lieferung.pdf": Invoice(
+            ALPEN, "AT-26-0815", "12.11.2026", "Lieferung am 12.11.2026", "D-3310", [
+                Item("Bürodrehstuhl Ergo Pro, schwarz", d(6), "St.", d("310.00"), 0),
+                Item("Lieferung frei Haus Berlin", d(1), "", d("150.00"), 0)], "12.12.2026",
+            vat_shown=False,
+            notes=["Steuerfreie innergemeinschaftliche Lieferung gemäß Art. 6 Abs. 1 iVm Art. 7 UStG 1994 (Art. 138 MwStSystRL).",
+                   "USt-IdNr. Lieferer ATU61234569 · USt-IdNr. Empfänger DE123456788"]),
+        "Brightlane_Invoice_USD.pdf": Invoice(
+            BRIGHTLANE, "BL-58213", "10.11.2026", "10.11.2026 – 09.11.2027", "ACC-7731", [
+                Item("Brightlane Team plan, annual, 12 seats", d(12), "seat", d("96.00"), 0)], "10.12.2026",
+            vat_shown=False, english=True, title="Invoice", currency="USD",
+            payment=["Paid by credit card ending in 4242 on 10.11.2026. Thank you!"]),
+        "Lindenhof_Bewirtung_2026-11-20.pdf": Invoice(
+            LINDENHOF, "B-2026-1904", "20.11.2026", "20.11.2026", "", [
+                Item("Mittagsmenü (Speisen)", d(8), "Pers.", d("32.50"), 7),
+                Item("Getränke (Wasser, Saft, Kaffee)", d(8), "Pers.", d("9.80"), 19),
+                Item("Wein, Flasche 0,75 l", d(2), "Fl.", d("34.00"), 19)], "20.11.2026",
+            extra_lines=["Bewirtung am 20.11.2026, 8 Personen"],
+            payment=["Bezahlt mit Kreditkarte am 20.11.2026. Vielen Dank für Ihren Besuch!"]),
+        "Hansen_Gebrauchtmoebel_Differenzbesteuerung.pdf": Invoice(
+            HANSEN, "H-2026-117", "14.11.2026", "Lieferung am 14.11.2026", "", [
+                Item("Konferenztisch Eiche, gebraucht", d(1), "St.", d("650.00"), 0),
+                Item("Stühle Freischwinger, gebraucht", d(8), "St.", d("45.00"), 0)], "28.11.2026",
+            vat_shown=False,
+            notes=["Gebrauchtgegenstände/Sonderregelung (§ 25a UStG). Die Umsatzsteuer wird nicht gesondert ausgewiesen."]),
+        "Kaiser_RE-2026-11-4833_Rechenfehler.pdf": Invoice(
+            KAISER, "RE-2026-11-4833", "19.11.2026", "19.11.2026", "K-10442", [paper, *desk], "03.12.2026",
+            printed_total=d("1546.97")),
+        "Kaiser_RE-2026-11-4840_Rundung_je_Position.pdf": Invoice(
+            KAISER, "RE-2026-11-4840", "20.11.2026", "20.11.2026", "K-10442", [
+                Item("Radiergummi weiß", d(5), "St.", d("0.50"), 19),
+                Item("Bleistift HB", d(10), "St.", d("0.25"), 19),
+                paper], "04.12.2026", round_per_line=True),
+        "Kaiser_RE-2026-11-4851_USt_zu_hoch.pdf": Invoice(
+            KAISER, "RE-2026-11-4851", "21.11.2026", "21.11.2026", "K-10442", [paper, *desk], "05.12.2026",
+            printed_tax={19: d("249.15")}),
+        "Kaiser_RE-2026-11-4862_IBAN_Tippfehler.pdf": Invoice(
+            KAISER, "RE-2026-11-4862", "22.11.2026", "22.11.2026", "K-10442", [paper], "06.12.2026",
+            payment=["Zahlbar ohne Abzug bis zum 06.12.2026 auf das Konto",
+                     "IBAN DE89 3704 0044 0532 0130 01 · BIC COBADEFFXXX · Verwendungszweck RE-2026-11-4862"]),
+        "Schulz_Rechnung_1187_16_Prozent_2026.pdf": Invoice(
+            SCHULZ, "1187", "23.11.2026", "16.11.2026 – 18.11.2026", "S-2026-031", [
+                Item("Arbeitszeit Elektromeister", d(6), "Std.", d("68.00"), 16),
+                Item("Wallbox 11 kW inkl. Montagematerial", d(1), "St.", d("890.00"), 16)], "07.12.2026"),
+        "Schulz_Rechnung_2020-0412_16_Prozent.pdf": Invoice(
+            SCHULZ, "2020-0412", "27.11.2020", "16.11.2020 – 20.11.2020", "S-2020-007", [
+                Item("Arbeitszeit Elektromeister", d(6), "Std.", d("62.00"), 16),
+                Item("Unterverteilung erneuert, Material", d(1), "Pausch.", d("420.00"), 16)], "11.12.2020"),
+        "Kaiser_Rechnungskorrektur_zu_RE-2026-11-4711.pdf": Invoice(
+            KAISER, "RK-2026-11-0042", "24.11.2026", "02.11.2026 – 13.11.2026", "K-10442", [
+                Item("Rücknahme Toner schwarz LX-200 (falsch geliefert)", d(-1), "St.", d("64.00"), 19)], "",
+            title="Rechnungskorrektur",
+            extra_lines=["zur Rechnung RE-2026-11-4711 vom 16.11.2026"],
+            payment=["Den Betrag schreiben wir Ihnen bis zum 08.12.2026 auf Ihr Konto gut."]),
+        "Nordhandel_Gutschrift_Provision_Oktober.pdf": Invoice(
+            NORDHANDEL, "GS-2026-0412", "05.11.2026", "01.10.2026 – 31.10.2026", "P-1180", [
+                Item("Vermittlungsprovision 10/2026 (5 % auf 12.400 €)", d(1), "", d("620.00"), 19)],
+            "", title="Gutschrift",
+            extra_lines=["Abrechnung Ihrer Leistungen im Gutschriftsverfahren"],
+            payment=["Den Betrag überweisen wir am 15.11.2026 auf Ihr bei uns hinterlegtes Konto."]),
+        "Krueger_Hausmeister_unvollstaendig.pdf": Invoice(
+            KRUEGER, "", "25.11.2026", "", "", [
+                Item("Winterdienst und Treppenhausreinigung", d(1), "Pausch.", d("280.00"), 19)], "09.12.2026",
+            payment=["Bitte überweisen Sie den Betrag bis zum 09.12.2026."]),
+    }
+
+
+def ticket(path: Path):
+    """A train ticket: a Fahrausweis (§ 34 UStDV), gross with the rate, no customer, no number of its own."""
+    page = Page((300, 420))
+    lines = [
+        ("Regio Bahn Nord", 13, True), ("Fahrkarte · Einfache Fahrt", 9, False), ("", 8, False),
+        ("Berlin Hbf  >  Hamburg Hbf", 11, True), ("Hinfahrt am 26.11.2026, 2. Klasse", 9, False),
+        ("1 Erwachsener · Flexpreis", 9, False), ("", 8, False),
+        ("Preis                      89,90 €", 10, True),
+        ("enthält 7 % MwSt.           5,88 €", 9, False), ("", 8, False),
+        ("Auftragsnummer RBN-7H2K9Q · ausgestellt am 20.11.2026", 8, False),
+        ("Bezahlt mit Kreditkarte am 20.11.2026", 8, False),
+        ("Regio Bahn Nord GmbH · Hafenstraße 1 · 20359 Hamburg", 7, False),
+    ]
+    y = 390
+    for text, size, bold in lines:
+        page.text(16, y, text, size, bold)
+        y -= size + 8
+    write_pdf(path, [page], "Fahrkarte")
 
 
 def receipt(path: Path):
@@ -612,6 +888,11 @@ def main(out: Path):
     write_pdf(out / "Verschluesselt_Passwort.pdf", invoice_pages(locked), "Rechnung NH-2026-118650",
               password="rechnum")
     delivery_note(out / "Lieferschein_quer.pdf")
+
+    # D. For the amounts, the payment and the tax notes (call B, #351) and the legal checks.
+    for name, invoice in amounts_and_taxes().items():
+        write_pdf(out / name, invoice_pages(invoice), f"{invoice.title} {invoice.number}".strip())
+    ticket(out / "Regio_Bahn_Fahrkarte_Berlin_Hamburg.pdf")
 
     for path in sorted(out.iterdir()):
         print(f"{path.stat().st_size / 1_000_000:7.2f} MB  {path.name}")
