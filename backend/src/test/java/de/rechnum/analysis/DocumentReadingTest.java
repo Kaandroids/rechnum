@@ -6,12 +6,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The prompt, the schema and the recorded answers of call A, which are files: kept in step with each other here. */
@@ -67,7 +65,7 @@ class DocumentReadingTest {
             var answers = files.toList();
             assertThat(answers).isNotEmpty();
             for (var file : answers) {
-                assertThat(violations(json.readTree(Files.readString(file)), question.schema(), "$"))
+                assertThat(SchemaViolations.of(json.readTree(Files.readString(file)), question.schema()))
                         .as("%s against the schema", file.getFileName())
                         .isEmpty();
             }
@@ -82,7 +80,7 @@ class DocumentReadingTest {
                               "severalDocuments": {"value": "no"}, "readability": "GOOD", "extra": true},
                  "identity": {}, "sender": null}""");
 
-        assertThat(violations(answer, question.schema(), "$"))
+        assertThat(SchemaViolations.of(answer, question.schema()))
                 .contains(
                         "$.document.kind.value is not one of the schema's values",
                         "$.document.kind.confidence is above 100",
@@ -94,66 +92,6 @@ class DocumentReadingTest {
                         "$.identity lacks invoiceNumber",
                         "$.sender is no object",
                         "$ lacks recipient");
-    }
-
-    /** What in the answer the schema does not allow; for the part of JSON Schema the schemas of the analysis use. */
-    private List<String> violations(JsonNode value, JsonNode schema, String path) {
-        var found = new ArrayList<String>();
-        if (schema.has("$ref")) {
-            schema = question.schema().at(schema.get("$ref").asString().substring(1));
-        }
-        var types = new ArrayList<String>();
-        if (schema.get("type").isArray()) {
-            schema.get("type").forEach(type -> types.add(type.asString()));
-        } else {
-            types.add(schema.get("type").asString());
-        }
-        if (value.isNull()) {
-            if (!types.contains("null")) {
-                found.add(path + " is no " + types.getFirst());
-            }
-            return found;
-        }
-        var type = types.stream()
-                .filter(candidate -> !candidate.equals("null"))
-                .findFirst()
-                .orElseThrow();
-        var fits = switch (type) {
-            case "object" -> value.isObject();
-            case "string" -> value.isString();
-            case "integer" -> value.isIntegralNumber();
-            case "boolean" -> value.isBoolean();
-            default -> throw new IllegalStateException("A type the check does not know: " + type);
-        };
-        if (!fits) {
-            found.add(path + " is no " + type);
-            return found;
-        }
-        if (schema.has("enum") && schema.get("enum").valueStream().noneMatch(value::equals)) {
-            found.add(path + " is not one of the schema's values");
-        }
-        if (schema.has("minimum") && value.asInt() < schema.get("minimum").asInt()) {
-            found.add(path + " is below " + schema.get("minimum").asInt());
-        }
-        if (schema.has("maximum") && value.asInt() > schema.get("maximum").asInt()) {
-            found.add(path + " is above " + schema.get("maximum").asInt());
-        }
-        if (type.equals("object")) {
-            for (var required : schema.get("required")) {
-                if (!value.has(required.asString())) {
-                    found.add(path + " lacks " + required.asString());
-                }
-            }
-            for (var name : value.propertyNames()) {
-                var property = schema.get("properties").get(name);
-                if (property == null) {
-                    found.add(path + " has " + name + ", which the schema does not know");
-                } else {
-                    found.addAll(violations(value.get(name), property, path + "." + name));
-                }
-            }
-        }
-        return found;
     }
 
     /** The part of the prompt under the group's heading. */

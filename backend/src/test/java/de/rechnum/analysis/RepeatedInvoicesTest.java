@@ -88,7 +88,8 @@ class RepeatedInvoicesTest {
         // Nothing after the step is worked or paid for.
         assertThat(superuser.sql("""
                                 select string_agg(s.step, ',') from analysis_steps s
-                                join analysis_runs r on r.id = s.run_id where r.document_id = ?""").param(again).query(String.class).single()).doesNotContain("locate", "assess");
+                                join analysis_runs r on r.id = s.run_id where r.document_id = ?""").param(again).query(String.class).single())
+                .doesNotContain("amounts", "locate", "assess");
         assertThat(AuditTrail.actions(superuser, organization)).containsOnlyOnce("invoice.created");
     }
 

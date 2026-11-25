@@ -108,10 +108,11 @@ class AssessmentRunTest {
                                 join analysis_runs r on r.id = s.run_id
                                 where r.document_id = ? and s.step = 'assess' and r.status = 'DONE'""").param(document).query(String.class).single())
                 .isEqualTo("90");
+        // Each call once, in the first run: the run started again takes their answers over.
         assertThat(superuser.sql("""
-                                select count(*) from analysis_model_calls c join analysis_runs r on r.id = c.run_id
-                                where r.document_id = ?""").param(document).query(Long.class).single())
-                .isOne();
+                                select c.step from analysis_model_calls c join analysis_runs r on r.id = c.run_id
+                                where r.document_id = ?""").param(document).query(String.class).list())
+                .containsExactlyInAnyOrder("read", "amounts");
     }
 
     private UUID upload(DocumentFixtures.Member accountant) throws IOException {

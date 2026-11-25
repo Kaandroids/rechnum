@@ -59,6 +59,7 @@ class DocumentReadingRunTest {
                         "gate DONE",
                         "normalise DONE",
                         "repeat DONE",
+                        "amounts DONE",
                         "locate DONE",
                         "assess DONE");
         assertThat(gate(run)).isEqualTo("INVOICE");
@@ -98,7 +99,16 @@ class DocumentReadingRunTest {
                                 select step || ' ' || prompt || ' v' || prompt_version || ' schema v' || schema_version
                                     || ' ' || model || ' ' || finish_reason
                                 from analysis_model_calls where run_id = ?""").param(run).query(String.class).list())
-                .containsExactly("read call-a v1 schema v1 recorded STOP");
+                .containsExactlyInAnyOrder(
+                        "read call-a v1 schema v1 recorded STOP", "amounts call-b v1 schema v1 recorded STOP");
+        var amounts = json.readTree(superuser
+                .sql("select output::text from analysis_steps where run_id = ? and step = 'amounts'")
+                .param(run)
+                .query(String.class)
+                .single());
+        // As printed, nothing computed (ADR 0050).
+        assertThat(amounts.at("/amounts/gross/text").asString()).isEqualTo("291,88 €");
+        assertThat(amounts.at("/payment/iban/text").asString()).isEqualTo("DE89 3704 0044 0532 0130 00");
     }
 
     @Test
@@ -115,7 +125,8 @@ class DocumentReadingRunTest {
                         .query(String.class)
                         .single())
                 .isEqualTo("SONSTIGES");
-        // No invoice follows: the run is done at the gate, and the document is not worked any further.
+        // No invoice follows: the run is done at the gate, and the document is not worked any further, nor read by
+        // call B, which would be paid for nothing (ADR 0050).
         assertThat(gate(run)).isEqualTo("NOT_AN_INVOICE");
         assertThat(steps(run)).containsExactly("inspect DONE", "read DONE", "gate DONE");
     }
