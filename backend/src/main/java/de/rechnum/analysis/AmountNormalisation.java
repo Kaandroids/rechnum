@@ -1,8 +1,6 @@
 package de.rechnum.analysis;
 
-import de.rechnum.analysis.Normalised.Doubt;
 import de.rechnum.analysis.StepDescription.Kind;
-import de.rechnum.document.Documents;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -32,12 +30,12 @@ class AmountNormalisation implements AnalysisStep {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    private final Documents documents;
+    private final Assessment assessment;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transaction;
 
-    AmountNormalisation(Documents documents, RowLevelSecurity rowLevelSecurity, TransactionTemplate transaction) {
-        this.documents = documents;
+    AmountNormalisation(Assessment assessment, RowLevelSecurity rowLevelSecurity, TransactionTemplate transaction) {
+        this.assessment = assessment;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transaction = transaction;
     }
@@ -68,13 +66,19 @@ class AmountNormalisation implements AnalysisStep {
 
     @Override
     public Object run(StepContext context) {
-        // The day of arrival only for days that count from receipt; a document's arrival never changes.
-        Supplier<LocalDate> arrival = () -> transaction.execute(status -> rowLevelSecurity.inTenant(
-                context.organizationId(),
-                () -> Assessment.dayInGermany(documents
-                        .arrivedAt(context.documentId())
-                        // Deleted meanwhile, and its run with it: nothing of this attempt is kept.
-                        .orElseThrow(() -> new IllegalStateException("The document of the run is gone")))));
+        // The day of arrival only for days that count from receipt, and once: a document's arrival never changes.
+        var arrival = new Supplier<LocalDate>() {
+            private @Nullable LocalDate day;
+
+            @Override
+            public LocalDate get() {
+                if (day == null) {
+                    day = transaction.execute(status -> rowLevelSecurity.inTenant(
+                            context.organizationId(), () -> assessment.arrivedOn(context.documentId())));
+                }
+                return day;
+            }
+        };
         return normalise(context.output("amounts"), context.output("normalise"), arrival);
     }
 
@@ -158,34 +162,15 @@ class AmountNormalisation implements AnalysisStep {
                     && net == null
                     && undoubted(gross) != null
                     && undoubted(rates.getFirst().get("rate")) != null
-                    && rates.getFirst().get("tax") == null) {
+                    && rates.getFirst().get("tax") == null
+                    && rates.getFirst().get("net") == null) {
                 var rate = number(rates.getFirst().get("rate"));
                 var inGross = number(gross).multiply(rate).divide(HUNDRED.add(rate), 2, RoundingMode.HALF_UP);
-                tax = compute("amounts.tax", inGross, "TAX_IN_GROSS", "amounts.gross", "amounts.rates[0].rate");
-                net = compute(
-                        "amounts.net",
-                        number(gross).subtract(inGross),
-                        "TAX_IN_GROSS",
-                        "amounts.gross",
-                        "amounts.rates[0].rate");
-                rates.getFirst()
-                        .put(
-                                "tax",
-                                compute(
-                                        "amounts.rates[0].tax",
-                                        inGross,
-                                        "TAX_IN_GROSS",
-                                        "amounts.gross",
-                                        "amounts.rates[0].rate"));
-                rates.getFirst()
-                        .put(
-                                "net",
-                                compute(
-                                        "amounts.rates[0].net",
-                                        number(gross).subtract(inGross),
-                                        "TAX_IN_GROSS",
-                                        "amounts.gross",
-                                        "amounts.rates[0].rate"));
+                var from = new String[] {"amounts.gross", "amounts.rates[0].rate"};
+                tax = compute("amounts.tax", inGross, "TAX_IN_GROSS", from);
+                net = compute("amounts.net", number(gross).subtract(inGross), "TAX_IN_GROSS", from);
+                rates.getFirst().put("tax", compute("amounts.rates[0].tax", inGross, "TAX_IN_GROSS", from));
+                rates.getFirst().put("net", compute("amounts.rates[0].net", number(net), "TAX_IN_GROSS", from));
             }
             // A rate printed with its net amount but no tax: a rate of 0 %, or one whose tax is left to the total.
             for (var index = 0; index < rates.size(); index++) {
@@ -243,8 +228,11 @@ class AmountNormalisation implements AnalysisStep {
                                 "IMPLIED_BY_NET_AND_GROSS",
                                 "amounts.net",
                                 "amounts.gross"));
-                rate.put("net", net);
-                rate.put("tax", tax);
+                // The only rate: its net and tax are the totals, named as computed so they are not looked for.
+                rate.put("net", compute("amounts.rates[0].net", number(net), "THE_ONLY_RATE", "amounts.net"));
+                rate.put(
+                        "tax",
+                        compute("amounts.rates[0].tax", implied, "GROSS_LESS_NET", "amounts.gross", "amounts.net"));
                 rate.put("itemLines", null);
                 rates.add(rate);
             }
@@ -290,12 +278,12 @@ class AmountNormalisation implements AnalysisStep {
             var dueDays = parse(group, "dueDays", PrintedAmounts::days);
             var discountDays = parse(group, "discountDays", PrintedAmounts::days);
             var daysFrom = group.path("daysFrom").asString("NOT_PRINTED");
-            var dueDate = parse(group, "dueDate", Reading::date);
+            var dueDate = parse(group, "dueDate", Normalisation::day);
             if (dueDate == null && undoubted(dueDays) != null) {
                 dueDate = countedFrom(daysFrom, dueDays, "payment.dueDate", "payment.dueDays");
             }
             var discountRate = parse(group, "discountRate", PrintedAmounts::rate);
-            var discountDate = parse(group, "discountDate", Reading::date);
+            var discountDate = parse(group, "discountDate", Normalisation::day);
             if (discountDate == null && undoubted(discountDays) != null) {
                 discountDate = countedFrom(daysFrom, discountDays, "payment.discountDate", "payment.discountDays");
             }
@@ -395,12 +383,6 @@ class AmountNormalisation implements AnalysisStep {
                     : new Normalised(new BigDecimal(amount.value()).abs().toPlainString(), amount.doubt());
         }
 
-        private static Normalised date(String printed) {
-            return PrintedDates.day(printed)
-                    .map(Normalisation::date)
-                    .orElse(Normalised.doubtful(null, Doubt.NOT_A_DATE));
-        }
-
         private static @Nullable Normalised parse(JsonNode group, String field, Function<String, Normalised> reader) {
             var printed = printedText(group, field);
             return printed == null ? null : reader.apply(printed);
@@ -421,7 +403,7 @@ class AmountNormalisation implements AnalysisStep {
         }
 
         private static @Nullable String undoubted(@Nullable Object value) {
-            return value instanceof Normalised normalised && normalised.doubt() == null ? normalised.value() : null;
+            return value instanceof Normalised normalised ? Normalisation.undoubted(normalised) : null;
         }
 
         private static BigDecimal number(@Nullable Object value) {

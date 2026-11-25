@@ -108,8 +108,7 @@ class Normalisation implements AnalysisStep {
     // How each field is read. A field that is not named here is a text: cleaned of spare spaces, otherwise as printed.
     private static Normalised read(String field, String printed) {
         return switch (field) {
-            case "invoiceDate", "deliveryDate" ->
-                PrintedDates.day(printed).map(Normalisation::date).orElse(Normalised.doubtful(null, Doubt.NOT_A_DATE));
+            case "invoiceDate", "deliveryDate" -> day(printed);
             case "vatId" -> TaxIds.vatId(printed);
             case "taxNumber" -> TaxIds.taxNumber(printed);
             case "street" -> PrintedAddresses.street(printed);
@@ -223,13 +222,18 @@ class Normalisation implements AnalysisStep {
         return service;
     }
 
+    /** A printed day as a date, doubtful when it is none or its year cannot be right; call B's dates too. */
+    static Normalised day(String printed) {
+        return PrintedDates.day(printed).map(Normalisation::date).orElse(Normalised.doubtful(null, Doubt.NOT_A_DATE));
+    }
+
     static Normalised date(LocalDate date) {
         return date.getYear() < EARLIEST_YEAR || date.getYear() > LATEST_YEAR
                 ? Normalised.doubtful(date.toString(), Doubt.IMPLAUSIBLE_DATE)
                 : Normalised.of(date.toString());
     }
 
-    private static @Nullable String undoubted(@Nullable Normalised value) {
+    static @Nullable String undoubted(@Nullable Normalised value) {
         return value == null || value.doubt() != null ? null : value.value();
     }
 
