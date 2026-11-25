@@ -145,7 +145,13 @@ const REASONS: ValueChange.ReasonEnum[] = [
           } @else if (status() === 'ACTION_NEEDED') {
             <ui-status tone="attention" i18n>Action needed</ui-status>
           } @else if (status()) {
-            <ui-status tone="info" i18n>Analysed</ui-status>
+            <!-- What is next, not where it came from: "Zu prüfen", then "Geprüft" (product owner,
+                 2026-11-25). -->
+            <ui-status tone="info" i18n>To check</ui-status>
+          }
+          <!-- Where it came from only when not from the analysis, which reads most invoices. -->
+          @if (invoice()?.enteredByHand) {
+            <span i18n>Entered by hand ·</span>
           }
           <span class="wrap-anywhere">{{ identity() }}</span>
           <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays one line

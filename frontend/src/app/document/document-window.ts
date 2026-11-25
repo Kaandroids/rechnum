@@ -1148,6 +1148,7 @@ export class DocumentWindow {
       minimumThreshold: 0,
       values: [],
       changes: [],
+      enteredByHand: true,
     };
     return valueGroups(empty, this.locale)
       .filter((group) => group.key !== 'document')

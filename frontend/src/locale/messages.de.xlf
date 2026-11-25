@@ -643,12 +643,6 @@
         <target>Breite anpassen</target>
       </segment>
     </unit>
-    <unit id="2228885796671105221">
-      <segment state="translated">
-        <source>Analysed</source>
-        <target>Analysiert</target>
-      </segment>
-    </unit>
     <unit id="2261096544907218082">
       <segment state="translated">
         <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
@@ -1271,6 +1265,12 @@
       <segment state="translated">
         <source>Total</source>
         <target>Brutto</target>
+      </segment>
+    </unit>
+    <unit id="3471276280470983838">
+      <segment state="translated">
+        <source>Entered by hand ·</source>
+        <target>Von Hand erfasst ·</target>
       </segment>
     </unit>
     <unit id="3477518096228535460">
@@ -2798,6 +2798,12 @@
         <target>ein Mitglied</target>
       </segment>
     </unit>
+    <unit id="2908344970875341826">
+      <segment state="translated">
+        <source>Entered by hand by <ph id="0" equiv="name" disp="name"/></source>
+        <target>Von Hand erfasst von <ph id="0" equiv="name" disp="name"/></target>
+      </segment>
+    </unit>
     <unit id="2917314929120683887">
       <segment state="translated">
         <source>Continue</source>
@@ -3135,6 +3141,12 @@
       <segment state="translated">
         <source>You no longer have access to the organization this tab worked in. You are now working in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</source>
         <target>Sie haben keinen Zugriff mehr auf die Organisation, in der Sie in diesem Tab gearbeitet haben. Sie arbeiten jetzt in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="7673645852929007654">
+      <segment state="translated">
+        <source>To check</source>
+        <target>Zu prüfen</target>
       </segment>
     </unit>
     <unit id="7688539927710675281">

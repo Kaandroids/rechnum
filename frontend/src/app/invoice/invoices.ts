@@ -209,7 +209,7 @@ interface Cursor {
                   } @else if (invoice.status === 'ACTION_NEEDED') {
                     <ui-status tone="attention" i18n>Action needed</ui-status>
                   } @else {
-                    <ui-status tone="info" i18n>Analysed</ui-status>
+                    <ui-status tone="info" i18n>To check</ui-status>
                   }
                 </span>
               </li>
