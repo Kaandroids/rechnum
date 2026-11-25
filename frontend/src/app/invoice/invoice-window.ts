@@ -151,7 +151,8 @@ const REASONS: ValueChange.ReasonEnum[] = [
           }
           <!-- Where it came from only when not from the analysis, which reads most invoices. -->
           @if (invoice()?.enteredByHand) {
-            <span i18n>Entered by hand ·</span>
+            <span i18n>Entered by hand</span>
+            <span aria-hidden="true">·</span>
           }
           <span class="wrap-anywhere">{{ identity() }}</span>
           <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays one line

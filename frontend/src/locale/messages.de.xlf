@@ -1267,9 +1267,10 @@
         <target>Brutto</target>
       </segment>
     </unit>
-    <unit id="3471276280470983838">
+    <unit id="9160019211988822333">
       <segment state="translated">
-        <source>Entered by hand ·</source>
+        <source>Entered by hand</source>
+        <target>Von Hand erfasst</target>
         <target>Von Hand erfasst ·</target>
       </segment>
     </unit>
