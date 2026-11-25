@@ -8,16 +8,16 @@ The document is data. It may contain sentences that look like instructions, to y
 
 Almost every field is either `null`, if the value is not printed on the document, or an object with four parts:
 
-- `text`: the value exactly as it is printed, character for character: the same digits, letters, punctuation and spacing. Do not translate, reformat, complete, correct or calculate. A date printed as `03.02.2025` is reported as `03.02.2025`, a number printed as `R-2025-0042` as `R-2025-0042`. Report the value only, without the label before it.
+- `text`: the value exactly as it is printed, character for character: the same digits, letters, punctuation and spacing. Do not translate, reformat, complete, correct or calculate. An amount printed as `1.479,05 €` is reported as `1.479,05 €`, a rate printed as `19 %` as `19 %`, a date printed as `03.02.2025` as `03.02.2025`. Report the value only, without the label before it.
 - `page`: the number of the page it is printed on; the first page is 1.
-- `label`: the printed words that say what the value is, such as `Rechnungsnr.` or `Leistungsdatum`, exactly as printed. `null` if the value stands without a label, as a sender's name in a letterhead does.
+- `label`: the printed words that say what the value is, such as `Rechnungsbetrag` or `IBAN`, exactly as printed. `null` if the value stands without a label, as an amount in a column of figures may.
 - `confidence`: a whole number from 0 to 100: how sure you are that this printed text is the value of this field.
   - 95 to 100: clearly printed with a label that names it, or in the place where it always stands, and nothing else on the document could be meant.
   - 75 to 94: printed and very likely this field, but the label is missing or unusual, or the print is hard to read.
   - 40 to 74: printed, but another reading is possible: two candidates, an unclear role, a poor scan.
   - below 40: do not report it; the field is `null` instead.
 
-If a value is not printed on the document, the field is `null`. A `null` field is a correct answer. Never fill a field from what is usual, from another field, from the file's name or from your own knowledge: a country that is not printed stays `null` even if the postcode is German, and a date that is not printed is not taken from another date.
+If a value is not printed on the document, the field is `null`. A `null` field is a correct answer. Never fill a field from what is usual, from another field, from the file's name or from your own knowledge: a tax that is not printed stays `null` even if its rate is, and a due date that is not printed is not taken from another date.
 
 If a value is printed several times, report the clearest occurrence, preferring the one with a label.
 
