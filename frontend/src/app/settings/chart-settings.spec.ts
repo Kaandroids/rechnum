@@ -115,4 +115,25 @@ describe('ChartSettings', () => {
     expect(section(fixture)).toContain('SKR 03');
     expect(section(fixture)).not.toContain('Not chosen');
   });
+
+  // A copy chosen on the page "Kontenrahmen" (#456): named, not as none.
+  it('names the copy in use', async () => {
+    const { fixture, http } = await renderSettings(VIEWER);
+    await answerLoad(fixture, http, {
+      chart: { chart: null, copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } },
+    });
+
+    expect(section(fixture)).toContain('SKR 03 Fahrradwerkstatt');
+    expect(section(fixture)).not.toContain('Not chosen');
+  });
+
+  it('says the copy in use to a member who may change the chart', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http, {
+      chart: { chart: null, copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } },
+    });
+
+    expect(section(fixture)).toContain('In use: SKR 03 Fahrradwerkstatt, your copy.');
+    expect(section(fixture)).not.toContain('Not chosen yet');
+  });
 });
