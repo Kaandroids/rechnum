@@ -6,21 +6,19 @@ import com.google.genai.errors.ClientException;
 import com.google.genai.types.ContentEmbedding;
 import com.google.genai.types.EmbedContentConfig;
 import com.google.genai.types.EmbedContentResponse;
-import com.google.genai.types.HttpOptions;
-import com.google.genai.types.HttpRetryOptions;
+import de.rechnum.RechnumProperties.Analysis.Model;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Gemini Embedding 2 on Google Cloud (ADR 0054), asked as {@link GeminiModel} is: in the EU, with the credentials of
- * the environment, passing failures tried again. Like it, the only class that knows Google's SDK for this.
+ * Gemini Embedding 2 on Google Cloud (ADR 0054), with the client {@link GeminiModel} asks with: in the EU, with the
+ * credentials of the environment, passing failures tried again.
  */
 final class GeminiEmbeddings implements TextEmbeddings {
 
     private static final Duration FIRST_PAUSE = Duration.ofSeconds(2);
-    private static final List<Integer> PASSING = List.of(429, 500, 502, 503, 504);
 
     private final Client client;
     private final String location;
@@ -36,32 +34,23 @@ final class GeminiEmbeddings implements TextEmbeddings {
             @Nullable GoogleCredentials credentials,
             Duration timeout,
             Duration firstPause) {
-        var client = Client.builder()
-                .vertexAI(true)
-                .project(project)
-                .location(location)
-                .httpOptions(HttpOptions.builder()
-                        .baseUrl(endpoint.toString())
-                        .apiVersion("v1")
-                        .timeout((int) timeout.toMillis())
-                        .retryOptions(HttpRetryOptions.builder()
-                                .attempts(GeminiModel.ATTEMPTS)
-                                .initialDelay(firstPause.toMillis() / 1000.0)
-                                .expBase(2.0)
-                                .httpStatusCodes(PASSING)
-                                .build())
-                        .build());
-        if (credentials != null) {
-            client.credentials(credentials);
-        }
-        this.client = client.build();
+        this.client = GeminiModel.client(project, location, endpoint, credentials, timeout, firstPause);
         this.location = location;
     }
 
-    /** In the EU, in the project the settings name. */
-    static GeminiEmbeddings configured(String project) {
+    /**
+     * In the EU, in the project the settings name.
+     *
+     * @throws IllegalStateException if it is missing
+     */
+    static GeminiEmbeddings configured(Model settings) {
         return new GeminiEmbeddings(
-                project, GeminiModel.LOCATION, GeminiModel.ENDPOINT, null, GeminiModel.TIMEOUT, FIRST_PAUSE);
+                GeminiModel.project(settings),
+                GeminiModel.LOCATION,
+                GeminiModel.ENDPOINT,
+                null,
+                GeminiModel.TIMEOUT,
+                FIRST_PAUSE);
     }
 
     @Override
@@ -70,17 +59,13 @@ final class GeminiEmbeddings implements TextEmbeddings {
     }
 
     @Override
-    public Embedded embed(List<String> texts) {
-        if (texts.isEmpty() || texts.size() > Embedding.MOST_PER_CALL) {
-            throw new IllegalArgumentException(
-                    "Between 1 and " + Embedding.MOST_PER_CALL + " texts, not " + texts.size());
-        }
+    public Embedded embed(Embedding.Task task, List<String> texts) {
         var started = System.nanoTime();
         EmbedContentResponse response;
         try {
             response = client.models.embedContent(
                     Embedding.MODEL,
-                    texts,
+                    texts.stream().map(task::prefixed).toList(),
                     EmbedContentConfig.builder()
                             .outputDimensionality(Embedding.DIMENSIONS)
                             // Too long is an error, not a vector of a part of the text that searches for something
@@ -88,28 +73,18 @@ final class GeminiEmbeddings implements TextEmbeddings {
                             .autoTruncate(false)
                             .build());
         } catch (ClientException e) {
-            if (e.code() == 429) {
-                throw e;
-            }
-            throw new ModelRefused(e.code() + " " + e.status() + ": " + e.message());
-        }
-        var took = Duration.ofNanos(System.nanoTime() - started);
-        var vectors = response.embeddings().orElse(List.of()).stream()
-                .map(GeminiEmbeddings::vector)
-                .toList();
-        if (vectors.size() != texts.size()
-                || vectors.stream().anyMatch(vector -> vector.length != Embedding.DIMENSIONS)) {
-            throw new ModelAnswerUnusable(
-                    "The answer has " + vectors.size() + " vectors for " + texts.size() + " texts, or another length");
+            throw GeminiModel.failure(e);
         }
         return new Embedded(
-                vectors,
+                response.embeddings().orElse(List.of()).stream()
+                        .map(GeminiEmbeddings::vector)
+                        .toList(),
                 Embedding.MODEL,
                 location,
                 response.usageMetadata()
                         .flatMap(used -> used.promptTokenCount())
-                        .orElse(0),
-                took);
+                        .orElse(null),
+                Duration.ofNanos(System.nanoTime() - started));
     }
 
     private static float[] vector(ContentEmbedding embedding) {

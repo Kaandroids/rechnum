@@ -9,7 +9,8 @@ import java.util.Locale;
  * Stands in for the embedding model locally, in tests and in CI (ADR 0054), as {@link RecordedModel} does for the
  * model: nothing is sent and nothing is paid. A text's vector is made of its letter trigrams, so the same text always
  * gets the same vector and texts that share words come close; texts alike only in meaning, such as "Toner" and
- * "Bürobedarf", do not, which only the real model finds.
+ * "Bürobedarf", do not, which only the real model finds. The task is not part of the text here: its fixed words would
+ * bring every two short texts close.
  */
 final class StandInEmbeddings implements TextEmbeddings {
 
@@ -21,11 +22,7 @@ final class StandInEmbeddings implements TextEmbeddings {
     }
 
     @Override
-    public Embedded embed(List<String> texts) {
-        if (texts.isEmpty() || texts.size() > Embedding.MOST_PER_CALL) {
-            throw new IllegalArgumentException(
-                    "Between 1 and " + Embedding.MOST_PER_CALL + " texts, not " + texts.size());
-        }
+    public Embedded embed(Embedding.Task task, List<String> texts) {
         return new Embedded(texts.stream().map(StandInEmbeddings::vector).toList(), NAME, "none", 0, Duration.ZERO);
     }
 

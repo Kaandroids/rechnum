@@ -25,7 +25,7 @@ class AnalysisConfiguration {
         var model = properties.analysis().model();
         return switch (model.provider()) {
             case RECORDED -> new StandInEmbeddings();
-            case GEMINI -> GeminiEmbeddings.configured(model.project());
+            case GEMINI -> GeminiEmbeddings.configured(model);
         };
     }
 
