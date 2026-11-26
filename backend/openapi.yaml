@@ -392,6 +392,188 @@ paths:
           description: OK
       tags:
       - audit-log
+  /api/organizations/current/charts:
+    get:
+      operationId: listCharts
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Charts"
+          description: OK
+      summary: List rechnum's standard charts and the organization's copies
+      tags:
+      - charts
+  /api/organizations/current/charts/copies:
+    post:
+      operationId: copyChart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewCopy"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CopySummary"
+          description: The copy
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Neither or both to copy from, a standard not offered yet,\
+            \ or a name blank or too long"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy to copy from
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Another copy has this name
+      summary: "Copy a standard, or one of the organization's copies, into a copy\
+        \ with a name of its own"
+      tags:
+      - charts
+  /api/organizations/current/charts/copies/{copyId}:
+    delete:
+      operationId: deleteCopy
+      parameters:
+      - in: path
+        name: copyId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The copy in use
+      summary: Delete a copy; invoices assigned from it keep their accounts
+      tags:
+      - charts
+    put:
+      operationId: renameCopy
+      parameters:
+      - in: path
+        name: copyId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CopyName"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CopySummary"
+          description: The copy
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: A name blank or too long
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Another copy has this name
+      summary: Rename a copy
+      tags:
+      - charts
+  /api/organizations/current/charts/copies/{copyId}/accounts:
+    get:
+      operationId: readCopyAccounts
+      parameters:
+      - in: path
+        name: copyId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartAccount"
+          description: The accounts by number
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy
+      summary: "Read a copy's accounts: the standard's as the copy changed them, and\
+        \ its own"
+      tags:
+      - charts
+  /api/organizations/current/charts/standards/{chart}/accounts:
+    get:
+      operationId: readStandardAccounts
+      parameters:
+      - in: path
+        name: chart
+        required: true
+        schema:
+          type: string
+          enum:
+          - SKR03
+          - SKR04
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChartAccount"
+          description: The accounts by number
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No standard of this chart yet
+      summary: Read a standard chart's accounts
+      tags:
+      - charts
   /api/organizations/current/documents:
     get:
       operationId: listDocuments
@@ -1290,8 +1472,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: A chart that cannot be chosen yet (SKR 04)
-      summary: Choose the organization's chart of accounts
+          description: "Neither or both of a standard and a copy, or a standard that\
+            \ cannot be chosen yet (SKR 04)"
+      summary: "Choose the chart of accounts the organization uses: a standard or\
+        \ one of its copies"
       tags:
       - settings
   /api/organizations/current/settings/lines-of-business:
@@ -1727,6 +1911,59 @@ components:
           type:
           - string
           - "null"
+    ChartAccount:
+      type: object
+      properties:
+        automatic:
+          type: boolean
+        category:
+          type: string
+          description: One of the standard's categories
+        changed:
+          type: boolean
+        description:
+          type: string
+        fitsFor:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+        notFor:
+          type: array
+          items:
+            type: string
+        number:
+          type: string
+        own:
+          type: boolean
+        unused:
+          type: boolean
+      required:
+      - automatic
+      - category
+      - changed
+      - description
+      - fitsFor
+      - name
+      - notFor
+      - number
+      - own
+      - unused
+    Charts:
+      type: object
+      properties:
+        copies:
+          type: array
+          items:
+            $ref: "#/components/schemas/CopySummary"
+        standards:
+          type: array
+          items:
+            $ref: "#/components/schemas/StandardSummary"
+      required:
+      - copies
+      - standards
     Check:
       type: object
       properties:
@@ -1785,6 +2022,55 @@ components:
       - from
       - rule
       - value
+    CopyInUse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    CopyName:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - name
+    CopySummary:
+      type: object
+      properties:
+        changed:
+          type: integer
+          format: int32
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        own:
+          type: integer
+          format: int32
+        standard:
+          type: string
+          enum:
+          - SKR03
+          - SKR04
+        unused:
+          type: integer
+          format: int32
+      required:
+      - changed
+      - id
+      - name
+      - own
+      - standard
+      - unused
     CreateOrganizationRequest:
       type: object
       properties:
@@ -2557,12 +2843,40 @@ components:
       type: object
       properties:
         chart:
-          type: string
+          type:
+          - string
+          - "null"
           enum:
           - SKR03
           - SKR04
+          - null
+        copy:
+          type:
+          - string
+          - "null"
+          format: uuid
+    NewCopy:
+      type: object
+      properties:
+        fromCopy:
+          type:
+          - string
+          - "null"
+          format: uuid
+        fromStandard:
+          type:
+          - string
+          - "null"
+          enum:
+          - SKR03
+          - SKR04
+          - null
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
       required:
-      - chart
+      - name
     NewLinesOfBusiness:
       type: object
       properties:
@@ -2676,6 +2990,11 @@ components:
           - SKR03
           - SKR04
           - null
+        copy:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/CopyInUse"
     OrganizationTaxIds:
       type: object
       properties:
@@ -2908,6 +3227,23 @@ components:
       - name
       - postcode
       - street
+    StandardSummary:
+      type: object
+      properties:
+        accounts:
+          type: integer
+          format: int32
+        chart:
+          type: string
+          enum:
+          - SKR03
+          - SKR04
+        offered:
+          type: boolean
+      required:
+      - accounts
+      - chart
+      - offered
     Sum:
       type: object
       properties:
