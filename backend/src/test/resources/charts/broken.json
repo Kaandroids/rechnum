@@ -1,0 +1,12 @@
+{
+ "name": "SKR03",
+ "version": 1,
+ "automaticCheckedAgainstDatev": false,
+ "categories": [{"code": "EXPENSE", "name": "Ausgabe", "invoices": ["INCOMING"]}],
+ "accounts": [
+  {"number": "4930", "name": "Bürobedarf", "category": "EXPENSE", "description": "Büro", "fitsFor": ["Papier"],
+   "notFor": ["Möbel (0420)"], "automatic": false},
+  {"number": "4930", "name": "Bürobedarf", "category": "EXPENSE", "description": "Büro", "fitsFor": ["Papier"],
+   "notFor": ["Möbel (0420)"], "automatic": false}
+ ]
+}
