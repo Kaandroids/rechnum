@@ -126,6 +126,41 @@ class ThresholdSettingsTest {
         assertThat(thresholdsOf(after)).isEqualTo("99 98");
     }
 
+    // Two changes at once: the later waits for the earlier, and its audit entry's values before are the earlier's
+    // values after, so the log tells every value that held (GoBD).
+    @Test
+    void aChangeWaitsForOneUnderWayAndRecordsWhatItLeft() throws Exception {
+        assertThat(change(owner, 90, 80)).hasStatusOk();
+        superuser.sql("begin").update();
+        superuser
+                .sql("select 1 from analysis_thresholds where tenant_id = ? for update")
+                .param(organization)
+                .query(Integer.class)
+                .single();
+        var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            var later = pool.submit(() -> change(owner, 70, 60));
+            // Long enough for the later change to read and write, were it not held.
+            Thread.sleep(500);
+            assertThat(later.isDone()).isFalse();
+            superuser
+                    .sql("update analysis_thresholds set average = 80, minimum = 60 where tenant_id = ?")
+                    .param(organization)
+                    .update();
+            superuser.sql("commit").update();
+            assertThat(later.get(30, java.util.concurrent.TimeUnit.SECONDS)).hasStatusOk();
+        } finally {
+            pool.shutdownNow();
+        }
+
+        var last = json.readTree(
+                superuser.sql("""
+                        select old_value::text from audit_log
+                        where tenant_id = ? and action = 'analysis.thresholds_changed'
+                        order by id desc limit 1""").param(organization).query(String.class).single());
+        assertThat(last).isEqualTo(json.readTree("{\"average\": 80, \"minimum\": 60}"));
+    }
+
     private UUID analysed(String sample) throws IOException {
         var document = fixtures.upload(
                 owner, sample, new ClassPathResource("analysis/samples/" + sample).getContentAsByteArray());
