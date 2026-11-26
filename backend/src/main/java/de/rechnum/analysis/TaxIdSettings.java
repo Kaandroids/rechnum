@@ -48,26 +48,20 @@ class TaxIdSettings {
     @Transactional
     OrganizationTaxIds change(@Nullable String vatId, @Nullable String taxNumber, UUID userId) {
         var next = new OrganizationTaxIds(vatIdOf(vatId), taxNumberOf(taxNumber));
-        // None to set and none set: no change, and no row for it.
-        if (next.equals(new OrganizationTaxIds(null, null)) && read().equals(next)) {
-            return next;
-        }
         var organizationId = member.organizationId();
         // One change at a time per organization, each reading what the one before left: the change log's values before
-        // are those that held (GoBD).
-        jdbc.sql("insert into organization_tax_ids (tenant_id) values (?) on conflict (tenant_id) do nothing")
+        // are those that held (GoBD). A lock of its own, so that setting none where none is set writes no row.
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended('tax-ids:' || cast(? as text), 0))")
                 .param(organizationId)
-                .update();
-        var before = jdbc.sql("select vat_id, tax_number from organization_tax_ids where tenant_id = ? for update")
-                .param(organizationId)
-                .query((row, number) -> new OrganizationTaxIds(row.getString("vat_id"), row.getString("tax_number")))
+                .query((row, number) -> 0)
                 .single();
+        var before = read();
         if (before.equals(next)) {
             return before;
         }
-        jdbc.sql("update organization_tax_ids set vat_id = ?, tax_number = ? where tenant_id = ?")
-                .params(next.vatId(), next.taxNumber(), organizationId)
-                .update();
+        jdbc.sql("""
+                        insert into organization_tax_ids (tenant_id, vat_id, tax_number) values (?, ?, ?)
+                        on conflict (tenant_id) do update set vat_id = excluded.vat_id, tax_number = excluded.tax_number""").params(organizationId, next.vatId(), next.taxNumber()).update();
         changes.record("organization.tax_ids_changed", null, values(before), values(next), userId);
         return next;
     }
