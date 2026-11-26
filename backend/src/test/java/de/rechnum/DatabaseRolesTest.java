@@ -18,6 +18,24 @@ class DatabaseRolesTest {
     @Autowired
     private JdbcClient jdbc;
 
+    // Account assignment compares vectors by cosine distance in an HNSW index (ADR 0054): the extension is there, in a
+    // version with the iterative index scan (0.8), and the application's role may use it.
+    @Test
+    void theDatabaseSearchesVectors() {
+        var version = jdbc.sql("select extversion from pg_extension where extname = 'vector'")
+                .query(String.class)
+                .single();
+        assertThat(version).matches("0\\.([89]|\\d{2,})\\..*|[1-9].*");
+        assertThat(jdbc.sql("select round(('[1, 0, 0]'::vector <=> '[0, 1, 0]'::vector)::numeric, 3)")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("1.000");
+        assertThat(jdbc.sql("select count(*) from pg_am where amname = 'hnsw'")
+                        .query(Integer.class)
+                        .single())
+                .isOne();
+    }
+
     @Test
     void theApplicationConnectsAsItsOwnRole() {
         assertThat(jdbc.sql("select current_user").query(String.class).single()).isEqualTo("rechnum_app");
