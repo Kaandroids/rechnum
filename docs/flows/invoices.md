@@ -7,11 +7,32 @@ An invoice is what a document became once the analysis read it as one (ADR 0039)
 | Step | Who | Endpoint |
 |---|---|---|
 | List a view of the invoices (all, action needed), newest first by their documents' arrival, paged | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/invoices?view=…` |
-| Search a view for the sender or the number; the term travels in the body (ADR 0036) | Same | `POST …/invoices/search` |
-| Count the invoices of each view; with a search, how many match in each | Same | `GET …/invoices/counts`, `POST …/invoices/search/counts` |
+| Search a view for the sender or the number, and filter it by tax case, payment (open: all not paid; due within 7 days; overdue; paid) and currency (euro; other or unread) (#429); the term and the filters travel in the body (ADR 0036) | Same | `POST …/invoices/search` |
+| Count the invoices of each view; with a search and filters, how many match in each; in the view shown, how many each filter's options would find with the other filters as they are, and what is found comes to, gross, per currency | Same | `GET …/invoices/counts`, `POST …/invoices/search/counts` |
 | Read one invoice with every value, its evidence and each field's latest change by a person | Same | `GET …/invoices/{id}` |
 
 An invoice whose document is in the trash is not read. The lists read the documents' arrival, trash and file name through the view the document module publishes (`document_standing`, ADR 0044).
+
+The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).
+
+### Payment
+
+How the payment of an invoice stands follows from its dates on the day in Germany (Europe/Berlin), so it moves as days pass (#429):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open
+    Open --> Soon: the due date, or a cash discount still to take,\nis within 7 days
+    Soon --> Overdue: the due date has passed
+    Open --> Overdue: the due date has passed
+    Open --> Paid: the invoice says it is paid or collected
+    Soon --> Paid: the invoice says it is paid or collected
+    Overdue --> Paid: the invoice says it is paid or collected
+    note right of Open
+        A refund (a negative gross) stays open:
+        it is waited for, never late.
+    end note
+```
 
 ## Correcting values
 

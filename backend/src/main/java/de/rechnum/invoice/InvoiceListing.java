@@ -4,11 +4,15 @@ import de.rechnum.SearchTerms;
 import de.rechnum.identity.Accounts;
 import de.rechnum.organization.CurrentMember;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,14 +32,55 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class InvoiceListing {
 
-    // A page of invoices first, in the order of their documents' arrival, which the documents' index gives without
-    // reading the others; then what each row shows, read from the values of call A.
+    private static final ZoneId GERMANY = ZoneId.of("Europe/Berlin");
+
+    // Call B's values a list row shows and is filtered by (ADR 0050), read or computed alike: a value a rule computed
+    // is the invoice's as much as one read. A value that could not be read as data has none.
+    private static final String FACTS = """
+            left join lateral (
+                select max(f.value) filter (where f.field = 'amounts.gross') as gross,
+                       max(f.value) filter (where f.field = 'amounts.currency') as currency,
+                       max(f.value) filter (where f.field = 'payment.dueDate') as due_date,
+                       max(f.value) filter (where f.field = 'payment.discountDate') as discount_date,
+                       max(f.value) filter (where f.field = 'payment.paid') as paid,
+                       max(f.value) filter (where f.field = 'payment.method') as method
+                from invoice_fields f
+                where f.tenant_id = :organization and f.invoice_id = i.id
+                  and f.field in ('amounts.gross', 'amounts.currency', 'payment.dueDate', 'payment.discountDate',
+                                  'payment.paid', 'payment.method')
+            ) a on true""";
+
+    // How the payment stands on :today, the day in Germany (#429): paid, or to be collected by direct debit, as the
+    // invoice says, neither of which anyone has to pay or can be late with; a refund is waited for,
+    // never late; overdue after its due date; soon when the due date, or a cash discount still to take, is within a
+    // week; else open.
+    private static final String PAYMENT = """
+            case when a.paid = 'PAID' then 'PAID'
+                 when a.paid = 'COLLECTED' then 'COLLECTED'
+                 when cast(a.gross as numeric) < 0 then 'OPEN'
+                 when cast(a.due_date as date) < :today then 'OVERDUE'
+                 when cast(a.due_date as date) <= :today + 7
+                      or cast(a.discount_date as date) between :today and :today + 7 then 'SOON'
+                 else 'OPEN' end""";
+
+    // The invoices of the organization outside the trash, with their facts.
+    private static final String FROM = """
+            from document_standing d
+            join invoices i on i.document_id = d.id and i.tenant_id = :organization
+            """ + FACTS + """
+
+            where d.tenant_id = :organization and d.discarded_at is null""";
+
+    // A page of invoices first, in the order of their documents' arrival, filtered by their facts; then what each row
+    // shows, read from the values of call A.
     private static final String PAGE = """
-            select p.id, p.document_id, p.status, p.checked, p.uploaded_at, v.kind, v.number, v.invoice_date, v.sender
-            from (select i.id, i.document_id, i.status, i.checked_at is not null as checked, d.uploaded_at
-                  from document_standing d
-                  join invoices i on i.document_id = d.id and i.tenant_id = :organization
-                  where d.tenant_id = :organization and d.discarded_at is null and %s%s%s
+            select p.id, p.document_id, p.status, p.checked, p.uploaded_at, p.tax_case, p.gross, p.currency,
+                   p.due_date, p.discount_date, p.method, p.payment, v.kind, v.number, v.invoice_date, v.sender,
+                   cast(p.due_date as date) - :today as due_in, cast(p.discount_date as date) - :today as discount_in
+            from (select i.id, i.document_id, i.status, i.checked_at is not null as checked, d.uploaded_at, i.tax_case,
+                         a.gross, a.currency, a.due_date, a.discount_date, a.method, %s as payment
+                  """ + FROM + """
+             and %s%s%s%s
                   order by d.uploaded_at desc, d.id desc
                   limit :limit) p
             left join lateral (
@@ -59,18 +104,34 @@ class InvoiceListing {
             row.getString("number"),
             // Written by the normalisation as a date in ISO notation, or not at all.
             row.getString("invoice_date") == null ? null : LocalDate.parse(row.getString("invoice_date")),
-            row.getString("sender"));
+            row.getString("sender"),
+            row.getString("gross") == null ? null : new BigDecimal(row.getString("gross")),
+            row.getString("currency"),
+            row.getString("due_date") == null ? null : LocalDate.parse(row.getString("due_date")),
+            row.getString("discount_date") == null ? null : LocalDate.parse(row.getString("discount_date")),
+            row.getString("method"),
+            Payment.valueOf(row.getString("payment")),
+            row.getString("tax_case"),
+            row.getObject("due_in", Integer.class),
+            row.getObject("discount_in", Integer.class));
 
     private final JdbcClient jdbc;
     private final CurrentMember member;
     private final Accounts accounts;
     private final JsonMapper json;
+    private final Clock clock;
 
-    InvoiceListing(JdbcClient jdbc, CurrentMember member, Accounts accounts, JsonMapper json) {
+    InvoiceListing(JdbcClient jdbc, CurrentMember member, Accounts accounts, JsonMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.member = member;
         this.accounts = accounts;
         this.json = json;
+        this.clock = clock;
+    }
+
+    // Due dates are German calendar days: an invoice due today is due until midnight in Germany.
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(GERMANY));
     }
 
     /**
@@ -78,13 +139,16 @@ class InvoiceListing {
      * invoices and names where the next one begins.
      */
     @Transactional(readOnly = true)
-    InvoicePage page(InvoiceView view, @Nullable String query, @Nullable Cursor before, int size) {
+    InvoicePage page(InvoiceView view, @Nullable String query, Filters filters, @Nullable Cursor before, int size) {
         var search = Search.of(query);
-        var statement = search.bind(jdbc.sql(PAGE.formatted(
+        var statement = filters.bind(search.bind(jdbc.sql(PAGE.formatted(
+                        PAYMENT,
                         view.condition,
                         search.condition(),
-                        before == null ? "" : " and (d.uploaded_at, d.id) < (:beforeAt, :beforeDocumentId)")))
+                        filters.condition(null),
+                        before == null ? "" : " and (d.uploaded_at, d.id) < (:beforeAt, :beforeDocumentId)"))))
                 .param("organization", member.organizationId())
+                .param("today", today())
                 .param("limit", size + 1);
         if (before != null) {
             statement = statement
@@ -98,19 +162,77 @@ class InvoiceListing {
                 List.copyOf(invoices), next == null ? null : next.arrivedAt(), next == null ? null : next.documentId());
     }
 
-    /** How many invoices each view holds; with a search, how many of them match it. */
+    /**
+     * How many invoices each view holds, with the search and the filters; and, in the view shown, how many each option
+     * of a filter would find with the other filters as they are, and what those found come to in each currency (#429).
+     */
     @Transactional(readOnly = true)
-    InvoiceCounts counts(@Nullable String query) {
+    InvoiceCounts counts(InvoiceView view, @Nullable String query, Filters filters) {
         var search = Search.of(query);
-        return search.bind(jdbc.sql("""
-                                select count(*) as all_invoices,
-                                       count(*) filter (where %s) as action_needed
-                                from document_standing d
-                                join invoices i on i.document_id = d.id and i.tenant_id = :organization
-                                where d.tenant_id = :organization and d.discarded_at is null%s""".formatted(InvoiceView.ACTION_NEEDED.condition, search.condition())))
-                .param("organization", member.organizationId())
-                .query((row, number) -> new InvoiceCounts(row.getLong("all_invoices"), row.getLong("action_needed")))
+        // Each facet's options counted with the other facets' filters, so an option says what picking it would show.
+        var views = counted(
+                        """
+                        select count(*) as all_invoices, count(*) filter (where %s) as action_needed %s%s%s""".formatted(
+                                InvoiceView.ACTION_NEEDED.condition, FROM, search.condition(), filters.condition(null)),
+                        search,
+                        filters)
+                .query((row, number) -> new long[] {row.getLong("all_invoices"), row.getLong("action_needed")})
                 .single();
+        var shown = " and " + view.condition + search.condition();
+        var taxCases = new LinkedHashMap<String, Long>();
+        counted(
+                        "select i.tax_case, count(*) as found %s%s%s and i.tax_case is not null group by i.tax_case order by 1"
+                                .formatted(FROM, shown, filters.condition(Filter.TAX_CASE)),
+                        search,
+                        filters)
+                .query((row, number) -> taxCases.put(row.getString("tax_case"), row.getLong("found")))
+                .list();
+        var payments = new LinkedHashMap<String, Long>();
+        counted(
+                        "select payment, count(*) as found from (select %s as payment %s%s%s) p group by payment"
+                                .formatted(PAYMENT, FROM, shown, filters.condition(Filter.PAYMENT)),
+                        search,
+                        filters)
+                .query((row, number) -> payments.put(row.getString("payment"), row.getLong("found")))
+                .list();
+        var byPayment = new LinkedHashMap<String, Long>();
+        for (var payment : Payment.values()) {
+            byPayment.put(
+                    payment.name(),
+                    payment == Payment.OPEN
+                            // Open as a filter: all not paid, so also those soon due or overdue.
+                            ? payments.entrySet().stream()
+                                    .filter(entry -> !entry.getKey().equals(Payment.PAID.name())
+                                            && !entry.getKey().equals(Payment.COLLECTED.name()))
+                                    .mapToLong(Map.Entry::getValue)
+                                    .sum()
+                            : payments.getOrDefault(payment.name(), 0L));
+        }
+        var currencies = new LinkedHashMap<String, Long>();
+        counted("""
+                        select count(*) filter (where %s) as euro, count(*) filter (where %s) as other %s%s%s""".formatted(EURO, OTHER_CURRENCY, FROM, shown, filters.condition(Filter.CURRENCY)), search, filters)
+                .query((row, number) -> {
+                    currencies.put(CurrencyFilter.EUR.name(), row.getLong("euro"));
+                    currencies.put(CurrencyFilter.OTHER.name(), row.getLong("other"));
+                    return currencies;
+                })
+                .single();
+        // Gross, so credits and corrections, negative, are taken off. Amounts whose currency could not be read, such as
+        // "$", are summed apart: never added to euro.
+        var sums = counted("""
+                        select a.currency, sum(cast(a.gross as numeric)) as amount %s%s%s
+                          and a.gross is not null
+                        group by a.currency
+                        order by a.currency is distinct from 'EUR', a.currency is null, a.currency""".formatted(FROM, shown, filters.condition(null)), search, filters)
+                .query((row, number) -> new Sum(row.getString("currency"), row.getBigDecimal("amount")))
+                .list();
+        return new InvoiceCounts(views[0], views[1], taxCases, byPayment, currencies, sums);
+    }
+
+    private JdbcClient.StatementSpec counted(String sql, Search search, Filters filters) {
+        return filters.bind(search.bind(jdbc.sql(sql)))
+                .param("organization", member.organizationId())
+                .param("today", today());
     }
 
     /** One invoice with every value the analysis read and the evidence for it. */
@@ -286,6 +408,78 @@ class InvoiceListing {
             boolean enteredByHand) {}
 
     /**
+     * How the payment of an invoice stands; as a filter, {@code OPEN} is every invoice not paid. Collected is to be
+     * taken by direct debit: nobody pays it, and it is not late, though it is not paid yet.
+     */
+    enum Payment {
+        OPEN,
+        SOON,
+        OVERDUE,
+        COLLECTED,
+        PAID
+    }
+
+    // In euro as read; in another one, or in one that could not be read, such as "$". An invoice without a gross amount
+    // is in neither: it has no amount to be in a currency.
+    private static final String EURO = "a.gross is not null and a.currency = 'EUR'";
+    private static final String OTHER_CURRENCY = "a.gross is not null and a.currency is distinct from 'EUR'";
+
+    /** Invoices in euro, or in another currency or one that could not be read. */
+    enum CurrencyFilter {
+        EUR,
+        OTHER
+    }
+
+    private enum Filter {
+        TAX_CASE,
+        PAYMENT,
+        CURRENCY
+    }
+
+    /**
+     * What the list is narrowed to besides the view and the search (#429); each null where it narrows nothing.
+     *
+     * @param taxCase the tax case as the analysis derives it, such as {@code REVERSE_CHARGE}
+     */
+    record Filters(
+            @Nullable String taxCase,
+            @Nullable Payment payment,
+            @Nullable CurrencyFilter currency) {
+
+        static final Filters NONE = new Filters(null, null, null);
+
+        // Fixed SQL with bound values; joined after other conditions, so it begins with its own space. One filter
+        // can be left out, to count what its options would find.
+        String condition(@Nullable Filter except) {
+            var condition = new StringBuilder();
+            if (taxCase != null && except != Filter.TAX_CASE) {
+                condition.append(" and i.tax_case = :taxCase");
+            }
+            if (payment != null && except != Filter.PAYMENT) {
+                condition.append(
+                        payment == Payment.OPEN
+                                ? " and " + PAYMENT + " not in ('PAID', 'COLLECTED')"
+                                : " and " + PAYMENT + " = :payment");
+            }
+            if (currency != null && except != Filter.CURRENCY) {
+                condition.append(" and ").append(currency == CurrencyFilter.EUR ? EURO : OTHER_CURRENCY);
+            }
+            return condition.toString();
+        }
+
+        JdbcClient.StatementSpec bind(JdbcClient.StatementSpec statement) {
+            var bound = statement;
+            if (taxCase != null) {
+                bound = bound.param("taxCase", taxCase);
+            }
+            if (payment != null && payment != Payment.OPEN) {
+                bound = bound.param("payment", payment.name());
+            }
+            return bound;
+        }
+    }
+
+    /**
      * A part of the sender's name or of the invoice's number, in any case, as printed. Fixed SQL with a named
      * parameter, never built from the request's value.
      */
@@ -336,6 +530,16 @@ class InvoiceListing {
      * @param number the invoice's number as printed
      * @param invoiceDate its date, if it could be read as one
      * @param sender the sender's name as printed
+     * @param gross the gross total, read or computed; negative for a credit or a correction
+     * @param currency the currency as an ISO code, such as {@code EUR}; null where none was read
+     * @param dueDate when it is due, or refunded where negative
+     * @param discountDate until when a cash discount can be taken
+     * @param paymentMethod how it is paid as call B chooses it, such as {@code CARD}
+     * @param payment how the payment stands today in Germany
+     * @param taxCase the tax case as a hint, such as {@code REVERSE_CHARGE}; null without call B's values
+     * @param dueInDays days from today in Germany to the due date, negative once it passed; so the list says how near
+     *     by the server's day, as it judges the payment
+     * @param discountInDays days from today in Germany to the cash discount's last day
      */
     record InvoiceSummary(
             UUID id,
@@ -352,13 +556,50 @@ class InvoiceListing {
             @Nullable
             LocalDate invoiceDate,
 
-            @Schema(types = {"string", "null"}) @Nullable String sender) {}
+            @Schema(types = {"string", "null"}) @Nullable String sender,
+            @Schema(types = {"number", "null"}) @Nullable BigDecimal gross,
+            @Schema(types = {"string", "null"}) @Nullable String currency,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date")
+            @Nullable
+            LocalDate dueDate,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "date")
+            @Nullable
+            LocalDate discountDate,
+
+            @Schema(types = {"string", "null"}) @Nullable String paymentMethod,
+            Payment payment,
+            @Schema(types = {"string", "null"}) @Nullable String taxCase,
+            @Schema(types = {"integer", "null"}) @Nullable Integer dueInDays,
+            @Schema(types = {"integer", "null"}) @Nullable Integer discountInDays) {}
 
     /**
      * @param all the invoices whose document is not in the trash
      * @param actionNeeded those of them that need a person's action
+     * @param taxCases in the view shown, how many each tax case would find; one no invoice has is left out
+     * @param payments in the view shown, how many each payment filter would find
+     * @param currencies in the view shown, how many are in euro and how many in another currency
+     * @param sums what the invoices found come to, gross, one sum per currency, euro first
      */
-    record InvoiceCounts(long all, long actionNeeded) {}
+    record InvoiceCounts(
+            long all,
+            long actionNeeded,
+            Map<String, Long> taxCases,
+            Map<String, Long> payments,
+            Map<String, Long> currencies,
+            List<Sum> sums) {}
+
+    /**
+     * What invoices come to in one currency.
+     *
+     * @param currency its ISO code; null for amounts whose currency could not be read
+     */
+    record Sum(@Schema(types = {"string", "null"}) @Nullable String currency, BigDecimal amount) {}
 
     /**
      * An invoice with every value the analysis read.

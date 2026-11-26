@@ -449,6 +449,9 @@
       </segment>
     </unit>
     <unit id="1616102757855967475">
+      <notes>
+        <note category="description">filter choice</note>
+      </notes>
       <segment state="translated">
         <source>All</source>
         <target>Alles</target>
@@ -682,6 +685,12 @@
         <target>Hinweis auf Reiseleistungen</target>
       </segment>
     </unit>
+    <unit id="2087036322261904441">
+      <segment state="translated">
+        <source>Refund by <ph id="0" equiv="day" disp="day(invoice.dueDate)"/></source>
+        <target>Erstattung bis <ph id="0" equiv="day" disp="day(invoice.dueDate)"/></target>
+      </segment>
+    </unit>
     <unit id="2092984207354902746">
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="found"/> documents in “<ph id="1" equiv="view" disp="view"/>”</source>
@@ -749,6 +758,15 @@
       <segment state="translated">
         <source>Cancel</source>
         <target>Abbrechen</target>
+      </segment>
+    </unit>
+    <unit id="2160762398311721440">
+      <notes>
+        <note category="description">payment filter</note>
+      </notes>
+      <segment state="translated">
+        <source>Collected by direct debit</source>
+        <target>Per Lastschrift</target>
       </segment>
     </unit>
     <unit id="2179066101660111613">
@@ -886,6 +904,15 @@
         <target>Rechnungen</target>
       </segment>
     </unit>
+    <unit id="2367233119314841990">
+      <notes>
+        <note category="description">tax case</note>
+      </notes>
+      <segment state="translated">
+        <source>Tax exempt</source>
+        <target>Steuerfrei</target>
+      </segment>
+    </unit>
     <unit id="2367916427906778892">
       <segment state="translated">
         <source>The page is a picture, such as a scan: rechnum cannot find the place on it yet.</source>
@@ -902,6 +929,12 @@
       <segment state="translated">
         <source>Discarded documents stay here until the end of the following year and can be restored.</source>
         <target>Verworfene Belege bleiben hier bis zum Ende des folgenden Jahres und können zurückgeholt werden.</target>
+      </segment>
+    </unit>
+    <unit id="2385245446135993182">
+      <segment state="translated">
+        <source>Remove all filters</source>
+        <target>Alle Filter entfernen</target>
       </segment>
     </unit>
     <unit id="2394609332113364647">
@@ -926,6 +959,18 @@
       <segment state="translated">
         <source>Net at <ph id="0" equiv="rate" disp="rateText(index)"/></source>
         <target>Netto <ph id="0" equiv="rate" disp="rateText(index)"/></target>
+      </segment>
+    </unit>
+    <unit id="2465465269078560321">
+      <segment state="translated">
+        <source><ph id="0" equiv="amount" disp="money(sum.amount, null, locale)"/> (currency unclear)</source>
+        <target><ph id="0" equiv="amount" disp="money(sum.amount, null, locale)"/> (Währung unklar)</target>
+      </segment>
+    </unit>
+    <unit id="2471362302231619730">
+      <segment state="translated">
+        <source>1 day overdue</source>
+        <target>1 Tag überfällig</target>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -980,6 +1025,12 @@
       <segment state="translated">
         <source>Found on the document</source>
         <target>Auf dem Beleg gefunden</target>
+      </segment>
+    </unit>
+    <unit id="2569801261387041734">
+      <segment state="translated">
+        <source>cash discount today</source>
+        <target>Skonto heute</target>
       </segment>
     </unit>
     <unit id="2594403166015444493">
@@ -1234,6 +1285,12 @@
         <target>Hochgeladen von</target>
       </segment>
     </unit>
+    <unit id="3113630642271977213">
+      <segment state="translated">
+        <source>currency unclear</source>
+        <target>Währung unklar</target>
+      </segment>
+    </unit>
     <unit id="3116061342285670597">
       <segment state="translated">
         <source>Regular taxation, <ph id="0" equiv="rates" disp="new Intl.ListFormat(locale, { type: &apos;conjunction&apos; }).format(rates)"/></source>
@@ -1274,6 +1331,15 @@
       <segment state="translated">
         <source>Upload documents · rechnum</source>
         <target>Belege hochladen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="3204731619432004309">
+      <notes>
+        <note category="description">payment filter</note>
+      </notes>
+      <segment state="translated">
+        <source>Due within 7 days</source>
+        <target>Fällig in 7 Tagen</target>
       </segment>
     </unit>
     <unit id="3209433866980480523">
@@ -1636,6 +1702,15 @@
         <target>Suchen …</target>
       </segment>
     </unit>
+    <unit id="3677907809415257740">
+      <notes>
+        <note category="description">currency filter</note>
+      </notes>
+      <segment state="translated">
+        <source>Other or unclear</source>
+        <target>Andere oder unklar</target>
+      </segment>
+    </unit>
     <unit id="369678569194015054">
       <segment state="translated">
         <source>Invoices: <ph id="0" equiv="view" disp="this.viewLabel(this.view())"/></source>
@@ -1678,6 +1753,12 @@
         <target>abgeleitet: laut Hinweis auf dem Beleg ist das Leistungsdatum das Rechnungsdatum</target>
       </segment>
     </unit>
+    <unit id="3759225409402161942">
+      <segment state="translated">
+        <source>Cash discount until <ph id="0" equiv="day" disp="day(discount)"/></source>
+        <target>Skonto bis <ph id="0" equiv="day" disp="day(discount)"/></target>
+      </segment>
+    </unit>
     <unit id="3784686510196217831">
       <segment state="translated">
         <source>Put the new file in the trash</source>
@@ -1694,6 +1775,12 @@
       <segment state="translated">
         <source>Someone else changed the check meanwhile. The invoice shows it as it is now.</source>
         <target>Jemand anderes hat die Prüfung inzwischen geändert. Die Rechnung wird so gezeigt, wie sie jetzt ist.</target>
+      </segment>
+    </unit>
+    <unit id="6533918067030990396">
+      <segment state="translated">
+        <source>Amount</source>
+        <target>Betrag</target>
       </segment>
     </unit>
     <unit id="6534056417716630629">
@@ -1748,6 +1835,12 @@
       <segment state="translated">
         <source>changed the role of <ph id="0" equiv="member" disp="subject"/> from <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> to <ph id="2" equiv="after" disp="this.role(entry.newValue)"/>.</source>
         <target>hat die Rolle von <ph id="0" equiv="member" disp="subject"/> von <ph id="1" equiv="before" disp="this.role(entry.oldValue)"/> zu <ph id="2" equiv="after" disp="this.role(entry.newValue)"/> geändert.</target>
+      </segment>
+    </unit>
+    <unit id="6591231980205226780">
+      <segment state="translated">
+        <source>cash discount tomorrow</source>
+        <target>Skonto morgen</target>
       </segment>
     </unit>
     <unit id="6599752784987327249">
@@ -1834,6 +1927,12 @@
         <target>Dieser Besuch · 1 Datei</target>
       </segment>
     </unit>
+    <unit id="5859718366515639825">
+      <segment state="translated">
+        <source>due today</source>
+        <target>heute fällig</target>
+      </segment>
+    </unit>
     <unit id="5877385007750277241">
       <segment state="translated">
         <source>Keep uploading</source>
@@ -1856,6 +1955,12 @@
       <segment state="translated">
         <source>The days are working days: rechnum does not count them into a date.</source>
         <target>Die Tage sind Werktage: rechnum rechnet sie nicht in ein Datum um.</target>
+      </segment>
+    </unit>
+    <unit id="5914592711820667049">
+      <segment state="translated">
+        <source>Currency: <ph id="0" equiv="currency" disp="this.currencyLabel(filters.currency)"/></source>
+        <target>Währung: <ph id="0" equiv="currency" disp="this.currencyLabel(filters.currency)"/></target>
       </segment>
     </unit>
     <unit id="594858713261754300">
@@ -2353,6 +2458,12 @@
         <target>hat <ph id="0" equiv="member" disp="subject"/> entfernt.</target>
       </segment>
     </unit>
+    <unit id="5048272446809392104">
+      <segment state="translated">
+        <source>· gross, credits and corrections taken off; over all invoices found, also those not loaded yet</source>
+        <target>· brutto, Gutschriften und Korrekturen abgezogen; über alle gefundenen Rechnungen, auch die noch nicht geladenen</target>
+      </segment>
+    </unit>
     <unit id="5056640568364364865">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
@@ -2377,6 +2488,15 @@
         <target>Was sich geändert hat</target>
       </segment>
     </unit>
+    <unit id="5151100937794438490">
+      <notes>
+        <note category="description">tax case</note>
+      </notes>
+      <segment state="translated">
+        <source>Margin scheme</source>
+        <target>Differenzbesteuerung</target>
+      </segment>
+    </unit>
     <unit id="515433596600521743">
       <segment state="translated">
         <source>Upload the first invoices. Each file becomes a document in the inbox; the original is archived.</source>
@@ -2391,8 +2511,8 @@
     </unit>
     <unit id="5160089737652829777">
       <segment state="translated">
-        <source><ph id="0" equiv="count" disp="page.invoices.length"/> invoices</source>
-        <target><ph id="0" equiv="count" disp="page.invoices.length"/> Rechnungen</target>
+        <source><ph id="0" equiv="count" disp="found"/> invoices</source>
+        <target><ph id="0" equiv="count" disp="found"/> Rechnungen</target>
       </segment>
     </unit>
     <unit id="5160670575338959233">
@@ -2494,6 +2614,12 @@
         <target>, <ph id="0" equiv="INTERPOLATION" disp="{{ active() }}"/> aktiv</target>
       </segment>
     </unit>
+    <unit id="8088144477210776449">
+      <segment state="translated">
+        <source>no due date</source>
+        <target>kein Fälligkeitsdatum</target>
+      </segment>
+    </unit>
     <unit id="8088802831666839985">
       <segment state="translated">
         <source>Put in the trash</source>
@@ -2566,6 +2692,12 @@
         <target><ph id="0" equiv="group" disp="group.label"/> bearbeiten</target>
       </segment>
     </unit>
+    <unit id="5396338798411660484">
+      <segment state="translated">
+        <source>Reset search</source>
+        <target>Suche zurücksetzen</target>
+      </segment>
+    </unit>
     <unit id="542783023966474099">
       <segment state="translated">
         <source>No entries found</source>
@@ -2626,6 +2758,12 @@
         <target>Breite</target>
       </segment>
     </unit>
+    <unit id="4002200423212288711">
+      <segment state="translated">
+        <source>Due or paid</source>
+        <target>Fällig / bezahlt</target>
+      </segment>
+    </unit>
     <unit id="4028276237334387329">
       <notes>
         <note category="description">kind of document</note>
@@ -2665,6 +2803,12 @@
         <target>Vollbild</target>
       </segment>
     </unit>
+    <unit id="4094506062269246925">
+      <segment state="translated">
+        <source>due tomorrow</source>
+        <target>morgen fällig</target>
+      </segment>
+    </unit>
     <unit id="4145496584631696119">
       <segment state="translated">
         <source>Role</source>
@@ -2687,6 +2831,12 @@
       <segment state="translated">
         <source>Choose a new password</source>
         <target>Wählen Sie ein neues Passwort</target>
+      </segment>
+    </unit>
+    <unit id="4226302628773109831">
+      <segment state="translated">
+        <source><ph id="0" equiv="invoices" disp="invoices"/> · together <ph id="1" equiv="amounts" disp="amounts"/></source>
+        <target><ph id="0" equiv="invoices" disp="invoices"/> · zusammen <ph id="1" equiv="amounts" disp="amounts"/></target>
       </segment>
     </unit>
     <unit id="4226822632852226931">
@@ -2725,10 +2875,25 @@
         <target>Einträge</target>
       </segment>
     </unit>
+    <unit id="4267082937443834970">
+      <notes>
+        <note category="description">tax case</note>
+      </notes>
+      <segment state="translated">
+        <source>Intra-community acquisition</source>
+        <target>Innergemeinschaftlicher Erwerb</target>
+      </segment>
+    </unit>
     <unit id="4273540718975580158">
       <segment state="translated">
         <source>Any time</source>
         <target>Gesamter Zeitraum</target>
+      </segment>
+    </unit>
+    <unit id="5611592591303869712">
+      <segment state="translated">
+        <source>Status</source>
+        <target>Status</target>
       </segment>
     </unit>
     <unit id="5611930015500103572">
@@ -2835,6 +3000,15 @@
       <segment state="translated">
         <source>The same invoice as one that has been deleted</source>
         <target>Dieselbe Rechnung wie eine, die gelöscht wurde</target>
+      </segment>
+    </unit>
+    <unit id="6062690468266022828">
+      <notes>
+        <note category="description">tax tag</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 19 UStG</source>
+        <target>§ 19 UStG</target>
       </segment>
     </unit>
     <unit id="6068731871817468323">
@@ -3344,6 +3518,15 @@
         <target>Weiter</target>
       </segment>
     </unit>
+    <unit id="2931982591001902823">
+      <notes>
+        <note category="description">tax tag</note>
+      </notes>
+      <segment state="translated">
+        <source>Intra-community</source>
+        <target>Innergem. Erwerb</target>
+      </segment>
+    </unit>
     <unit id="2944904440464252467">
       <segment state="translated">
         <source>What is in the inbox already stays there.</source>
@@ -3503,6 +3686,12 @@
         <target>Ehemaliges Mitglied</target>
       </segment>
     </unit>
+    <unit id="7190897901136073132">
+      <segment state="translated">
+        <source>due in <ph id="0" equiv="days" disp="days"/> days</source>
+        <target>in <ph id="0" equiv="days" disp="days"/> Tagen fällig</target>
+      </segment>
+    </unit>
     <unit id="7196490246783241097">
       <segment state="translated">
         <source>Notes on the margin scheme</source>
@@ -3599,6 +3788,12 @@
         <target>Nur ein Hinweis aus dem Beleg: Den Buchungsschlüssel legt später die Kontierung fest.</target>
       </segment>
     </unit>
+    <unit id="6102555517349114332">
+      <segment state="translated">
+        <source>Payment: <ph id="0" equiv="payment" disp="paymentLabel(filters.payment)"/></source>
+        <target>Zahlung: <ph id="0" equiv="payment" disp="paymentLabel(filters.payment)"/></target>
+      </segment>
+    </unit>
     <unit id="6103338866465030014">
       <segment state="translated">
         <source>Not uploaded: you may no longer upload documents in this organization.</source>
@@ -3627,6 +3822,15 @@
       <segment state="translated">
         <source>computed: the currency of the gross total</source>
         <target>berechnet: die Währung der Summe brutto</target>
+      </segment>
+    </unit>
+    <unit id="7427830515020962992">
+      <notes>
+        <note category="description">tax case</note>
+      </notes>
+      <segment state="translated">
+        <source>Small business</source>
+        <target>Kleinunternehmer</target>
       </segment>
     </unit>
     <unit id="7454909008150139834">
@@ -3671,6 +3875,21 @@
         <target>von einem ehemaligen Mitglied</target>
       </segment>
     </unit>
+    <unit id="753343297910870722">
+      <segment state="translated">
+        <source>Tax case: <ph id="0" equiv="taxCase" disp="taxCaseLabel(filters.taxCase)"/></source>
+        <target>Steuerfall: <ph id="0" equiv="taxCase" disp="taxCaseLabel(filters.taxCase)"/></target>
+      </segment>
+    </unit>
+    <unit id="7540362555229643348">
+      <notes>
+        <note category="description">currency filter</note>
+      </notes>
+      <segment state="translated">
+        <source>Euro</source>
+        <target>Euro</target>
+      </segment>
+    </unit>
     <unit id="7545256182161001393">
       <segment state="translated">
         <source>Change role</source>
@@ -3699,6 +3918,15 @@
       <segment state="translated">
         <source>Net total</source>
         <target>Summe netto</target>
+      </segment>
+    </unit>
+    <unit id="7593555694782789615">
+      <notes>
+        <note category="description">payment filter</note>
+      </notes>
+      <segment state="translated">
+        <source>Open</source>
+        <target>Offen</target>
       </segment>
     </unit>
     <unit id="7621166630086361628">
@@ -3749,10 +3977,22 @@
         <target>Trotzdem wechseln</target>
       </segment>
     </unit>
+    <unit id="6223394863135290399">
+      <segment state="translated">
+        <source>to be collected by direct debit</source>
+        <target>wird per Lastschrift eingezogen</target>
+      </segment>
+    </unit>
     <unit id="622433713205081031">
       <segment state="translated">
         <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
         <target>Rechnungen entstehen von selbst: Laden Sie Belege im Eingang hoch, rechnum analysiert sie und legt für jede Rechnung einen Eintrag an.</target>
+      </segment>
+    </unit>
+    <unit id="7743010655493676762">
+      <segment state="translated">
+        <source>Reset search and filters</source>
+        <target>Suche und Filter zurücksetzen</target>
       </segment>
     </unit>
     <unit id="7748428154559240906">
@@ -3800,6 +4040,12 @@
         <target>rechnum kennt diese Währung nicht.</target>
       </segment>
     </unit>
+    <unit id="5520419276740099995">
+      <segment state="translated">
+        <source>No invoice in this view matches the search and the filters.</source>
+        <target>Zu dieser Suche und diesen Filtern gibt es in dieser Ansicht keine Rechnung.</target>
+      </segment>
+    </unit>
     <unit id="5535679608577687264">
       <segment state="translated">
         <source>You may no longer change roles in this organization.</source>
@@ -3834,6 +4080,12 @@
       <segment state="translated">
         <source>No action needed</source>
         <target>Keine Aktion nötig</target>
+      </segment>
+    </unit>
+    <unit id="7809208246020252122">
+      <segment state="translated">
+        <source>cash discount in <ph id="0" equiv="days" disp="days"/> days</source>
+        <target>Skonto in <ph id="0" equiv="days" disp="days"/> Tagen</target>
       </segment>
     </unit>
     <unit id="7819314041543176992">
@@ -3900,6 +4152,12 @@
       <segment state="translated">
         <source>VAT 19 %</source>
         <target>USt 19 %</target>
+      </segment>
+    </unit>
+    <unit id="7915470039223997248">
+      <segment state="translated">
+        <source><ph id="0" equiv="days" disp="late"/> days overdue</source>
+        <target><ph id="0" equiv="days" disp="late"/> Tage überfällig</target>
       </segment>
     </unit>
     <unit id="7923391529651768749">
@@ -4004,6 +4262,12 @@
         <target>Dieser Link funktioniert nicht mehr</target>
       </segment>
     </unit>
+    <unit id="3909464838515797660">
+      <segment state="translated">
+        <source>no amount</source>
+        <target>kein Betrag</target>
+      </segment>
+    </unit>
     <unit id="3917190407918493911">
       <segment state="translated">
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
@@ -4038,6 +4302,18 @@
       <segment state="translated">
         <source>Note on a tax exemption</source>
         <target>Hinweis auf eine Steuerbefreiung</target>
+      </segment>
+    </unit>
+    <unit id="3973791434716140506">
+      <segment state="translated">
+        <source>paid · <ph id="0" equiv="method" disp="methodLabel(invoice.paymentMethod)"/></source>
+        <target>bezahlt · <ph id="0" equiv="method" disp="methodLabel(invoice.paymentMethod)"/></target>
+      </segment>
+    </unit>
+    <unit id="3973931101896534797">
+      <segment state="translated">
+        <source>Date</source>
+        <target>Datum</target>
       </segment>
     </unit>
     <unit id="3996308916090796629">
@@ -4226,6 +4502,15 @@
         <target>Haken</target>
       </segment>
     </unit>
+    <unit id="8342716146070314044">
+      <notes>
+        <note category="description">tax tag</note>
+      </notes>
+      <segment state="translated">
+        <source>Tax case unclear</source>
+        <target>Steuerfall unklar</target>
+      </segment>
+    </unit>
     <unit id="8345718959093957018">
       <segment state="translated">
         <source><ph id="0" equiv="size" disp="size"/> · checksum <ph id="1" equiv="checksum" disp="checksum"/>… · in the trash since <ph id="2" equiv="date" disp="formatDate(document.discardedAt, &apos;mediumDate&apos;, locale, timezone)"/></source>
@@ -4316,6 +4601,15 @@
         <target>berechnet: die gedruckten Tage ab dem Lieferdatum</target>
       </segment>
     </unit>
+    <unit id="8481357976346612872">
+      <notes>
+        <note category="description">tax case</note>
+      </notes>
+      <segment state="translated">
+        <source>Reverse charge</source>
+        <target>Reverse Charge</target>
+      </segment>
+    </unit>
     <unit id="8504406762647329766">
       <notes>
         <note category="description">after &quot;changed by&quot;</note>
@@ -4335,6 +4629,15 @@
       <segment state="translated">
         <source>Organizations</source>
         <target>Organisationen</target>
+      </segment>
+    </unit>
+    <unit id="8547153724791757236">
+      <notes>
+        <note category="description">payment filter</note>
+      </notes>
+      <segment state="translated">
+        <source>Overdue</source>
+        <target>Überfällig</target>
       </segment>
     </unit>
     <unit id="8547619146558246514">
@@ -4481,6 +4784,12 @@
         <target>Die Belege konnten nicht geladen werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="8799652407390692146">
+      <segment state="translated">
+        <source>until <ph id="0" equiv="discount" disp="short(discount, locale)"/> · due <ph id="1" equiv="due" disp="short(invoice.dueDate, locale)"/></source>
+        <target>bis <ph id="0" equiv="discount" disp="short(discount, locale)"/> · fällig <ph id="1" equiv="due" disp="short(invoice.dueDate, locale)"/></target>
+      </segment>
+    </unit>
     <unit id="880335016726668701">
       <segment state="translated">
         <source>This member has left meanwhile.</source>
@@ -4603,6 +4912,15 @@
       <segment state="translated">
         <source>Enter your last name.</source>
         <target>Geben Sie Ihren Nachnamen ein.</target>
+      </segment>
+    </unit>
+    <unit id="9007429457804386111">
+      <notes>
+        <note category="description">tax tag</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 25a UStG</source>
+        <target>§ 25a UStG</target>
       </segment>
     </unit>
     <unit id="9010413891924313175">

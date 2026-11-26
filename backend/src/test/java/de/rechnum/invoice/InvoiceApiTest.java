@@ -94,10 +94,10 @@ class InvoiceApiTest {
                 .with(viewer.accessToken()));
 
         assertThat(ids(page)).containsExactly(doubtful.toString());
-        assertThat(read(mvc.get()
+        assertThat(views(read(mvc.get()
                         .uri("/api/organizations/current/invoices/counts")
-                        .with(viewer.accessToken())))
-                .isEqualTo(json.readTree("{\"all\":2,\"actionNeeded\":1}"));
+                        .with(viewer.accessToken()))))
+                .isEqualTo("2 1");
     }
 
     // The invoice leaves the list with its document and comes back with it (ADR 0039).
@@ -113,10 +113,10 @@ class InvoiceApiTest {
 
         assertThat(ids(read(mvc.get().uri("/api/organizations/current/invoices").with(viewer.accessToken()))))
                 .containsExactly(kept.toString());
-        assertThat(read(mvc.get()
+        assertThat(views(read(mvc.get()
                         .uri("/api/organizations/current/invoices/counts")
-                        .with(viewer.accessToken())))
-                .isEqualTo(json.readTree("{\"all\":1,\"actionNeeded\":0}"));
+                        .with(viewer.accessToken()))))
+                .isEqualTo("1 0");
         assertThat(mvc.get()
                         .uri("/api/organizations/current/invoices/{id}", discarded)
                         .with(viewer.accessToken()))
@@ -197,12 +197,12 @@ class InvoiceApiTest {
         // A % or _ is searched for as itself, not as "anything".
         assertThat(ids(search("{\"query\":\"%\"}"))).isEmpty();
         assertThat(ids(search("{\"query\":\"RE_2026\"}"))).isEmpty();
-        assertThat(read(mvc.post()
+        assertThat(views(read(mvc.post()
                         .uri("/api/organizations/current/invoices/search/counts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"query\":\"re-\"}")
-                        .with(viewer.accessToken())))
-                .isEqualTo(json.readTree("{\"all\":2,\"actionNeeded\":0}"));
+                        .with(viewer.accessToken()))))
+                .isEqualTo("2 0");
     }
 
     @Test
@@ -245,10 +245,10 @@ class InvoiceApiTest {
                         .uri("/api/organizations/current/invoices/{id}", mine)
                         .with(stranger.accessToken()))
                 .hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(read(mvc.get()
+        assertThat(views(read(mvc.get()
                         .uri("/api/organizations/current/invoices/counts")
-                        .with(stranger.accessToken())))
-                .isEqualTo(json.readTree("{\"all\":0,\"actionNeeded\":0}"));
+                        .with(stranger.accessToken()))))
+                .isEqualTo("0 0");
     }
 
     // A search pages on as the list does, with the cursor in the body.
@@ -343,5 +343,10 @@ class InvoiceApiTest {
                 organization,
                 () -> invoices.record(new AnalysedInvoice(
                         organization, document, status, 92, 85, 70, service, values, List.of(), null))));
+    }
+
+    // How many each view holds, as "all actionNeeded".
+    private static String views(JsonNode counts) {
+        return counts.get("all").asLong() + " " + counts.get("actionNeeded").asLong();
     }
 }
