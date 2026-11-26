@@ -619,6 +619,12 @@
         <target>Angaben</target>
       </segment>
     </unit>
+    <unit id="18293271649010993">
+      <segment state="translated">
+        <source>A sum of the positions is printed nowhere: it is computed from them.</source>
+        <target>Eine Summe der Positionen steht nirgends: Sie wird aus ihnen berechnet.</target>
+      </segment>
+    </unit>
     <unit id="1830060481833151980">
       <segment state="translated">
         <source>See the organization and its members.</source>
@@ -751,6 +757,12 @@
         <target>Zu Ihrer Sicherheit haben wir Sie auf allen Geräten abgemeldet. Melden Sie sich mit Ihrem neuen Passwort an.</target>
       </segment>
     </unit>
+    <unit id="2069702306640814015">
+      <segment state="translated">
+        <source>The analysis did not find this line on the document.</source>
+        <target>Die Analyse hat diese Zeile auf dem Beleg nicht gefunden.</target>
+      </segment>
+    </unit>
     <unit id="2071356912567579304">
       <segment state="translated">
         <source>Your name is how your team sees you in rechnum.</source>
@@ -845,6 +857,12 @@
       <segment state="translated">
         <source>Collected by direct debit</source>
         <target>Per Lastschrift</target>
+      </segment>
+    </unit>
+    <unit id="2177249520652655839">
+      <segment state="translated">
+        <source>A position has no amount, so their sum cannot be checked.</source>
+        <target>Eine Position hat keinen Betrag, daher lässt sich ihre Summe nicht prüfen.</target>
       </segment>
     </unit>
     <unit id="2179066101660111613">
@@ -1049,6 +1067,12 @@
       <segment state="translated">
         <source>1 day overdue</source>
         <target>1 Tag überfällig</target>
+      </segment>
+    </unit>
+    <unit id="2483913289607940778">
+      <segment state="translated">
+        <source>amount computed: quantity times unit price</source>
+        <target>Betrag berechnet: Menge mal Einzelpreis</target>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -1810,6 +1834,12 @@
         <target>Speichern</target>
       </segment>
     </unit>
+    <unit id="3633637488294985918">
+      <segment state="translated">
+        <source>This number can be read in two ways: please compare it with the document.</source>
+        <target>Diese Zahl lässt sich zweifach lesen: Bitte vergleichen Sie sie mit dem Beleg.</target>
+      </segment>
+    </unit>
     <unit id="3635911763761911241">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="site.name"/> is now the head office.</source>
@@ -1922,6 +1952,9 @@
       </segment>
     </unit>
     <unit id="6533918067030990396">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
       <segment state="translated">
         <source>Amount</source>
         <target>Betrag</target>
@@ -2177,6 +2210,12 @@
       <segment state="translated">
         <source>Last changed on <ph id="0" equiv="day" disp="day"/> by an account that no longer exists</source>
         <target>Zuletzt geändert am <ph id="0" equiv="day" disp="day"/> von einem Konto, das es nicht mehr gibt</target>
+      </segment>
+    </unit>
+    <unit id="4310476080896195335">
+      <segment state="translated">
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ row.confidence }}"/> % sure</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ row.confidence }}"/> % sicher</target>
       </segment>
     </unit>
     <unit id="4313375896376507361">
@@ -2485,6 +2524,15 @@
         <target>Endgültig löschen</target>
       </segment>
     </unit>
+    <unit id="4808411315981120788">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
+      <segment state="translated">
+        <source>Discount</source>
+        <target>Rabatt</target>
+      </segment>
+    </unit>
     <unit id="4814285799071780083">
       <segment state="translated">
         <source>Remove</source>
@@ -2539,6 +2587,12 @@
         <target>Ältere Einträge laden</target>
       </segment>
     </unit>
+    <unit id="4885285474490377555">
+      <segment state="translated">
+        <source>computed: the positions&apos; amounts; they make the invoice&apos;s amounts</source>
+        <target>berechnet aus den Beträgen der Positionen; sie ergeben die Beträge der Rechnung</target>
+      </segment>
+    </unit>
     <unit id="4886804862632753427">
       <segment state="translated">
         <source>This sign stands for more than one currency: please compare it with the document.</source>
@@ -2576,6 +2630,15 @@
       <segment state="translated">
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
         <target>Der Link funktioniert dann nicht mehr. Für einen späteren Beitritt braucht <ph id="0" equiv="email" disp="invitation.email"/> eine neue Einladung.</target>
+      </segment>
+    </unit>
+    <unit id="4902817035128594900">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
+      <segment state="translated">
+        <source>Description</source>
+        <target>Bezeichnung</target>
       </segment>
     </unit>
     <unit id="4908668018643294167">
@@ -2828,6 +2891,15 @@
       <segment state="translated">
         <source>At least for each value</source>
         <target>Mindestens je Angabe</target>
+      </segment>
+    </unit>
+    <unit id="529261375582544700">
+      <notes>
+        <note category="description">group of values</note>
+      </notes>
+      <segment state="translated">
+        <source>Positions</source>
+        <target>Positionen</target>
       </segment>
     </unit>
     <unit id="5294411145072380971">
@@ -3152,6 +3224,12 @@
       <segment state="translated">
         <source>Any time</source>
         <target>Gesamter Zeitraum</target>
+      </segment>
+    </unit>
+    <unit id="5607720911922711394">
+      <segment state="translated">
+        <source>discount <ph id="0" equiv="discount" disp="printed(&apos;discount&apos;)"/></source>
+        <target>Rabatt <ph id="0" equiv="discount" disp="printed(&apos;discount&apos;)"/></target>
       </segment>
     </unit>
     <unit id="560789319024662983">
@@ -3678,6 +3756,15 @@
       <segment state="translated">
         <source>The amounts are printed in more than one currency.</source>
         <target>Die Beträge sind in mehr als einer Währung gedruckt.</target>
+      </segment>
+    </unit>
+    <unit id="6762504134540024018">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
+      <segment state="translated">
+        <source>Quantity</source>
+        <target>Menge</target>
       </segment>
     </unit>
     <unit id="6763138639602271114">
@@ -4262,6 +4349,12 @@
         <target>Summe netto</target>
       </segment>
     </unit>
+    <unit id="7588482250609263788">
+      <segment state="translated">
+        <source>Position <ph id="0" equiv="number" disp="index + 1"/></source>
+        <target>Position <ph id="0" equiv="number" disp="index + 1"/></target>
+      </segment>
+    </unit>
     <unit id="7593555694782789615">
       <notes>
         <note category="description">payment filter</note>
@@ -4269,6 +4362,15 @@
       <segment state="translated">
         <source>Open</source>
         <target>Offen</target>
+      </segment>
+    </unit>
+    <unit id="7600627843787263794">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
+      <segment state="translated">
+        <source>Unit price</source>
+        <target>Einzelpreis</target>
       </segment>
     </unit>
     <unit id="7621166630086361628">
@@ -4341,6 +4443,12 @@
       <segment state="translated">
         <source>Reset search and filters</source>
         <target>Suche und Filter zurücksetzen</target>
+      </segment>
+    </unit>
+    <unit id="7745922261045489823">
+      <segment state="translated">
+        <source>The positions do not make the invoice&apos;s amounts: a line may be missing or misread.</source>
+        <target>Die Positionen ergeben nicht die Beträge der Rechnung: Eine Zeile fehlt oder ist falsch gelesen.</target>
       </segment>
     </unit>
     <unit id="7748428154559240906">
@@ -4976,6 +5084,12 @@
         <target>Reverse Charge</target>
       </segment>
     </unit>
+    <unit id="8503193691442397157">
+      <segment state="translated">
+        <source>This is not a number rechnum can read.</source>
+        <target>Das ist keine Zahl, die rechnum lesen kann.</target>
+      </segment>
+    </unit>
     <unit id="8504406762647329766">
       <notes>
         <note category="description">after &quot;changed by&quot;</note>
@@ -5003,6 +5117,12 @@
         <target>Etwa DE123456788</target>
       </segment>
     </unit>
+    <unit id="8544242688588202670">
+      <segment state="translated">
+        <source>Sum of the positions</source>
+        <target>Summe der Positionen</target>
+      </segment>
+    </unit>
     <unit id="8547153724791757236">
       <notes>
         <note category="description">payment filter</note>
@@ -5022,6 +5142,12 @@
       <segment state="translated">
         <source>Leave</source>
         <target>Verlassen</target>
+      </segment>
+    </unit>
+    <unit id="8558292604278256524">
+      <segment state="translated">
+        <source>The document prints more positions than the analysis could read.</source>
+        <target>Der Beleg hat mehr Positionen, als die Analyse lesen konnte.</target>
       </segment>
     </unit>
     <unit id="8560139220106583509">
@@ -5091,6 +5217,12 @@
       <segment state="translated">
         <source>More invoices loaded: <ph id="0" equiv="count" disp="page.invoices.length"/>.</source>
         <target>Weitere Rechnungen geladen: <ph id="0" equiv="count" disp="page.invoices.length"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8642173529533471783">
+      <segment state="translated">
+        <source>Please check:</source>
+        <target>Bitte prüfen:</target>
       </segment>
     </unit>
     <unit id="8642752457482313844">
@@ -5256,6 +5388,15 @@
         <target>Nichts gefunden.</target>
       </segment>
     </unit>
+    <unit id="8932917860978648376">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
+      <segment state="translated">
+        <source>Unit</source>
+        <target>Einheit</target>
+      </segment>
+    </unit>
     <unit id="8933215889397087191">
       <segment state="translated">
         <source>Documents: <ph id="0" equiv="view" disp="this.viewLabel(this.view())"/></source>
@@ -5272,6 +5413,12 @@
       <segment state="translated">
         <source>Create organization</source>
         <target>Neue Organisation anlegen</target>
+      </segment>
+    </unit>
+    <unit id="7382417063770562838">
+      <segment state="translated">
+        <source>Show on the document</source>
+        <target>Auf dem Beleg zeigen</target>
       </segment>
     </unit>
     <unit id="7388010755565279628">
@@ -5402,6 +5549,15 @@
       <segment state="translated">
         <source>Sender</source>
         <target>Absender</target>
+      </segment>
+    </unit>
+    <unit id="9118198560791281180">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
+      <segment state="translated">
+        <source>VAT rate</source>
+        <target>USt-Satz</target>
       </segment>
     </unit>
     <unit id="9167727964130465225">
