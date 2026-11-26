@@ -66,7 +66,9 @@ final class AmountChecks {
         /** The positions' amounts do not add up to the invoice's amounts for their rate (ADR 0052). */
         POSITIONS_DO_NOT_ADD_UP,
         /** The document prints more positions than were read (ADR 0052). */
-        POSITIONS_CUT_OFF
+        POSITIONS_CUT_OFF,
+        /** A position has no amount, printed or computable: the positions' sum cannot be checked (ADR 0052). */
+        POSITION_WITHOUT_AMOUNT
     }
 
     /**

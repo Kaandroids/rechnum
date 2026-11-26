@@ -29,6 +29,7 @@ class PositionNormalisation implements AnalysisStep {
 
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final BigDecimal CENT = new BigDecimal("0.01");
+    private static final BigDecimal HALF_A_CENT = new BigDecimal("0.005");
     private static final Set<String> AMOUNTS_ARE = Set.of("NET", "GROSS", "NOT_PRINTED");
 
     @Override
@@ -99,6 +100,7 @@ class PositionNormalisation implements AnalysisStep {
         values.put(
                 "count",
                 read.path("count").isIntegralNumber() ? read.get("count").asInt() : null);
+        values.put("cutOff", read.path("cutOff").asBoolean(false));
         values.put("positions", positions);
         values.put("computed", computed);
         return values;
@@ -108,17 +110,20 @@ class PositionNormalisation implements AnalysisStep {
      * The positions against call B's amounts (ADR 0052): their amounts, for each rate, must make the rate's net amount,
      * or its net and tax where the lines are gross, beyond a cent for each line's rounding. Where the lines show no
      * rate and the invoice charges one, they are of that rate; where call B prints no amount for each rate, the totals
-     * are compared. A position whose amount is doubtful or missing leaves the sum to that doubt.
+     * are compared; lines that say neither net nor gross pass as either. A position whose amount is doubtful leaves the
+     * sum to that doubt; one with no amount at all is a finding of its own.
      *
      * @param values call B's and call C's normalised values together ({@link #withPositions})
      */
     static List<Finding> check(JsonNode values) {
         var positions = values.path("positions");
-        if (!positions.isArray() || positions.isEmpty()) {
+        if (!positions.isArray()) {
             return List.of();
         }
         var count = values.path("count");
-        if (positions.size() >= MOST || count.isIntegralNumber() && count.asInt() > positions.size()) {
+        if (values.path("cutOff").asBoolean(false)
+                || count.isIntegralNumber() && count.asInt() > positions.size()
+                || !count.isIntegralNumber() && positions.size() >= MOST) {
             // A sum of what was read cannot match: the cut-off is the finding, not the sum (ADR 0052).
             return List.of(new Finding(
                     Failed.POSITIONS_CUT_OFF,
@@ -126,7 +131,10 @@ class PositionNormalisation implements AnalysisStep {
                     count.isIntegralNumber() ? String.valueOf(count.asInt()) : null,
                     String.valueOf(positions.size())));
         }
-        var gross = values.path("amountsAre").path("value").asString("").equals("GROSS");
+        if (positions.isEmpty()) {
+            return List.of();
+        }
+        var amountsAre = values.path("amountsAre").path("value").asString("");
         var rates = values.path("amounts").path("rates");
         var onlyRate = rates.size() == 1 ? number(rates.get(0).path("rate")) : null;
         var byRate = new LinkedHashMap<BigDecimal, BigDecimal>();
@@ -134,9 +142,14 @@ class PositionNormalisation implements AnalysisStep {
         var total = BigDecimal.ZERO;
         var everyLineHasARate = true;
         for (var position : positions) {
+            if (position.path("amount").path("doubt").isString()) {
+                // The doubt of its amount says what is wrong: no sum is made of it.
+                return List.of();
+            }
             var amount = number(position.path("amount"));
             if (amount == null) {
-                return List.of();
+                // Neither printed nor computable: the sum cannot be checked, and that is a finding of its own.
+                return List.of(new Finding(Failed.POSITION_WITHOUT_AMOUNT, List.of("positions"), null, null));
             }
             total = total.add(amount);
             var rate = position.path("rate").isObject() ? number(position.path("rate")) : onlyRate;
@@ -147,26 +160,47 @@ class PositionNormalisation implements AnalysisStep {
             byRate.merge(rate.stripTrailingZeros(), amount, BigDecimal::add);
             lines.merge(rate.stripTrailingZeros(), 1, Integer::sum);
         }
-        var findings = new ArrayList<Finding>();
-        if (everyLineHasARate && !byRate.isEmpty() && rates.size() > 0) {
-            for (var entry : byRate.entrySet()) {
-                var index = rateIndex(rates, entry.getKey());
-                var expected = index < 0 ? null : invoiceAmount(rates.get(index), gross);
-                if (expected == null) {
-                    // A rate call B has no amount for: the totals below decide.
-                    return totals(values, gross, total, positions.size());
-                }
-                if (beyondRounding(entry.getValue(), expected, lines.get(entry.getKey()))) {
-                    findings.add(new Finding(
-                            Failed.POSITIONS_DO_NOT_ADD_UP,
-                            List.of("positions"),
-                            expected.toPlainString(),
-                            entry.getValue().toPlainString()));
-                }
+        // Lines that say neither net nor gross pass as either: what they add up to tells.
+        var tries = amountsAre.equals("GROSS")
+                ? List.of(true)
+                : amountsAre.equals("NET") ? List.of(false) : List.of(false, true);
+        List<Finding> findings = List.of();
+        for (var gross : tries) {
+            findings = everyLineHasARate && !byRate.isEmpty() && rates.size() > 0
+                    ? byRate(byRate, lines, rates, values, gross, total, positions.size())
+                    : totals(values, gross, total, positions.size());
+            if (findings.isEmpty()) {
+                return findings;
             }
-            return findings;
         }
-        return totals(values, gross, total, positions.size());
+        return findings;
+    }
+
+    private static List<Finding> byRate(
+            Map<BigDecimal, BigDecimal> byRate,
+            Map<BigDecimal, Integer> lines,
+            JsonNode rates,
+            JsonNode values,
+            boolean gross,
+            BigDecimal total,
+            int count) {
+        var findings = new ArrayList<Finding>();
+        for (var entry : byRate.entrySet()) {
+            var index = rateIndex(rates, entry.getKey());
+            var expected = index < 0 ? null : invoiceAmount(rates.get(index), gross);
+            if (expected == null) {
+                // A rate call B has no amount for: the totals decide.
+                return totals(values, gross, total, count);
+            }
+            if (beyondRounding(entry.getValue(), expected, lines.get(entry.getKey()))) {
+                findings.add(new Finding(
+                        Failed.POSITIONS_DO_NOT_ADD_UP,
+                        List.of("positions"),
+                        expected.toPlainString(),
+                        entry.getValue().toPlainString()));
+            }
+        }
+        return findings;
     }
 
     private static List<Finding> totals(JsonNode values, boolean gross, BigDecimal total, int lines) {
@@ -179,9 +213,9 @@ class PositionNormalisation implements AnalysisStep {
                 Failed.POSITIONS_DO_NOT_ADD_UP, List.of("positions"), expected.toPlainString(), total.toPlainString()));
     }
 
-    // A cent for each line: each may have been rounded on its own.
+    // As call B's own checks allow: a cent, and half a cent for each line, which may have been rounded on its own.
     private static boolean beyondRounding(BigDecimal sum, BigDecimal expected, int lines) {
-        return sum.subtract(expected).abs().compareTo(CENT.multiply(BigDecimal.valueOf(lines))) > 0;
+        return sum.subtract(expected).abs().compareTo(CENT.add(HALF_A_CENT.multiply(BigDecimal.valueOf(lines)))) > 0;
     }
 
     private static int rateIndex(JsonNode rates, BigDecimal rate) {
@@ -263,7 +297,7 @@ class PositionNormalisation implements AnalysisStep {
             return callB;
         }
         var both = (ObjectNode) callB.deepCopy();
-        for (var name : List.of("amountsAre", "count", "positions")) {
+        for (var name : List.of("amountsAre", "count", "cutOff", "positions")) {
             if (callC.has(name)) {
                 both.set(name, callC.get(name));
             }
