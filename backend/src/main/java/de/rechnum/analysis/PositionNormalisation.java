@@ -102,14 +102,15 @@ class PositionNormalisation implements AnalysisStep {
         }
         var values = new LinkedHashMap<String, Object>();
         values.put("amountsAre", Normalised.of(amountsAre));
-        values.put(
-                "count",
-                read.path("count").isIntegralNumber() ? read.get("count").asInt() : null);
-        values.put("cutOff", read.path("cutOff").asBoolean(false));
+        var count = read.path("count").isIntegralNumber() ? read.get("count").asInt() : null;
+        var cutOff = read.path("cutOff").asBoolean(false);
+        values.put("count", count);
+        values.put("cutOff", cutOff);
         values.put("positions", positions);
         // What the positions add up to, as far as their amounts are known: the value the check against call B's
         // amounts is shown and judged on, as a computed value of the invoice (ADR 0052).
-        if (!positions.isEmpty() || values.get("cutOff") == Boolean.TRUE || values.get("count") != null) {
+        // None for a document without item lines; a cut-off has one, whose check says so.
+        if (!positions.isEmpty() || cutOff || count != null && count > positions.size()) {
             var sum = BigDecimal.ZERO;
             var from = new ArrayList<String>();
             for (var index = 0; index < positions.size(); index++) {
