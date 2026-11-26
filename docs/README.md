@@ -11,6 +11,7 @@
   - [Members](flows/members.md): changing a role, removing a member, leaving an organization
   - [Documents](flows/documents.md): uploading, possible duplicates, the trash
   - [Invoices](flows/invoices.md): reading them, correcting their values, checking them
+  - [Settings](flows/settings.md): the thresholds, the tax ids and the sites, and the head office
   - [Analysis](flows/analysis.md): the steps of a document's analysis. Never edited: its steps are generated from the code, and a test fails when they are out of date and names the command that rewrites the page. The frame around the steps (how a run starts, ends and fails) is written in the generator and changes there.
 
 The [README](../README.md) shows a short form of the analysis flow and of the containers: it changes when a step is added, removed or moved, or a part of the architecture changes.
