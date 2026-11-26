@@ -176,4 +176,34 @@ describe('positionsGroup', () => {
       }),
     ).toBe(5);
   });
+
+  // Typed by a person: no place on the document, and no confidence of the analysis.
+  it('says a position a person typed has no place on the document', () => {
+    const read = invoice(
+      [value('positions[0].description', 'Toner', { place: undefined })],
+      [{ field: 'positionsSum', value: '0.00', rule: 'SUM_OF_POSITIONS', from: [], doubts: [] }],
+    );
+    const group = positionsGroup(
+      {
+        ...read,
+        changes: [
+          {
+            field: 'positions[0].description',
+            changedAt: '2026-11-25T10:00:00Z',
+            changedBy: { firstName: 'Anna', lastName: 'Neumann' },
+            enteredByHand: false,
+          },
+        ],
+      },
+      'de',
+      say,
+    )!;
+
+    expect(group.rows[0].changed).toBe(true);
+    expect(group.rows[0].confidence).toBeNull();
+    expect(group.rows[0].derived).toBeNull();
+    expect(group.rows[0].placeless).toBe(
+      'Typed by a person: the position has no place on the document.',
+    );
+  });
 });

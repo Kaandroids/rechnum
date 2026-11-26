@@ -186,6 +186,29 @@ describe('PositionDialog', () => {
     expect(dialog.part('unit').getAttribute('list')).toBe('position-units');
   });
 
+  // An amount off as printed, in the invoice's own currency; taken away, it is not on the document.
+  it('keeps an amount off as one, and takes it away', async () => {
+    const dialog = open({
+      standing: {
+        description: 'Kabel',
+        quantity: '3',
+        unit: '',
+        unitPrice: '10,00',
+        discount: '5,00',
+        rate: '19 %',
+      },
+      amount: '25,00',
+      currency: 'CHF',
+    });
+
+    expect(dialog.part('discountKind').value).toBe('amount');
+    expect(dialog.part('discountKind').textContent).toContain('CHF');
+    dialog.type('discount', '');
+    await dialog.submit();
+
+    expect(dialog.save).toHaveBeenCalledWith({ discount: null, amount: null });
+  });
+
   it('names the price and the amount gross where the lines are', () => {
     const dialog = open({ gross: true });
 

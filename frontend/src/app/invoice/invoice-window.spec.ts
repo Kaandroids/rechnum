@@ -487,6 +487,52 @@ describe('InvoiceWindow', () => {
         );
       });
 
+      it('says the position is added once it is saved', async () => {
+        const { http } = await editor();
+        button('Add a position').click();
+        await settle();
+        typeInto('description', 'Toner');
+        typeInto('quantity', '2');
+        typeInto('unitPrice', '5,00');
+        await saveDialog();
+
+        http.expectOne(VALUES).flush(positions());
+        await settle();
+        await settle();
+
+        expect(dialog()).toBeNull();
+        expect(text(window().querySelector('p[role=status].sr-only')!)).toBe(
+          'The position is added.',
+        );
+      });
+
+      // Checked by someone else meanwhile: read again, and focus where the check is said.
+      it('reads the invoice again when it was checked meanwhile, and says so', async () => {
+        const { http } = await editor();
+        await openLine(1);
+        button('Remove position 2: Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD').click();
+        await settle();
+        Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
+          .find((each) => each.textContent?.trim() === 'Remove')!
+          .click();
+        await settle();
+
+        http.expectOne(VALUES).flush(null, { status: 409, statusText: 'Conflict' });
+        await settle();
+        await settle();
+        http.expectOne(INVOICE).flush({
+          ...positions(),
+          checked: { by: { firstName: 'Anna', lastName: 'Neumann' }, at: '2026-11-24T10:00:00Z' },
+        });
+        await settle();
+        await settle();
+
+        expect(text(window().querySelector('ui-toast')!)).toBe(
+          'Someone else marked the invoice as checked meanwhile, so the changes were not saved.',
+        );
+        expect(document.getElementById('add-position')).toBeNull();
+      });
+
       it('sends nothing when asked not to remove it', async () => {
         const { http } = await editor();
         await openLine(1);
