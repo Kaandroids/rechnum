@@ -6,6 +6,12 @@
         <target><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="count"/> offen</target>
       </segment>
     </unit>
+    <unit id="102115062346580649">
+      <segment state="translated">
+        <source>changed the tax ids.</source>
+        <target>hat die Steuerdaten geändert.</target>
+      </segment>
+    </unit>
     <unit id="1026675581331992258">
       <segment state="translated">
         <source>Action needed</source>
@@ -235,6 +241,12 @@
         <target>Anzahlungsrechnung</target>
       </segment>
     </unit>
+    <unit id="1374890369973995837">
+      <segment state="translated">
+        <source>Make head office</source>
+        <target>Zum Hauptsitz machen</target>
+      </segment>
+    </unit>
     <unit id="1375158393289637367">
       <segment state="translated">
         <source>No date</source>
@@ -344,6 +356,12 @@
       <segment state="translated">
         <source>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</source>
         <target>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</target>
+      </segment>
+    </unit>
+    <unit id="148286245853968773">
+      <segment state="translated">
+        <source>removed the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
+        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> entfernt.</target>
       </segment>
     </unit>
     <unit id="1488866007739765367">
@@ -481,6 +499,12 @@
         <target>Das ist kein Betrag, den rechnum lesen kann.</target>
       </segment>
     </unit>
+    <unit id="1632757708379437034">
+      <segment state="translated">
+        <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action, and your company with its tax ids and sites.</source>
+        <target>Was für <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> gilt: wann eine analysierte Rechnung Ihre Aktion braucht, und Ihre Firma mit ihren Steuerdaten und Standorten.</target>
+      </segment>
+    </unit>
     <unit id="1633278272166665023">
       <segment state="translated">
         <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is here already</source>
@@ -517,6 +541,12 @@
         <target>Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="1703491536641440413">
+      <segment state="translated">
+        <source>Not given</source>
+        <target>Nicht angegeben</target>
+      </segment>
+    </unit>
     <unit id="1720218092433163323">
       <segment state="translated">
         <source>invited <ph id="0" equiv="email" disp="email"/>.</source>
@@ -531,8 +561,8 @@
     </unit>
     <unit id="6417158740861407774">
       <segment state="translated">
-        <source>The confidence each single value must at least have. Default: <ph id="0" equiv="default" disp="this.thresholds()?.defaultMinimum"/> %.</source>
-        <target>Die Sicherheit, die jede einzelne Angabe mindestens haben muss. Standard: <ph id="0" equiv="default" disp="this.thresholds()?.defaultMinimum"/> %.</target>
+        <source>The confidence each single value must at least have. Default: <ph id="0" equiv="default" disp="this.thresholds().defaultMinimum"/> %.</source>
+        <target>Die Sicherheit, die jede einzelne Angabe mindestens haben muss. Standard: <ph id="0" equiv="default" disp="this.thresholds().defaultMinimum"/> %.</target>
       </segment>
     </unit>
     <unit id="1752835901966787357">
@@ -593,6 +623,12 @@
       <segment state="translated">
         <source>Street</source>
         <target>Straße</target>
+      </segment>
+    </unit>
+    <unit id="1856825344866573347">
+      <segment state="translated">
+        <source>Please enter the name.</source>
+        <target>Bitte geben Sie den Namen an.</target>
       </segment>
     </unit>
     <unit id="1875972505654568921">
@@ -677,6 +713,12 @@
       <segment state="translated">
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
         <target>Wird hochgeladen … <ph id="0" equiv="progress" disp="upload.progress"/> %</target>
+      </segment>
+    </unit>
+    <unit id="1964171401994617657">
+      <segment state="translated">
+        <source>Make head office: <ph id="0" equiv="name" disp="site.name"/></source>
+        <target>Zum Hauptsitz machen: <ph id="0" equiv="name" disp="site.name"/></target>
       </segment>
     </unit>
     <unit id="204331462017240645">
@@ -833,6 +875,12 @@
       <segment state="translated">
         <source>Fit width</source>
         <target>Breite anpassen</target>
+      </segment>
+    </unit>
+    <unit id="2260829988192610610">
+      <segment state="translated">
+        <source>changed the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
+        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> geändert.</target>
       </segment>
     </unit>
     <unit id="2261096544907218082">
@@ -1216,6 +1264,18 @@
         <target>Skonto-Betrag</target>
       </segment>
     </unit>
+    <unit id="2863141005483155272">
+      <segment state="translated">
+        <source>Add site</source>
+        <target>Standort hinzufügen</target>
+      </segment>
+    </unit>
+    <unit id="2864332289184765503">
+      <segment state="translated">
+        <source>A VAT id is not built like this; for example DE123456788.</source>
+        <target>Eine USt-IdNr. ist nicht so aufgebaut, etwa DE123456788.</target>
+      </segment>
+    </unit>
     <unit id="2867415718051666925">
       <segment state="translated">
         <source>Leave anyway</source>
@@ -1351,6 +1411,12 @@
         <target>Berechnet aus Angaben, die keine Stelle auf dem Beleg haben.</target>
       </segment>
     </unit>
+    <unit id="3132787594025347619">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="site.name"/> is removed.</source>
+        <target><ph id="0" equiv="name" disp="site.name"/> ist entfernt.</target>
+      </segment>
+    </unit>
     <unit id="3136712122297844293">
       <segment state="translated">
         <source>Service period</source>
@@ -1427,6 +1493,12 @@
       <segment state="translated">
         <source>Identity</source>
         <target>Kennung</target>
+      </segment>
+    </unit>
+    <unit id="5598372232170126591">
+      <segment state="translated">
+        <source>Street and number</source>
+        <target>Straße und Hausnummer</target>
       </segment>
     </unit>
     <unit id="3254393552371936258">
@@ -1621,6 +1693,12 @@
         <target>Brutto</target>
       </segment>
     </unit>
+    <unit id="9158659343199970953">
+      <segment state="translated">
+        <source>These tax ids were not accepted: a German VAT id and a German tax number.</source>
+        <target>Diese Steuerdaten wurden nicht angenommen: eine deutsche USt-IdNr. und eine deutsche Steuernummer.</target>
+      </segment>
+    </unit>
     <unit id="9160019211988822333">
       <segment state="translated">
         <source>Entered by hand</source>
@@ -1726,6 +1804,12 @@
         <target>Speichern</target>
       </segment>
     </unit>
+    <unit id="3635911763761911241">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="site.name"/> is now the head office.</source>
+        <target><ph id="0" equiv="name" disp="site.name"/> ist jetzt der Hauptsitz.</target>
+      </segment>
+    </unit>
     <unit id="364689994383558974">
       <segment state="translated">
         <source>Put the existing file in the trash</source>
@@ -1793,6 +1877,12 @@
       <segment state="translated">
         <source>Choose a new password · rechnum</source>
         <target>Neues Passwort festlegen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="3737847216012272535">
+      <segment state="translated">
+        <source>A German postcode has five digits.</source>
+        <target>Eine deutsche PLZ hat fünf Ziffern.</target>
       </segment>
     </unit>
     <unit id="3739764083232710490">
@@ -2053,6 +2143,12 @@
         <target>berechnet: der Satz auf den Nettobetrag</target>
       </segment>
     </unit>
+    <unit id="6014862663057951430">
+      <segment state="translated">
+        <source>Germany</source>
+        <target>Deutschland</target>
+      </segment>
+    </unit>
     <unit id="6025304043847581648">
       <segment state="translated">
         <source>The other document could not be loaded.</source>
@@ -2093,6 +2189,12 @@
       <segment state="translated">
         <source>Currency</source>
         <target>Währung</target>
+      </segment>
+    </unit>
+    <unit id="486398547260165101">
+      <segment state="translated">
+        <source>Head office</source>
+        <target>Hauptsitz</target>
       </segment>
     </unit>
     <unit id="4870887661121832217">
@@ -2257,6 +2359,12 @@
         <target>Bitte geben Sie eine ganze Zahl von 1 bis 100 ein.</target>
       </segment>
     </unit>
+    <unit id="4566932883385327579">
+      <segment state="translated">
+        <source>Edit site</source>
+        <target>Standort bearbeiten</target>
+      </segment>
+    </unit>
     <unit id="4576668647335064640">
       <segment state="translated">
         <source>Search sender or number</source>
@@ -2303,6 +2411,12 @@
       <segment state="translated">
         <source>Members</source>
         <target>Mitglieder</target>
+      </segment>
+    </unit>
+    <unit id="4692350232734667934">
+      <segment state="translated">
+        <source>A tax number has 10, 11 or 13 digits; for example 37/123/45678.</source>
+        <target>Eine Steuernummer hat 10, 11 oder 13 Ziffern, etwa 37/123/45678.</target>
       </segment>
     </unit>
     <unit id="4713642194937656576">
@@ -2552,6 +2666,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
         <target><ph id="0" equiv="name" disp="name"/> hat jetzt die Rolle <ph id="1" equiv="role" disp="roleLabel(role)"/>.</target>
+      </segment>
+    </unit>
+    <unit id="5089644285085340297">
+      <segment state="translated">
+        <source>Tax ids</source>
+        <target>Steuerdaten</target>
       </segment>
     </unit>
     <unit id="1002816278279400456">
@@ -2830,6 +2950,12 @@
         <target>Absender in <ph id="0" equiv="country" disp="country"/>, in der EU</target>
       </segment>
     </unit>
+    <unit id="5497864984735143488">
+      <segment state="translated">
+        <source>rechnum keeps the books of German companies: sites are in Germany.</source>
+        <target>rechnum führt die Bücher deutscher Firmen: Standorte liegen in Deutschland.</target>
+      </segment>
+    </unit>
     <unit id="2005818722469409502">
       <segment state="translated">
         <source>Open menu</source>
@@ -2858,6 +2984,12 @@
       <segment state="translated">
         <source>Due or paid</source>
         <target>Fällig / bezahlt</target>
+      </segment>
+    </unit>
+    <unit id="4011814207454279143">
+      <segment state="translated">
+        <source>For example 37/123/45678</source>
+        <target>Etwa 37/123/45678</target>
       </segment>
     </unit>
     <unit id="4028276237334387329">
@@ -2911,6 +3043,12 @@
         <target>Rolle</target>
       </segment>
     </unit>
+    <unit id="4154667212675710805">
+      <segment state="translated">
+        <source>VAT id</source>
+        <target>USt-IdNr.</target>
+      </segment>
+    </unit>
     <unit id="4174804589938101937">
       <segment state="translated">
         <source>Show on the document</source>
@@ -2927,6 +3065,12 @@
       <segment state="translated">
         <source>Choose a new password</source>
         <target>Wählen Sie ein neues Passwort</target>
+      </segment>
+    </unit>
+    <unit id="4203652128950847512">
+      <segment state="translated">
+        <source>Sites</source>
+        <target>Standorte</target>
       </segment>
     </unit>
     <unit id="4224142150469679608">
@@ -2998,6 +3142,12 @@
         <target>Gesamter Zeitraum</target>
       </segment>
     </unit>
+    <unit id="560789319024662983">
+      <segment state="translated">
+        <source>This address was not accepted: a name, and a postcode of five digits or none.</source>
+        <target>Diese Anschrift wurde nicht angenommen: ein Name und eine PLZ mit fünf Ziffern oder keine.</target>
+      </segment>
+    </unit>
     <unit id="5611592591303869712">
       <segment state="translated">
         <source>Status</source>
@@ -3041,6 +3191,12 @@
       <segment state="translated">
         <source>Compare with the original</source>
         <target>Mit dem Original vergleichen</target>
+      </segment>
+    </unit>
+    <unit id="5670550060400924501">
+      <segment state="translated">
+        <source>Name (as on invoices to you)</source>
+        <target>Name (wie auf Rechnungen an Sie)</target>
       </segment>
     </unit>
     <unit id="5683764122721956978">
@@ -3137,12 +3293,6 @@
         <target>Steuernummer</target>
       </segment>
     </unit>
-    <unit id="6078919634557188553">
-      <segment state="translated">
-        <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action.</source>
-        <target>Was für <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> gilt: wann eine analysierte Rechnung Ihre Aktion braucht.</target>
-      </segment>
-    </unit>
     <unit id="6097874316471916993">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” is in the trash. This copy is still a possible duplicate.</source>
@@ -3161,10 +3311,22 @@
         <target>Duplikate werden geprüft …</target>
       </segment>
     </unit>
+    <unit id="613039891453438453">
+      <segment state="translated">
+        <source>Your company has as many sites as rechnum keeps.</source>
+        <target>Ihre Firma hat so viele Standorte, wie rechnum führt.</target>
+      </segment>
+    </unit>
     <unit id="6132906779998108055">
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="page.documents.length"/> documents</source>
         <target><ph id="0" equiv="count" disp="page.documents.length"/> Belege</target>
+      </segment>
+    </unit>
+    <unit id="6136358750218987773">
+      <segment state="translated">
+        <source>Owners and administrators can enter your company&apos;s addresses here.</source>
+        <target>Inhaber und Admins können die Anschriften Ihrer Firma hier eintragen.</target>
       </segment>
     </unit>
     <unit id="6152709909783723177">
@@ -3314,6 +3476,12 @@
         <target>USt ausgewiesen, aber nicht lesbar</target>
       </segment>
     </unit>
+    <unit id="6334029941761112237">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="site.name"/> is removed. The head office is now <ph id="1" equiv="headOffice" disp="headOffice.name"/>.</source>
+        <target><ph id="0" equiv="name" disp="site.name"/> ist entfernt. Hauptsitz ist jetzt <ph id="1" equiv="headOffice" disp="headOffice.name"/>.</target>
+      </segment>
+    </unit>
     <unit id="6345091572552883764">
       <segment state="translated">
         <source>Existing file</source>
@@ -3441,6 +3609,12 @@
       <segment state="translated">
         <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
         <target>Sie sind als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc> angemeldet. Nach dem Annehmen arbeiten Sie direkt in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="6699916527561474963">
+      <segment state="translated">
+        <source>No site yet</source>
+        <target>Noch kein Standort</target>
       </segment>
     </unit>
     <unit id="6704791554179160879">
@@ -3572,6 +3746,12 @@
         <target>Was die Zeichen bedeuten</target>
       </segment>
     </unit>
+    <unit id="6882895215543876584">
+      <segment state="translated">
+        <source>Remove: <ph id="0" equiv="name" disp="site.name"/></source>
+        <target>Entfernen: <ph id="0" equiv="name" disp="site.name"/></target>
+      </segment>
+    </unit>
     <unit id="6891294705700176761">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is being analysed again.</source>
@@ -3651,6 +3831,12 @@
       <segment state="translated">
         <source>Intra-community</source>
         <target>Innergem. Erwerb</target>
+      </segment>
+    </unit>
+    <unit id="2933514623102028359">
+      <segment state="translated">
+        <source>Every address of your company invoices may be sent to: the head office and other sites. An invoice to one of them will count as addressed to your company.</source>
+        <target>Jede Anschrift Ihrer Firma, an die Rechnungen gehen können: der Hauptsitz und weitere Standorte. Eine Rechnung an einen davon gilt später als an Ihre Firma gerichtet.</target>
       </segment>
     </unit>
     <unit id="2944904440464252467">
@@ -4073,6 +4259,12 @@
         <target>Mit dem falschen Konto angemeldet? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Abmelden</pc></target>
       </segment>
     </unit>
+    <unit id="7644308114202382380">
+      <segment state="translated">
+        <source>This site was removed meanwhile.</source>
+        <target>Dieser Standort wurde inzwischen entfernt.</target>
+      </segment>
+    </unit>
     <unit id="764951444943161748">
       <segment state="translated">
         <source>You no longer have access to the organization this tab worked in. You are now working in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</source>
@@ -4340,6 +4532,12 @@
         <target>Nur Inhaber und Administratoren lesen das Protokoll.</target>
       </segment>
     </unit>
+    <unit id="381536088403183337">
+      <segment state="translated">
+        <source>Add your company&apos;s address as it stands on invoices to you. The first one becomes the head office.</source>
+        <target>Fügen Sie die Anschrift Ihrer Firma hinzu, wie sie auf Rechnungen an Sie steht. Die erste wird der Hauptsitz.</target>
+      </segment>
+    </unit>
     <unit id="3817498941817715969">
       <segment state="translated">
         <source>Pages</source>
@@ -4532,6 +4730,12 @@
         <target>Das sind mehr Einträge, als ein Export fasst. Wählen Sie einen kürzeren Zeitraum und exportieren Sie Zeitraum für Zeitraum.</target>
       </segment>
     </unit>
+    <unit id="8167152079524396879">
+      <segment state="translated">
+        <source>Your company&apos;s tax numbers, as they stand on invoices to you. From them rechnum will tell whether an invoice is addressed to your company.</source>
+        <target>Die Steuernummern Ihrer Firma, wie sie auf Rechnungen an Sie stehen. Daran erkennt rechnum später, ob eine Rechnung an Ihre Firma gerichtet ist.</target>
+      </segment>
+    </unit>
     <unit id="817278425526768575">
       <segment state="translated">
         <source>Every change to <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>, who made it and when. Entries cannot be changed or deleted.</source>
@@ -4628,6 +4832,12 @@
         <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</target>
       </segment>
     </unit>
+    <unit id="8314512384422497235">
+      <segment state="translated">
+        <source>Edit: <ph id="0" equiv="name" disp="site.name"/></source>
+        <target>Bearbeiten: <ph id="0" equiv="name" disp="site.name"/></target>
+      </segment>
+    </unit>
     <unit id="8327427010096017">
       <segment state="translated">
         <source>Tick</source>
@@ -4636,8 +4846,8 @@
     </unit>
     <unit id="9027245592715558317">
       <segment state="translated">
-        <source>The mean confidence over all values of an invoice. Default: <ph id="0" equiv="default" disp="this.thresholds()?.defaultAverage"/> %.</source>
-        <target>Die mittlere Sicherheit über alle Angaben einer Rechnung. Standard: <ph id="0" equiv="default" disp="this.thresholds()?.defaultAverage"/> %.</target>
+        <source>The mean confidence over all values of an invoice. Default: <ph id="0" equiv="default" disp="this.thresholds().defaultAverage"/> %.</source>
+        <target>Die mittlere Sicherheit über alle Angaben einer Rechnung. Standard: <ph id="0" equiv="default" disp="this.thresholds().defaultAverage"/> %.</target>
       </segment>
     </unit>
     <unit id="8342716146070314044">
@@ -4769,6 +4979,12 @@
         <target>Organisationen</target>
       </segment>
     </unit>
+    <unit id="8543724391294058143">
+      <segment state="translated">
+        <source>For example DE123456788</source>
+        <target>Etwa DE123456788</target>
+      </segment>
+    </unit>
     <unit id="8547153724791757236">
       <notes>
         <note category="description">payment filter</note>
@@ -4865,6 +5081,12 @@
         <target>Nummer <ph id="0" equiv="number" disp="number"/> auf dem Beleg: <ph id="1" equiv="label" disp="label"/></target>
       </segment>
     </unit>
+    <unit id="8643459239011715257">
+      <segment state="translated">
+        <source>added the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
+        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> hinzugefügt.</target>
+      </segment>
+    </unit>
     <unit id="8652869681103461259">
       <segment state="translated">
         <source>The analysis is not sure enough here: your organization asks for at least <ph id="0" equiv="minimum" disp="invoice.minimumThreshold"/> %.</source>
@@ -4881,6 +5103,12 @@
       <segment state="translated">
         <source>The file cannot be restored afterwards. Invoices and other vouchers must be kept for 8 years: only delete what is no voucher, such as a newsletter or a wrong file.</source>
         <target>Die Datei ist danach nicht wiederherstellbar. Rechnungen und andere Belege müssen 8 Jahre aufbewahrt werden: Löschen Sie nur, was kein Beleg ist, etwa einen Newsletter oder eine falsche Datei.</target>
+      </segment>
+    </unit>
+    <unit id="2189592399695939567">
+      <segment state="translated">
+        <source>New site</source>
+        <target>Neuer Standort</target>
       </segment>
     </unit>
     <unit id="8691920320483720007">
@@ -5147,6 +5375,12 @@
       <segment state="translated">
         <source>Supply</source>
         <target>Leistung</target>
+      </segment>
+    </unit>
+    <unit id="9105184233487212974">
+      <segment state="translated">
+        <source>made <ph id="0" equiv="site" disp="this.siteName(entry)"/> the head office.</source>
+        <target>hat <ph id="0" equiv="site" disp="this.siteName(entry)"/> zum Hauptsitz gemacht.</target>
       </segment>
     </unit>
     <unit id="910656806257300801">
