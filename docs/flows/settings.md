@@ -79,13 +79,34 @@ sequenceDiagram
     B->>B: Holds the copy, so a delete at the same moment waits. Change log, audit entry organization.chart_changed
     B-->>F: 200 with the chart in use
 
-    A->>F: Deletes the copy
-    F->>B: DELETE /charts/copies/{id}
-    B-->>F: 409: it is in use
+    A->>F: Opens the copy in use: no "Delete", the page says it cannot be deleted
+    opt Another member chose the copy meanwhile
+        A->>F: Deletes the copy
+        F->>B: DELETE /charts/copies/{id}
+        B-->>F: 409: it is in use
+    end
 
     A->>F: Uses SKR 03 again, then deletes the copy
     F->>B: PUT /settings/chart (chart SKR03), DELETE /charts/copies/{id}
     B->>B: Change log, audit entries organization.chart_changed, chart.copy_deleted
     B-->>F: 200, 204
+```
+
+An account of a copy is the standard's, changed, or the copy's own; any of them can be set aside, so the analysis no longer proposes it. A copy keeps a row for an account only while something differs from the standard:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Standard: in the standard
+    [*] --> Own: POST …/accounts (four digits, in neither the standard nor the copy)
+    Standard --> Changed: PUT …/{number}, parts that differ
+    Changed --> Standard: DELETE …/{number}/changes, or PUT with the standard's texts again
+    Changed --> Changed: PUT …/{number}
+    Own --> Own: PUT …/{number}
+    Own --> [*]: DELETE …/{number}
+    note right of Standard
+        Any account: PUT …/{number}/unused sets it aside or uses it again.
+        Back to the standard keeps it set aside.
+        A standard's account is not removed (400), only set aside.
+    end note
 ```
 
