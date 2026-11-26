@@ -9,9 +9,9 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Asks the real model once, by hand: {@code RECHNUM_GEMINI_SMOKE=<project> ./mvnw test -Dtest=GeminiSmokeTest}, with
- * the developer's own login ({@code gcloud auth application-default login}). Never part of a normal run: CI does not
- * call Google, and a call costs money.
+ * Asks the real model and the real embedding model once, by hand: {@code RECHNUM_GEMINI_SMOKE=<project> ./mvnw test
+ * -Dtest=GeminiSmokeTest}, with the developer's own login ({@code gcloud auth application-default login}). Never part
+ * of a normal run: CI does not call Google, and a call costs money.
  */
 @EnabledIfEnvironmentVariable(named = "RECHNUM_GEMINI_SMOKE", matches = ".+")
 class GeminiSmokeTest {
@@ -44,5 +44,38 @@ class GeminiSmokeTest {
         assertThat(answer.location()).isEqualTo("eu");
         assertThat(answer.inputTokens()).isPositive();
         assertThat(answer.outputTokens()).isPositive();
+    }
+
+    // Meaning, not words: a toner is nearer to office supplies than to travel, though it shares no word with either.
+    @Test
+    void theRealEmbeddingModelPlacesTextsByMeaning() {
+        var embeddings = new GeminiEmbeddings(
+                System.getenv("RECHNUM_GEMINI_SMOKE"),
+                GeminiModel.LOCATION,
+                GeminiModel.ENDPOINT,
+                null,
+                GeminiModel.TIMEOUT,
+                Duration.ofSeconds(1));
+
+        var embedded = embeddings.embed(List.of(
+                Embedding.Task.QUERY.prefixed("HP 305A Toner schwarz"),
+                Embedding.Task.DOCUMENT.prefixed("Bürobedarf"),
+                Embedding.Task.DOCUMENT.prefixed("Reisekosten Arbeitnehmer Übernachtung")));
+
+        System.out.println("SMOKE " + embedded.model() + " " + embedded.location() + " " + embedded.inputTokens());
+        var toner = embedded.vectors().get(0);
+        assertThat(toner).hasSize(Embedding.DIMENSIONS);
+        assertThat(cosine(toner, embedded.vectors().get(1)))
+                .isGreaterThan(cosine(toner, embedded.vectors().get(2)));
+        assertThat(embedded.location()).isEqualTo("eu");
+        assertThat(embedded.inputTokens()).isPositive();
+    }
+
+    private static double cosine(float[] a, float[] b) {
+        var sum = 0.0;
+        for (var index = 0; index < a.length; index++) {
+            sum += a[index] * b[index];
+        }
+        return sum;
     }
 }
