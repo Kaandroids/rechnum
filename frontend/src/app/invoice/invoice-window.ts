@@ -340,6 +340,7 @@ const REASONS: ValueChange.ReasonEnum[] = [
                       @if (
                         canEdit() &&
                         group.key !== 'document' &&
+                        group.key !== 'positions' &&
                         !editing() &&
                         !checked() &&
                         !checking()
@@ -458,6 +459,105 @@ const REASONS: ValueChange.ReasonEnum[] = [
                           </ui-form-field>
                         }
                       </form>
+                    } @else if (isOpen(group) && group.key === 'positions') {
+                      <!-- One line each, as on the document; a click marks it there and opens what it charges
+                           for (design canvas version 177). -->
+                      <ul [id]="'group-' + group.key">
+                        @for (row of group.rows; track row.key) {
+                          <li
+                            [id]="'value-' + row.key"
+                            class="border-t border-subtle"
+                            [class.bg-attention-surface]="row.doubts.length > 0"
+                            [class.shadow-[inset_3px_0_0_var(--color-attention-mark)]]="
+                              held() === row.key
+                            "
+                            (mouseenter)="hot.set(row.key)"
+                            (mouseleave)="hot.set(null)"
+                          >
+                            <button
+                              type="button"
+                              class="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-subtle"
+                              [class]="insetOutline"
+                              [attr.aria-expanded]="held() === row.key"
+                              [attr.aria-controls]="'details-' + row.key"
+                              (focus)="hot.set(row.key)"
+                              (blur)="hot.set(null)"
+                              (click)="hold(row)"
+                            >
+                              @if (row.doubts.length > 0) {
+                                <span
+                                  class="w-3 text-sm font-extrabold text-attention-mark"
+                                  aria-hidden="true"
+                                  >◆</span
+                                >
+                                <span class="sr-only" i18n>Please check:</span>
+                              } @else if (row.computed) {
+                                <span
+                                  class="w-3 text-sm font-extrabold text-muted"
+                                  aria-hidden="true"
+                                  >=</span
+                                >
+                              } @else if (row.found) {
+                                <span
+                                  class="w-3 text-sm font-extrabold text-success-mark"
+                                  aria-hidden="true"
+                                  >✓</span
+                                >
+                              } @else {
+                                <span class="w-3" aria-hidden="true"></span>
+                              }
+                              <span
+                                class="min-w-0 flex-1 truncate text-sm"
+                                [class.font-semibold]="!row.computed"
+                                [class.text-muted]="row.computed"
+                                >{{ row.label }}</span
+                              >
+                              <span class="shrink-0 text-sm font-bold tabular-nums">
+                                @if (row.value === null) {
+                                  <span class="font-normal text-muted italic" i18n>no amount</span>
+                                } @else {
+                                  {{ row.value }}
+                                }
+                              </span>
+                            </button>
+                            @if (held() === row.key) {
+                              <div
+                                [id]="'details-' + row.key"
+                                class="flex flex-col gap-1.5 bg-ground px-3.5 pt-1 pb-3 pl-9 text-sm"
+                              >
+                                @if (!row.computed) {
+                                  <span class="font-semibold wrap-anywhere">{{ row.label }}</span>
+                                }
+                                @if (row.derived) {
+                                  <span class="text-muted">{{ row.derived }}</span>
+                                }
+                                @if (row.confidence !== null) {
+                                  <span class="font-mono text-xs text-muted tabular-nums" i18n
+                                    >{{ row.confidence }} % sure</span
+                                  >
+                                }
+                                @for (doubt of row.doubts; track $index) {
+                                  <span class="text-xs font-semibold text-attention-ink">{{
+                                    doubt
+                                  }}</span>
+                                }
+                                <div>
+                                  <button
+                                    uiButton="text"
+                                    size="small"
+                                    type="button"
+                                    class="-ml-2"
+                                    (click)="locate(row)"
+                                    i18n
+                                  >
+                                    Show on the document
+                                  </button>
+                                </div>
+                              </div>
+                            }
+                          </li>
+                        }
+                      </ul>
                     } @else if (isOpen(group)) {
                       <dl [id]="'group-' + group.key">
                         @for (row of group.rows; track row.key) {
@@ -793,9 +893,13 @@ export class InvoiceWindow {
 
   /** The values to check, in the order they are shown. */
   protected readonly toCheck = computed(() =>
-    this.groups().flatMap((group) =>
-      group.rows.filter((row) => row.doubts.length > 0).map((row) => ({ group, row })),
-    ),
+    this.groups()
+      // TODO(#452): the positions too, once a person can correct them; until then their doubts count
+      // in no status (ADR 0052), and the way to them would end at nothing to change.
+      .filter((group) => group.key !== 'positions')
+      .flatMap((group) =>
+        group.rows.filter((row) => row.doubts.length > 0).map((row) => ({ group, row })),
+      ),
   );
   private visited = -1;
 

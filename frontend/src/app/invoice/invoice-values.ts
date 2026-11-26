@@ -12,6 +12,7 @@ import {
   refund,
   TAX_NOTES,
 } from './invoice-amounts';
+import { positionsGroup } from './invoice-positions';
 import { calendarDay, kindLabel } from './invoice-format';
 
 const NOT_PRINTED = () => $localize`This value is not printed on the document.`;
@@ -80,7 +81,8 @@ export interface ValueRow {
 }
 
 export interface ValueGroup {
-  key: 'document' | 'identity' | 'sender' | 'recipient' | 'amounts' | 'payment' | 'tax';
+  key:
+    'document' | 'identity' | 'sender' | 'recipient' | 'amounts' | 'payment' | 'tax' | 'positions';
   label: string;
   rows: ValueRow[];
   /** How many of its values are to be checked, shown while the group is closed. */
@@ -232,6 +234,10 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
     },
     ...amountGroups(invoice, locale, row, say),
   ];
+  const positions = positionsGroup(invoice, locale, say);
+  if (positions) {
+    groups.push(positions);
+  }
   return groups.map((group) => ({
     ...group,
     doubts: group.rows.filter((each) => each.doubts.length > 0).length,
@@ -551,6 +557,16 @@ export function doubtText(code: string, invoice: InvoiceDetail, locale: string):
       return $localize`The check digits of this IBAN do not fit: please compare it with the document before you pay.`;
     case 'NOT_A_BIC':
       return $localize`A BIC is not built like this.`;
+    case 'NOT_A_NUMBER':
+      return $localize`This is not a number rechnum can read.`;
+    case 'AMBIGUOUS_NUMBER':
+      return $localize`This number can be read in two ways: please compare it with the document.`;
+    case 'POSITIONS_DO_NOT_ADD_UP':
+      return $localize`The positions do not make the invoice's amounts: a line may be missing or misread.`;
+    case 'POSITIONS_CUT_OFF':
+      return $localize`The document prints more positions than the analysis could read.`;
+    case 'POSITION_WITHOUT_AMOUNT':
+      return $localize`A position has no amount, so their sum cannot be checked.`;
     default:
       // A reason the app does not know yet still says that the value is to be checked.
       return $localize`Please check this value.`;
