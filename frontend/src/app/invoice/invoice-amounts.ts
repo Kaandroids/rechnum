@@ -75,7 +75,7 @@ export function amountGroups(
   const read = new Map(invoice.values.map((value) => [value.field, value]));
   const computed = new Map((invoice.computed ?? []).map((value) => [value.field, value]));
   const known = (field: string) => read.has(field) || computed.has(field);
-  const currency = read.get('amounts.currency')?.value ?? computed.get('amounts.currency')?.value;
+  const currency = currencyOf(invoice);
 
   // A value read, or one a rule computed: then as data in the user's language, with how, and the
   // places of what it was computed from.
@@ -278,6 +278,13 @@ function lowest(...confidences: (number | null)[]): number | null {
 }
 
 /** The indices of a list's entries the invoice has values of, such as the rates. */
+/** The currency as the amounts show it, as data: read, or computed from the total. */
+export function currencyOf(invoice: InvoiceDetail): string | undefined {
+  const find = (values: { field: string; value?: string | null }[]) =>
+    values.find((value) => value.field === 'amounts.currency')?.value ?? undefined;
+  return find(invoice.values) ?? find(invoice.computed ?? []);
+}
+
 export function indices(invoice: InvoiceDetail, list: string): number[] {
   const found = new Set<number>();
   const pattern = new RegExp(`^${list.replace('.', '\\.')}\\[(\\d+)]\\.`);

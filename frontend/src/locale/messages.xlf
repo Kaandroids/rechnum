@@ -406,6 +406,11 @@
         <source>Only owners and administrators can delete for good. What you do not restore is deleted on the day shown.</source>
       </segment>
     </unit>
+    <unit id="1597799106206554391">
+      <segment>
+        <source>Change position <ph id="0" equiv="number" disp="this.data.number"/></source>
+      </segment>
+    </unit>
     <unit id="1602324406300235133">
       <segment>
         <source>derived</source>
@@ -479,6 +484,11 @@
         <source>invited <ph id="0" equiv="email" disp="email"/>.</source>
       </segment>
     </unit>
+    <unit id="1726584644810521809">
+      <segment>
+        <source>Unit price gross</source>
+      </segment>
+    </unit>
     <unit id="1728323424162362283">
       <segment>
         <source>This invoice no longer exists, or its document is in the trash.</source>
@@ -522,6 +532,11 @@
     <unit id="1805506778275601584">
       <segment>
         <source>Values</source>
+      </segment>
+    </unit>
+    <unit id="1825394280900477967">
+      <segment>
+        <source>Please give the discount as a number, such as 10 or 5,00.</source>
       </segment>
     </unit>
     <unit id="18293271649010993">
@@ -620,6 +635,11 @@
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
       </segment>
     </unit>
+    <unit id="1964330608045385370">
+      <segment>
+        <source>Add a position</source>
+      </segment>
+    </unit>
     <unit id="204331462017240645">
       <segment>
         <source>Owners and administrators can manage members.</source>
@@ -683,6 +703,11 @@
     <unit id="2112768397949905814">
       <segment>
         <source>Enter a valid email address.</source>
+      </segment>
+    </unit>
+    <unit id="2120500577302841689">
+      <segment>
+        <source>Discount as</source>
       </segment>
     </unit>
     <unit id="3887041830181187239">
@@ -842,6 +867,11 @@
     <unit id="2363158409383485440">
       <segment>
         <source>Invoices</source>
+      </segment>
+    </unit>
+    <unit id="2365152234908198285">
+      <segment>
+        <source>Remove position <ph id="0" equiv="number" disp="number"/>?</source>
       </segment>
     </unit>
     <unit id="2367233119314841990">
@@ -1085,6 +1115,11 @@
         <source>Cash discount amount</source>
       </segment>
     </unit>
+    <unit id="28504337634862035">
+      <segment>
+        <source>The position is removed.</source>
+      </segment>
+    </unit>
     <unit id="2863141005483155272">
       <segment>
         <source>Add site</source>
@@ -1269,6 +1304,11 @@
     <unit id="5580238460815346397">
       <segment>
         <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
+      </segment>
+    </unit>
+    <unit id="558320500124195947">
+      <segment>
+        <source>The position is added.</source>
       </segment>
     </unit>
     <unit id="5593493560884751525">
@@ -1533,6 +1573,11 @@
         <source>New password</source>
       </segment>
     </unit>
+    <unit id="3612295001678001579">
+      <segment>
+        <source>Gross</source>
+      </segment>
+    </unit>
     <unit id="3620188369327429839">
       <segment>
         <source>Save</source>
@@ -1568,12 +1613,22 @@
         <source>Search…</source>
       </segment>
     </unit>
+    <unit id="3670140294561117828">
+      <segment>
+        <source>Please give the quantity as a number, such as 3.</source>
+      </segment>
+    </unit>
     <unit id="3677907809415257740">
       <notes>
         <note category="description">currency filter</note>
       </notes>
       <segment>
         <source>Other or unclear</source>
+      </segment>
+    </unit>
+    <unit id="3685006276605093677">
+      <segment>
+        <source>Please give the unit price as a number, such as 58,90.</source>
       </segment>
     </unit>
     <unit id="369678569194015054">
@@ -1802,6 +1857,11 @@
     <unit id="5914592711820667049">
       <segment>
         <source>Currency: <ph id="0" equiv="currency" disp="this.currencyLabel(filters.currency)"/></source>
+      </segment>
+    </unit>
+    <unit id="5920966038746311565">
+      <segment>
+        <source>Unit price net</source>
       </segment>
     </unit>
     <unit id="594858713261754300">
@@ -2443,6 +2503,11 @@
         <source>Put in the trash</source>
       </segment>
     </unit>
+    <unit id="8094070189812591521">
+      <segment>
+        <source>Edit position <ph id="0" equiv="number" disp="number"/>: <ph id="1" equiv="label" disp="row.label"/></source>
+      </segment>
+    </unit>
     <unit id="5324954780477164519">
       <segment>
         <source>sender in Germany</source>
@@ -2705,6 +2770,11 @@
         <source>Any time</source>
       </segment>
     </unit>
+    <unit id="4290620860169736265">
+      <segment>
+        <source>Change what was read wrongly.</source>
+      </segment>
+    </unit>
     <unit id="5607720911922711394">
       <segment>
         <source>discount <ph id="0" equiv="discount" disp="printed(&apos;discount&apos;)"/></source>
@@ -2926,6 +2996,14 @@
         <source>Delete for good</source>
       </segment>
     </unit>
+    <unit id="6252070156626006029">
+      <notes>
+        <note category="description">no VAT rate on the line</note>
+      </notes>
+      <segment>
+        <source>None</source>
+      </segment>
+    </unit>
     <unit id="6252996507091047627">
       <segment>
         <source>The analysis takes this document for the same invoice as <ph id="0" equiv="number" disp="repeated"/>. Only take it if it is an invoice of its own, or it is booked twice.</source>
@@ -2934,6 +3012,11 @@
     <unit id="6256550833968056563">
       <segment>
         <source>Sign up · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="6258044849537572583">
+      <segment>
+        <source>The position is saved.</source>
       </segment>
     </unit>
     <unit id="62659089446794498">
@@ -3011,6 +3094,11 @@
         <source>1 to check: go to it</source>
       </segment>
     </unit>
+    <unit id="6356868354221815627">
+      <segment>
+        <source>Typed by a person: the position has no place on the document.</source>
+      </segment>
+    </unit>
     <unit id="6357242292683473076">
       <segment>
         <source>Leave <ph id="0" equiv="organization" disp="organization"/>?</source>
@@ -3084,6 +3172,11 @@
     <unit id="6602287840278117941">
       <segment>
         <source>Use at least 12 characters.</source>
+      </segment>
+    </unit>
+    <unit id="6604658570836328568">
+      <segment>
+        <source>Please give the description.</source>
       </segment>
     </unit>
     <unit id="6607593882715674268">
@@ -3233,6 +3326,11 @@
     <unit id="8168708887084014800">
       <segment>
         <source>Actions: <ph id="0" equiv="name" disp="site.name"/></source>
+      </segment>
+    </unit>
+    <unit id="6885374634273460495">
+      <segment>
+        <source>Remove position <ph id="0" equiv="number" disp="number"/>: <ph id="1" equiv="label" disp="row.label"/></source>
       </segment>
     </unit>
     <unit id="6891294705700176761">
@@ -3439,6 +3537,11 @@
     <unit id="7172702633032210797">
       <segment>
         <source>Former member</source>
+      </segment>
+    </unit>
+    <unit id="7175073655493484903">
+      <segment>
+        <source>Choose, or type as printed</source>
       </segment>
     </unit>
     <unit id="7190897901136073132">
@@ -3776,6 +3879,11 @@
         <source>rechnum does not know this currency.</source>
       </segment>
     </unit>
+    <unit id="5514095071885123602">
+      <segment>
+        <source>A position the analysis did not read.</source>
+      </segment>
+    </unit>
     <unit id="5520419276740099995">
       <segment>
         <source>No invoice in this view matches the search and the filters.</source>
@@ -3789,6 +3897,11 @@
     <unit id="5554528553553249088">
       <segment>
         <source>Show password</source>
+      </segment>
+    </unit>
+    <unit id="5569016743992294704">
+      <segment>
+        <source>The position then counts as not on the invoice. The sum of the positions is compared with the invoice again.</source>
       </segment>
     </unit>
     <unit id="5575883328535931514">
@@ -4582,6 +4695,11 @@
     <unit id="9030721384671493809">
       <segment>
         <source>No documents match these filters.</source>
+      </segment>
+    </unit>
+    <unit id="9034155375228338907">
+      <segment>
+        <source>The analysis read no positions.</source>
       </segment>
     </unit>
     <unit id="9038014180021770464">

@@ -58,6 +58,22 @@ class PositionNormalisationTest {
                 .isInstanceOf(PositionNormalisation.NotAsCallCGivesIt.class);
     }
 
+    // A line a person removed has no part on the document: it keeps its place, so the others keep theirs, but is not
+    // on the invoice, so neither in the sum nor in the check (ADR 0052).
+    @Test
+    void aRemovedLineIsInNeitherTheSumNorTheCheck() {
+        var callC = normalise(
+                "NET",
+                null,
+                line("Papier", "1", null, null, null, "10,00 €", "19 %"),
+                line(null, null, null, null, null, null, null),
+                line("Toner", "1", null, null, null, "20,00 €", "19 %"));
+
+        assertThat(callC.at("/positions").size()).isEqualTo(3);
+        assertThat(callC.at("/positionsSum/value").asString()).isEqualTo("30.00");
+        assertThat(check(callC, rates(rate("19", "30.00")), "30.00", null)).isEmpty();
+    }
+
     // For each rate, the lines make the rate's net amount, beyond a cent for each line.
     @Test
     void positionsThatAddUpToEachRatePass() {
@@ -132,12 +148,27 @@ class PositionNormalisationTest {
         assertThat(check(callC, rates(rate("19", "99.00")), "99.00", null)).isEmpty();
     }
 
-    // No item lines, whatever count the model says: no sum. Lines printed and none read: a sum of nothing.
+    // Whenever call C read the document, a sum: of nothing where it found no item lines, so the invoice says it read
+    // them and a person may add those it missed (#452); none to check there.
     @Test
-    void aSumOnlyWhereThereArePositionsOrACutOff() {
-        assertThat(normalise("NOT_PRINTED", 0).has("positionsSum")).isFalse();
-        assertThat(normalise("NOT_PRINTED", null).has("positionsSum")).isFalse();
+    void aSumWheneverCallCReadTheDocument() {
+        var none = normalise("NOT_PRINTED", null);
+
+        assertThat(none.at("/positionsSum/value").asString()).isEqualTo("0.00");
+        assertThat(check(none, rates(rate("19", "10.00")), "10.00", null)).isEmpty();
         assertThat(normalise("NET", 12).at("/positionsSum/value").asString()).isEqualTo("0.00");
+    }
+
+    // Each line removed by a person: no item lines to add up, as for a document without them.
+    @Test
+    void everyLineRemovedIsNoLineToCheck() {
+        var removed = normalise(
+                "NET",
+                null,
+                line(null, null, null, null, null, null, null),
+                line(null, null, null, null, null, null, null));
+
+        assertThat(check(removed, rates(rate("19", "100.00")), "100.00", null)).isEmpty();
     }
 
     @Test

@@ -12,7 +12,8 @@ class AmountCorrectionsTest {
 
     private final JsonMapper json = JsonMapper.builder().build();
     private final AmountCorrections corrections = new AmountCorrections(
-            Prompt.load(AmountReading.PROMPT, AmountReading.VERSION, json).schema());
+            Prompt.load(AmountReading.PROMPT, AmountReading.VERSION, json).schema(),
+            Prompt.load(PositionReading.PROMPT, PositionReading.VERSION, json).schema());
 
     // A correction a later version of the schema no longer offers, applied again when the document is analysed again:
     // left out, as a field call A no longer reads, so the run still ends.
@@ -27,5 +28,55 @@ class AmountCorrectionsTest {
         // As a person gives it, it is refused.
         assertThatThrownBy(() -> corrections.requireChoices(Map.of("payment.method", "CHEQUE")))
                 .isInstanceOf(NotAChoiceException.class);
+    }
+
+    // A position is corrected part by part where it stands; one a person adds takes the next place, with nothing on the
+    // document in the parts they leave out, and the list is no longer cut off (ADR 0052).
+    @Test
+    void aPositionIsChangedWhereItStandsAndOneAddedTakesTheNextPlace() {
+        var answer = json.readTree("""
+                {"positions": [{"description": {"text": "Papier", "confidence": 90}, "quantity": null, "unit": null,
+                  "unitPrice": null, "discount": null, "amount": {"text": "10,00", "confidence": 90}, "rate": null}],
+                 "cutOff": true}""");
+        var places = json.createObjectNode();
+
+        var corrected = corrections.apply(
+                answer,
+                Map.of("positions[0].description", "Druckerpapier", "positions[1].description", "Toner"),
+                places);
+
+        assertThat(corrected.at("/positions/0/description/text").asString()).isEqualTo("Druckerpapier");
+        assertThat(corrected.at("/positions/0/amount/text").asString()).isEqualTo("10,00");
+        assertThat(corrected.at("/positions/1/description/text").asString()).isEqualTo("Toner");
+        assertThat(corrected.at("/positions/1/amount").isNull()).isTrue();
+        assertThat(corrected.get("cutOff").asBoolean()).isFalse();
+        assertThat(corrected.get("count").asInt()).isEqualTo(2);
+        assertThat(places.at("/positions[1].description/status").asString()).isEqualTo(ReadingCorrections.BY_A_PERSON);
+        // Changed only: still cut off.
+        assertThat(corrections
+                        .apply(answer, Map.of("positions[0].unit", "Pak."), json.createObjectNode())
+                        .get("cutOff")
+                        .asBoolean())
+                .isTrue();
+    }
+
+    // Up to as many as call C reads at most; none before it read the document.
+    @Test
+    void positionsAreChangeableOnceCallCReadTheDocument() {
+        var withPositions = json.readTree("{\"positions\": []}");
+
+        assertThat(corrections.changeable(withPositions))
+                .contains("positions[0].description", "positions[119].rate")
+                .doesNotContain("positions[120].description", "amountsAre", "count");
+        // Cut off at its most: as many again, for the rest a person adds.
+        var cutOff = json.createObjectNode();
+        var read = cutOff.putArray("positions");
+        for (var index = 0; index < PositionNormalisation.MOST; index++) {
+            read.addObject();
+        }
+        assertThat(corrections.changeable(cutOff))
+                .contains("positions[239].description")
+                .doesNotContain("positions[240].description");
+        assertThat(corrections.changeable(json.readTree("{}"))).noneMatch(field -> field.startsWith("positions"));
     }
 }

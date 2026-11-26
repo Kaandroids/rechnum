@@ -59,8 +59,9 @@ class Assessment implements AnalysisStep {
     @Override
     public int version() {
         // 2: call B's values count in the status and the average, and are looked for on the document (ADR 0050).
-        // 3: call C's positions count as call B's values do, and are checked against its amounts (ADR 0052).
-        return 3;
+        // 3: call C's positions are checked against its amounts (ADR 0052).
+        // 4: their values count as call B's do, now that a person can correct them (#452).
+        return 4;
     }
 
     // The thresholds and the day of arrival come from the database, not from the steps before: an earlier run's
@@ -180,11 +181,6 @@ class Assessment implements AnalysisStep {
 
         if (amounts != null) {
             for (var judged : ((Map<String, Map<String, Object>>) amounts.get("values")).entrySet()) {
-                // TODO(#452): count the positions too, once a person can correct them; until then a doubt of theirs
-                // would hold an invoice with nothing a person could change. The invoice window shows them (#451).
-                if (judged.getKey().startsWith("positions")) {
-                    continue;
-                }
                 var value = judged.getValue();
                 // A computed value has no confidence of its own: only its doubts count.
                 judgedValues.add(

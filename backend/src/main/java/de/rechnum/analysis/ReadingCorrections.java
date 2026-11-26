@@ -49,7 +49,9 @@ class ReadingCorrections implements InvoiceJudge {
         this.schema = Prompt.load(DocumentReading.PROMPT, DocumentReading.VERSION, json)
                 .schema();
         this.amountCorrections = new AmountCorrections(
-                Prompt.load(AmountReading.PROMPT, AmountReading.VERSION, json).schema());
+                Prompt.load(AmountReading.PROMPT, AmountReading.VERSION, json).schema(),
+                Prompt.load(PositionReading.PROMPT, PositionReading.VERSION, json)
+                        .schema());
     }
 
     /**
@@ -70,10 +72,12 @@ class ReadingCorrections implements InvoiceJudge {
         for (var group : GROUPS) {
             read.path(group).propertyNames().forEach(field -> fields.add(group + "." + field));
         }
-        // Call B's too, where the reading has them: an invoice judged before call B was read has none (ADR 0050).
+        // Call B's too, where the reading has them: an invoice judged before call B was read has none (ADR 0050). With
+        // call C's positions beside them, as they are corrected (ADR 0052).
         var amounts = reading.get("amounts");
         if (amounts != null) {
-            fields.addAll(amountCorrections.changeable(amounts));
+            fields.addAll(amountCorrections.changeable(
+                    PositionNormalisation.withPositions(amounts, reading.get("positions"))));
         }
         return fields;
     }

@@ -91,7 +91,7 @@ class InvoiceFromAnalysisTest {
                         .params(organization, document)
                         .query(String.class)
                         .list())
-                .containsExactly("ANALYSED 98 85 70");
+                .containsExactly("ANALYSED 99 85 70");
         assertThat(field(document, "identity.invoiceNumber")).isEqualTo("RE-2026-11-4711|RE-2026-11-4711|100|{}|1");
         // As printed, and as the data it is.
         assertThat(field(document, "identity.invoiceDate")).startsWith("16.11.2026|2026-11-16|100|{}|1");
@@ -122,7 +122,7 @@ class InvoiceFromAnalysisTest {
         assertThat(created.at("/new_value/document").asString()).isEqualTo(document.toString());
         assertThat(created.at("/new_value/status").asString()).isEqualTo("ANALYSED");
         // Over call A's and call B's values, as printed: the sample's lowest confidences are call B's (ADR 0050).
-        assertThat(created.at("/new_value/averageConfidence").asInt()).isEqualTo(98);
+        assertThat(created.at("/new_value/averageConfidence").asInt()).isEqualTo(99);
         assertThat(created.at("/new_value/minimumThreshold").asInt()).isEqualTo(70);
         assertThat(created.at("/new_value/values/identity.invoiceDate"))
                 .isEqualTo(json.readTree("{\"confidence\":100,\"doubts\":[]}"));

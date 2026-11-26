@@ -48,13 +48,14 @@ sequenceDiagram
     Invoice->>DB: a row in invoice_value_changes per value that changes:<br/>field, text before and after, reason, author
     Invoice->>Analysis: judge the invoice with every correction (InvoiceJudge)
     Analysis->>DB: the outputs read, locate and assess of the document's last judged run,<br/>or, if no run judged it, an empty reading with the organization's thresholds<br/>and the day the document arrived (ADR 0049)
-    Analysis->>Analysis: each correction replaces call A's or call B's text of its field<br/>(a choice such as the payment method: one of its options, else 400),<br/>with confidence 100 and no place to look for,<br/>normalise and assess again: computed values, the tax case<br/>and the checks follow, without the model (ADR 0050)<br/>(a field neither call reads, the gate decided by,<br/>a computed value or the tax case: 400)
+    Analysis->>Analysis: each correction replaces call A's, call B's or call C's text of its field<br/>(a position by its place in call C's list: added at the next one,<br/>removed with every part not on the document, ADR 0052)<br/>(a choice such as the payment method: one of its options, else 400),<br/>with confidence 100 and no place to look for,<br/>normalise and assess again: computed values, the tax case<br/>and the checks follow, without the model (ADR 0050)<br/>(a field neither call reads, the gate decided by,<br/>a computed value or the tax case: 400)
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
     Invoice-->>Person: 200 with the invoice as it now is
 ```
 
 - A value given as it already stands is no change: with none, nothing is written and no audit entry is made.
+- A position is corrected part by part (`positions[3].quantity`) and keeps its place in call C's list; its sum is checked against the invoice's amounts again (ADR 0052).
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
 - A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).

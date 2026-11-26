@@ -13,10 +13,13 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * A person's corrections of call B's values (ADR 0045, 0050), as of call A's: each replaces the model's text of its
- * value, counts as certain and is not looked for on the document. What a rule computes and the tax case are not
- * changed: they follow the values they come from, computed again. A choice, such as the payment method, is picked among
- * the schema's options, not typed.
+ * A person's corrections of call B's values (ADR 0045, 0050) and of call C's positions (ADR 0052), as of call A's: each
+ * replaces the model's text of its value, counts as certain and is not looked for on the document. What a rule computes
+ * and the tax case are not changed: they follow the values they come from, computed again. A choice, such as the
+ * payment method, is picked among the schema's options, not typed.
+ *
+ * <p>A position is corrected part by part, by its place in call C's list, which stays as it is so each correction keeps
+ * its line: one a person adds takes the next place, and one they remove has every part not on the document.
  */
 final class AmountCorrections {
 
@@ -29,6 +32,7 @@ final class AmountCorrections {
     private static final String PRINTED = "#/$defs/printed";
     private static final String ADVANCES = "amounts.advances";
     private static final String RATES_PATH = "amounts.rates";
+    private static final String POSITIONS = "positions";
 
     private static final String NOT_PRINTED = "NOT_PRINTED";
 
@@ -40,11 +44,19 @@ final class AmountCorrections {
     // options for a choice.
     private final Map<String, @Nullable List<String>> fields = new LinkedHashMap<>();
     private final JsonNode schema;
+    // The parts of a position call C reads, each a printed text.
+    private final List<String> positionParts;
 
-    AmountCorrections(JsonNode schema) {
+    /**
+     * @param schema call B's schema
+     * @param positionsSchema call C's schema, whose positions a person may change too
+     */
+    AmountCorrections(JsonNode schema, JsonNode positionsSchema) {
         this.schema = schema;
         collect(schema, "");
         fields.forEach((path, options) -> notGiven(path));
+        positionParts = positionsSchema.at("/properties/positions/items/properties").propertyNames().stream()
+                .toList();
     }
 
     // What a choice is when nothing is given for it: its option for nothing printed, else what call B answers then.
@@ -107,6 +119,16 @@ final class AmountCorrections {
                 changeable.add(path);
             }
         });
+        // Each position read, and as many again as call C reads at most, for those a person adds: the rest of a list
+        // cut off at its most too (ADR 0052). None before call C read the document: there is no list to add to.
+        if (answer.path(POSITIONS).isArray()) {
+            var count = answer.get(POSITIONS).size() + PositionNormalisation.MOST;
+            for (var index = 0; index < count; index++) {
+                for (var part : positionParts) {
+                    changeable.add(POSITIONS + "[" + index + "]." + part);
+                }
+            }
+        }
         return changeable;
     }
 
@@ -170,6 +192,7 @@ final class AmountCorrections {
     JsonNode apply(JsonNode answer, Map<String, @Nullable String> corrections, ObjectNode places) {
         var corrected = (ObjectNode) answer.deepCopy();
         var changeable = changeable(answer);
+        var read = answer.path(POSITIONS).size();
         corrections.forEach((path, text) -> {
             var options = fields.get(listed(path));
             if (!changeable.contains(path) || (options != null && text != null && !options.contains(text))) {
@@ -194,7 +217,20 @@ final class AmountCorrections {
             }
             places.putObject(path).put("status", ReadingCorrections.BY_A_PERSON);
         });
+        // A position a person adds, where call C's answer was cut off or counted more: the list is theirs now, all of
+        // the document's, and its sum is checked against the invoice's amounts again.
+        if (corrected.path(POSITIONS).size() > read) {
+            corrected.put("cutOff", false);
+            corrected.put("count", corrected.get(POSITIONS).size());
+        }
         return corrected;
+    }
+
+    // A position with nothing on the document, such as one a person adds before its parts are given.
+    private ObjectNode emptyPosition() {
+        var position = JsonNodeFactory.instance.objectNode();
+        positionParts.forEach(position::putNull);
+        return position;
     }
 
     /** Whether a field is a choice, given as one of its options rather than typed. */
@@ -224,8 +260,12 @@ final class AmountCorrections {
             var position = Integer.parseInt(part.substring(list + 1, part.length() - 1));
             var entries = (ArrayNode) node.get(name);
             while (entries.size() <= position) {
-                entries.add(empty(
-                        schema.at("/properties/amounts/properties/" + name + "/items"), "amounts." + name + "[]"));
+                entries.add(
+                        name.equals(POSITIONS)
+                                ? emptyPosition()
+                                : empty(
+                                        schema.at("/properties/amounts/properties/" + name + "/items"),
+                                        "amounts." + name + "[]"));
             }
             node = (ObjectNode) entries.get(position);
         }

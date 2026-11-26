@@ -1,20 +1,29 @@
 import { InvoiceDetail, InvoiceValue } from '../api';
-import { indices, ruleText } from './invoice-amounts';
+import { currencyOf, indices, ruleText } from './invoice-amounts';
 import { money } from './invoice-format';
 import type { ValueGroup, ValueRow } from './invoice-values';
+import type { PositionTexts } from './position-dialog';
 
 /** The parts that mark a position's line on the document. */
 const MARKED = ['description', 'unitPrice', 'amount'];
 
 /** The parts of a position call C reads (ADR 0052), in the order their doubts are said. */
-const PARTS = ['description', 'quantity', 'unit', 'unitPrice', 'discount', 'amount', 'rate'];
+export const POSITION_PARTS = [
+  'description',
+  'quantity',
+  'unit',
+  'unitPrice',
+  'discount',
+  'amount',
+  'rate',
+];
 
 /**
  * The invoice's positions as one group of the window (#451, design canvas version 177, "Rechnung ·
  * Positionen und Konten"): each item line in one row, its description and net amount, its quantity,
  * price and rate under it once opened, and the place of its line on the document. Their sum closes
- * the group, with what its check against the invoice's amounts found. None for an invoice read
- * before call C, or one without item lines.
+ * the group, with what its check against the invoice's amounts found. None for an invoice call C
+ * did not read; once it did, also without positions, as a person may add those it missed (#452).
  */
 export function positionsGroup(
   invoice: InvoiceDetail,
@@ -23,17 +32,17 @@ export function positionsGroup(
 ): Omit<ValueGroup, 'doubts'> | null {
   const read = new Map(invoice.values.map((value) => [value.field, value]));
   const computed = new Map((invoice.computed ?? []).map((value) => [value.field, value]));
-  // As the amounts show it: read, or computed from the total.
-  const currency =
-    read.get('amounts.currency')?.value ?? computed.get('amounts.currency')?.value ?? undefined;
+  const currency = currencyOf(invoice);
+  const changes = new Set((invoice.changes ?? []).map((change) => change.field));
   const lines = indices(invoice, 'positions');
   const sum = computed.get('positionsSum');
+  // The sum says call C read the document: also of none, so a person may add those it missed.
   if (lines.length === 0 && !sum) {
     return null;
   }
   const rows: ValueRow[] = lines.map((index) => {
     const field = (part: string) => `positions[${index}].${part}`;
-    const values = PARTS.map((part) => read.get(field(part))).filter(
+    const values = POSITION_PARTS.map((part) => read.get(field(part))).filter(
       (value): value is InvoiceValue => value !== undefined,
     );
     const amount = read.get(field('amount'));
@@ -46,6 +55,8 @@ export function positionsGroup(
     });
     const label = (part: string, codes: string[]) =>
       say(codes).map((text) => `${partLabel(part)}: ${text}`);
+    const fields = POSITION_PARTS.map(field);
+    const changed = fields.some((each) => changes.has(each));
     return {
       key: `position-${index}`,
       label: read.get(field('description'))?.printed ?? $localize`Position ${index + 1}:number:`,
@@ -55,9 +66,11 @@ export function positionsGroup(
         : madeAmount
           ? money(Number(madeAmount.value), currency, locale)
           : null,
-      confidence: values.length > 0 ? Math.min(...values.map((value) => value.confidence)) : null,
+      // A person's value is no model's guess: no confidence to show (ADR 0045).
+      confidence:
+        !changed && values.length > 0 ? Math.min(...values.map((value) => value.confidence)) : null,
       doubts: [
-        ...PARTS.flatMap((part) => label(part, read.get(field(part))?.doubts ?? [])),
+        ...POSITION_PARTS.flatMap((part) => label(part, read.get(field(part))?.doubts ?? [])),
         ...label('amount', madeAmount?.doubts ?? []),
       ],
       found: values.length > 0 && values.every((value) => !!value.place),
@@ -66,15 +79,18 @@ export function positionsGroup(
       placeless:
         places.length > 0
           ? null
-          : values.some((value) => value.doubts.includes('PAGE_WITHOUT_TEXT'))
-            ? $localize`The page is a picture: rechnum cannot show the place on it yet.`
-            : $localize`The analysis did not find this line on the document.`,
-      fields: [],
-      changed: false,
+          : changed
+            ? $localize`Typed by a person: the position has no place on the document.`
+            : values.some((value) => value.doubts.includes('PAGE_WITHOUT_TEXT'))
+              ? $localize`The page is a picture: rechnum cannot show the place on it yet.`
+              : $localize`The analysis did not find this line on the document.`,
+      fields,
+      changed,
       computed: false,
     };
   });
-  if (sum) {
+  // No item lines and nothing to check: no sum to show, the group says none was read.
+  if (sum && (lines.length > 0 || sum.doubts.length > 0)) {
     const amounts = invoice.values.filter((value) => sum.from.includes(value.field));
     const total = money(Number(sum.value), currency, locale);
     rows.push({
@@ -98,6 +114,33 @@ export function positionsGroup(
     });
   }
   return { key: 'positions', label: $localize`:group of values:Positions`, rows };
+}
+
+/** The parts of a position as they stand, for a person to change; empty where none is given. */
+export function positionTexts(invoice: InvoiceDetail, index: number): PositionTexts {
+  const printed = (part: string) =>
+    invoice.values.find((value) => value.field === `positions[${index}].${part}`)?.printed ?? '';
+  return {
+    description: printed('description'),
+    quantity: printed('quantity'),
+    unit: printed('unit'),
+    unitPrice: printed('unitPrice'),
+    discount: printed('discount'),
+    rate: printed('rate'),
+  };
+}
+
+/**
+ * The place the next position a person adds takes: after every one read or added, and every one
+ * removed, whose place keeps its corrections (ADR 0052).
+ */
+export function nextPosition(invoice: InvoiceDetail): number {
+  const changed = (invoice.changes ?? []).flatMap((change) => {
+    const match = /^positions\[(\d+)]\./.exec(change.field);
+    return match ? [Number(match[1])] : [];
+  });
+  const taken = [...indices(invoice, 'positions'), ...changed];
+  return taken.length > 0 ? Math.max(...taken) + 1 : 0;
 }
 
 // "3 Stk. × 58,90 € · VAT 19 % · discount 10 %", as printed; what is not printed is left out.
