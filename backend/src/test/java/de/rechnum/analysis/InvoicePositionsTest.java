@@ -66,11 +66,16 @@ class InvoicePositionsTest {
         assertThat(description.get("place").isObject()).isTrue();
         var amount = value(invoice, "positions[0].amount");
         assertThat(amount.get("value").asString()).matches("-?\\d+\\.\\d{2}");
-        // The sample's positions make its amounts: no check on them failed.
-        assertThat(invoice.get("values").valueStream())
-                .noneMatch(value -> value.get("doubts")
-                        .valueStream()
-                        .anyMatch(doubt -> doubt.asString().startsWith("POSITIONS_")));
+        // Their sum, which their check marks, comes with the invoice's computed values: here without a doubt, as the
+        // sample's positions make its amounts.
+        var sum = invoice.get("computed")
+                .valueStream()
+                .filter(computed -> computed.get("field").asString().equals("positionsSum"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No sum of the positions"));
+        assertThat(sum.get("rule").asString()).isEqualTo("SUM_OF_POSITIONS");
+        assertThat(sum.get("value").asString()).matches("\\d+\\.\\d{2}");
+        assertThat(sum.get("doubts").isEmpty()).isTrue();
         // The run asked call C once, with its own prompt.
         assertThat(superuser.sql("""
                                 select count(*) from analysis_model_calls c join analysis_runs r on r.id = c.run_id
