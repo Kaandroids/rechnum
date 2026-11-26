@@ -40,6 +40,9 @@ export interface PositionDialogData {
   ) => Promise<true | string>;
 }
 
+/** Units German invoices print most, as they print them. */
+const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', 't', 'l', 'Pausch.'];
+
 /** German VAT knows three rates (AmountCorrections.RATES). */
 const RATES = ['19 %', '7 %', '0 %'];
 
@@ -117,14 +120,21 @@ const RATES = ['19 %', '7 %', '0 %'];
               (input)="type('quantity', $any($event.target).value)"
             />
           </ui-form-field>
-          <ui-form-field label="Unit" i18n-label hint="Such as Stk. or Std." i18n-hint>
+          <ui-form-field label="Unit" i18n-label hint="Choose, or type as printed" i18n-hint>
+            <!-- Typed as printed, as any value a person corrects; the common ones offered. -->
             <input
               uiInput
               data-part="unit"
+              list="position-units"
               maxlength="500"
               [value]="texts().unit"
               (input)="type('unit', $any($event.target).value)"
             />
+            <datalist id="position-units">
+              @for (unit of units; track unit) {
+                <option [value]="unit"></option>
+              }
+            </datalist>
           </ui-form-field>
           <ui-form-field [label]="priceLabel" [required]="adding" [error]="unitPriceError()">
             <input
@@ -146,21 +156,33 @@ const RATES = ['19 %', '7 %', '0 %'];
               }
             </select>
           </ui-form-field>
-          <ui-form-field
-            label="Discount"
-            i18n-label
-            hint="Such as 10 % or 5,00"
-            i18n-hint
-            [error]="discountError()"
-          >
-            <input
-              uiInput
-              data-part="discount"
-              maxlength="500"
-              [value]="texts().discount"
-              (input)="type('discount', $any($event.target).value)"
-            />
-          </ui-form-field>
+          <!-- A percent of the line, or an amount off it, as the analysis takes a printed one. The
+               kind beside the number, at the height of its input (below the label's line). -->
+          <div class="flex items-start gap-2">
+            <ui-form-field class="flex-1" label="Discount" i18n-label [error]="discountError()">
+              <input
+                uiInput
+                data-part="discount"
+                inputmode="decimal"
+                maxlength="500"
+                [value]="texts().discount"
+                (input)="type('discount', $any($event.target).value)"
+              />
+            </ui-form-field>
+            <select
+              uiSelect
+              class="mt-7 w-24!"
+              data-part="discountKind"
+              aria-label="Discount as"
+              i18n-aria-label
+              (change)="discountKind.set($any($event.target).value)"
+            >
+              <option value="%" [selected]="discountKind() === '%'">%</option>
+              <option value="amount" [selected]="discountKind() === 'amount'">
+                {{ currencySign }}
+              </option>
+            </select>
+          </div>
         </div>
         <p class="flex items-baseline justify-between gap-3 rounded-md bg-ground px-3.5 py-2.5">
           <span class="text-sm text-muted">{{ amountLabel }}</span>
@@ -192,6 +214,7 @@ export class PositionDialog {
     ? $localize`Unit price gross`
     : $localize`Unit price net`;
   protected readonly amountLabel = this.data.gross ? $localize`Gross` : $localize`Net`;
+  protected readonly units = UNITS;
   protected readonly noRate = $localize`:no VAT rate on the line:None`;
   // A rate printed otherwise than the three, such as an old 16 %, stays a choice as it stands.
   protected readonly rates = [
@@ -205,6 +228,8 @@ export class PositionDialog {
   protected readonly texts = signal<PositionTexts>({
     ...this.data.standing,
     rate: this.rate(this.data.standing.rate),
+    // The number alone: its kind is chosen beside it.
+    discount: this.data.standing.discount.replace(/[%€]/g, '').trim(),
   });
   protected readonly checked = signal(false);
   protected readonly saving = signal(false);
@@ -212,7 +237,18 @@ export class PositionDialog {
 
   private readonly quantity = computed(() => decimal(this.texts().quantity));
   private readonly unitPrice = computed(() => decimal(this.texts().unitPrice));
-  private readonly discount = computed(() => discountOf(this.texts().discount));
+  /** A percent of the line, or an amount off it; a new one is a percent, as most are. */
+  protected readonly discountKind = signal<'%' | 'amount'>(
+    this.data.standing.discount && !this.data.standing.discount.includes('%') ? 'amount' : '%',
+  );
+  protected readonly currencySign =
+    !this.data.currency || this.data.currency === 'EUR' ? '€' : this.data.currency;
+  // As the analysis reads a printed one: "10 %", or "5,00" off.
+  private readonly discountText = computed(() => {
+    const number = this.texts().discount.trim();
+    return !number ? '' : this.discountKind() === '%' ? `${number} %` : number;
+  });
+  private readonly discount = computed(() => discountOf(this.discountText()));
 
   protected readonly descriptionError = computed(() =>
     this.checked() && !this.texts().description.trim()
@@ -231,8 +267,8 @@ export class PositionDialog {
   );
 
   protected readonly discountError = computed(() =>
-    this.checked() && this.texts().discount.trim() && !this.discount()
-      ? $localize`Please give the discount as a percent or an amount, such as 10 % or 5,00.`
+    this.checked() && this.discountText() && !this.discount()
+      ? $localize`Please give the discount as a number, such as 10 or 5,00.`
       : null,
   );
 
@@ -241,7 +277,7 @@ export class PositionDialog {
     const quantity = this.quantity();
     const price = this.unitPrice();
     const discount = this.discount();
-    if (quantity === null || price === null || (this.texts().discount.trim() && !discount)) {
+    if (quantity === null || price === null || (this.discountText() && !discount)) {
       return null;
     }
     const gross = quantity * price;
@@ -313,18 +349,20 @@ export class PositionDialog {
     const texts = this.texts();
     const standing = { ...this.data.standing, rate: this.rate(this.data.standing.rate) };
     const changes: Partial<Record<keyof PositionTexts | 'amount', string | null>> = {};
-    for (const part of [
-      'description',
-      'quantity',
-      'unit',
-      'unitPrice',
-      'discount',
-      'rate',
-    ] as const) {
+    for (const part of ['description', 'quantity', 'unit', 'unitPrice', 'rate'] as const) {
       const text = texts[part].trim();
       if (text !== standing[part].trim()) {
         changes[part] = text || null;
       }
+    }
+    // "10%" as printed and "10 %" as given are the same discount.
+    const before = discountOf(standing.discount);
+    const after = this.discount();
+    if (
+      this.discountText() !== standing.discount.trim() &&
+      (before?.percent !== after?.percent || before?.value !== after?.value)
+    ) {
+      changes.discount = this.discountText() || null;
     }
     if (
       this.data.number !== null &&
