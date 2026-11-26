@@ -75,6 +75,8 @@ describe('Settings', () => {
   // Every member sees what holds; only owners and admins change it.
   it('shows the values as text to a member who may not change them', async () => {
     const { fixture, http } = await render(VIEWER);
+    // Nothing shown yet: no word on what holds.
+    expect(text(fixture)).not.toContain('Only owners and administrators');
     http.expectOne(THRESHOLDS).flush(thresholds());
     await settle(fixture);
 
@@ -114,6 +116,12 @@ describe('Settings', () => {
     save(fixture).click();
     await settle(fixture);
     http.expectNone({ url: THRESHOLDS, method: 'PUT' });
+    // The field with the wrong value takes focus, so its error is read out.
+    expect(document.activeElement).toBe(field(fixture, 'average'));
+    await type(fixture, 'average', '90');
+    save(fixture).click();
+    await settle(fixture);
+    expect(document.activeElement).toBe(field(fixture, 'minimum'));
   });
 
   it('goes back to the defaults, to be saved', async () => {
@@ -127,6 +135,7 @@ describe('Settings', () => {
     expect(field(fixture, 'minimum').value).toBe('70');
     // At the defaults, the way back goes.
     expect(text(fixture)).not.toContain('Back to the defaults');
+    expect(document.activeElement).toBe(field(fixture, 'average'));
     save(fixture).click();
     await settle(fixture);
     expect(http.expectOne({ url: THRESHOLDS, method: 'PUT' }).request.body).toEqual({
@@ -143,9 +152,17 @@ describe('Settings', () => {
 
     clickButton(fixture, 'Try again');
     await settle(fixture);
+    http.expectOne(THRESHOLDS).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    // Failed again: trying again keeps focus.
+    expect(document.activeElement?.id).toBe('settings-retry');
+
+    clickButton(fixture, 'Try again');
+    await settle(fixture);
     http.expectOne(THRESHOLDS).flush(thresholds({ changedBy: undefined, changedAt: null }));
     await settle(fixture);
     expect(field(fixture, 'average').value).toBe('90');
+    expect(document.activeElement?.id).toBe('settings-heading');
     // Never changed: no line saying who did.
     expect(text(fixture)).not.toContain('Last changed');
   });
@@ -171,6 +188,26 @@ describe('Settings', () => {
     await settle(fixture);
 
     expect(text(fixture)).toContain('Only owners and administrators can change the settings.');
+    // Save went with the right: why it did not save is still said, and has focus.
+    expect(text(fixture)).toContain('You may no longer change the settings of this organization.');
+    expect(document.activeElement?.id).toBe('settings-save-failure');
+  });
+
+  // Trying again would not help: what the server refused is said.
+  it('says which values are allowed when the server refuses them', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(THRESHOLDS).flush(thresholds());
+    await settle(fixture);
+
+    await type(fixture, 'average', '95');
+    save(fixture).click();
+    await settle(fixture);
+    http.expectOne({ url: THRESHOLDS, method: 'PUT' }).flush(null, {
+      status: 400,
+      statusText: 'Bad Request',
+    });
+    await settle(fixture);
+    expect(text(fixture)).toContain('These values were not accepted');
   });
 
   it('keeps a long name of the organization and of the person in their lines', async () => {
