@@ -244,8 +244,8 @@ class ChartCopies {
         return copies(id).getFirst();
     }
 
-    // The standard of a chart rechnum ships. @throws ResponseStatusException 404 for one it has none of yet
-    private StandardChart standard(Chart chart) {
+    /** The standard of a chart rechnum ships. @throws ResponseStatusException 404 for one it has none of yet */
+    StandardChart standard(Chart chart) {
         if (chart != Chart.SKR03) {
             throw refused(HttpStatus.NOT_FOUND, "No standard of " + chart + " yet");
         }

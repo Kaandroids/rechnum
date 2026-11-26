@@ -2,7 +2,6 @@ package de.rechnum.analysis;
 
 import de.rechnum.analysis.ChartCopies.ChartAccount;
 import de.rechnum.chart.StandardChart;
-import de.rechnum.chart.StandardCharts;
 import de.rechnum.organization.CurrentMember;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,19 +31,12 @@ class ChartCopyAccounts {
     private final CurrentMember member;
     private final SettingChanges changes;
     private final ChartCopies copies;
-    private final StandardCharts standards;
 
-    ChartCopyAccounts(
-            JdbcClient jdbc,
-            CurrentMember member,
-            SettingChanges changes,
-            ChartCopies copies,
-            StandardCharts standards) {
+    ChartCopyAccounts(JdbcClient jdbc, CurrentMember member, SettingChanges changes, ChartCopies copies) {
         this.jdbc = jdbc;
         this.member = member;
         this.changes = changes;
         this.copies = copies;
-        this.standards = standards;
     }
 
     /**
@@ -56,9 +48,9 @@ class ChartCopyAccounts {
     @Transactional
     ChartAccount change(UUID copyId, String number, Texts texts, UUID userId) {
         copies.lock();
-        copies.held(copyId);
-        var written = texts.written(categories());
-        var standard = standardAccount(number);
+        var chart = standardOf(copyId);
+        var written = texts.written(categories(chart));
+        var standard = standardAccount(chart, number);
         var before = account(copyId, number);
         if (standard == null && (before == null || !before.own())) {
             throw refused(HttpStatus.NOT_FOUND, "No such account");
@@ -121,9 +113,9 @@ class ChartCopyAccounts {
             throw refused(HttpStatus.BAD_REQUEST, "A four-digit number");
         }
         copies.lock();
-        copies.held(copyId);
-        var written = texts.written(categories());
-        if (standardAccount(number) != null || account(copyId, number) != null) {
+        var chart = standardOf(copyId);
+        var written = texts.written(categories(chart));
+        if (standardAccount(chart, number) != null || account(copyId, number) != null) {
             throw refused(HttpStatus.CONFLICT, "The copy has this number already");
         }
         jdbc.sql("""
@@ -179,8 +171,7 @@ class ChartCopyAccounts {
     @Transactional
     ChartAccount reset(UUID copyId, String number, UUID userId) {
         copies.lock();
-        copies.held(copyId);
-        if (standardAccount(number) == null) {
+        if (standardAccount(standardOf(copyId), number) == null) {
             throw refused(HttpStatus.NOT_FOUND, "No such account of the standard");
         }
         var before = account(copyId, number);
@@ -206,8 +197,7 @@ class ChartCopyAccounts {
     @Transactional
     void remove(UUID copyId, String number, UUID userId) {
         copies.lock();
-        copies.held(copyId);
-        if (standardAccount(number) != null) {
+        if (standardAccount(standardOf(copyId), number) != null) {
             throw refused(HttpStatus.BAD_REQUEST, "A standard account is not removed but not used");
         }
         var before = account(copyId, number);
@@ -220,14 +210,17 @@ class ChartCopyAccounts {
         changes.recordForCopy("chart.account_removed", copyId, values(number, before), Map.of(), userId);
     }
 
-    private List<String> categories() {
-        return standards.skr03().categories().stream()
-                .map(StandardChart.Category::code)
-                .toList();
+    // The standard the copy was made from, whose accounts it changes. @throws ResponseStatusException 404 for no copy
+    private StandardChart standardOf(UUID copyId) {
+        return copies.standard(copies.held(copyId).standard());
     }
 
-    private StandardChart.@Nullable Account standardAccount(String number) {
-        return standards.skr03().accounts().stream()
+    private static List<String> categories(StandardChart chart) {
+        return chart.categories().stream().map(StandardChart.Category::code).toList();
+    }
+
+    private static StandardChart.@Nullable Account standardAccount(StandardChart chart, String number) {
+        return chart.accounts().stream()
                 .filter(account -> account.number().equals(number))
                 .findFirst()
                 .orElse(null);
