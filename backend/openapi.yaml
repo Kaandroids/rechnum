@@ -2445,7 +2445,7 @@ components:
           minLength: 0
         postcode:
           type: string
-          pattern: "|\\d{5}"
+          pattern: "^(\\d{5})?$"
         street:
           type: string
           maxLength: 200

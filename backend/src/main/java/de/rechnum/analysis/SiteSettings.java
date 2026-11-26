@@ -1,12 +1,11 @@
 package de.rechnum.analysis;
 
-import de.rechnum.audit.AuditEvent;
 import de.rechnum.organization.CurrentMember;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -26,12 +25,12 @@ class SiteSettings {
 
     private final JdbcClient jdbc;
     private final CurrentMember member;
-    private final ApplicationEventPublisher events;
+    private final SettingChanges changes;
 
-    SiteSettings(JdbcClient jdbc, CurrentMember member, ApplicationEventPublisher events) {
+    SiteSettings(JdbcClient jdbc, CurrentMember member, SettingChanges changes) {
         this.jdbc = jdbc;
         this.member = member;
-        this.events = events;
+        this.changes = changes;
     }
 
     /** The head office first, then the others in the order they were added. */
@@ -60,6 +59,7 @@ class SiteSettings {
         if (sites.size() >= MOST) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The organization has as many sites as it may");
         }
+        var headOffice = sites.isEmpty();
         var id = jdbc.sql("""
                         insert into organization_sites (tenant_id, name, street, postcode, city, head_office)
                         values (?, ?, ?, ?, ?, ?) returning id""")
@@ -69,10 +69,10 @@ class SiteSettings {
                         address.street(),
                         address.postcode(),
                         address.city(),
-                        sites.isEmpty())
+                        headOffice)
                 .query(UUID.class)
                 .single();
-        audit("organization.site_added", id, null, values(address, sites.isEmpty()), userId);
+        changes.record("organization.site_added", id, Map.of(), values(address, headOffice), userId);
         return read();
     }
 
@@ -80,14 +80,14 @@ class SiteSettings {
     @Transactional
     List<Site> change(UUID siteId, Address address, UUID userId) {
         lock();
-        var before = site(siteId);
+        var before = find(read(), siteId);
         if (before.address().equals(address)) {
             return read();
         }
         jdbc.sql("update organization_sites set name = ?, street = ?, postcode = ?, city = ? where id = ?")
                 .params(address.name(), address.street(), address.postcode(), address.city(), siteId)
                 .update();
-        audit(
+        changes.record(
                 "organization.site_changed",
                 siteId,
                 values(before.address(), before.headOffice()),
@@ -99,23 +99,18 @@ class SiteSettings {
     @Transactional
     List<Site> makeHeadOffice(UUID siteId, UUID userId) {
         lock();
-        var site = site(siteId);
+        var sites = read();
+        var site = find(sites, siteId);
         if (site.headOffice()) {
-            return read();
+            return sites;
         }
-        var previous = read().getFirst();
         jdbc.sql("update organization_sites set head_office = false where tenant_id = ? and head_office")
                 .param(member.organizationId())
                 .update();
         jdbc.sql("update organization_sites set head_office = true where id = ?")
                 .param(siteId)
                 .update();
-        audit(
-                "organization.head_office_changed",
-                siteId,
-                Map.of("name", previous.name()),
-                Map.of("name", site.name()),
-                userId);
+        changes.record("organization.head_office_changed", siteId, headOffice(false), headOffice(true), userId);
         return read();
     }
 
@@ -123,25 +118,20 @@ class SiteSettings {
     @Transactional
     List<Site> remove(UUID siteId, UUID userId) {
         lock();
-        var site = site(siteId);
+        var site = find(read(), siteId);
         jdbc.sql("delete from organization_sites where id = ?").param(siteId).update();
-        audit("organization.site_removed", siteId, values(site.address(), site.headOffice()), null, userId);
-        if (site.headOffice()) {
-            var rest = read();
-            if (!rest.isEmpty()) {
-                var next = rest.getFirst();
-                jdbc.sql("update organization_sites set head_office = true where id = ?")
-                        .param(next.id())
-                        .update();
-                audit(
-                        "organization.head_office_changed",
-                        next.id(),
-                        Map.of("name", site.name()),
-                        Map.of("name", next.name()),
-                        userId);
-            }
+        changes.record(
+                "organization.site_removed", siteId, values(site.address(), site.headOffice()), Map.of(), userId);
+        var rest = read();
+        if (site.headOffice() && !rest.isEmpty()) {
+            var next = rest.getFirst();
+            jdbc.sql("update organization_sites set head_office = true where id = ?")
+                    .param(next.id())
+                    .update();
+            changes.record("organization.head_office_changed", next.id(), headOffice(false), headOffice(true), userId);
+            return read();
         }
-        return read();
+        return rest;
     }
 
     // One change at a time per organization: two removals at once leave a head office, and the log says each.
@@ -152,32 +142,25 @@ class SiteSettings {
                 .single();
     }
 
-    private Site site(UUID siteId) {
-        return read().stream()
+    private static Site find(List<Site> sites, UUID siteId) {
+        return sites.stream()
                 .filter(site -> site.id().equals(siteId))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such site"));
     }
 
-    private void audit(
-            String action, UUID siteId, @Nullable Map<String, ?> before, @Nullable Map<String, ?> after, UUID userId) {
-        events.publishEvent(new AuditEvent(
-                member.organizationId(),
-                userId,
-                member.role(),
-                action,
-                new AuditEvent.Target("site", siteId),
-                before,
-                after));
+    private static Map<String, @Nullable String> values(Address address, boolean headOffice) {
+        var values = new LinkedHashMap<String, @Nullable String>();
+        values.put("name", address.name());
+        values.put("street", address.street());
+        values.put("postcode", address.postcode());
+        values.put("city", address.city());
+        values.putAll(headOffice(headOffice));
+        return values;
     }
 
-    private static Map<String, Object> values(Address address, boolean headOffice) {
-        return Map.of(
-                "name", address.name(),
-                "street", address.street(),
-                "postcode", address.postcode(),
-                "city", address.city(),
-                "headOffice", headOffice);
+    private static Map<String, @Nullable String> headOffice(boolean headOffice) {
+        return Map.of("headOffice", String.valueOf(headOffice));
     }
 
     /** What the organization says of a site; blank parts as empty texts. */
