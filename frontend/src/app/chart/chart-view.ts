@@ -3,15 +3,18 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  afterNextRender,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   input,
   effect,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
 import { ChartAccount, ChartsService, OrganizationChart, SettingsService } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
@@ -28,8 +31,13 @@ import {
   UiMenuItem,
   UiMenuSeparator,
   UiMenuTrigger,
+  UiSearchField,
+  UiSegment,
+  UiSegmented,
+  UiStatus,
   UiToast,
 } from '../ui';
+import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { AccountDialog, AccountDialogData, AccountTextsGiven } from './account-dialog';
 import { CATEGORIES, categoryInvoices, categoryLabel, standardName } from './chart-format';
 import { copyFailure } from './charts';
@@ -45,7 +53,6 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
 @Component({
   selector: 'app-chart-view',
   imports: [
-    RouterLink,
     UiAlert,
     UiButton,
     UiHeading,
@@ -55,19 +62,21 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
     UiMenuItem,
     UiMenuSeparator,
     UiMenuTrigger,
+    UiSearchField,
+    UiSegment,
+    UiSegmented,
+    UiStatus,
     UiToast,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-5' },
   template: `
-    <nav aria-label="Path" i18n-aria-label class="text-sm text-muted">
-      <a routerLink="/charts" class="font-bold text-accent underline" i18n>Charts of accounts</a>
-      / <span class="wrap-anywhere">{{ title() }}</span>
-    </nav>
     @if (failed()) {
       <div class="flex flex-col items-start gap-3">
         <ui-alert class="max-w-2xl">{{ failed() }}</ui-alert>
-        <button uiButton="secondary" type="button" (click)="load()" i18n>Try again</button>
+        <button id="retry-chart" uiButton="secondary" type="button" (click)="retry()" i18n>
+          Try again
+        </button>
       </div>
     } @else if (accounts(); as accounts) {
       <div class="flex flex-wrap items-end gap-4">
@@ -114,6 +123,9 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
           }
         </div>
       </div>
+      @if (failure(); as message) {
+        <ui-alert id="chart-failure" tabindex="-1" class="max-w-3xl">{{ message }}</ui-alert>
+      }
       @if (!copyId()) {
         <p
           role="note"
@@ -126,36 +138,27 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
       } @else if (inUse() && editable()) {
         <p class="max-w-3xl text-sm text-muted" i18n>The chart in use cannot be deleted.</p>
       }
-      <div class="flex flex-wrap items-center gap-2.5">
-        <input
-          uiInput
-          type="search"
-          class="max-w-90 flex-[1_1_16rem]"
-          aria-label="Search accounts"
-          i18n-aria-label
+      <div class="flex flex-wrap items-end gap-2.5">
+        <ui-search-field
+          class="max-w-90"
+          label="Search accounts"
+          i18n-label
           placeholder="Number or name"
           i18n-placeholder
-          [value]="query()"
-          (input)="query.set($any($event.target).value)"
+          [(value)]="query"
         />
-        <div role="group" aria-label="Category" i18n-aria-label class="flex flex-wrap gap-1.5">
+        <ui-segmented label="Category" i18n-label [hideLabel]="true">
           @for (filter of filters(); track filter.value) {
             <button
-              type="button"
-              class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold"
-              [class.border-ink]="selected() === filter.value"
-              [class.bg-ink]="selected() === filter.value"
-              [class.text-white]="selected() === filter.value"
-              [class.border-line]="selected() !== filter.value"
-              [class.bg-surface]="selected() !== filter.value"
-              [attr.aria-pressed]="selected() === filter.value"
+              [uiSegment]="selected() === filter.value"
+              [attr.data-filter]="filter.value"
               (click)="selected.set(filter.value)"
             >
               {{ filter.label }}
               <span class="font-mono text-xs opacity-80">{{ filter.count }}</span>
             </button>
           }
-        </div>
+        </ui-segmented>
       </div>
       <ul
         class="flex flex-col rounded-lg border border-subtle"
@@ -168,55 +171,42 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
             [class.bg-ground]="open() === account.number"
           >
             <div class="flex items-center gap-3 px-4 py-2.5">
+              <!-- The marks wrap under the name where the line is narrow, as on a phone (WCAG 1.4.10). -->
               <button
                 type="button"
-                class="flex min-w-0 flex-1 cursor-pointer items-baseline gap-3 text-left hover:underline"
+                [class]="toggleClasses"
                 [attr.aria-expanded]="open() === account.number"
                 [attr.aria-controls]="'account-' + account.number"
                 [attr.data-account]="account.number"
                 (click)="toggle(account.number)"
               >
-                <span class="w-12 shrink-0 font-mono text-sm">{{ account.number }}</span>
-                <span
-                  class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere"
-                  [class.text-muted]="account.unused"
-                  [class.line-through]="account.unused"
-                  >{{ account.name }}</span
-                >
-                <span class="hidden w-40 shrink-0 text-sm text-muted md:inline">{{
+                <span class="w-12 shrink-0 pt-0.5 font-mono text-sm">{{ account.number }}</span>
+                <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <span
+                    class="min-w-0 flex-[1_1_12rem] text-sm font-semibold wrap-anywhere group-hover:underline"
+                    [class.text-muted]="account.unused"
+                    [class.line-through]="account.unused"
+                    >{{ account.name }}</span
+                  >
+                  <span class="flex flex-wrap gap-1.5">
+                    @if (account.automatic) {
+                      <ui-status i18n>Automatic</ui-status>
+                    }
+                    @if (account.changed) {
+                      <ui-status tone="info" i18n>Changed</ui-status>
+                    }
+                    @if (account.own) {
+                      <ui-status tone="success" i18n>Own account</ui-status>
+                    }
+                    @if (account.unused) {
+                      <ui-status tone="quiet" shape="ring" i18n>Not used</ui-status>
+                    }
+                  </span>
+                </span>
+                <span class="hidden w-40 shrink-0 pt-0.5 text-sm text-muted md:inline">{{
                   categoryLabel(account.category)
                 }}</span>
               </button>
-              <span class="flex shrink-0 flex-wrap justify-end gap-1.5 md:w-52">
-                @if (account.automatic) {
-                  <span
-                    class="rounded-full border border-line bg-ground px-2 py-0.5 text-xs font-bold"
-                    i18n
-                    >Automatic</span
-                  >
-                }
-                @if (account.changed) {
-                  <span
-                    class="rounded-full border border-info-line bg-info-surface px-2 py-0.5 text-xs font-bold text-info-ink"
-                    i18n
-                    >Changed</span
-                  >
-                }
-                @if (account.own) {
-                  <span
-                    class="rounded-full border border-success-line bg-success-surface px-2 py-0.5 text-xs font-bold text-success-ink"
-                    i18n
-                    >Own account</span
-                  >
-                }
-                @if (account.unused) {
-                  <span
-                    class="rounded-full border border-line bg-subtle px-2 py-0.5 text-xs font-bold text-muted"
-                    i18n
-                    >Not used</span
-                  >
-                }
-              </span>
               @if (editable()) {
                 <button
                   uiButton="icon"
@@ -278,51 +268,54 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
                     <dd class="text-sm wrap-anywhere">{{ examples(account.notFor) }}</dd>
                   </div>
                 </dl>
-                <dl class="flex min-w-0 flex-col gap-3">
-                  <div>
-                    <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
-                      Category
-                    </dt>
-                    <dd class="text-sm">
-                      {{ categoryLabel(account.category) }} ·
-                      {{ categoryInvoices(account.category) }}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
-                      Automatic account
-                    </dt>
-                    <dd class="text-sm">
-                      @if (account.automatic) {
-                        <ng-container i18n
-                          >Yes: the VAT is in the account, no booking key.</ng-container
-                        >
-                      } @else {
-                        <ng-container i18n>No: booking key by the invoice's tax case.</ng-container>
-                      }
-                    </dd>
-                  </div>
-                  <div>
-                    <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
-                      Origin
-                    </dt>
-                    <dd class="text-sm">{{ origin(account) }}</dd>
-                  </div>
-                  @if (editable()) {
+                <div class="flex min-w-0 flex-col gap-3">
+                  <dl class="flex flex-col gap-3">
                     <div>
-                      <button
-                        uiButton="secondary"
-                        size="small"
-                        type="button"
-                        [attr.aria-label]="editLabel(account)"
-                        (click)="edit(account)"
-                        i18n
-                      >
-                        Edit
-                      </button>
+                      <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
+                        Category
+                      </dt>
+                      <dd class="text-sm">
+                        {{ categoryLabel(account.category) }} ·
+                        {{ categoryInvoices(account.category) }}
+                      </dd>
                     </div>
+                    <div>
+                      <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
+                        Automatic account
+                      </dt>
+                      <dd class="text-sm">
+                        @if (account.automatic) {
+                          <ng-container i18n
+                            >Yes: the VAT is in the account, no booking key.</ng-container
+                          >
+                        } @else {
+                          <ng-container i18n
+                            >No: booking key by the invoice's tax case.</ng-container
+                          >
+                        }
+                      </dd>
+                    </div>
+                    <div>
+                      <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
+                        Origin
+                      </dt>
+                      <dd class="text-sm">{{ origin(account) }}</dd>
+                    </div>
+                  </dl>
+                  @if (editable()) {
+                    <button
+                      uiButton="secondary"
+                      size="small"
+                      type="button"
+                      class="self-start"
+                      [attr.aria-label]="editLabel(account)"
+                      (click)="edit(account)"
+                      i18n
+                    >
+                      Edit
+                    </button>
                   }
-                </dl>
+                </div>
               </div>
             }
           </li>
@@ -330,7 +323,7 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
           <li class="px-4 py-5 text-sm text-muted" i18n>No account fits this search.</li>
         }
       </ul>
-      <p class="text-sm text-muted">{{ countLine() }}</p>
+      <p role="status" class="text-sm text-muted">{{ countLine() }}</p>
     } @else {
       <div
         role="status"
@@ -354,6 +347,8 @@ export class ChartView {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly toast = viewChild.required(UiToast);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /** A standard, by its route. */
   readonly chart = input<string>();
@@ -371,6 +366,9 @@ export class ChartView {
   protected readonly query = signal('');
   protected readonly selected = signal<Filter>('ALL');
   protected readonly open = signal<string | null>(null);
+  /** Why a change was not saved; stays until the next change, unlike the toast's confirmations. */
+  protected readonly failure = signal<string | null>(null);
+  protected readonly toggleClasses = `group flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-sm text-left ${FOCUS_OUTLINE_INSET}`;
   protected readonly categoryLabel = categoryLabel;
   protected readonly categoryInvoices = categoryInvoices;
 
@@ -419,20 +417,27 @@ export class ChartView {
 
   constructor() {
     // By the route's chart: going from one copy to another keeps the page and loads the other.
+    // Another chart than the first one opened replaces the page: focus goes to its heading.
     effect(() => {
       this.id();
       this.chart();
-      untracked(() => void this.load());
+      untracked(() => void this.load(this.version > 0));
     });
   }
 
-  // Counts the loads: an answer for an earlier chart is not shown over a later one.
+  // Counts the loads: an answer for an earlier chart is not shown over a later one, nor an answer to a change sent
+  // while it was shown.
   private version = 0;
 
-  protected async load(): Promise<void> {
+  protected retry(): void {
+    void this.load(true);
+  }
+
+  private async load(focusing = false): Promise<void> {
     const version = ++this.version;
     const outdated = () => this.destroyRef.destroyed || version !== this.version;
     this.failed.set(null);
+    this.failure.set(null);
     this.accounts.set(null);
     this.open.set(null);
     const copyId = this.id();
@@ -451,6 +456,7 @@ export class ChartView {
         this.copyStandard.set(copy?.standard ?? null);
         this.chartInUse.set(inUse);
         this.accounts.set(accounts);
+        this.focusAfterLoad(focusing);
       } else {
         const [accounts, inUse] = await Promise.all([
           firstValueFrom(this.api.readStandardAccounts(this.chart() as 'SKR03')),
@@ -461,6 +467,7 @@ export class ChartView {
         }
         this.chartInUse.set(inUse);
         this.accounts.set(accounts);
+        this.focusAfterLoad(focusing);
       }
     } catch (error) {
       if (outdated()) {
@@ -472,7 +479,38 @@ export class ChartView {
           ? $localize`This chart of accounts does not exist, or it was deleted.`
           : $localize`The chart of accounts could not be loaded. Please try again in a few minutes.`,
       );
+      this.focusAfterLoad(focusing);
     }
+  }
+
+  private focusAfterLoad(focusing: boolean): void {
+    if (focusing) {
+      this.focusFirst(this.failed() ? '#retry-chart' : '#chart-heading');
+    }
+  }
+
+  // Focus on the first of these drawn: the control acted on may be gone, and focus must not fall to the page.
+  private focusFirst(...selectors: string[]): void {
+    afterNextRender(
+      () =>
+        selectors
+          .map((selector) => this.host.nativeElement.querySelector<HTMLElement>(selector))
+          .find((element) => element)
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  // Whether the page moved on since: left, or another chart loaded.
+  private sending(): () => boolean {
+    const version = this.version;
+    this.failure.set(null);
+    return () => this.destroyRef.destroyed || version !== this.version;
+  }
+
+  private fail(message: string): void {
+    this.failure.set(message);
+    this.focusFirst('#chart-failure');
   }
 
   protected toggle(number: string): void {
@@ -505,21 +543,26 @@ export class ChartView {
 
   /** Uses this chart: the analysis proposes accounts from it. */
   protected async use(): Promise<void> {
+    const outdated = this.sending();
     try {
       const inUse = await firstValueFrom(
         this.settings.changeChart(
           this.copyId() ? { copy: this.copyId() } : { chart: this.chart() as 'SKR03' },
         ),
       );
-      if (this.destroyRef.destroyed) {
+      if (outdated()) {
         return;
       }
       this.chartInUse.set(inUse);
+      // The button is gone with it.
+      this.focusFirst('#chart-heading');
       this.toast().say(
         $localize`${this.title()}:chart: is in use now. The analysis proposes accounts from this chart of accounts.`,
       );
     } catch (error) {
-      this.toast().say(failureText(error));
+      if (!outdated()) {
+        this.fail(failureText(error));
+      }
     }
   }
 
@@ -554,9 +597,12 @@ export class ChartView {
         of: this.title(),
         name: this.title(),
         save: async (name) => {
+          const outdated = this.sending();
           try {
             const copy = await firstValueFrom(this.api.renameCopy(this.copyId()!, { name }));
-            this.copyName.set(copy.name);
+            if (!outdated()) {
+              this.copyName.set(copy.name);
+            }
             return true;
           } catch (error) {
             return copyFailure(error);
@@ -576,14 +622,26 @@ export class ChartView {
       text: $localize`Your changes and own accounts in it are lost. Invoices assigned already keep their accounts.`,
       action: $localize`Delete`,
     });
-    if (!removing || this.destroyRef.destroyed) {
+    const outdated = this.sending();
+    if (!removing || outdated()) {
       return;
     }
     try {
       await firstValueFrom(this.api.deleteCopy(this.copyId()!));
-      void this.router.navigate(['/charts']);
+      if (!outdated()) {
+        void this.router.navigate(['/charts']);
+      }
     } catch (error) {
-      this.toast().say(failureText(error));
+      if (outdated()) {
+        return;
+      }
+      const failure = apiFailure(error);
+      // Another member chose it meanwhile.
+      this.fail(
+        failure.kind === 'rejected' && failure.status === 409
+          ? $localize`The chart in use cannot be deleted.`
+          : failureText(error),
+      );
     }
   }
 
@@ -621,31 +679,50 @@ export class ChartView {
       text: $localize`The analysis no longer proposes it. Invoices that use it keep it as it is.`,
       action: $localize`Remove`,
     });
-    if (!removing || this.destroyRef.destroyed) {
+    const outdated = this.sending();
+    if (!removing || outdated()) {
       return;
     }
     try {
       await firstValueFrom(this.api.removeAccount(this.copyId()!, account.number));
+      if (outdated()) {
+        return;
+      }
+      const shown = this.shown();
+      const at = shown.findIndex((each) => each.number === account.number);
+      const neighbour = shown[at + 1] ?? shown[at - 1];
       this.accounts.update((accounts) =>
         (accounts ?? []).filter((each) => each.number !== account.number),
       );
+      // Its line is gone: on to the next one.
+      this.focusFirst(
+        ...(neighbour ? [`[data-account="${neighbour.number}"]`] : []),
+        '#add-account',
+      );
       this.toast().say($localize`${account.number}:number: is removed.`);
     } catch (error) {
-      this.toast().say(failureText(error));
+      if (!outdated()) {
+        this.fail(failureText(error));
+      }
     }
   }
 
   // Sends a change of an account; the answer is the account as the copy reads it now.
   private async change(send: () => Observable<ChartAccount>, said: string): Promise<void> {
+    const outdated = this.sending();
     try {
       const account = await firstValueFrom(send());
-      if (this.destroyRef.destroyed) {
+      if (outdated()) {
         return;
       }
       this.replace(account);
+      // A line the filter no longer shows takes its menu button with it.
+      this.focusFirst(`#account-actions-${account.number}`, '#add-account');
       this.toast().say(said);
     } catch (error) {
-      this.toast().say(failureText(error));
+      if (!outdated()) {
+        this.fail(failureText(error));
+      }
     }
   }
 
@@ -674,6 +751,7 @@ export class ChartView {
       account,
       chart: this.title(),
       save: async (texts: AccountTextsGiven) => {
+        const outdated = this.sending();
         try {
           const saved = await firstValueFrom(
             account
@@ -686,7 +764,7 @@ export class ChartView {
                 })
               : this.api.addAccount(this.copyId()!, texts),
           );
-          if (!this.destroyRef.destroyed) {
+          if (!outdated()) {
             this.replace(saved);
             this.open.set(saved.number);
             this.toast().say(
@@ -730,8 +808,11 @@ function failureText(error: unknown): string {
   if (failure.kind === 'rejected' && failure.status === 403) {
     return $localize`You may no longer change the charts of accounts of this organization.`;
   }
-  if (failure.kind === 'rejected' && failure.status === 409) {
-    return $localize`The chart in use cannot be deleted.`;
+  if (failure.kind === 'rejected' && failure.status === 404) {
+    return $localize`This copy or account no longer exists. Please load the page again.`;
+  }
+  if (failure.kind === 'rejected' && failure.status === 400) {
+    return $localize`rechnum could not take these texts. Please check them.`;
   }
   if (failure.kind === 'rate-limited') {
     return apiFailureMessage(failure);
