@@ -94,6 +94,49 @@ describe('LinesOfBusinessSettings', () => {
     await settle(fixture);
     expect(field(fixture, 'own').value).toBe('');
     expect(section(fixture)).toContain(LONG);
+    // Said, as a chip alone shows nothing to a screen reader.
+    expect(host(fixture).querySelector('[role=status]')?.textContent).toContain(`${LONG} added.`);
+  });
+
+  // The button that removed it goes: focus goes to the next own one, else the field.
+  it('keeps focus in the list when an own line is removed', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http, {
+      linesOfBusiness: { lines: [{ own: 'Imkerei' }, { own: 'Fahrradwerkstatt' }], main: 0 },
+    });
+
+    button(fixture, 'Remove: Imkerei').click();
+    await settle(fixture);
+    expect(document.activeElement).toBe(button(fixture, 'Remove: Fahrradwerkstatt'));
+    expect(host(fixture).querySelector('[role=status]')?.textContent).toContain('Imkerei removed.');
+
+    button(fixture, 'Remove: Fahrradwerkstatt').click();
+    await settle(fixture);
+    expect(document.activeElement).toBe(field(fixture, 'own'));
+  });
+
+  // Focus is on the field already when Enter adds: the error is said at once, also a second time.
+  it('says what keeps own words from being added, each time', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+    const alert = () => host(fixture).querySelector('[role=alert]')?.textContent?.trim();
+
+    button(fixture, 'Add').click();
+    await settle(fixture);
+    expect(alert()).toBe('Please describe the line of business.');
+    // Written anew, so a screen reader says it again, though the words are the same.
+    const writes: MutationRecord[] = [];
+    const watching = new MutationObserver((records) => writes.push(...records));
+    watching.observe(host(fixture).querySelector('[role=alert]')!, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    button(fixture, 'Add').click();
+    await settle(fixture);
+    watching.disconnect();
+    expect(writes.length).toBeGreaterThan(0);
+    expect(alert()).toBe('Please describe the line of business.');
   });
 
   // The main one picked; removed, the first left takes its place.
@@ -120,6 +163,58 @@ describe('LinesOfBusinessSettings', () => {
     button(fixture, 'Remove: Fahrradwerkstatt').click();
     await settle(fixture);
     expect(main(fixture).value).toBe('WHOLESALE');
+    expect(save(fixture).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  // At most as many as the server takes, said where the person adds.
+  it('takes at most 30, and says so where one is added', async () => {
+    const { fixture, http } = await renderSettings();
+    const own = Array.from({ length: 30 }, (_, index) => ({ own: `Branche ${index + 1}` }));
+    await answerLoad(fixture, http, { linesOfBusiness: { lines: own, main: 0 } });
+
+    chip(fixture, 'RETAIL').click();
+    await settle(fixture);
+    expect(chip(fixture, 'RETAIL').getAttribute('aria-pressed')).toBe('false');
+    expect(section(fixture)).toContain('At most 30 lines of business.');
+    await type(fixture, 'own', 'Imkerei');
+    button(fixture, 'Add').click();
+    await settle(fixture);
+    expect(section(fixture)).not.toContain('Imkerei');
+  });
+
+  // Own words written anew in other case are a change to save.
+  it('saves a change of the case alone', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http, {
+      linesOfBusiness: { lines: [{ own: 'fahrradwerkstatt' }], main: 0 },
+    });
+
+    button(fixture, 'Remove: fahrradwerkstatt').click();
+    await settle(fixture);
+    await type(fixture, 'own', 'Fahrradwerkstatt');
+    button(fixture, 'Add').click();
+    await settle(fixture);
+
+    expect(save(fixture).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  // Changed again while it was saved: kept, and still to save, not dropped for the answer.
+  it('keeps what was changed while saving', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+    chip(fixture, 'RETAIL').click();
+    await settle(fixture);
+    save(fixture).click();
+    await settle(fixture);
+    const request = http.expectOne({ url: LINES, method: 'PUT' });
+
+    chip(fixture, 'CONSTRUCTION').click();
+    await settle(fixture);
+    request.flush({ ...request.request.body });
+    await settle(fixture);
+
+    expect(chip(fixture, 'CONSTRUCTION').getAttribute('aria-pressed')).toBe('true');
+    expect(section(fixture)).not.toContain('Saved.');
     expect(save(fixture).getAttribute('aria-disabled')).toBeNull();
   });
 
