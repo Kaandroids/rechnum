@@ -186,6 +186,15 @@
         <target>Erneut senden: Einladung an <ph id="0" equiv="email" disp="invitation.email"/></target>
       </segment>
     </unit>
+    <unit id="1304223898105073126">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Hospitality</source>
+        <target>Gastronomie und Hotellerie</target>
+      </segment>
+    </unit>
     <unit id="1311412951321156135">
       <segment state="translated">
         <source>Cash discount until</source>
@@ -430,6 +439,15 @@
         <target>Die USt passt nicht zu Satz und Nettobetrag: Eine der Angaben ist falsch gelesen oder falsch gerechnet.</target>
       </segment>
     </unit>
+    <unit id="1544602472943685358">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Health and care</source>
+        <target>Gesundheit und Pflege</target>
+      </segment>
+    </unit>
     <unit id="6453098595803131790">
       <segment state="translated">
         <source>Page <ph id="0" equiv="INTERPOLATION" disp="{{ visiblePage() }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ count }}"/></source>
@@ -523,10 +541,10 @@
         <target>Das ist kein Betrag, den rechnum lesen kann.</target>
       </segment>
     </unit>
-    <unit id="1632757708379437034">
+    <unit id="9201579143602392283">
       <segment state="translated">
-        <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action, and your company with its tax ids and sites.</source>
-        <target>Was für <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> gilt: wann eine analysierte Rechnung Ihre Aktion braucht, und Ihre Firma mit ihren Steuerdaten und Standorten.</target>
+        <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action, and your company with its tax ids, chart of accounts, lines of business and sites.</source>
+        <target>Was für <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> gilt: wann eine analysierte Rechnung Ihre Aktion braucht, und Ihre Firma mit Steuerdaten, Kontenrahmen, Branchen und Standorten.</target>
       </segment>
     </unit>
     <unit id="1633278272166665023">
@@ -659,6 +677,12 @@
       <segment state="translated">
         <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
         <target>Einklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
+      </segment>
+    </unit>
+    <unit id="1839697879671741549">
+      <segment state="translated">
+        <source>Chart of accounts</source>
+        <target>Kontenrahmen</target>
       </segment>
     </unit>
     <unit id="1847047605496409443">
@@ -929,6 +953,15 @@
       <segment state="translated">
         <source>A reset link is valid for 30 minutes and works only once. If you have just set a new password with it, sign in with that password. Otherwise request a new link.</source>
         <target>Ein Link zum Zurücksetzen ist 30 Minuten gültig und funktioniert nur einmal. Wenn Sie damit gerade ein neues Passwort festgelegt haben, melden Sie sich mit diesem an. Andernfalls fordern Sie einen neuen Link an.</target>
+      </segment>
+    </unit>
+    <unit id="2210489710301248973">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Crafts</source>
+        <target>Handwerk</target>
       </segment>
     </unit>
     <unit id="2222784219255971268">
@@ -1318,6 +1351,15 @@
         <target>Die Änderungen konnten nicht gespeichert werden. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="2811765562126027317">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Real estate</source>
+        <target>Immobilien</target>
+      </segment>
+    </unit>
     <unit id="2822452221497586519">
       <segment state="translated">
         <source>No entries for this selection.</source>
@@ -1352,6 +1394,12 @@
       <segment state="translated">
         <source>Leave anyway</source>
         <target>Trotzdem verlassen</target>
+      </segment>
+    </unit>
+    <unit id="2875036969488657884">
+      <segment state="translated">
+        <source>No line of business chosen: the analysis then assigns without one.</source>
+        <target>Keine Branche gewählt: Die Analyse ordnet dann ohne sie zu.</target>
       </segment>
     </unit>
     <unit id="2875267369525662996">
@@ -1577,6 +1625,12 @@
       <segment state="translated">
         <source>Street and number</source>
         <target>Straße und Hausnummer</target>
+      </segment>
+    </unit>
+    <unit id="3249513483374643425">
+      <segment state="translated">
+        <source>Add</source>
+        <target>Hinzufügen</target>
       </segment>
     </unit>
     <unit id="3254393552371936258">
@@ -1807,6 +1861,12 @@
         <target>Passwort speichern</target>
       </segment>
     </unit>
+    <unit id="353086299337938966">
+      <segment state="translated">
+        <source>Lines of business</source>
+        <target>Branchen</target>
+      </segment>
+    </unit>
     <unit id="3533125939501264106">
       <segment state="translated">
         <source>The document cannot be shown here. Download the original to open it.</source>
@@ -1993,6 +2053,12 @@
         <target>abgeleitet: laut Hinweis auf dem Beleg ist das Leistungsdatum das Rechnungsdatum</target>
       </segment>
     </unit>
+    <unit id="3745456417975188949">
+      <segment state="translated">
+        <source>This line of business is chosen already.</source>
+        <target>Diese Branche ist schon gewählt.</target>
+      </segment>
+    </unit>
     <unit id="3759225409402161942">
       <segment state="translated">
         <source>Cash discount until <ph id="0" equiv="day" disp="day(discount)"/></source>
@@ -2003,6 +2069,12 @@
       <segment state="translated">
         <source>Put the new file in the trash</source>
         <target>Neue Datei in den Papierkorb</target>
+      </segment>
+    </unit>
+    <unit id="3792980887689762667">
+      <segment state="translated">
+        <source>Please describe the line of business.</source>
+        <target>Bitte beschreiben Sie die Branche.</target>
       </segment>
     </unit>
     <unit id="6500061599200357251">
@@ -2254,6 +2326,12 @@
         <target>berechnet: der Satz auf den Nettobetrag</target>
       </segment>
     </unit>
+    <unit id="601252968795090177">
+      <segment state="translated">
+        <source>Not chosen yet: until then the analysis proposes no accounts.</source>
+        <target>Noch nicht gewählt: Bis dahin schlägt die Analyse keine Konten vor.</target>
+      </segment>
+    </unit>
     <unit id="6014862663057951430">
       <segment state="translated">
         <source>Germany</source>
@@ -2392,6 +2470,12 @@
         <target>Im Eingang, aber vielleicht doppelt: dieselbe Datei wurde schon hochgeladen.</target>
       </segment>
     </unit>
+    <unit id="4441875640535431654">
+      <segment state="translated">
+        <source>What your company earns its money with. The analysis needs it to assign invoices to the right account (SKR 03 or 04). Choose all that apply.</source>
+        <target>Womit Ihre Firma ihr Geld verdient. Die Analyse braucht das, um Rechnungen dem passenden Konto (SKR 03 oder 04) zuzuordnen. Wählen Sie alle, die zutreffen.</target>
+      </segment>
+    </unit>
     <unit id="4450934802002454072">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/>, page <ph id="1" equiv="page" disp="page"/> of <ph id="2" equiv="count" disp="count"/></source>
@@ -2456,6 +2540,12 @@
       <segment state="translated">
         <source>Load more documents</source>
         <target>Weitere Belege laden</target>
+      </segment>
+    </unit>
+    <unit id="4560232598052857759">
+      <segment state="translated">
+        <source>If yours is missing above, describe it in your own words.</source>
+        <target>Fehlt Ihre Branche oben, beschreiben Sie sie in eigenen Worten.</target>
       </segment>
     </unit>
     <unit id="4562125641075813387">
@@ -2576,6 +2666,15 @@
       <segment state="translated">
         <source>no VAT shown</source>
         <target>keine USt ausgewiesen</target>
+      </segment>
+    </unit>
+    <unit id="4765446387998787891">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Consulting</source>
+        <target>Beratung</target>
       </segment>
     </unit>
     <unit id="4768749765465246664">
@@ -2731,6 +2830,12 @@
         <target>Einstellungen</target>
       </segment>
     </unit>
+    <unit id="4934734426646531887">
+      <segment state="translated">
+        <source>Main line of business</source>
+        <target>Hauptbranche</target>
+      </segment>
+    </unit>
     <unit id="4936168941490952397">
       <segment state="translated">
         <source>Discarded on <ph id="0" equiv="INTERPOLATION" disp="{{ document.discardedAt | date: &apos;mediumDate&apos; }}"/></source>
@@ -2753,6 +2858,15 @@
       <segment state="translated">
         <source>A BIC is not built like this.</source>
         <target>Eine BIC ist nicht so aufgebaut.</target>
+      </segment>
+    </unit>
+    <unit id="4956920431109127769">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Wholesale</source>
+        <target>Großhandel</target>
       </segment>
     </unit>
     <unit id="4970933334544639083">
@@ -2789,6 +2903,12 @@
       <segment state="translated">
         <source>Enter your first name.</source>
         <target>Geben Sie Ihren Vornamen ein.</target>
+      </segment>
+    </unit>
+    <unit id="5040635631852342521">
+      <segment state="translated">
+        <source>These lines of business were not accepted: each at most once, in up to 80 characters.</source>
+        <target>Diese Branchen wurden nicht angenommen: jede höchstens einmal, mit bis zu 80 Zeichen.</target>
       </segment>
     </unit>
     <unit id="5046595732566645684">
@@ -2992,6 +3112,12 @@
         <target>Position <ph id="0" equiv="number" disp="number"/> bearbeiten: <ph id="1" equiv="label" disp="row.label"/></target>
       </segment>
     </unit>
+    <unit id="5322625687755775204">
+      <segment state="translated">
+        <source>Lines of business</source>
+        <target>Branchen</target>
+      </segment>
+    </unit>
     <unit id="5324954780477164519">
       <segment state="translated">
         <source>sender in Germany</source>
@@ -3002,6 +3128,15 @@
       <segment state="translated">
         <source>Change the organization&apos;s details, invite and manage members.</source>
         <target>Daten der Organisation ändern, Mitglieder einladen und verwalten.</target>
+      </segment>
+    </unit>
+    <unit id="5337707670903051979">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Manufacturing and industry</source>
+        <target>Herstellung und Industrie</target>
       </segment>
     </unit>
     <unit id="5342432350421167093">
@@ -3098,6 +3233,12 @@
       <segment state="translated">
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
         <target>Details zu Eintrag Nr. <ph id="0" equiv="position" disp="entry.position"/></target>
+      </segment>
+    </unit>
+    <unit id="546963519400965810">
+      <segment state="translated">
+        <source>Remove: <ph id="0" equiv="line" disp="own"/></source>
+        <target>Entfernen: <ph id="0" equiv="line" disp="own"/></target>
       </segment>
     </unit>
     <unit id="5495986996692194124">
@@ -3467,6 +3608,12 @@
         <target>Steuernummer</target>
       </segment>
     </unit>
+    <unit id="6088273270080597890">
+      <segment state="translated">
+        <source>Other line of business</source>
+        <target>Andere Branche</target>
+      </segment>
+    </unit>
     <unit id="6097874316471916993">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” is in the trash. This copy is still a possible duplicate.</source>
@@ -3536,6 +3683,12 @@
         <target>oder</target>
       </segment>
     </unit>
+    <unit id="6632588802361001355">
+      <segment state="translated">
+        <source>No line of business given yet.</source>
+        <target>Noch keine Branche angegeben.</target>
+      </segment>
+    </unit>
     <unit id="6177025141311989504">
       <segment state="translated">
         <source>computed: quantity times unit price</source>
@@ -3552,6 +3705,15 @@
       <segment state="translated">
         <source>Remove <ph id="0" equiv="name" disp="displayName(member)"/></source>
         <target>Entfernen: <ph id="0" equiv="name" disp="displayName(member)"/></target>
+      </segment>
+    </unit>
+    <unit id="6200271764018865347">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Association or non-profit</source>
+        <target>Verein oder gemeinnützig</target>
       </segment>
     </unit>
     <unit id="6212651133573771658">
@@ -3623,6 +3785,15 @@
         <target>hat das Protokoll exportiert.</target>
       </segment>
     </unit>
+    <unit id="6288149397986855014">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Retail</source>
+        <target>Einzelhandel</target>
+      </segment>
+    </unit>
     <unit id="6288860326933987989">
       <segment state="translated">
         <source>Servers in the EU</source>
@@ -3671,6 +3842,15 @@
         <target>USt ausgewiesen, aber nicht lesbar</target>
       </segment>
     </unit>
+    <unit id="6319029068592040867">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Agriculture</source>
+        <target>Landwirtschaft</target>
+      </segment>
+    </unit>
     <unit id="6334029941761112237">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="site.name"/> is removed. The head office is now <ph id="1" equiv="headOffice" disp="headOffice.name"/>.</source>
@@ -3699,6 +3879,12 @@
       <segment state="translated">
         <source>Leave <ph id="0" equiv="organization" disp="organization"/>?</source>
         <target><ph id="0" equiv="organization" disp="organization"/> verlassen?</target>
+      </segment>
+    </unit>
+    <unit id="6363308148431250796">
+      <segment state="translated">
+        <source>Not chosen</source>
+        <target>Nicht gewählt</target>
       </segment>
     </unit>
     <unit id="6371576811194810854">
@@ -3938,6 +4124,12 @@
         <target>Kein Grund</target>
       </segment>
     </unit>
+    <unit id="6835824612529041165">
+      <segment state="translated">
+        <source>Structured by how the business runs; common in small and medium-sized companies.</source>
+        <target>Nach dem Ablauf im Betrieb gegliedert; verbreitet bei kleinen und mittleren Firmen.</target>
+      </segment>
+    </unit>
     <unit id="6841372136250909193">
       <segment state="translated">
         <source>Checked: the document stays until the check is taken back.</source>
@@ -3960,6 +4152,15 @@
       <segment state="translated">
         <source>What the marks mean</source>
         <target>Was die Zeichen bedeuten</target>
+      </segment>
+    </unit>
+    <unit id="6859872129133433755">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Transport and logistics</source>
+        <target>Transport und Logistik</target>
       </segment>
     </unit>
     <unit id="8168708887084014800">
@@ -4121,6 +4322,12 @@
         <target>Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
       </segment>
     </unit>
+    <unit id="7057515418327990054">
+      <segment state="translated">
+        <source>changed the lines of business.</source>
+        <target>hat die Branchen geändert.</target>
+      </segment>
+    </unit>
     <unit id="706270083777559326">
       <segment state="translated">
         <source>Until</source>
@@ -4266,6 +4473,12 @@
       <segment state="translated">
         <source>A change holds for invoices analysed afterwards. Invoices analysed before keep their status.</source>
         <target>Eine Änderung gilt für Rechnungen, die danach analysiert werden. Bereits analysierte Rechnungen behalten ihren Stand.</target>
+      </segment>
+    </unit>
+    <unit id="7220721985459099662">
+      <segment state="translated">
+        <source>Structured like the annual accounts; common in corporations. Coming soon.</source>
+        <target>Nach dem Aufbau des Jahresabschlusses gegliedert; verbreitet bei Kapitalgesellschaften. Kommt bald.</target>
       </segment>
     </unit>
     <unit id="7224836355808592611">
@@ -4502,6 +4715,12 @@
         <target>Einzelpreis</target>
       </segment>
     </unit>
+    <unit id="7610458044025548809">
+      <segment state="translated">
+        <source>Chart of accounts</source>
+        <target>Kontenrahmen</target>
+      </segment>
+    </unit>
     <unit id="7621166630086361628">
       <segment state="translated">
         <source>Analysed: <ph id="0" equiv="count" disp="settled.length"/> documents.</source>
@@ -4730,6 +4949,12 @@
         <target>Bar</target>
       </segment>
     </unit>
+    <unit id="7897682481961791862">
+      <segment state="translated">
+        <source>The chart of accounts your company books with. The analysis proposes accounts from it. If in doubt, ask your tax advisor.</source>
+        <target>Nach welchem Kontenrahmen Ihre Firma bucht. Die Analyse schlägt Konten aus diesem Rahmen vor. Fragen Sie im Zweifel Ihre Steuerberatung.</target>
+      </segment>
+    </unit>
     <unit id="7900678119044933994">
       <segment state="translated">
         <source><ph id="0" equiv="net" disp="net.value ?? &apos;–&apos;"/> · VAT <ph id="1" equiv="tax" disp="tax.value ?? &apos;–&apos;"/></source>
@@ -4803,6 +5028,12 @@
       <segment state="translated">
         <source>Only owners and administrators read the audit log.</source>
         <target>Nur Inhaber und Administratoren lesen das Protokoll.</target>
+      </segment>
+    </unit>
+    <unit id="3811108315646628759">
+      <segment state="translated">
+        <source>chose the chart of accounts.</source>
+        <target>hat den Kontenrahmen gewählt.</target>
       </segment>
     </unit>
     <unit id="381536088403183337">
@@ -4955,6 +5186,15 @@
         <target>Rechnung <ph id="0" equiv="number" disp="result.number"/></target>
       </segment>
     </unit>
+    <unit id="8020402390620783618">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Education</source>
+        <target>Bildung</target>
+      </segment>
+    </unit>
     <unit id="8041263338123772136">
       <segment state="translated">
         <source>This value is not printed on the document.</source>
@@ -4971,6 +5211,15 @@
       <segment state="translated">
         <source>Entries shown: <ph id="0" equiv="count" disp="page.entries.length"/>.</source>
         <target>Angezeigte Einträge: <ph id="0" equiv="count" disp="page.entries.length"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8082298310480795924">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>IT and software</source>
+        <target>IT und Software</target>
       </segment>
     </unit>
     <unit id="8085747430628860478">
@@ -4991,6 +5240,15 @@
         <target>Die Analyse hält diesen Beleg für dieselbe Rechnung wie <ph id="0" equiv="number" disp="repeated"/>, die im Papierkorb liegt. Übernehmen Sie ihn, wenn er stattdessen gebucht werden soll.</target>
       </segment>
     </unit>
+    <unit id="8139651741132092534">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Marketing and media</source>
+        <target>Marketing und Medien</target>
+      </segment>
+    </unit>
     <unit id="8154358142763300729">
       <segment state="translated">
         <source>Remove filter: <ph id="0" equiv="filter" disp="this.label()"/></source>
@@ -5001,6 +5259,12 @@
       <segment state="translated">
         <source>These are more entries than one export holds. Choose a shorter period and export period by period.</source>
         <target>Das sind mehr Einträge, als ein Export fasst. Wählen Sie einen kürzeren Zeitraum und exportieren Sie Zeitraum für Zeitraum.</target>
+      </segment>
+    </unit>
+    <unit id="8156059625328020520">
+      <segment state="translated">
+        <source>For example bicycle workshop</source>
+        <target>Etwa Fahrradwerkstatt</target>
       </segment>
     </unit>
     <unit id="8167152079524396879">
@@ -5019,6 +5283,15 @@
       <segment state="translated">
         <source>This invitation is for another email address than the one you are signed in with.</source>
         <target>Diese Einladung gilt für eine andere E-Mail-Adresse als die, mit der Sie angemeldet sind.</target>
+      </segment>
+    </unit>
+    <unit id="8183647426147185232">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Online retail</source>
+        <target>Onlinehandel</target>
       </segment>
     </unit>
     <unit id="8211733353755088775">
@@ -5049,6 +5322,15 @@
       <segment state="translated">
         <source>renewed the invitation for <ph id="0" equiv="email" disp="email"/>.</source>
         <target>hat die Einladung für <ph id="0" equiv="email" disp="email"/> erneuert.</target>
+      </segment>
+    </unit>
+    <unit id="8231393250432788677">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Legal and tax advice</source>
+        <target>Rechts- und Steuerberatung</target>
       </segment>
     </unit>
     <unit id="8239835773036836567">
@@ -5330,6 +5612,12 @@
         <target>sonstiges Schriftstück</target>
       </segment>
     </unit>
+    <unit id="8599362417105819639">
+      <segment state="translated">
+        <source>What your company earns most with. The analysis weighs it first.</source>
+        <target>Womit Ihre Firma das meiste Geld verdient. Die Analyse zieht sie zuerst heran.</target>
+      </segment>
+    </unit>
     <unit id="8606505657067347661">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="subject"/>” was changed by someone else meanwhile. The list shows it as it is now.</source>
@@ -5376,6 +5664,15 @@
       <segment state="translated">
         <source>Width (<ph id="0" equiv="zoom" disp="fit"/> %)</source>
         <target>Breite (<ph id="0" equiv="zoom" disp="fit"/> %)</target>
+      </segment>
+    </unit>
+    <unit id="8655119328373825533">
+      <notes>
+        <note category="description">line of business</note>
+      </notes>
+      <segment state="translated">
+        <source>Construction</source>
+        <target>Bau</target>
       </segment>
     </unit>
     <unit id="2180467040464773048">
