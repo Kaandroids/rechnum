@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "amountsAre",
+    "count",
+    "positions"
+  ],
+  "$defs": {
+    "printed": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "text",
+        "page",
+        "label",
+        "confidence"
+      ]
+    },
+    "cell": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "confidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "text",
+        "page",
+        "confidence"
+      ]
+    }
+  },
+  "properties": {
+    "amountsAre": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "enum": [
+            "NET",
+            "GROSS",
+            "NOT_PRINTED"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/printed"
+        }
+      },
+      "required": [
+        "value",
+        "evidence"
+      ]
+    },
+    "count": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "positions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "$ref": "#/$defs/cell"
+          },
+          "quantity": {
+            "$ref": "#/$defs/cell"
+          },
+          "unit": {
+            "$ref": "#/$defs/cell"
+          },
+          "unitPrice": {
+            "$ref": "#/$defs/cell"
+          },
+          "discount": {
+            "$ref": "#/$defs/cell"
+          },
+          "amount": {
+            "$ref": "#/$defs/cell"
+          },
+          "rate": {
+            "$ref": "#/$defs/cell"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit",
+          "unitPrice",
+          "discount",
+          "amount",
+          "rate"
+        ]
+      }
+    }
+  }
+}
