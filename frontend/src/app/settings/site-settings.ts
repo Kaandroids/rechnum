@@ -19,6 +19,7 @@ import { Organizations } from '../organization/organizations';
 import {
   UiAlert,
   UiButton,
+  UiDialogs,
   UiFormField,
   UiIcon,
   UiInput,
@@ -246,6 +247,7 @@ export class SiteSettings {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly toast = viewChild.required(UiToast);
+  private readonly dialogs = inject(UiDialogs);
 
   /** As the server holds them when the page loaded, the head office first. */
   readonly initial = input.required<Site[]>();
@@ -347,9 +349,24 @@ export class SiteSettings {
     }
   }
 
-  // The site goes, and its buttons with it: focus goes to Add site, or to the form still open for
-  // another site. A form open for the site removed goes with it.
+  // Asks first, as removing a member does (design canvas version 166). The site goes, and its
+  // buttons with it: focus goes to Add site, or to the form still open for another site. A form
+  // open for the site removed goes with it.
   private async remove(site: Site): Promise<void> {
+    const next = site.headOffice ? this.sites().find((each) => each.id !== site.id) : undefined;
+    const text = $localize`Invoices to this address will then no longer count as addressed to your company.`;
+    const confirmed = await this.dialogs.confirm({
+      title: $localize`Remove ${site.name}:name:?`,
+      text: next ? `${text} ${$localize`${next.name}:name: becomes the head office.`}` : text,
+      action: $localize`Remove`,
+    });
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    // Cancelled: the dialog gives focus back to the site's actions.
+    if (!confirmed) {
+      return;
+    }
     if (!(await this.change(this.api.removeSite(site.id), site.id))) {
       return;
     }
