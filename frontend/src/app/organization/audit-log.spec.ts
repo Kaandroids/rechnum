@@ -377,6 +377,15 @@ describe('AuditLog', () => {
           entry(6, '2026-11-26T08:30:00Z', 'organization.lines_of_business_changed', {
             newValue: { fields: ['linesOfBusiness', 'main'] },
           }),
+          entry(5, '2026-11-26T08:00:00Z', 'chart.copy_added', {
+            newValue: { fields: ['name', 'standard'] },
+          }),
+          entry(4, '2026-11-26T07:45:00Z', 'chart.copy_renamed', {
+            newValue: { fields: ['name'] },
+          }),
+          entry(3, '2026-11-26T07:30:00Z', 'chart.copy_deleted', {
+            newValue: { fields: ['name', 'standard'] },
+          }),
         ],
         next: null,
       });
@@ -401,6 +410,12 @@ describe('AuditLog', () => {
       expect(details(fixture, 8).panel?.textContent).toContain('Changed: VAT id, Tax number');
       expect(sentence(7)).toContain('chose the chart of accounts.');
       expect(sentence(6)).toContain('changed the lines of business.');
+      expect(sentence(5)).toContain('copied a chart of accounts.');
+      expect(sentence(4)).toContain('renamed a copy of a chart of accounts.');
+      expect(sentence(3)).toContain('deleted a copy of a chart of accounts.');
+      details(fixture, 5).button.click();
+      await settle(fixture);
+      expect(details(fixture, 5).panel?.textContent).toContain('Changed: Name, Standard');
       details(fixture, 6).button.click();
       await settle(fixture);
       expect(details(fixture, 6).panel?.textContent).toContain(

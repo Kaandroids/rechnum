@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -49,15 +50,15 @@ class AccountingSettingsController {
 
     @PutMapping("/chart")
     @RequiresPermission(Permission.UPDATE_ORGANIZATION)
-    @Operation(summary = "Choose the organization's chart of accounts")
+    @Operation(summary = "Choose the chart of accounts the organization uses: a standard or one of its copies")
     @ApiResponse(responseCode = "200", description = "The chart as kept")
     @ApiResponse(
             responseCode = "400",
-            description = "A chart that cannot be chosen yet (SKR 04)",
+            description = "Neither or both of a standard and a copy, or a standard that cannot be chosen yet (SKR 04)",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     ChartSettings.OrganizationChart changeChart(
             @RequestBody @Valid NewChart chart, @AuthenticationPrincipal Jwt accessToken) {
-        return charts.change(chart.chart(), AccessTokenClaims.userId(accessToken));
+        return charts.change(chart.chart(), chart.copy(), AccessTokenClaims.userId(accessToken));
     }
 
     @GetMapping("/lines-of-business")
@@ -80,7 +81,18 @@ class AccountingSettingsController {
         return linesOfBusiness.change(lines.lines(), lines.main(), AccessTokenClaims.userId(accessToken));
     }
 
-    record NewChart(@NotNull ChartSettings.Chart chart) {}
+    /**
+     * @param chart a standard to use
+     * @param copy the id of one of the organization's copies to use, in place of a standard
+     */
+    record NewChart(
+            @Schema(types = {"string", "null"}) ChartSettings.@Nullable Chart chart,
+
+            @Schema(
+                    types = {"string", "null"},
+                    format = "uuid")
+            @Nullable
+            UUID copy) {}
 
     record NewLinesOfBusiness(
             @NotNull @Size(max = LinesOfBusinessSettings.MOST)

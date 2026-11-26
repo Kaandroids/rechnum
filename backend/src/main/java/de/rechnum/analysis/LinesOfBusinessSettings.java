@@ -134,11 +134,8 @@ class LinesOfBusinessSettings {
             if ((line.code() == null) == (line.own() == null)) {
                 throw refused("A line of business is a code or own words");
             }
-            // Any space, a no-break one too, as the settings page writes it.
-            var own = line.own() == null
-                    ? null
-                    : line.own().replaceAll("(?U)\\s+", " ").strip();
-            if (own != null && (own.isEmpty() || own.length() > 80)) {
+            var own = line.own() == null ? null : OwnWords.written(line.own());
+            if (own != null && !OwnWords.fits(own, 80)) {
                 throw refused("Own words of 1 to 80 characters");
             }
             // Own words apart from the codes, as the settings page keeps them: own words "Retail" are not RETAIL.

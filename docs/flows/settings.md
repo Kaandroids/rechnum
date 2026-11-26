@@ -6,7 +6,7 @@ What holds for an organization, on one page (`/settings`): the thresholds the an
 |---------|--------------------------------------------------------|---------------|
 | Thresholds | `GET /thresholds`, `PUT /thresholds` | `analysis.thresholds_changed` (both values before and after) |
 | Tax ids | `GET /tax-ids`, `PUT /tax-ids` (a German VAT id with its check digit, a tax number with the digits of a German one; blank is none) | `organization.tax_ids_changed` |
-| Chart of accounts | `GET /chart`, `PUT /chart` (SKR 03 only, until rechnum has a standard SKR 04, ADR 0055; none until chosen) | `organization.chart_changed` |
+| Chart of accounts in use | `GET /chart`, `PUT /chart` (a standard, SKR 03 only until rechnum has a standard SKR 04, or one of the organization's copies; none until chosen; ADR 0055) | `organization.chart_changed` |
 | Lines of business | `GET /lines-of-business`, `PUT /lines-of-business` (from rechnum's list by code or in own words of up to 80 characters, each once whatever the case, at most 30; with any, one is the main: the one named, else the first) | `organization.lines_of_business_changed` |
 | Sites | `GET /sites`, `POST /sites`, `PUT /sites/{id}`, `POST /sites/{id}/head-office`, `DELETE /sites/{id}` | `organization.site_added`, `site_changed`, `site_removed`, `head_office_changed` |
 
@@ -47,3 +47,44 @@ sequenceDiagram
 
 - A site removed meanwhile answers 404; the page then shows the sites as they are now.
 - Later the tax ids and sites tell whether an invoice is addressed to the organization (#443).
+
+## Charts of accounts
+
+rechnum's standards are used as they are and never changed; an organization copies a standard, or one of its copies, into copies with names of their own and adapts those (ADR 0055, #456). A copy keeps only what differs from its standard (changed accounts, own accounts, accounts not used); every other account is the standard's and follows a new version of it. Every member reads the charts; owners and admins copy, rename and delete copies, under `/api/organizations/current/charts`:
+
+| What | Endpoints | Audit entries |
+|------|-----------|---------------|
+| The standards and the copies | `GET /charts` | |
+| A chart's accounts | `GET /charts/standards/{chart}/accounts`, `GET /charts/copies/{id}/accounts` (the standard's, as the copy changed them, and its own) | |
+| Copies | `POST /charts/copies` (from a standard or a copy; a name once whatever the case, else 409), `PUT /charts/copies/{id}` (rename; a name another copy has: 409), `DELETE /charts/copies/{id}` (not the one in use: 409) | `chart.copy_added`, `chart.copy_renamed`, `chart.copy_deleted` |
+
+As for the settings, the audit entries name the fields, and the change log keeps what they said.
+
+The chart in use is none, a standard or a copy. A copy in use cannot be deleted; choosing a copy holds it, so one deleted at the same moment is not chosen.
+
+```mermaid
+sequenceDiagram
+    actor A as Owner or admin
+    participant F as Frontend
+    participant B as Backend
+
+    A->>F: Copies SKR 03
+    F->>B: POST /charts/copies (fromStandard SKR03, a name)
+    B->>B: A copy with nothing changed yet. Change log, audit entry chart.copy_added
+    B-->>F: 201 with the copy
+
+    A->>F: Uses the copy
+    F->>B: PUT /settings/chart (copy)
+    B->>B: Holds the copy, so a delete at the same moment waits. Change log, audit entry organization.chart_changed
+    B-->>F: 200 with the chart in use
+
+    A->>F: Deletes the copy
+    F->>B: DELETE /charts/copies/{id}
+    B-->>F: 409: it is in use
+
+    A->>F: Uses SKR 03 again, then deletes the copy
+    F->>B: PUT /settings/chart (chart SKR03), DELETE /charts/copies/{id}
+    B->>B: Change log, audit entries organization.chart_changed, chart.copy_deleted
+    B-->>F: 200, 204
+```
+

@@ -126,6 +126,11 @@
         <source>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
       </segment>
     </unit>
+    <unit id="7478495092119394615">
+      <segment>
+        <source>In use: <ph id="0" equiv="INTERPOLATION" disp="{{ copy.name }}"/>, your copy.</source>
+      </segment>
+    </unit>
     <unit id="1269946983345336783">
       <segment>
         <source>Reset filters</source>
@@ -219,6 +224,11 @@
       </notes>
       <segment>
         <source>Advance payment invoice</source>
+      </segment>
+    </unit>
+    <unit id="1370365473349140854">
+      <segment>
+        <source>deleted a copy of a chart of accounts.</source>
       </segment>
     </unit>
     <unit id="1374890369973995837">
@@ -468,6 +478,11 @@
     <unit id="1637533236337283397">
       <segment>
         <source>Work with invoices.</source>
+      </segment>
+    </unit>
+    <unit id="1641204016855550550">
+      <segment>
+        <source>renamed a copy of a chart of accounts.</source>
       </segment>
     </unit>
     <unit id="1671447972875761969">
@@ -1127,6 +1142,11 @@
     <unit id="2765910622808231161">
       <segment>
         <source>Enter your email. We will send you a link to choose your password.</source>
+      </segment>
+    </unit>
+    <unit id="2798807656507405918">
+      <segment>
+        <source>Standard</source>
       </segment>
     </unit>
     <unit id="2807800733729323332">
@@ -3707,6 +3727,11 @@
     <unit id="7144758879537114521">
       <segment>
         <source>Documents that may be duplicates, and documents the analysis did not take as an invoice, appear here.</source>
+      </segment>
+    </unit>
+    <unit id="7152519962403798485">
+      <segment>
+        <source>copied a chart of accounts.</source>
       </segment>
     </unit>
     <unit id="7153025548667153636">

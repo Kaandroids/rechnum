@@ -47,6 +47,11 @@ type Chart = NonNullable<OrganizationChart['chart']>;
         @if (canEdit()) {
           <fieldset class="flex flex-col gap-2">
             <legend class="mb-2 font-bold" i18n>Chart of accounts</legend>
+            @if (saved().copy; as copy) {
+              <!-- In the group, so it is read with it: no option is checked while a copy is in use. A copy is
+                   chosen and adapted on the page "Kontenrahmen" (#457). -->
+              <p class="text-sm wrap-anywhere" i18n>In use: {{ copy.name }}, your copy.</p>
+            }
             <div class="flex flex-wrap gap-3">
               <label
                 class="flex min-w-0 flex-[1_1_15rem] cursor-pointer items-start gap-2.5 rounded-lg border px-3.5 py-3"
@@ -90,9 +95,9 @@ type Chart = NonNullable<OrganizationChart['chart']>;
             </div>
           </fieldset>
         } @else {
-          <span class="font-bold">{{ shown(saved().chart) }}</span>
+          <span class="font-bold wrap-anywhere">{{ shown(saved()) }}</span>
         }
-        @if (!saved().chart) {
+        @if (!saved().chart && !saved().copy) {
           <p class="text-sm text-muted" i18n>
             Not chosen yet: until then the analysis proposes no accounts.
           </p>
@@ -146,8 +151,13 @@ export class ChartSettings {
     () => !!this.chart() && this.chart() !== this.saved().chart && !this.saving(),
   );
 
-  protected shown(chart: Chart | null | undefined): string {
-    return chart === 'SKR03' ? 'SKR 03' : chart === 'SKR04' ? 'SKR 04' : $localize`Not chosen`;
+  protected shown(inUse: OrganizationChart): string {
+    const chart = inUse.chart;
+    return chart === 'SKR03'
+      ? 'SKR 03'
+      : chart === 'SKR04'
+        ? 'SKR 04'
+        : (inUse.copy?.name ?? $localize`Not chosen`);
   }
 
   protected pick(chart: Chart): void {
