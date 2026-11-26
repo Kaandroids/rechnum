@@ -24,7 +24,11 @@ class PositionNormalisationTest {
         assertThat(position.at("/unitPrice/value").asString()).isEqualTo("4.29");
         assertThat(position.at("/amount/value").asString()).isEqualTo("42.90");
         assertThat(position.at("/rate/value").asString()).isEqualTo("19");
-        assertThat(values.at("/computed").isEmpty()).isTrue();
+        // The positions' sum, which the check marks, is the one value computed.
+        assertThat(values.at("/positionsSum/value").asString()).isEqualTo("42.90");
+        assertThat(values.at("/computed").propertyNames()).containsExactly("positionsSum");
+        assertThat(values.at("/computed/positionsSum/from").valueStream().map(JsonNode::asString))
+                .containsExactly("positions[0].amount");
     }
 
     // Not printed, the line's amount is computed: quantity times unit price, less its discount, a percent or an amount.
@@ -80,7 +84,7 @@ class PositionNormalisationTest {
 
         assertThat(findings).hasSize(1);
         assertThat(findings.getFirst().check()).isEqualTo(Failed.POSITIONS_DO_NOT_ADD_UP);
-        assertThat(findings.getFirst().fields()).containsExactly("positions");
+        assertThat(findings.getFirst().fields()).containsExactly("positionsSum");
         assertThat(findings.getFirst().expected()).isEqualTo("35.00");
         assertThat(findings.getFirst().found()).isEqualTo("30.00");
     }
@@ -126,6 +130,14 @@ class PositionNormalisationTest {
 
         assertThat(callC.at("/positions/0/amount/doubt").asString()).isEqualTo("AMBIGUOUS_AMOUNT");
         assertThat(check(callC, rates(rate("19", "99.00")), "99.00", null)).isEmpty();
+    }
+
+    // No item lines, whatever count the model says: no sum. Lines printed and none read: a sum of nothing.
+    @Test
+    void aSumOnlyWhereThereArePositionsOrACutOff() {
+        assertThat(normalise("NOT_PRINTED", 0).has("positionsSum")).isFalse();
+        assertThat(normalise("NOT_PRINTED", null).has("positionsSum")).isFalse();
+        assertThat(normalise("NET", 12).at("/positionsSum/value").asString()).isEqualTo("0.00");
     }
 
     @Test

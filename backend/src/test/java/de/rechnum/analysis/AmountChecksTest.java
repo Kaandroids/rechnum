@@ -248,7 +248,8 @@ class AmountChecksTest {
                              "net": {"value": "35.00", "doubt": null}},
                  "payment": {}, "computed": {},
                  "amountsAre": {"value": "NET", "doubt": null}, "count": 1,
-                 "positions": [{"amount": {"value": "30.00", "doubt": null}, "rate": {"value": "19", "doubt": null}}]}""");
+                 "positions": [{"amount": {"value": "30.00", "doubt": null}, "rate": {"value": "19", "doubt": null}}],
+                 "positionsSum": {"value": "30.00", "doubt": null}}""");
 
         JsonNode judged = json.valueToTree(Assessment.amounts(
                 json.readTree("{\"amounts\": {\"rates\": []}, \"payment\": {}}"),
@@ -258,7 +259,7 @@ class AmountChecksTest {
                 germanSender(),
                 Assessment.Thresholds.DEFAULT));
 
-        assertThat(judged.at("/values/positions/doubts").valueStream().map(JsonNode::asString))
+        assertThat(judged.at("/values/positionsSum/doubts").valueStream().map(JsonNode::asString))
                 .containsExactly("POSITIONS_DO_NOT_ADD_UP");
     }
 

@@ -27,6 +27,9 @@ class PositionNormalisation implements AnalysisStep {
     /** More do not fit in one answer (PositionReading.MAX_OUTPUT_TOKENS); a document with more needs a person. */
     static final int MOST = 120;
 
+    /** The positions' sum, which their check marks: the invoice shows it under the positions. */
+    static final String SUM = "positionsSum";
+
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final BigDecimal CENT = new BigDecimal("0.01");
     private static final BigDecimal HALF_A_CENT = new BigDecimal("0.005");
@@ -39,7 +42,8 @@ class PositionNormalisation implements AnalysisStep {
 
     @Override
     public int version() {
-        return 1;
+        // 2: the positions' sum, as a computed value the check marks.
+        return 2;
     }
 
     @Override
@@ -51,7 +55,8 @@ class PositionNormalisation implements AnalysisStep {
                 List.of(
                         "each position's quantity, unit price, discount, amount and rate as exact decimals",
                         "why a value is doubtful, if it cannot be read as what it should be",
-                        "computed amounts: quantity times unit price, less the line's discount"));
+                        "computed amounts: quantity times unit price, less the line's discount",
+                        "the positions' sum, which their check against call B's amounts marks"));
     }
 
     @Override
@@ -97,11 +102,27 @@ class PositionNormalisation implements AnalysisStep {
         }
         var values = new LinkedHashMap<String, Object>();
         values.put("amountsAre", Normalised.of(amountsAre));
-        values.put(
-                "count",
-                read.path("count").isIntegralNumber() ? read.get("count").asInt() : null);
-        values.put("cutOff", read.path("cutOff").asBoolean(false));
+        var count = read.path("count").isIntegralNumber() ? read.get("count").asInt() : null;
+        var cutOff = read.path("cutOff").asBoolean(false);
+        values.put("count", count);
+        values.put("cutOff", cutOff);
         values.put("positions", positions);
+        // What the positions add up to, as far as their amounts are known: the value the check against call B's
+        // amounts is shown and judged on, as a computed value of the invoice (ADR 0052).
+        // None for a document without item lines; a cut-off has one, whose check says so.
+        if (!positions.isEmpty() || cutOff || count != null && count > positions.size()) {
+            var sum = BigDecimal.ZERO;
+            var from = new ArrayList<String>();
+            for (var index = 0; index < positions.size(); index++) {
+                var amount = undoubted(positions.get(index).get("amount"));
+                if (amount != null) {
+                    sum = sum.add(amount);
+                    from.add("positions[" + index + "].amount");
+                }
+            }
+            values.put(SUM, Normalised.of(sum.setScale(2, RoundingMode.HALF_UP).toPlainString()));
+            computed.put(SUM, Map.of("rule", "SUM_OF_POSITIONS", "from", from));
+        }
         values.put("computed", computed);
         return values;
     }
@@ -127,7 +148,7 @@ class PositionNormalisation implements AnalysisStep {
             // A sum of what was read cannot match: the cut-off is the finding, not the sum (ADR 0052).
             return List.of(new Finding(
                     Failed.POSITIONS_CUT_OFF,
-                    List.of("positions"),
+                    List.of(SUM),
                     count.isIntegralNumber() ? String.valueOf(count.asInt()) : null,
                     String.valueOf(positions.size())));
         }
@@ -149,7 +170,7 @@ class PositionNormalisation implements AnalysisStep {
             var amount = number(position.path("amount"));
             if (amount == null) {
                 // Neither printed nor computable: the sum cannot be checked, and that is a finding of its own.
-                return List.of(new Finding(Failed.POSITION_WITHOUT_AMOUNT, List.of("positions"), null, null));
+                return List.of(new Finding(Failed.POSITION_WITHOUT_AMOUNT, List.of(SUM), null, null));
             }
             total = total.add(amount);
             var rate = position.path("rate").isObject() ? number(position.path("rate")) : onlyRate;
@@ -195,7 +216,7 @@ class PositionNormalisation implements AnalysisStep {
             if (beyondRounding(entry.getValue(), expected, lines.get(entry.getKey()))) {
                 findings.add(new Finding(
                         Failed.POSITIONS_DO_NOT_ADD_UP,
-                        List.of("positions"),
+                        List.of(SUM),
                         expected.toPlainString(),
                         entry.getValue().toPlainString()));
             }
@@ -210,7 +231,7 @@ class PositionNormalisation implements AnalysisStep {
             return List.of();
         }
         return List.of(new Finding(
-                Failed.POSITIONS_DO_NOT_ADD_UP, List.of("positions"), expected.toPlainString(), total.toPlainString()));
+                Failed.POSITIONS_DO_NOT_ADD_UP, List.of(SUM), expected.toPlainString(), total.toPlainString()));
     }
 
     // As call B's own checks allow: a cent, and half a cent for each line, which may have been rounded on its own.
@@ -297,7 +318,7 @@ class PositionNormalisation implements AnalysisStep {
             return callB;
         }
         var both = (ObjectNode) callB.deepCopy();
-        for (var name : List.of("amountsAre", "count", "cutOff", "positions")) {
+        for (var name : List.of("amountsAre", "count", "cutOff", "positions", SUM)) {
             if (callC.has(name)) {
                 both.set(name, callC.get(name));
             }

@@ -331,8 +331,14 @@ function shown(field: string, value: string, currency: string | undefined, local
 }
 
 /** How a rule computed a value (ADR 0050), as the prototype says it: "computed: …". */
-function ruleText(made: ComputedValue, read: Map<string, InvoiceValue>): string {
+export function ruleText(made: ComputedValue, read: Map<string, InvoiceValue>): string {
   switch (made.rule) {
+    case 'QUANTITY_TIMES_PRICE':
+      return made.from.some((field) => field.endsWith('.discount'))
+        ? $localize`computed: quantity times unit price, less the discount`
+        : $localize`computed: quantity times unit price`;
+    case 'SUM_OF_POSITIONS':
+      return $localize`computed: the sum of the positions' amounts`;
     case 'TAX_IN_GROSS':
       return $localize`computed: the VAT contained in the gross amount`;
     case 'TAX_OF_NET':

@@ -180,8 +180,8 @@ class Assessment implements AnalysisStep {
 
         if (amounts != null) {
             for (var judged : ((Map<String, Map<String, Object>>) amounts.get("values")).entrySet()) {
-                // TODO(#451): count the positions too, once the invoice window shows them and a person can correct
-                // them (#452); until then a doubt of theirs would hold an invoice with nothing on screen to act on.
+                // TODO(#452): count the positions too, once a person can correct them; until then a doubt of theirs
+                // would hold an invoice with nothing a person could change. The invoice window shows them (#451).
                 if (judged.getKey().startsWith("positions")) {
                     continue;
                 }
