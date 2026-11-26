@@ -4,8 +4,8 @@ What holds for an organization, on one page (`/settings`): the thresholds the an
 
 | Section | Endpoints under `/api/organizations/current/settings` | Audit entries |
 |---------|--------------------------------------------------------|---------------|
-| Thresholds | `GET`, `PUT /thresholds` | `analysis.thresholds_changed` (both values before and after) |
-| Tax ids | `GET`, `PUT /tax-ids` (a German VAT id with its check digit, a tax number with the digits of a German one; blank is none) | `organization.tax_ids_changed` |
+| Thresholds | `GET /thresholds`, `PUT /thresholds` | `analysis.thresholds_changed` (both values before and after) |
+| Tax ids | `GET /tax-ids`, `PUT /tax-ids` (a German VAT id with its check digit, a tax number with the digits of a German one; blank is none) | `organization.tax_ids_changed` |
 | Sites | `GET /sites`, `POST /sites`, `PUT /sites/{id}`, `POST /sites/{id}/head-office`, `DELETE /sites/{id}` | `organization.site_added`, `site_changed`, `site_removed`, `head_office_changed` |
 
 A change of the thresholds counts for invoices analysed afterwards: each run records the thresholds it was judged by.
@@ -24,20 +24,20 @@ sequenceDiagram
 
     A->>F: Adds the first site
     F->>B: POST /sites
-    B->>B: It is the head office. Audit entry organization.site_added
+    B->>B: It is the head office. Change log, audit entry organization.site_added (fields only)
     B-->>F: 200 with all sites
 
     A->>F: Makes another site the head office
     F->>B: POST /sites/{id}/head-office
-    B->>B: The old one is a site like the others. Audit entry organization.head_office_changed
+    B->>B: The old one is a site like the others. Change log for both, audit entry organization.head_office_changed
     B-->>F: 200 with all sites, the new head office first
     F-->>A: "… ist jetzt der Hauptsitz."
 
     A->>F: Removes the head office
     F->>B: DELETE /sites/{id}
-    B->>B: Audit entry organization.site_removed
+    B->>B: Change log, audit entry organization.site_removed
     opt any site left
-        B->>B: The oldest left is the head office. Audit entry organization.head_office_changed
+        B->>B: The oldest left is the head office. Change log, audit entry organization.head_office_changed
     end
     B-->>F: 200 with all sites
     F-->>A: "… ist entfernt. Hauptsitz ist jetzt …"
