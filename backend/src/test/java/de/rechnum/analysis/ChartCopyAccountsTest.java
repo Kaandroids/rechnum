@@ -110,6 +110,50 @@ class ChartCopyAccountsTest {
         assertThat(rows()).isZero();
     }
 
+    // Saved unedited, an account changes nothing: the standard's texts compared as the given ones are written.
+    @Test
+    void anAccountSavedUneditedStaysTheStandards() {
+        var standard = account("2348");
+        assertThat(standard.get("name").asString()).contains("  ");
+        assertThat(put("/accounts/2348", unchanged(standard))).hasStatusOk();
+
+        assertThat(account("2348").get("changed").asBoolean()).isFalse();
+        assertThat(rows()).isZero();
+    }
+
+    // The rows the copy keeps decide, also those a new standard version leaves out of the merged view.
+    @Test
+    void theRowsTheCopyKeepsDecideOverTheMergedView() {
+        // A change of an account a new standard version no longer has: its number is still taken.
+        superuser
+                .sql("insert into chart_copy_accounts (tenant_id, copy_id, number, name) values (?, ?, '4989', 'Alt')")
+                .params(organization, copy)
+                .update();
+        assertThat(mvc.post()
+                        .uri(CHARTS + "/copies/" + copy + "/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"number\": \"4989\", "
+                                + OFFICE.formatted("Büro.", "[]", "[]").substring(1))
+                        .with(owner.accessToken())
+                        .exchange())
+                .hasStatus(HttpStatus.CONFLICT);
+
+        // An own account whose number a new standard version has too stays the copy's own.
+        superuser.sql("""
+                        insert into chart_copy_accounts
+                            (tenant_id, copy_id, number, name, category, description, fits_for, not_for, own)
+                        values (?, ?, '4930', 'Eigenes', 'EXPENSE', 'Eigen.', '{}', '{}', true)""").params(organization, copy).update();
+        assertThat(put("/accounts/4930", OFFICE.formatted("Eigen und neu.", "[]", "[]")))
+                .hasStatusOk();
+        assertThat(superuser
+                        .sql("select own and description = 'Eigen und neu.' from chart_copy_accounts"
+                                + " where copy_id = ? and number = '4930'")
+                        .param(copy)
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+    }
+
     // Back to the standard; whether it is used stays.
     @Test
     void aChangedAccountGoesBackToTheStandard() {
@@ -254,5 +298,16 @@ class ChartCopyAccountsTest {
                 .uri(CHARTS + "/copies/" + copy + "/accounts/" + number)
                 .with(owner.accessToken())
                 .exchange();
+    }
+
+    // The account's texts as the page sends them back when nothing was edited.
+    private static String unchanged(JsonNode account) {
+        return "{\"name\": %s, \"category\": %s, \"description\": %s, \"fitsFor\": %s, \"notFor\": %s}"
+                .formatted(
+                        account.get("name"),
+                        account.get("category"),
+                        account.get("description"),
+                        account.get("fitsFor"),
+                        account.get("notFor"));
     }
 }
