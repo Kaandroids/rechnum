@@ -132,6 +132,14 @@ class PositionNormalisationTest {
         assertThat(check(callC, rates(rate("19", "99.00")), "99.00", null)).isEmpty();
     }
 
+    // No item lines, whatever count the model says: no sum. Lines printed and none read: a sum of nothing.
+    @Test
+    void aSumOnlyWhereThereArePositionsOrACutOff() {
+        assertThat(normalise("NOT_PRINTED", 0).has("positionsSum")).isFalse();
+        assertThat(normalise("NOT_PRINTED", null).has("positionsSum")).isFalse();
+        assertThat(normalise("NET", 12).at("/positionsSum/value").asString()).isEqualTo("0.00");
+    }
+
     @Test
     void noPositionsNoCheck() {
         assertThat(check(normalise("NOT_PRINTED", null), rates(rate("19", "10.00")), "10.00", null))
