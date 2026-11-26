@@ -150,6 +150,12 @@
         <target>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> Seiten</target>
       </segment>
     </unit>
+    <unit id="7478495092119394615">
+      <segment state="translated">
+        <source>In use: <ph id="0" equiv="INTERPOLATION" disp="{{ copy.name }}"/>, your copy.</source>
+        <target>Verwendet: <ph id="0" equiv="INTERPOLATION" disp="{{ copy.name }}"/>, Ihre Kopie.</target>
+      </segment>
+    </unit>
     <unit id="1269946983345336783">
       <segment state="translated">
         <source>Reset filters</source>
@@ -260,6 +266,12 @@
       <segment state="translated">
         <source>Advance payment invoice</source>
         <target>Anzahlungsrechnung</target>
+      </segment>
+    </unit>
+    <unit id="1370365473349140854">
+      <segment state="translated">
+        <source>deleted a copy of a chart of accounts.</source>
+        <target>hat eine Kopie eines Kontenrahmens gelöscht.</target>
       </segment>
     </unit>
     <unit id="1374890369973995837">
@@ -557,6 +569,12 @@
       <segment state="translated">
         <source>Work with invoices.</source>
         <target>Mit Rechnungen arbeiten.</target>
+      </segment>
+    </unit>
+    <unit id="1641204016855550550">
+      <segment state="translated">
+        <source>renamed a copy of a chart of accounts.</source>
+        <target>hat eine Kopie eines Kontenrahmens umbenannt.</target>
       </segment>
     </unit>
     <unit id="1671447972875761969">
@@ -1343,6 +1361,12 @@
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose your password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie Ihr Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="2798807656507405918">
+      <segment state="translated">
+        <source>Standard</source>
+        <target>Standard</target>
       </segment>
     </unit>
     <unit id="2807800733729323332">
@@ -4416,6 +4440,12 @@
       <segment state="translated">
         <source>Documents that may be duplicates, and documents the analysis did not take as an invoice, appear here.</source>
         <target>Hier erscheinen mögliche Duplikate und Belege, die die Analyse nicht als Rechnung erkannt hat.</target>
+      </segment>
+    </unit>
+    <unit id="7152519962403798485">
+      <segment state="translated">
+        <source>copied a chart of accounts.</source>
+        <target>hat einen Kontenrahmen kopiert.</target>
       </segment>
     </unit>
     <unit id="7153025548667153636">
