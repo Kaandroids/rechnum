@@ -34,6 +34,23 @@ describe('SiteSettings', () => {
     );
   }
 
+  function dialog(): string {
+    return document.querySelector('ui-confirm-dialog')?.textContent?.replace(/\s+/g, ' ') ?? '';
+  }
+
+  async function answer(fixture: ComponentFixture<unknown>, label: string) {
+    Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
+      .find((each) => each.textContent?.trim() === label)!
+      .click();
+    await settle(fixture);
+  }
+
+  /** Removes a site, answering the question with Remove. */
+  async function remove(fixture: ComponentFixture<unknown>, site: string) {
+    await choose(fixture, site, 'Remove');
+    await answer(fixture, 'Remove');
+  }
+
   async function choose(fixture: ComponentFixture<unknown>, site: string, action: string) {
     const item = (await items(fixture, site)).find((each) => each.textContent?.trim() === action);
     item!.click();
@@ -152,12 +169,29 @@ describe('SiteSettings', () => {
     expect(document.activeElement?.id).toBe('site-actions-site-2');
   });
 
+  // Removing asks first, saying what follows; cancelled, nothing is sent and focus goes back.
+  it('asks before removing a site, and says who becomes the head office', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+
+    await choose(fixture, 'Lager Hamburg', 'Remove');
+    expect(dialog()).toContain('Remove Lager Hamburg?');
+    expect(dialog()).toContain('no longer count as addressed to your company.');
+    expect(dialog()).not.toContain('becomes the head office');
+    await answer(fixture, 'Cancel');
+    http.expectNone({ url: `${SITES}/site-2`, method: 'DELETE' });
+    expect(document.activeElement?.id).toBe('site-actions-site-2');
+
+    await choose(fixture, 'Muster GmbH', 'Remove');
+    expect(dialog()).toContain('Lager Hamburg becomes the head office.');
+  });
+
   // Removing the head office makes the oldest left it: the server says which, the page says it.
   it('removes the head office and says which site is it now', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    await choose(fixture, 'Muster GmbH', 'Remove');
+    await remove(fixture, 'Muster GmbH');
     http
       .expectOne({ url: `${SITES}/site-1`, method: 'DELETE' })
       .flush([{ ...HAMBURG, headOffice: true }]);
@@ -168,7 +202,7 @@ describe('SiteSettings', () => {
     );
     expect(document.activeElement?.id).toBe('sites-add');
 
-    await choose(fixture, 'Lager Hamburg', 'Remove');
+    await remove(fixture, 'Lager Hamburg');
     http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([]);
     await settle(fixture);
     expect(said(fixture)).toContain('Lager Hamburg is removed.');
@@ -181,14 +215,14 @@ describe('SiteSettings', () => {
     await answerLoad(fixture, http);
 
     await choose(fixture, 'Lager Hamburg', 'Edit');
-    await choose(fixture, 'Lager Hamburg', 'Remove');
+    await remove(fixture, 'Lager Hamburg');
     http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([site()]);
     await settle(fixture);
     expect(field(fixture, 'site-name')).toBeNull();
     expect(document.activeElement?.id).toBe('sites-add');
 
     await press(fixture, 'Add site');
-    await choose(fixture, 'Muster GmbH', 'Remove');
+    await remove(fixture, 'Muster GmbH');
     http.expectOne({ url: `${SITES}/site-1`, method: 'DELETE' }).flush([]);
     await settle(fixture);
     expect(document.activeElement).toBe(field(fixture, 'site-name'));
@@ -239,7 +273,7 @@ describe('SiteSettings', () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    await choose(fixture, 'Lager Hamburg', 'Remove');
+    await remove(fixture, 'Lager Hamburg');
     http
       .expectOne({ url: `${SITES}/site-2`, method: 'DELETE' })
       .flush(null, { status: 403, statusText: 'Forbidden' });
