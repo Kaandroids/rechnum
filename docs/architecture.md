@@ -9,9 +9,9 @@ flowchart LR
     user["Customer users<br/>(members of organizations)"]
     rechnum["rechnum"]
     mail["Mail server (SMTP)<br/>Mailpit locally"]
-    model["Gemini on Google Cloud<br/>EU endpoint<br/>recorded answers locally"]
+    model["Gemini on Google Cloud<br/>EU endpoint<br/>recorded answers, stand-in vectors locally"]
     user -- "browser, HTTPS" --> rechnum
-    rechnum -- "a document and a question,<br/>for its analysis" --> model
+    rechnum -- "a document and a question,<br/>texts to embed, for its analysis" --> model
     rechnum -- "links (registration, reset, invitation)<br/>and notices" --> mail
     mail -- "email" --> user
 ```
@@ -34,7 +34,7 @@ flowchart LR
     api --> redis
     api -- "streams files, locks them at release,<br/>deletes them on a file task" --> gcs
     api --> mail
-    api -- "a PDF, a prompt and a schema;<br/>as the backend's service account, no API key" --> model
+    api -- "a PDF, a prompt and a schema;<br/>texts to embed (Gemini Embedding 2);<br/>as the backend's service account, no API key" --> model
 ```
 
 - **Frontend:** a single-page app without server rendering. It calls the backend only through relative `/api` URLs (ADR 0005) with a client generated from the API spec (ADR 0002). It keeps the access token in memory only (ADR 0006). It draws the pages of documents with PDF.js into canvases, its worker and data served from the app, never a CDN (ADR 0031).
