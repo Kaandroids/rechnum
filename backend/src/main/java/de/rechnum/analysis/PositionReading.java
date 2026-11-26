@@ -3,6 +3,7 @@ package de.rechnum.analysis;
 import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.document.DocumentFiles;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -59,8 +60,19 @@ class PositionReading implements AnalysisStep {
 
     @Override
     public Object run(StepContext context) {
-        return model.ask(context, id(), question(files.read(context.organizationId(), context.documentId())));
+        var file = files.read(context.organizationId(), context.documentId());
+        try {
+            return model.ask(context, id(), question(file));
+        } catch (ModelAnswerUnusable.CutOff more) {
+            // More positions than one answer holds: none read, and a person enters them (ADR 0052). The run goes on,
+            // as calls A and B were read; the call is recorded, as every call is.
+            return CUT_OFF;
+        }
     }
+
+    /** What a cut-off answer is taken as: no positions read, and that more are printed. */
+    static final Map<String, Object> CUT_OFF =
+            Map.of("amountsAre", Map.of("value", "NOT_PRINTED"), "positions", List.of(), "cutOff", true);
 
     ModelQuestion question(byte[] file) {
         return prompt.question(file).withMaxOutputTokens(MAX_OUTPUT_TOKENS);
