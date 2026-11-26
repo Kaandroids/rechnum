@@ -60,9 +60,11 @@ class AskTheModel {
                 GeminiModel.TIMEOUT,
                 Duration.ofSeconds(2),
                 json);
-        var question = "call-b".equals(System.getProperty("prompt"))
-                ? new AmountReading(null, null, json).question(pdf)
-                : new DocumentReading(null, null, json).question(pdf);
+        var question = switch (System.getProperty("prompt", "call-a")) {
+            case "call-b" -> new AmountReading(null, null, json).question(pdf);
+            case "call-c" -> new PositionReading(null, null, json).question(pdf);
+            default -> new DocumentReading(null, null, json).question(pdf);
+        };
 
         var answer = model.ask(question);
 

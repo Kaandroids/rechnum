@@ -1,8 +1,8 @@
 #!/bin/sh
-# Asks the real model about one PDF with the prompt of call A, or of call B with --call-b, and prints the answer and
-# its cost.
+# Asks the real model about one PDF with the prompt of call A, or of call B with --call-b, or of call C with
+# --call-c, and prints the answer and its cost.
 #
-#   tools/ask-model.sh <pdf> [--record] [--call-b]
+#   tools/ask-model.sh <pdf> [--record] [--call-b | --call-c]
 #
 # Needs your own login (gcloud auth application-default login) and the Google Cloud project in
 # RECHNUM_ASK_PROJECT (default: rechnum). It calls Google and costs money. Customers' documents are
@@ -10,7 +10,7 @@
 # is kept as the recorded answer for that file (backend/src/main/resources/analysis/recorded/), which
 # is refused for a file that is no sample document (tools/sample-documents/out).
 set -eu
-[ $# -ge 1 ] || { echo "usage: tools/ask-model.sh <pdf> [--record] [--call-b]" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "usage: tools/ask-model.sh <pdf> [--record] [--call-b | --call-c]" >&2; exit 2; }
 [ -f "$1" ] || { echo "No such file: $1" >&2; exit 2; }
 pdf=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 record=false
@@ -20,6 +20,7 @@ for option in "$@"; do
     case "$option" in
         --record) record=true ;;
         --call-b) prompt=call-b ;;
+        --call-c) prompt=call-c ;;
         *) echo "Unknown option: $option" >&2; exit 2 ;;
     esac
 done
