@@ -50,9 +50,11 @@ class ChartCopyAccounts {
         copies.lock();
         var chart = standardOf(copyId);
         var written = texts.written(categories(chart));
-        var standard = standardAccount(chart, number);
+        var own = Boolean.TRUE.equals(stored(copyId, number));
+        // An account of the copy's own stays its own, even once a new standard version has its number too.
+        var standard = own ? null : standardAccount(chart, number);
         var before = account(copyId, number);
-        if (standard == null && (before == null || !before.own())) {
+        if (standard == null && !own) {
             throw refused(HttpStatus.NOT_FOUND, "No such account");
         }
         if (standard == null) {
@@ -115,7 +117,9 @@ class ChartCopyAccounts {
         copies.lock();
         var chart = standardOf(copyId);
         var written = texts.written(categories(chart));
-        if (standardAccount(chart, number) != null || account(copyId, number) != null) {
+        // A row the copy keeps counts even when the merged view leaves it out: a change of an account a new standard
+        // version no longer has.
+        if (standardAccount(chart, number) != null || stored(copyId, number) != null) {
             throw refused(HttpStatus.CONFLICT, "The copy has this number already");
         }
         jdbc.sql("""
@@ -250,6 +254,15 @@ class ChartCopyAccounts {
                             and fits_for is null and not_for is null""").params(member.organizationId(), copyId, number).update();
     }
 
+    // Whether the copy keeps a row for the number: true for one of its own, false for a change, null for none.
+    private @Nullable Boolean stored(UUID copyId, String number) {
+        return jdbc.sql("select own from chart_copy_accounts where tenant_id = ? and copy_id = ? and number = ?")
+                .params(member.organizationId(), copyId, number)
+                .query((row, index) -> row.getBoolean("own"))
+                .optional()
+                .orElse(null);
+    }
+
     private static <T> @Nullable T differing(T given, T standard) {
         return given.equals(standard) ? null : given;
     }
@@ -297,16 +310,21 @@ class ChartCopyAccounts {
         }
 
         private static List<String> examples(@Nullable List<String> given) {
-            var examples = Objects.requireNonNullElse(given, List.<String>of()).stream()
-                    .filter(Objects::nonNull)
-                    .map(OwnWords::written)
-                    .filter(example -> !example.isEmpty())
-                    .toList();
+            var examples = writtenExamples(Objects.requireNonNullElse(given, List.of()));
             if (examples.size() > MOST_EXAMPLES
                     || examples.stream().anyMatch(example -> !OwnWords.fits(example, 300))) {
                 throw refused(HttpStatus.BAD_REQUEST, "At most " + MOST_EXAMPLES + " examples of up to 300 characters");
             }
             return examples;
+        }
+
+        // Each with single spaces, the blank ones left out.
+        static List<String> writtenExamples(List<String> given) {
+            return given.stream()
+                    .filter(Objects::nonNull)
+                    .map(OwnWords::written)
+                    .filter(example -> !example.isEmpty())
+                    .toList();
         }
     }
 }
