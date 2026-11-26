@@ -173,6 +173,18 @@ class ChartCopyAccountsTest {
         assertThat(rows()).isZero();
     }
 
+    // A copy changes the accounts of its own standard: of one rechnum ships none of yet, it changes none.
+    @Test
+    void aCopyChangesTheAccountsOfItsOwnStandard() {
+        superuser
+                .sql("update chart_copies set standard = 'SKR04' where id = ?")
+                .param(copy)
+                .update();
+        assertThat(put("/accounts/4930", OFFICE.formatted("Büro.", "[]", "[]"))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(remove("4930")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(rows()).isZero();
+    }
+
     // Another organization's copy is none of its business; only owners and admins change accounts.
     @Test
     void theAccountsOfACopyAreTheOrganizationsAlone() {
