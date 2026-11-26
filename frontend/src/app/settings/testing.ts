@@ -1,6 +1,13 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { OrganizationTaxIds, Permission, Site, Thresholds } from '../api';
+import {
+  LinesOfBusiness,
+  OrganizationChart,
+  OrganizationTaxIds,
+  Permission,
+  Site,
+  Thresholds,
+} from '../api';
 import { authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization } from '../organization/testing';
@@ -9,6 +16,8 @@ import { Settings } from './settings';
 export const THRESHOLDS = '/api/organizations/current/settings/thresholds';
 export const TAX_IDS = '/api/organizations/current/settings/tax-ids';
 export const SITES = '/api/organizations/current/settings/sites';
+export const CHART = '/api/organizations/current/settings/chart';
+export const LINES = '/api/organizations/current/settings/lines-of-business';
 export const OWNER: Permission[] = [...ACCOUNTANT, 'UPDATE_ORGANIZATION'];
 
 export function thresholds(details: Partial<Thresholds> = {}): Thresholds {
@@ -45,6 +54,12 @@ export const HAMBURG = site({
   headOffice: false,
 });
 
+/** A filled organization's: two from the list and one in its own words, the first the main. */
+export const WHOLESALE_AND_OWN: LinesOfBusiness = {
+  lines: [{ code: 'WHOLESALE' }, { code: 'ONLINE_RETAIL' }, { own: 'Fahrradwerkstatt' }],
+  main: 0,
+};
+
 /** The settings page of a member with these rights, nothing answered yet. */
 export async function renderSettings(permissions: Permission[] = OWNER, name = 'Muster GmbH') {
   TestBed.configureTestingModule({ providers: authPageProviders });
@@ -60,16 +75,24 @@ export async function renderSettings(permissions: Permission[] = OWNER, name = '
   return { fixture, http };
 }
 
-/** Answers the page's three loads, each as given or as a filled organization has it. */
+/** Answers the page's loads, each as given or as a filled organization has it. */
 export async function answerLoad(
   fixture: ComponentFixture<unknown>,
   http: HttpTestingController,
-  answers: { thresholds?: Thresholds; taxIds?: OrganizationTaxIds; sites?: Site[] } = {},
+  answers: {
+    thresholds?: Thresholds;
+    taxIds?: OrganizationTaxIds;
+    chart?: OrganizationChart;
+    linesOfBusiness?: LinesOfBusiness;
+    sites?: Site[];
+  } = {},
 ) {
   http.expectOne(THRESHOLDS).flush(answers.thresholds ?? thresholds());
   http
     .expectOne(TAX_IDS)
     .flush(answers.taxIds ?? { vatId: 'DE123456788', taxNumber: '37/123/45678' });
+  http.expectOne(CHART).flush(answers.chart ?? { chart: 'SKR03' });
+  http.expectOne(LINES).flush(answers.linesOfBusiness ?? WHOLESALE_AND_OWN);
   http.expectOne(SITES).flush(answers.sites ?? [site(), HAMBURG]);
   await settle(fixture);
 }
