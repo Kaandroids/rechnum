@@ -1,0 +1,109 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    }
+  },
+  "count" : 3,
+  "positions" : [ {
+    "description" : {
+      "text" : "Mittagsmenü (Speisen)",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "8",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "Pers.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : {
+      "text" : "32,50 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "260,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "7 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Getränke (Wasser, Saft, Kaffee)",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "8",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "Pers.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : {
+      "text" : "9,80 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "78,40 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Wein, Flasche 0,75 l",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "2",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "Fl.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : {
+      "text" : "34,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "68,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

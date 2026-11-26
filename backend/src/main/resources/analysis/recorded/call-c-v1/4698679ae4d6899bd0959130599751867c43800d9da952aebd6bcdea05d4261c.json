@@ -1,0 +1,77 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    }
+  },
+  "count" : 2,
+  "positions" : [ {
+    "description" : {
+      "text" : "Arbeitszeit Elektromeister",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "quantity" : {
+      "text" : "6",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : {
+      "text" : "62,00 €",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "372,00 €",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "rate" : {
+      "text" : "16 %",
+      "page" : 1,
+      "confidence" : 95
+    }
+  }, {
+    "description" : {
+      "text" : "Unterverteilung erneuert, Material",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "Pausch.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : {
+      "text" : "420,00 €",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "420,00 €",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "rate" : {
+      "text" : "16 %",
+      "page" : 1,
+      "confidence" : 95
+    }
+  } ]
+}

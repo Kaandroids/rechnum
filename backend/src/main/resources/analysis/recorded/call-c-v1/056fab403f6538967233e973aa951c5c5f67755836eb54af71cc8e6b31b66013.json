@@ -1,0 +1,77 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    }
+  },
+  "count" : 2,
+  "positions" : [ {
+    "description" : {
+      "text" : "Gestaltung Flyer DIN lang, zwei Entwürfe",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "",
+      "page" : 1,
+      "confidence" : 90
+    },
+    "unitPrice" : {
+      "text" : "380,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "380,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "0 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Reinzeichnung und Druckdaten",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "3",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "55,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "165,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "0 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

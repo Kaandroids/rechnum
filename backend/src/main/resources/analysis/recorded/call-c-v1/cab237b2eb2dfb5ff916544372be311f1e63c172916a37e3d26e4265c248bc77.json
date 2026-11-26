@@ -1,0 +1,1333 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 3,
+      "label" : null,
+      "confidence" : 95
+    }
+  },
+  "count" : 42,
+  "positions" : [ {
+    "description" : {
+      "text" : "Arbeitszeit Elektromeister",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "14",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "68,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "952,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Arbeitszeit Geselle",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "22",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "52,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "1.144,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Anfahrtspauschale",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "5",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "35,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "175,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "NYM-J 3x1,5 mm², Ring 100 m",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "3",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Ring",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "79,90 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "239,70 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "NYM-J 5x2,5 mm², Ring 50 m",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Ring",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "112,40 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "112,40 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Schalterprogramm reinweiß, Wechselschalter",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "18",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "7,85 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "141,30 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Steckdose mit Klappdeckel, IP44",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "12",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "9,60 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "115,20 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Unterputzdose tief, 60 mm",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "40",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "0,89 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "35,60 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "LED-Panel 62 x 62 cm, 36 W, neutralweiß",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "16",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "54,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "864,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "FI/LS-Schalter B16, 30 mA",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "6",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "39,50 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "237,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Leitungsschutzschalter B16",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "10",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "6,40 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "64,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Verteilerkasten 3-reihig, Aufputz",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "148,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "148,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Kabelkanal 40 x 60 mm, 2 m",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "24",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "8,30 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "199,20 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Netzwerkdose Cat. 6a, 2-fach",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "14",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "18,90 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "264,60 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Patchkabel Cat. 6a, 2 m",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "20",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "3,40 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "68,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Datenkabel Cat. 7, Ring 100 m",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "2",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Ring",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "96,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "192,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Messung und Prüfprotokoll nach DIN VDE 0100-600",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "180,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "180,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Bewegungsmelder Decke, 360°",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "6",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "32,50 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "195,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Notleuchte Rettungsweg, LED",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "4",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "67,80 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "271,20 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Erdungsklemme, Kupfer",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "10",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "2,95 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "29,50 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Kleinmaterial (Dübel, Schrauben, Klemmen)",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Pausch.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "46,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "46,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Entsorgung Altmaterial",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Pausch.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "25,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "25,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Verlegung Leerrohr M25, je Meter",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "85",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "m",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "4,20 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "357,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Durchbruch Trockenbauwand",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "9",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "14,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "126,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Brandschutzabschottung, je Durchbruch",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "9",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "21,50 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "193,50 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Beschriftung Verteiler und Dosen",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Pausch.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "38,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "38,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Inbetriebnahme Netzwerk, je Port",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "28",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "6,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "168,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Dokumentation Bestandsplan",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "95,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "95,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Arbeitszeit Elektromeister, Abnahme",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "2",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "68,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "136,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Hubarbeitsbühne, Tagesmiete",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "2",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Tag",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "120,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "240,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Zuschlag Arbeiten nach 18 Uhr",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "6",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "18,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "108,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Anfahrt Nachtermin",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "35,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "35,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Ersatzteil Vorschaltgerät",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "3",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "22,70 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "68,10 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Leuchtmittel LED E27, 10 W",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "20",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "4,15 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "83,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Abdeckrahmen 3-fach",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "8",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "5,95 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "47,60 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Fehlersuche Altinstallation",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "3",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "68,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "204,00 €",
+      "page" : 2,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 2,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Zählerschrank-Umbau, Material",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Pausch.",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "210,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "210,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 3,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Schlussreinigung Arbeitsbereich",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Pausch.",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "30,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "30,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 3,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Abschlussbesprechung vor Ort",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "68,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "68,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 3,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Garantieverlängerung LED-Panels, 5 Jahre",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "16",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "6,50 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "104,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 3,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Fahrtkosten Materialbeschaffung",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "2",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "25,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "50,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 3,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Prüfplakette",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "4,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "4,00 €",
+      "page" : 3,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 3,
+      "confidence" : 100
+    }
+  } ]
+}

@@ -1,0 +1,141 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    }
+  },
+  "count" : 4,
+  "positions" : [ {
+    "description" : {
+      "text" : "Managed Server M (4 vCPU, 16 GB RAM)",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Mon.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "49,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "49,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Zusätzlicher Speicher, 200 GB SSD",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "2",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Mon.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "8,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "16,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Domain muster-gmbh.example",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Mon.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "1,20 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "1,20 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Tägliches Backup, 30 Tage",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Mon.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "9,50 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "9,50 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

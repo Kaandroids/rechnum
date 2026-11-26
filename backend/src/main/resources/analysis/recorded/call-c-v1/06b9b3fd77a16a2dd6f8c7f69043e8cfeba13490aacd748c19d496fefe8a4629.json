@@ -1,0 +1,36 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : null
+  },
+  "count" : 1,
+  "positions" : [ {
+    "description" : {
+      "text" : "Data transfer, additional 500 GB",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "€ 45.00",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "€ 45.00",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "0 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

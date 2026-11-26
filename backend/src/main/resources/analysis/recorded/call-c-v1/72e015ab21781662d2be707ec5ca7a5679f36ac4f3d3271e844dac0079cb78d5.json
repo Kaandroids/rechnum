@@ -1,0 +1,73 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    }
+  },
+  "count" : 2,
+  "positions" : [ {
+    "description" : {
+      "text" : "Bürodrehstuhl Ergo Pro, schwarz",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "6",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "310,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "1.860,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "0 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Lieferung frei Haus Berlin",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "150,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "150,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "0 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

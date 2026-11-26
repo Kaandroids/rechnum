@@ -1,0 +1,77 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Reverse charge: VAT to be accounted for by the recipient (Art. 196 VAT Directive).",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 90
+    }
+  },
+  "count" : 2,
+  "positions" : [ {
+    "description" : {
+      "text" : "Cloud storage, 2 TB, October 2026",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "month",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "€ 320.00",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "€ 320.00",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "0 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Support plan Business",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "month",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "€ 90.00",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "€ 90.00",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "0 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

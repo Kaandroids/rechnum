@@ -1,0 +1,37 @@
+{
+  "amountsAre" : {
+    "value" : "GROSS",
+    "evidence" : {
+      "text" : "enthält 7 % MwSt.",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    }
+  },
+  "count" : 1,
+  "positions" : [ {
+    "description" : {
+      "text" : "Berlin Hbf > Hamburg Hbf Hinfahrt am 26.11.2026, 2. Klasse 1 Erwachsener p Flexpreis",
+      "page" : 1,
+      "confidence" : 90
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 90
+    },
+    "unit" : null,
+    "unitPrice" : null,
+    "discount" : null,
+    "amount" : {
+      "text" : "89,90 •",
+      "page" : 1,
+      "confidence" : 90
+    },
+    "rate" : {
+      "text" : "7 %",
+      "page" : 1,
+      "confidence" : 90
+    }
+  } ]
+}
