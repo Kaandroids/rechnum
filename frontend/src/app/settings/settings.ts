@@ -9,10 +9,19 @@ import {
   signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { OrganizationTaxIds, SettingsService, Site, Thresholds } from '../api';
+import {
+  LinesOfBusiness,
+  OrganizationChart,
+  OrganizationTaxIds,
+  SettingsService,
+  Site,
+  Thresholds,
+} from '../api';
 import { Organizations } from '../organization/organizations';
 import { UiAlert, UiButton, UiHeading } from '../ui';
 import { focusOnceDrawn } from '../ui/focus';
+import { ChartSettings } from './chart-settings';
+import { LinesOfBusinessSettings } from './lines-of-business-settings';
 import { SiteSettings } from './site-settings';
 import { TaxIdSettings } from './tax-id-settings';
 import { ThresholdSettings } from './threshold-settings';
@@ -21,17 +30,29 @@ import { ThresholdSettings } from './threshold-settings';
 interface Loaded {
   thresholds: Thresholds;
   taxIds: OrganizationTaxIds;
+  chart: OrganizationChart;
+  linesOfBusiness: LinesOfBusiness;
   sites: Site[];
 }
 
 /**
  * What holds for the organization (design canvas version 164, "Einstellungen"): the thresholds an
- * analysed invoice is judged by (#386), the tax ids (#442) and the sites (#442). Every member sees
+ * analysed invoice is judged by (#386), the tax ids (#442), the chart of accounts and the lines of
+ * business (#445) and the sites (#442). Every member sees
  * them; owners and admins change them, each section on its own.
  */
 @Component({
   selector: 'app-settings',
-  imports: [UiAlert, UiButton, UiHeading, ThresholdSettings, TaxIdSettings, SiteSettings],
+  imports: [
+    UiAlert,
+    UiButton,
+    UiHeading,
+    ThresholdSettings,
+    TaxIdSettings,
+    ChartSettings,
+    LinesOfBusinessSettings,
+    SiteSettings,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -39,7 +60,7 @@ interface Loaded {
       <h1 id="settings-heading" uiHeading tabindex="-1" class="outline-none" i18n>Settings</h1>
       <p class="text-muted" i18n>
         What holds for {{ organizations.current()?.name }}: when an analysed invoice needs your
-        action, and your company with its tax ids and sites.
+        action, and your company with its tax ids, chart of accounts, lines of business and sites.
       </p>
     </div>
 
@@ -61,6 +82,8 @@ interface Loaded {
       }
       <app-threshold-settings [initial]="loaded.thresholds" />
       <app-tax-id-settings [initial]="loaded.taxIds" />
+      <app-chart-settings [initial]="loaded.chart" />
+      <app-lines-of-business-settings [initial]="loaded.linesOfBusiness" />
       <app-site-settings [initial]="loaded.sites" />
     } @else {
       <div
@@ -110,13 +133,15 @@ export class Settings {
     this.failed.set(false);
     this.loaded.set(null);
     try {
-      const [thresholds, taxIds, sites] = await Promise.all([
+      const [thresholds, taxIds, chart, linesOfBusiness, sites] = await Promise.all([
         firstValueFrom(this.api.readThresholds()),
         firstValueFrom(this.api.readTaxIds()),
+        firstValueFrom(this.api.readChart()),
+        firstValueFrom(this.api.readLinesOfBusiness()),
         firstValueFrom(this.api.listSites()),
       ]);
       if (!this.outdated(version)) {
-        this.loaded.set({ thresholds, taxIds, sites });
+        this.loaded.set({ thresholds, taxIds, chart, linesOfBusiness, sites });
       }
     } catch {
       if (!this.outdated(version)) {

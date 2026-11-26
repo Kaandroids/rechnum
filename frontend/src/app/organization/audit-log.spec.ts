@@ -352,7 +352,7 @@ describe('AuditLog', () => {
     });
 
     // The organization's tax ids and sites (#442): which fields changed, never their values (ADR 0051).
-    it('says changes of the tax ids and of the sites, and which fields changed', async () => {
+    it('says changes of the tax ids, the chart, the lines of business and the sites, and which fields changed', async () => {
       const { fixture, http } = await render();
       list(http).flush({
         entries: [
@@ -370,6 +370,12 @@ describe('AuditLog', () => {
           }),
           entry(8, '2026-11-26T09:30:00Z', 'organization.tax_ids_changed', {
             newValue: { fields: ['vatId', 'taxNumber'] },
+          }),
+          entry(7, '2026-11-26T09:00:00Z', 'organization.chart_changed', {
+            newValue: { fields: ['chart'] },
+          }),
+          entry(6, '2026-11-26T08:30:00Z', 'organization.lines_of_business_changed', {
+            newValue: { fields: ['linesOfBusiness', 'main'] },
           }),
         ],
         next: null,
@@ -393,6 +399,13 @@ describe('AuditLog', () => {
       details(fixture, 8).button.click();
       await settle(fixture);
       expect(details(fixture, 8).panel?.textContent).toContain('Changed: VAT id, Tax number');
+      expect(sentence(7)).toContain('chose the chart of accounts.');
+      expect(sentence(6)).toContain('changed the lines of business.');
+      details(fixture, 6).button.click();
+      await settle(fixture);
+      expect(details(fixture, 6).panel?.textContent).toContain(
+        'Changed: Lines of business, Main line of business',
+      );
     });
 
     it('shows one entry at a time', async () => {

@@ -1,16 +1,18 @@
 # Settings
 
-What holds for an organization, on one page (`/settings`): the thresholds the analysis judges invoices by (#386), the tax ids (#442) and the sites (#442). Every member reads them (`VIEW_ORGANIZATION`); owners and admins change them (`UPDATE_ORGANIZATION`). The page loads the three together and shows all of them or says it could not; each section saves on its own. Every change writes an audit entry in its transaction (ADR 0016); the same values again are no change and write nothing.
+What holds for an organization, on one page (`/settings`): the thresholds the analysis judges invoices by (#386), the tax ids (#442), the chart of accounts and the lines of business (#445) and the sites (#442). Every member reads them (`VIEW_ORGANIZATION`); owners and admins change them (`UPDATE_ORGANIZATION`). The page loads them together and shows all of them or says it could not; each section saves on its own. Every change writes an audit entry in its transaction (ADR 0016); the same values again are no change and write nothing.
 
 | Section | Endpoints under `/api/organizations/current/settings` | Audit entries |
 |---------|--------------------------------------------------------|---------------|
 | Thresholds | `GET /thresholds`, `PUT /thresholds` | `analysis.thresholds_changed` (both values before and after) |
 | Tax ids | `GET /tax-ids`, `PUT /tax-ids` (a German VAT id with its check digit, a tax number with the digits of a German one; blank is none) | `organization.tax_ids_changed` |
+| Chart of accounts | `GET /chart`, `PUT /chart` (SKR 03 only, until rechnum has a standard SKR 04, ADR 0055; none until chosen) | `organization.chart_changed` |
+| Lines of business | `GET /lines-of-business`, `PUT /lines-of-business` (from rechnum's list by code or in own words of up to 80 characters, each once whatever the case, at most 30; with any, one is the main: the one named, else the first) | `organization.lines_of_business_changed` |
 | Sites | `GET /sites`, `POST /sites`, `PUT /sites/{id}`, `POST /sites/{id}/head-office`, `DELETE /sites/{id}` | `organization.site_added`, `site_changed`, `site_removed`, `head_office_changed` |
 
 A change of the thresholds counts for invoices analysed afterwards: each run records the thresholds it was judged by.
 
-The audit entry of a change of the tax ids or the sites names only the fields that changed; what they said before and after goes in the change log `organization_setting_changes`, which goes with the organization (ADR 0051): a sole trader's head office can be their home. The thresholds keep their two percentages in the entry.
+The audit entry of a change of the tax ids, the chart, the lines of business or the sites names only the fields that changed; what they said before and after goes in the change log `organization_setting_changes`, which goes with the organization (ADR 0051): a sole trader's head office can be their home. The thresholds keep their two percentages in the entry.
 
 ## The head office
 
