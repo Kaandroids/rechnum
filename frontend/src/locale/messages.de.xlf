@@ -637,6 +637,12 @@
         <target>Angaben</target>
       </segment>
     </unit>
+    <unit id="1825394280900477967">
+      <segment state="translated">
+        <source>Please give the discount as a number, such as 10 or 5,00.</source>
+        <target>Bitte geben Sie den Rabatt als Zahl an, etwa 10 oder 5,00.</target>
+      </segment>
+    </unit>
     <unit id="18293271649010993">
       <segment state="translated">
         <source>A sum of the positions is printed nowhere: it is computed from them.</source>
@@ -833,6 +839,12 @@
       <segment state="translated">
         <source>Enter a valid email address.</source>
         <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
+      </segment>
+    </unit>
+    <unit id="2120500577302841689">
+      <segment state="translated">
+        <source>Discount as</source>
+        <target>Rabatt als</target>
       </segment>
     </unit>
     <unit id="3887041830181187239">
@@ -2284,12 +2296,6 @@
         <target>ein Steuerhinweis</target>
       </segment>
     </unit>
-    <unit id="4324688530357076306">
-      <segment state="translated">
-        <source>Please give the discount as a percent or an amount, such as 10 % or 5,00.</source>
-        <target>Bitte geben Sie den Rabatt als Prozent oder Betrag an, etwa 10 % oder 5,00.</target>
-      </segment>
-    </unit>
     <unit id="4327471061205783634">
       <segment state="translated">
         <source>Currency</source>
@@ -3130,12 +3136,6 @@
         <target>Breite</target>
       </segment>
     </unit>
-    <unit id="2022498139373480957">
-      <segment state="translated">
-        <source>Such as Stk. or Std.</source>
-        <target>Etwa Stk. oder Std.</target>
-      </segment>
-    </unit>
     <unit id="4002200423212288711">
       <segment state="translated">
         <source>Due or paid</source>
@@ -3669,12 +3669,6 @@
       <segment state="translated">
         <source>VAT shown, but not readable</source>
         <target>USt ausgewiesen, aber nicht lesbar</target>
-      </segment>
-    </unit>
-    <unit id="6325487852178690808">
-      <segment state="translated">
-        <source>Such as 10 % or 5,00</source>
-        <target>Etwa 10 % oder 5,00</target>
       </segment>
     </unit>
     <unit id="6334029941761112237">
@@ -4224,6 +4218,12 @@
       <segment state="translated">
         <source>Former member</source>
         <target>Ehemaliges Mitglied</target>
+      </segment>
+    </unit>
+    <unit id="7175073655493484903">
+      <segment state="translated">
+        <source>Choose, or type as printed</source>
+        <target>Auswählen oder wie gedruckt eingeben</target>
       </segment>
     </unit>
     <unit id="7190897901136073132">
