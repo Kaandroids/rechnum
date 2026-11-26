@@ -25,19 +25,38 @@ describe('SiteSettings', () => {
     await settle(fixture);
   }
 
+  /** The site's menu items, opened from its actions button. */
+  async function items(fixture: ComponentFixture<unknown>, site: string): Promise<HTMLElement[]> {
+    await press(fixture, `Actions: ${site}`);
+    // Every site has its menu in the page; only the one opened is shown.
+    return Array.from(
+      document.querySelectorAll<HTMLElement>('ui-menu:not(.hidden) [role="menuitem"]'),
+    );
+  }
+
+  async function choose(fixture: ComponentFixture<unknown>, site: string, action: string) {
+    const item = (await items(fixture, site)).find((each) => each.textContent?.trim() === action);
+    item!.click();
+    await settle(fixture);
+  }
+
   it('lists every site, the head office marked in words', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    const items = section(fixture).querySelectorAll('li');
-    expect(items.length).toBe(2);
-    expect(items[0].textContent).toContain('Muster GmbH');
-    expect(items[0].textContent).toContain('Head office');
-    expect(items[0].textContent).toContain('10115 Berlin');
-    expect(items[1].textContent).not.toContain('Head office');
+    const rows = section(fixture).querySelectorAll('li');
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('Muster GmbH');
+    expect(rows[0].textContent).toContain('Head office');
+    expect(rows[0].textContent).toContain('10115 Berlin');
+    expect(rows[1].textContent).not.toContain('Head office');
     // The head office is it already: only the others can be made it.
-    expect(button(fixture, 'Make head office: Muster GmbH')).toBeUndefined();
-    expect(button(fixture, 'Make head office: Lager Hamburg')).toBeDefined();
+    const texts = async (site: string) =>
+      (await items(fixture, site)).map((item) => item.textContent?.trim());
+    expect(await texts('Muster GmbH')).toEqual(['Edit', 'Remove']);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle(fixture);
+    expect(await texts('Lager Hamburg')).toContain('Make head office');
   });
 
   it('says there is none yet, and who can add one', async () => {
@@ -101,12 +120,12 @@ describe('SiteSettings', () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    await press(fixture, 'Edit: Lager Hamburg');
+    await choose(fixture, 'Lager Hamburg', 'Edit');
     expect(field(fixture, 'site-street').value).toBe('Hafenweg 12');
     await press(fixture, 'Cancel');
-    expect(document.activeElement?.id).toBe('site-edit-site-2');
+    expect(document.activeElement?.id).toBe('site-actions-site-2');
 
-    await press(fixture, 'Edit: Lager Hamburg');
+    await choose(fixture, 'Lager Hamburg', 'Edit');
     await type(fixture, 'site-street', 'Hafenweg 14');
     await press(fixture, 'Save');
     const request = http.expectOne({ url: `${SITES}/site-2`, method: 'PUT' });
@@ -114,14 +133,14 @@ describe('SiteSettings', () => {
     request.flush([site(), { ...HAMBURG, street: 'Hafenweg 14' }]);
     await settle(fixture);
     expect(said(fixture)).toContain('Hafenweg 14');
-    expect(document.activeElement?.id).toBe('site-edit-site-2');
+    expect(document.activeElement?.id).toBe('site-actions-site-2');
   });
 
   it('makes another site the head office, and says so', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    await press(fixture, 'Make head office: Lager Hamburg');
+    await choose(fixture, 'Lager Hamburg', 'Make head office');
     http.expectOne({ url: `${SITES}/site-2/head-office`, method: 'POST' }).flush([
       { ...HAMBURG, headOffice: true },
       { ...site(), headOffice: false },
@@ -130,7 +149,7 @@ describe('SiteSettings', () => {
 
     expect(section(fixture).querySelector('li')?.textContent).toContain('Lager Hamburg');
     expect(said(fixture)).toContain('Lager Hamburg is now the head office.');
-    expect(document.activeElement?.id).toBe('site-edit-site-2');
+    expect(document.activeElement?.id).toBe('site-actions-site-2');
   });
 
   // Removing the head office makes the oldest left it: the server says which, the page says it.
@@ -138,7 +157,7 @@ describe('SiteSettings', () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    await press(fixture, 'Remove: Muster GmbH');
+    await choose(fixture, 'Muster GmbH', 'Remove');
     http
       .expectOne({ url: `${SITES}/site-1`, method: 'DELETE' })
       .flush([{ ...HAMBURG, headOffice: true }]);
@@ -149,7 +168,7 @@ describe('SiteSettings', () => {
     );
     expect(document.activeElement?.id).toBe('sites-add');
 
-    await press(fixture, 'Remove: Lager Hamburg');
+    await choose(fixture, 'Lager Hamburg', 'Remove');
     http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([]);
     await settle(fixture);
     expect(said(fixture)).toContain('Lager Hamburg is removed.');
@@ -161,15 +180,15 @@ describe('SiteSettings', () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    await press(fixture, 'Edit: Lager Hamburg');
-    await press(fixture, 'Remove: Lager Hamburg');
+    await choose(fixture, 'Lager Hamburg', 'Edit');
+    await choose(fixture, 'Lager Hamburg', 'Remove');
     http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([site()]);
     await settle(fixture);
     expect(field(fixture, 'site-name')).toBeNull();
     expect(document.activeElement?.id).toBe('sites-add');
 
     await press(fixture, 'Add site');
-    await press(fixture, 'Remove: Muster GmbH');
+    await choose(fixture, 'Muster GmbH', 'Remove');
     http.expectOne({ url: `${SITES}/site-1`, method: 'DELETE' }).flush([]);
     await settle(fixture);
     expect(document.activeElement).toBe(field(fixture, 'site-name'));
@@ -183,11 +202,12 @@ describe('SiteSettings', () => {
 
     await press(fixture, 'Add site');
     await type(fixture, 'site-name', 'Büro München');
-    expect(button(fixture, 'Edit: Lager Hamburg').getAttribute('aria-disabled')).toBe('true');
-    await press(fixture, 'Edit: Lager Hamburg');
+    // Edit while it is open: the open form keeps what is typed and takes focus.
+    await choose(fixture, 'Lager Hamburg', 'Edit');
     expect(field(fixture, 'site-name').value).toBe('Büro München');
+    expect(document.activeElement).toBe(field(fixture, 'site-name'));
 
-    await press(fixture, 'Make head office: Lager Hamburg');
+    await choose(fixture, 'Lager Hamburg', 'Make head office');
     http
       .expectOne({ url: `${SITES}/site-2/head-office`, method: 'POST' })
       .flush(null, { status: 404, statusText: 'Not Found' });
@@ -201,7 +221,7 @@ describe('SiteSettings', () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    await press(fixture, 'Edit: Lager Hamburg');
+    await choose(fixture, 'Lager Hamburg', 'Edit');
     await press(fixture, 'Save');
     http
       .expectOne({ url: `${SITES}/site-2`, method: 'PUT' })
@@ -219,7 +239,7 @@ describe('SiteSettings', () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
 
-    await press(fixture, 'Remove: Lager Hamburg');
+    await choose(fixture, 'Lager Hamburg', 'Remove');
     http
       .expectOne({ url: `${SITES}/site-2`, method: 'DELETE' })
       .flush(null, { status: 403, statusText: 'Forbidden' });
@@ -232,7 +252,7 @@ describe('SiteSettings', () => {
     await settle(fixture);
 
     expect(said(fixture)).toContain('You may no longer change the settings');
-    expect(button(fixture, 'Remove: Lager Hamburg')).toBeUndefined();
+    expect(button(fixture, 'Actions: Lager Hamburg')).toBeUndefined();
     expect(document.activeElement?.id).toBe('sites-failure');
   });
 
@@ -269,7 +289,7 @@ describe('SiteSettings', () => {
 
     expect(said(fixture)).toContain(long.name);
     expect(said(fixture)).toContain(long.street);
-    expect(button(fixture, `Remove: ${long.name}`)).toBeDefined();
+    expect(button(fixture, `Actions: ${long.name}`)).toBeDefined();
   });
 
   it('shows the sites without changing them to a member who may not', async () => {

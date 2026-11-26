@@ -360,7 +360,7 @@ describe('AuditLog', () => {
             newValue: { fields: ['headOffice'] },
           }),
           entry(11, '2026-11-26T11:00:00Z', 'organization.site_removed', {
-            newValue: { fields: ['name', 'headOffice'] },
+            newValue: { fields: ['name', 'street'] },
           }),
           entry(10, '2026-11-26T10:30:00Z', 'organization.site_changed', {
             newValue: { fields: ['street', 'postcode'] },
@@ -383,14 +383,16 @@ describe('AuditLog', () => {
       expect(sentence(11)).toContain('removed a site.');
       expect(sentence(12)).toContain('changed the head office.');
 
+      // Which fields, on a line of their own; no table of values before and after.
       details(fixture, 10).button.click();
       await settle(fixture);
-      expect(details(fixture, 10).rows).toEqual([
-        ['Changed', 'none', 'Street and number, Postcode'],
-      ]);
+      expect(details(fixture, 10).panel?.textContent).toContain(
+        'Changed: Street and number, Postcode',
+      );
+      expect(details(fixture, 10).rows).toEqual([]);
       details(fixture, 8).button.click();
       await settle(fixture);
-      expect(details(fixture, 8).rows).toEqual([['Changed', 'none', 'VAT id, Tax number']]);
+      expect(details(fixture, 8).panel?.textContent).toContain('Changed: VAT id, Tax number');
     });
 
     it('shows one entry at a time', async () => {
