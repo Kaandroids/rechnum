@@ -87,6 +87,7 @@ const FIELD_ORDER = [
   'until',
   'entries',
   'head',
+  'fields',
 ];
 
 /** A day of entries, as the list shows them. */
@@ -668,22 +669,18 @@ export class AuditLog {
         return $localize`changed the thresholds of the analysis.`;
       case 'organization.tax_ids_changed':
         return $localize`changed the tax ids.`;
+      // Which site and what it said are in the change log, not here (ADR 0051).
       case 'organization.site_added':
-        return $localize`added the site ${this.siteName(entry)}:site:.`;
+        return $localize`added a site.`;
       case 'organization.site_changed':
-        return $localize`changed the site ${this.siteName(entry)}:site:.`;
+        return $localize`changed a site.`;
       case 'organization.site_removed':
-        return $localize`removed the site ${this.siteName(entry)}:site:.`;
+        return $localize`removed a site.`;
       case 'organization.head_office_changed':
-        return $localize`made ${this.siteName(entry)}:site: the head office.`;
+        return $localize`changed the head office.`;
       default:
         return entry.action;
     }
-  }
-
-  // As the site is named now, or was when it went.
-  private siteName(entry: AuditLogEntry): string {
-    return String(entry.newValue?.['name'] ?? entry.oldValue?.['name'] ?? '');
   }
 
   protected toggle(entry: AuditLogEntry): void {
@@ -753,6 +750,8 @@ export class AuditLog {
         return $localize`Entries`;
       case 'head':
         return $localize`Newest entry then`;
+      case 'fields':
+        return $localize`Changed`;
       default:
         return field;
     }
@@ -768,8 +767,11 @@ export class AuditLog {
       case 'average':
       case 'minimum':
         return `${String(value)} %`;
-      case 'headOffice':
-        return value === true ? $localize`Yes` : $localize`No`;
+      case 'fields':
+        // The names of what changed, said as the page labels them; their values stay in the change log.
+        return Array.isArray(value)
+          ? value.map((field) => this.fieldLabel(String(field))).join(', ')
+          : String(value);
       case 'expiresAt':
       case 'from':
       case 'until':

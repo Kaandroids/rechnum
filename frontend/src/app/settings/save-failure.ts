@@ -14,6 +14,8 @@ export async function saveFailure(
 ): Promise<{ message: string; refused: boolean }> {
   const failure = apiFailure(error);
   if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Forbidden) {
+    // Reloading the rights is a courtesy: if it fails, the message below still says why nothing
+    // was saved, and the server refuses the next try the same way.
     await organizations.selectAny().catch(() => undefined);
     return {
       message: $localize`You may no longer change the settings of this organization.`,

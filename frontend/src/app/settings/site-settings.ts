@@ -111,6 +111,7 @@ interface Draft {
                     size="small"
                     type="button"
                     [attr.aria-label]="editLabel(site)"
+                    [attr.aria-disabled]="draft() !== null || null"
                     (click)="edit(site)"
                     i18n
                   >
@@ -160,6 +161,7 @@ interface Draft {
                   data-field="site-name"
                   maxlength="200"
                   aria-required="true"
+                  autocomplete="organization"
                   [value]="draft.name"
                   (input)="type('name', $event)"
                 />
@@ -169,7 +171,7 @@ interface Draft {
                   uiInput
                   data-field="site-street"
                   maxlength="200"
-                  autocomplete="street-address"
+                  autocomplete="address-line1"
                   [value]="draft.street"
                   (input)="type('street', $event)"
                 />
@@ -274,7 +276,11 @@ export class SiteSettings {
     this.open({ name: '', street: '', postcode: '', city: '' });
   }
 
+  // One form at a time: while one is open, what is typed in it is not dropped for another.
   protected edit(site: Site): void {
+    if (this.draft()) {
+      return;
+    }
     this.open({ ...site });
   }
 
@@ -308,6 +314,7 @@ export class SiteSettings {
     };
     const done = await this.change(
       draft.id ? this.api.changeSite(draft.id, site) : this.api.addSite(site),
+      draft.id,
     );
     if (done) {
       this.draft.set(null);
@@ -318,16 +325,20 @@ export class SiteSettings {
 
   // Its button goes with the change: focus stays with the site, on its Edit.
   protected async makeHeadOffice(site: Site): Promise<void> {
-    if (await this.change(this.api.makeHeadOffice(site.id))) {
+    if (await this.change(this.api.makeHeadOffice(site.id), site.id)) {
       this.toast().say($localize`${site.name}:name: is now the head office.`);
       this.focus(`#site-edit-${site.id}`);
     }
   }
 
-  // The site goes, and its buttons with it: focus goes to Add site.
+  // The site goes, and its buttons with it: focus goes to Add site, or to the form still open for
+  // another site. A form open for the site removed goes with it.
   protected async remove(site: Site): Promise<void> {
-    if (!(await this.change(this.api.removeSite(site.id)))) {
+    if (!(await this.change(this.api.removeSite(site.id), site.id))) {
       return;
+    }
+    if (this.draft()?.id === site.id) {
+      this.draft.set(null);
     }
     const headOffice = this.sites().find((each) => each.headOffice);
     this.toast().say(
@@ -335,7 +346,7 @@ export class SiteSettings {
         ? $localize`${site.name}:name: is removed. The head office is now ${headOffice.name}:headOffice:.`
         : $localize`${site.name}:name: is removed.`,
     );
-    this.focus('#sites-add');
+    this.focus(this.draft() ? '[data-field="site-name"]' : '#sites-add');
   }
 
   private open(draft: Draft): void {
@@ -346,7 +357,7 @@ export class SiteSettings {
   }
 
   /** Sends a change; true once the sites are as the server now holds them. */
-  private async change(request: Observable<Site[]>): Promise<boolean> {
+  private async change(request: Observable<Site[]>, site?: string): Promise<boolean> {
     if (this.busy()) {
       return false;
     }
@@ -374,8 +385,11 @@ export class SiteSettings {
       }
       const failure = apiFailure(error);
       if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
-        // Gone meanwhile: the list shows what is there now.
-        this.draft.set(null);
+        // Gone meanwhile: the list shows what is there now. A form open for that site goes with it;
+        // one for another, or for a new site, keeps what was typed.
+        if (this.draft()?.id === site) {
+          this.draft.set(null);
+        }
         await this.reload();
       }
       this.focus('#sites-failure');
