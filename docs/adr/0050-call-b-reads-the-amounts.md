@@ -1,6 +1,6 @@
 # 0050. Call B reads the amounts, the payment and the tax notes
 
-- Status: Accepted, line items moved to the first pipeline by 0052; the second pipeline's status and booking keys refined by 0053
+- Status: Accepted (line items moved to the first pipeline by [0052](0052-call-c-reads-the-positions.md); the second pipeline's status and booking keys refined by [0053](0053-assigning-accounts.md))
 - Date: 2026-11-25
 
 ## Context
