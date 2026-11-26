@@ -23,6 +23,7 @@ import {
   InvoicesService,
   InvoiceSummary,
   ValueChange,
+  ValueChanges,
 } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { personName } from '../document/document-format';
@@ -47,6 +48,8 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
 import { calendarDay, kindLabel } from './invoice-format';
+import { currencyOf, nextPosition, positionTexts } from './invoice-positions';
+import { PositionDialog, PositionDialogData } from './position-dialog';
 import {
   changeNote,
   editFields,
@@ -95,6 +98,22 @@ const REASONS: ValueChange.ReasonEnum[] = [
   'OWN_ENTRY_CORRECTED',
   'OTHER',
 ];
+
+// What a person gives of a position: removed, each is not on the document.
+const POSITION_PARTS = [
+  'description',
+  'quantity',
+  'unit',
+  'unitPrice',
+  'discount',
+  'amount',
+  'rate',
+];
+
+// A position's number in the list, from its row: "position-2" is the third.
+function positionNumber(row: ValueRow): number {
+  return Number(row.key.replace('position-', '')) + 1;
+}
 
 /**
  * An invoice in a window (#345, design canvas version 121, board "Rechnung"): its document on the
@@ -357,6 +376,29 @@ const REASONS: ValueChange.ReasonEnum[] = [
                         >
                           Edit
                         </button>
+                      } @else if (
+                        canEdit() &&
+                        group.key === 'positions' &&
+                        !editing() &&
+                        !checked() &&
+                        !checking()
+                      ) {
+                        <!-- A position the analysis did not read: added in a dialog (design canvas
+                             version 177). -->
+                        <button
+                          uiButton="icon"
+                          size="small"
+                          type="button"
+                          class="mr-1.5 self-center"
+                          id="add-position"
+                          aria-label="Add a position"
+                          i18n-aria-label
+                          uiTooltip="Add a position"
+                          i18n-uiTooltip
+                          (click)="addPosition()"
+                        >
+                          <ui-icon name="add" [size]="16" />
+                        </button>
                       }
                     </div>
                     @if (editing() !== group.key && note(group); as note) {
@@ -462,6 +504,11 @@ const REASONS: ValueChange.ReasonEnum[] = [
                     } @else if (isOpen(group) && group.key === 'positions') {
                       <!-- One line each, as on the document; a click marks it there and opens what it charges
                            for (design canvas version 177). -->
+                      @if (group.rows.length === 0) {
+                        <p class="border-t border-subtle px-3.5 py-2.5 text-sm text-muted" i18n>
+                          The analysis read no positions.
+                        </p>
+                      }
                       <ul [id]="'group-' + group.key">
                         @for (row of group.rows; track row.key) {
                           <li
@@ -515,6 +562,13 @@ const REASONS: ValueChange.ReasonEnum[] = [
                                       >◆</span
                                     >
                                     <span class="sr-only" i18n>Please check</span>
+                                  } @else if (row.changed) {
+                                    <span
+                                      class="text-sm font-extrabold text-accent"
+                                      aria-hidden="true"
+                                      >✎</span
+                                    >
+                                    <span class="sr-only" i18n>Changed by hand</span>
                                   } @else if (row.computed) {
                                     <span
                                       class="text-sm font-extrabold text-muted"
@@ -558,6 +612,31 @@ const REASONS: ValueChange.ReasonEnum[] = [
                                   <span class="text-xs font-semibold text-attention-ink">{{
                                     doubt
                                   }}</span>
+                                }
+                                @if (!row.computed && canEdit() && !checked() && !checking()) {
+                                  <div class="flex justify-end gap-2 pt-1">
+                                    <button
+                                      uiButton="secondary"
+                                      size="small"
+                                      type="button"
+                                      [attr.aria-label]="positionLabel('edit', row)"
+                                      (click)="editPosition(row)"
+                                      i18n
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      uiButton="secondary"
+                                      size="small"
+                                      type="button"
+                                      class="text-danger!"
+                                      [attr.aria-label]="positionLabel('remove', row)"
+                                      (click)="removePosition(row)"
+                                      i18n
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
                                 }
                               </div>
                             }
@@ -813,6 +892,7 @@ export class InvoiceWindow {
   private readonly api = inject(InvoicesService);
   private readonly documents = inject(DocumentsService);
   private readonly dialogs = inject(UiDialogs);
+  private readonly dialog = inject(Dialog);
   private readonly organizations = inject(Organizations);
   private readonly locale = inject(LOCALE_ID);
   private readonly timezone = inject(DATE_PIPE_DEFAULT_OPTIONS, { optional: true })?.timezone;
@@ -899,13 +979,9 @@ export class InvoiceWindow {
 
   /** The values to check, in the order they are shown. */
   protected readonly toCheck = computed(() =>
-    this.groups()
-      // TODO(#452): the positions too, once a person can correct them; until then their doubts count
-      // in no status (ADR 0052), and the way to them would end at nothing to change.
-      .filter((group) => group.key !== 'positions')
-      .flatMap((group) =>
-        group.rows.filter((row) => row.doubts.length > 0).map((row) => ({ group, row })),
-      ),
+    this.groups().flatMap((group) =>
+      group.rows.filter((row) => row.doubts.length > 0).map((row) => ({ group, row })),
+    ),
   );
   private visited = -1;
 
@@ -1134,69 +1210,212 @@ export class InvoiceWindow {
     const session = this.editSession;
     // The invoice changed whatever the edit does now: the answer counts for the invoice.
     const current = () => !this.destroyRef.destroyed && session === this.editSession;
-    try {
-      const saved = await firstValueFrom(
-        this.api.changeInvoiceValues(invoice.id, {
-          values,
-          reason: this.reason() || undefined,
-          reasonText: this.reason() === 'OTHER' ? words : undefined,
-        }),
-      );
-      if (this.destroyRef.destroyed) {
-        return;
-      }
-      this.invoice.set(saved);
-      this.changed.set(true);
-      if (!current()) {
-        return;
-      }
+    const outcome = await this.send(invoice.id, {
+      values,
+      reason: this.reason() || undefined,
+      reasonText: this.reason() === 'OTHER' ? words : undefined,
+    });
+    this.saving.set(false);
+    if (!current()) {
+      return;
+    }
+    if (outcome === 'saved') {
       this.editing.set(null);
       this.editFocus.set(null);
       this.announce($localize`The changes are saved.`);
       this.focusGroup(group);
-    } catch (error) {
-      if (!current()) {
-        return;
-      }
-      const failure = apiFailure(error);
-      const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
-      if (rejected(HttpStatusCode.Forbidden)) {
-        // Rights come with the list of organizations: loaded again, the edit buttons go, and so does
-        // the form: saving it again could only fail again.
-        await this.organizations.selectAny().catch(() => undefined);
-        if (!current()) {
-          return;
-        }
-        this.editing.set(null);
-        this.editFocus.set(null);
-        this.toast().say($localize`You may no longer change invoices in this organization.`);
-        this.focusGroup(group);
-      } else if (rejected(HttpStatusCode.BadRequest)) {
-        // Trying again cannot help: the invoice was read anew meanwhile, and a field is gone.
-        this.fail($localize`This change cannot be saved: close the invoice and open it again.`);
-      } else if (rejected(HttpStatusCode.Conflict)) {
-        // Checked by someone else meanwhile: read-only now, so the form goes; what was typed is
-        // said to be lost rather than kept in a form that cannot save it.
-        this.editing.set(null);
-        this.editFocus.set(null);
-        this.toast().say(
-          $localize`Someone else marked the invoice as checked meanwhile, so the changes were not saved.`,
-        );
+    } else if (outcome.ends) {
+      // Saving it again could only fail again: the form goes, and the toast says why.
+      this.editing.set(null);
+      this.editFocus.set(null);
+      this.toast().say(outcome.text);
+      if (outcome.checked) {
         await this.refresh(invoice.id);
         if (current()) {
           this.focusSelector('#check');
         }
-      } else if (rejected(HttpStatusCode.NotFound)) {
-        this.fail($localize`The invoice is gone meanwhile, or its document was put in the trash.`);
       } else {
-        this.fail(
+        this.focusGroup(group);
+      }
+    } else {
+      this.fail(outcome.text);
+    }
+  }
+
+  /** "Edit position 3: Kopierpapier A4" for a screen reader, which hears the buttons apart from the line. */
+  protected positionLabel(action: 'edit' | 'remove', row: ValueRow): string {
+    const number = positionNumber(row);
+    return action === 'edit'
+      ? $localize`Edit position ${number}:number:: ${row.label}:label:`
+      : $localize`Remove position ${number}:number:: ${row.label}:label:`;
+  }
+
+  protected addPosition(): void {
+    const invoice = this.invoice();
+    if (invoice) {
+      this.openPosition(invoice, nextPosition(invoice), null, null);
+    }
+  }
+
+  protected editPosition(row: ValueRow): void {
+    const invoice = this.invoice();
+    if (invoice) {
+      this.openPosition(invoice, positionNumber(row) - 1, positionNumber(row), row.value);
+    }
+  }
+
+  /** Asks first; the position then counts as not on the invoice, and the sum is checked again. */
+  protected async removePosition(row: ValueRow): Promise<void> {
+    const invoice = this.invoice();
+    if (!invoice) {
+      return;
+    }
+    const number = positionNumber(row);
+    const removing = await this.dialogs.confirm({
+      title: $localize`Remove position ${number}:number:?`,
+      text: $localize`The position then counts as not on the invoice. The sum of the positions is compared with the invoice again.`,
+      action: $localize`Remove`,
+      items: [{ name: row.label, detail: row.value ?? '' }],
+    });
+    if (!removing || this.destroyRef.destroyed) {
+      return;
+    }
+    // Every part not on the document: the line keeps its place, so the others keep theirs (ADR 0052).
+    const values = Object.fromEntries(
+      POSITION_PARTS.map((part) => [`positions[${number - 1}].${part}`, '']),
+    );
+    const outcome = await this.send(invoice.id, { values });
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    if (outcome === 'saved') {
+      this.held.set(null);
+      this.announce($localize`The position is removed.`);
+      this.focusGroup('positions');
+    } else {
+      this.toast().say(outcome.text);
+      if (outcome.checked) {
+        void this.refresh(invoice.id);
+      }
+    }
+  }
+
+  private openPosition(
+    invoice: InvoiceDetail,
+    index: number,
+    number: number | null,
+    amount: string | null,
+  ): void {
+    const data: PositionDialogData = {
+      number,
+      standing:
+        number === null
+          ? { description: '', quantity: '', unit: '', unitPrice: '', rate: '' }
+          : positionTexts(invoice, index),
+      amount,
+      gross: invoice.values.find((value) => value.field === 'amountsAre')?.value === 'GROSS',
+      currency: currencyOf(invoice),
+      locale: this.locale,
+      save: async (parts) => {
+        const values = Object.fromEntries(
+          Object.entries(parts).map(([part, text]) => [`positions[${index}].${part}`, text ?? '']),
+        );
+        if (Object.keys(values).length === 0) {
+          this.toast().say($localize`Nothing has changed, so nothing was saved.`);
+          return true;
+        }
+        const outcome = await this.send(invoice.id, { values });
+        if (this.destroyRef.destroyed) {
+          return true;
+        }
+        if (outcome === 'saved') {
+          this.announce(
+            number === null ? $localize`The position is added.` : $localize`The position is saved.`,
+          );
+          return true;
+        }
+        if (outcome.ends) {
+          this.toast().say(outcome.text);
+          if (outcome.checked) {
+            void this.refresh(invoice.id);
+          }
+          return true;
+        }
+        return outcome.text;
+      },
+    };
+    const ref = this.dialog.open<void, PositionDialogData, PositionDialog>(PositionDialog, {
+      data,
+      ariaModal: true,
+      ariaLabelledBy: 'position-dialog-title',
+      autoFocus: '[data-initial-focus]',
+      restoreFocus: true,
+      backdropClass: 'bg-ink/45',
+      panelClass: ROUND_OVERLAY_PANE,
+      maxWidth: 'none',
+    });
+    // Never outlives the window it changes.
+    const stop = this.destroyRef.onDestroy(() => ref.close());
+    ref.closed.subscribe(() => stop());
+  }
+
+  /**
+   * Sends a change of values; the invoice comes back judged again (ADR 0045) and is shown. If it was
+   * not saved, what to say, and whether the change ends: rights gone, or the invoice checked by
+   * someone else meanwhile, where trying again can only fail again.
+   *
+   */
+  private async send(
+    id: string,
+    change: ValueChanges,
+  ): Promise<'saved' | { text: string; ends: boolean; checked?: boolean }> {
+    try {
+      const saved = await firstValueFrom(this.api.changeInvoiceValues(id, change));
+      if (!this.destroyRef.destroyed) {
+        this.invoice.set(saved);
+        this.changed.set(true);
+      }
+      return 'saved';
+    } catch (error) {
+      const failure = apiFailure(error);
+      const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
+      if (rejected(HttpStatusCode.Forbidden)) {
+        // Rights come with the list of organizations: loaded again, the edit buttons go.
+        await this.organizations.selectAny().catch(() => undefined);
+        return {
+          text: $localize`You may no longer change invoices in this organization.`,
+          ends: true,
+        };
+      }
+      if (rejected(HttpStatusCode.BadRequest)) {
+        // Trying again cannot help: the invoice was read anew meanwhile, and a field is gone.
+        return {
+          text: $localize`This change cannot be saved: close the invoice and open it again.`,
+          ends: false,
+        };
+      }
+      if (rejected(HttpStatusCode.Conflict)) {
+        // Checked by someone else meanwhile: read-only now, read again; what was typed is said to be
+        // lost rather than kept in a form that cannot save it.
+        return {
+          text: $localize`Someone else marked the invoice as checked meanwhile, so the changes were not saved.`,
+          ends: true,
+          checked: true,
+        };
+      }
+      if (rejected(HttpStatusCode.NotFound)) {
+        return {
+          text: $localize`The invoice is gone meanwhile, or its document was put in the trash.`,
+          ends: false,
+        };
+      }
+      return {
+        text:
           failure.kind === 'rate-limited'
             ? apiFailureMessage(failure)
             : $localize`The changes could not be saved. Please try again in a few minutes.`,
-        );
-      }
-    } finally {
-      this.saving.set(false);
+        ends: false,
+      };
     }
   }
 
