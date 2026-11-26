@@ -59,3 +59,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0049](0049-entering-an-invoice-by-hand.md) | An invoice the analysis cannot read is entered by hand | Accepted |
 | [0050](0050-call-b-reads-the-amounts.md) | Call B reads the amounts, the payment and the tax notes | Accepted |
 | [0051](0051-settings-changes-in-a-change-log.md) | What a change of the settings said goes in a change log, not in the audit log | Accepted |
+| [0052](0052-call-c-reads-the-positions.md) | Call C reads the positions | Accepted |
+| [0053](0053-assigning-accounts.md) | Assigning accounts to an invoice's positions | Accepted |
+| [0054](0054-embeddings-and-vector-search.md) | Embeddings and vector search | Accepted |
+| [0055](0055-charts-of-accounts.md) | Charts of accounts: rechnum's standard and each organization's copy | Accepted |
