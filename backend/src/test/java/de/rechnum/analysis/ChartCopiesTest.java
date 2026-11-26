@@ -129,12 +129,78 @@ class ChartCopiesTest {
         assertThat(listed.get("own").asInt()).isEqualTo(1);
         assertThat(listed.get("unused").asInt()).isEqualTo(1);
 
+        // Its accounts are changed only with their change log entries (#457): not yet by the application at all.
+        assertThat(superuser
+                        .sql("select has_any_column_privilege('rechnum_app', 'chart_copy_accounts', 'UPDATE')")
+                        .query(Boolean.class)
+                        .single())
+                .isFalse();
+
         // Copied, a copy takes what it changed along.
         var again = json(copy(owner, "{\"fromCopy\": \"" + id + "\", \"name\": \"Werkstatt 2\"}")
                 .assertThat()
                 .hasStatus(HttpStatus.CREATED));
         assertThat(again.get("own").asInt()).isEqualTo(1);
         assertThat(again.get("standard").asString()).isEqualTo("SKR03");
+    }
+
+    // A change of any part of an account is one, the description alone too; a change of an account the standard no
+    // longer has goes with it, rather than reading as an account without a name.
+    @Test
+    void anyPartChangedIsAChangeAndOneTheStandardLostIsGone() {
+        var id = copyId("Werkstatt");
+        superuser.sql("""
+                        insert into chart_copy_accounts (tenant_id, copy_id, number, name, category, description,
+                            fits_for, not_for, own, unused)
+                        values (?, ?, '4930', null, null, 'Nur Druckerpatronen.', null, null, false, false),
+                               (?, ?, '0120', null, null, null, null, null, false, true)""").params(organization, id, organization, id).update();
+
+        var accounts = read(viewer, CHARTS + "/copies/" + id + "/accounts");
+        var office = account(accounts, "4930");
+        assertThat(office.get("description").asString()).isEqualTo("Nur Druckerpatronen.");
+        assertThat(office.get("name").asString()).isEqualTo("Bürobedarf");
+        assertThat(office.get("changed").asBoolean()).isTrue();
+        assertThat(accounts.size()).isEqualTo(1093);
+        assertThat(accounts.valueStream().map(account -> account.get("number").asString()))
+                .doesNotContain("0120");
+        assertThat(read(viewer, CHARTS).at("/copies/0/changed").asInt()).isEqualTo(1);
+    }
+
+    // Characters, as people count them: 80 of them fit, emoji too; 81 do not.
+    @Test
+    void aNameOfEightyCharactersFits() {
+        var emoji = "🚲".repeat(80);
+        assertThat(copy(owner, "{\"fromStandard\": \"SKR03\", \"name\": \"" + emoji + "\"}"))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(copy(owner, "{\"fromStandard\": \"SKR03\", \"name\": \"" + "x".repeat(81) + "\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    // A copy is not deleted while it is being chosen: the delete waits for the choice, and then refuses.
+    @Test
+    void aDeleteWaitsForAChoiceUnderWay() throws Exception {
+        var id = copyId("Werkstatt");
+        superuser.sql("begin").update();
+        superuser
+                .sql("select pg_advisory_xact_lock(hashtextextended('chart:' || cast(? as text), 0))")
+                .param(organization)
+                .query((row, number) -> 0)
+                .single();
+        superuser
+                .sql("insert into organization_charts (tenant_id, copy_id) values (?, ?)")
+                .params(organization, id)
+                .update();
+        var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            var later = pool.submit(() -> delete(owner, id));
+            // Long enough for the delete to go through, were it not held.
+            Thread.sleep(500);
+            assertThat(later.isDone()).isFalse();
+            superuser.sql("commit").update();
+            assertThat(later.get(30, java.util.concurrent.TimeUnit.SECONDS)).hasStatus(HttpStatus.CONFLICT);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test
