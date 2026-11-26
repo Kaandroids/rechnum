@@ -1,0 +1,156 @@
+import { ComponentFixture } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { settle, text } from '../auth/testing';
+import { VIEWER } from '../organization/testing';
+import { Charts } from './charts';
+import { CHART_IN_USE, CHARTS, charts, renderPage } from './testing';
+
+describe('Charts', () => {
+  async function loaded(
+    details: Parameters<typeof charts>[0] = {},
+    inUse: object = { chart: 'SKR03' },
+    permissions?: Parameters<typeof renderPage>[1],
+  ) {
+    const opened = await renderPage(Charts, permissions);
+    opened.http.expectOne(CHARTS).flush(charts(details));
+    opened.http.expectOne(CHART_IN_USE).flush(inUse);
+    await settle(opened.fixture);
+    return opened;
+  }
+
+  function button(fixture: ComponentFixture<unknown>, label: string): HTMLElement | undefined {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('a, button'),
+    ).find(
+      (each) => each.getAttribute('aria-label') === label || each.textContent?.trim() === label,
+    );
+  }
+
+  it('lists the standards and the copies, the one in use marked', async () => {
+    const { fixture } = await loaded(
+      {},
+      { chart: null, copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } },
+    );
+
+    expect(text(fixture)).toContain('Standards of rechnum');
+    expect(text(fixture)).toContain('1,093 accounts, not changed.');
+    expect(text(fixture)).toContain('Coming soon');
+    expect(text(fixture)).toContain('Copy of SKR 03 · 1 changed · 1 of your own · 1 not used');
+    expect(button(fixture, 'View and adapt: SKR 03 Fahrradwerkstatt')?.getAttribute('href')).toBe(
+      '/charts/copies/copy-1',
+    );
+    expect(button(fixture, 'View: SKR 03')?.getAttribute('href')).toBe('/charts/standards/SKR03');
+    // SKR 04 has no standard yet: neither viewed nor copied.
+    expect(button(fixture, 'View: SKR 04')).toBeUndefined();
+    const used = (fixture.nativeElement as HTMLElement).querySelectorAll('.bg-ink');
+    expect(used.length).toBe(1);
+  });
+
+  it('says there is no copy yet', async () => {
+    const { fixture } = await loaded({ copies: [] });
+
+    expect(text(fixture)).toContain(
+      'No copy yet. Copy a standard to adapt accounts or add your own.',
+    );
+  });
+
+  it('copies a standard with a name of its own, then opens the copy', async () => {
+    const { fixture, http } = await loaded({ copies: [] });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    button(fixture, 'Copy: SKR 03')!.click();
+    await settle(fixture);
+    const dialog = document.querySelector('app-copy-name-dialog')!;
+    const name = dialog.querySelector<HTMLInputElement>('[data-field="copy-name"]')!;
+    expect(name.value).toBe('SKR 03 – copy');
+    name.value = 'Werkstatt';
+    name.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+
+    const request = http.expectOne({ url: `${CHARTS}/copies`, method: 'POST' });
+    expect(request.request.body).toEqual({ fromStandard: 'SKR03', name: 'Werkstatt' });
+    request.flush({
+      id: 'copy-2',
+      name: 'Werkstatt',
+      standard: 'SKR03',
+      changed: 0,
+      own: 0,
+      unused: 0,
+    });
+    await settle(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/charts/copies', 'copy-2']);
+  });
+
+  it('says a name another copy has, and keeps the dialog open', async () => {
+    const { fixture, http } = await loaded();
+
+    button(fixture, 'Copy: SKR 03')!.click();
+    await settle(fixture);
+    document.querySelector<HTMLButtonElement>('app-copy-name-dialog button[type=submit]')!.click();
+    await settle(fixture);
+    http.expectOne(`${CHARTS}/copies`).flush(null, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(document.querySelector('app-copy-name-dialog')?.textContent).toContain(
+      'Another copy has this name.',
+    );
+  });
+
+  it('offers a member who may not change them to view only', async () => {
+    const { fixture } = await loaded({}, { chart: 'SKR03' }, VIEWER);
+
+    expect(button(fixture, 'Copy: SKR 03')).toBeUndefined();
+    expect(button(fixture, 'View: SKR 03 Fahrradwerkstatt')).toBeDefined();
+  });
+
+  it('says it when the charts cannot be loaded, and tries again', async () => {
+    const { fixture, http } = await renderPage(Charts);
+    expect(text(fixture)).toContain('Loading the charts of accounts…');
+    http.expectOne(CHARTS).flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne(CHART_IN_USE).flush({ chart: null });
+    await settle(fixture);
+    expect(text(fixture)).toContain('The charts of accounts could not be loaded.');
+
+    button(fixture, 'Try again')!.click();
+    await settle(fixture);
+    http.expectOne(CHARTS).flush(charts());
+    http.expectOne(CHART_IN_USE).flush({ chart: 'SKR03' });
+    await settle(fixture);
+    expect(text(fixture)).toContain('Your copies');
+  });
+
+  it('says a copy not changed yet, and why a copy could not be made', async () => {
+    const { fixture, http } = await loaded({
+      copies: [{ id: 'copy-3', name: 'Neu', standard: 'SKR03', changed: 0, own: 0, unused: 0 }],
+    });
+    expect(text(fixture)).toContain('Copy of SKR 03 · Not changed yet');
+
+    for (const [status, said] of [
+      [403, 'You may no longer change the charts of accounts of this organization.'],
+      [500, 'The copy could not be saved.'],
+    ] as const) {
+      button(fixture, 'Copy: SKR 03')!.click();
+      await settle(fixture);
+      const dialog = document.querySelector('app-copy-name-dialog')!;
+      const name = dialog.querySelector<HTMLInputElement>('[data-field="copy-name"]')!;
+      name.value = ' ';
+      name.dispatchEvent(new Event('input'));
+      dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      await settle(fixture);
+      expect(dialog.textContent).toContain('Please give a name.');
+      name.value = 'Werkstatt';
+      name.dispatchEvent(new Event('input'));
+      dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      await settle(fixture);
+      http.expectOne(`${CHARTS}/copies`).flush(null, { status, statusText: 'No' });
+      await settle(fixture);
+      await settle(fixture);
+      expect(dialog.textContent).toContain(said);
+      dialog.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+      await settle(fixture);
+    }
+  });
+});

@@ -1,0 +1,456 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { settle, text } from '../auth/testing';
+import { VIEWER } from '../organization/testing';
+import { ChartView } from './chart-view';
+import {
+  account,
+  ACCOUNTS,
+  CHART_IN_USE,
+  CHARTS,
+  charts,
+  COPY_ACCOUNTS,
+  OWNER,
+  renderPage,
+} from './testing';
+
+describe('ChartView', () => {
+  const COPY = `${CHARTS}/copies/copy-1`;
+
+  async function standard(permissions = OWNER, inUse: object = { chart: 'SKR03' }) {
+    const opened = await renderPage(ChartView, permissions, { chart: 'SKR03' });
+    opened.http.expectOne(`${CHARTS}/standards/SKR03/accounts`).flush(ACCOUNTS);
+    opened.http.expectOne(CHART_IN_USE).flush(inUse);
+    await settle(opened.fixture);
+    return opened;
+  }
+
+  async function copy(
+    permissions = OWNER,
+    inUse: object = { chart: 'SKR03' },
+    accounts = COPY_ACCOUNTS,
+  ) {
+    const opened = await renderPage(ChartView, permissions, { id: 'copy-1' });
+    opened.http.expectOne(CHARTS).flush(charts());
+    opened.http.expectOne(`${COPY}/accounts`).flush(accounts);
+    opened.http.expectOne(CHART_IN_USE).flush(inUse);
+    await settle(opened.fixture);
+    return opened;
+  }
+
+  function host(fixture: ComponentFixture<unknown>): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function button(
+    fixture: ComponentFixture<unknown>,
+    label: string,
+  ): HTMLButtonElement | undefined {
+    return Array.from(host(fixture).querySelectorAll('button')).find(
+      (each) => each.getAttribute('aria-label') === label || each.textContent?.trim() === label,
+    );
+  }
+
+  function line(fixture: ComponentFixture<unknown>, number: string): HTMLButtonElement {
+    return host(fixture).querySelector(`[data-account="${number}"]`)!;
+  }
+
+  async function menu(fixture: ComponentFixture<unknown>, trigger: HTMLElement, item: string) {
+    trigger.click();
+    await settle(fixture);
+    Array.from(document.querySelectorAll<HTMLElement>('[uimenuitem], [role=menuitem]'))
+      .find((each) => each.textContent?.trim() === item)!
+      .click();
+    await settle(fixture);
+  }
+
+  // A standard is read only: opened, an account says what the analysis reads of it.
+  it('shows a standard read only, an account opening under its line', async () => {
+    const { fixture } = await standard();
+
+    expect(text(fixture)).toContain('The standard of rechnum cannot be changed.');
+    expect(text(fixture)).toContain('Your company uses it');
+    expect(button(fixture, 'Add an account')).toBeUndefined();
+    expect(button(fixture, 'Actions: 4930 Bürobedarf')).toBeUndefined();
+    expect(button(fixture, 'Use as chart of accounts')).toBeUndefined();
+
+    line(fixture, '4930').click();
+    await settle(fixture);
+    expect(line(fixture, '4930').getAttribute('aria-expanded')).toBe('true');
+    const details = host(fixture).querySelector('#account-4930')!.textContent!.replace(/\s+/g, ' ');
+    expect(details).toContain('Verbrauchsmaterial für das Büro.');
+    expect(details).toContain('Papier, Toner');
+    expect(details).toContain('Drucker (0420)');
+    expect(details).toContain('Expense · for incoming invoices');
+    expect(details).toContain('From the standard SKR 03');
+    line(fixture, '4930').click();
+    await settle(fixture);
+    expect(host(fixture).querySelector('#account-4930')).toBeNull();
+  });
+
+  it('searches by number or name and filters by category', async () => {
+    const { fixture } = await standard();
+    const search = host(fixture).querySelector<HTMLInputElement>('input[type=search]')!;
+
+    search.value = 'büro';
+    search.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(text(fixture)).toContain('2 of 4 accounts');
+    search.value = '84';
+    search.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(text(fixture)).toContain('Erlöse 19 % USt');
+    search.value = 'Reise';
+    search.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(text(fixture)).toContain('No account fits this search.');
+
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    button(fixture, 'Revenue 1')?.click();
+    Array.from(host(fixture).querySelectorAll<HTMLButtonElement>('[aria-pressed]'))
+      .find((each) => each.textContent?.includes('Revenue'))!
+      .click();
+    await settle(fixture);
+    expect(text(fixture)).toContain('1 of 4 accounts');
+  });
+
+  it('uses a chart not in use', async () => {
+    const { fixture, http } = await standard(OWNER, {
+      chart: null,
+      copy: { id: 'copy-1', name: 'Werkstatt' },
+    });
+
+    button(fixture, 'Use as chart of accounts')!.click();
+    await settle(fixture);
+    const request = http.expectOne({ url: CHART_IN_USE, method: 'PUT' });
+    expect(request.request.body).toEqual({ chart: 'SKR03' });
+    request.flush({ chart: 'SKR03' });
+    await settle(fixture);
+
+    expect(button(fixture, 'Use as chart of accounts')).toBeUndefined();
+    expect(text(fixture)).toContain('SKR 03 is in use now.');
+  });
+
+  // A copy's accounts marked; changed in a dialog, the answer replacing the line.
+  it('changes an account of a copy in a dialog', async () => {
+    const { fixture, http } = await copy();
+    expect(text(fixture)).toContain('Changed');
+    expect(text(fixture)).toContain('Own account');
+    expect(text(fixture)).toContain('Not used');
+
+    line(fixture, '4930').click();
+    await settle(fixture);
+    button(fixture, 'Edit: 4930 Bürobedarf und Druckerzubehör')!.click();
+    await settle(fixture);
+    const dialog = document.querySelector('app-account-dialog')!;
+    const description = dialog.querySelector<HTMLTextAreaElement>('[data-field="description"]')!;
+    description.value = 'Nur Druckerzubehör.';
+    description.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+
+    const request = http.expectOne({ url: `${COPY}/accounts/4930`, method: 'PUT' });
+    expect(request.request.body).toEqual({
+      name: 'Bürobedarf und Druckerzubehör',
+      category: 'EXPENSE',
+      description: 'Nur Druckerzubehör.',
+      fitsFor: ['Papier', 'Toner'],
+      notFor: ['Drucker (0420)'],
+    });
+    request.flush(
+      account({
+        name: 'Bürobedarf und Druckerzubehör',
+        description: 'Nur Druckerzubehör.',
+        changed: true,
+      }),
+    );
+    await settle(fixture);
+    await settle(fixture);
+    expect(document.querySelector('app-account-dialog')).toBeNull();
+    expect(host(fixture).querySelector('#account-4930')?.textContent).toContain(
+      'Nur Druckerzubehör.',
+    );
+  });
+
+  it('adds an account of its own, its number once', async () => {
+    const { fixture, http } = await copy();
+
+    button(fixture, 'Add an account')!.click();
+    await settle(fixture);
+    const dialog = document.querySelector('app-account-dialog')!;
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+    expect(dialog.textContent).toContain('Please give a four-digit account number.');
+    http.expectNone(`${COPY}/accounts`);
+
+    const type = (field: string, value: string) => {
+      const input = dialog.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+        `[data-field="${field}"]`,
+      )!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    type('number', '4989');
+    type('name', 'Ketten');
+    type('description', 'Ketten für Fahrräder.');
+    type('fits-for', 'Kette 8-fach\n\nKettenschloss');
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+
+    const request = http.expectOne({ url: `${COPY}/accounts`, method: 'POST' });
+    expect(request.request.body).toEqual({
+      number: '4989',
+      name: 'Ketten',
+      category: 'EXPENSE',
+      description: 'Ketten für Fahrräder.',
+      fitsFor: ['Kette 8-fach', 'Kettenschloss'],
+      notFor: [],
+    });
+    request.flush(null, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+    await settle(fixture);
+    expect(dialog.textContent).toContain('This copy has this account number already.');
+  });
+
+  it('marks an account as not used, sets one back to the standard, and removes one of its own after asking', async () => {
+    const { fixture, http } = await copy();
+
+    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    const used = http.expectOne({ url: `${COPY}/accounts/4985/unused`, method: 'PUT' });
+    expect(used.request.body).toEqual({ unused: false });
+    used.flush(account({ number: '4985', name: 'Werkzeuge' }));
+    await settle(fixture);
+    expect(text(fixture)).toContain('4985 is proposed again.');
+
+    await menu(
+      fixture,
+      button(fixture, 'Actions: 4930 Bürobedarf und Druckerzubehör')!,
+      'Back to the standard',
+    );
+    http.expectOne({ url: `${COPY}/accounts/4930/changes`, method: 'DELETE' }).flush(account());
+    await settle(fixture);
+    expect(text(fixture)).toContain('4930 is as the standard again.');
+
+    await menu(fixture, button(fixture, 'Actions: 4989 Fahrradzubehör Werkstatt')!, 'Remove');
+    const asking = document.querySelector('ui-confirm-dialog')!;
+    expect(asking.textContent).toContain('Remove account 4989?');
+    Array.from(asking.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Remove')!
+      .click();
+    await settle(fixture);
+    http
+      .expectOne({ url: `${COPY}/accounts/4989`, method: 'DELETE' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    await settle(fixture);
+    expect(line(fixture, '4989')).toBeNull();
+  });
+
+  it('renames the copy, copies it, and deletes it after asking', async () => {
+    const { fixture, http } = await copy();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const actions = () => host(fixture).querySelector<HTMLButtonElement>('#copy-actions')!;
+
+    await menu(fixture, actions(), 'Rename');
+    const name = document.querySelector<HTMLInputElement>('[data-field="copy-name"]')!;
+    name.value = 'Werkstatt Berlin';
+    name.dispatchEvent(new Event('input'));
+    document.querySelector<HTMLButtonElement>('app-copy-name-dialog button[type=submit]')!.click();
+    await settle(fixture);
+    http
+      .expectOne({ url: COPY, method: 'PUT' })
+      .flush({ ...charts().copies[0], name: 'Werkstatt Berlin' });
+    await settle(fixture);
+    await settle(fixture);
+    expect(host(fixture).querySelector('h1')?.textContent).toContain('Werkstatt Berlin');
+
+    await menu(fixture, actions(), 'Delete');
+    Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
+      .find((each) => each.textContent?.trim() === 'Delete')!
+      .click();
+    await settle(fixture);
+    http
+      .expectOne({ url: COPY, method: 'DELETE' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    await settle(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/charts']);
+  });
+
+  // The copy in use is not deleted; a member who may not change it views it only.
+  it('offers no delete of the copy in use, and no change to a member who may not', async () => {
+    const inUse = await copy(OWNER, {
+      chart: null,
+      copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' },
+    });
+    expect(text(inUse.fixture)).toContain('The chart in use cannot be deleted.');
+    inUse.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const viewer = await copy(VIEWER);
+    expect(button(viewer.fixture, 'Add an account')).toBeUndefined();
+    expect(button(viewer.fixture, 'Actions: 4930 Bürobedarf und Druckerzubehör')).toBeUndefined();
+  });
+
+  it('keeps a long name on its line, and says a chart that is gone', async () => {
+    const long =
+      'Aufwendungen für Kleinteile, Verschleißmaterial und Ersatzteile der Werkstatt für Lastenräder';
+    const shown = await copy(OWNER, { chart: 'SKR03' }, [
+      ...COPY_ACCOUNTS,
+      account({ number: '4998', name: long, own: true }),
+    ]);
+    expect(text(shown.fixture)).toContain(long);
+    shown.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const { fixture, http } = await renderPage(ChartView, OWNER, { id: 'copy-9' });
+    http.expectOne(CHARTS).flush(charts());
+    http
+      .expectOne(`${CHARTS}/copies/copy-9/accounts`)
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    http.expectOne(CHART_IN_USE).flush({ chart: 'SKR03' });
+    await settle(fixture);
+    expect(text(fixture)).toContain('This chart of accounts does not exist, or it was deleted.');
+  });
+
+  // A copy not in use says so; copied, it is copied with what it changed.
+  it('says a copy not in use, filters what it changed, and copies it with its changes', async () => {
+    const { fixture, http } = await copy();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    expect(text(fixture)).toContain('Your company does not use it; changes count once you use it.');
+    Array.from(host(fixture).querySelectorAll<HTMLButtonElement>('[aria-pressed]'))
+      .find((each) => each.textContent?.includes('Changed or own'))!
+      .click();
+    await settle(fixture);
+    expect(text(fixture)).toContain('2 of 5 accounts');
+    line(fixture, '4989').click();
+    await settle(fixture);
+    expect(host(fixture).querySelector('#account-4989')?.textContent).toContain(
+      'Account of your own',
+    );
+
+    await menu(fixture, host(fixture).querySelector<HTMLButtonElement>('#copy-actions')!, 'Copy');
+    expect(document.querySelector<HTMLInputElement>('[data-field="copy-name"]')!.value).toBe(
+      'SKR 03 Fahrradwerkstatt – copy',
+    );
+    document.querySelector<HTMLButtonElement>('app-copy-name-dialog button[type=submit]')!.click();
+    await settle(fixture);
+    const request = http.expectOne({ url: `${CHARTS}/copies`, method: 'POST' });
+    expect(request.request.body).toEqual({
+      fromCopy: 'copy-1',
+      name: 'SKR 03 Fahrradwerkstatt – copy',
+    });
+    request.flush({ ...charts().copies[0], id: 'copy-2' });
+    await settle(fixture);
+    expect(navigate).toHaveBeenCalledWith(['/charts/copies', 'copy-2']);
+  });
+
+  // What went wrong, said where it happened: rights gone, the copy in use, or the server.
+  it('says why a change was not saved', async () => {
+    const { fixture, http } = await copy();
+    const toast = () => host(fixture).querySelector('ui-toast')?.textContent ?? '';
+
+    button(fixture, 'Use as chart of accounts')!.click();
+    await settle(fixture);
+    http
+      .expectOne({ url: CHART_IN_USE, method: 'PUT' })
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+    expect(toast()).toContain(
+      'You may no longer change the charts of accounts of this organization.',
+    );
+
+    await menu(fixture, host(fixture).querySelector<HTMLButtonElement>('#copy-actions')!, 'Delete');
+    Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
+      .find((each) => each.textContent?.trim() === 'Delete')!
+      .click();
+    await settle(fixture);
+    http
+      .expectOne({ url: COPY, method: 'DELETE' })
+      .flush(null, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+    await settle(fixture);
+    expect(toast()).toContain('The chart in use cannot be deleted.');
+
+    await menu(
+      fixture,
+      button(fixture, 'Actions: 4930 Bürobedarf und Druckerzubehör')!,
+      'Back to the standard',
+    );
+    http
+      .expectOne(`${COPY}/accounts/4930/changes`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    expect(toast()).toContain('The change could not be saved.');
+
+    await menu(fixture, button(fixture, 'Actions: 4989 Fahrradzubehör Werkstatt')!, 'Remove');
+    Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
+      .find((each) => each.textContent?.trim() === 'Remove')!
+      .click();
+    await settle(fixture);
+    http
+      .expectOne({ url: `${COPY}/accounts/4989`, method: 'DELETE' })
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    await settle(fixture);
+    expect(line(fixture, '4989')).not.toBeNull();
+  });
+
+  it('says it when a standard cannot be loaded', async () => {
+    const { fixture, http } = await renderPage(ChartView, OWNER, { chart: 'SKR03' });
+    http
+      .expectOne(`${CHARTS}/standards/SKR03/accounts`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne(CHART_IN_USE).flush({ chart: 'SKR03' });
+    await settle(fixture);
+    expect(text(fixture)).toContain('The chart of accounts could not be loaded.');
+
+    button(fixture, 'Try again')!.click();
+    await settle(fixture);
+    http.expectOne(`${CHARTS}/standards/SKR03/accounts`).flush(ACCOUNTS);
+    http.expectOne(CHART_IN_USE).flush({ chart: null });
+    await settle(fixture);
+    expect(text(fixture)).toContain('Your company uses another chart of accounts.');
+  });
+
+  // The dialog says where an account comes from, and what it needs before it is sent.
+  it('says in the dialog where an account comes from and what it needs', async () => {
+    const { fixture } = await copy();
+
+    line(fixture, '4989').click();
+    await settle(fixture);
+    button(fixture, 'Edit: 4989 Fahrradzubehör Werkstatt')!.click();
+    await settle(fixture);
+    let dialog = document.querySelector('app-account-dialog')!;
+    expect(dialog.textContent).toContain('An account of your own.');
+    const name = dialog.querySelector<HTMLInputElement>('[data-field="name"]')!;
+    name.value = ' ';
+    name.dispatchEvent(new Event('input'));
+    const description = dialog.querySelector<HTMLTextAreaElement>('[data-field="description"]')!;
+    description.value = '';
+    description.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLInputElement>('[data-category="REVENUE"]')!.click();
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+    expect(dialog.textContent).toContain('Please give the name.');
+    expect(dialog.textContent).toContain('Applies for outgoing invoices.');
+    name.value = 'Ketten';
+    name.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+    expect(dialog.textContent).toContain('Please say what the account is for.');
+    dialog.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    await settle(fixture);
+
+    line(fixture, '1576').click();
+    await settle(fixture);
+    button(fixture, 'Edit: 1576 Abziehbare Vorsteuer 19 %')!.click();
+    await settle(fixture);
+    dialog = document.querySelector('app-account-dialog')!;
+    expect(dialog.textContent).toContain('From the standard.');
+    expect(dialog.textContent).toContain('Yes. The VAT is in the account');
+    expect(dialog.textContent).toContain('for incoming and outgoing invoices');
+  });
+});

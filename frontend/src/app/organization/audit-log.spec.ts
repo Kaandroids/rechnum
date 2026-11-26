@@ -386,6 +386,9 @@ describe('AuditLog', () => {
           entry(3, '2026-11-26T07:30:00Z', 'chart.copy_deleted', {
             newValue: { fields: ['name', 'standard'] },
           }),
+          entry(2, '2026-11-26T07:15:00Z', 'chart.account_changed', {
+            newValue: { fields: ['4930.name'] },
+          }),
         ],
         next: null,
       });
@@ -413,6 +416,7 @@ describe('AuditLog', () => {
       expect(sentence(5)).toContain('copied a chart of accounts.');
       expect(sentence(4)).toContain('renamed a copy of a chart of accounts.');
       expect(sentence(3)).toContain('deleted a copy of a chart of accounts.');
+      expect(sentence(2)).toContain('changed an account of a copy of a chart of accounts.');
       details(fixture, 5).button.click();
       await settle(fixture);
       expect(details(fixture, 5).panel?.textContent).toContain('Changed: Name, Standard');
