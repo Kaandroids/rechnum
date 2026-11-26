@@ -126,7 +126,7 @@ What each sample is for: [tools/sample-documents](tools/sample-documents/README.
 | -------------- | -------------------------------------------------------------------------------------------- |
 | `backend/`     | Spring Boot 4.1, Java 25, Maven wrapper. Conventions: [backend/CLAUDE.md](backend/CLAUDE.md) |
 | `frontend/`    | Angular 22, Tailwind CSS. Conventions: [frontend/CLAUDE.md](frontend/CLAUDE.md)              |
-| `compose.yaml` | Local PostgreSQL 18, Redis 8, Mailpit and fake-gcs-server (Cloud Storage)                    |
+| `compose.yaml` | Local PostgreSQL 18 with pgvector, Redis 8, Mailpit and fake-gcs-server (Cloud Storage)      |
 | `infra/`       | Database roles for local development and tests                                               |
 | `docs/`        | Architecture and flow diagrams, decisions (`adr/`), product definition (`product/`)          |
 | `tools/`       | Sample documents for the analysis, and `ask-model.sh` to record the model's answers to them  |
