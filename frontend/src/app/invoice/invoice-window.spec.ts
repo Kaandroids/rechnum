@@ -128,6 +128,7 @@ function positions(sumDoubts: string[] = []): InvoiceDetail {
     ...invoice,
     values: [
       ...invoice.values,
+      value('amountsAre', 'netto', { value: 'NET' }),
       value('positions[0].description', 'Kopierpapier A4, 80 g/m², 500 Blatt'),
       value('positions[0].quantity', '10', { value: '10' }),
       value('positions[0].unit', 'Pak.'),
@@ -329,7 +330,7 @@ describe('InvoiceWindow', () => {
       expect(text(window().querySelector('p[role=status].sr-only')!)).toBe('Marked on page 1.');
     });
 
-    it('says what is to check on a position and on their sum, though not as to check on the invoice', async () => {
+    it('says what is to check on a position and on their sum, and counts it on the invoice', async () => {
       const { http } = await open();
       await loaded(http, positions(['POSITIONS_DO_NOT_ADD_UP']));
 
@@ -351,17 +352,242 @@ describe('InvoiceWindow', () => {
       expect(text(document.getElementById('details-positionsSum')!)).toContain(
         "The positions add up to €1,242.90, which does not make the invoice's amounts",
       );
-      // Not counted until a person can correct them (#452): only call B's wrong sum is to check.
-      expect(button('1 to check: go to it')).toBeDefined();
+      // As any value (#452): call B's wrong sum, the position's quantity and their sum.
+      expect(button('3 to check: go to the next value')).toBeDefined();
     });
 
-    // Not changed by hand until #452.
-    it('offers no way to change the positions yet', async () => {
-      const { http } = await open(SUMMARY, ACCOUNTANT);
-      await loaded(http, positions());
+    // Changed, added and removed in the window (#452, design canvas version 177).
+    describe('changing them', () => {
+      const VALUES = `${INVOICE}/values`;
 
-      expect(document.getElementById('edit-positions')).toBeNull();
-      expect(document.getElementById('edit-amounts')).not.toBeNull();
+      async function editor(invoice: InvoiceDetail = positions()) {
+        const opened = await open(SUMMARY, ACCOUNTANT);
+        await loaded(opened.http, invoice);
+        head('positions').click();
+        await settle();
+        return opened;
+      }
+
+      function dialog(): HTMLElement | null {
+        return document.querySelector('app-position-dialog');
+      }
+
+      function part(name: string): HTMLInputElement {
+        return dialog()!.querySelector<HTMLInputElement>(`[data-part="${name}"]`)!;
+      }
+
+      function typeInto(name: string, text: string) {
+        part(name).value = text;
+        part(name).dispatchEvent(new Event('input'));
+      }
+
+      async function saveDialog() {
+        dialog()!.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+        await settle();
+      }
+
+      async function openLine(index: number) {
+        document.querySelector<HTMLButtonElement>(`#value-position-${index} button`)!.click();
+        await settle();
+      }
+
+      it('changes a position in a dialog, sending only what changed', async () => {
+        const { http } = await editor();
+        await openLine(0);
+
+        button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt').click();
+        await settle();
+
+        expect(text(dialog()!)).toContain('Change position 1');
+        expect(part('description').value).toBe('Kopierpapier A4, 80 g/m², 500 Blatt');
+        expect(part('unitPrice').value).toBe('4,29 €');
+        expect(part('rate').value).toBe('19 %');
+        typeInto('quantity', '12');
+        await settle();
+        // Computed as the analysis computes one the document leaves out.
+        expect(text(dialog()!)).toContain('€51.48');
+        await saveDialog();
+
+        const request = http.expectOne({ url: VALUES, method: 'PATCH' });
+        // A new quantity takes the amount from it: the printed one no longer belongs to the line.
+        expect(request.request.body).toEqual({
+          values: { 'positions[0].quantity': '12', 'positions[0].amount': '' },
+        });
+        request.flush(positions());
+        await settle();
+        await settle();
+
+        expect(dialog()).toBeNull();
+        expect(text(window().querySelector('p[role=status].sr-only')!)).toBe(
+          'The position is saved.',
+        );
+      });
+
+      it('adds a position after every one there, once its description, quantity and price are given', async () => {
+        const { http } = await editor();
+
+        button('Add a position').click();
+        await settle();
+        expect(text(dialog()!)).toContain('Add a position');
+        await saveDialog();
+
+        expect(text(dialog()!)).toContain('Please give the description.');
+        expect(text(dialog()!)).toContain('Please give the quantity as a number, such as 3.');
+        expect(text(dialog()!)).toContain('Please give the unit price as a number, such as 58,90.');
+        expect(document.activeElement).toBe(part('description'));
+        http.expectNone(VALUES);
+
+        typeInto('description', 'Toner');
+        typeInto('quantity', '2');
+        typeInto('unitPrice', 'zwei');
+        await saveDialog();
+        expect(text(dialog()!)).toContain('Please give the unit price as a number, such as 58,90.');
+        typeInto('unitPrice', '1.234,50');
+        await saveDialog();
+
+        expect(http.expectOne(VALUES).request.body).toEqual({
+          values: {
+            'positions[2].description': 'Toner',
+            'positions[2].quantity': '2',
+            'positions[2].unitPrice': '1.234,50',
+          },
+        });
+      });
+
+      it('removes a position after asking, as not on the invoice', async () => {
+        const { http } = await editor();
+        await openLine(1);
+
+        button('Remove position 2: Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD').click();
+        await settle();
+        const asking = document.querySelector('ui-confirm-dialog')!;
+        expect(text(asking)).toContain('Remove position 2?');
+        Array.from(asking.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Remove')!
+          .click();
+        await settle();
+
+        const request = http.expectOne(VALUES);
+        expect(request.request.body).toEqual({
+          values: {
+            'positions[1].description': '',
+            'positions[1].quantity': '',
+            'positions[1].unit': '',
+            'positions[1].unitPrice': '',
+            'positions[1].discount': '',
+            'positions[1].amount': '',
+            'positions[1].rate': '',
+          },
+        });
+        request.flush(positions());
+        await settle();
+        await settle();
+        expect(text(window().querySelector('p[role=status].sr-only')!)).toBe(
+          'The position is removed.',
+        );
+      });
+
+      it('sends nothing when asked not to remove it', async () => {
+        const { http } = await editor();
+        await openLine(1);
+
+        button('Remove position 2: Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD').click();
+        await settle();
+        Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
+          .find((each) => each.textContent?.trim() === 'Cancel')!
+          .click();
+        await settle();
+
+        http.expectNone(VALUES);
+      });
+
+      it('keeps what was typed when it cannot be saved, and says why', async () => {
+        const { http } = await editor();
+        await openLine(0);
+        button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt').click();
+        await settle();
+        typeInto('description', 'Druckerpapier');
+        await saveDialog();
+
+        http.expectOne(VALUES).flush(null, { status: 500, statusText: 'Server Error' });
+        await settle();
+        await settle();
+
+        expect(text(dialog()!)).toContain(
+          'The changes could not be saved. Please try again in a few minutes.',
+        );
+        expect(part('description').value).toBe('Druckerpapier');
+      });
+
+      it('saves nothing when nothing changed', async () => {
+        const { http } = await editor();
+        await openLine(0);
+        button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt').click();
+        await settle();
+        await saveDialog();
+
+        http.expectNone(VALUES);
+        expect(dialog()).toBeNull();
+        expect(text(window().querySelector('ui-toast')!)).toBe(
+          'Nothing has changed, so nothing was saved.',
+        );
+      });
+
+      it('marks a position a person changed, without how sure the analysis was', async () => {
+        const invoice = positions();
+        await editor({
+          ...invoice,
+          changes: [
+            {
+              field: 'positions[0].description',
+              changedAt: '2026-11-25T10:00:00Z',
+              changedBy: { firstName: 'Anna', lastName: 'Neumann' },
+              enteredByHand: false,
+            },
+          ],
+        });
+
+        expect(row('position-0')).toBe(
+          'Kopierpapier A4, 80 g/m², 500 Blatt 42,90 € ✎ Changed by hand',
+        );
+      });
+
+      it('offers a viewer no change, nor anyone on a checked invoice', async () => {
+        const { http } = await open(SUMMARY, VIEWER);
+        await loaded(http, positions());
+        head('positions').click();
+        await settle();
+        await openLine(0);
+
+        expect(document.getElementById('add-position')).toBeNull();
+        expect(text(document.getElementById('details-position-0')!)).not.toContain('Edit');
+        // As the other groups' edit, the positions have no group-wide one.
+        expect(document.getElementById('edit-positions')).toBeNull();
+      });
+
+      it('offers no change on a checked invoice', async () => {
+        await editor({
+          ...positions(),
+          checked: { by: { firstName: 'Anna', lastName: 'Neumann' }, at: '2026-11-24T10:00:00Z' },
+        });
+        await openLine(0);
+
+        expect(document.getElementById('add-position')).toBeNull();
+        expect(text(document.getElementById('details-position-0')!)).not.toContain('Remove');
+      });
+
+      it('shows the group once call C read the document, though it found none, to add them', async () => {
+        const invoice = amounts();
+        await editor({
+          ...invoice,
+          values: [...invoice.values, value('amountsAre', null, { value: 'NOT_PRINTED' })],
+        });
+
+        expect(text(document.getElementById('group-positions')!.parentElement!)).toContain(
+          'The analysis read no positions.',
+        );
+        expect(document.getElementById('add-position')).not.toBeNull();
+      });
     });
 
     it('has no group of positions for an invoice read before call C', async () => {

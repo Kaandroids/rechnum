@@ -1,0 +1,138 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { TestBed } from '@angular/core/testing';
+import { decimal, PositionDialog, PositionDialogData } from './position-dialog';
+
+describe('PositionDialog', () => {
+  function open(details: Partial<PositionDialogData> = {}) {
+    const close = vi.fn();
+    const save = vi.fn<PositionDialogData['save']>().mockResolvedValue(true);
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: DIALOG_DATA,
+          useValue: {
+            number: 3,
+            standing: {
+              description: 'Pauschale',
+              quantity: '',
+              unit: '',
+              unitPrice: '',
+              rate: '16%',
+            },
+            amount: '175,00 €',
+            gross: false,
+            currency: 'EUR',
+            locale: 'de',
+            save,
+            ...details,
+          } satisfies PositionDialogData,
+        },
+        { provide: DialogRef, useValue: { close } },
+      ],
+    });
+    const fixture = TestBed.createComponent(PositionDialog);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const part = (name: string) =>
+      element.querySelector<HTMLInputElement>(`[data-part="${name}"]`)!;
+    return {
+      element,
+      save,
+      close,
+      part,
+      type: (name: string, text: string) => {
+        part(name).value = text;
+        part(name).dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+      },
+      submit: async () => {
+        element.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      },
+      text: () => element.textContent!.replace(/\s+/g, ' '),
+    };
+  }
+
+  // A lump sum prints only its amount: that stands until a quantity and a price are given, and a rate
+  // printed otherwise than the three stays a choice as it stands.
+  it('keeps a line without quantity and price as it stands, with its own rate', async () => {
+    const dialog = open();
+
+    expect(dialog.text()).toMatch(/Net\s?175,00 €/);
+    expect(Array.from(dialog.element.querySelectorAll('option')).map((each) => each.value)).toEqual(
+      ['19 %', '7 %', '0 %', '16%', ''],
+    );
+    expect(dialog.part('rate').value).toBe('16%');
+    dialog.type('description', 'Anfahrtspauschale');
+    await dialog.submit();
+
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrtspauschale' });
+    expect(dialog.close).toHaveBeenCalled();
+  });
+
+  // Either given asks for the other: the amount comes from both.
+  it('asks for the unit price once a quantity is given', async () => {
+    const dialog = open();
+
+    dialog.type('quantity', '1');
+    await dialog.submit();
+
+    expect(dialog.text()).toContain('Please give the unit price as a number, such as 58,90.');
+    expect(dialog.save).not.toHaveBeenCalled();
+    dialog.type('unitPrice', '175');
+    await dialog.submit();
+    expect(dialog.save).toHaveBeenCalledWith({ quantity: '1', unitPrice: '175', amount: null });
+  });
+
+  it('names the price and the amount gross where the lines are', () => {
+    const dialog = open({ gross: true });
+
+    expect(dialog.text()).toContain('Unit price gross');
+    expect(dialog.text()).toContain('Gross');
+  });
+
+  it('says what keeps it from being saved, and stays open', async () => {
+    const dialog = open({
+      save: vi
+        .fn<PositionDialogData['save']>()
+        .mockResolvedValue('The changes could not be saved.'),
+    });
+
+    dialog.type('description', 'Anfahrt');
+    await dialog.submit();
+
+    expect(dialog.text()).toContain('The changes could not be saved.');
+    expect(dialog.close).not.toHaveBeenCalled();
+  });
+
+  it('a rate picked as none is not on the document', async () => {
+    const dialog = open();
+
+    dialog.part('rate').value = '';
+    dialog.part('rate').dispatchEvent(new Event('change'));
+    await dialog.submit();
+
+    expect(dialog.save).toHaveBeenCalledWith({ rate: null });
+  });
+});
+
+describe('decimal', () => {
+  it('reads a number as a person types it, in German or English', () => {
+    expect(decimal('3')).toBe(3);
+    expect(decimal('2,5')).toBe(2.5);
+    expect(decimal('58,90 €')).toBe(58.9);
+    expect(decimal('1.234,50')).toBe(1234.5);
+    expect(decimal('1.234')).toBe(1234);
+    expect(decimal('1,234.50')).toBe(1234.5);
+    expect(decimal('2.5')).toBe(2.5);
+    expect(decimal('-5,00')).toBe(-5);
+  });
+
+  it('reads nothing else', () => {
+    expect(decimal('')).toBeNull();
+    expect(decimal('zwei')).toBeNull();
+    expect(decimal('.,')).toBeNull();
+    expect(decimal('3 Stk.')).toBeNull();
+  });
+});
