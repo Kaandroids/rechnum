@@ -721,12 +721,6 @@
         <target>Wird hochgeladen … <ph id="0" equiv="progress" disp="upload.progress"/> %</target>
       </segment>
     </unit>
-    <unit id="1964171401994617657">
-      <segment state="translated">
-        <source>Make head office: <ph id="0" equiv="name" disp="site.name"/></source>
-        <target>Zum Hauptsitz machen: <ph id="0" equiv="name" disp="site.name"/></target>
-      </segment>
-    </unit>
     <unit id="204331462017240645">
       <segment state="translated">
         <source>Owners and administrators can manage members.</source>
@@ -2545,6 +2539,12 @@
         <target>Dieses Zeichen steht für mehr als eine Währung: Bitte vergleichen Sie es mit dem Beleg.</target>
       </segment>
     </unit>
+    <unit id="4888221177332005700">
+      <segment state="translated">
+        <source>Changed: <ph id="0" equiv="INTERPOLATION" disp="{{ fields }}"/></source>
+        <target>Geändert: <ph id="0" equiv="INTERPOLATION" disp="{{ fields }}"/></target>
+      </segment>
+    </unit>
     <unit id="488890027546751667">
       <segment state="translated">
         <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
@@ -3071,12 +3071,6 @@
       <segment state="translated">
         <source>Choose a new password</source>
         <target>Wählen Sie ein neues Passwort</target>
-      </segment>
-    </unit>
-    <unit id="4202788523463485576">
-      <segment state="translated">
-        <source>Changed</source>
-        <target>Geändert</target>
       </segment>
     </unit>
     <unit id="4203652128950847512">
@@ -3758,10 +3752,10 @@
         <target>Was die Zeichen bedeuten</target>
       </segment>
     </unit>
-    <unit id="6882895215543876584">
+    <unit id="8168708887084014800">
       <segment state="translated">
-        <source>Remove: <ph id="0" equiv="name" disp="site.name"/></source>
-        <target>Entfernen: <ph id="0" equiv="name" disp="site.name"/></target>
+        <source>Actions: <ph id="0" equiv="name" disp="site.name"/></source>
+        <target>Aktionen: <ph id="0" equiv="name" disp="site.name"/></target>
       </segment>
     </unit>
     <unit id="6891294705700176761">
@@ -4242,6 +4236,12 @@
       <segment state="translated">
         <source>VAT total</source>
         <target>Summe USt</target>
+      </segment>
+    </unit>
+    <unit id="7585826646011739428">
+      <segment state="translated">
+        <source>Edit</source>
+        <target>Bearbeiten</target>
       </segment>
     </unit>
     <unit id="758782614059773492">
@@ -4848,12 +4848,6 @@
       <segment state="translated">
         <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
         <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</target>
-      </segment>
-    </unit>
-    <unit id="8314512384422497235">
-      <segment state="translated">
-        <source>Edit: <ph id="0" equiv="name" disp="site.name"/></source>
-        <target>Bearbeiten: <ph id="0" equiv="name" disp="site.name"/></target>
       </segment>
     </unit>
     <unit id="8327427010096017">

@@ -605,11 +605,6 @@
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
       </segment>
     </unit>
-    <unit id="1964171401994617657">
-      <segment>
-        <source>Make head office: <ph id="0" equiv="name" disp="site.name"/></source>
-      </segment>
-    </unit>
     <unit id="204331462017240645">
       <segment>
         <source>Owners and administrators can manage members.</source>
@@ -2132,6 +2127,11 @@
         <source>This sign stands for more than one currency: please compare it with the document.</source>
       </segment>
     </unit>
+    <unit id="4888221177332005700">
+      <segment>
+        <source>Changed: <ph id="0" equiv="INTERPOLATION" disp="{{ fields }}"/></source>
+      </segment>
+    </unit>
     <unit id="488890027546751667">
       <segment>
         <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
@@ -2572,11 +2572,6 @@
     <unit id="4200328509857455180">
       <segment>
         <source>Choose a new password</source>
-      </segment>
-    </unit>
-    <unit id="4202788523463485576">
-      <segment>
-        <source>Changed</source>
       </segment>
     </unit>
     <unit id="4203652128950847512">
@@ -3150,9 +3145,9 @@
         <source>What the marks mean</source>
       </segment>
     </unit>
-    <unit id="6882895215543876584">
+    <unit id="8168708887084014800">
       <segment>
-        <source>Remove: <ph id="0" equiv="name" disp="site.name"/></source>
+        <source>Actions: <ph id="0" equiv="name" disp="site.name"/></source>
       </segment>
     </unit>
     <unit id="6891294705700176761">
@@ -3555,6 +3550,11 @@
     <unit id="7569746344981015008">
       <segment>
         <source>VAT total</source>
+      </segment>
+    </unit>
+    <unit id="7585826646011739428">
+      <segment>
+        <source>Edit</source>
       </segment>
     </unit>
     <unit id="758782614059773492">
@@ -4062,11 +4062,6 @@
     <unit id="2232429506523405129">
       <segment>
         <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
-      </segment>
-    </unit>
-    <unit id="8314512384422497235">
-      <segment>
-        <source>Edit: <ph id="0" equiv="name" disp="site.name"/></source>
       </segment>
     </unit>
     <unit id="8327427010096017">
