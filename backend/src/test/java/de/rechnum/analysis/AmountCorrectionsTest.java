@@ -50,6 +50,7 @@ class AmountCorrectionsTest {
         assertThat(corrected.at("/positions/1/description/text").asString()).isEqualTo("Toner");
         assertThat(corrected.at("/positions/1/amount").isNull()).isTrue();
         assertThat(corrected.get("cutOff").asBoolean()).isFalse();
+        assertThat(corrected.get("count").asInt()).isEqualTo(2);
         assertThat(places.at("/positions[1].description/status").asString()).isEqualTo(ReadingCorrections.BY_A_PERSON);
         // Changed only: still cut off.
         assertThat(corrections
@@ -67,6 +68,15 @@ class AmountCorrectionsTest {
         assertThat(corrections.changeable(withPositions))
                 .contains("positions[0].description", "positions[119].rate")
                 .doesNotContain("positions[120].description", "amountsAre", "count");
+        // Cut off at its most: as many again, for the rest a person adds.
+        var cutOff = json.createObjectNode();
+        var read = cutOff.putArray("positions");
+        for (var index = 0; index < PositionNormalisation.MOST; index++) {
+            read.addObject();
+        }
+        assertThat(corrections.changeable(cutOff))
+                .contains("positions[239].description")
+                .doesNotContain("positions[240].description");
         assertThat(corrections.changeable(json.readTree("{}"))).noneMatch(field -> field.startsWith("positions"));
     }
 }
