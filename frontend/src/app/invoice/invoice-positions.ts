@@ -1,5 +1,5 @@
 import { InvoiceDetail, InvoiceValue } from '../api';
-import { indices, ruleText } from './invoice-amounts';
+import { currencyOf, indices, ruleText } from './invoice-amounts';
 import { money } from './invoice-format';
 import type { ValueGroup, ValueRow } from './invoice-values';
 import type { PositionTexts } from './position-dialog';
@@ -8,14 +8,22 @@ import type { PositionTexts } from './position-dialog';
 const MARKED = ['description', 'unitPrice', 'amount'];
 
 /** The parts of a position call C reads (ADR 0052), in the order their doubts are said. */
-const PARTS = ['description', 'quantity', 'unit', 'unitPrice', 'discount', 'amount', 'rate'];
+export const POSITION_PARTS = [
+  'description',
+  'quantity',
+  'unit',
+  'unitPrice',
+  'discount',
+  'amount',
+  'rate',
+];
 
 /**
  * The invoice's positions as one group of the window (#451, design canvas version 177, "Rechnung ·
  * Positionen und Konten"): each item line in one row, its description and net amount, its quantity,
  * price and rate under it once opened, and the place of its line on the document. Their sum closes
  * the group, with what its check against the invoice's amounts found. None for an invoice call C
- * did not read: once it did, a person may add positions it did not find (#452).
+ * did not read; once it did, also without positions, as a person may add those it missed (#452).
  */
 export function positionsGroup(
   invoice: InvoiceDetail,
@@ -28,12 +36,13 @@ export function positionsGroup(
   const changes = new Set((invoice.changes ?? []).map((change) => change.field));
   const lines = indices(invoice, 'positions');
   const sum = computed.get('positionsSum');
-  if (lines.length === 0 && !sum && !read.has('amountsAre')) {
+  // The sum says call C read the document: also of none, so a person may add those it missed.
+  if (lines.length === 0 && !sum) {
     return null;
   }
   const rows: ValueRow[] = lines.map((index) => {
     const field = (part: string) => `positions[${index}].${part}`;
-    const values = PARTS.map((part) => read.get(field(part))).filter(
+    const values = POSITION_PARTS.map((part) => read.get(field(part))).filter(
       (value): value is InvoiceValue => value !== undefined,
     );
     const amount = read.get(field('amount'));
@@ -46,7 +55,7 @@ export function positionsGroup(
     });
     const label = (part: string, codes: string[]) =>
       say(codes).map((text) => `${partLabel(part)}: ${text}`);
-    const fields = PARTS.map(field);
+    const fields = POSITION_PARTS.map(field);
     const changed = fields.some((each) => changes.has(each));
     return {
       key: `position-${index}`,
@@ -61,7 +70,7 @@ export function positionsGroup(
       confidence:
         !changed && values.length > 0 ? Math.min(...values.map((value) => value.confidence)) : null,
       doubts: [
-        ...PARTS.flatMap((part) => label(part, read.get(field(part))?.doubts ?? [])),
+        ...POSITION_PARTS.flatMap((part) => label(part, read.get(field(part))?.doubts ?? [])),
         ...label('amount', madeAmount?.doubts ?? []),
       ],
       found: values.length > 0 && values.every((value) => !!value.place),
@@ -80,7 +89,8 @@ export function positionsGroup(
       computed: false,
     };
   });
-  if (sum) {
+  // No item lines and nothing to check: no sum to show, the group says none was read.
+  if (sum && (lines.length > 0 || sum.doubts.length > 0)) {
     const amounts = invoice.values.filter((value) => sum.from.includes(value.field));
     const total = money(Number(sum.value), currency, locale);
     rows.push({
@@ -106,13 +116,6 @@ export function positionsGroup(
   return { key: 'positions', label: $localize`:group of values:Positions`, rows };
 }
 
-/** The currency as the amounts show it: read, or computed from the total. */
-export function currencyOf(invoice: InvoiceDetail): string | undefined {
-  const find = (values: { field: string; value?: string | null }[]) =>
-    values.find((value) => value.field === 'amounts.currency')?.value ?? undefined;
-  return find(invoice.values) ?? find(invoice.computed ?? []);
-}
-
 /** The parts of a position as they stand, for a person to change; empty where none is given. */
 export function positionTexts(invoice: InvoiceDetail, index: number): PositionTexts {
   const printed = (part: string) =>
@@ -122,6 +125,7 @@ export function positionTexts(invoice: InvoiceDetail, index: number): PositionTe
     quantity: printed('quantity'),
     unit: printed('unit'),
     unitPrice: printed('unitPrice'),
+    discount: printed('discount'),
     rate: printed('rate'),
   };
 }

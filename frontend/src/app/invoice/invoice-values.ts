@@ -455,8 +455,11 @@ export function reasonLabel(reason: ValueChange.ReasonEnum): string {
  */
 export function changeNote(group: ValueGroup, invoice: InvoiceDetail): string | null {
   const fields = new Set(group.rows.flatMap((row) => row.fields));
+  // A position removed has no row, yet its removal is the group's change too.
+  const ours = (field: string) =>
+    fields.has(field) || (group.key === 'positions' && field.startsWith('positions['));
   const latest = (invoice.changes ?? [])
-    .filter((change) => fields.has(change.field))
+    .filter((change) => ours(change.field))
     // By time, not by text: the API leaves out a fraction of a second that is zero.
     .sort((a, b) => Date.parse(b.changedAt) - Date.parse(a.changedAt))[0];
   if (!latest) {

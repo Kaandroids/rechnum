@@ -16,6 +16,7 @@ export interface PositionTexts {
   quantity: string;
   unit: string;
   unitPrice: string;
+  discount: string;
   rate: string;
 }
 
@@ -44,8 +45,9 @@ const RATES = ['19 %', '7 %', '0 %'];
 
 /**
  * Changes a position, or adds one the analysis did not read (#452, design canvas version 177,
- * "Position bearbeiten"): its description, quantity, unit, unit price and rate; the amount is
- * computed from them, as the analysis computes one the document leaves out (ADR 0052).
+ * "Position bearbeiten"): its description, quantity, unit, unit price, rate and discount; the
+ * amount is computed from them, as the analysis computes one the document leaves out (ADR 0052).
+ * The discount is not on the canvas: a doubt of a printed one counts too, so it is to correct.
  */
 @Component({
   selector: 'app-position-dialog',
@@ -95,6 +97,7 @@ const RATES = ['19 %', '7 %', '0 %'];
         >
           <input
             uiInput
+            aria-required="true"
             data-part="description"
             data-initial-focus
             maxlength="500"
@@ -103,9 +106,10 @@ const RATES = ['19 %', '7 %', '0 %'];
           />
         </ui-form-field>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ui-form-field label="Quantity" i18n-label [error]="quantityError()">
+          <ui-form-field label="Quantity" i18n-label [required]="adding" [error]="quantityError()">
             <input
               uiInput
+              [attr.aria-required]="adding || null"
               data-part="quantity"
               inputmode="decimal"
               maxlength="500"
@@ -122,9 +126,10 @@ const RATES = ['19 %', '7 %', '0 %'];
               (input)="type('unit', $any($event.target).value)"
             />
           </ui-form-field>
-          <ui-form-field [label]="priceLabel" [error]="unitPriceError()">
+          <ui-form-field [label]="priceLabel" [required]="adding" [error]="unitPriceError()">
             <input
               uiInput
+              [attr.aria-required]="adding || null"
               data-part="unitPrice"
               inputmode="decimal"
               maxlength="500"
@@ -141,15 +146,33 @@ const RATES = ['19 %', '7 %', '0 %'];
               }
             </select>
           </ui-form-field>
+          <ui-form-field
+            label="Discount"
+            i18n-label
+            hint="Such as 10 % or 5,00"
+            i18n-hint
+            [error]="discountError()"
+          >
+            <input
+              uiInput
+              data-part="discount"
+              maxlength="500"
+              [value]="texts().discount"
+              (input)="type('discount', $any($event.target).value)"
+            />
+          </ui-form-field>
         </div>
         <p class="flex items-baseline justify-between gap-3 rounded-md bg-ground px-3.5 py-2.5">
           <span class="text-sm text-muted">{{ amountLabel }}</span>
-          <strong class="tabular-nums" aria-live="polite">{{ amount() ?? '–' }}</strong>
+          <!-- Not live: read out at each keystroke, it would drown what is typed. -->
+          <strong class="tabular-nums">{{ amount() ?? '–' }}</strong>
         </p>
       </div>
       <div class="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-3.5">
         <button uiButton="secondary" type="button" (click)="ref.close()" i18n>Cancel</button>
-        <button uiButton="primary" type="submit" [disabled]="saving()" i18n>Save</button>
+        <button uiButton="primary" type="submit" [attr.aria-disabled]="saving() || null" i18n>
+          Save
+        </button>
       </div>
     </form>
   `,
@@ -163,6 +186,8 @@ export class PositionDialog {
     this.data.number === null
       ? $localize`Add a position`
       : $localize`Change position ${this.data.number}:number:`;
+  // A new position needs its quantity and unit price, for the amount computed from them.
+  protected readonly adding = this.data.number === null;
   protected readonly priceLabel = this.data.gross
     ? $localize`Unit price gross`
     : $localize`Unit price net`;
@@ -187,6 +212,7 @@ export class PositionDialog {
 
   private readonly quantity = computed(() => decimal(this.texts().quantity));
   private readonly unitPrice = computed(() => decimal(this.texts().unitPrice));
+  private readonly discount = computed(() => discountOf(this.texts().discount));
 
   protected readonly descriptionError = computed(() =>
     this.checked() && !this.texts().description.trim()
@@ -204,12 +230,34 @@ export class PositionDialog {
       : null,
   );
 
-  /** Quantity times unit price, as the analysis computes it; as it stands while either is not given. */
-  protected readonly amount = computed(() => {
+  protected readonly discountError = computed(() =>
+    this.checked() && this.texts().discount.trim() && !this.discount()
+      ? $localize`Please give the discount as a percent or an amount, such as 10 % or 5,00.`
+      : null,
+  );
+
+  // Quantity times unit price, less the discount, as the analysis computes it (PositionNormalisation).
+  private readonly computedAmount = computed(() => {
     const quantity = this.quantity();
     const price = this.unitPrice();
-    if (quantity !== null && price !== null) {
-      return money(Math.round(quantity * price * 100) / 100, this.data.currency, this.data.locale);
+    const discount = this.discount();
+    if (quantity === null || price === null || (this.texts().discount.trim() && !discount)) {
+      return null;
+    }
+    const gross = quantity * price;
+    const less = !discount
+      ? 0
+      : discount.percent
+        ? (gross * discount.value) / 100
+        : Math.abs(discount.value);
+    return Math.round((gross - less) * 100) / 100;
+  });
+
+  /** The amount computed; as it stands while neither quantity nor unit price is given. */
+  protected readonly amount = computed(() => {
+    const amount = this.computedAmount();
+    if (amount !== null) {
+      return money(amount, this.data.currency, this.data.locale);
     }
     return this.texts().quantity.trim() || this.texts().unitPrice.trim() ? null : this.data.amount;
   });
@@ -229,7 +277,9 @@ export class PositionDialog {
         ? 'quantity'
         : this.unitPriceError()
           ? 'unitPrice'
-          : null;
+          : this.discountError()
+            ? 'discount'
+            : null;
     if (invalid) {
       this.host.nativeElement.querySelector<HTMLElement>(`[data-part="${invalid}"]`)?.focus();
       return;
@@ -257,13 +307,20 @@ export class PositionDialog {
     return decimal(texts[part]) === null;
   }
 
-  // What changed, by part. A new quantity or unit price takes the amount from them: a printed one
-  // would no longer belong to the line.
+  // What changed, by part. A new quantity, unit price or discount takes the amount from them, where
+  // it can be computed: a printed one would no longer belong to the line.
   private changes(): Partial<Record<keyof PositionTexts | 'amount', string | null>> {
     const texts = this.texts();
     const standing = { ...this.data.standing, rate: this.rate(this.data.standing.rate) };
     const changes: Partial<Record<keyof PositionTexts | 'amount', string | null>> = {};
-    for (const part of ['description', 'quantity', 'unit', 'unitPrice', 'rate'] as const) {
+    for (const part of [
+      'description',
+      'quantity',
+      'unit',
+      'unitPrice',
+      'discount',
+      'rate',
+    ] as const) {
       const text = texts[part].trim();
       if (text !== standing[part].trim()) {
         changes[part] = text || null;
@@ -272,7 +329,8 @@ export class PositionDialog {
     if (
       this.data.number !== null &&
       this.data.amount !== null &&
-      ('quantity' in changes || 'unitPrice' in changes)
+      this.computedAmount() !== null &&
+      ('quantity' in changes || 'unitPrice' in changes || 'discount' in changes)
     ) {
       changes.amount = null;
     }
@@ -293,15 +351,23 @@ export class PositionDialog {
  */
 export function decimal(text: string): number | null {
   const plain = text.replace(/[\s\u00a0\u202f\u20ac]/g, '');
-  if (!/^-?[\d.,]+$/.test(plain) || !/\d/.test(plain)) {
+  // "1.234" or "1,234" is a thousand in one language and a fraction in the other: the analysis
+  // doubts it whoever typed it (PrintedNumbers), so it is asked for plainly.
+  if (!/^-?[\d.,]+$/.test(plain) || !/\d/.test(plain) || /^-?\d{1,3}[.,]\d{3}$/.test(plain)) {
     return null;
   }
   const comma = plain.lastIndexOf(',');
   const point = plain.lastIndexOf('.');
-  // The last separator is the decimal one, unless it is a point after three digits with no comma
-  // ("1.234"), which in German groups thousands.
+  // The last separator is the decimal one, unless points group thousands ("1.234.567").
   const german = comma > point || (comma < 0 && /^-?\d{1,3}(\.\d{3})+$/.test(plain));
   const normal = german ? plain.replace(/\./g, '').replace(',', '.') : plain.replace(/,/g, '');
   const number = Number(normal);
   return Number.isFinite(number) ? number : null;
+}
+
+/** A discount as a person types it: a percent ("10 %") or an amount off ("5,00"). */
+function discountOf(text: string): { percent: boolean; value: number } | null {
+  const percent = text.includes('%');
+  const value = decimal(text.replace('%', ''));
+  return value === null ? null : { percent, value };
 }

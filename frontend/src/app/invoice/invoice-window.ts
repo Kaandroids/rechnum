@@ -48,7 +48,8 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
 import { calendarDay, kindLabel } from './invoice-format';
-import { currencyOf, nextPosition, positionTexts } from './invoice-positions';
+import { currencyOf } from './invoice-amounts';
+import { nextPosition, POSITION_PARTS, positionTexts } from './invoice-positions';
 import { PositionDialog, PositionDialogData } from './position-dialog';
 import {
   changeNote,
@@ -97,17 +98,6 @@ const REASONS: ValueChange.ReasonEnum[] = [
   'CLARIFIED_WITH_SENDER',
   'OWN_ENTRY_CORRECTED',
   'OTHER',
-];
-
-// What a person gives of a position: removed, each is not on the document.
-const POSITION_PARTS = [
-  'description',
-  'quantity',
-  'unit',
-  'unitPrice',
-  'discount',
-  'amount',
-  'rate',
 ];
 
 // A position's number in the list, from its row: "position-2" is the third.
@@ -376,13 +366,7 @@ function positionNumber(row: ValueRow): number {
                         >
                           Edit
                         </button>
-                      } @else if (
-                        canEdit() &&
-                        group.key === 'positions' &&
-                        !editing() &&
-                        !checked() &&
-                        !checking()
-                      ) {
+                      } @else if (canEdit() && group.key === 'positions' && mayChangePositions()) {
                         <!-- A position the analysis did not read: added in a dialog (design canvas
                              version 177). -->
                         <button
@@ -613,7 +597,7 @@ function positionNumber(row: ValueRow): number {
                                     doubt
                                   }}</span>
                                 }
-                                @if (!row.computed && canEdit() && !checked() && !checking()) {
+                                @if (!row.computed && canEdit() && mayChangePositions()) {
                                   <div class="flex justify-end gap-2 pt-1">
                                     <button
                                       uiButton="secondary"
@@ -1067,6 +1051,13 @@ export class InvoiceWindow {
   protected readonly reasonWords = signal('');
   protected readonly reasonError = signal<string | null>(null);
   protected readonly saving = signal(false);
+  /**
+   * Not while a group is edited or a change is saved: two changes at once would each come back
+   * without the other, and the later answer would hide the earlier change.
+   */
+  protected readonly mayChangePositions = computed(
+    () => !this.editing() && !this.saving() && !this.checked() && !this.checking(),
+  );
   protected readonly saveFailure = signal<string | null>(null);
   protected readonly checking = signal(false);
   protected readonly checkFailure = signal<string | null>(null);
@@ -1284,7 +1275,9 @@ export class InvoiceWindow {
     const values = Object.fromEntries(
       POSITION_PARTS.map((part) => [`positions[${number - 1}].${part}`, '']),
     );
+    this.saving.set(true);
     const outcome = await this.send(invoice.id, { values });
+    this.saving.set(false);
     if (this.destroyRef.destroyed) {
       return;
     }
@@ -1295,7 +1288,11 @@ export class InvoiceWindow {
     } else {
       this.toast().say(outcome.text);
       if (outcome.checked) {
-        void this.refresh(invoice.id);
+        await this.refresh(invoice.id);
+      }
+      if (outcome.ends && !this.destroyRef.destroyed) {
+        // The button that asked is gone with the rights or the check.
+        this.focusSelector(outcome.checked ? '#check' : '#head-positions');
       }
     }
   }
@@ -1306,11 +1303,14 @@ export class InvoiceWindow {
     number: number | null,
     amount: string | null,
   ): void {
+    // Where focus goes once it closes: back to what opened it, unless that is gone.
+    let focusAfter: string | null = null;
+    const opener = this.page.activeElement as HTMLElement | null;
     const data: PositionDialogData = {
       number,
       standing:
         number === null
-          ? { description: '', quantity: '', unit: '', unitPrice: '', rate: '' }
+          ? { description: '', quantity: '', unit: '', unitPrice: '', discount: '', rate: '' }
           : positionTexts(invoice, index),
       amount,
       gross: invoice.values.find((value) => value.field === 'amountsAre')?.value === 'GROSS',
@@ -1324,7 +1324,9 @@ export class InvoiceWindow {
           this.toast().say($localize`Nothing has changed, so nothing was saved.`);
           return true;
         }
+        this.saving.set(true);
         const outcome = await this.send(invoice.id, { values });
+        this.saving.set(false);
         if (this.destroyRef.destroyed) {
           return true;
         }
@@ -1335,10 +1337,12 @@ export class InvoiceWindow {
           return true;
         }
         if (outcome.ends) {
+          // The buttons that opened the dialog go: focus goes where save() takes it for a group.
           this.toast().say(outcome.text);
           if (outcome.checked) {
-            void this.refresh(invoice.id);
+            await this.refresh(invoice.id);
           }
+          focusAfter = outcome.checked ? '#check' : '#head-positions';
           return true;
         }
         return outcome.text;
@@ -1349,14 +1353,27 @@ export class InvoiceWindow {
       ariaModal: true,
       ariaLabelledBy: 'position-dialog-title',
       autoFocus: '[data-initial-focus]',
-      restoreFocus: true,
+      // Restored here: the button that opened it may be gone, with rights lost or the invoice checked.
+      restoreFocus: false,
       backdropClass: 'bg-ink/45',
       panelClass: ROUND_OVERLAY_PANE,
       maxWidth: 'none',
     });
     // Never outlives the window it changes.
     const stop = this.destroyRef.onDestroy(() => ref.close());
-    ref.closed.subscribe(() => stop());
+    ref.closed.subscribe(() => {
+      stop();
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      if (focusAfter) {
+        this.focusSelector(focusAfter);
+      } else if (opener?.isConnected) {
+        opener.focus();
+      } else {
+        this.focusSelector('#head-positions');
+      }
+    });
   }
 
   /**
