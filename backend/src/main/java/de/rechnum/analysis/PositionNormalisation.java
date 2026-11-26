@@ -162,7 +162,13 @@ class PositionNormalisation implements AnalysisStep {
         var lines = new LinkedHashMap<BigDecimal, Integer>();
         var total = BigDecimal.ZERO;
         var everyLineHasARate = true;
+        var counted = 0;
         for (var position : positions) {
+            if (removed(position)) {
+                // Removed by a person: not on the invoice, so not in its sum (ADR 0052).
+                continue;
+            }
+            counted++;
             if (position.path("amount").path("doubt").isString()) {
                 // The doubt of its amount says what is wrong: no sum is made of it.
                 return List.of();
@@ -188,8 +194,8 @@ class PositionNormalisation implements AnalysisStep {
         List<Finding> findings = List.of();
         for (var gross : tries) {
             findings = everyLineHasARate && !byRate.isEmpty() && rates.size() > 0
-                    ? byRate(byRate, lines, rates, values, gross, total, positions.size())
-                    : totals(values, gross, total, positions.size());
+                    ? byRate(byRate, lines, rates, values, gross, total, counted)
+                    : totals(values, gross, total, counted);
             if (findings.isEmpty()) {
                 return findings;
             }
@@ -296,6 +302,11 @@ class PositionNormalisation implements AnalysisStep {
         }
         var text = value.get("text");
         return text == null || !text.isString() || text.asString().isBlank() ? null : reader.apply(text.asString());
+    }
+
+    // A line with no part on the document: one a person removed, kept in its place so the others keep theirs.
+    private static boolean removed(JsonNode position) {
+        return position.valueStream().allMatch(JsonNode::isNull);
     }
 
     private static @Nullable BigDecimal undoubted(@Nullable Normalised value) {
