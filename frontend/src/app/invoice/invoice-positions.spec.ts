@@ -1,0 +1,92 @@
+import { ComputedValue, InvoiceDetail, InvoiceValue } from '../api';
+import { positionsGroup } from './invoice-positions';
+
+const PLACE = { page: 1, x: 0.1, y: 0.4, width: 0.5, height: 0.01 };
+
+function value(field: string, printed: string, details: Partial<InvoiceValue> = {}): InvoiceValue {
+  return { field, printed, value: printed, confidence: 95, doubts: [], place: PLACE, ...details };
+}
+
+function invoice(values: InvoiceValue[], computed: ComputedValue[] = []): InvoiceDetail {
+  return {
+    id: 'inv-1',
+    documentId: 'doc-1',
+    fileName: 'r.pdf',
+    arrivedAt: '2026-11-18T09:12:00Z',
+    status: 'ANALYSED',
+    averageConfidence: 97,
+    averageThreshold: 85,
+    minimumThreshold: 70,
+    changes: [],
+    computed,
+    enteredByHand: false,
+    values: [value('amounts.currency', '€', { value: 'EUR' }), ...values],
+  } as InvoiceDetail;
+}
+
+const say = (codes: string[]) => codes.map((code) => `said ${code}`);
+
+describe('positionsGroup', () => {
+  it('is none for an invoice without positions', () => {
+    expect(positionsGroup(invoice([]), 'de', say)).toBeNull();
+  });
+
+  // A line without a description is named by its number; one without an amount says so.
+  it('names a line by its number, and leaves an amount out that is neither printed nor computed', () => {
+    const group = positionsGroup(
+      invoice([
+        value('positions[0].quantity', '2', { place: undefined }),
+        value('positions[0].unit', 'Std.', { place: undefined }),
+      ]),
+      'de',
+      say,
+    )!;
+
+    const line = group.rows[0];
+    expect(line.label).toBe('Position 1');
+    expect(line.value).toBeNull();
+    expect(line.derived).toBe('2 Std.');
+    expect(line.found).toBe(false);
+    expect(line.places).toEqual([]);
+    expect(line.placeless).toBe('The analysis did not find this line on the document.');
+  });
+
+  it('says a discount and a price without a quantity', () => {
+    const group = positionsGroup(
+      invoice([
+        value('positions[0].description', 'Montage'),
+        value('positions[0].unitPrice', '80,00 €'),
+        value('positions[0].discount', '10 %'),
+      ]),
+      'de',
+      say,
+    )!;
+
+    expect(group.rows[0].derived).toBe('80,00 € · discount 10 %');
+  });
+
+  // Cut off: none read, and the sum says why.
+  it('shows the sum alone when no line was read, with what its check found', () => {
+    const group = positionsGroup(
+      invoice(
+        [],
+        [
+          {
+            field: 'positionsSum',
+            value: '0.00',
+            rule: 'SUM_OF_POSITIONS',
+            from: [],
+            doubts: ['POSITIONS_CUT_OFF'],
+          },
+        ],
+      ),
+      'de',
+      say,
+    )!;
+
+    expect(group.rows.map((row) => row.key)).toEqual(['positionsSum']);
+    expect(group.rows[0].doubts).toEqual(['said POSITIONS_CUT_OFF']);
+    expect(group.rows[0].derived).toBeNull();
+    expect(group.rows[0].value).toMatch(/^0,00\s€$/);
+  });
+});

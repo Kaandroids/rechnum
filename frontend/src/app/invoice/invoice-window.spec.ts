@@ -121,6 +121,47 @@ function amounts(): InvoiceDetail {
   };
 }
 
+/** The invoice with its positions (#451): one read in full, one whose amount a rule computed, their sum. */
+function positions(sumDoubts: string[] = []): InvoiceDetail {
+  const invoice = amounts();
+  return {
+    ...invoice,
+    values: [
+      ...invoice.values,
+      value('positions[0].description', 'Kopierpapier A4, 80 g/m², 500 Blatt'),
+      value('positions[0].quantity', '10', { value: '10' }),
+      value('positions[0].unit', 'Pak.'),
+      value('positions[0].unitPrice', '4,29 €', { value: '4.29' }),
+      value('positions[0].amount', '42,90 €', { value: '42.90' }),
+      value('positions[0].rate', '19 %', { value: '19' }),
+      value('positions[1].description', 'Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD'),
+      value('positions[1].quantity', '1', {
+        value: '1',
+        confidence: 60,
+        doubts: ['LOW_CONFIDENCE'],
+      }),
+      value('positions[1].unitPrice', '1.200,00 €', { value: '1200.00' }),
+    ],
+    computed: [
+      ...(invoice.computed ?? []),
+      {
+        field: 'positions[1].amount',
+        value: '1200.00',
+        rule: 'QUANTITY_TIMES_PRICE',
+        from: ['positions[1].quantity', 'positions[1].unitPrice'],
+        doubts: [],
+      },
+      {
+        field: 'positionsSum',
+        value: '1242.90',
+        rule: 'SUM_OF_POSITIONS',
+        from: ['positions[0].amount', 'positions[1].amount'],
+        doubts: sumDoubts,
+      },
+    ],
+  };
+}
+
 /** The invoice without these values, as one whose document does not print them. */
 function without(...fields: string[]): InvoiceDetail {
   const invoice = detail();
@@ -229,6 +270,91 @@ describe('InvoiceWindow', () => {
   function row(key: string): string {
     return text(document.getElementById(`value-${key}`)!);
   }
+
+  // Call C's positions (#451, design canvas version 177): one line each, opened to what they charge for.
+  describe('the positions', () => {
+    it('lists each position in one line with its amount, and their sum', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+
+      head('positions').click();
+      await settle();
+
+      expect(row('position-0')).toBe('✓ Kopierpapier A4, 80 g/m², 500 Blatt 42,90 €');
+      expect(row('position-1')).toContain(
+        'Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD €1,200.00',
+      );
+      expect(row('positionsSum')).toBe('= Sum of the positions €1,242.90');
+      // A long description stays on its line; opened, it is there in full.
+      expect(
+        document.querySelector('#value-position-1 button span.truncate')?.textContent?.trim(),
+      ).toBe('Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD');
+    });
+
+    it('opens a position to what it charges for, and marks its line on the document', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+      head('positions').click();
+      await settle();
+
+      const line = document.querySelector<HTMLButtonElement>('#value-position-0 button')!;
+      expect(line.getAttribute('aria-expanded')).toBe('false');
+      line.click();
+      await settle();
+
+      expect(line.getAttribute('aria-expanded')).toBe('true');
+      expect(text(document.getElementById('details-position-0')!)).toBe(
+        'Kopierpapier A4, 80 g/m², 500 Blatt 10 Pak. × 4,29 € · VAT 19 % 98 % sure Show on the document',
+      );
+      // Its line by what tells it apart: description, unit price and amount (#466).
+      expect(window().querySelectorAll('[data-mark][data-kind="held"]').length).toBe(3);
+      line.click();
+      await settle();
+      expect(document.getElementById('details-position-0')).toBeNull();
+    });
+
+    it('says what is to check on a position and on their sum, though not as to check on the invoice', async () => {
+      const { http } = await open();
+      await loaded(http, positions(['POSITIONS_DO_NOT_ADD_UP']));
+
+      // Closed, the heading counts them.
+      expect(text(head('positions'))).toContain('2 to check');
+      head('positions').click();
+      await settle();
+      document.querySelector<HTMLButtonElement>('#value-position-1 button')!.click();
+      await settle();
+
+      expect(text(document.getElementById('details-position-1')!)).toContain(
+        'Quantity: The analysis is not sure enough here',
+      );
+      expect(text(document.getElementById('details-position-1')!)).toContain(
+        'amount computed: quantity times unit price',
+      );
+      document.querySelector<HTMLButtonElement>('#value-positionsSum button')!.click();
+      await settle();
+      expect(text(document.getElementById('details-positionsSum')!)).toContain(
+        "The positions do not make the invoice's amounts",
+      );
+      // Not counted until a person can correct them (#452): only call B's wrong sum is to check.
+      expect(button('1 to check: go to it')).toBeDefined();
+    });
+
+    // Not changed by hand until #452.
+    it('offers no way to change the positions yet', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, positions());
+
+      expect(document.getElementById('edit-positions')).toBeNull();
+      expect(document.getElementById('edit-amounts')).not.toBeNull();
+    });
+
+    it('has no group of positions for an invoice read before call C', async () => {
+      const { http } = await open();
+      await loaded(http, amounts());
+
+      expect(head('positions')).toBeNull();
+    });
+  });
 
   // Call B's values (design canvas version 137): read, computed with "=", and the tax case as a hint.
   it('shows the amounts, the payment and the tax', async () => {
