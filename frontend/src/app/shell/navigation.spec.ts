@@ -42,6 +42,15 @@ describe('visibleGroups', () => {
     expect(paths(['VIEW_ORGANIZATION'])).not.toContain('/audit-log');
   });
 
+  // Every member sees what holds (#386); owners and admins change it on the page.
+  it('leads every member to the settings', () => {
+    const paths = visibleGroups(NAVIGATION, ['VIEW_ORGANIZATION']).flatMap((group) =>
+      group.items.map((item) => item.path),
+    );
+
+    expect(paths).toContain('/settings');
+  });
+
   // Every member views documents today (ADR 0031); the item follows the permission, not the role.
   it('leads to the inbox those who may view documents', () => {
     const paths = (permissions: string[]) =>

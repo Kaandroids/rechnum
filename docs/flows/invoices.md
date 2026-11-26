@@ -56,6 +56,7 @@ sequenceDiagram
 
 - A value given as it already stands is no change: with none, nothing is written and no audit entry is made.
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
+- A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
 

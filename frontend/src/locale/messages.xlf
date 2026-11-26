@@ -246,6 +246,11 @@
         <source>Name</source>
       </segment>
     </unit>
+    <unit id="8959573284920231240">
+      <segment>
+        <source>changed the thresholds of the analysis.</source>
+      </segment>
+    </unit>
     <unit id="8961580588277174911">
       <segment>
         <source>Set up your account</source>
@@ -331,6 +336,11 @@
         <source>Page <ph id="0" equiv="INTERPOLATION" disp="{{ visiblePage() }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ count }}"/></source>
       </segment>
     </unit>
+    <unit id="6465470404561056916">
+      <segment>
+        <source>Last changed by <ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="day" disp="day"/></source>
+      </segment>
+    </unit>
     <unit id="6470896244312163833">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> uploaded the same file on <ph id="1" equiv="at" disp="at"/>.</source>
@@ -369,6 +379,11 @@
     <unit id="1602324406300235133">
       <segment>
         <source>derived</source>
+      </segment>
+    </unit>
+    <unit id="1611423675471242043">
+      <segment>
+        <source>Settings · rechnum</source>
       </segment>
     </unit>
     <unit id="1611801445905591985">
@@ -427,6 +442,11 @@
     <unit id="1728323424162362283">
       <segment>
         <source>This invoice no longer exists, or its document is in the trash.</source>
+      </segment>
+    </unit>
+    <unit id="6417158740861407774">
+      <segment>
+        <source>The confidence each single value must at least have. Default: <ph id="0" equiv="default" disp="this.thresholds()?.defaultMinimum"/> %.</source>
       </segment>
     </unit>
     <unit id="1752835901966787357">
@@ -508,6 +528,11 @@
     <unit id="189231548076976720">
       <segment>
         <source>Create an organization · rechnum</source>
+      </segment>
+    </unit>
+    <unit id="189901004251275755">
+      <segment>
+        <source>Only owners and administrators can change the settings. You see what holds.</source>
       </segment>
     </unit>
     <unit id="1909352455947053937">
@@ -842,6 +867,11 @@
         <source>View</source>
       </segment>
     </unit>
+    <unit id="2516066070941730472">
+      <segment>
+        <source>Average of an invoice</source>
+      </segment>
+    </unit>
     <unit id="2516185121870993437">
       <segment>
         <source>Withdraw</source>
@@ -913,6 +943,11 @@
     <unit id="2639609886554639609">
       <segment>
         <source>Not uploaded: larger than 20 MB. Split the file into single documents.</source>
+      </segment>
+    </unit>
+    <unit id="264665047987629122">
+      <segment>
+        <source>Back to the defaults</source>
       </segment>
     </unit>
     <unit id="2653280186544488520">
@@ -1177,6 +1212,11 @@
     <unit id="3302103006859407247">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
+      </segment>
+    </unit>
+    <unit id="3319622416410005872">
+      <segment>
+        <source>Saved.</source>
       </segment>
     </unit>
     <unit id="3323226814267271798">
@@ -1551,6 +1591,11 @@
         <source>Kind</source>
       </segment>
     </unit>
+    <unit id="5709288245846559173">
+      <segment>
+        <source>The settings could not be loaded. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
     <unit id="5717355661357017349">
       <segment>
         <source>Try again</source>
@@ -1569,6 +1614,11 @@
     <unit id="5725365996591994374">
       <segment>
         <source>Send link</source>
+      </segment>
+    </unit>
+    <unit id="5731587122718356613">
+      <segment>
+        <source>The analysis says how sure it is of each value. Below one of these, an invoice needs your action: you check it before it goes on.</source>
       </segment>
     </unit>
     <unit id="5731972491580424912">
@@ -1684,6 +1734,11 @@
     <unit id="4300708506223703901">
       <segment>
         <source>Marked on page <ph id="0" equiv="page" disp="pages"/>.</source>
+      </segment>
+    </unit>
+    <unit id="4309398768245488083">
+      <segment>
+        <source>Last changed on <ph id="0" equiv="day" disp="day"/> by an account that no longer exists</source>
       </segment>
     </unit>
     <unit id="4313375896376507361">
@@ -1832,6 +1887,11 @@
         <source>Declined on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></source>
       </segment>
     </unit>
+    <unit id="4566744977292514269">
+      <segment>
+        <source>Please enter a whole number from 1 to 100.</source>
+      </segment>
+    </unit>
     <unit id="4576668647335064640">
       <segment>
         <source>Search sender or number</source>
@@ -1942,6 +2002,11 @@
         <source>A link is valid for 24 hours and works only once. If you have just chosen your password with it, your account is ready and you can sign in. Otherwise sign up again.</source>
       </segment>
     </unit>
+    <unit id="4836416749057948661">
+      <segment>
+        <source>The settings could not be saved. Please try again in a few minutes.</source>
+      </segment>
+    </unit>
     <unit id="4842227223972418506">
       <segment>
         <source><ph id="0" equiv="organization" disp="invitation.organizationName"/> sees that you declined. The link stops working; to join later, you need a new invitation.</source>
@@ -2003,6 +2068,11 @@
     <unit id="4929778113156900100">
       <segment>
         <source>Collapse</source>
+      </segment>
+    </unit>
+    <unit id="4930506384627295710">
+      <segment>
+        <source>Settings</source>
       </segment>
     </unit>
     <unit id="4936168941490952397">
@@ -2186,6 +2256,11 @@
         <source>About the document</source>
       </segment>
     </unit>
+    <unit id="5279937922580339093">
+      <segment>
+        <source>At least for each value</source>
+      </segment>
+    </unit>
     <unit id="5294411145072380971">
       <segment>
         <source>, <ph id="0" equiv="INTERPOLATION" disp="{{ active() }}"/> active</source>
@@ -2281,6 +2356,11 @@
         <source>Notes on an intra-community acquisition</source>
       </segment>
     </unit>
+    <unit id="5440029730207427402">
+      <segment>
+        <source>The minimum may not be above the average.</source>
+      </segment>
+    </unit>
     <unit id="5461568368723854398">
       <segment>
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
@@ -2374,6 +2454,11 @@
         <source>Choose a new password</source>
       </segment>
     </unit>
+    <unit id="4224142150469679608">
+      <segment>
+        <source>Checking the analysis</source>
+      </segment>
+    </unit>
     <unit id="4226302628773109831">
       <segment>
         <source><ph id="0" equiv="invoices" disp="invoices"/> · together <ph id="1" equiv="amounts" disp="amounts"/></source>
@@ -2393,6 +2478,11 @@
       </notes>
       <segment>
         <source>Corrective invoice</source>
+      </segment>
+    </unit>
+    <unit id="4235471210141610852">
+      <segment>
+        <source>Loading the settings…</source>
       </segment>
     </unit>
     <unit id="4258500568871377211">
@@ -2539,6 +2629,11 @@
     <unit id="6077379510753579256">
       <segment>
         <source>Tax number</source>
+      </segment>
+    </unit>
+    <unit id="6078919634557188553">
+      <segment>
+        <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action.</source>
       </segment>
     </unit>
     <unit id="6097874316471916993">
@@ -2769,6 +2864,11 @@
         <source>Use at least 12 characters.</source>
       </segment>
     </unit>
+    <unit id="6607593882715674268">
+      <segment>
+        <source>These values were not accepted: whole numbers from 1 to 100, the minimum not above the average.</source>
+      </segment>
+    </unit>
     <unit id="6644465440274384349">
       <notes>
         <note category="description">kind of document</note>
@@ -2828,6 +2928,11 @@
     <unit id="6738587054017049592">
       <segment>
         <source>The amounts are printed in more than one currency.</source>
+      </segment>
+    </unit>
+    <unit id="6763138639602271114">
+      <segment>
+        <source>You may no longer change the settings of this organization.</source>
       </segment>
     </unit>
     <unit id="6770769801335635194">
@@ -3119,6 +3224,11 @@
     <unit id="7208915180985031062">
       <segment>
         <source>rechnum cannot check VAT IDs of this country yet.</source>
+      </segment>
+    </unit>
+    <unit id="7219258592730342246">
+      <segment>
+        <source>A change holds for invoices analysed afterwards. Invoices analysed before keep their status.</source>
       </segment>
     </unit>
     <unit id="7224836355808592611">
@@ -3772,6 +3882,11 @@
     <unit id="8327427010096017">
       <segment>
         <source>Tick</source>
+      </segment>
+    </unit>
+    <unit id="9027245592715558317">
+      <segment>
+        <source>The mean confidence over all values of an invoice. Default: <ph id="0" equiv="default" disp="this.thresholds()?.defaultAverage"/> %.</source>
       </segment>
     </unit>
     <unit id="8342716146070314044">

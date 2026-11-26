@@ -292,6 +292,12 @@
         <target>Name</target>
       </segment>
     </unit>
+    <unit id="8959573284920231240">
+      <segment state="translated">
+        <source>changed the thresholds of the analysis.</source>
+        <target>hat die Schwellenwerte der Analyse geändert.</target>
+      </segment>
+    </unit>
     <unit id="8961580588277174911">
       <segment state="translated">
         <source>Set up your account</source>
@@ -394,6 +400,12 @@
         <target>Seite <ph id="0" equiv="INTERPOLATION" disp="{{ visiblePage() }}"/> von <ph id="1" equiv="INTERPOLATION_1" disp="{{ count }}"/></target>
       </segment>
     </unit>
+    <unit id="6465470404561056916">
+      <segment state="translated">
+        <source>Last changed by <ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="day" disp="day"/></source>
+        <target>Zuletzt geändert von <ph id="0" equiv="name" disp="name"/> am <ph id="1" equiv="day" disp="day"/></target>
+      </segment>
+    </unit>
     <unit id="6470896244312163833">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> uploaded the same file on <ph id="1" equiv="at" disp="at"/>.</source>
@@ -440,6 +452,12 @@
       <segment state="translated">
         <source>derived</source>
         <target>abgeleitet</target>
+      </segment>
+    </unit>
+    <unit id="1611423675471242043">
+      <segment state="translated">
+        <source>Settings · rechnum</source>
+        <target>Einstellungen · rechnum</target>
       </segment>
     </unit>
     <unit id="1611801445905591985">
@@ -509,6 +527,12 @@
       <segment state="translated">
         <source>This invoice no longer exists, or its document is in the trash.</source>
         <target>Diese Rechnung gibt es nicht mehr, oder ihr Beleg liegt im Papierkorb.</target>
+      </segment>
+    </unit>
+    <unit id="6417158740861407774">
+      <segment state="translated">
+        <source>The confidence each single value must at least have. Default: <ph id="0" equiv="default" disp="this.thresholds()?.defaultMinimum"/> %.</source>
+        <target>Die Sicherheit, die jede einzelne Angabe mindestens haben muss. Standard: <ph id="0" equiv="default" disp="this.thresholds()?.defaultMinimum"/> %.</target>
       </segment>
     </unit>
     <unit id="1752835901966787357">
@@ -605,6 +629,12 @@
       <segment state="translated">
         <source>Create an organization · rechnum</source>
         <target>Organisation anlegen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="189901004251275755">
+      <segment state="translated">
+        <source>Only owners and administrators can change the settings. You see what holds.</source>
+        <target>Nur Inhaber und Admins können die Einstellungen ändern. Sie sehen, was gilt.</target>
       </segment>
     </unit>
     <unit id="1909352455947053937">
@@ -1003,6 +1033,12 @@
         <target>Ansicht</target>
       </segment>
     </unit>
+    <unit id="2516066070941730472">
+      <segment state="translated">
+        <source>Average of an invoice</source>
+        <target>Durchschnitt einer Rechnung</target>
+      </segment>
+    </unit>
     <unit id="2516185121870993437">
       <segment state="translated">
         <source>Withdraw</source>
@@ -1088,6 +1124,12 @@
       <segment state="translated">
         <source>Not uploaded: larger than 20 MB. Split the file into single documents.</source>
         <target>Nicht hochgeladen: größer als 20 MB. Teilen Sie die Datei in einzelne Belege auf.</target>
+      </segment>
+    </unit>
+    <unit id="264665047987629122">
+      <segment state="translated">
+        <source>Back to the defaults</source>
+        <target>Auf Standard zurücksetzen</target>
       </segment>
     </unit>
     <unit id="2653280186544488520">
@@ -1403,6 +1445,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
         <target><ph id="0" equiv="name" disp="name"/> verliert sofort den Zugang zu <ph id="1" equiv="organization" disp="organization"/>. Als Inhaber erhält <ph id="2" equiv="name" disp="name"/> darüber eine E-Mail.</target>
+      </segment>
+    </unit>
+    <unit id="3319622416410005872">
+      <segment state="translated">
+        <source>Saved.</source>
+        <target>Gespeichert.</target>
       </segment>
     </unit>
     <unit id="3323226814267271798">
@@ -1849,6 +1897,12 @@
         <target>Art</target>
       </segment>
     </unit>
+    <unit id="5709288245846559173">
+      <segment state="translated">
+        <source>The settings could not be loaded. Please try again in a few minutes.</source>
+        <target>Die Einstellungen konnten nicht geladen werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
+      </segment>
+    </unit>
     <unit id="5717355661357017349">
       <segment state="translated">
         <source>Try again</source>
@@ -1871,6 +1925,12 @@
       <segment state="translated">
         <source>Send link</source>
         <target>Link senden</target>
+      </segment>
+    </unit>
+    <unit id="5731587122718356613">
+      <segment state="translated">
+        <source>The analysis says how sure it is of each value. Below one of these, an invoice needs your action: you check it before it goes on.</source>
+        <target>Die Analyse sagt zu jeder Angabe, wie sicher sie ist. Liegt sie unter einem dieser Werte, braucht die Rechnung Ihre Aktion: Sie prüfen sie, bevor sie weitergeht.</target>
       </segment>
     </unit>
     <unit id="5731972491580424912">
@@ -2009,6 +2069,12 @@
       <segment state="translated">
         <source>Marked on page <ph id="0" equiv="page" disp="pages"/>.</source>
         <target>Auf Seite <ph id="0" equiv="page" disp="pages"/> markiert.</target>
+      </segment>
+    </unit>
+    <unit id="4309398768245488083">
+      <segment state="translated">
+        <source>Last changed on <ph id="0" equiv="day" disp="day"/> by an account that no longer exists</source>
+        <target>Zuletzt geändert am <ph id="0" equiv="day" disp="day"/> von einem Konto, das es nicht mehr gibt</target>
       </segment>
     </unit>
     <unit id="4313375896376507361">
@@ -2185,6 +2251,12 @@
         <target>Abgelehnt am <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.declinedAt | date: &apos;mediumDate&apos; }}"/></target>
       </segment>
     </unit>
+    <unit id="4566744977292514269">
+      <segment state="translated">
+        <source>Please enter a whole number from 1 to 100.</source>
+        <target>Bitte geben Sie eine ganze Zahl von 1 bis 100 ein.</target>
+      </segment>
+    </unit>
     <unit id="4576668647335064640">
       <segment state="translated">
         <source>Search sender or number</source>
@@ -2317,6 +2389,12 @@
         <target>Ein Link ist 24 Stunden gültig und funktioniert nur einmal. Wenn Sie damit gerade Ihr Passwort festgelegt haben, ist Ihr Konto bereit und Sie können sich anmelden. Andernfalls registrieren Sie sich erneut.</target>
       </segment>
     </unit>
+    <unit id="4836416749057948661">
+      <segment state="translated">
+        <source>The settings could not be saved. Please try again in a few minutes.</source>
+        <target>Die Einstellungen konnten nicht gespeichert werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
+      </segment>
+    </unit>
     <unit id="4842227223972418506">
       <segment state="translated">
         <source><ph id="0" equiv="organization" disp="invitation.organizationName"/> sees that you declined. The link stops working; to join later, you need a new invitation.</source>
@@ -2390,6 +2468,12 @@
       <segment state="translated">
         <source>Collapse</source>
         <target>Einklappen</target>
+      </segment>
+    </unit>
+    <unit id="4930506384627295710">
+      <segment state="translated">
+        <source>Settings</source>
+        <target>Einstellungen</target>
       </segment>
     </unit>
     <unit id="4936168941490952397">
@@ -2608,6 +2692,12 @@
         <target>Angaben zum Beleg</target>
       </segment>
     </unit>
+    <unit id="5279937922580339093">
+      <segment state="translated">
+        <source>At least for each value</source>
+        <target>Mindestens je Angabe</target>
+      </segment>
+    </unit>
     <unit id="5294411145072380971">
       <segment state="translated">
         <source>, <ph id="0" equiv="INTERPOLATION" disp="{{ active() }}"/> active</source>
@@ -2722,6 +2812,12 @@
         <target>Hinweise auf einen innergemeinschaftlichen Erwerb</target>
       </segment>
     </unit>
+    <unit id="5440029730207427402">
+      <segment state="translated">
+        <source>The minimum may not be above the average.</source>
+        <target>Der Mindestwert darf nicht über dem Durchschnitt liegen.</target>
+      </segment>
+    </unit>
     <unit id="5461568368723854398">
       <segment state="translated">
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
@@ -2833,6 +2929,12 @@
         <target>Wählen Sie ein neues Passwort</target>
       </segment>
     </unit>
+    <unit id="4224142150469679608">
+      <segment state="translated">
+        <source>Checking the analysis</source>
+        <target>Prüfung der Analyse</target>
+      </segment>
+    </unit>
     <unit id="4226302628773109831">
       <segment state="translated">
         <source><ph id="0" equiv="invoices" disp="invoices"/> · together <ph id="1" equiv="amounts" disp="amounts"/></source>
@@ -2855,6 +2957,12 @@
       <segment state="translated">
         <source>Corrective invoice</source>
         <target>Rechnungskorrektur</target>
+      </segment>
+    </unit>
+    <unit id="4235471210141610852">
+      <segment state="translated">
+        <source>Loading the settings…</source>
+        <target>Einstellungen werden geladen …</target>
       </segment>
     </unit>
     <unit id="4258500568871377211">
@@ -3027,6 +3135,12 @@
       <segment state="translated">
         <source>Tax number</source>
         <target>Steuernummer</target>
+      </segment>
+    </unit>
+    <unit id="6078919634557188553">
+      <segment state="translated">
+        <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action.</source>
+        <target>Was für <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> gilt: wann eine analysierte Rechnung Ihre Aktion braucht.</target>
       </segment>
     </unit>
     <unit id="6097874316471916993">
@@ -3302,6 +3416,12 @@
         <target>Verwenden Sie mindestens 12 Zeichen.</target>
       </segment>
     </unit>
+    <unit id="6607593882715674268">
+      <segment state="translated">
+        <source>These values were not accepted: whole numbers from 1 to 100, the minimum not above the average.</source>
+        <target>Diese Werte wurden nicht angenommen: ganze Zahlen von 1 bis 100, der Mindestwert nicht über dem Durchschnitt.</target>
+      </segment>
+    </unit>
     <unit id="6644465440274384349">
       <notes>
         <note category="description">kind of document</note>
@@ -3372,6 +3492,12 @@
       <segment state="translated">
         <source>The amounts are printed in more than one currency.</source>
         <target>Die Beträge sind in mehr als einer Währung gedruckt.</target>
+      </segment>
+    </unit>
+    <unit id="6763138639602271114">
+      <segment state="translated">
+        <source>You may no longer change the settings of this organization.</source>
+        <target>Sie dürfen die Einstellungen dieser Organisation nicht mehr ändern.</target>
       </segment>
     </unit>
     <unit id="6770769801335635194">
@@ -3720,6 +3846,12 @@
       <segment state="translated">
         <source>rechnum cannot check VAT IDs of this country yet.</source>
         <target>USt-IdNrn. dieses Landes kann rechnum noch nicht prüfen.</target>
+      </segment>
+    </unit>
+    <unit id="7219258592730342246">
+      <segment state="translated">
+        <source>A change holds for invoices analysed afterwards. Invoices analysed before keep their status.</source>
+        <target>Eine Änderung gilt für Rechnungen, die danach analysiert werden. Bereits analysierte Rechnungen behalten ihren Stand.</target>
       </segment>
     </unit>
     <unit id="7224836355808592611">
@@ -4500,6 +4632,12 @@
       <segment state="translated">
         <source>Tick</source>
         <target>Haken</target>
+      </segment>
+    </unit>
+    <unit id="9027245592715558317">
+      <segment state="translated">
+        <source>The mean confidence over all values of an invoice. Default: <ph id="0" equiv="default" disp="this.thresholds()?.defaultAverage"/> %.</source>
+        <target>Die mittlere Sicherheit über alle Angaben einer Rechnung. Standard: <ph id="0" equiv="default" disp="this.thresholds()?.defaultAverage"/> %.</target>
       </segment>
     </unit>
     <unit id="8342716146070314044">

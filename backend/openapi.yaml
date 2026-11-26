@@ -1257,6 +1257,45 @@ paths:
           description: OK
       tags:
       - members
+  /api/organizations/current/settings/thresholds:
+    get:
+      operationId: readThresholds
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Thresholds"
+          description: OK
+      summary: Read the organization's confidence thresholds
+      tags:
+      - settings
+    put:
+      operationId: changeThresholds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewThresholds"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Thresholds"
+          description: The thresholds in force now
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Not a whole percentage from 1 to 100, or the minimum is above\
+            \ the average"
+      summary: "Set the organization's confidence thresholds, for invoices analysed\
+        \ afterwards"
+      tags:
+      - settings
 components:
   schemas:
     AccountResponse:
@@ -2213,6 +2252,22 @@ components:
       - joinedAt
       - role
       - userId
+    NewThresholds:
+      type: object
+      properties:
+        average:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 1
+        minimum:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 1
+      required:
+      - average
+      - minimum
     OpenInvitation:
       type: object
       properties:
@@ -2481,6 +2536,36 @@ components:
       required:
       - field
       - reason
+    Thresholds:
+      type: object
+      properties:
+        average:
+          type: integer
+          format: int32
+        changedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        changedBy:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/ChangedBy"
+        defaultAverage:
+          type: integer
+          format: int32
+        defaultMinimum:
+          type: integer
+          format: int32
+        minimum:
+          type: integer
+          format: int32
+      required:
+      - average
+      - defaultAverage
+      - defaultMinimum
+      - minimum
     UserOrganization:
       type: object
       properties:
