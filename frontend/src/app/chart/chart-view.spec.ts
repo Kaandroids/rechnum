@@ -350,7 +350,7 @@ describe('ChartView', () => {
   // What went wrong, said where it happened: rights gone, the copy in use, or the server.
   it('says why a change was not saved', async () => {
     const { fixture, http } = await copy();
-    const toast = () => host(fixture).querySelector('ui-toast')?.textContent ?? '';
+    const toast = () => host(fixture).querySelector('#chart-failure')?.textContent ?? '';
 
     button(fixture, 'Use as chart of accounts')!.click();
     await settle(fixture);
@@ -398,6 +398,132 @@ describe('ChartView', () => {
     expect(line(fixture, '4989')).not.toBeNull();
   });
 
+  // A failure stays where it is read, focused; the next change clears it.
+  it('keeps why a change was not saved in an alert, focused, until the next change', async () => {
+    const { fixture, http } = await copy();
+    const alert = () => host(fixture).querySelector<HTMLElement>('#chart-failure');
+
+    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    http
+      .expectOne(`${COPY}/accounts/4985/unused`)
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    expect(alert()?.getAttribute('role')).toBe('alert');
+    expect(alert()?.textContent).toContain('This copy or account no longer exists.');
+    expect(document.activeElement).toBe(alert());
+
+    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    http
+      .expectOne(`${COPY}/accounts/4985/unused`)
+      .flush(null, { status: 400, statusText: 'Bad Request' });
+    await settle(fixture);
+    expect(alert()?.textContent).toContain('rechnum could not take these texts.');
+
+    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    expect(alert()).toBeNull();
+    http
+      .expectOne(`${COPY}/accounts/4985/unused`)
+      .flush(account({ number: '4985', name: 'Werkzeuge' }));
+    await settle(fixture);
+    expect(alert()).toBeNull();
+  });
+
+  // Focus never falls to the page when the control acted on goes.
+  it('moves focus to what stays when the control acted on is gone', async () => {
+    const { fixture, http } = await copy();
+
+    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Edit');
+    document
+      .querySelector<HTMLButtonElement>('app-account-dialog button[aria-label="Close"]')!
+      .click();
+    await settle(fixture);
+    await menu(fixture, button(fixture, 'Actions: 4989 Fahrradzubehör Werkstatt')!, 'Remove');
+    Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
+      .find((each) => each.textContent?.trim() === 'Remove')!
+      .click();
+    await settle(fixture);
+    http
+      .expectOne({ url: `${COPY}/accounts/4989`, method: 'DELETE' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle(fixture);
+    await settle(fixture);
+    // The last line: on to the one before it.
+    expect(document.activeElement).toBe(line(fixture, '4985'));
+
+    // Set back to the standard, a line leaves the filter "Changed or own".
+    host(fixture).querySelector<HTMLButtonElement>('[data-filter="CHANGED_OR_OWN"]')!.click();
+    await settle(fixture);
+    await menu(
+      fixture,
+      button(fixture, 'Actions: 4930 Bürobedarf und Druckerzubehör')!,
+      'Back to the standard',
+    );
+    http.expectOne(`${COPY}/accounts/4930/changes`).flush(account());
+    await settle(fixture);
+    expect(document.activeElement).toBe(host(fixture).querySelector('#add-account'));
+
+    button(fixture, 'Use as chart of accounts')!.click();
+    await settle(fixture);
+    http
+      .expectOne({ url: CHART_IN_USE, method: 'PUT' })
+      .flush({ chart: null, copy: { id: 'copy-1', name: 'x' } });
+    await settle(fixture);
+    expect(document.activeElement).toBe(host(fixture).querySelector('#chart-heading'));
+  });
+
+  // Another chart opened meanwhile: an answer for the one before is not applied to it.
+  it('drops an answer for the chart shown before', async () => {
+    const { fixture, http } = await copy();
+
+    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    fixture.componentRef.setInput('id', 'copy-2');
+    await settle(fixture);
+    http
+      .expectOne(`${COPY}/accounts/4985/unused`)
+      .flush(account({ number: '4985', name: 'Werkzeuge' }));
+    await settle(fixture);
+    expect(text(fixture)).toContain('Loading the chart of accounts…');
+
+    http
+      .expectOne(CHARTS)
+      .flush(charts({ copies: [{ ...charts().copies[0], id: 'copy-2', name: 'Zweite' }] }));
+    http.expectOne(`${CHARTS}/copies/copy-2/accounts`).flush(ACCOUNTS);
+    http.expectOne(CHART_IN_USE).flush({ chart: 'SKR03' });
+    await settle(fixture);
+    expect(line(fixture, '4985')).toBeNull();
+    expect(text(fixture)).not.toContain('4985 is proposed again.');
+    expect(document.activeElement).toBe(host(fixture).querySelector('#chart-heading'));
+  });
+
+  it('says in the dialog how many examples it takes', async () => {
+    const { fixture, http } = await copy();
+
+    button(fixture, 'Add an account')!.click();
+    await settle(fixture);
+    const dialog = document.querySelector('app-account-dialog')!;
+    const type = (field: string, value: string) => {
+      const input = dialog.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+        `[data-field="${field}"]`,
+      )!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    type('number', '4989');
+    type('name', 'Ketten');
+    type('description', 'Ketten.');
+    type('not-for', 'x'.repeat(301));
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+    expect(dialog.textContent).toContain('At most 30 examples of up to 300 characters each.');
+    expect(document.activeElement).toBe(dialog.querySelector('[data-field="not-for"]'));
+    type('not-for', '');
+    type('fits-for', Array.from({ length: 31 }, (_, index) => `Kette ${index}`).join('\n'));
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+    expect(document.activeElement).toBe(dialog.querySelector('[data-field="fits-for"]'));
+    http.expectNone(`${COPY}/accounts`);
+  });
+
   it('says it when a standard cannot be loaded', async () => {
     const { fixture, http } = await renderPage(ChartView, OWNER, { chart: 'SKR03' });
     http
@@ -409,10 +535,20 @@ describe('ChartView', () => {
 
     button(fixture, 'Try again')!.click();
     await settle(fixture);
+    http
+      .expectOne(`${CHARTS}/standards/SKR03/accounts`)
+      .flush(null, { status: 500, statusText: 'No' });
+    http.expectOne(CHART_IN_USE).flush({ chart: null });
+    await settle(fixture);
+    expect(document.activeElement).toBe(host(fixture).querySelector('#retry-chart'));
+
+    button(fixture, 'Try again')!.click();
+    await settle(fixture);
     http.expectOne(`${CHARTS}/standards/SKR03/accounts`).flush(ACCOUNTS);
     http.expectOne(CHART_IN_USE).flush({ chart: null });
     await settle(fixture);
     expect(text(fixture)).toContain('Your company uses another chart of accounts.');
+    expect(document.activeElement).toBe(host(fixture).querySelector('#chart-heading'));
   });
 
   // The dialog says where an account comes from, and what it needs before it is sent.

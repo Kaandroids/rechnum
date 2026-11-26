@@ -116,10 +116,18 @@ describe('Charts', () => {
 
     button(fixture, 'Try again')!.click();
     await settle(fixture);
+    http.expectOne(CHARTS).flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne(CHART_IN_USE).flush({ chart: null });
+    await settle(fixture);
+    expect(document.activeElement?.id).toBe('retry-charts');
+
+    button(fixture, 'Try again')!.click();
+    await settle(fixture);
     http.expectOne(CHARTS).flush(charts());
     http.expectOne(CHART_IN_USE).flush({ chart: 'SKR03' });
     await settle(fixture);
     expect(text(fixture)).toContain('Your copies');
+    expect(document.activeElement?.id).toBe('charts-heading');
   });
 
   it('says a copy not changed yet, and why a copy could not be made', async () => {

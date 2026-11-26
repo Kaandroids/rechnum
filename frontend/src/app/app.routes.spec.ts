@@ -5,6 +5,7 @@ import { provideRouter, Router, Routes } from '@angular/router';
 import { provideApi } from './api';
 import { routes } from './app.routes';
 import { Session } from './auth/session';
+import { pagePath } from './shell/page-path';
 
 describe('routes', () => {
   async function navigate(url: string, authenticated: boolean) {
@@ -40,6 +41,14 @@ describe('routes', () => {
 
   it('sends unknown pages to the start', async () => {
     expect(await navigate('/unknown', true)).toBe('/');
+  });
+
+  // A chart's page leads back up to the list, rather than naming the list as the page shown.
+  it('links the charts of accounts from the page of a chart', async () => {
+    await navigate('/charts/copies/copy-1', true);
+    expect(pagePath(TestBed.inject(Router).routerState.snapshot.root)).toEqual([
+      { label: 'Charts of accounts', link: ['/', 'charts'], current: false },
+    ]);
   });
 
   // Each page is loaded on demand: a wrong import would only show when someone opens the page.
