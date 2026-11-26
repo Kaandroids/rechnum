@@ -4,10 +4,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A version of one of rechnum's standard charts of accounts (ADR 0055).
+ * A version of one of rechnum's standard charts of accounts (ADR 0055). Shared by everyone who reads it, so its lists
+ * cannot be changed.
  *
  * @param name such as {@code SKR03}
- * @param version raised with every change of the file, so a copy knows what it was made from
+ * @param version raised with every change of the file, so a copy knows what it was made from; the file is named by it
+ * @param source where its accounts come from
  * @param automaticCheckedAgainstDatev false while which accounts are automatic comes from AutoFin unchecked (#471)
  * @param categories rechnum's, each saying which invoices it applies to
  * @param accounts by number
@@ -15,9 +17,15 @@ import java.util.Set;
 public record StandardChart(
         String name,
         int version,
+        String source,
         boolean automaticCheckedAgainstDatev,
         List<Category> categories,
         List<Account> accounts) {
+
+    public StandardChart {
+        categories = List.copyOf(categories);
+        accounts = List.copyOf(accounts);
+    }
 
     /** Which way an invoice goes: received from a supplier or sent to a customer. */
     public enum Direction {
@@ -32,7 +40,12 @@ public record StandardChart(
      * @param name as people read it, such as "Ausgabe"
      * @param invoices the invoices its accounts are candidates for
      */
-    public record Category(String code, String name, Set<Direction> invoices) {}
+    public record Category(String code, String name, Set<Direction> invoices) {
+
+        public Category {
+            invoices = Set.copyOf(invoices);
+        }
+    }
 
     /**
      * An account as the assignment reads it (ADR 0053): its name, description and examples are what it is found by.
@@ -51,5 +64,11 @@ public record StandardChart(
             String description,
             List<String> fitsFor,
             List<String> notFor,
-            boolean automatic) {}
+            boolean automatic) {
+
+        public Account {
+            fitsFor = List.copyOf(fitsFor);
+            notFor = List.copyOf(notFor);
+        }
+    }
 }
