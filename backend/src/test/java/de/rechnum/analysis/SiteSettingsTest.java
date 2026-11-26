@@ -91,8 +91,7 @@ class SiteSettingsTest {
         assertThat(sites.get(0).get("headOffice").asBoolean()).isTrue();
         assertThat(sites.get(1).get("headOffice").asBoolean()).isFalse();
         assertThat(lastEntry("organization.head_office_changed"))
-                .isEqualTo(json.readTree(
-                        "{\"old\": {\"name\": \"Muster GmbH\"}, \"new\": {\"name\": \"Lager Hamburg\"}}"));
+                .isEqualTo(json.readTree("{\"old\": null, \"new\": {\"fields\": [\"headOffice\"]}}"));
     }
 
     // While any site is left, one is the head office: the oldest left takes the place of the one removed.
@@ -125,7 +124,7 @@ class SiteSettingsTest {
     }
 
     @Test
-    void aSiteIsChangedAndTheLogKeepsItsAddressBeforeAndAfter() {
+    void aSiteIsChangedTheChangeLogKeepsItsAddressAndTheAuditLogOnlyTheFields() {
         var berlin = id(add(owner, "Muster GmbH", "Musterstraße 1", "10115", "Berlin"), "Muster GmbH");
 
         assertThat(put(owner, berlin, "Muster GmbH", "Musterstraße 2", "10117", "Berlin"))
@@ -135,12 +134,23 @@ class SiteSettingsTest {
                 .hasStatusOk();
 
         assertThat(sites(viewer).get(0).get("street").asString()).isEqualTo("Musterstraße 2");
-        var entry = lastEntry("organization.site_changed");
-        assertThat(entry.at("/old/street").asString()).isEqualTo("Musterstraße 1");
-        assertThat(entry.at("/new/postcode").asString()).isEqualTo("10117");
+        // The address can be a sole trader's home: the log names the fields, never the address (ADR 0051).
+        assertThat(lastEntry("organization.site_changed"))
+                .isEqualTo(json.readTree("{\"old\": null, \"new\": {\"fields\": [\"street\", \"postcode\"]}}"));
+        assertThat(superuser.sql("""
+                                select field || ':' || before || '>' || after from organization_setting_changes
+                                where site_id = ? and action = 'organization.site_changed' order by field""").param(berlin).query(String.class).list())
+                .containsExactly("postcode:10115>10117", "street:Musterstraße 1>Musterstraße 2");
         assertThat(AuditTrail.actions(superuser, organization))
                 .filteredOn("organization.site_changed"::equals)
                 .hasSize(1);
+        assertThat(superuser
+                        .sql(
+                                "select count(*) from audit_log where tenant_id = ? and new_value::text like '%Musterstraße%'")
+                        .param(organization)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
     }
 
     @Test

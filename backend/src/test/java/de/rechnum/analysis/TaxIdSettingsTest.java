@@ -57,23 +57,37 @@ class TaxIdSettingsTest {
 
         assertThat(ids.get("vatId").isNull()).isTrue();
         assertThat(ids.get("taxNumber").isNull()).isTrue();
+
+        // None set and none to set: no change, so no row and no entry.
+        assertThat(change(owner, "", null)).hasStatusOk();
+        assertThat(superuser
+                        .sql("select count(*) from organization_tax_ids where tenant_id = ?")
+                        .param(organization)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+        assertThat(AuditTrail.actions(superuser, organization)).doesNotContain("organization.tax_ids_changed");
     }
 
     // The VAT id as the analysis writes one; the tax number as the organization prints it.
     @Test
-    void anOwnerSetsThemAndTheAuditLogKeepsBothValues() {
+    void anOwnerSetsThemTheChangeLogKeepsTheValuesAndTheAuditLogOnlyTheFields() {
         assertThat(change(owner, "de 123 456 788", " 37/123/45678 ")).hasStatusOk();
 
         var ids = read(viewer);
         assertThat(ids.get("vatId").asString()).isEqualTo("DE123456788");
         assertThat(ids.get("taxNumber").asString()).isEqualTo("37/123/45678");
+        // A sole trader's own tax number may not stay in the log for good (ADR 0051).
         var entry = json.readTree(
                 superuser.sql("""
                         select jsonb_build_object('old', old_value, 'new', new_value)::text
                         from audit_log where tenant_id = ? and action = 'organization.tax_ids_changed'""").param(organization).query(String.class).single());
-        assertThat(entry.get("old")).isEqualTo(json.readTree("{\"vatId\": null, \"taxNumber\": null}"));
-        assertThat(entry.get("new"))
-                .isEqualTo(json.readTree("{\"vatId\": \"DE123456788\", \"taxNumber\": \"37/123/45678\"}"));
+        assertThat(entry.get("old").isNull()).isTrue();
+        assertThat(entry.get("new")).isEqualTo(json.readTree("{\"fields\": [\"vatId\", \"taxNumber\"]}"));
+        assertThat(superuser.sql("""
+                                select field || ':' || coalesce(before, '-') || '>' || after from organization_setting_changes
+                                where tenant_id = ? order by field""").param(organization).query(String.class).list())
+                .containsExactly("taxNumber:->37/123/45678", "vatId:->DE123456788");
 
         // The same again is no change; blank takes one away.
         assertThat(change(owner, "DE123456788", "37/123/45678")).hasStatusOk();
