@@ -474,57 +474,79 @@ const REASONS: ValueChange.ReasonEnum[] = [
                             (mouseenter)="hot.set(row.key)"
                             (mouseleave)="hot.set(null)"
                           >
-                            <button
-                              type="button"
-                              class="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-subtle"
-                              [class]="insetOutline"
-                              [attr.aria-expanded]="held() === row.key"
-                              [attr.aria-controls]="'details-' + row.key"
-                              (focus)="hot.set(row.key)"
-                              (blur)="hot.set(null)"
-                              (click)="hold(row)"
-                            >
-                              @if (row.doubts.length > 0) {
-                                <span
-                                  class="w-3 text-sm font-extrabold text-attention-mark"
-                                  aria-hidden="true"
-                                  >◆</span
-                                >
-                                <span class="sr-only" i18n>Please check:</span>
-                              } @else if (row.computed) {
-                                <span
-                                  class="w-3 text-sm font-extrabold text-muted"
-                                  aria-hidden="true"
-                                  >=</span
-                                >
-                              } @else if (row.found) {
-                                <span
-                                  class="w-3 text-sm font-extrabold text-success-mark"
-                                  aria-hidden="true"
-                                  >✓</span
-                                >
-                                <span class="sr-only" i18n>Found on the document</span>
-                              } @else {
-                                <span class="w-3" aria-hidden="true"></span>
-                              }
-                              <span
-                                class="min-w-0 flex-1 truncate text-sm"
-                                [class.font-semibold]="!row.computed"
-                                [class.text-muted]="row.computed"
-                                >{{ row.label }}</span
+                            <!-- As the other values: how sure and its mark after the amount, and the way to
+                                 its place on the document beside them. -->
+                            <div class="flex items-center gap-1 pr-3.5">
+                              <button
+                                type="button"
+                                class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2.5 pl-3.5 text-left hover:bg-subtle"
+                                [class]="insetOutline"
+                                [attr.aria-expanded]="held() === row.key"
+                                [attr.aria-controls]="'details-' + row.key"
+                                (focus)="hot.set(row.key)"
+                                (blur)="hot.set(null)"
+                                (click)="hold(row)"
                               >
-                              <span class="shrink-0 text-sm font-bold tabular-nums">
-                                @if (row.value === null) {
-                                  <span class="font-normal text-muted italic" i18n>no amount</span>
-                                } @else {
-                                  {{ row.value }}
-                                }
-                              </span>
-                            </button>
+                                <span
+                                  class="min-w-0 flex-1 truncate text-sm"
+                                  [class.font-semibold]="!row.computed"
+                                  [class.text-muted]="row.computed"
+                                  >{{ row.label }}</span
+                                >
+                                <span class="shrink-0 text-sm font-bold tabular-nums">
+                                  @if (row.value === null) {
+                                    <span class="font-normal text-muted italic" i18n
+                                      >no amount</span
+                                    >
+                                  } @else {
+                                    {{ row.value }}
+                                  }
+                                </span>
+                                <span class="flex w-14 shrink-0 items-center justify-end gap-1.5">
+                                  @if (row.confidence !== null) {
+                                    <span class="font-mono text-xs text-muted tabular-nums"
+                                      >{{ row.confidence }} %</span
+                                    >
+                                  }
+                                  @if (row.doubts.length > 0) {
+                                    <span
+                                      class="text-sm font-extrabold text-attention-mark"
+                                      aria-hidden="true"
+                                      >◆</span
+                                    >
+                                    <span class="sr-only" i18n>Please check</span>
+                                  } @else if (row.computed) {
+                                    <span
+                                      class="text-sm font-extrabold text-muted"
+                                      aria-hidden="true"
+                                      >=</span
+                                    >
+                                  } @else if (row.found) {
+                                    <span
+                                      class="text-sm font-extrabold text-success-mark"
+                                      aria-hidden="true"
+                                      >✓</span
+                                    >
+                                    <span class="sr-only" i18n>Found on the document</span>
+                                  }
+                                </span>
+                              </button>
+                              <button
+                                uiButton="icon"
+                                size="small"
+                                type="button"
+                                [attr.aria-label]="locateLabel(group, row)"
+                                uiTooltip="Show on the document"
+                                i18n-uiTooltip
+                                (click)="locate(row)"
+                              >
+                                <ui-icon name="locate" [size]="16" />
+                              </button>
+                            </div>
                             @if (held() === row.key) {
                               <div
                                 [id]="'details-' + row.key"
-                                class="flex flex-col gap-1.5 bg-ground px-3.5 pt-1 pb-3 pl-9 text-sm"
+                                class="flex flex-col gap-1.5 bg-ground px-3.5 pt-1 pb-3 text-sm"
                               >
                                 @if (!row.computed) {
                                   <span class="font-semibold wrap-anywhere">{{ row.label }}</span>
@@ -532,28 +554,11 @@ const REASONS: ValueChange.ReasonEnum[] = [
                                 @if (row.derived) {
                                   <span class="text-muted">{{ row.derived }}</span>
                                 }
-                                @if (row.confidence !== null) {
-                                  <span class="font-mono text-xs text-muted tabular-nums" i18n
-                                    >{{ row.confidence }} % sure</span
-                                  >
-                                }
                                 @for (doubt of row.doubts; track $index) {
                                   <span class="text-xs font-semibold text-attention-ink">{{
                                     doubt
                                   }}</span>
                                 }
-                                <div>
-                                  <button
-                                    uiButton="text"
-                                    size="small"
-                                    type="button"
-                                    class="-ml-2"
-                                    (click)="locate(row)"
-                                    i18n
-                                  >
-                                    Show on the document
-                                  </button>
-                                </div>
                               </div>
                             }
                           </li>
