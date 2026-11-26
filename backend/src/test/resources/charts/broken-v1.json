@@ -1,6 +1,7 @@
 {
- "name": "SKR03",
+ "name": "BROKEN",
  "version": 1,
+ "source": "a test",
  "automaticCheckedAgainstDatev": false,
  "categories": [{"code": "EXPENSE", "name": "Ausgabe", "invoices": ["INCOMING"]}],
  "accounts": [

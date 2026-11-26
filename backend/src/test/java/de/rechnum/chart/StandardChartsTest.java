@@ -8,20 +8,22 @@ import de.rechnum.chart.StandardChart.Category;
 import de.rechnum.chart.StandardChart.Direction;
 import java.util.List;
 import java.util.Set;
-import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 /** rechnum's standard SKR 03 (ADR 0055), as the account search will read it. */
 class StandardChartsTest {
 
-    private final StandardChart skr03 = new StandardCharts(JsonMapper.builder().build()).skr03();
+    private final JsonMapper json = JsonMapper.builder().build();
+    private final StandardChart skr03 = new StandardCharts(json).skr03();
 
     @Test
     void shipsSkr03WithEachAccountDescribedAndCategorised() {
         assertThat(skr03.name()).isEqualTo("SKR03");
         assertThat(skr03.version()).isEqualTo(1);
-        assertThat(skr03.accounts()).hasSize(1097);
+        // AutoFin's 1,097, but four whose names its source cut off (#471).
+        assertThat(skr03.accounts()).hasSize(1093);
+        assertThat(skr03.accounts()).extracting(Account::number).doesNotContain("0038", "0120", "0180", "3970");
         // Not yet checked against DATEV's (#471): the booking key may not rely on it before.
         assertThat(skr03.automaticCheckedAgainstDatev()).isFalse();
 
@@ -33,10 +35,7 @@ class StandardChartsTest {
         assertThat(office.category()).isEqualTo("EXPENSE");
         assertThat(office.fitsFor()).hasSizeGreaterThanOrEqualTo(5);
         // A counter-example keeps its brackets whole: split at the commas between examples only.
-        assertThat(skr03.accounts())
-                .flatExtracting(Account::notFor)
-                .allMatch(example -> example.chars().filter(c -> c == '(').count()
-                        == example.chars().filter(c -> c == ')').count());
+        assertThat(skr03.accounts()).flatExtracting(Account::notFor).allMatch(StandardChartsTest::bracketsClosed);
     }
 
     // rechnum's three categories for now, each saying which invoices its accounts are candidates for.
@@ -52,50 +51,89 @@ class StandardChartsTest {
                                 Set.of(Direction.INCOMING, Direction.OUTGOING)));
     }
 
-    // A wrong file stops the application rather than proposing wrong accounts.
+    // Read by everyone, so no one can change it for the others.
     @Test
-    void refusesAChartAnAccountSearchCannotRelyOn() {
-        assertRefused(chart -> withAccounts(chart, List.of(account("493"))), "no four-digit number");
-        assertRefused(chart -> withAccounts(chart, List.of(account("4930"), account("4930"))), "a number twice");
-        assertRefused(
-                chart -> withAccounts(
-                        chart,
-                        List.of(new Account(
-                                "4930", "Bürobedarf", "TRAVEL", "Büro", List.of("Papier"), List.of("x"), false))),
-                "no category of the chart");
-        assertRefused(
-                chart -> withAccounts(
-                        chart,
-                        List.of(new Account("4930", "Bürobedarf", "EXPENSE", "Büro", List.of(), List.of("x"), false))),
-                "no examples");
-        assertRefused(
-                chart -> withAccounts(
-                        chart,
-                        List.of(new Account("4930", " ", "EXPENSE", "Büro", List.of("Papier"), List.of("x"), false))),
-                "no name or description");
-        assertRefused(chart -> withAccounts(chart, List.of()), "no accounts");
+    void theChartCannotBeChangedByWhoReadsIt() {
+        assertThatThrownBy(() -> skr03.accounts().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> skr03.accounts().getFirst().fitsFor().clear())
+                .isInstanceOf(UnsupportedOperationException.class);
     }
 
-    // Checked as it is read, so a wrong file stops the application where it starts.
+    // Checked as it is read, so a wrong file stops the application where it starts; strictly, as a misspelled key
+    // would be read as nothing; and as the version its name says.
     @Test
     void checksAChartAsItIsRead() {
-        assertThatThrownBy(() -> StandardCharts.read(JsonMapper.builder().build(), "charts/broken.json"))
+        assertThatThrownBy(() -> StandardCharts.read(json, "BROKEN", 1))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("a number twice");
+        assertThatThrownBy(() -> StandardCharts.read(json, "MISSPELLED", 1))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("is not built as a chart")
+                .hasMessageContaining("automatic");
+        assertThatThrownBy(() -> StandardCharts.read(json, "ELSEWHERE", 2))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("holds ELSEWHERE version 1");
     }
 
-    private void assertRefused(UnaryOperator<StandardChart> broken, String why) {
-        assertThatThrownBy(() -> StandardCharts.check(broken.apply(skr03), "charts/test.json"))
+    @Test
+    void refusesAccountsAnAccountSearchCannotRelyOn() {
+        assertRefused(List.of(account("493", "Bürobedarf", "Büro", "Möbel (0420)")), "no four-digit number");
+        assertRefused(List.of(account("4930"), account("4930")), "a number twice");
+        assertRefused(
+                List.of(new Account("4930", "Bürobedarf", "TRAVEL", "Büro", List.of("Papier"), List.of("x"), false)),
+                "no category of the chart");
+        assertRefused(List.of(account("4930", " ", "Büro", "x")), "no name or description");
+        assertRefused(List.of(account("4930", "Bürobedarf", " ", "x")), "no name or description");
+        assertRefused(List.of(account("4930", "Geschäfts-", "Büro", "x")), "a name cut off");
+        assertRefused(
+                List.of(new Account("4930", "Bürobedarf", "EXPENSE", "Büro", List.of(), List.of("x"), false)),
+                "no examples");
+        assertRefused(
+                List.of(new Account("4930", "Bürobedarf", "EXPENSE", "Büro", List.of("Papier"), List.of(), false)),
+                "no examples");
+        assertRefused(List.of(), "no accounts");
+    }
+
+    @Test
+    void refusesCategoriesThatWouldLeaveAccountsOut() {
+        var expense = new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING));
+        assertRefusedChart(chart(List.of(expense, expense), 1), "category EXPENSE twice");
+        assertRefusedChart(chart(List.of(new Category("EXPENSE", "Ausgabe", Set.of())), 1), "no name or invoices");
+        assertRefusedChart(chart(List.of(expense), 0), "no version");
+    }
+
+    private void assertRefused(List<Account> accounts, String why) {
+        assertRefusedChart(
+                new StandardChart(skr03.name(), 1, skr03.source(), false, skr03.categories(), accounts), why);
+    }
+
+    private static void assertRefusedChart(StandardChart chart, String why) {
+        assertThatThrownBy(() -> StandardCharts.check(chart, "charts/test-v1.json"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(why);
     }
 
-    private static StandardChart withAccounts(StandardChart chart, List<Account> accounts) {
-        return new StandardChart(
-                chart.name(), chart.version(), chart.automaticCheckedAgainstDatev(), chart.categories(), accounts);
+    private static StandardChart chart(List<Category> categories, int version) {
+        return new StandardChart("TEST", version, "a test", false, categories, List.of(account("4930")));
     }
 
     private static Account account(String number) {
-        return new Account(number, "Bürobedarf", "EXPENSE", "Büro", List.of("Papier"), List.of("Möbel (0420)"), false);
+        return account(number, "Bürobedarf", "Büro", "Möbel (0420)");
+    }
+
+    private static Account account(String number, String name, String description, String notFor) {
+        return new Account(number, name, "EXPENSE", description, List.of("Papier"), List.of(notFor), false);
+    }
+
+    // Each bracket closed after it opens, nested ones too.
+    private static boolean bracketsClosed(String example) {
+        var depth = 0;
+        for (var c : example.toCharArray()) {
+            depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+            if (depth < 0) {
+                return false;
+            }
+        }
+        return depth == 0;
     }
 }
