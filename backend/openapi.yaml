@@ -2570,7 +2570,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Line"
-          maxItems: 100
+          maxItems: 30
           minItems: 0
         main:
           type:
