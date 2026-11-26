@@ -48,11 +48,13 @@ describe('TaxIdSettings', () => {
     await answerLoad(fixture, http);
 
     await type(fixture, 'vat-id', 'DE123456789');
-    expect(section(fixture)).toContain('A VAT id is not built like this');
     await type(fixture, 'tax-number', '12345');
-    expect(section(fixture)).toContain('A tax number has 10, 11 or 13 digits');
+    // Not on every keystroke: once the person tries to save.
+    expect(section(fixture)).not.toContain('A VAT id is not built like this');
     save(fixture).click();
     await settle(fixture);
+    expect(section(fixture)).toContain('A VAT id is not built like this');
+    expect(section(fixture)).toContain('A tax number has 10, 11 or 13 digits');
     http.expectNone({ url: TAX_IDS, method: 'PUT' });
     expect(document.activeElement).toBe(field(fixture, 'vat-id'));
 

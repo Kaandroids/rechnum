@@ -156,6 +156,47 @@ describe('SiteSettings', () => {
     expect(said(fixture)).toContain('No site yet');
   });
 
+  // The Remove buttons stay while a form is open: focus never falls back to the page.
+  it('closes the form of a site removed, and keeps focus in the one still open', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+
+    await press(fixture, 'Edit: Lager Hamburg');
+    await press(fixture, 'Remove: Lager Hamburg');
+    http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([site()]);
+    await settle(fixture);
+    expect(field(fixture, 'site-name')).toBeNull();
+    expect(document.activeElement?.id).toBe('sites-add');
+
+    await press(fixture, 'Add site');
+    await press(fixture, 'Remove: Muster GmbH');
+    http.expectOne({ url: `${SITES}/site-1`, method: 'DELETE' }).flush([]);
+    await settle(fixture);
+    expect(document.activeElement).toBe(field(fixture, 'site-name'));
+  });
+
+  // One form at a time: what is typed in it is not dropped for another, nor when another site is
+  // found gone.
+  it('keeps what is typed in an open form', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+
+    await press(fixture, 'Add site');
+    await type(fixture, 'site-name', 'Büro München');
+    expect(button(fixture, 'Edit: Lager Hamburg').getAttribute('aria-disabled')).toBe('true');
+    await press(fixture, 'Edit: Lager Hamburg');
+    expect(field(fixture, 'site-name').value).toBe('Büro München');
+
+    await press(fixture, 'Make head office: Lager Hamburg');
+    http
+      .expectOne({ url: `${SITES}/site-2/head-office`, method: 'POST' })
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    http.expectOne({ url: SITES, method: 'GET' }).flush([site()]);
+    await settle(fixture);
+    expect(field(fixture, 'site-name').value).toBe('Büro München');
+  });
+
   it('shows what is there now when a site was removed meanwhile', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
