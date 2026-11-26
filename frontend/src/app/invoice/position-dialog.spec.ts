@@ -61,9 +61,11 @@ describe('PositionDialog', () => {
     const dialog = open();
 
     expect(dialog.text()).toMatch(/Net\s?175,00 €/);
-    expect(Array.from(dialog.element.querySelectorAll('option')).map((each) => each.value)).toEqual(
-      ['19 %', '7 %', '0 %', '16%', ''],
-    );
+    expect(
+      Array.from(
+        dialog.element.querySelectorAll<HTMLOptionElement>('[data-part="rate"] option'),
+      ).map((each) => each.value),
+    ).toEqual(['19 %', '7 %', '0 %', '16%', '']);
     expect(dialog.part('rate').value).toBe('16%');
     dialog.type('description', 'Anfahrtspauschale');
     await dialog.submit();
@@ -118,16 +120,38 @@ describe('PositionDialog', () => {
     });
 
     expect(dialog.text()).toMatch(/Net\s?159,03 €/);
+    expect(dialog.part('discount').value).toBe('10');
+    expect(dialog.part('discountKind').value).toBe('%');
+    dialog.part('discountKind').value = 'amount';
+    dialog.part('discountKind').dispatchEvent(new Event('change'));
     dialog.type('discount', '5,00');
     expect(dialog.text()).toMatch(/Net\s?171,70 €/);
     dialog.type('discount', 'viel');
     await dialog.submit();
-    expect(dialog.text()).toContain(
-      'Please give the discount as a percent or an amount, such as 10 % or 5,00.',
-    );
+    expect(dialog.text()).toContain('Please give the discount as a number, such as 10 or 5,00.');
     dialog.type('discount', '5,00');
     await dialog.submit();
     expect(dialog.save).toHaveBeenCalledWith({ discount: '5,00', amount: null });
+  });
+
+  // "10%" as printed and "10 %" as given are the same discount: nothing to send.
+  it('takes a discount given as printed as unchanged', async () => {
+    const dialog = open({
+      standing: {
+        description: 'Monitor',
+        quantity: '3',
+        unit: '',
+        unitPrice: '58,90',
+        discount: '10%',
+        rate: '19 %',
+      },
+      amount: '159,03 €',
+    });
+
+    dialog.type('description', 'Monitor 27"');
+    await dialog.submit();
+
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Monitor 27"' });
   });
 
   // Nothing to compute it from: the printed amount stays.
@@ -149,6 +173,17 @@ describe('PositionDialog', () => {
     await dialog.submit();
 
     expect(dialog.save).toHaveBeenCalledWith({ quantity: null, unitPrice: null });
+  });
+
+  it('offers common units, and takes any typed as printed', () => {
+    const dialog = open();
+
+    const units = Array.from(dialog.element.querySelectorAll('#position-units option')).map(
+      (each) => each.getAttribute('value'),
+    );
+    expect(units).toContain('Stk.');
+    expect(units).toContain('Std.');
+    expect(dialog.part('unit').getAttribute('list')).toBe('position-units');
   });
 
   it('names the price and the amount gross where the lines are', () => {
