@@ -31,9 +31,16 @@ class ThresholdSettings {
     private final Accounts accounts;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final Assessment assessment;
 
     ThresholdSettings(
-            JdbcClient jdbc, CurrentMember member, Accounts accounts, ApplicationEventPublisher events, Clock clock) {
+            JdbcClient jdbc,
+            CurrentMember member,
+            Accounts accounts,
+            ApplicationEventPublisher events,
+            Clock clock,
+            Assessment assessment) {
+        this.assessment = assessment;
         this.jdbc = jdbc;
         this.member = member;
         this.accounts = accounts;
@@ -44,26 +51,23 @@ class ThresholdSettings {
     @Transactional(readOnly = true)
     Thresholds read() {
         var organizationId = member.organizationId();
-        return jdbc.sql("select average, minimum, changed_by, changed_at from analysis_thresholds where tenant_id = ?")
+        // The values as the analysis judges by them: one place decides which hold.
+        var inForce = assessment.thresholds(organizationId);
+        var change = jdbc.sql("select changed_by, changed_at from analysis_thresholds where tenant_id = ?")
                 .param(organizationId)
-                .query((row, number) -> new Thresholds(
-                        row.getInt("average"),
-                        row.getInt("minimum"),
-                        Assessment.Thresholds.DEFAULT.average(),
-                        Assessment.Thresholds.DEFAULT.minimum(),
-                        person(row.getObject("changed_by", UUID.class)),
-                        row.getObject("changed_at", OffsetDateTime.class) == null
-                                ? null
-                                : row.getObject("changed_at", OffsetDateTime.class)
-                                        .toInstant()))
+                .query((row, number) -> {
+                    var at = row.getObject("changed_at", OffsetDateTime.class);
+                    return new Change(row.getObject("changed_by", UUID.class), at == null ? null : at.toInstant());
+                })
                 .optional()
-                .orElseGet(() -> new Thresholds(
-                        Assessment.Thresholds.DEFAULT.average(),
-                        Assessment.Thresholds.DEFAULT.minimum(),
-                        Assessment.Thresholds.DEFAULT.average(),
-                        Assessment.Thresholds.DEFAULT.minimum(),
-                        null,
-                        null));
+                .orElse(new Change(null, null));
+        return new Thresholds(
+                inForce.average(),
+                inForce.minimum(),
+                Assessment.Thresholds.DEFAULT.average(),
+                Assessment.Thresholds.DEFAULT.minimum(),
+                person(change.by()),
+                change.at());
     }
 
     /**
@@ -78,17 +82,26 @@ class ThresholdSettings {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The minimum is above the average");
         }
         var organizationId = member.organizationId();
-        var before = read();
+        // One change at a time per organization, each reading what the one before left (GoBD): the audit entry's values
+        // before are those that held. A row with rechnum's defaults first, so there is always one to lock.
+        jdbc.sql("insert into analysis_thresholds (tenant_id, average, minimum) values (?, ?, ?)"
+                        + " on conflict (tenant_id) do nothing")
+                .params(
+                        organizationId,
+                        Assessment.Thresholds.DEFAULT.average(),
+                        Assessment.Thresholds.DEFAULT.minimum())
+                .update();
+        var before = jdbc.sql("select average, minimum from analysis_thresholds where tenant_id = ? for update")
+                .param(organizationId)
+                .query((row, number) -> new Assessment.Thresholds(row.getInt("average"), row.getInt("minimum")))
+                .single();
         if (before.average() == average && before.minimum() == minimum) {
-            return before;
+            return read();
         }
         jdbc.sql("""
-                        insert into analysis_thresholds (tenant_id, average, minimum, changed_by, changed_at)
-                        values (?, ?, ?, ?, ?)
-                        on conflict (tenant_id) do update
-                        set average = excluded.average, minimum = excluded.minimum,
-                            changed_by = excluded.changed_by, changed_at = excluded.changed_at""")
-                .params(organizationId, average, minimum, userId, OffsetDateTime.now(clock))
+                        update analysis_thresholds set average = ?, minimum = ?, changed_by = ?, changed_at = ?
+                        where tenant_id = ?""")
+                .params(average, minimum, userId, OffsetDateTime.now(clock), organizationId)
                 .update();
         events.publishEvent(new AuditEvent(
                 organizationId,
@@ -117,6 +130,8 @@ class ThresholdSettings {
                 name.lastName(),
                 !named && member.membersAmong(List.of(userId)).contains(userId) ? profile.email() : null);
     }
+
+    private record Change(@Nullable UUID by, @Nullable Instant at) {}
 
     /**
      * The thresholds in force, in percent, with rechnum's defaults to go back to.
