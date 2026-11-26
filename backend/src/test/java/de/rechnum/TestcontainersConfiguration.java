@@ -19,7 +19,8 @@ public class TestcontainersConfiguration {
     // container's superuser, which bypasses row-level security.
     @Bean
     PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer(ComposeImages.of("postgres"))
+        // PostgreSQL with pgvector (ADR 0054), by digest: Testcontainers knows it by its name only.
+        return new PostgreSQLContainer(ComposeImages.of("postgres").asCompatibleSubstituteFor("postgres"))
                 .withCopyFileToContainer(
                         MountableFile.forHostPath("../infra/postgres/create-roles.sql"),
                         "/docker-entrypoint-initdb.d/create-roles.sql");
