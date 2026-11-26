@@ -50,15 +50,16 @@ sequenceDiagram
 
 ## Charts of accounts
 
-rechnum's standards are used as they are and never changed; an organization copies a standard, or one of its copies, into copies with names of their own and adapts those (ADR 0055, #456). A copy keeps only what differs from its standard (changed accounts, own accounts, accounts not used); every other account is the standard's and follows a new version of it. Every member reads the charts; owners and admins copy, rename and delete copies, under `/api/organizations/current/charts`:
+rechnum's standards are used as they are and never changed; an organization copies a standard, or one of its copies, into copies with names of their own and adapts those (ADR 0055, #456). A copy keeps only what differs from its standard (changed accounts, own accounts, accounts not used); every other account is the standard's and follows a new version of it. Every member reads the charts on the page "Kontenrahmen" (`/charts`, #457); owners and admins copy, rename and delete copies and change their accounts, under `/api/organizations/current/charts`. The settings page shows only the chart in use and leads there:
 
 | What | Endpoints | Audit entries |
 |------|-----------|---------------|
 | The standards and the copies | `GET /charts` | |
 | A chart's accounts | `GET /charts/standards/{chart}/accounts`, `GET /charts/copies/{id}/accounts` (the standard's, as the copy changed them, and its own) | |
 | Copies | `POST /charts/copies` (from a standard or a copy; a name once whatever the case, else 409), `PUT /charts/copies/{id}` (rename; a name another copy has: 409), `DELETE /charts/copies/{id}` (not the one in use: 409) | `chart.copy_added`, `chart.copy_renamed`, `chart.copy_deleted` |
+| A copy's accounts | `PUT /charts/copies/{id}/accounts/{number}` (name, category, description, examples; of a standard's account only what differs is kept), `POST /charts/copies/{id}/accounts` (an own account: four digits, neither in the standard nor in the copy, else 409), `PUT …/{number}/unused`, `DELETE …/{number}/changes` (back to the standard), `DELETE …/{number}` (own accounts only, else 400) | `chart.account_changed`, `chart.account_added`, `chart.account_unused`, `chart.account_reset`, `chart.account_removed` |
 
-As for the settings, the audit entries name the fields, and the change log keeps what they said.
+As for the settings, the audit entries name the fields (an account's as `4930.name`), and the change log keeps what they said, with the copy they belong to.
 
 The chart in use is none, a standard or a copy. A copy in use cannot be deleted; choosing a copy holds it, so one deleted at the same moment is not chosen.
 
