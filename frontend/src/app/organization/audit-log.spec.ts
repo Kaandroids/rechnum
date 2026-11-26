@@ -326,6 +326,31 @@ describe('AuditLog', () => {
       expect(details(fixture, 6).panel).toBeNull();
     });
 
+    // #386: a change of the thresholds says so, with both values before and after.
+    it('shows a change of the thresholds with both values', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(7, '2026-11-26T09:00:00Z', 'analysis.thresholds_changed', {
+            oldValue: { average: 85, minimum: 70 },
+            newValue: { average: 90, minimum: 75 },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+      expect(document.getElementById('sentence-7')?.textContent).toContain(
+        'changed the thresholds of the analysis.',
+      );
+
+      details(fixture, 7).button.click();
+      await settle(fixture);
+      expect(details(fixture, 7).rows).toEqual([
+        ['Average of an invoice', '85 %', '90 %'],
+        ['At least for each value', '70 %', '75 %'],
+      ]);
+    });
+
     it('shows one entry at a time', async () => {
       const { fixture, http } = await render();
       list(http).flush({

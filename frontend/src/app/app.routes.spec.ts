@@ -73,6 +73,7 @@ describe('routes', () => {
       invoices: (await import('./invoice/invoices')).Invoices,
       members: (await import('./organization/members')).Members,
       'audit-log': (await import('./organization/audit-log')).AuditLog,
+      settings: (await import('./settings/settings')).Settings,
     });
   });
 
