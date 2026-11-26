@@ -1,5 +1,6 @@
 import { HttpStatusCode } from '@angular/common/http';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -23,9 +24,22 @@ type Code = Line.CodeEnum;
 /** rechnum's list, in the order the design canvas shows it. */
 const CODES: Code[] = Object.values(Line.CodeEnum);
 
-/** A line of business as kept: by its code, or in the organization's own words. */
+/** As the server takes at most (LinesOfBusinessSettings.MOST). */
+const MOST = 30;
+
+/** A line of business as kept: by its code, or in the organization's own words whatever the case. */
 function key(line: Line): string {
   return line.code ?? `own:${(line.own ?? '').toLowerCase()}`;
+}
+
+/** The main one of lines as kept: its key, none without lines. */
+function mainKeyOf(lines: LinesOfBusiness): string | null {
+  return lines.main === null || lines.main === undefined ? null : key(lines.lines[lines.main]);
+}
+
+/** As written, so a change of the case alone is a change. */
+function written(lines: Line[]): string {
+  return lines.map((line) => line.code ?? `own:${line.own}`).join('|');
 }
 
 /**
@@ -59,7 +73,7 @@ function key(line: Line): string {
             @for (code of codes; track code) {
               <button
                 type="button"
-                class="inline-flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold"
+                class="inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1 text-left text-sm font-semibold"
                 [class]="chipOutline"
                 [class.border-line-strong]="!chosen(code)"
                 [class.bg-surface]="!chosen(code)"
@@ -76,7 +90,7 @@ function key(line: Line): string {
                 {{ label(code) }}
               </button>
             }
-            @for (line of ownLines(); track line.own) {
+            @for (line of ownLines(); track line.own; let index = $index) {
               <span
                 class="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-ink bg-ink py-1 pr-1 pl-3.5 text-sm font-semibold text-white"
               >
@@ -87,7 +101,8 @@ function key(line: Line): string {
                   class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-night-raised"
                   [class]="chipOutline"
                   [attr.aria-label]="removeLabel(line.own ?? '')"
-                  (click)="remove(line)"
+                  [attr.data-remove]="index"
+                  (click)="remove(line, index)"
                 >
                   <ui-icon name="close" [size]="14" />
                 </button>
@@ -155,6 +170,9 @@ function key(line: Line): string {
         @if (failure(); as message) {
           <ui-alert id="lines-failure" tabindex="-1">{{ message }}</ui-alert>
         }
+        <!-- The field's error, said at once: focus is on the field already, so its description is not
+             read again. -->
+        <span class="sr-only" role="alert">{{ ownError() }}</span>
       </div>
       @if (canEdit()) {
         <div
@@ -163,6 +181,8 @@ function key(line: Line): string {
           <span role="status" class="text-sm text-muted">
             @if (justSaved()) {
               <ng-container i18n>Saved.</ng-container>
+            } @else if (announced(); as announcement) {
+              <span class="sr-only">{{ announcement }}</span>
             }
           </span>
           @if (lines().length === 0 && !justSaved()) {
@@ -197,14 +217,12 @@ export class LinesOfBusinessSettings {
 
   protected readonly codes = CODES;
   protected readonly key = key;
+  protected readonly label = label;
   protected readonly chipOutline = FOCUS_OUTLINE;
   protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
   protected readonly saved = linkedSignal(() => this.initial());
   protected readonly lines = linkedSignal<Line[]>(() => this.saved().lines);
-  protected readonly main = linkedSignal<string | null>(() => {
-    const saved = this.saved();
-    return saved.main === null || saved.main === undefined ? null : key(saved.lines[saved.main]);
-  });
+  protected readonly main = linkedSignal<string | null>(() => mainKeyOf(this.saved()));
   // The one named, while it is chosen; else the first, as the server takes it.
   protected readonly mainKey = computed(() => {
     const keys = this.lines().map(key);
@@ -214,19 +232,17 @@ export class LinesOfBusinessSettings {
   protected readonly ownLines = computed(() => this.lines().filter((line) => !line.code));
   protected readonly ownDraft = signal('');
   protected readonly ownError = signal<string | null>(null);
+  // Said to a screen reader: an own line of business added or removed shows only as a chip.
+  protected readonly announced = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly justSaved = signal(false);
   protected readonly failure = signal<string | null>(null);
 
-  private readonly unchanged = computed(() => {
-    const saved = this.saved();
-    const savedMain =
-      saved.main === null || saved.main === undefined ? null : key(saved.lines[saved.main]);
-    return (
-      this.lines().map(key).join('|') === saved.lines.map(key).join('|') &&
-      this.mainKey() === savedMain
-    );
-  });
+  private readonly unchanged = computed(
+    () =>
+      written(this.lines()) === written(this.saved().lines) &&
+      this.mainKey() === mainKeyOf(this.saved()),
+  );
   protected readonly canSave = computed(() => !this.unchanged() && !this.saving());
 
   protected chosen(code: Code): boolean {
@@ -234,39 +250,67 @@ export class LinesOfBusinessSettings {
   }
 
   protected toggle(code: Code): void {
+    if (!this.chosen(code) && this.full()) {
+      return;
+    }
     this.lines.update((lines) =>
       this.chosen(code) ? lines.filter((line) => line.code !== code) : [...lines, { code }],
     );
-    this.justSaved.set(false);
+    this.changed(null);
   }
 
-  protected remove(line: Line): void {
+  /** Its button goes with it: focus goes to the next own one, else the one before, else the field. */
+  protected remove(line: Line, index: number): void {
     this.lines.update((lines) => lines.filter((each) => key(each) !== key(line)));
+    this.changed($localize`${line.own ?? ''}:line: removed.`);
+    const left = this.ownLines().length;
+    focusOnceDrawn(
+      this.host,
+      left > 0 ? `[data-remove="${Math.min(index, left - 1)}"]` : '[data-field="own"]',
+      this.injector,
+    );
+  }
+
+  // At most as many as the server takes: said where the person adds, not first when saving.
+  private full(): boolean {
+    if (this.lines().length < MOST) {
+      return false;
+    }
+    this.sayError($localize`At most ${MOST}:most: lines of business.`);
+    return true;
+  }
+
+  private changed(announcement: string | null): void {
     this.justSaved.set(false);
+    this.announced.set(announcement);
+  }
+
+  // Emptied first, so the same error said twice is said again.
+  private sayError(error: string): void {
+    this.ownError.set(null);
+    afterNextRender(() => this.ownError.set(error), { injector: this.injector });
+    focusOnceDrawn(this.host, '[data-field="own"]', this.injector);
   }
 
   /** Several ways of writing one line of business are one; words that name a listed one choose it. */
   protected addOwn(): void {
     const own = this.ownDraft().trim().replace(/\s+/g, ' ');
     if (!own) {
-      this.ownError.set($localize`Please describe the line of business.`);
-      focusOnceDrawn(this.host, '[data-field="own"]', this.injector);
+      this.sayError($localize`Please describe the line of business.`);
       return;
     }
     const listed = CODES.find((code) => label(code).toLowerCase() === own.toLowerCase());
     const line: Line = listed ? { code: listed } : { own };
     if (this.lines().some((each) => key(each) === key(line))) {
-      this.ownError.set($localize`This line of business is chosen already.`);
-      focusOnceDrawn(this.host, '[data-field="own"]', this.injector);
+      this.sayError($localize`This line of business is chosen already.`);
+      return;
+    }
+    if (this.full()) {
       return;
     }
     this.lines.update((lines) => [...lines, line]);
     this.ownDraft.set('');
-    this.justSaved.set(false);
-  }
-
-  protected label(code: Code): string {
-    return label(code);
+    this.changed($localize`${this.name(line)}:line: added.`);
   }
 
   protected name(line: Line): string {
@@ -295,8 +339,16 @@ export class LinesOfBusinessSettings {
       if (this.destroyRef.destroyed) {
         return;
       }
+      // Changed again while it was saved: kept, to be saved in turn, not dropped for the answer.
+      const edited = this.lines();
+      const editedMain = this.main();
+      const again = written(edited) !== written(lines) || this.mainKey() !== main;
       this.saved.set(saved);
-      this.justSaved.set(true);
+      if (again) {
+        this.lines.set(edited);
+        this.main.set(editedMain);
+      }
+      this.justSaved.set(!again);
     } catch (error) {
       const { message, refused } = await saveFailure(error, this.organizations, {
         [HttpStatusCode.BadRequest]: $localize`These lines of business were not accepted: each at most once, in up to 80 characters.`,
@@ -315,7 +367,7 @@ export class LinesOfBusinessSettings {
 }
 
 /** A listed line of business in the user's language. */
-export function label(code: Code): string {
+function label(code: Code): string {
   switch (code) {
     case 'RETAIL':
       return $localize`:line of business:Retail`;
