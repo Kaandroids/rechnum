@@ -32,7 +32,8 @@ class SettingChanges {
     }
 
     /**
-     * Records the fields whose values differ, in the order given; none differing records nothing.
+     * Records the fields whose values differ, in the order given; none differing records nothing. A blank value is
+     * none, so an empty part of an address added is no change.
      *
      * @param siteId the site changed; null for the tax ids
      * @param before the values before, empty for something added
@@ -48,22 +49,50 @@ class SettingChanges {
         var names = new LinkedHashSet<String>(before.keySet());
         names.addAll(after.keySet());
         for (var field : names) {
-            if (!Objects.equals(before.get(field), after.get(field))) {
+            var was = blank(before.get(field));
+            var is = blank(after.get(field));
+            if (!Objects.equals(was, is)) {
+                insert(action, siteId, field, was, is, userId);
                 fields.add(field);
             }
         }
-        if (fields.isEmpty()) {
-            return;
+        if (!fields.isEmpty()) {
+            audit(action, siteId, fields, userId);
         }
+    }
+
+    /**
+     * Records that the head office moved: both sites in the change log, so it says which was the head office before,
+     * and one audit entry for the site that is it now.
+     *
+     * @param previous the head office before; null when it was removed and its removal is recorded already
+     */
+    void recordHeadOffice(@Nullable UUID previous, UUID next, UUID userId) {
+        var action = "organization.head_office_changed";
+        if (previous != null) {
+            insert(action, previous, "headOffice", "true", null, userId);
+        }
+        insert(action, next, "headOffice", null, "true", userId);
+        audit(action, next, List.of("headOffice"), userId);
+    }
+
+    private void insert(
+            String action,
+            @Nullable UUID siteId,
+            String field,
+            @Nullable String before,
+            @Nullable String after,
+            UUID userId) {
+        jdbc.sql("""
+                        insert into organization_setting_changes
+                            (tenant_id, action, site_id, field, before, after, changed_by)
+                        values (?, ?, ?, ?, ?, ?, ?)""")
+                .params(member.organizationId(), action, siteId, field, before, after, userId)
+                .update();
+    }
+
+    private void audit(String action, @Nullable UUID siteId, List<String> fields, UUID userId) {
         var organizationId = member.organizationId();
-        for (var field : fields) {
-            jdbc.sql("""
-                            insert into organization_setting_changes
-                                (tenant_id, action, site_id, field, before, after, changed_by)
-                            values (?, ?, ?, ?, ?, ?, ?)""")
-                    .params(organizationId, action, siteId, field, before.get(field), after.get(field), userId)
-                    .update();
-        }
         events.publishEvent(new AuditEvent(
                 organizationId,
                 userId,
@@ -73,5 +102,9 @@ class SettingChanges {
                         siteId == null ? "organization" : "site", siteId == null ? organizationId : siteId),
                 null,
                 Map.of("fields", List.copyOf(fields))));
+    }
+
+    private static @Nullable String blank(@Nullable String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 }

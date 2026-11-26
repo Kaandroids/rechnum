@@ -110,7 +110,8 @@ class SiteSettings {
         jdbc.sql("update organization_sites set head_office = true where id = ?")
                 .param(siteId)
                 .update();
-        changes.record("organization.head_office_changed", siteId, headOffice(false), headOffice(true), userId);
+        changes.recordHeadOffice(
+                sites.getFirst().headOffice() ? sites.getFirst().id() : null, siteId, userId);
         return read();
     }
 
@@ -128,7 +129,7 @@ class SiteSettings {
             jdbc.sql("update organization_sites set head_office = true where id = ?")
                     .param(next.id())
                     .update();
-            changes.record("organization.head_office_changed", next.id(), headOffice(false), headOffice(true), userId);
+            changes.recordHeadOffice(null, next.id(), userId);
             return read();
         }
         return rest;
@@ -149,18 +150,15 @@ class SiteSettings {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such site"));
     }
 
+    // Being the head office is said only of the one that is it; the others say nothing of it.
     private static Map<String, @Nullable String> values(Address address, boolean headOffice) {
         var values = new LinkedHashMap<String, @Nullable String>();
         values.put("name", address.name());
         values.put("street", address.street());
         values.put("postcode", address.postcode());
         values.put("city", address.city());
-        values.putAll(headOffice(headOffice));
+        values.put("headOffice", headOffice ? "true" : null);
         return values;
-    }
-
-    private static Map<String, @Nullable String> headOffice(boolean headOffice) {
-        return Map.of("headOffice", String.valueOf(headOffice));
     }
 
     /** What the organization says of a site; blank parts as empty texts. */
