@@ -280,13 +280,14 @@ describe('InvoiceWindow', () => {
       head('positions').click();
       await settle();
 
+      // As the other values: how sure and its mark after the amount.
       expect(row('position-0')).toBe(
-        '✓ Found on the document Kopierpapier A4, 80 g/m², 500 Blatt 42,90 €',
+        'Kopierpapier A4, 80 g/m², 500 Blatt 42,90 € 98 % ✓ Found on the document',
       );
       expect(row('position-1')).toContain(
         'Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD €1,200.00',
       );
-      expect(row('positionsSum')).toBe('= Sum of the positions €1,242.90');
+      expect(row('positionsSum')).toBe('Sum of the positions €1,242.90 =');
       // A long description stays on its line; opened, it is there in full.
       expect(
         document.querySelector('#value-position-1 button span.truncate')?.textContent?.trim(),
@@ -306,13 +307,26 @@ describe('InvoiceWindow', () => {
 
       expect(line.getAttribute('aria-expanded')).toBe('true');
       expect(text(document.getElementById('details-position-0')!)).toBe(
-        'Kopierpapier A4, 80 g/m², 500 Blatt 10 Pak. × 4,29 € · VAT 19 % 98 % sure Show on the document',
+        'Kopierpapier A4, 80 g/m², 500 Blatt 10 Pak. × 4,29 € · VAT 19 %',
       );
       // Its line by what tells it apart: description, unit price and amount (#466).
       expect(window().querySelectorAll('[data-mark][data-kind="held"]').length).toBe(3);
       line.click();
       await settle();
       expect(document.getElementById('details-position-0')).toBeNull();
+    });
+
+    it('shows a position on the document with the icon beside it, as the other values', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+      head('positions').click();
+      await settle();
+
+      button('Show on the document: Kopierpapier A4, 80 g/m², 500 Blatt (Positions)').click();
+      await settle();
+
+      expect(window().querySelectorAll('[data-mark][data-kind="focus"]').length).toBe(3);
+      expect(text(window().querySelector('p[role=status].sr-only')!)).toBe('Marked on page 1.');
     });
 
     it('says what is to check on a position and on their sum, though not as to check on the invoice', async () => {
