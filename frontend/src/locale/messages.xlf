@@ -2864,6 +2864,11 @@
         <source>Use at least 12 characters.</source>
       </segment>
     </unit>
+    <unit id="6607593882715674268">
+      <segment>
+        <source>These values were not accepted: whole numbers from 1 to 100, the minimum not above the average.</source>
+      </segment>
+    </unit>
     <unit id="6644465440274384349">
       <notes>
         <note category="description">kind of document</note>

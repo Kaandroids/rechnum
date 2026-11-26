@@ -3416,6 +3416,12 @@
         <target>Verwenden Sie mindestens 12 Zeichen.</target>
       </segment>
     </unit>
+    <unit id="6607593882715674268">
+      <segment state="translated">
+        <source>These values were not accepted: whole numbers from 1 to 100, the minimum not above the average.</source>
+        <target>Diese Werte wurden nicht angenommen: ganze Zahlen von 1 bis 100, der Mindestwert nicht über dem Durchschnitt.</target>
+      </segment>
+    </unit>
     <unit id="6644465440274384349">
       <notes>
         <note category="description">kind of document</note>
