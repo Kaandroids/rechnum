@@ -351,6 +351,82 @@ describe('AuditLog', () => {
       ]);
     });
 
+    // The organization's tax ids and sites in its settings (#442): which one, and each part before and after.
+    it('says changes of the tax ids and of the sites, and their values', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(12, '2026-11-26T12:00:00Z', 'organization.head_office_changed', {
+            oldValue: { name: 'Muster GmbH' },
+            newValue: { name: 'Lager Hamburg' },
+          }),
+          entry(11, '2026-11-26T11:00:00Z', 'organization.site_removed', {
+            oldValue: {
+              name: 'Büro München',
+              street: '',
+              postcode: '',
+              city: '',
+              headOffice: false,
+            },
+          }),
+          entry(10, '2026-11-26T10:30:00Z', 'organization.site_changed', {
+            oldValue: {
+              name: 'Lager Hamburg',
+              street: 'Hafenweg 12',
+              postcode: '20457',
+              city: 'Hamburg',
+              headOffice: false,
+            },
+            newValue: {
+              name: 'Lager Hamburg',
+              street: 'Hafenweg 14',
+              postcode: '20457',
+              city: 'Hamburg',
+              headOffice: false,
+            },
+          }),
+          entry(9, '2026-11-26T10:00:00Z', 'organization.site_added', {
+            newValue: {
+              name: 'Muster GmbH',
+              street: 'Musterstraße 1',
+              postcode: '10115',
+              city: 'Berlin',
+              headOffice: true,
+            },
+          }),
+          entry(8, '2026-11-26T09:30:00Z', 'organization.tax_ids_changed', {
+            oldValue: { vatId: null, taxNumber: null },
+            newValue: { vatId: 'DE123456788', taxNumber: '37/123/45678' },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+      const sentence = (position: number) =>
+        document.getElementById(`sentence-${position}`)?.textContent;
+      expect(sentence(8)).toContain('changed the tax ids.');
+      expect(sentence(9)).toContain('added the site Muster GmbH.');
+      expect(sentence(10)).toContain('changed the site Lager Hamburg.');
+      expect(sentence(11)).toContain('removed the site Büro München.');
+      expect(sentence(12)).toContain('made Lager Hamburg the head office.');
+
+      details(fixture, 8).button.click();
+      await settle(fixture);
+      expect(details(fixture, 8).rows).toEqual([
+        ['VAT id', 'none', 'DE123456788'],
+        ['Tax number', 'none', '37/123/45678'],
+      ]);
+      details(fixture, 9).button.click();
+      await settle(fixture);
+      expect(details(fixture, 9).rows).toEqual([
+        ['Name', 'none', 'Muster GmbH'],
+        ['Street and number', 'none', 'Musterstraße 1'],
+        ['Postcode', 'none', '10115'],
+        ['City', 'none', 'Berlin'],
+        ['Head office', 'none', 'Yes'],
+      ]);
+    });
+
     it('shows one entry at a time', async () => {
       const { fixture, http } = await render();
       list(http).flush({

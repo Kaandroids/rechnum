@@ -1,0 +1,122 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { ComponentFixture } from '@angular/core/testing';
+import { settle, text } from '../auth/testing';
+import { organization, VIEWER } from '../organization/testing';
+import { answerLoad, field, renderSettings, saveOf, TAX_IDS, type } from './testing';
+
+describe('TaxIdSettings', () => {
+  const save = (fixture: ComponentFixture<unknown>) => saveOf(fixture, 'tax-ids-heading');
+
+  function section(fixture: ComponentFixture<unknown>): string {
+    return (
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('section[aria-labelledby="tax-ids-heading"]')
+        ?.textContent?.replace(/\s+/g, ' ') ?? ''
+    );
+  }
+
+  it('shows both side by side, nothing to save until one changes', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+
+    expect(field(fixture, 'vat-id').value).toBe('DE123456788');
+    expect(field(fixture, 'tax-number').value).toBe('37/123/45678');
+    expect(save(fixture).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('saves them as written, and says so', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http, { taxIds: { vatId: null, taxNumber: null } });
+
+    await type(fixture, 'vat-id', 'de 811 111 113');
+    await type(fixture, 'tax-number', ' 2893081508152 ');
+    save(fixture).click();
+    await settle(fixture);
+
+    const request = http.expectOne({ url: TAX_IDS, method: 'PUT' });
+    expect(request.request.body).toEqual({ vatId: 'de 811 111 113', taxNumber: '2893081508152' });
+    request.flush({ vatId: 'DE811111113', taxNumber: '2893081508152' });
+    await settle(fixture);
+    expect(section(fixture)).toContain('Saved.');
+    expect(field(fixture, 'vat-id').value).toBe('DE811111113');
+    expect(save(fixture).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  // A German organization's: DE with a fitting check digit; a tax number with its digits.
+  it('says what is wrong before anything is sent, where it is', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+
+    await type(fixture, 'vat-id', 'DE123456789');
+    expect(section(fixture)).toContain('A VAT id is not built like this');
+    await type(fixture, 'tax-number', '12345');
+    expect(section(fixture)).toContain('A tax number has 10, 11 or 13 digits');
+    save(fixture).click();
+    await settle(fixture);
+    http.expectNone({ url: TAX_IDS, method: 'PUT' });
+    expect(document.activeElement).toBe(field(fixture, 'vat-id'));
+
+    await type(fixture, 'vat-id', 'DE123456788');
+    save(fixture).click();
+    await settle(fixture);
+    expect(document.activeElement).toBe(field(fixture, 'tax-number'));
+  });
+
+  it('takes one away when it is emptied', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+
+    await type(fixture, 'vat-id', ' ');
+    save(fixture).click();
+    await settle(fixture);
+    expect(http.expectOne({ url: TAX_IDS, method: 'PUT' }).request.body).toEqual({
+      vatId: null,
+      taxNumber: '37/123/45678',
+    });
+  });
+
+  it('says what the server refused, and why a refusal for want of the right', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+
+    await type(fixture, 'tax-number', '3712345679');
+    save(fixture).click();
+    await settle(fixture);
+    http
+      .expectOne({ url: TAX_IDS, method: 'PUT' })
+      .flush(null, { status: 400, statusText: 'Bad Request' });
+    await settle(fixture);
+    expect(section(fixture)).toContain('These tax ids were not accepted');
+
+    save(fixture).click();
+    await settle(fixture);
+    await refuse(fixture, http);
+    expect(section(fixture)).toContain('You may no longer change the settings');
+    expect(document.activeElement?.id).toBe('tax-ids-failure');
+    expect(field(fixture, 'vat-id')).toBeNull();
+  });
+
+  it('shows them as text, or that none is given, to a member who may not change them', async () => {
+    const { fixture, http } = await renderSettings(VIEWER);
+    await answerLoad(fixture, http, { taxIds: { vatId: 'DE123456788', taxNumber: null } });
+
+    expect(section(fixture)).toContain('DE123456788');
+    expect(section(fixture)).toContain('Not given');
+    expect(field(fixture, 'vat-id')).toBeNull();
+    expect(save(fixture)).toBeUndefined();
+  });
+
+  async function refuse(fixture: ComponentFixture<unknown>, http: HttpTestingController) {
+    http
+      .expectOne({ url: TAX_IDS, method: 'PUT' })
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+    http
+      .expectOne('/api/organizations')
+      .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+    await settle(fixture);
+    http.match('/api/auth/organization').forEach((request) => request.flush({}));
+    await settle(fixture);
+    expect(text(fixture)).toContain('Only owners and administrators can change the settings.');
+  }
+});

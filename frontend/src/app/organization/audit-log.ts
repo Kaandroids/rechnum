@@ -70,8 +70,14 @@ const HIDDEN_FIELDS = new Set(['invitation']);
 const FIELD_ORDER = [
   'average',
   'minimum',
+  'vatId',
+  'taxNumber',
   'email',
   'name',
+  'street',
+  'postcode',
+  'city',
+  'headOffice',
   'role',
   'expiresAt',
   'invitedBy',
@@ -660,9 +666,24 @@ export class AuditLog {
         return $localize`exported the audit log.`;
       case 'analysis.thresholds_changed':
         return $localize`changed the thresholds of the analysis.`;
+      case 'organization.tax_ids_changed':
+        return $localize`changed the tax ids.`;
+      case 'organization.site_added':
+        return $localize`added the site ${this.siteName(entry)}:site:.`;
+      case 'organization.site_changed':
+        return $localize`changed the site ${this.siteName(entry)}:site:.`;
+      case 'organization.site_removed':
+        return $localize`removed the site ${this.siteName(entry)}:site:.`;
+      case 'organization.head_office_changed':
+        return $localize`made ${this.siteName(entry)}:site: the head office.`;
       default:
         return entry.action;
     }
+  }
+
+  // As the site is named now, or was when it went.
+  private siteName(entry: AuditLogEntry): string {
+    return String(entry.newValue?.['name'] ?? entry.oldValue?.['name'] ?? '');
   }
 
   protected toggle(entry: AuditLogEntry): void {
@@ -706,6 +727,18 @@ export class AuditLog {
         return $localize`Average of an invoice`;
       case 'minimum':
         return $localize`At least for each value`;
+      case 'vatId':
+        return $localize`VAT id`;
+      case 'taxNumber':
+        return $localize`Tax number`;
+      case 'street':
+        return $localize`Street and number`;
+      case 'postcode':
+        return $localize`Postcode`;
+      case 'city':
+        return $localize`City`;
+      case 'headOffice':
+        return $localize`Head office`;
       case 'invitedBy':
         return $localize`Invited by`;
       case 'area':
@@ -735,6 +768,8 @@ export class AuditLog {
       case 'average':
       case 'minimum':
         return `${String(value)} %`;
+      case 'headOffice':
+        return value === true ? $localize`Yes` : $localize`No`;
       case 'expiresAt':
       case 'from':
       case 'until':
