@@ -119,11 +119,10 @@ final class AmountCorrections {
                 changeable.add(path);
             }
         });
-        // Each position read, and as many as call C reads at most, for those a person adds (ADR 0052). None before
-        // call C read the document: there is no list to add to.
+        // Each position read, and as many again as call C reads at most, for those a person adds: the rest of a list
+        // cut off at its most too (ADR 0052). None before call C read the document: there is no list to add to.
         if (answer.path(POSITIONS).isArray()) {
-            var count =
-                    Math.max(PositionNormalisation.MOST, answer.get(POSITIONS).size());
+            var count = answer.get(POSITIONS).size() + PositionNormalisation.MOST;
             for (var index = 0; index < count; index++) {
                 for (var part : positionParts) {
                     changeable.add(POSITIONS + "[" + index + "]." + part);
@@ -218,10 +217,11 @@ final class AmountCorrections {
             }
             places.putObject(path).put("status", ReadingCorrections.BY_A_PERSON);
         });
-        // A position a person adds, where call C's answer was cut off: the list is theirs now, not a part of the
-        // document's, and its sum is checked against the invoice's amounts again.
+        // A position a person adds, where call C's answer was cut off or counted more: the list is theirs now, all of
+        // the document's, and its sum is checked against the invoice's amounts again.
         if (corrected.path(POSITIONS).size() > read) {
             corrected.put("cutOff", false);
+            corrected.put("count", corrected.get(POSITIONS).size());
         }
         return corrected;
     }

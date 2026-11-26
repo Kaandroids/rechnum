@@ -43,7 +43,8 @@ class PositionNormalisation implements AnalysisStep {
     @Override
     public int version() {
         // 2: the positions' sum, as a computed value the check marks.
-        return 2;
+        // 3: a sum also of no positions, as call C read the document (#452).
+        return 3;
     }
 
     @Override
@@ -109,20 +110,19 @@ class PositionNormalisation implements AnalysisStep {
         values.put("positions", positions);
         // What the positions add up to, as far as their amounts are known: the value the check against call B's
         // amounts is shown and judged on, as a computed value of the invoice (ADR 0052).
-        // None for a document without item lines; a cut-off has one, whose check says so.
-        if (!positions.isEmpty() || cutOff || count != null && count > positions.size()) {
-            var sum = BigDecimal.ZERO;
-            var from = new ArrayList<String>();
-            for (var index = 0; index < positions.size(); index++) {
-                var amount = undoubted(positions.get(index).get("amount"));
-                if (amount != null) {
-                    sum = sum.add(amount);
-                    from.add("positions[" + index + "].amount");
-                }
+        // Also for a document without item lines, nothing: it says call C read the document, so a person may add the
+        // positions it found none of (#452).
+        var sum = BigDecimal.ZERO;
+        var from = new ArrayList<String>();
+        for (var index = 0; index < positions.size(); index++) {
+            var amount = undoubted(positions.get(index).get("amount"));
+            if (amount != null) {
+                sum = sum.add(amount);
+                from.add("positions[" + index + "].amount");
             }
-            values.put(SUM, Normalised.of(sum.setScale(2, RoundingMode.HALF_UP).toPlainString()));
-            computed.put(SUM, Map.of("rule", "SUM_OF_POSITIONS", "from", from));
         }
+        values.put(SUM, Normalised.of(sum.setScale(2, RoundingMode.HALF_UP).toPlainString()));
+        computed.put(SUM, Map.of("rule", "SUM_OF_POSITIONS", "from", from));
         values.put("computed", computed);
         return values;
     }
@@ -152,7 +152,8 @@ class PositionNormalisation implements AnalysisStep {
                     count.isIntegralNumber() ? String.valueOf(count.asInt()) : null,
                     String.valueOf(positions.size())));
         }
-        if (positions.isEmpty()) {
+        if (positions.valueStream().allMatch(PositionNormalisation::removed)) {
+            // None, or each removed by a person: no item lines to add up (ADR 0052).
             return List.of();
         }
         var amountsAre = values.path("amountsAre").path("value").asString("");
