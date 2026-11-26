@@ -280,7 +280,9 @@ describe('InvoiceWindow', () => {
       head('positions').click();
       await settle();
 
-      expect(row('position-0')).toBe('✓ Kopierpapier A4, 80 g/m², 500 Blatt 42,90 €');
+      expect(row('position-0')).toBe(
+        '✓ Found on the document Kopierpapier A4, 80 g/m², 500 Blatt 42,90 €',
+      );
       expect(row('position-1')).toContain(
         'Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD €1,200.00',
       );
@@ -328,12 +330,12 @@ describe('InvoiceWindow', () => {
         'Quantity: The analysis is not sure enough here',
       );
       expect(text(document.getElementById('details-position-1')!)).toContain(
-        'amount computed: quantity times unit price',
+        'computed: quantity times unit price',
       );
       document.querySelector<HTMLButtonElement>('#value-positionsSum button')!.click();
       await settle();
       expect(text(document.getElementById('details-positionsSum')!)).toContain(
-        "The positions do not make the invoice's amounts",
+        "The positions add up to €1,242.90, which does not make the invoice's amounts",
       );
       // Not counted until a person can correct them (#452): only call B's wrong sum is to check.
       expect(button('1 to check: go to it')).toBeDefined();

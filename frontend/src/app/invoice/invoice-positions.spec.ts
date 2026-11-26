@@ -65,6 +65,72 @@ describe('positionsGroup', () => {
     expect(group.rows[0].derived).toBe('80,00 € · discount 10 %');
   });
 
+  // As the amounts show it: a currency computed from the total; a picture of a page says so; a rule that
+  // took off a discount says that too, and a doubt of the amount it computed shows.
+  it('takes what the amounts show and says how an amount was computed', () => {
+    const group = positionsGroup(
+      invoice(
+        [
+          value('positions[0].description', 'Monitor', {
+            place: undefined,
+            doubts: ['PAGE_WITHOUT_TEXT'],
+          }),
+          value('positions[0].quantity', '3', { place: undefined }),
+          value('positions[0].unitPrice', '100,00 €', { place: undefined }),
+          value('positions[0].discount', '10 %', { place: undefined }),
+        ].map((each) => each),
+        [
+          {
+            field: 'positions[0].amount',
+            value: '270.00',
+            rule: 'QUANTITY_TIMES_PRICE',
+            from: ['positions[0].quantity', 'positions[0].unitPrice', 'positions[0].discount'],
+            doubts: ['NEGATIVE_ON_AN_INVOICE'],
+          },
+        ],
+      ),
+      'de',
+      say,
+    )!;
+
+    const line = group.rows[0];
+    expect(line.value).toMatch(/^270,00\s€$/);
+    expect(line.derived).toBe(
+      '3 × 100,00 € · discount 10 % · computed: quantity times unit price, less the discount',
+    );
+    expect(line.doubts).toEqual([
+      'Description: said PAGE_WITHOUT_TEXT',
+      'Amount: said NEGATIVE_ON_AN_INVOICE',
+    ]);
+    expect(line.placeless).toBe('The page is a picture: rechnum cannot show the place on it yet.');
+  });
+
+  // A currency not printed as a value of its own, computed from the total, still names the amounts.
+  it('names a computed amount in the currency computed from the total', () => {
+    const detail = invoice(
+      [value('positions[0].quantity', '2'), value('positions[0].unitPrice', '5,00')],
+      [
+        {
+          field: 'positions[0].amount',
+          value: '10.00',
+          rule: 'QUANTITY_TIMES_PRICE',
+          from: ['positions[0].quantity', 'positions[0].unitPrice'],
+          doubts: [],
+        },
+        {
+          field: 'amounts.currency',
+          value: 'EUR',
+          rule: 'CURRENCY_OF_THE_TOTAL',
+          from: ['amounts.gross'],
+          doubts: [],
+        },
+      ],
+    );
+    detail.values = detail.values.filter((each) => each.field !== 'amounts.currency');
+
+    expect(positionsGroup(detail, 'de', say)!.rows[0].value).toMatch(/^10,00\s€$/);
+  });
+
   // Cut off: none read, and the sum says why.
   it('shows the sum alone when no line was read, with what its check found', () => {
     const group = positionsGroup(
@@ -86,7 +152,7 @@ describe('positionsGroup', () => {
 
     expect(group.rows.map((row) => row.key)).toEqual(['positionsSum']);
     expect(group.rows[0].doubts).toEqual(['said POSITIONS_CUT_OFF']);
-    expect(group.rows[0].derived).toBeNull();
+    expect(group.rows[0].derived).toBe("computed: the sum of the positions' amounts");
     expect(group.rows[0].value).toMatch(/^0,00\s€$/);
   });
 });
