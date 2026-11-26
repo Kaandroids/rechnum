@@ -1666,11 +1666,6 @@
         <source>Cash discount until <ph id="0" equiv="day" disp="day(discount)"/></source>
       </segment>
     </unit>
-    <unit id="3768927257183755959">
-      <segment>
-        <source>Save</source>
-      </segment>
-    </unit>
     <unit id="3784686510196217831">
       <segment>
         <source>Put the new file in the trash</source>
@@ -1917,6 +1912,11 @@
     <unit id="4316652611703695863">
       <segment>
         <source>a tax note</source>
+      </segment>
+    </unit>
+    <unit id="4324688530357076306">
+      <segment>
+        <source>Please give the discount as a percent or an amount, such as 10 % or 5,00.</source>
       </segment>
     </unit>
     <unit id="4327471061205783634">
@@ -3077,6 +3077,11 @@
     <unit id="6313138903296458009">
       <segment>
         <source>VAT shown, but not readable</source>
+      </segment>
+    </unit>
+    <unit id="6325487852178690808">
+      <segment>
+        <source>Such as 10 % or 5,00</source>
       </segment>
     </unit>
     <unit id="6334029941761112237">
