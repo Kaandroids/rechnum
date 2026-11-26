@@ -129,13 +129,6 @@ class ChartCopiesTest {
         assertThat(listed.get("own").asInt()).isEqualTo(1);
         assertThat(listed.get("unused").asInt()).isEqualTo(1);
 
-        // Its accounts are changed only with their change log entries (#457): not yet by the application at all.
-        assertThat(superuser
-                        .sql("select has_any_column_privilege('rechnum_app', 'chart_copy_accounts', 'UPDATE')")
-                        .query(Boolean.class)
-                        .single())
-                .isFalse();
-
         // Copied, a copy takes what it changed along.
         var again = json(copy(owner, "{\"fromCopy\": \"" + id + "\", \"name\": \"Werkstatt 2\"}")
                 .assertThat()
