@@ -1028,6 +1028,11 @@
         <source><ph id="0" equiv="size" disp="size"/> · uploaded by <ph id="1" equiv="name" disp="uploader"/></source>
       </segment>
     </unit>
+    <unit id="231319518770697393">
+      <segment>
+        <source>At most <ph id="0" equiv="most" disp="MOST_EXAMPLES"/> examples of up to 300 characters each.</source>
+      </segment>
+    </unit>
     <unit id="2314075913167237221">
       <segment>
         <source>City</source>
@@ -2795,6 +2800,11 @@
         <source>Keep: a document of its own</source>
       </segment>
     </unit>
+    <unit id="5127983649195267662">
+      <segment>
+        <source>This copy or account no longer exists. Please load the page again.</source>
+      </segment>
+    </unit>
     <unit id="5133990321858355576">
       <segment>
         <source>Remove account <ph id="0" equiv="number" disp="account.number"/>?</source>
@@ -3590,6 +3600,11 @@
     <unit id="6258044849537572583">
       <segment>
         <source>The position is saved.</source>
+      </segment>
+    </unit>
+    <unit id="6259451896850301926">
+      <segment>
+        <source>rechnum could not take these texts. Please check them.</source>
       </segment>
     </unit>
     <unit id="62659089446794498">

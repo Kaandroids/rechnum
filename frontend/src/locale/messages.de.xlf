@@ -1225,6 +1225,12 @@
         <target><ph id="0" equiv="size" disp="size"/> · hochgeladen von <ph id="1" equiv="name" disp="uploader"/></target>
       </segment>
     </unit>
+    <unit id="231319518770697393">
+      <segment state="translated">
+        <source>At most <ph id="0" equiv="most" disp="MOST_EXAMPLES"/> examples of up to 300 characters each.</source>
+        <target>Höchstens <ph id="0" equiv="most" disp="MOST_EXAMPLES"/> Beispiele mit je bis zu 300 Zeichen.</target>
+      </segment>
+    </unit>
     <unit id="2314075913167237221">
       <segment state="translated">
         <source>City</source>
@@ -3334,6 +3340,12 @@
         <target>Behalten: eigener Beleg</target>
       </segment>
     </unit>
+    <unit id="5127983649195267662">
+      <segment state="translated">
+        <source>This copy or account no longer exists. Please load the page again.</source>
+        <target>Diese Kopie oder dieses Konto gibt es nicht mehr. Bitte laden Sie die Seite neu.</target>
+      </segment>
+    </unit>
     <unit id="5133990321858355576">
       <segment state="translated">
         <source>Remove account <ph id="0" equiv="number" disp="account.number"/>?</source>
@@ -4278,6 +4290,12 @@
       <segment state="translated">
         <source>The position is saved.</source>
         <target>Die Position ist gespeichert.</target>
+      </segment>
+    </unit>
+    <unit id="6259451896850301926">
+      <segment state="translated">
+        <source>rechnum could not take these texts. Please check them.</source>
+        <target>rechnum konnte diese Angaben nicht übernehmen. Bitte prüfen Sie sie.</target>
       </segment>
     </unit>
     <unit id="62659089446794498">
