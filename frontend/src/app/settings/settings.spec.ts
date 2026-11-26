@@ -1,63 +1,27 @@
-import { HttpTestingController } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Permission, Thresholds } from '../api';
-import { authPageProviders, clickButton, settle, signIn, text } from '../auth/testing';
-import { Organizations } from '../organization/organizations';
-import { ACCOUNTANT, answerSelection, organization, VIEWER } from '../organization/testing';
-import { Settings } from './settings';
-
-const THRESHOLDS = '/api/organizations/current/settings/thresholds';
-const OWNER: Permission[] = [...ACCOUNTANT, 'UPDATE_ORGANIZATION'];
-
-function thresholds(details: Partial<Thresholds> = {}): Thresholds {
-  return {
-    average: 90,
-    minimum: 75,
-    defaultAverage: 85,
-    defaultMinimum: 70,
-    changedBy: { firstName: 'Anna', lastName: 'Neumann', email: null },
-    changedAt: '2026-11-20T10:00:00Z',
-    ...details,
-  };
-}
+import { clickButton, settle, text } from '../auth/testing';
+import { organization, VIEWER } from '../organization/testing';
+import {
+  answerLoad,
+  field,
+  OWNER,
+  renderSettings,
+  saveOf,
+  TAX_IDS,
+  SITES,
+  THRESHOLDS,
+  thresholds,
+  type,
+} from './testing';
 
 describe('Settings', () => {
-  async function render(permissions: Permission[] = OWNER, name = 'Muster GmbH') {
-    TestBed.configureTestingModule({ providers: authPageProviders });
-    await signIn('user-1');
-    const http = TestBed.inject(HttpTestingController);
-    const selected = TestBed.inject(Organizations).selectAny();
-    http.expectOne('/api/organizations').flush([{ ...organization('org-1', name), permissions }]);
-    await Promise.resolve();
-    answerSelection('org-1');
-    await selected;
-    const fixture = TestBed.createComponent(Settings);
-    fixture.detectChanges();
-    return { fixture, http };
-  }
-
-  function field(fixture: ComponentFixture<unknown>, id: string): HTMLInputElement {
-    return (fixture.nativeElement as HTMLElement).querySelector(`[data-field="${id}"]`)!;
-  }
-
-  async function type(fixture: ComponentFixture<unknown>, id: string, value: string) {
-    const input = field(fixture, id);
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-    await settle(fixture);
-  }
-
-  function save(fixture: ComponentFixture<unknown>): HTMLButtonElement {
-    return Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
-    ).find((button) => button.textContent?.trim() === 'Save')!;
-  }
+  const render = renderSettings;
+  const save = (fixture: Parameters<typeof saveOf>[0]) => saveOf(fixture, 'thresholds-heading');
 
   it('shows the thresholds side by side, what each means, and who changed them last', async () => {
     const { fixture, http } = await render();
     expect(text(fixture)).toContain('Loading the settings…');
 
-    http.expectOne(THRESHOLDS).flush(thresholds());
+    await answerLoad(fixture, http);
     await settle(fixture);
 
     expect(field(fixture, 'average').value).toBe('90');
@@ -77,7 +41,7 @@ describe('Settings', () => {
     const { fixture, http } = await render(VIEWER);
     // Nothing shown yet: no word on what holds.
     expect(text(fixture)).not.toContain('Only owners and administrators');
-    http.expectOne(THRESHOLDS).flush(thresholds());
+    await answerLoad(fixture, http);
     await settle(fixture);
 
     expect(text(fixture)).toContain('Only owners and administrators can change the settings.');
@@ -88,7 +52,7 @@ describe('Settings', () => {
 
   it('saves a change and says so', async () => {
     const { fixture, http } = await render();
-    http.expectOne(THRESHOLDS).flush(thresholds());
+    await answerLoad(fixture, http);
     await settle(fixture);
 
     await type(fixture, 'average', '95');
@@ -106,7 +70,7 @@ describe('Settings', () => {
   // Whole percentages from 1 to 100, the minimum never above the average: said, and nothing sent.
   it('says what is wrong with a value before anything is sent', async () => {
     const { fixture, http } = await render();
-    http.expectOne(THRESHOLDS).flush(thresholds());
+    await answerLoad(fixture, http);
     await settle(fixture);
 
     await type(fixture, 'minimum', '95');
@@ -126,7 +90,7 @@ describe('Settings', () => {
 
   it('goes back to the defaults, to be saved', async () => {
     const { fixture, http } = await render();
-    http.expectOne(THRESHOLDS).flush(thresholds());
+    await answerLoad(fixture, http);
     await settle(fixture);
 
     clickButton(fixture, 'Back to the defaults');
@@ -146,21 +110,28 @@ describe('Settings', () => {
 
   it('says it when the settings cannot be loaded, and tries again', async () => {
     const { fixture, http } = await render();
-    http.expectOne(THRESHOLDS).flush(null, { status: 500, statusText: 'Server Error' });
+    // One part missing is the page missing: it shows all or says it could not.
+    http.expectOne(THRESHOLDS).flush(thresholds());
+    http.expectOne(TAX_IDS).flush({ vatId: null, taxNumber: null });
+    http.expectOne(SITES).flush(null, { status: 500, statusText: 'Server Error' });
     await settle(fixture);
     expect(text(fixture)).toContain('The settings could not be loaded.');
+    expect(text(fixture)).not.toContain('Checking the analysis');
 
     clickButton(fixture, 'Try again');
     await settle(fixture);
     http.expectOne(THRESHOLDS).flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne(TAX_IDS).flush({ vatId: null, taxNumber: null });
+    http.expectOne(SITES).flush([]);
     await settle(fixture);
     // Failed again: trying again keeps focus.
     expect(document.activeElement?.id).toBe('settings-retry');
 
     clickButton(fixture, 'Try again');
     await settle(fixture);
-    http.expectOne(THRESHOLDS).flush(thresholds({ changedBy: undefined, changedAt: null }));
-    await settle(fixture);
+    await answerLoad(fixture, http, {
+      thresholds: thresholds({ changedBy: undefined, changedAt: null }),
+    });
     expect(field(fixture, 'average').value).toBe('90');
     expect(document.activeElement?.id).toBe('settings-heading');
     // Never changed: no line saying who did.
@@ -169,7 +140,7 @@ describe('Settings', () => {
 
   it('turns read-only when the right to change was taken meanwhile', async () => {
     const { fixture, http } = await render();
-    http.expectOne(THRESHOLDS).flush(thresholds());
+    await answerLoad(fixture, http);
     await settle(fixture);
 
     await type(fixture, 'average', '95');
@@ -190,13 +161,13 @@ describe('Settings', () => {
     expect(text(fixture)).toContain('Only owners and administrators can change the settings.');
     // Save went with the right: why it did not save is still said, and has focus.
     expect(text(fixture)).toContain('You may no longer change the settings of this organization.');
-    expect(document.activeElement?.id).toBe('settings-save-failure');
+    expect(document.activeElement?.id).toBe('thresholds-failure');
   });
 
   // Trying again would not help: what the server refused is said.
   it('says which values are allowed when the server refuses them', async () => {
     const { fixture, http } = await render();
-    http.expectOne(THRESHOLDS).flush(thresholds());
+    await answerLoad(fixture, http);
     await settle(fixture);
 
     await type(fixture, 'average', '95');
@@ -213,11 +184,11 @@ describe('Settings', () => {
   it('keeps a long name of the organization and of the person in their lines', async () => {
     const long = 'Muster Handels- und Dienstleistungsgesellschaft für Bürobedarf mbH & Co. KG';
     const { fixture, http } = await render(OWNER, long);
-    http.expectOne(THRESHOLDS).flush(
-      thresholds({
+    await answerLoad(fixture, http, {
+      thresholds: thresholds({
         changedBy: { firstName: 'Maximiliane-Theresa', lastName: 'von Oberhausen-Wittgenstein' },
       }),
-    );
+    });
     await settle(fixture);
 
     expect(text(fixture)).toContain(`What holds for ${long}`);
