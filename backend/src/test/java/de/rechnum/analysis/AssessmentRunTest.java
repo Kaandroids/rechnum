@@ -51,9 +51,8 @@ class AssessmentRunTest {
         var assessed = assessedIn(fixtures.organization());
 
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
-        // Call B's values count too (ADR 0050).
-        // Call C's positions count as call B's values do (ADR 0052).
-        assertThat(assessed.get("average").asInt()).isEqualTo(99);
+        // Call B's values count too (ADR 0050); call C's positions once the invoice window shows them (#451).
+        assertThat(assessed.get("average").asInt()).isEqualTo(98);
         assertThat(assessed.get("thresholds")).isEqualTo(json.readTree("{\"average\":85,\"minimum\":70}"));
         // The day itself is AssessmentTest's; here, that it is the document's own.
         assertThat(assessed.get("arrivedOn").asString())

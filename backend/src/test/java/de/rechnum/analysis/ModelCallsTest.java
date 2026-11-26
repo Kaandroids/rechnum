@@ -104,11 +104,13 @@ class ModelCallsTest {
                 // The same answer would come again: the step is not tried again by itself.
                 .isInstanceOf(NoUseTryingAgain.class)
                 .hasMessage("The answer ended with MAX_TOKENS");
+        // Cut off at its most tokens: told apart, so a step whose list may run long can say so (ADR 0052).
+        assertThatThrownBy(() -> calls.ask(context, "read", question())).isInstanceOf(ModelAnswerUnusable.CutOff.class);
+        assertThatThrownBy(() -> calls(question -> answer("{}", "SAFETY")).ask(context, "read", question()))
+                .isNotInstanceOf(ModelAnswerUnusable.CutOff.class)
+                .isInstanceOf(ModelAnswerUnusable.class);
 
-        assertThat(recorded())
-                .singleElement()
-                .asString()
-                .endsWith("{\"number\": \"RE-20 The answer ended with MAX_TOKENS");
+        assertThat(recorded()).first().asString().endsWith("{\"number\": \"RE-20 The answer ended with MAX_TOKENS");
     }
 
     // The failure is logged by its kind only and its message kept with the step: neither may quote the answer, which

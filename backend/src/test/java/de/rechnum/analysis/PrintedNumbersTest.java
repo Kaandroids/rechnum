@@ -15,6 +15,9 @@ class PrintedNumbersTest {
         assertThat(PrintedNumbers.unitPrice("1.234,50 €")).isEqualTo(Normalised.of("1234.5"));
         assertThat(PrintedNumbers.unitPrice("$ 1,152.00")).isEqualTo(Normalised.of("1152"));
         assertThat(PrintedNumbers.unitPrice("-5,00 €")).isEqualTo(Normalised.of("-5"));
+        // Read as amounts are: brackets for a negative one, and thousands never starting with a zero.
+        assertThat(PrintedNumbers.unitPrice("(5,00 €)")).isEqualTo(Normalised.of("-5"));
+        assertThat(PrintedNumbers.unitPrice("0.125")).isEqualTo(Normalised.of("0.125"));
     }
 
     // 1.000 is a thousand in German and one in English: never guessed.

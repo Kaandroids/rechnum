@@ -200,7 +200,10 @@ class PositionNormalisationTest {
         assertThat(values.at("/positions/1/amount").isNull()).isTrue();
         assertThat(values.at("/positions/1/discount/doubt").asString()).isEqualTo("NOT_AN_AMOUNT");
         assertThat(values.at("/positions/2/amount").isNull()).isTrue();
-        assertThat(check(values, rates(rate("19", "3.00")), "3.00", null)).isEmpty();
+        // A line with no amount at all leaves the sum unchecked, and says so.
+        assertThat(check(values, rates(rate("19", "3.00")), "3.00", null))
+                .extracting(AmountChecks.Finding::check)
+                .containsExactly(Failed.POSITION_WITHOUT_AMOUNT);
     }
 
     // Without call C's answer, as for an invoice analysed before it, call B's values are as they were.
@@ -214,6 +217,54 @@ class PositionNormalisationTest {
                 json.readTree("{\"computed\": {\"amounts.tax\": {}}}"),
                 json.readTree("{\"positions\": [], \"computed\": {\"positions[0].amount\": {}}}"));
         assertThat(withComputed.at("/computed").propertyNames()).containsExactly("amounts.tax", "positions[0].amount");
+    }
+
+    // Lines the document prints and none read, a cut-off answer, or as many as a call gives without a count: cut off.
+    // As many read as the count says is no cut-off, the most a call gives included.
+    @Test
+    void aCutOffIsToldFromAWholeReading() {
+        assertThat(check(normalise("NET", 12), rates(rate("19", "10.00")), "10.00", null))
+                .extracting(AmountChecks.Finding::check)
+                .containsExactly(Failed.POSITIONS_CUT_OFF);
+        var cutOff = json.valueToTree(PositionNormalisation.normalise(json.valueToTree(PositionReading.CUT_OFF)));
+        assertThat(check((JsonNode) cutOff, rates(rate("19", "10.00")), "10.00", null))
+                .extracting(AmountChecks.Finding::check)
+                .containsExactly(Failed.POSITIONS_CUT_OFF);
+
+        var lines = new String[PositionNormalisation.MOST];
+        java.util.Arrays.fill(lines, line("Schraube", "1", null, null, null, "1,00 €", "19 %"));
+        assertThat(check(
+                        normalise("NET", PositionNormalisation.MOST, lines),
+                        rates(rate("19", "120.00")),
+                        "120.00",
+                        null))
+                .isEmpty();
+    }
+
+    // A document that says neither net nor gross: its lines pass if they make either.
+    @Test
+    void linesThatSayNeitherNetNorGrossPassAsEither() {
+        var callC = normalise("NOT_PRINTED", null, line("Essen", "1", null, null, null, "11,90 €", "19 %"));
+
+        assertThat(check(callC, rates(rate("19", "10.00", "1.90")), "10.00", "11.90"))
+                .isEmpty();
+        assertThat(check(callC, rates(rate("19", "11.90", "2.26")), "11.90", "14.16"))
+                .isEmpty();
+        assertThat(check(callC, rates(rate("19", "20.00", "3.80")), "20.00", "23.80"))
+                .extracting(AmountChecks.Finding::check)
+                .containsExactly(Failed.POSITIONS_DO_NOT_ADD_UP);
+    }
+
+    // As call B's own checks: a cent and half a cent for each line, so many lines hide no misread line.
+    @Test
+    void theToleranceIsCallBsRoundingNotACentForEachLine() {
+        var lines = new String[100];
+        java.util.Arrays.fill(lines, line("Teil", "1", null, null, null, "1,00 €", "19 %"));
+        lines[0] = line("Teil", "1", null, null, null, "0,10 €", "19 %");
+
+        assertThat(check(normalise("NET", 100, lines), rates(rate("19", "100.00")), "100.00", null))
+                .extracting(AmountChecks.Finding::check)
+                .containsExactly(Failed.POSITIONS_DO_NOT_ADD_UP);
     }
 
     private JsonNode normalise(String amountsAre, Integer count, String... lines) {

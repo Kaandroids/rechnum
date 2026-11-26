@@ -1,7 +1,14 @@
 package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import de.rechnum.document.DocumentFiles;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -88,5 +95,19 @@ class PositionReadingTest {
                         .valueStream()
                         .anyMatch(position -> position.at("/quantity/text").isString()
                                 && position.at("/unitPrice/text").isString()));
+    }
+
+    // More positions than one answer holds: the run goes on with none read and the cut-off said (ADR 0052), as calls A
+    // and B were read. Any other unusable answer still fails the step.
+    @Test
+    void aCutOffAnswerIsReadAsMorePositionsThanOneAnswerHolds() {
+        var files = mock(DocumentFiles.class);
+        var model = mock(ModelCalls.class);
+        var context = new StepContext(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), Map.of());
+        when(files.read(context.organizationId(), context.documentId())).thenReturn(new byte[] {'%'});
+        when(model.ask(eq(context), eq("positions"), any()))
+                .thenThrow(new ModelAnswerUnusable.CutOff("The answer ended with MAX_TOKENS"));
+
+        assertThat(new PositionReading(files, model, json).run(context)).isEqualTo(PositionReading.CUT_OFF);
     }
 }
