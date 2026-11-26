@@ -11,10 +11,11 @@ An organization books to SKR 03 or SKR 04 (#445) and often adapts it: its own ac
 
 - **rechnum's standard SKR 03** comes from AutoFin's accounts, adapted to rechnum, as a versioned file in the backend. SKR 04 follows with the same structure. The account numbers and names are DATEV's; whether rechnum may ship them goes to the legal review (#104).
 - **Categories are rechnum's.** Each category says which invoices it applies to (direction, kind of invoice); for now they are AutoFin's three (expense, revenue, balance and other), built to grow. They are versioned and measured on sample invoices; organizations do not define their own. Subcategories of an organization's own may come later, under ours.
-- **Choosing a chart copies it.** The organization gets a full copy, vectors included (ADR 0054), and changes it freely: name, category, description and examples of an account; its own accounts with a free four-digit number; an account marked as not used, which is never a candidate. A changed standard account can go back to the standard.
+- **Choosing a chart copies it.** The organization gets a full copy of the accounts and changes it freely; the standard's vectors are shared, not copied, and only what it changes is embedded for it (ADR 0054): name, category, description and examples of an account; its own accounts with a free four-digit number; an account marked as not used, which is never a candidate. A changed standard account can go back to the standard.
 - **Automatic accounts stay as the standard says:** whether an account is one decides the booking key (ADR 0053).
 - **Removing:** an organization's own account can be removed after a warning; invoices that use it keep it as it is. A standard account is marked as not used instead.
 - **A new standard version** reaches the copies for the accounts an organization has not changed; changed and own accounts stay as they are.
+- **Only SKR 03 can be chosen** until SKR 04 has a standard; the settings show SKR 04 as coming. **Changing the chart** gives a new copy; invoices assigned before keep their accounts, and earlier choices made in the other chart are not learned from.
 - **Every member sees the chart; owners and admins change it** (`UPDATE_ORGANIZATION`), each change recorded like the settings (ADR 0051).
 
 ## Consequences
