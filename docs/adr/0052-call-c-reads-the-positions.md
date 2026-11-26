@@ -1,0 +1,24 @@
+# 0052. Call C reads the positions
+
+- Status: Accepted
+- Date: 2026-11-26
+
+## Context
+
+An invoice so far has its parties, its identity and its amounts (calls A and B, ADR 0039, ADR 0050), but not what it charges for. Assigning accounts (ADR 0053) needs each position: what it is, how many, at what price and rate. The product owner settled on 2026-11-26 that the positions are read by the first pipeline, as they are part of reading the document, and that the second pipeline only assigns accounts to them (design canvas version 177, "Rechnung · Positionen und Konten").
+
+## Decision
+
+- **Call C is a step of the first pipeline, after call B:** inspect, read (call A), gate, normalise, repeat, read amounts (call B), normalise amounts, **read positions (call C), normalise positions**, locate, assess. It is recorded, versioned and replaced like the other calls (`call-c`, prompt and schema `v1`). The invoice is recorded after it, so it never exists without its positions; a call C that fails for good fails the run, as call B does.
+- **What it reads, each as printed with its page and the model's confidence:** the description in full, the quantity, the unit, the unit price and whether it is net or gross, a discount printed on the line, the net amount, the VAT rate, and where printed the tax and the gross amount. Discounts and surcharges printed as lines of their own are positions. Deductions of advance payments on a final invoice are not: call B reads them (ADR 0050). It also reads how many positions the document has, so a cut-off answer is told from a complete one.
+- **At most 200 positions in one call.** A document with more is read up to the limit and needs action; the sum check cannot pass then. A person enters the rest, or continues despite it, which is recorded with their name as for a reading doubt (#433). The limit guards against a runaway answer; real invoices stay far below it.
+- **Code computes and checks, the model reads.** Amounts and quantities become exact decimals as in call B; a net amount not printed is computed from the quantity, the unit price and the line's discount, a gross unit price first made net by the line's rate. **The positions' sums per rate must match call B's net amounts and taxes per rate**, to the cent after the rounding call B allows. If they do not, the invoice needs action: "The positions add up to … net, the invoice to …".
+- **A position's values count like any value** (ADR 0041): its confidences take part in the average and the minimum, and a doubtful one needs action.
+- **A person can change, remove and add positions** in the invoice window. Each change is kept with the invoice and goes with its document; the audit entry keeps who, when and a hash, never the text (ADR 0042, ADR 0045). The sum check runs again after each change.
+- **Positions are content of the invoice.** They are kept with it, go with its document (GDPR Art. 17), and are what a later AI assistant searches (ADR 0054).
+
+## Consequences
+
+- Reading an invoice costs one model call more; the document is sent once more, which is the largest part of the price.
+- Invoices read before call C existed have no positions; reading them again gives them positions.
+- The positions' sum check catches a position read wrongly or missed, which the amounts alone cannot.

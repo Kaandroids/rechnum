@@ -1,6 +1,6 @@
 # 0046. Checking an invoice locks it and its document
 
-- Status: Accepted
+- Status: Accepted (the accounts as a condition of checking added by [0053](0053-assigning-accounts.md))
 - Date: 2026-11-24
 
 ## Context
