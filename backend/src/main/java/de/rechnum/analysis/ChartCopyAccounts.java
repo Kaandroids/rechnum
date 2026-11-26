@@ -73,12 +73,14 @@ class ChartCopyAccounts {
                             number)
                     .update();
         } else {
-            // Only what differs from the standard: a part the same as the standard's follows the standard.
-            var name = differing(written.name(), standard.name());
+            // Only what differs from the standard: a part the same as the standard's follows the standard. The
+            // standard's texts written as the given ones are, so saving an account unedited changes nothing.
+            var name = differing(written.name(), OwnWords.written(standard.name()));
             var category = differing(written.category(), standard.category());
-            var description = differing(written.description(), standard.description());
-            var fitsFor = differing(written.fitsFor(), standard.fitsFor());
-            var notFor = differing(written.notFor(), standard.notFor());
+            var description =
+                    differing(written.description(), standard.description().strip());
+            var fitsFor = differing(written.fitsFor(), Texts.writtenExamples(standard.fitsFor()));
+            var notFor = differing(written.notFor(), Texts.writtenExamples(standard.notFor()));
             jdbc.sql("""
                             insert into chart_copy_accounts
                                 (tenant_id, copy_id, number, name, category, description, fits_for, not_for)
