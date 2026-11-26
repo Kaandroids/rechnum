@@ -15,3 +15,8 @@ begin
     execute format('alter database %I owner to rechnum_owner', current_database());
 end
 $$;
+
+-- pgvector (ADR 0054) is no trusted extension: only a superuser may create it, so it is created here,
+-- once, as Cloud SQL's cloudsqlsuperuser creates it there (#374). The migration that needs it only
+-- checks that it is there.
+create extension if not exists vector;
