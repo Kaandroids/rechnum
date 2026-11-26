@@ -58,6 +58,22 @@ class PositionNormalisationTest {
                 .isInstanceOf(PositionNormalisation.NotAsCallCGivesIt.class);
     }
 
+    // A line a person removed has no part on the document: it keeps its place, so the others keep theirs, but is not
+    // on the invoice, so neither in the sum nor in the check (ADR 0052).
+    @Test
+    void aRemovedLineIsInNeitherTheSumNorTheCheck() {
+        var callC = normalise(
+                "NET",
+                null,
+                line("Papier", "1", null, null, null, "10,00 €", "19 %"),
+                line(null, null, null, null, null, null, null),
+                line("Toner", "1", null, null, null, "20,00 €", "19 %"));
+
+        assertThat(callC.at("/positions").size()).isEqualTo(3);
+        assertThat(callC.at("/positionsSum/value").asString()).isEqualTo("30.00");
+        assertThat(check(callC, rates(rate("19", "30.00")), "30.00", null)).isEmpty();
+    }
+
     // For each rate, the lines make the rate's net amount, beyond a cent for each line.
     @Test
     void positionsThatAddUpToEachRatePass() {

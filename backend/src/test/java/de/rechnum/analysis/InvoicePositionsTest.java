@@ -109,6 +109,77 @@ class InvoicePositionsTest {
                 .isEqualTo(before);
     }
 
+    // A person removes a line, and the positions no longer make the invoice's amounts: it needs action, as any doubt
+    // does. They add it again, and the positions add up again (ADR 0052, #452).
+    @Test
+    void aPositionRemovedAndAddedAgainIsCheckedAgainstTheAmounts() throws IOException {
+        var document = analysed(CASH_DISCOUNT);
+        var invoice = detail(document);
+        assertThat(invoice.get("status").asString()).isEqualTo("ANALYSED");
+        var amount = value(invoice, "positions[0].amount").get("printed").asString();
+        var rate = value(invoice, "positions[0].rate").get("printed").asString();
+        var next = invoice.get("values")
+                        .valueStream()
+                        .map(value -> value.get("field").asString())
+                        .filter(field -> field.startsWith("positions["))
+                        .mapToInt(field -> Integer.parseInt(field.substring(10, field.indexOf(']'))))
+                        .max()
+                        .orElseThrow()
+                + 1;
+        var id = invoiceId(document);
+
+        change(id, """
+                {"values": {"positions[0].description": null, "positions[0].quantity": null, "positions[0].unit": null,
+                  "positions[0].unitPrice": null, "positions[0].discount": null, "positions[0].amount": null,
+                  "positions[0].rate": null}}""");
+
+        var removed = detail(document);
+        assertThat(removed.get("values")
+                        .valueStream()
+                        .map(value -> value.get("field").asString()))
+                .noneMatch(field -> field.startsWith("positions[0]."));
+        assertThat(sum(removed).get("doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("POSITIONS_DO_NOT_ADD_UP");
+        assertThat(removed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+
+        change(id, """
+                {"values": {"positions[%d].description": "Wieder da", "positions[%d].quantity": "1",
+                  "positions[%d].unitPrice": "%s", "positions[%d].rate": "%s"}}""".formatted(next, next, next, amount, next, rate));
+
+        var added = detail(document);
+        assertThat(value(added, "positions[" + next + "].description")
+                        .get("printed")
+                        .asString())
+                .isEqualTo("Wieder da");
+        assertThat(sum(added).get("doubts").isEmpty()).isTrue();
+        assertThat(added.get("status").asString()).isEqualTo("ANALYSED");
+    }
+
+    private void change(UUID invoiceId, String body) {
+        assertThat(mvc.patch()
+                        .uri("/api/organizations/current/invoices/{id}/values", invoiceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .with(accountant.accessToken()))
+                .hasStatusOk();
+    }
+
+    private UUID invoiceId(UUID document) {
+        return superuser
+                .sql("select id from invoices where document_id = ?")
+                .param(document)
+                .query(UUID.class)
+                .single();
+    }
+
+    private static JsonNode sum(JsonNode invoice) {
+        return invoice.get("computed")
+                .valueStream()
+                .filter(computed -> computed.get("field").asString().equals("positionsSum"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No sum of the positions"));
+    }
+
     private UUID analysed(String sample) throws IOException {
         var document = fixtures.upload(
                 accountant, sample, new ClassPathResource("analysis/samples/" + sample).getContentAsByteArray());
