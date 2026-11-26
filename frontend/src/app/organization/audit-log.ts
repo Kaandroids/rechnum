@@ -68,6 +68,8 @@ const HIDDEN_FIELDS = new Set(['invitation']);
  * names, which reads as no order at all; values this client does not know follow, by name.
  */
 const FIELD_ORDER = [
+  'average',
+  'minimum',
   'email',
   'name',
   'role',
@@ -656,6 +658,8 @@ export class AuditLog {
         return $localize`created ${String(entry.newValue?.['name'] ?? '')}:organization:.`;
       case 'audit_log.exported':
         return $localize`exported the audit log.`;
+      case 'analysis.thresholds_changed':
+        return $localize`changed the thresholds of the analysis.`;
       default:
         return entry.action;
     }
@@ -698,6 +702,10 @@ export class AuditLog {
         return $localize`Name`;
       case 'expiresAt':
         return $localize`Valid until`;
+      case 'average':
+        return $localize`Average of an invoice`;
+      case 'minimum':
+        return $localize`At least for each value`;
       case 'invitedBy':
         return $localize`Invited by`;
       case 'area':
@@ -724,6 +732,9 @@ export class AuditLog {
     switch (field) {
       case 'role':
         return roleLabel(String(value) as Member.RoleEnum);
+      case 'average':
+      case 'minimum':
+        return `${String(value)} %`;
       case 'expiresAt':
       case 'from':
       case 'until':

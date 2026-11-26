@@ -58,6 +58,12 @@ export const NAVIGATION: NavGroup[] = [
         icon: 'auditLog',
         permission: 'VIEW_AUDIT_LOG',
       },
+      {
+        // Every member sees what holds; owners and admins change it (#386).
+        path: '/settings',
+        label: $localize`Settings`,
+        icon: 'settings',
+      },
     ],
   },
 ];
