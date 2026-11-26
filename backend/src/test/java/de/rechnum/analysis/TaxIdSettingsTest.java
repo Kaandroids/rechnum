@@ -1,0 +1,124 @@
+package de.rechnum.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.rechnum.AuditTrail;
+import de.rechnum.Superuser;
+import de.rechnum.TestcontainersConfiguration;
+import de.rechnum.document.DocumentFixtures;
+import de.rechnum.document.DocumentFixtures.Member;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** An organization keeps its tax ids in its settings (#442): every member reads them, owners and admins set them. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class TaxIdSettingsTest {
+
+    private static final String TAX_IDS = "/api/organizations/current/settings/tax-ids";
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private Superuser superuser;
+
+    @Autowired
+    private JsonMapper json;
+
+    private DocumentFixtures fixtures;
+    private UUID organization;
+    private Member owner;
+    private Member viewer;
+
+    @BeforeEach
+    void organization() {
+        fixtures = new DocumentFixtures(mvc, superuser);
+        organization = fixtures.organization();
+        owner = fixtures.member(organization, "OWNER");
+        viewer = fixtures.member(organization, "VIEWER");
+    }
+
+    @Test
+    void noneUntilTheOrganizationSetsThem() {
+        var ids = read(viewer);
+
+        assertThat(ids.get("vatId").isNull()).isTrue();
+        assertThat(ids.get("taxNumber").isNull()).isTrue();
+    }
+
+    // The VAT id as the analysis writes one; the tax number as the organization prints it.
+    @Test
+    void anOwnerSetsThemAndTheAuditLogKeepsBothValues() {
+        assertThat(change(owner, "de 123 456 788", " 37/123/45678 ")).hasStatusOk();
+
+        var ids = read(viewer);
+        assertThat(ids.get("vatId").asString()).isEqualTo("DE123456788");
+        assertThat(ids.get("taxNumber").asString()).isEqualTo("37/123/45678");
+        var entry = json.readTree(
+                superuser.sql("""
+                        select jsonb_build_object('old', old_value, 'new', new_value)::text
+                        from audit_log where tenant_id = ? and action = 'organization.tax_ids_changed'""").param(organization).query(String.class).single());
+        assertThat(entry.get("old")).isEqualTo(json.readTree("{\"vatId\": null, \"taxNumber\": null}"));
+        assertThat(entry.get("new"))
+                .isEqualTo(json.readTree("{\"vatId\": \"DE123456788\", \"taxNumber\": \"37/123/45678\"}"));
+
+        // The same again is no change; blank takes one away.
+        assertThat(change(owner, "DE123456788", "37/123/45678")).hasStatusOk();
+        assertThat(change(owner, "", "37/123/45678")).hasStatusOk();
+        assertThat(read(viewer).get("vatId").isNull()).isTrue();
+        assertThat(AuditTrail.actions(superuser, organization))
+                .filteredOn("organization.tax_ids_changed"::equals)
+                .hasSize(2);
+    }
+
+    @Test
+    void onlyOwnersAndAdminsSetThem() {
+        assertThat(change(viewer, "DE123456788", null)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(change(fixtures.member(organization, "ACCOUNTANT"), "DE123456788", null))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(change(fixtures.member(organization, "ADMIN"), "DE123456788", null))
+                .hasStatusOk();
+    }
+
+    // A German organization's: DE with a fitting check digit; a tax number with the digits of a German one.
+    @Test
+    void takesOnlyGermanOnes() {
+        assertThat(change(owner, "DE123456789", null)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(change(owner, "ATU12345678", null)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(change(owner, null, "12345")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(read(viewer).get("vatId").isNull()).isTrue();
+        assertThat(change(owner, null, "2893081508152")).hasStatusOk();
+    }
+
+    private JsonNode read(Member member) {
+        return json.readTree(mvc.get()
+                .uri(TAX_IDS)
+                .with(member.accessToken())
+                .exchange()
+                .getResponse()
+                .getContentAsByteArray());
+    }
+
+    private MvcTestResult change(Member member, String vatId, String taxNumber) {
+        var body = json.createObjectNode().put("vatId", vatId).put("taxNumber", taxNumber);
+        return mvc.put()
+                .uri(TAX_IDS)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body.toString())
+                .with(member.accessToken())
+                .exchange();
+    }
+}
