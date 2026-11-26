@@ -121,6 +121,7 @@ interface Draft {
                   [id]="'site-actions-' + site.id"
                   uiButton="icon"
                   type="button"
+                  class="border border-line bg-surface"
                   [attr.aria-label]="actionsLabel(site)"
                   [uiMenuTrigger]="actions"
                 >
