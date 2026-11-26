@@ -76,8 +76,13 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                             given.get("normalise"),
                             given.get("locate"),
                             assessed,
-                            given.get("amounts"),
-                            given.get("normaliseAmounts"))
+                            given.get("amounts") == null
+                                    ? null
+                                    : PositionNormalisation.withPositions(given.get("amounts"), given.get("positions")),
+                            given.get("normaliseAmounts") == null
+                                    ? null
+                                    : PositionNormalisation.withPositions(
+                                            given.get("normaliseAmounts"), given.get("normalisePositions")))
                     : this.corrections.corrected(organizationId, documentId, given, corrections);
             // Call B lies between the repeat step and this end, and may take minutes: another run of the same
             // invoice may have recorded it meanwhile. Asked once more here, in this transaction (ADR 0050), unless a

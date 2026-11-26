@@ -30,10 +30,13 @@ class AnalysisConfiguration {
             Repetition repetition,
             AmountReading amounts,
             AmountNormalisation amountNormalisation,
+            PositionReading positions,
+            PositionNormalisation positionNormalisation,
             Assessment assessment) {
         // The gate right after call A: a document that is no invoice is not worked any further. A repeated invoice is
         // found as soon as its values are data, before they are looked for on the page. Call B only after both, so a
-        // document that gets no invoice costs no second call (ADR 0050).
+        // document that gets no invoice costs no second call (ADR 0050). Call C after call B: its positions are checked
+        // against call B's amounts (ADR 0052).
         return new AnalysisPipeline(List.of(
                 inspection,
                 reading,
@@ -42,6 +45,8 @@ class AnalysisConfiguration {
                 repetition,
                 amounts,
                 amountNormalisation,
+                positions,
+                positionNormalisation,
                 places,
                 assessment));
     }

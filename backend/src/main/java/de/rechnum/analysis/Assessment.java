@@ -59,7 +59,8 @@ class Assessment implements AnalysisStep {
     @Override
     public int version() {
         // 2: call B's values count in the status and the average, and are looked for on the document (ADR 0050).
-        return 2;
+        // 3: call C's positions count as call B's values do, and are checked against its amounts (ADR 0052).
+        return 3;
     }
 
     // The thresholds and the day of arrival come from the database, not from the steps before: an earlier run's
@@ -74,7 +75,14 @@ class Assessment implements AnalysisStep {
         return new StepDescription(
                 Kind.CODE,
                 "Judges each value by its evidence and the organization's thresholds: does the invoice need action?",
-                List.of("read", "normalise", "amounts", "normaliseAmounts", "locate"),
+                List.of(
+                        "read",
+                        "normalise",
+                        "amounts",
+                        "normaliseAmounts",
+                        "positions",
+                        "normalisePositions",
+                        "locate"),
                 List.of(
                         "for each value: the model's confidence and why the value is doubtful, if it is",
                         "the average confidence, and the thresholds and day of arrival judged by",
@@ -113,8 +121,9 @@ class Assessment implements AnalysisStep {
                     context.output("normalise"),
                     context.output("locate"),
                     amounts(
-                            context.output("amounts"),
-                            context.output("normaliseAmounts"),
+                            PositionNormalisation.withPositions(context.output("amounts"), context.output("positions")),
+                            PositionNormalisation.withPositions(
+                                    context.output("normaliseAmounts"), context.output("normalisePositions")),
                             context.output("locate").path(ValuePlaces.CALL_B),
                             context.output("read"),
                             context.output("normalise"),
@@ -209,7 +218,8 @@ class Assessment implements AnalysisStep {
             JsonNode read,
             JsonNode normalised,
             Thresholds thresholds) {
-        var findings = AmountChecks.check(values, read, normalised, printed);
+        var findings = new ArrayList<>(AmountChecks.check(values, read, normalised, printed));
+        findings.addAll(PositionNormalisation.check(values));
         var failed = AmountChecks.doubtsByField(findings);
         var judged = new LinkedHashMap<String, Map<String, Object>>();
         var printedValues = CallBValues.printed(printed);
