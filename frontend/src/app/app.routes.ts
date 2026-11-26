@@ -93,6 +93,24 @@ export const routes: Routes = [
         loadComponent: () => import('./invoice/invoices').then((m) => m.Invoices),
       },
       {
+        path: 'charts',
+        title: $localize`Charts of accounts · rechnum`,
+        data: { [PATH_LABEL]: $localize`Charts of accounts` },
+        loadComponent: () => import('./chart/charts').then((m) => m.Charts),
+      },
+      {
+        path: 'charts/standards/:chart',
+        title: $localize`Chart of accounts · rechnum`,
+        data: { [PATH_LABEL]: $localize`Charts of accounts` },
+        loadComponent: () => import('./chart/chart-view').then((m) => m.ChartView),
+      },
+      {
+        path: 'charts/copies/:id',
+        title: $localize`Chart of accounts · rechnum`,
+        data: { [PATH_LABEL]: $localize`Charts of accounts` },
+        loadComponent: () => import('./chart/chart-view').then((m) => m.ChartView),
+      },
+      {
         path: 'members',
         title: $localize`Members · rechnum`,
         data: { [PATH_LABEL]: $localize`Members` },

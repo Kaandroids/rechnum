@@ -43,6 +43,7 @@ export const ICONS = {
     'M8 10a2 2 0 100-4 2 2 0 000 4zM8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4',
   // A receipt with a torn edge: an invoice, not any document.
   invoice: 'M4 1.5h8v13l-2-1.2-2 1.2-2-1.2-2 1.2z M6 5h4M6 7.5h4M6 10h2.5',
+  chart: 'M2.5 3.5h11v9h-11z M2.5 6.5h11 M6 6.5v6',
   document: 'M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6 8.5h5 M6 11h3.5',
   folder: 'M2.5 4.5h4l1.5 1.5h5.5v7h-11z',
 
