@@ -133,7 +133,10 @@ describe('ChartSettings', () => {
       chart: { chart: null, copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } },
     });
 
-    expect(section(fixture)).toContain('In use: SKR 03 Fahrradwerkstatt, your copy.');
+    // Read with the group, where no option is checked while a copy is in use.
+    expect((fixture.nativeElement as HTMLElement).querySelector('fieldset')?.textContent).toContain(
+      'In use: SKR 03 Fahrradwerkstatt, your copy.',
+    );
     expect(section(fixture)).not.toContain('Not chosen yet');
   });
 });
