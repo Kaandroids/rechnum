@@ -1257,6 +1257,186 @@ paths:
           description: OK
       tags:
       - members
+  /api/organizations/current/settings/sites:
+    get:
+      operationId: listSites
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+          description: OK
+      summary: "List the organization's sites, the head office first"
+      tags:
+      - settings
+    post:
+      operationId: addSite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSite"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+          description: All sites as they now are
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No name, or a part too long, or not a German postcode"
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The organization has as many sites as it may
+      summary: Add a site; the first is the head office
+      tags:
+      - settings
+  /api/organizations/current/settings/sites/{siteId}:
+    delete:
+      operationId: removeSite
+      parameters:
+      - in: path
+        name: siteId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+          description: All sites as they now are
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such site, perhaps removed meanwhile"
+      summary: Remove a site; removing the head office makes the oldest left the head
+        office
+      tags:
+      - settings
+    put:
+      operationId: changeSite
+      parameters:
+      - in: path
+        name: siteId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSite"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+          description: All sites as they now are
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No name, or a part too long, or not a German postcode"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such site, perhaps removed meanwhile"
+      summary: Change a site's name and address
+      tags:
+      - settings
+  /api/organizations/current/settings/sites/{siteId}/head-office:
+    post:
+      operationId: makeHeadOffice
+      parameters:
+      - in: path
+        name: siteId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+          description: All sites as they now are
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such site, perhaps removed meanwhile"
+      summary: Make a site the head office
+      tags:
+      - settings
+  /api/organizations/current/settings/tax-ids:
+    get:
+      operationId: readTaxIds
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationTaxIds"
+          description: OK
+      summary: Read the organization's tax ids
+      tags:
+      - settings
+    put:
+      operationId: changeTaxIds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTaxIds"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationTaxIds"
+          description: The tax ids as kept
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "Not a German VAT id, or not a German tax number"
+      summary: Set the organization's tax ids; blank is none
+      tags:
+      - settings
   /api/organizations/current/settings/thresholds:
     get:
       operationId: readThresholds
@@ -2252,6 +2432,44 @@ components:
       - joinedAt
       - role
       - userId
+    NewSite:
+      type: object
+      properties:
+        city:
+          type: string
+          maxLength: 100
+          minLength: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        postcode:
+          type: string
+          pattern: "|\\d{5}"
+        street:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - city
+      - name
+      - postcode
+      - street
+    NewTaxIds:
+      type: object
+      properties:
+        taxNumber:
+          type:
+          - string
+          - "null"
+          maxLength: 40
+          minLength: 0
+        vatId:
+          type:
+          - string
+          - "null"
+          maxLength: 40
+          minLength: 0
     NewThresholds:
       type: object
       properties:
@@ -2300,6 +2518,17 @@ components:
       - expiresAt
       - id
       - role
+    OrganizationTaxIds:
+      type: object
+      properties:
+        taxNumber:
+          type:
+          - string
+          - "null"
+        vatId:
+          type:
+          - string
+          - "null"
     Permission:
       type: string
       enum:
@@ -2495,6 +2724,32 @@ components:
           format: date
       required:
       - rule
+    Site:
+      type: object
+      properties:
+        city:
+          type: string
+        country:
+          type: string
+        headOffice:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        postcode:
+          type: string
+        street:
+          type: string
+      required:
+      - city
+      - country
+      - headOffice
+      - id
+      - name
+      - postcode
+      - street
     Sum:
       type: object
       properties:
