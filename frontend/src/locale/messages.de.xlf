@@ -298,6 +298,12 @@
         <target>Dieselbe Rechnung wie eine, die es schon gibt</target>
       </segment>
     </unit>
+    <unit id="8951782902268109267">
+      <segment state="translated">
+        <source>changed a site.</source>
+        <target>hat einen Standort geändert.</target>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment state="translated">
         <source>Name</source>
@@ -346,6 +352,12 @@
         <target>Die Rechnung ist vor ihrem eigenen Datum fällig.</target>
       </segment>
     </unit>
+    <unit id="143968338945766486">
+      <segment state="translated">
+        <source>added a site.</source>
+        <target>hat einen Standort hinzugefügt.</target>
+      </segment>
+    </unit>
     <unit id="146511234532655197">
       <segment state="translated">
         <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
@@ -356,12 +368,6 @@
       <segment state="translated">
         <source>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</source>
         <target>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</target>
-      </segment>
-    </unit>
-    <unit id="148286245853968773">
-      <segment state="translated">
-        <source>removed the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
-        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> entfernt.</target>
       </segment>
     </unit>
     <unit id="1488866007739765367">
@@ -877,12 +883,6 @@
         <target>Breite anpassen</target>
       </segment>
     </unit>
-    <unit id="2260829988192610610">
-      <segment state="translated">
-        <source>changed the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
-        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> geändert.</target>
-      </segment>
-    </unit>
     <unit id="2261096544907218082">
       <segment state="translated">
         <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
@@ -1079,6 +1079,12 @@
       <segment state="translated">
         <source>View</source>
         <target>Ansicht</target>
+      </segment>
+    </unit>
+    <unit id="2509955665181409471">
+      <segment state="translated">
+        <source>removed a site.</source>
+        <target>hat einen Standort entfernt.</target>
       </segment>
     </unit>
     <unit id="2516066070941730472">
@@ -3067,6 +3073,12 @@
         <target>Wählen Sie ein neues Passwort</target>
       </segment>
     </unit>
+    <unit id="4202788523463485576">
+      <segment state="translated">
+        <source>Changed</source>
+        <target>Geändert</target>
+      </segment>
+    </unit>
     <unit id="4203652128950847512">
       <segment state="translated">
         <source>Sites</source>
@@ -4193,6 +4205,12 @@
         <target>von einem ehemaligen Mitglied</target>
       </segment>
     </unit>
+    <unit id="7528940217696565352">
+      <segment state="translated">
+        <source>changed the head office.</source>
+        <target>hat den Hauptsitz geändert.</target>
+      </segment>
+    </unit>
     <unit id="753343297910870722">
       <segment state="translated">
         <source>Tax case: <ph id="0" equiv="taxCase" disp="taxCaseLabel(filters.taxCase)"/></source>
@@ -5081,12 +5099,6 @@
         <target>Nummer <ph id="0" equiv="number" disp="number"/> auf dem Beleg: <ph id="1" equiv="label" disp="label"/></target>
       </segment>
     </unit>
-    <unit id="8643459239011715257">
-      <segment state="translated">
-        <source>added the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
-        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> hinzugefügt.</target>
-      </segment>
-    </unit>
     <unit id="8652869681103461259">
       <segment state="translated">
         <source>The analysis is not sure enough here: your organization asks for at least <ph id="0" equiv="minimum" disp="invoice.minimumThreshold"/> %.</source>
@@ -5375,12 +5387,6 @@
       <segment state="translated">
         <source>Supply</source>
         <target>Leistung</target>
-      </segment>
-    </unit>
-    <unit id="9105184233487212974">
-      <segment state="translated">
-        <source>made <ph id="0" equiv="site" disp="this.siteName(entry)"/> the head office.</source>
-        <target>hat <ph id="0" equiv="site" disp="this.siteName(entry)"/> zum Hauptsitz gemacht.</target>
       </segment>
     </unit>
     <unit id="910656806257300801">
