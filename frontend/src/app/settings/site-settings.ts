@@ -120,6 +120,7 @@ interface Draft {
                 <button
                   [id]="'site-actions-' + site.id"
                   uiButton="icon"
+                  size="small"
                   type="button"
                   class="border border-line bg-surface"
                   [attr.aria-label]="actionsLabel(site)"
