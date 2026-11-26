@@ -2212,12 +2212,6 @@
         <target>Zuletzt geändert am <ph id="0" equiv="day" disp="day"/> von einem Konto, das es nicht mehr gibt</target>
       </segment>
     </unit>
-    <unit id="4310476080896195335">
-      <segment state="translated">
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ row.confidence }}"/> % sure</source>
-        <target><ph id="0" equiv="INTERPOLATION" disp="{{ row.confidence }}"/> % sicher</target>
-      </segment>
-    </unit>
     <unit id="4313375896376507361">
       <segment state="translated">
         <source>invited person, without an account</source>
@@ -5231,12 +5225,6 @@
         <target>Weitere Rechnungen geladen: <ph id="0" equiv="count" disp="page.invoices.length"/>.</target>
       </segment>
     </unit>
-    <unit id="8642173529533471783">
-      <segment state="translated">
-        <source>Please check:</source>
-        <target>Bitte prüfen:</target>
-      </segment>
-    </unit>
     <unit id="8642752457482313844">
       <segment state="translated">
         <source>Number <ph id="0" equiv="number" disp="number"/> on the document: <ph id="1" equiv="label" disp="label"/></source>
@@ -5425,12 +5413,6 @@
       <segment state="translated">
         <source>Create organization</source>
         <target>Neue Organisation anlegen</target>
-      </segment>
-    </unit>
-    <unit id="7382417063770562838">
-      <segment state="translated">
-        <source>Show on the document</source>
-        <target>Auf dem Beleg zeigen</target>
       </segment>
     </unit>
     <unit id="7388010755565279628">

@@ -1854,11 +1854,6 @@
         <source>Last changed on <ph id="0" equiv="day" disp="day"/> by an account that no longer exists</source>
       </segment>
     </unit>
-    <unit id="4310476080896195335">
-      <segment>
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ row.confidence }}"/> % sure</source>
-      </segment>
-    </unit>
     <unit id="4313375896376507361">
       <segment>
         <source>invited person, without an account</source>
@@ -4388,11 +4383,6 @@
         <source>More invoices loaded: <ph id="0" equiv="count" disp="page.invoices.length"/>.</source>
       </segment>
     </unit>
-    <unit id="8642173529533471783">
-      <segment>
-        <source>Please check:</source>
-      </segment>
-    </unit>
     <unit id="8642752457482313844">
       <segment>
         <source>Number <ph id="0" equiv="number" disp="number"/> on the document: <ph id="1" equiv="label" disp="label"/></source>
@@ -4551,11 +4541,6 @@
     <unit id="7374671888521665415">
       <segment>
         <source>Create organization</source>
-      </segment>
-    </unit>
-    <unit id="7382417063770562838">
-      <segment>
-        <source>Show on the document</source>
       </segment>
     </unit>
     <unit id="7388010755565279628">
