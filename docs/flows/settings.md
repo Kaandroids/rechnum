@@ -56,7 +56,35 @@ rechnum's standards are used as they are and never changed; an organization copi
 |------|-----------|---------------|
 | The standards and the copies | `GET /charts` | |
 | A chart's accounts | `GET /charts/standards/{chart}/accounts`, `GET /charts/copies/{id}/accounts` (the standard's, as the copy changed them, and its own) | |
-| Copies | `POST /charts/copies` (from a standard or a copy; a name once whatever the case, else 409), `PUT /charts/copies/{id}` (rename), `DELETE /charts/copies/{id}` (not the one in use: 409) | `chart.copy_added`, `chart.copy_renamed`, `chart.copy_deleted` |
+| Copies | `POST /charts/copies` (from a standard or a copy; a name once whatever the case, else 409), `PUT /charts/copies/{id}` (rename; a name another copy has: 409), `DELETE /charts/copies/{id}` (not the one in use: 409) | `chart.copy_added`, `chart.copy_renamed`, `chart.copy_deleted` |
 
 As for the settings, the audit entries name the fields, and the change log keeps what they said.
+
+The chart in use is none, a standard or a copy. A copy in use cannot be deleted; choosing a copy holds it, so one deleted at the same moment is not chosen.
+
+```mermaid
+sequenceDiagram
+    actor A as Owner or admin
+    participant F as Frontend
+    participant B as Backend
+
+    A->>F: Copies SKR 03
+    F->>B: POST /charts/copies (fromStandard SKR03, a name)
+    B->>B: A copy with nothing changed yet. Change log, audit entry chart.copy_added
+    B-->>F: 201 with the copy
+
+    A->>F: Uses the copy
+    F->>B: PUT /settings/chart (copy)
+    B->>B: Holds the copy, so a delete at the same moment waits. Change log, audit entry organization.chart_changed
+    B-->>F: 200 with the chart in use
+
+    A->>F: Deletes the copy
+    F->>B: DELETE /charts/copies/{id}
+    B-->>F: 409: it is in use
+
+    A->>F: Uses SKR 03 again, then deletes the copy
+    F->>B: PUT /settings/chart (chart SKR03), DELETE /charts/copies/{id}
+    B->>B: Change log, audit entries organization.chart_changed, chart.copy_deleted
+    B-->>F: 200, 204
+```
 
