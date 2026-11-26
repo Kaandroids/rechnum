@@ -61,7 +61,8 @@ interface Change {
 }
 
 /** The id of the invitation a member joined through says nothing to a reader; it has its own entries. */
-const HIDDEN_FIELDS = new Set(['invitation']);
+// The changed fields of a settings entry have a line of their own above the table (ADR 0051).
+const HIDDEN_FIELDS = new Set(['invitation', 'fields']);
 
 /**
  * The order the details list the values in. The database keeps them ordered by the length of their
@@ -87,7 +88,6 @@ const FIELD_ORDER = [
   'until',
   'entries',
   'head',
-  'fields',
 ];
 
 /** A day of entries, as the list shows them. */
@@ -352,6 +352,10 @@ interface Day {
                         [id]="'details-' + entry.position"
                         class="flex basis-full flex-col gap-3 rounded-md bg-ground p-4 sm:ml-30"
                       >
+                        <!-- Which fields changed, not to what: their values are in the change log (ADR 0051). -->
+                        @if (changedFields(entry); as fields) {
+                          <p class="text-sm" i18n>Changed: {{ fields }}</p>
+                        }
                         @let changes = changesOf(entry);
                         @if (changes.length > 0) {
                           <table class="w-full text-left text-sm">
@@ -692,6 +696,14 @@ export class AuditLog {
     return $localize`Details of entry no. ${entry.position}:position:`;
   }
 
+  /** The fields an entry names as changed, as the page labels them; none for other entries. */
+  protected changedFields(entry: AuditLogEntry): string | null {
+    const fields = entry.newValue?.['fields'];
+    return Array.isArray(fields)
+      ? fields.map((field) => this.fieldLabel(String(field))).join(', ')
+      : null;
+  }
+
   /** Each value the entry recorded, before and after. */
   protected changesOf(entry: AuditLogEntry): Change[] {
     const before = entry.oldValue ?? {};
@@ -750,8 +762,6 @@ export class AuditLog {
         return $localize`Entries`;
       case 'head':
         return $localize`Newest entry then`;
-      case 'fields':
-        return $localize`Changed`;
       default:
         return field;
     }
@@ -767,11 +777,6 @@ export class AuditLog {
       case 'average':
       case 'minimum':
         return `${String(value)} %`;
-      case 'fields':
-        // The names of what changed, said as the page labels them; their values stay in the change log.
-        return Array.isArray(value)
-          ? value.map((field) => this.fieldLabel(String(field))).join(', ')
-          : String(value);
       case 'expiresAt':
       case 'from':
       case 'until':
