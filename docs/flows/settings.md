@@ -1,0 +1,47 @@
+# Settings
+
+What holds for an organization, on one page (`/settings`): the thresholds the analysis judges invoices by (#386), the tax ids (#442) and the sites (#442). Every member reads them (`VIEW_ORGANIZATION`); owners and admins change them (`UPDATE_ORGANIZATION`). The page loads the three together and shows all of them or says it could not; each section saves on its own. Every change writes an audit entry in its transaction (ADR 0016); the same values again are no change and write nothing.
+
+| Section | Endpoints under `/api/organizations/current/settings` | Audit entries |
+|---------|--------------------------------------------------------|---------------|
+| Thresholds | `GET /thresholds`, `PUT /thresholds` | `analysis.thresholds_changed` (both values before and after) |
+| Tax ids | `GET /tax-ids`, `PUT /tax-ids` (a German VAT id with its check digit, a tax number with the digits of a German one; blank is none) | `organization.tax_ids_changed` |
+| Sites | `GET /sites`, `POST /sites`, `PUT /sites/{id}`, `POST /sites/{id}/head-office`, `DELETE /sites/{id}` | `organization.site_added`, `site_changed`, `site_removed`, `head_office_changed` |
+
+A change of the thresholds counts for invoices analysed afterwards: each run records the thresholds it was judged by.
+
+The audit entry of a change of the tax ids or the sites names only the fields that changed; what they said before and after goes in the change log `organization_setting_changes`, which goes with the organization (ADR 0051): a sole trader's head office can be their home. The thresholds keep their two percentages in the entry.
+
+## The head office
+
+While an organization has any site, exactly one is its head office; with none, there is none. Every change of the sites takes the organization's lock, so two at once each see what the other left, and answers with all sites as they now are, the head office first.
+
+```mermaid
+sequenceDiagram
+    actor A as Owner or admin
+    participant F as Frontend
+    participant B as Backend
+
+    A->>F: Adds the first site
+    F->>B: POST /sites
+    B->>B: It is the head office. Change log, audit entry organization.site_added (fields only)
+    B-->>F: 200 with all sites
+
+    A->>F: Makes another site the head office
+    F->>B: POST /sites/{id}/head-office
+    B->>B: The old one is a site like the others. Change log for both, audit entry organization.head_office_changed
+    B-->>F: 200 with all sites, the new head office first
+    F-->>A: "… ist jetzt der Hauptsitz."
+
+    A->>F: Removes the head office
+    F->>B: DELETE /sites/{id}
+    B->>B: Change log, audit entry organization.site_removed
+    opt any site left
+        B->>B: The oldest left is the head office. Change log, audit entry organization.head_office_changed
+    end
+    B-->>F: 200 with all sites
+    F-->>A: "… ist entfernt. Hauptsitz ist jetzt …"
+```
+
+- A site removed meanwhile answers 404; the page then shows the sites as they are now.
+- Later the tax ids and sites tell whether an invoice is addressed to the organization (#443).

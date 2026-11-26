@@ -130,14 +130,18 @@ export class TaxIdSettings {
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly failure = signal<string | null>(null);
+  // Errors show once the person tried to save, not on every keystroke, as in the sites' form.
+  private readonly tried = signal(false);
 
+  private readonly vatIdWrong = computed(() => !germanVatId(this.vatId()));
+  private readonly taxNumberWrong = computed(() => !germanTaxNumber(this.taxNumber()));
   protected readonly vatIdError = computed(() =>
-    germanVatId(this.vatId())
+    !this.tried() || !this.vatIdWrong()
       ? null
       : $localize`A VAT id is not built like this; for example DE123456788.`,
   );
   protected readonly taxNumberError = computed(() =>
-    germanTaxNumber(this.taxNumber())
+    !this.tried() || !this.taxNumberWrong()
       ? null
       : $localize`A tax number has 10, 11 or 13 digits; for example 37/123/45678.`,
   );
@@ -147,7 +151,7 @@ export class TaxIdSettings {
       this.taxNumber().trim() === (this.taxIds().taxNumber ?? ''),
   );
   protected readonly canSave = computed(
-    () => !this.unchanged() && !this.vatIdError() && !this.taxNumberError() && !this.saving(),
+    () => !this.unchanged() && !this.vatIdWrong() && !this.taxNumberWrong() && !this.saving(),
   );
 
   protected shown(value: string | null | undefined): string {
@@ -156,9 +160,10 @@ export class TaxIdSettings {
 
   protected async save(): Promise<void> {
     if (!this.canSave()) {
-      if (this.vatIdError()) {
+      this.tried.set(true);
+      if (this.vatIdWrong()) {
         this.focus('[data-field="vat-id"]');
-      } else if (this.taxNumberError()) {
+      } else if (this.taxNumberWrong()) {
         this.focus('[data-field="tax-number"]');
       }
       return;
@@ -177,6 +182,8 @@ export class TaxIdSettings {
       }
       this.taxIds.set(taxIds);
       this.saved.set(true);
+      // Saved: what comes next is typed afresh, its errors again once saving is tried.
+      this.tried.set(false);
     } catch (error) {
       const { message, refused } = await saveFailure(error, this.organizations, {
         [HttpStatusCode.BadRequest]: $localize`These tax ids were not accepted: a German VAT id and a German tax number.`,

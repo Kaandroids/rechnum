@@ -96,6 +96,12 @@
         <target>Vorher</target>
       </segment>
     </unit>
+    <unit id="1226500429260248902">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="next.name"/> becomes the head office.</source>
+        <target><ph id="0" equiv="name" disp="next.name"/> wird der Hauptsitz.</target>
+      </segment>
+    </unit>
     <unit id="1237774627445812591">
       <segment state="translated">
         <source>Cannot be analysed: the file is too large or too complex.</source>
@@ -298,6 +304,12 @@
         <target>Dieselbe Rechnung wie eine, die es schon gibt</target>
       </segment>
     </unit>
+    <unit id="8951782902268109267">
+      <segment state="translated">
+        <source>changed a site.</source>
+        <target>hat einen Standort geändert.</target>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment state="translated">
         <source>Name</source>
@@ -346,6 +358,12 @@
         <target>Die Rechnung ist vor ihrem eigenen Datum fällig.</target>
       </segment>
     </unit>
+    <unit id="143968338945766486">
+      <segment state="translated">
+        <source>added a site.</source>
+        <target>hat einen Standort hinzugefügt.</target>
+      </segment>
+    </unit>
     <unit id="146511234532655197">
       <segment state="translated">
         <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
@@ -356,12 +374,6 @@
       <segment state="translated">
         <source>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</source>
         <target>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</target>
-      </segment>
-    </unit>
-    <unit id="148286245853968773">
-      <segment state="translated">
-        <source>removed the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
-        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> entfernt.</target>
       </segment>
     </unit>
     <unit id="1488866007739765367">
@@ -715,12 +727,6 @@
         <target>Wird hochgeladen … <ph id="0" equiv="progress" disp="upload.progress"/> %</target>
       </segment>
     </unit>
-    <unit id="1964171401994617657">
-      <segment state="translated">
-        <source>Make head office: <ph id="0" equiv="name" disp="site.name"/></source>
-        <target>Zum Hauptsitz machen: <ph id="0" equiv="name" disp="site.name"/></target>
-      </segment>
-    </unit>
     <unit id="204331462017240645">
       <segment state="translated">
         <source>Owners and administrators can manage members.</source>
@@ -875,12 +881,6 @@
       <segment state="translated">
         <source>Fit width</source>
         <target>Breite anpassen</target>
-      </segment>
-    </unit>
-    <unit id="2260829988192610610">
-      <segment state="translated">
-        <source>changed the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
-        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> geändert.</target>
       </segment>
     </unit>
     <unit id="2261096544907218082">
@@ -1079,6 +1079,12 @@
       <segment state="translated">
         <source>View</source>
         <target>Ansicht</target>
+      </segment>
+    </unit>
+    <unit id="2509955665181409471">
+      <segment state="translated">
+        <source>removed a site.</source>
+        <target>hat einen Standort entfernt.</target>
       </segment>
     </unit>
     <unit id="2516066070941730472">
@@ -2539,6 +2545,12 @@
         <target>Dieses Zeichen steht für mehr als eine Währung: Bitte vergleichen Sie es mit dem Beleg.</target>
       </segment>
     </unit>
+    <unit id="4888221177332005700">
+      <segment state="translated">
+        <source>Changed: <ph id="0" equiv="INTERPOLATION" disp="{{ fields }}"/></source>
+        <target>Geändert: <ph id="0" equiv="INTERPOLATION" disp="{{ fields }}"/></target>
+      </segment>
+    </unit>
     <unit id="488890027546751667">
       <segment state="translated">
         <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
@@ -3746,10 +3758,10 @@
         <target>Was die Zeichen bedeuten</target>
       </segment>
     </unit>
-    <unit id="6882895215543876584">
+    <unit id="8168708887084014800">
       <segment state="translated">
-        <source>Remove: <ph id="0" equiv="name" disp="site.name"/></source>
-        <target>Entfernen: <ph id="0" equiv="name" disp="site.name"/></target>
+        <source>Actions: <ph id="0" equiv="name" disp="site.name"/></source>
+        <target>Aktionen: <ph id="0" equiv="name" disp="site.name"/></target>
       </segment>
     </unit>
     <unit id="6891294705700176761">
@@ -4193,6 +4205,12 @@
         <target>von einem ehemaligen Mitglied</target>
       </segment>
     </unit>
+    <unit id="7528940217696565352">
+      <segment state="translated">
+        <source>changed the head office.</source>
+        <target>hat den Hauptsitz geändert.</target>
+      </segment>
+    </unit>
     <unit id="753343297910870722">
       <segment state="translated">
         <source>Tax case: <ph id="0" equiv="taxCase" disp="taxCaseLabel(filters.taxCase)"/></source>
@@ -4224,6 +4242,12 @@
       <segment state="translated">
         <source>VAT total</source>
         <target>Summe USt</target>
+      </segment>
+    </unit>
+    <unit id="7585826646011739428">
+      <segment state="translated">
+        <source>Edit</source>
+        <target>Bearbeiten</target>
       </segment>
     </unit>
     <unit id="758782614059773492">
@@ -4832,12 +4856,6 @@
         <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</target>
       </segment>
     </unit>
-    <unit id="8314512384422497235">
-      <segment state="translated">
-        <source>Edit: <ph id="0" equiv="name" disp="site.name"/></source>
-        <target>Bearbeiten: <ph id="0" equiv="name" disp="site.name"/></target>
-      </segment>
-    </unit>
     <unit id="8327427010096017">
       <segment state="translated">
         <source>Tick</source>
@@ -5081,12 +5099,6 @@
         <target>Nummer <ph id="0" equiv="number" disp="number"/> auf dem Beleg: <ph id="1" equiv="label" disp="label"/></target>
       </segment>
     </unit>
-    <unit id="8643459239011715257">
-      <segment state="translated">
-        <source>added the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
-        <target>hat den Standort <ph id="0" equiv="site" disp="this.siteName(entry)"/> hinzugefügt.</target>
-      </segment>
-    </unit>
     <unit id="8652869681103461259">
       <segment state="translated">
         <source>The analysis is not sure enough here: your organization asks for at least <ph id="0" equiv="minimum" disp="invoice.minimumThreshold"/> %.</source>
@@ -5310,6 +5322,12 @@
         <target>Keine Belege passen zu diesen Filtern.</target>
       </segment>
     </unit>
+    <unit id="9038014180021770464">
+      <segment state="translated">
+        <source>Invoices to this address will then no longer count as addressed to your company.</source>
+        <target>Rechnungen an diese Anschrift gelten dann nicht mehr als an Ihre Firma gerichtet.</target>
+      </segment>
+    </unit>
     <unit id="9038296584036732466">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
@@ -5375,12 +5393,6 @@
       <segment state="translated">
         <source>Supply</source>
         <target>Leistung</target>
-      </segment>
-    </unit>
-    <unit id="9105184233487212974">
-      <segment state="translated">
-        <source>made <ph id="0" equiv="site" disp="this.siteName(entry)"/> the head office.</source>
-        <target>hat <ph id="0" equiv="site" disp="this.siteName(entry)"/> zum Hauptsitz gemacht.</target>
       </segment>
     </unit>
     <unit id="910656806257300801">

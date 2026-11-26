@@ -1,15 +1,12 @@
 package de.rechnum.analysis;
 
-import de.rechnum.audit.AuditEvent;
 import de.rechnum.organization.CurrentMember;
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.time.Clock;
-import java.time.OffsetDateTime;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -18,21 +15,20 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The organization's tax ids in its settings (#442): once for all its sites, both optional. Checked as the analysis
- * checks those on invoices, so that it can later tell an invoice addressed to the organization (#443).
+ * checks those on invoices, so that it can later tell an invoice addressed to the organization (#443). A change goes in
+ * the change log, its audit entry names the fields only (ADR 0051).
  */
 @Service
 class TaxIdSettings {
 
     private final JdbcClient jdbc;
     private final CurrentMember member;
-    private final ApplicationEventPublisher events;
-    private final Clock clock;
+    private final SettingChanges changes;
 
-    TaxIdSettings(JdbcClient jdbc, CurrentMember member, ApplicationEventPublisher events, Clock clock) {
+    TaxIdSettings(JdbcClient jdbc, CurrentMember member, SettingChanges changes) {
         this.jdbc = jdbc;
         this.member = member;
-        this.events = events;
-        this.clock = clock;
+        this.changes = changes;
     }
 
     @Transactional(readOnly = true)
@@ -53,32 +49,20 @@ class TaxIdSettings {
     OrganizationTaxIds change(@Nullable String vatId, @Nullable String taxNumber, UUID userId) {
         var next = new OrganizationTaxIds(vatIdOf(vatId), taxNumberOf(taxNumber));
         var organizationId = member.organizationId();
-        // One change at a time per organization, each reading what the one before left: the audit entry's values before
-        // are those that held (GoBD).
-        jdbc.sql(
-                        "insert into organization_tax_ids (tenant_id, changed_at) values (?, ?) on conflict (tenant_id) do nothing")
-                .params(organizationId, OffsetDateTime.now(clock))
-                .update();
-        var before = jdbc.sql("select vat_id, tax_number from organization_tax_ids where tenant_id = ? for update")
+        // One change at a time per organization, each reading what the one before left: the change log's values before
+        // are those that held (GoBD). A lock of its own, so that setting none where none is set writes no row.
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended('tax-ids:' || cast(? as text), 0))")
                 .param(organizationId)
-                .query((row, number) -> new OrganizationTaxIds(row.getString("vat_id"), row.getString("tax_number")))
+                .query((row, number) -> 0)
                 .single();
+        var before = read();
         if (before.equals(next)) {
             return before;
         }
         jdbc.sql("""
-                        update organization_tax_ids set vat_id = ?, tax_number = ?, changed_by = ?, changed_at = ?
-                        where tenant_id = ?""")
-                .params(next.vatId(), next.taxNumber(), userId, OffsetDateTime.now(clock), organizationId)
-                .update();
-        events.publishEvent(new AuditEvent(
-                organizationId,
-                userId,
-                member.role(),
-                "organization.tax_ids_changed",
-                new AuditEvent.Target("organization", organizationId),
-                values(before),
-                values(next)));
+                        insert into organization_tax_ids (tenant_id, vat_id, tax_number) values (?, ?, ?)
+                        on conflict (tenant_id) do update set vat_id = excluded.vat_id, tax_number = excluded.tax_number""").params(organizationId, next.vatId(), next.taxNumber()).update();
+        changes.record("organization.tax_ids_changed", null, values(before), values(next), userId);
         return next;
     }
 
@@ -100,15 +84,14 @@ class TaxIdSettings {
             return null;
         }
         var trimmed = printed.strip();
-        if (trimmed.length() > 40 || TaxIds.taxNumber(trimmed).doubt() != null) {
+        if (TaxIds.taxNumber(trimmed).doubt() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a German tax number");
         }
         return trimmed;
     }
 
-    // Null values are kept: the entry says a tax id was taken away.
-    private static HashMap<String, @Nullable Object> values(OrganizationTaxIds ids) {
-        var values = new HashMap<String, @Nullable Object>();
+    private static Map<String, @Nullable String> values(OrganizationTaxIds ids) {
+        var values = new LinkedHashMap<String, @Nullable String>();
         values.put("vatId", ids.vatId());
         values.put("taxNumber", ids.taxNumber());
         return values;

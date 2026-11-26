@@ -48,11 +48,13 @@ describe('TaxIdSettings', () => {
     await answerLoad(fixture, http);
 
     await type(fixture, 'vat-id', 'DE123456789');
-    expect(section(fixture)).toContain('A VAT id is not built like this');
     await type(fixture, 'tax-number', '12345');
-    expect(section(fixture)).toContain('A tax number has 10, 11 or 13 digits');
+    // Not on every keystroke: once the person tries to save.
+    expect(section(fixture)).not.toContain('A VAT id is not built like this');
     save(fixture).click();
     await settle(fixture);
+    expect(section(fixture)).toContain('A VAT id is not built like this');
+    expect(section(fixture)).toContain('A tax number has 10, 11 or 13 digits');
     http.expectNone({ url: TAX_IDS, method: 'PUT' });
     expect(document.activeElement).toBe(field(fixture, 'vat-id'));
 
@@ -60,6 +62,27 @@ describe('TaxIdSettings', () => {
     save(fixture).click();
     await settle(fixture);
     expect(document.activeElement).toBe(field(fixture, 'tax-number'));
+  });
+
+  // Saved: what is typed next shows its errors again only once saving is tried.
+  it('starts afresh after a save', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http, { taxIds: { vatId: null, taxNumber: null } });
+
+    await type(fixture, 'vat-id', 'DE1');
+    save(fixture).click();
+    await settle(fixture);
+    expect(section(fixture)).toContain('A VAT id is not built like this');
+    await type(fixture, 'vat-id', 'DE123456788');
+    save(fixture).click();
+    await settle(fixture);
+    http
+      .expectOne({ url: TAX_IDS, method: 'PUT' })
+      .flush({ vatId: 'DE123456788', taxNumber: null });
+    await settle(fixture);
+
+    await type(fixture, 'tax-number', '1');
+    expect(section(fixture)).not.toContain('A tax number has');
   });
 
   it('takes one away when it is emptied', async () => {

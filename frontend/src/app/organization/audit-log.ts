@@ -61,7 +61,8 @@ interface Change {
 }
 
 /** The id of the invitation a member joined through says nothing to a reader; it has its own entries. */
-const HIDDEN_FIELDS = new Set(['invitation']);
+// The changed fields of a settings entry have a line of their own above the table (ADR 0051).
+const HIDDEN_FIELDS = new Set(['invitation', 'fields']);
 
 /**
  * The order the details list the values in. The database keeps them ordered by the length of their
@@ -351,6 +352,10 @@ interface Day {
                         [id]="'details-' + entry.position"
                         class="flex basis-full flex-col gap-3 rounded-md bg-ground p-4 sm:ml-30"
                       >
+                        <!-- Which fields changed, not to what: their values are in the change log (ADR 0051). -->
+                        @if (changedFields(entry); as fields) {
+                          <p class="text-sm" i18n>Changed: {{ fields }}</p>
+                        }
                         @let changes = changesOf(entry);
                         @if (changes.length > 0) {
                           <table class="w-full text-left text-sm">
@@ -668,22 +673,18 @@ export class AuditLog {
         return $localize`changed the thresholds of the analysis.`;
       case 'organization.tax_ids_changed':
         return $localize`changed the tax ids.`;
+      // Which site and what it said are in the change log, not here (ADR 0051).
       case 'organization.site_added':
-        return $localize`added the site ${this.siteName(entry)}:site:.`;
+        return $localize`added a site.`;
       case 'organization.site_changed':
-        return $localize`changed the site ${this.siteName(entry)}:site:.`;
+        return $localize`changed a site.`;
       case 'organization.site_removed':
-        return $localize`removed the site ${this.siteName(entry)}:site:.`;
+        return $localize`removed a site.`;
       case 'organization.head_office_changed':
-        return $localize`made ${this.siteName(entry)}:site: the head office.`;
+        return $localize`changed the head office.`;
       default:
         return entry.action;
     }
-  }
-
-  // As the site is named now, or was when it went.
-  private siteName(entry: AuditLogEntry): string {
-    return String(entry.newValue?.['name'] ?? entry.oldValue?.['name'] ?? '');
   }
 
   protected toggle(entry: AuditLogEntry): void {
@@ -693,6 +694,14 @@ export class AuditLog {
   /** Starts with the visible label, so voice control finds the button by what it shows. */
   protected detailsLabel(entry: AuditLogEntry): string {
     return $localize`Details of entry no. ${entry.position}:position:`;
+  }
+
+  /** The fields an entry names as changed, as the page labels them; none for other entries. */
+  protected changedFields(entry: AuditLogEntry): string | null {
+    const fields = entry.newValue?.['fields'];
+    return Array.isArray(fields)
+      ? fields.map((field) => this.fieldLabel(String(field))).join(', ')
+      : null;
   }
 
   /** Each value the entry recorded, before and after. */
@@ -768,8 +777,6 @@ export class AuditLog {
       case 'average':
       case 'minimum':
         return `${String(value)} %`;
-      case 'headOffice':
-        return value === true ? $localize`Yes` : $localize`No`;
       case 'expiresAt':
       case 'from':
       case 'until':

@@ -110,7 +110,7 @@ class SiteSettingsController {
     record NewSite(
             @NotBlank @Size(max = 200) String name,
             @NotNull @Size(max = 200) String street,
-            @NotNull @Pattern(regexp = "|\\d{5}") String postcode,
+            @NotNull @Pattern(regexp = "^(\\d{5})?$") String postcode,
             @NotNull @Size(max = 100) String city) {
 
         SiteSettings.Address address() {

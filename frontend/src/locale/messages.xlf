@@ -81,6 +81,11 @@
         <source>Before</source>
       </segment>
     </unit>
+    <unit id="1226500429260248902">
+      <segment>
+        <source><ph id="0" equiv="name" disp="next.name"/> becomes the head office.</source>
+      </segment>
+    </unit>
     <unit id="1237774627445812591">
       <segment>
         <source>Cannot be analysed: the file is too large or too complex.</source>
@@ -251,6 +256,11 @@
         <source>The same invoice as one that is here already</source>
       </segment>
     </unit>
+    <unit id="8951782902268109267">
+      <segment>
+        <source>changed a site.</source>
+      </segment>
+    </unit>
     <unit id="8953033926734869941">
       <segment>
         <source>Name</source>
@@ -291,6 +301,11 @@
         <source>The invoice is due before its own date.</source>
       </segment>
     </unit>
+    <unit id="143968338945766486">
+      <segment>
+        <source>added a site.</source>
+      </segment>
+    </unit>
     <unit id="146511234532655197">
       <segment>
         <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
@@ -299,11 +314,6 @@
     <unit id="1468153034501471334">
       <segment>
         <source>Zoom: <ph id="0" equiv="zoom" disp="level"/> %</source>
-      </segment>
-    </unit>
-    <unit id="148286245853968773">
-      <segment>
-        <source>removed the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
       </segment>
     </unit>
     <unit id="1488866007739765367">
@@ -600,11 +610,6 @@
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
       </segment>
     </unit>
-    <unit id="1964171401994617657">
-      <segment>
-        <source>Make head office: <ph id="0" equiv="name" disp="site.name"/></source>
-      </segment>
-    </unit>
     <unit id="204331462017240645">
       <segment>
         <source>Owners and administrators can manage members.</source>
@@ -734,11 +739,6 @@
     <unit id="2222784219255971268">
       <segment>
         <source>Fit width</source>
-      </segment>
-    </unit>
-    <unit id="2260829988192610610">
-      <segment>
-        <source>changed the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
       </segment>
     </unit>
     <unit id="2261096544907218082">
@@ -905,6 +905,11 @@
     <unit id="2509141182388535183">
       <segment>
         <source>View</source>
+      </segment>
+    </unit>
+    <unit id="2509955665181409471">
+      <segment>
+        <source>removed a site.</source>
       </segment>
     </unit>
     <unit id="2516066070941730472">
@@ -2127,6 +2132,11 @@
         <source>This sign stands for more than one currency: please compare it with the document.</source>
       </segment>
     </unit>
+    <unit id="4888221177332005700">
+      <segment>
+        <source>Changed: <ph id="0" equiv="INTERPOLATION" disp="{{ fields }}"/></source>
+      </segment>
+    </unit>
     <unit id="488890027546751667">
       <segment>
         <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
@@ -3140,9 +3150,9 @@
         <source>What the marks mean</source>
       </segment>
     </unit>
-    <unit id="6882895215543876584">
+    <unit id="8168708887084014800">
       <segment>
-        <source>Remove: <ph id="0" equiv="name" disp="site.name"/></source>
+        <source>Actions: <ph id="0" equiv="name" disp="site.name"/></source>
       </segment>
     </unit>
     <unit id="6891294705700176761">
@@ -3514,6 +3524,11 @@
         <source>by a former member</source>
       </segment>
     </unit>
+    <unit id="7528940217696565352">
+      <segment>
+        <source>changed the head office.</source>
+      </segment>
+    </unit>
     <unit id="753343297910870722">
       <segment>
         <source>Tax case: <ph id="0" equiv="taxCase" disp="taxCaseLabel(filters.taxCase)"/></source>
@@ -3540,6 +3555,11 @@
     <unit id="7569746344981015008">
       <segment>
         <source>VAT total</source>
+      </segment>
+    </unit>
+    <unit id="7585826646011739428">
+      <segment>
+        <source>Edit</source>
       </segment>
     </unit>
     <unit id="758782614059773492">
@@ -4049,11 +4069,6 @@
         <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
       </segment>
     </unit>
-    <unit id="8314512384422497235">
-      <segment>
-        <source>Edit: <ph id="0" equiv="name" disp="site.name"/></source>
-      </segment>
-    </unit>
     <unit id="8327427010096017">
       <segment>
         <source>Tick</source>
@@ -4260,11 +4275,6 @@
         <source>Number <ph id="0" equiv="number" disp="number"/> on the document: <ph id="1" equiv="label" disp="label"/></source>
       </segment>
     </unit>
-    <unit id="8643459239011715257">
-      <segment>
-        <source>added the site <ph id="0" equiv="site" disp="this.siteName(entry)"/>.</source>
-      </segment>
-    </unit>
     <unit id="8652869681103461259">
       <segment>
         <source>The analysis is not sure enough here: your organization asks for at least <ph id="0" equiv="minimum" disp="invoice.minimumThreshold"/> %.</source>
@@ -4453,6 +4463,11 @@
         <source>No documents match these filters.</source>
       </segment>
     </unit>
+    <unit id="9038014180021770464">
+      <segment>
+        <source>Invoices to this address will then no longer count as addressed to your company.</source>
+      </segment>
+    </unit>
     <unit id="9038296584036732466">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
@@ -4508,11 +4523,6 @@
     <unit id="9099699072484162110">
       <segment>
         <source>Supply</source>
-      </segment>
-    </unit>
-    <unit id="9105184233487212974">
-      <segment>
-        <source>made <ph id="0" equiv="site" disp="this.siteName(entry)"/> the head office.</source>
       </segment>
     </unit>
     <unit id="910656806257300801">

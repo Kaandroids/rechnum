@@ -16,7 +16,20 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { apiFailure } from '../auth/api-failure';
 import { NewSite, SettingsService, Site } from '../api';
 import { Organizations } from '../organization/organizations';
-import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiStatus, UiToast } from '../ui';
+import {
+  UiAlert,
+  UiButton,
+  UiDialogs,
+  UiFormField,
+  UiIcon,
+  UiInput,
+  UiMenu,
+  UiMenuItem,
+  UiMenuSeparator,
+  UiMenuTrigger,
+  UiStatus,
+  UiToast,
+} from '../ui';
 import { focusOnceDrawn } from '../ui/focus';
 import { saveFailure } from './save-failure';
 
@@ -36,7 +49,19 @@ interface Draft {
  */
 @Component({
   selector: 'app-site-settings',
-  imports: [UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiStatus, UiToast],
+  imports: [
+    UiAlert,
+    UiButton,
+    UiFormField,
+    UiIcon,
+    UiInput,
+    UiMenu,
+    UiMenuItem,
+    UiMenuSeparator,
+    UiMenuTrigger,
+    UiStatus,
+    UiToast,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -91,43 +116,30 @@ interface Draft {
                 <span class="text-sm text-muted" i18n>Germany</span>
               </div>
               @if (canEdit()) {
-                <div class="flex flex-wrap items-center gap-1">
+                <!-- One quiet button per site, its actions in a menu (design canvas version 165). -->
+                <button
+                  [id]="'site-actions-' + site.id"
+                  uiButton="icon"
+                  size="small"
+                  type="button"
+                  class="border border-line bg-surface"
+                  [attr.aria-label]="actionsLabel(site)"
+                  [uiMenuTrigger]="actions"
+                >
+                  <ui-icon name="more" />
+                </button>
+                <ui-menu #actions="ngMenu" edge="end" (itemSelected)="act(site, $event)">
+                  <button uiMenuItem type="button" value="edit" i18n>Edit</button>
                   @if (!site.headOffice) {
-                    <button
-                      uiButton="text"
-                      size="small"
-                      type="button"
-                      [attr.aria-label]="makeHeadOfficeLabel(site)"
-                      [attr.aria-disabled]="busy() || null"
-                      (click)="makeHeadOffice(site)"
-                      i18n
-                    >
+                    <button uiMenuItem type="button" value="head-office" i18n>
                       Make head office
                     </button>
                   }
-                  <button
-                    [id]="'site-edit-' + site.id"
-                    uiButton="text"
-                    size="small"
-                    type="button"
-                    [attr.aria-label]="editLabel(site)"
-                    (click)="edit(site)"
-                    i18n
-                  >
-                    Edit
-                  </button>
-                  <button
-                    uiButton="danger-text"
-                    size="small"
-                    type="button"
-                    [attr.aria-label]="removeLabel(site)"
-                    [attr.aria-disabled]="busy() || null"
-                    (click)="remove(site)"
-                    i18n
-                  >
+                  <hr uiMenuSeparator />
+                  <button uiMenuItem type="button" value="remove" class="text-danger!" i18n>
                     Remove
                   </button>
-                </div>
+                </ui-menu>
               }
             </li>
           }
@@ -160,6 +172,7 @@ interface Draft {
                   data-field="site-name"
                   maxlength="200"
                   aria-required="true"
+                  autocomplete="organization"
                   [value]="draft.name"
                   (input)="type('name', $event)"
                 />
@@ -169,7 +182,7 @@ interface Draft {
                   uiInput
                   data-field="site-street"
                   maxlength="200"
-                  autocomplete="street-address"
+                  autocomplete="address-line1"
                   [value]="draft.street"
                   (input)="type('street', $event)"
                 />
@@ -236,6 +249,7 @@ export class SiteSettings {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly toast = viewChild.required(UiToast);
+  private readonly dialogs = inject(UiDialogs);
 
   /** As the server holds them when the page loaded, the head office first. */
   readonly initial = input.required<Site[]>();
@@ -258,23 +272,35 @@ export class SiteSettings {
       : null;
   });
 
-  protected makeHeadOfficeLabel(site: Site): string {
-    return $localize`Make head office: ${site.name}:name:`;
+  protected actionsLabel(site: Site): string {
+    return $localize`Actions: ${site.name}:name:`;
   }
 
-  protected editLabel(site: Site): string {
-    return $localize`Edit: ${site.name}:name:`;
-  }
-
-  protected removeLabel(site: Site): string {
-    return $localize`Remove: ${site.name}:name:`;
+  protected act(site: Site, action: unknown): void {
+    switch (action) {
+      case 'edit':
+        this.edit(site);
+        break;
+      case 'head-office':
+        void this.makeHeadOffice(site);
+        break;
+      case 'remove':
+        void this.remove(site);
+        break;
+    }
   }
 
   protected add(): void {
     this.open({ name: '', street: '', postcode: '', city: '' });
   }
 
-  protected edit(site: Site): void {
+  // One form at a time: while one is open, what is typed in it is not dropped for another; focus
+  // goes to it, so the person sees what waits to be saved or cancelled.
+  private edit(site: Site): void {
+    if (this.draft()) {
+      this.focus('[data-field="site-name"]');
+      return;
+    }
     this.open({ ...site });
   }
 
@@ -283,11 +309,11 @@ export class SiteSettings {
     this.draft.update((draft) => (draft ? { ...draft, [part]: value } : draft));
   }
 
-  // Back where the person came from: the site's own Edit, or Add site.
+  // Back where the person came from: the site's own actions, or Add site.
   protected cancel(): void {
     const id = this.draft()?.id;
     this.draft.set(null);
-    this.focus(id ? `#site-edit-${id}` : '#sites-add');
+    this.focus(id ? `#site-actions-${id}` : '#sites-add');
   }
 
   protected async saveDraft(): Promise<void> {
@@ -308,26 +334,46 @@ export class SiteSettings {
     };
     const done = await this.change(
       draft.id ? this.api.changeSite(draft.id, site) : this.api.addSite(site),
+      draft.id,
     );
     if (done) {
       this.draft.set(null);
       this.toast().say($localize`Saved.`);
-      this.focus(draft.id ? `#site-edit-${draft.id}` : '#sites-add');
+      this.focus(draft.id ? `#site-actions-${draft.id}` : '#sites-add');
     }
   }
 
-  // Its button goes with the change: focus stays with the site, on its Edit.
-  protected async makeHeadOffice(site: Site): Promise<void> {
-    if (await this.change(this.api.makeHeadOffice(site.id))) {
+  // Its menu item goes with the change: focus stays with the site, on its actions.
+  private async makeHeadOffice(site: Site): Promise<void> {
+    if (await this.change(this.api.makeHeadOffice(site.id), site.id)) {
       this.toast().say($localize`${site.name}:name: is now the head office.`);
-      this.focus(`#site-edit-${site.id}`);
+      this.focus(`#site-actions-${site.id}`);
     }
   }
 
-  // The site goes, and its buttons with it: focus goes to Add site.
-  protected async remove(site: Site): Promise<void> {
-    if (!(await this.change(this.api.removeSite(site.id)))) {
+  // Asks first, as removing a member does (design canvas version 166). The site goes, and its
+  // buttons with it: focus goes to Add site, or to the form still open for another site. A form
+  // open for the site removed goes with it.
+  private async remove(site: Site): Promise<void> {
+    const next = site.headOffice ? this.sites().find((each) => each.id !== site.id) : undefined;
+    const text = $localize`Invoices to this address will then no longer count as addressed to your company.`;
+    const confirmed = await this.dialogs.confirm({
+      title: $localize`Remove ${site.name}:name:?`,
+      text: next ? `${text} ${$localize`${next.name}:name: becomes the head office.`}` : text,
+      action: $localize`Remove`,
+    });
+    if (this.destroyRef.destroyed) {
       return;
+    }
+    // Cancelled: the dialog gives focus back to the site's actions.
+    if (!confirmed) {
+      return;
+    }
+    if (!(await this.change(this.api.removeSite(site.id), site.id))) {
+      return;
+    }
+    if (this.draft()?.id === site.id) {
+      this.draft.set(null);
     }
     const headOffice = this.sites().find((each) => each.headOffice);
     this.toast().say(
@@ -335,7 +381,7 @@ export class SiteSettings {
         ? $localize`${site.name}:name: is removed. The head office is now ${headOffice.name}:headOffice:.`
         : $localize`${site.name}:name: is removed.`,
     );
-    this.focus('#sites-add');
+    this.focus(this.draft() ? '[data-field="site-name"]' : '#sites-add');
   }
 
   private open(draft: Draft): void {
@@ -346,7 +392,7 @@ export class SiteSettings {
   }
 
   /** Sends a change; true once the sites are as the server now holds them. */
-  private async change(request: Observable<Site[]>): Promise<boolean> {
+  private async change(request: Observable<Site[]>, site?: string): Promise<boolean> {
     if (this.busy()) {
       return false;
     }
@@ -374,8 +420,11 @@ export class SiteSettings {
       }
       const failure = apiFailure(error);
       if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
-        // Gone meanwhile: the list shows what is there now.
-        this.draft.set(null);
+        // Gone meanwhile: the list shows what is there now. A form open for that site goes with it;
+        // one for another, or for a new site, keeps what was typed.
+        if (this.draft()?.id === site) {
+          this.draft.set(null);
+        }
         await this.reload();
       }
       this.focus('#sites-failure');
