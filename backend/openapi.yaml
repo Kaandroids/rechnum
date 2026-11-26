@@ -1257,6 +1257,81 @@ paths:
           description: OK
       tags:
       - members
+  /api/organizations/current/settings/chart:
+    get:
+      operationId: readChart
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationChart"
+          description: OK
+      summary: Read the organization's chart of accounts
+      tags:
+      - settings
+    put:
+      operationId: changeChart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewChart"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationChart"
+          description: The chart as kept
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: A chart that cannot be chosen yet (SKR 04)
+      summary: Choose the organization's chart of accounts
+      tags:
+      - settings
+  /api/organizations/current/settings/lines-of-business:
+    get:
+      operationId: readLinesOfBusiness
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinesOfBusiness"
+          description: OK
+      summary: Read the organization's lines of business
+      tags:
+      - settings
+    put:
+      operationId: changeLinesOfBusiness
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewLinesOfBusiness"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinesOfBusiness"
+          description: The lines of business as kept
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "A line twice, own words blank or too long, too many, or a\
+            \ main one that is none of them"
+      summary: Set the organization's lines of business and the main one
+      tags:
+      - settings
   /api/organizations/current/settings/sites:
     get:
       operationId: listSites
@@ -2371,6 +2446,52 @@ components:
       - confidence
       - doubts
       - field
+    Line:
+      type: object
+      properties:
+        code:
+          type:
+          - string
+          - "null"
+          enum:
+          - RETAIL
+          - WHOLESALE
+          - ONLINE_RETAIL
+          - CRAFTS
+          - CONSTRUCTION
+          - HOSPITALITY
+          - IT_AND_SOFTWARE
+          - CONSULTING
+          - LEGAL_AND_TAX_ADVICE
+          - HEALTH_AND_CARE
+          - MANUFACTURING
+          - TRANSPORT_AND_LOGISTICS
+          - REAL_ESTATE
+          - MARKETING_AND_MEDIA
+          - EDUCATION
+          - AGRICULTURE
+          - NON_PROFIT
+          - null
+        own:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+    LinesOfBusiness:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/Line"
+        main:
+          type:
+          - integer
+          - "null"
+          format: int32
+      required:
+      - lines
     LoginRequest:
       type: object
       properties:
@@ -2432,6 +2553,32 @@ components:
       - joinedAt
       - role
       - userId
+    NewChart:
+      type: object
+      properties:
+        chart:
+          type: string
+          enum:
+          - SKR03
+          - SKR04
+      required:
+      - chart
+    NewLinesOfBusiness:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/Line"
+          maxItems: 100
+          minItems: 0
+        main:
+          type:
+          - integer
+          - "null"
+          format: int32
+      required:
+      - lines
     NewSite:
       type: object
       properties:
@@ -2518,6 +2665,17 @@ components:
       - expiresAt
       - id
       - role
+    OrganizationChart:
+      type: object
+      properties:
+        chart:
+          type:
+          - string
+          - "null"
+          enum:
+          - SKR03
+          - SKR04
+          - null
     OrganizationTaxIds:
       type: object
       properties:
