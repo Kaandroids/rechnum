@@ -58,6 +58,21 @@ class AnalysisConfigurationTest {
         }
     }
 
+    // The embeddings as the model: the stand-in wherever the recorded model answers, Gemini in the same project.
+    @Test
+    void embedsAsTheModelIsAsked() {
+        assertThat(configuration.textEmbeddings(with(new Model(Provider.RECORDED, null, null))))
+                .isInstanceOf(StandInEmbeddings.class);
+        assertThat(configuration
+                        .textEmbeddings(with(new Model(Provider.GEMINI, "rechnum", "gemini-3.5-flash-lite")))
+                        .name())
+                .isEqualTo("gemini-embedding-2");
+        // Without a project, the same clear refusal as the model's, whichever is made first.
+        assertThatThrownBy(() -> configuration.textEmbeddings(with(new Model(Provider.GEMINI, " ", "gemini-3.5"))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("needs project and name");
+    }
+
     private static RechnumProperties with(Model model) {
         return new RechnumProperties(null, null, null, null, null, new RechnumProperties.Analysis(model));
     }

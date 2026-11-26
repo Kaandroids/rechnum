@@ -57,18 +57,17 @@ class GeminiSmokeTest {
                 GeminiModel.TIMEOUT,
                 Duration.ofSeconds(1));
 
-        var embedded = embeddings.embed(List.of(
-                Embedding.Task.QUERY.prefixed("HP 305A Toner schwarz"),
-                Embedding.Task.DOCUMENT.prefixed("Bürobedarf"),
-                Embedding.Task.DOCUMENT.prefixed("Reisekosten Arbeitnehmer Übernachtung")));
+        var query = embeddings.embed(Embedding.Task.QUERY, List.of("HP 305A Toner schwarz"));
+        var accounts = embeddings.embed(
+                Embedding.Task.DOCUMENT, List.of("Bürobedarf", "Reisekosten Arbeitnehmer Übernachtung"));
 
-        System.out.println("SMOKE " + embedded.model() + " " + embedded.location() + " " + embedded.inputTokens());
-        var toner = embedded.vectors().get(0);
+        System.out.println("SMOKE " + query.model() + " " + query.location() + " " + query.inputTokens());
+        var toner = query.vectors().getFirst();
         assertThat(toner).hasSize(Embedding.DIMENSIONS);
-        assertThat(cosine(toner, embedded.vectors().get(1)))
-                .isGreaterThan(cosine(toner, embedded.vectors().get(2)));
-        assertThat(embedded.location()).isEqualTo("eu");
-        assertThat(embedded.inputTokens()).isPositive();
+        assertThat(cosine(toner, accounts.vectors().get(0)))
+                .isGreaterThan(cosine(toner, accounts.vectors().get(1)));
+        assertThat(query.location()).isEqualTo("eu");
+        assertThat(query.inputTokens()).isPositive();
     }
 
     private static double cosine(float[] a, float[] b) {

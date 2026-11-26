@@ -13,7 +13,7 @@ class StandInEmbeddingsTest {
 
     @Test
     void givesEachTextAVectorOfUnitLength() {
-        var embedded = embeddings.embed(List.of("HP 305A Toner schwarz", ""));
+        var embedded = embeddings.embed(Embedding.Task.QUERY, List.of("HP 305A Toner schwarz", ""));
 
         assertThat(embedded.vectors()).hasSize(2);
         assertThat(embedded.model()).isEqualTo("stand-in");

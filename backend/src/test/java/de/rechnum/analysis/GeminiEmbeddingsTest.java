@@ -50,7 +50,7 @@ class GeminiEmbeddingsTest {
     void embedsEachTextInOneCallInTheirOrder() {
         replies.add(new Reply(200, answer(2, 7)));
 
-        var embedded = embeddings().embed(List.of("HP 305A Toner", "Kopierpapier A4"));
+        var embedded = embeddings().embed(Embedding.Task.DOCUMENT, List.of("HP 305A Toner", "Kopierpapier A4"));
 
         assertThat(embedded.vectors()).hasSize(2);
         assertThat(embedded.vectors().get(0)).hasSize(Embedding.DIMENSIONS);
@@ -63,7 +63,9 @@ class GeminiEmbeddingsTest {
         assertThat(requests.getFirst())
                 .startsWith("/v1/projects/rechnum-test/locations/eu/publishers/google/models/gemini-embedding-2"
                         + ":batchEmbedContents ");
-        assertThat(request.at("/requests/1/content/parts/0/text").asString()).isEqualTo("Kopierpapier A4");
+        // The task said in the text, as the model takes no task of its own.
+        assertThat(request.at("/requests/1/content/parts/0/text").asString())
+                .isEqualTo("title: none | text: Kopierpapier A4");
         // 1536 numbers, and a text too long refused rather than cut to a part that means something else.
         assertThat(request.at("/requests/0/embedContentConfig/outputDimensionality")
                         .asInt())
@@ -77,7 +79,8 @@ class GeminiEmbeddingsTest {
         replies.add(new Reply(503, "{\"error\": {\"code\": 503, \"status\": \"UNAVAILABLE\"}}"));
         replies.add(new Reply(200, single(3)));
 
-        assertThat(embeddings().embed(List.of("Toner")).vectors()).hasSize(1);
+        assertThat(embeddings().embed(Embedding.Task.DOCUMENT, List.of("Toner")).vectors())
+                .hasSize(1);
         assertThat(requests).hasSize(2);
     }
 
@@ -87,7 +90,7 @@ class GeminiEmbeddingsTest {
                 {"error": {"code": 400, "message": "The number of requests must be between 1 and 250", \
                 "status": "INVALID_ARGUMENT"}}"""));
 
-        assertThatThrownBy(() -> embeddings().embed(List.of("Toner")))
+        assertThatThrownBy(() -> embeddings().embed(Embedding.Task.DOCUMENT, List.of("Toner")))
                 .isInstanceOf(ModelRefused.class)
                 .hasMessageContaining("INVALID_ARGUMENT");
         assertThat(requests).hasSize(1);
@@ -98,31 +101,21 @@ class GeminiEmbeddingsTest {
     void embedsOneTextAlone() {
         replies.add(new Reply(200, single(2)));
 
-        var embedded = embeddings().embed(List.of("Toner"));
+        var embedded = embeddings().embed(Embedding.Task.DOCUMENT, List.of("Toner"));
 
         assertThat(embedded.vectors()).hasSize(1);
         assertThat(embedded.vectors().getFirst()[0]).isEqualTo(0.5f);
         assertThat(embedded.inputTokens()).isEqualTo(2);
     }
 
-    // A vector short of a text would put every one after it on the wrong text.
+    // Google not saying what a call took: unknown, not free.
     @Test
-    void anAnswerWithoutAVectorForEachTextIsRefused() {
-        replies.add(new Reply(200, answer(1, 3)));
+    void tokensNotCountedAreUnknown() {
+        replies.add(
+                new Reply(200, "{\"embedding\": {\"values\": [0.5" + ", 0".repeat(Embedding.DIMENSIONS - 1) + "]}}"));
 
-        assertThatThrownBy(() -> embeddings().embed(List.of("Toner", "Papier")))
-                .isInstanceOf(ModelAnswerUnusable.class);
-    }
-
-    @Test
-    void asksWithAsManyTextsAsGoogleTakes() {
-        var tooMany = IntStream.range(0, Embedding.MOST_PER_CALL + 1)
-                .mapToObj(String::valueOf)
-                .toList();
-
-        assertThatThrownBy(() -> embeddings().embed(tooMany)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> embeddings().embed(List.of())).isInstanceOf(IllegalArgumentException.class);
-        assertThat(requests).isEmpty();
+        assertThat(embeddings().embed(Embedding.Task.QUERY, List.of("Toner")).inputTokens())
+                .isNull();
     }
 
     private GeminiEmbeddings embeddings() {

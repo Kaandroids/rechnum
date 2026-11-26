@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,42 +65,64 @@ class EmbeddingCallsTest {
         context = new StepContext(run, organization, document, Map.of());
     }
 
-    // More texts than one call takes: two calls, the vectors in the texts' order, each text said what it is for.
+    // One call for the step, with the task beside the texts; the vectors in their order.
     @Test
-    void embedsInCallsGoogleTakesAndRecordsEach() {
-        var asked = new ArrayList<List<String>>();
-        var texts = IntStream.range(0, Embedding.MOST_PER_CALL + 1)
-                .mapToObj(n -> "Position " + n)
-                .toList();
+    void embedsInOneCallAndRecordsIt() {
+        var asked = new ArrayList<String>();
 
-        var embedded = calls(part -> {
-                    asked.add(part);
+        var embedded = calls((task, texts) -> {
+                    asked.add(task + " " + texts);
                     return new Embedded(
-                            part.stream().map(StandInEmbeddings::vector).toList(),
+                            texts.stream().map(StandInEmbeddings::vector).toList(),
                             "gemini-embedding-2",
                             "eu",
-                            part.size() * 3,
+                            texts.size() * 3,
                             Duration.ofMillis(120));
                 })
-                .embed(context, "describe", Embedding.Task.QUERY, texts);
+                .embed(context, "describe", Embedding.Task.QUERY, List.of("Toner", "Papier"));
 
-        assertThat(asked).extracting(List::size).containsExactly(Embedding.MOST_PER_CALL, 1);
-        assertThat(asked.getFirst().getFirst()).isEqualTo("task: search result | query: Position 0");
-        assertThat(embedded.vectors()).hasSize(texts.size());
-        assertThat(embedded.vectors().get(250))
-                .isEqualTo(StandInEmbeddings.vector("task: search result | query: Position 250"));
+        assertThat(asked).containsExactly("QUERY [Toner, Papier]");
+        assertThat(embedded.vectors().get(1)).isEqualTo(StandInEmbeddings.vector("Papier"));
         assertThat(embedded.model()).isEqualTo("gemini-embedding-2");
-        assertThat(embedded.inputTokens()).isEqualTo(texts.size() * 3);
+        assertThat(recorded()).containsExactly("describe QUERY gemini-embedding-2 eu 2 6 120 -");
+    }
+
+    // More than Google takes in one call would be two calls, which may outlast the worker's hold on the run.
+    @Test
+    void embedsAsManyTextsAsOneCallTakes() {
+        var calls = calls((task, texts) -> {
+            throw new AssertionError("Not to be asked");
+        });
+        var tooMany = IntStream.range(0, Embedding.MOST_PER_CALL + 1)
+                .mapToObj(String::valueOf)
+                .toList();
+
+        assertThatThrownBy(() -> calls.embed(context, "describe", Embedding.Task.QUERY, tooMany))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> calls.embed(context, "describe", Embedding.Task.QUERY, List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(recorded()).isEmpty();
+    }
+
+    // A vector short of a text would put every one after it on the wrong text: refused, after the paid call is
+    // recorded with what it took.
+    @Test
+    void anAnswerWithoutAVectorForEachTextIsRecordedAndRefused() {
+        var calls = calls((task, texts) -> new Embedded(
+                List.of(StandInEmbeddings.vector("Toner")), "gemini-embedding-2", "eu", 5, Duration.ofMillis(80)));
+
+        assertThatThrownBy(() -> calls.embed(context, "describe", Embedding.Task.QUERY, List.of("Toner", "Papier")))
+                .isInstanceOf(ModelAnswerUnusable.class);
+
         assertThat(recorded())
-                .containsExactly(
-                        "describe QUERY gemini-embedding-2 eu 250 750 120 -",
-                        "describe QUERY gemini-embedding-2 eu 1 3 120 -");
+                .containsExactly("describe QUERY gemini-embedding-2 eu 2 5 80 The answer has 1 vectors for 2 texts,"
+                        + " or of another length");
     }
 
     // The provider failing: nothing came back, but the call was made and is followed afterwards.
     @Test
     void aCallThatFailedIsRecordedAndFailsTheStep() {
-        var calls = calls(part -> {
+        var calls = calls((task, texts) -> {
             throw new IllegalStateException("503 UNAVAILABLE");
         });
 
@@ -141,7 +163,7 @@ class EmbeddingCallsTest {
         assertThat(recorded()).isEmpty();
     }
 
-    private EmbeddingCalls calls(Function<List<String>, Embedded> embed) {
+    private EmbeddingCalls calls(BiFunction<Embedding.Task, List<String>, Embedded> embed) {
         return new EmbeddingCalls(
                 new TextEmbeddings() {
                     @Override
@@ -150,8 +172,8 @@ class EmbeddingCallsTest {
                     }
 
                     @Override
-                    public Embedded embed(List<String> texts) {
-                        return embed.apply(texts);
+                    public Embedded embed(Embedding.Task task, List<String> texts) {
+                        return embed.apply(task, texts);
                     }
                 },
                 jdbc,
