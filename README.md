@@ -72,7 +72,7 @@ flowchart LR
     api -- "row-level security per tenant" --> db
     api --> redis
     api --> gcs
-    api -- "PDF, prompt, schema" --> model
+    api -- "PDF, prompt, schema; texts to embed" --> model
     api -- "links and notices" --> mail
 ```
 

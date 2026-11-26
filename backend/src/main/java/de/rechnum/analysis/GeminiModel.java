@@ -68,6 +68,25 @@ final class GeminiModel implements AnalysisModel {
             Duration timeout,
             Duration firstPause,
             JsonMapper json) {
+        this.client = client(project, location, endpoint, credentials, timeout, firstPause);
+        this.model = model;
+        this.location = location;
+        this.json = json;
+    }
+
+    /**
+     * A client of Google's SDK as every call of rechnum uses it, the embeddings' too (ADR 0038, 0054): the stable API
+     * at the endpoint given, with its timeout, passing failures tried again a few seconds apart.
+     *
+     * @param credentials null for the credentials of the environment
+     */
+    static Client client(
+            String project,
+            String location,
+            URI endpoint,
+            @Nullable GoogleCredentials credentials,
+            Duration timeout,
+            Duration firstPause) {
         var client = Client.builder()
                 .vertexAI(true)
                 .project(project)
@@ -87,10 +106,27 @@ final class GeminiModel implements AnalysisModel {
         if (credentials != null) {
             client.credentials(credentials);
         }
-        this.client = client.build();
-        this.model = model;
-        this.location = location;
-        this.json = json;
+        return client.build();
+    }
+
+    /**
+     * What Google's answer in the 400s means: being told to slow down passes, and is thrown as it is; any other refuses
+     * the question itself, and asking again cannot help.
+     */
+    static RuntimeException failure(ClientException e) {
+        return e.code() == 429 ? e : new ModelRefused(e.code() + " " + e.status() + ": " + e.message());
+    }
+
+    /**
+     * The project the settings name, for every call to Google.
+     *
+     * @throws IllegalStateException if it is missing
+     */
+    static String project(Model settings) {
+        if (settings.project() == null || settings.project().isBlank()) {
+            throw new IllegalStateException("rechnum.analysis.model needs project and name for Gemini");
+        }
+        return settings.project();
     }
 
     /**
@@ -99,14 +135,11 @@ final class GeminiModel implements AnalysisModel {
      * @throws IllegalStateException if a setting is missing
      */
     static GeminiModel configured(Model settings, @Nullable GoogleCredentials credentials, JsonMapper json) {
-        if (settings.project() == null
-                || settings.project().isBlank()
-                || settings.name() == null
-                || settings.name().isBlank()) {
+        if (settings.name() == null || settings.name().isBlank()) {
             throw new IllegalStateException("rechnum.analysis.model needs project and name for Gemini");
         }
         return new GeminiModel(
-                settings.project(), LOCATION, ENDPOINT, settings.name(), credentials, TIMEOUT, FIRST_PAUSE, json);
+                project(settings), LOCATION, ENDPOINT, settings.name(), credentials, TIMEOUT, FIRST_PAUSE, json);
     }
 
     @Override
@@ -131,11 +164,7 @@ final class GeminiModel implements AnalysisModel {
             response = client.models.generateContent(
                     model, Content.fromParts(Part.fromBytes(question.pdf(), "application/pdf")), config);
         } catch (ClientException e) {
-            // Being told to slow down passes; any other answer in the 400s refuses the question itself.
-            if (e.code() == 429) {
-                throw e;
-            }
-            throw new ModelRefused(e.code() + " " + e.status() + ": " + e.message());
+            throw failure(e);
         }
         var took = Duration.ofNanos(System.nanoTime() - started);
         var usage = response.usageMetadata();

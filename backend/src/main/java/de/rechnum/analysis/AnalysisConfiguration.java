@@ -19,6 +19,17 @@ class AnalysisConfiguration {
         };
     }
 
+    // As the model: a stand-in wherever the recorded model answers, Gemini in the same project otherwise (ADR 0054).
+    @Bean
+    TextEmbeddings textEmbeddings(RechnumProperties properties) {
+        var model = properties.analysis().model();
+        return switch (model.provider()) {
+            case RECORDED -> new StandInEmbeddings();
+            // With the credentials of the environment, as the model.
+            case GEMINI -> GeminiEmbeddings.configured(model, null);
+        };
+    }
+
     // The order of a run (ADR 0039). The steps after these follow with their own issues.
     @Bean
     AnalysisPipeline analysisPipeline(
