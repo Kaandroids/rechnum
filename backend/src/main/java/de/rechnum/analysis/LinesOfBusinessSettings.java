@@ -134,11 +134,15 @@ class LinesOfBusinessSettings {
             if ((line.code() == null) == (line.own() == null)) {
                 throw refused("A line of business is a code or own words");
             }
-            var own = line.own() == null ? null : line.own().strip().replaceAll("\\s+", " ");
+            // Any space, a no-break one too, as the settings page writes it.
+            var own = line.own() == null
+                    ? null
+                    : line.own().replaceAll("(?U)\\s+", " ").strip();
             if (own != null && (own.isEmpty() || own.length() > 80)) {
                 throw refused("Own words of 1 to 80 characters");
             }
-            var key = (own == null ? line.code().name() : own).toLowerCase(Locale.ROOT);
+            // Own words apart from the codes, as the settings page keeps them: own words "Retail" are not RETAIL.
+            var key = own == null ? line.code().name() : "own:" + own.toLowerCase(Locale.ROOT);
             if (!seen.add(key)) {
                 throw refused("A line of business twice");
             }
@@ -176,8 +180,9 @@ class LinesOfBusinessSettings {
             @Schema(types = {"string", "null"}) @Size(max = 200) @Nullable
             String own) {
 
+        // Own words in quotes, so they never read as a code, nor a code changed to its own name as no change.
         private String shown() {
-            return own == null ? code.name() : own;
+            return own == null ? code.name() : "\"" + own + "\"";
         }
     }
 

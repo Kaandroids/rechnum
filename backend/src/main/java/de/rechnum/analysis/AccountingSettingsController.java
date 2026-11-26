@@ -83,6 +83,8 @@ class AccountingSettingsController {
     record NewChart(@NotNull ChartSettings.Chart chart) {}
 
     record NewLinesOfBusiness(
-            @NotNull @Size(max = 100) List<@NotNull @Valid Line> lines,
+            @NotNull @Size(max = LinesOfBusinessSettings.MOST)
+            List<@NotNull @Valid Line> lines,
+
             @Schema(types = {"integer", "null"}) @Nullable Integer main) {}
 }

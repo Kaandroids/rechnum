@@ -35,9 +35,10 @@ create table organization_lines_of_business (
     constraint organization_lines_of_business_own_check check (length(own) between 1 and 80)
 );
 
--- No doubles, whatever the case; one main line of business.
+-- No doubles, own words whatever the case, apart from the codes: own words "Retail" are not the code RETAIL. One main
+-- line of business.
 create unique index organization_lines_of_business_once
-    on organization_lines_of_business (tenant_id, lower(coalesce(code, own)));
+    on organization_lines_of_business (tenant_id, coalesce(code, 'own:' || lower(own)));
 create unique index organization_lines_of_business_one_main
     on organization_lines_of_business (tenant_id) where main;
 
