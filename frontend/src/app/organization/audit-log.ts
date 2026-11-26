@@ -73,6 +73,9 @@ const FIELD_ORDER = [
   'minimum',
   'vatId',
   'taxNumber',
+  'chart',
+  'linesOfBusiness',
+  'main',
   'email',
   'name',
   'street',
@@ -673,6 +676,10 @@ export class AuditLog {
         return $localize`changed the thresholds of the analysis.`;
       case 'organization.tax_ids_changed':
         return $localize`changed the tax ids.`;
+      case 'organization.chart_changed':
+        return $localize`chose the chart of accounts.`;
+      case 'organization.lines_of_business_changed':
+        return $localize`changed the lines of business.`;
       // Which site and what it said are in the change log, not here (ADR 0051).
       case 'organization.site_added':
         return $localize`added a site.`;
@@ -740,6 +747,12 @@ export class AuditLog {
         return $localize`VAT id`;
       case 'taxNumber':
         return $localize`Tax number`;
+      case 'chart':
+        return $localize`Chart of accounts`;
+      case 'linesOfBusiness':
+        return $localize`Lines of business`;
+      case 'main':
+        return $localize`Main line of business`;
       case 'street':
         return $localize`Street and number`;
       case 'postcode':
