@@ -1,4 +1,5 @@
 import { InvoiceDetail, InvoiceValue } from '../api';
+import { indices, ruleText } from './invoice-amounts';
 import { money } from './invoice-format';
 import type { ValueGroup, ValueRow } from './invoice-values';
 
@@ -22,27 +23,30 @@ export function positionsGroup(
 ): Omit<ValueGroup, 'doubts'> | null {
   const read = new Map(invoice.values.map((value) => [value.field, value]));
   const computed = new Map((invoice.computed ?? []).map((value) => [value.field, value]));
-  const currency = read.get('amounts.currency')?.value ?? undefined;
-  const count = positionCount(invoice);
+  // As the amounts show it: read, or computed from the total.
+  const currency =
+    read.get('amounts.currency')?.value ?? computed.get('amounts.currency')?.value ?? undefined;
+  const lines = indices(invoice, 'positions');
   const sum = computed.get('positionsSum');
-  if (count === 0 && !sum) {
+  if (lines.length === 0 && !sum) {
     return null;
   }
-  const rows: ValueRow[] = [];
-  for (let index = 0; index < count; index++) {
+  const rows: ValueRow[] = lines.map((index) => {
     const field = (part: string) => `positions[${index}].${part}`;
     const values = PARTS.map((part) => read.get(field(part))).filter(
       (value): value is InvoiceValue => value !== undefined,
     );
     const amount = read.get(field('amount'));
     const madeAmount = amount ? undefined : computed.get(field('amount'));
-    // Its line by what tells it apart: a quantity of 3 or a rate of 19 % stands anywhere on the page, and the
-    // analysis takes the first it finds (TODO(#466): look for a position's cells on its own line).
+    // Its line by what tells it apart: a quantity of 3 or a rate of 19 % stands anywhere on the page, and
+    // the analysis takes the first it finds (TODO(#466): look for a position's cells on its own line).
     const places = MARKED.flatMap((part) => {
       const place = read.get(field(part))?.place;
       return place ? [place] : [];
     });
-    rows.push({
+    const label = (part: string, codes: string[]) =>
+      say(codes).map((text) => `${partLabel(part)}: ${text}`);
+    return {
       key: `position-${index}`,
       label: read.get(field('description'))?.printed ?? $localize`Position ${index + 1}:number:`,
       // As printed, as the other values are; a computed one as data in the user's language.
@@ -52,33 +56,40 @@ export function positionsGroup(
           ? money(Number(madeAmount.value), currency, locale)
           : null,
       confidence: values.length > 0 ? Math.min(...values.map((value) => value.confidence)) : null,
-      doubts: PARTS.flatMap((part) => {
-        const value = read.get(field(part));
-        return value ? say(value.doubts).map((text) => `${partLabel(part)}: ${text}`) : [];
-      }),
+      doubts: [
+        ...PARTS.flatMap((part) => label(part, read.get(field(part))?.doubts ?? [])),
+        ...label('amount', madeAmount?.doubts ?? []),
+      ],
       found: values.length > 0 && values.every((value) => !!value.place),
-      derived: details(read, field, madeAmount !== undefined),
+      derived: details(read, field, madeAmount ? ruleText(madeAmount, read) : null),
       places,
       placeless:
-        places.length > 0 ? null : $localize`The analysis did not find this line on the document.`,
+        places.length > 0
+          ? null
+          : values.some((value) => value.doubts.includes('PAGE_WITHOUT_TEXT'))
+            ? $localize`The page is a picture: rechnum cannot show the place on it yet.`
+            : $localize`The analysis did not find this line on the document.`,
       fields: [],
       changed: false,
       computed: false,
-    });
-  }
+    };
+  });
   if (sum) {
     const amounts = invoice.values.filter((value) => sum.from.includes(value.field));
+    const total = money(Number(sum.value), currency, locale);
     rows.push({
       key: 'positionsSum',
       label: $localize`Sum of the positions`,
-      value: money(Number(sum.value), currency, locale),
+      value: total,
       confidence: null,
-      doubts: say(sum.doubts),
+      // Off the invoice's amounts: by how much is plain from the sum beside the amounts.
+      doubts: sum.doubts.map((code) =>
+        code === 'POSITIONS_DO_NOT_ADD_UP'
+          ? $localize`The positions add up to ${total}:sum:, which does not make the invoice's amounts: a line may be missing or misread.`
+          : say([code])[0],
+      ),
       found: false,
-      derived:
-        sum.doubts.length > 0
-          ? null
-          : $localize`computed: the positions' amounts; they make the invoice's amounts`,
+      derived: ruleText(sum, read),
       places: amounts.flatMap((value) => (value.place ? [value.place] : [])),
       placeless: $localize`A sum of the positions is printed nowhere: it is computed from them.`,
       fields: [],
@@ -89,23 +100,11 @@ export function positionsGroup(
   return { key: 'positions', label: $localize`:group of values:Positions`, rows };
 }
 
-/** How many positions the invoice has: as many as the highest index of their values. */
-function positionCount(invoice: InvoiceDetail): number {
-  let count = 0;
-  for (const each of [...invoice.values, ...(invoice.computed ?? [])]) {
-    const match = /^positions\[(\d+)]\./.exec(each.field);
-    if (match) {
-      count = Math.max(count, Number(match[1]) + 1);
-    }
-  }
-  return count;
-}
-
 // "3 Stk. × 58,90 € · VAT 19 % · discount 10 %", as printed; what is not printed is left out.
 function details(
   read: Map<string, InvoiceValue>,
   field: (part: string) => string,
-  amountComputed: boolean,
+  howComputed: string | null,
 ): string | null {
   const printed = (part: string) => read.get(field(part))?.printed ?? null;
   const quantity = [printed('quantity'), printed('unit')].filter((part) => part).join(' ');
@@ -115,7 +114,7 @@ function details(
       : quantity || printed('unitPrice'),
     printed('rate') ? $localize`VAT ${printed('rate')}:rate:` : null,
     printed('discount') ? $localize`discount ${printed('discount')}:discount:` : null,
-    amountComputed ? $localize`amount computed: quantity times unit price` : null,
+    howComputed,
   ].filter((part): part is string => !!part);
   return parts.length > 0 ? parts.join(' · ') : null;
 }

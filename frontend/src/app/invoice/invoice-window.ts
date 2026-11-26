@@ -503,6 +503,7 @@ const REASONS: ValueChange.ReasonEnum[] = [
                                   aria-hidden="true"
                                   >✓</span
                                 >
+                                <span class="sr-only" i18n>Found on the document</span>
                               } @else {
                                 <span class="w-3" aria-hidden="true"></span>
                               }
