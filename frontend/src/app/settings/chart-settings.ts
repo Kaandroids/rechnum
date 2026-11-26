@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OrganizationChart } from '../api';
 import { standardName } from '../chart/chart-format';
 import { Organizations } from '../organization/organizations';
-import { inject } from '@angular/core';
 
 /**
  * The chart of accounts in use (#445, design canvas version 182): one of rechnum's standards or one of the
