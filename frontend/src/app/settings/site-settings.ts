@@ -1,0 +1,402 @@
+import { HttpStatusCode } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { firstValueFrom, Observable } from 'rxjs';
+import { apiFailure } from '../auth/api-failure';
+import { NewSite, SettingsService, Site } from '../api';
+import { Organizations } from '../organization/organizations';
+import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiStatus, UiToast } from '../ui';
+import { focusOnceDrawn } from '../ui/focus';
+import { saveFailure } from './save-failure';
+
+/** A site being added (no id) or changed, as typed. */
+interface Draft {
+  id?: string;
+  name: string;
+  street: string;
+  postcode: string;
+  city: string;
+}
+
+/**
+ * Every address of the organization invoices may be sent to (#442): later an invoice to one of
+ * them counts as addressed to it (#443). One is the head office while any is left; the server
+ * keeps that and answers every change with all sites as they now are.
+ */
+@Component({
+  selector: 'app-site-settings',
+  imports: [UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiStatus, UiToast],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
+  template: `
+    <section
+      aria-labelledby="sites-heading"
+      class="flex flex-col rounded-lg border border-subtle bg-surface"
+    >
+      <div class="flex flex-col gap-1 border-b border-subtle px-5 py-4 sm:px-6">
+        <h2 id="sites-heading" class="font-display text-xl font-extrabold" i18n>Sites</h2>
+        <p class="max-w-2xl text-sm text-muted" i18n>
+          Every address of your company invoices may be sent to: the head office and other sites. An
+          invoice to one of them will count as addressed to your company.
+        </p>
+      </div>
+      <div class="flex flex-col gap-4 px-5 py-5 sm:px-6">
+        @if (sites().length === 0 && !draft()) {
+          <div class="flex flex-col gap-1">
+            <strong i18n>No site yet</strong>
+            <span class="text-sm text-muted">
+              @if (canEdit()) {
+                <ng-container i18n
+                  >Add your company's address as it stands on invoices to you. The first one becomes
+                  the head office.</ng-container
+                >
+              } @else {
+                <ng-container i18n
+                  >Owners and administrators can enter your company's addresses here.</ng-container
+                >
+              }
+            </span>
+          </div>
+        }
+        <ul
+          class="flex flex-col gap-3"
+          [attr.aria-labelledby]="sites().length ? 'sites-heading' : null"
+        >
+          @for (site of sites(); track site.id) {
+            <li class="flex flex-wrap items-start gap-3 rounded-md border border-subtle px-4 py-3">
+              <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
+                <span class="flex flex-wrap items-center gap-2">
+                  <strong class="break-words">{{ site.name }}</strong>
+                  @if (site.headOffice) {
+                    <ui-status tone="info" i18n>Head office</ui-status>
+                  }
+                </span>
+                @if (site.street) {
+                  <span class="text-sm break-words">{{ site.street }}</span>
+                }
+                @if (site.postcode || site.city) {
+                  <span class="text-sm break-words">{{ site.postcode }} {{ site.city }}</span>
+                }
+                <span class="text-sm text-muted" i18n>Germany</span>
+              </div>
+              @if (canEdit()) {
+                <div class="flex flex-wrap items-center gap-1">
+                  @if (!site.headOffice) {
+                    <button
+                      uiButton="text"
+                      size="small"
+                      type="button"
+                      [attr.aria-label]="makeHeadOfficeLabel(site)"
+                      [attr.aria-disabled]="busy() || null"
+                      (click)="makeHeadOffice(site)"
+                      i18n
+                    >
+                      Make head office
+                    </button>
+                  }
+                  <button
+                    [id]="'site-edit-' + site.id"
+                    uiButton="text"
+                    size="small"
+                    type="button"
+                    [attr.aria-label]="editLabel(site)"
+                    (click)="edit(site)"
+                    i18n
+                  >
+                    Edit
+                  </button>
+                  <button
+                    uiButton="danger-text"
+                    size="small"
+                    type="button"
+                    [attr.aria-label]="removeLabel(site)"
+                    [attr.aria-disabled]="busy() || null"
+                    (click)="remove(site)"
+                    i18n
+                  >
+                    Remove
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+        @if (draft(); as draft) {
+          <!-- The page says what is missing, in its words and where it is, not the browser. -->
+          <form
+            novalidate
+            class="flex flex-col gap-4 rounded-md border border-subtle bg-ground px-4 py-4"
+            [attr.aria-labelledby]="'site-form-heading'"
+            (submit)="$event.preventDefault(); saveDraft()"
+          >
+            <h3 id="site-form-heading" class="font-bold">
+              @if (draft.id) {
+                <ng-container i18n>Edit site</ng-container>
+              } @else {
+                <ng-container i18n>New site</ng-container>
+              }
+            </h3>
+            <div class="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <ui-form-field
+                class="sm:col-span-2"
+                label="Name (as on invoices to you)"
+                i18n-label
+                [required]="true"
+                [error]="nameError()"
+              >
+                <input
+                  uiInput
+                  data-field="site-name"
+                  maxlength="200"
+                  aria-required="true"
+                  [value]="draft.name"
+                  (input)="type('name', $event)"
+                />
+              </ui-form-field>
+              <ui-form-field class="sm:col-span-2" label="Street and number" i18n-label>
+                <input
+                  uiInput
+                  data-field="site-street"
+                  maxlength="200"
+                  autocomplete="street-address"
+                  [value]="draft.street"
+                  (input)="type('street', $event)"
+                />
+              </ui-form-field>
+              <ui-form-field label="Postcode" i18n-label [error]="postcodeError()">
+                <input
+                  uiInput
+                  data-field="site-postcode"
+                  inputmode="numeric"
+                  maxlength="5"
+                  autocomplete="postal-code"
+                  [value]="draft.postcode"
+                  (input)="type('postcode', $event)"
+                />
+              </ui-form-field>
+              <ui-form-field label="City" i18n-label>
+                <input
+                  uiInput
+                  data-field="site-city"
+                  maxlength="100"
+                  autocomplete="address-level2"
+                  [value]="draft.city"
+                  (input)="type('city', $event)"
+                />
+              </ui-form-field>
+              <!-- Germany only for now: rechnum keeps German books; a site abroad comes when it is needed. -->
+              <div class="flex flex-col gap-1 sm:col-span-2">
+                <span class="text-sm font-bold" i18n>Country</span>
+                <span class="text-sm font-bold" i18n>Germany</span>
+                <span class="text-sm text-muted" i18n
+                  >rechnum keeps the books of German companies: sites are in Germany.</span
+                >
+              </div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-3">
+              <button uiButton="secondary" type="button" (click)="cancel()" i18n>Cancel</button>
+              <button uiButton type="submit" [attr.aria-disabled]="busy() || null" i18n>
+                Save
+              </button>
+            </div>
+          </form>
+        }
+        <!-- Stays when a refusal turns the page read-only. -->
+        @if (failure(); as message) {
+          <ui-alert id="sites-failure" tabindex="-1">{{ message }}</ui-alert>
+        }
+        @if (canEdit() && !draft()) {
+          <div>
+            <button id="sites-add" uiButton="secondary" type="button" (click)="add()">
+              <ui-icon name="add" />
+              <ng-container i18n>Add site</ng-container>
+            </button>
+          </div>
+        }
+      </div>
+      <ui-toast />
+    </section>
+  `,
+})
+export class SiteSettings {
+  private readonly api = inject(SettingsService);
+  private readonly organizations = inject(Organizations);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+  private readonly toast = viewChild.required(UiToast);
+
+  /** As the server holds them when the page loaded, the head office first. */
+  readonly initial = input.required<Site[]>();
+
+  protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
+  protected readonly sites = linkedSignal(() => this.initial());
+  protected readonly draft = signal<Draft | null>(null);
+  // Errors show once the person tried to save, not while they start typing.
+  private readonly tried = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly failure = signal<string | null>(null);
+
+  protected readonly nameError = computed(() =>
+    this.tried() && !this.draft()?.name.trim() ? $localize`Please enter the name.` : null,
+  );
+  protected readonly postcodeError = computed(() => {
+    const postcode = this.draft()?.postcode.trim() ?? '';
+    return this.tried() && postcode && !/^\d{5}$/.test(postcode)
+      ? $localize`A German postcode has five digits.`
+      : null;
+  });
+
+  protected makeHeadOfficeLabel(site: Site): string {
+    return $localize`Make head office: ${site.name}:name:`;
+  }
+
+  protected editLabel(site: Site): string {
+    return $localize`Edit: ${site.name}:name:`;
+  }
+
+  protected removeLabel(site: Site): string {
+    return $localize`Remove: ${site.name}:name:`;
+  }
+
+  protected add(): void {
+    this.open({ name: '', street: '', postcode: '', city: '' });
+  }
+
+  protected edit(site: Site): void {
+    this.open({ ...site });
+  }
+
+  protected type(part: keyof Omit<Draft, 'id'>, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.draft.update((draft) => (draft ? { ...draft, [part]: value } : draft));
+  }
+
+  // Back where the person came from: the site's own Edit, or Add site.
+  protected cancel(): void {
+    const id = this.draft()?.id;
+    this.draft.set(null);
+    this.focus(id ? `#site-edit-${id}` : '#sites-add');
+  }
+
+  protected async saveDraft(): Promise<void> {
+    const draft = this.draft();
+    if (!draft || this.busy()) {
+      return;
+    }
+    this.tried.set(true);
+    if (this.nameError() || this.postcodeError()) {
+      this.focus(this.nameError() ? '[data-field="site-name"]' : '[data-field="site-postcode"]');
+      return;
+    }
+    const site: NewSite = {
+      name: draft.name.trim(),
+      street: draft.street.trim(),
+      postcode: draft.postcode.trim(),
+      city: draft.city.trim(),
+    };
+    const done = await this.change(
+      draft.id ? this.api.changeSite(draft.id, site) : this.api.addSite(site),
+    );
+    if (done) {
+      this.draft.set(null);
+      this.toast().say($localize`Saved.`);
+      this.focus(draft.id ? `#site-edit-${draft.id}` : '#sites-add');
+    }
+  }
+
+  // Its button goes with the change: focus stays with the site, on its Edit.
+  protected async makeHeadOffice(site: Site): Promise<void> {
+    if (await this.change(this.api.makeHeadOffice(site.id))) {
+      this.toast().say($localize`${site.name}:name: is now the head office.`);
+      this.focus(`#site-edit-${site.id}`);
+    }
+  }
+
+  // The site goes, and its buttons with it: focus goes to Add site.
+  protected async remove(site: Site): Promise<void> {
+    if (!(await this.change(this.api.removeSite(site.id)))) {
+      return;
+    }
+    const headOffice = this.sites().find((each) => each.headOffice);
+    this.toast().say(
+      site.headOffice && headOffice
+        ? $localize`${site.name}:name: is removed. The head office is now ${headOffice.name}:headOffice:.`
+        : $localize`${site.name}:name: is removed.`,
+    );
+    this.focus('#sites-add');
+  }
+
+  private open(draft: Draft): void {
+    this.draft.set(draft);
+    this.tried.set(false);
+    this.failure.set(null);
+    this.focus('[data-field="site-name"]');
+  }
+
+  /** Sends a change; true once the sites are as the server now holds them. */
+  private async change(request: Observable<Site[]>): Promise<boolean> {
+    if (this.busy()) {
+      return false;
+    }
+    this.busy.set(true);
+    this.failure.set(null);
+    try {
+      const sites = await firstValueFrom(request);
+      if (this.destroyRef.destroyed) {
+        return false;
+      }
+      this.sites.set(sites);
+      return true;
+    } catch (error) {
+      const { message, refused } = await saveFailure(error, this.organizations, {
+        [HttpStatusCode.BadRequest]: $localize`This address was not accepted: a name, and a postcode of five digits or none.`,
+        [HttpStatusCode.NotFound]: $localize`This site was removed meanwhile.`,
+        [HttpStatusCode.Conflict]: $localize`Your company has as many sites as rechnum keeps.`,
+      });
+      if (this.destroyRef.destroyed) {
+        return false;
+      }
+      this.failure.set(message);
+      if (refused) {
+        this.draft.set(null);
+      }
+      const failure = apiFailure(error);
+      if (failure.kind === 'rejected' && failure.status === HttpStatusCode.NotFound) {
+        // Gone meanwhile: the list shows what is there now.
+        this.draft.set(null);
+        await this.reload();
+      }
+      this.focus('#sites-failure');
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async reload(): Promise<void> {
+    try {
+      const sites = await firstValueFrom(this.api.listSites());
+      if (!this.destroyRef.destroyed) {
+        this.sites.set(sites);
+      }
+    } catch {
+      // The failure above already says something went wrong; the list stays as it was.
+    }
+  }
+
+  private focus(selector: string): void {
+    focusOnceDrawn(this.host, selector, this.injector);
+  }
+}
