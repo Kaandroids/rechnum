@@ -519,6 +519,46 @@ describe('InvoiceWindow', () => {
         expect(part('description').value).toBe('Druckerpapier');
       });
 
+      // The buttons that opened it go with the rights: focus goes to the heading, not to nothing.
+      it('takes focus to the heading when the rights to change are gone meanwhile', async () => {
+        const { http } = await editor();
+        await openLine(0);
+        button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt').click();
+        await settle();
+        typeInto('description', 'Druckerpapier');
+        await saveDialog();
+
+        http.expectOne(VALUES).flush(null, { status: 403, statusText: 'Forbidden' });
+        await settle();
+        await settle();
+        http
+          .expectOne('/api/organizations')
+          .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+        await settle();
+        await settle();
+        await settle();
+
+        expect(dialog()).toBeNull();
+        expect(text(window().querySelector('ui-toast')!)).toBe(
+          'You may no longer change invoices in this organization.',
+        );
+        expect(document.activeElement?.id).toBe('head-positions');
+      });
+
+      it('goes back to the button that opened it', async () => {
+        await editor();
+        await openLine(0);
+        const edit = button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt');
+        edit.focus();
+        edit.click();
+        await settle();
+        dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+        await settle();
+        await settle();
+
+        expect(document.activeElement).toBe(edit);
+      });
+
       it('saves nothing when nothing changed', async () => {
         const { http } = await editor();
         await openLine(0);
@@ -580,13 +620,58 @@ describe('InvoiceWindow', () => {
         const invoice = amounts();
         await editor({
           ...invoice,
-          values: [...invoice.values, value('amountsAre', null, { value: 'NOT_PRINTED' })],
+          computed: [
+            ...(invoice.computed ?? []),
+            {
+              field: 'positionsSum',
+              value: '0.00',
+              rule: 'SUM_OF_POSITIONS',
+              from: [],
+              doubts: [],
+            },
+          ],
         });
 
         expect(text(document.getElementById('group-positions')!.parentElement!)).toContain(
           'The analysis read no positions.',
         );
+        expect(document.getElementById('value-positionsSum')).toBeNull();
         expect(document.getElementById('add-position')).not.toBeNull();
+      });
+
+      // Two changes at once would each come back without the other.
+      it('offers no other change while one is saved', async () => {
+        const { http } = await editor();
+        await openLine(0);
+        button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt').click();
+        await settle();
+        typeInto('description', 'Druckerpapier');
+        await saveDialog();
+
+        expect(document.getElementById('add-position')).toBeNull();
+        http.expectOne(VALUES).flush(positions());
+        await settle();
+        await settle();
+        expect(document.getElementById('add-position')).not.toBeNull();
+      });
+
+      // Its row goes with it, yet the group still says who changed it.
+      it('says who removed a position under the heading', async () => {
+        await editor({
+          ...positions(),
+          changes: [
+            {
+              field: 'positions[5].description',
+              changedAt: '2026-11-25T10:00:00Z',
+              changedBy: { firstName: 'Anna', lastName: 'Neumann' },
+              enteredByHand: false,
+            },
+          ],
+        });
+
+        expect(text(document.getElementById('group-positions')!.parentElement!)).toContain(
+          'Changed by hand by Anna Neumann · without a reason',
+        );
       });
     });
 

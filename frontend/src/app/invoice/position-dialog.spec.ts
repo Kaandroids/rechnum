@@ -17,6 +17,7 @@ describe('PositionDialog', () => {
               quantity: '',
               unit: '',
               unitPrice: '',
+              discount: '',
               rate: '16%',
             },
             amount: '175,00 €',
@@ -85,6 +86,71 @@ describe('PositionDialog', () => {
     expect(dialog.save).toHaveBeenCalledWith({ quantity: '1', unitPrice: '175', amount: null });
   });
 
+  // Said before it is saved, also to a screen reader: a new position needs them all.
+  it('marks what a new position needs', () => {
+    const adding = open({ number: null });
+    const required = (name: string) => adding.part(name).getAttribute('aria-required');
+
+    expect(required('description')).toBe('true');
+    expect(required('quantity')).toBe('true');
+    expect(required('unitPrice')).toBe('true');
+    expect(required('unit')).toBeNull();
+  });
+
+  it('marks only the description as needed for a position read', () => {
+    const dialog = open();
+
+    expect(dialog.part('quantity').getAttribute('aria-required')).toBeNull();
+  });
+
+  // Less the discount, a percent or an amount off, as the analysis computes it.
+  it('takes off the discount from the amount it computes', async () => {
+    const dialog = open({
+      standing: {
+        description: 'Monitor',
+        quantity: '3',
+        unit: '',
+        unitPrice: '58,90',
+        discount: '10 %',
+        rate: '19 %',
+      },
+      amount: '159,03 €',
+    });
+
+    expect(dialog.text()).toMatch(/Net\s?159,03 €/);
+    dialog.type('discount', '5,00');
+    expect(dialog.text()).toMatch(/Net\s?171,70 €/);
+    dialog.type('discount', 'viel');
+    await dialog.submit();
+    expect(dialog.text()).toContain(
+      'Please give the discount as a percent or an amount, such as 10 % or 5,00.',
+    );
+    dialog.type('discount', '5,00');
+    await dialog.submit();
+    expect(dialog.save).toHaveBeenCalledWith({ discount: '5,00', amount: null });
+  });
+
+  // Nothing to compute it from: the printed amount stays.
+  it('keeps the printed amount when quantity and unit price are taken away', async () => {
+    const dialog = open({
+      standing: {
+        description: 'Pauschale',
+        quantity: '1',
+        unit: '',
+        unitPrice: '500',
+        discount: '',
+        rate: '19 %',
+      },
+      amount: '500,00 €',
+    });
+
+    dialog.type('quantity', '');
+    dialog.type('unitPrice', '');
+    await dialog.submit();
+
+    expect(dialog.save).toHaveBeenCalledWith({ quantity: null, unitPrice: null });
+  });
+
   it('names the price and the amount gross where the lines are', () => {
     const dialog = open({ gross: true });
 
@@ -123,7 +189,7 @@ describe('decimal', () => {
     expect(decimal('2,5')).toBe(2.5);
     expect(decimal('58,90 €')).toBe(58.9);
     expect(decimal('1.234,50')).toBe(1234.5);
-    expect(decimal('1.234')).toBe(1234);
+    expect(decimal('1.234.567')).toBe(1234567);
     expect(decimal('1,234.50')).toBe(1234.5);
     expect(decimal('2.5')).toBe(2.5);
     expect(decimal('-5,00')).toBe(-5);
@@ -134,5 +200,8 @@ describe('decimal', () => {
     expect(decimal('zwei')).toBeNull();
     expect(decimal('.,')).toBeNull();
     expect(decimal('3 Stk.')).toBeNull();
+    // A thousand in one language, a fraction in the other: the analysis doubts it, so it is refused.
+    expect(decimal('1.234')).toBeNull();
+    expect(decimal('1,234')).toBeNull();
   });
 });
