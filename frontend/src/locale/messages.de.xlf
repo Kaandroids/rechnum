@@ -114,6 +114,12 @@
         <target>Hinweis auf Reverse Charge</target>
       </segment>
     </unit>
+    <unit id="1243753439825193419">
+      <segment state="translated">
+        <source>The positions add up to <ph id="0" equiv="sum" disp="total"/>, which does not make the invoice&apos;s amounts: a line may be missing or misread.</source>
+        <target>Die Positionen ergeben <ph id="0" equiv="sum" disp="total"/> und damit nicht die Beträge der Rechnung: Eine Zeile fehlt oder ist falsch gelesen.</target>
+      </segment>
+    </unit>
     <unit id="1244184589216515225">
       <segment state="translated">
         <source>Load more invoices</source>
@@ -1067,12 +1073,6 @@
       <segment state="translated">
         <source>1 day overdue</source>
         <target>1 Tag überfällig</target>
-      </segment>
-    </unit>
-    <unit id="2483913289607940778">
-      <segment state="translated">
-        <source>amount computed: quantity times unit price</source>
-        <target>Betrag berechnet: Menge mal Einzelpreis</target>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -2410,6 +2410,12 @@
         <target>Standort bearbeiten</target>
       </segment>
     </unit>
+    <unit id="4569926445368756685">
+      <segment state="translated">
+        <source>computed: quantity times unit price, less the discount</source>
+        <target>berechnet: Menge mal Einzelpreis, abzüglich Rabatt</target>
+      </segment>
+    </unit>
     <unit id="4576668647335064640">
       <segment state="translated">
         <source>Search sender or number</source>
@@ -2585,12 +2591,6 @@
       <segment state="translated">
         <source>Load older entries</source>
         <target>Ältere Einträge laden</target>
-      </segment>
-    </unit>
-    <unit id="4885285474490377555">
-      <segment state="translated">
-        <source>computed: the positions&apos; amounts; they make the invoice&apos;s amounts</source>
-        <target>berechnet aus den Beträgen der Positionen; sie ergeben die Beträge der Rechnung</target>
       </segment>
     </unit>
     <unit id="4886804862632753427">
@@ -3127,6 +3127,12 @@
         <target>Rolle</target>
       </segment>
     </unit>
+    <unit id="4152149765272489477">
+      <segment state="translated">
+        <source>computed: the sum of the positions&apos; amounts</source>
+        <target>berechnet: Summe der Beträge der Positionen</target>
+      </segment>
+    </unit>
     <unit id="4154667212675710805">
       <segment state="translated">
         <source>VAT id</source>
@@ -3450,6 +3456,12 @@
       <segment state="translated">
         <source>or</source>
         <target>oder</target>
+      </segment>
+    </unit>
+    <unit id="6177025141311989504">
+      <segment state="translated">
+        <source>computed: quantity times unit price</source>
+        <target>berechnet: Menge mal Einzelpreis</target>
       </segment>
     </unit>
     <unit id="6190177806233833263">

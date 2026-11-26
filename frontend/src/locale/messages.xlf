@@ -96,6 +96,11 @@
         <source>Note on reverse charge</source>
       </segment>
     </unit>
+    <unit id="1243753439825193419">
+      <segment>
+        <source>The positions add up to <ph id="0" equiv="sum" disp="total"/>, which does not make the invoice&apos;s amounts: a line may be missing or misread.</source>
+      </segment>
+    </unit>
     <unit id="1244184589216515225">
       <segment>
         <source>Load more invoices</source>
@@ -895,11 +900,6 @@
     <unit id="2471362302231619730">
       <segment>
         <source>1 day overdue</source>
-      </segment>
-    </unit>
-    <unit id="2483913289607940778">
-      <segment>
-        <source>amount computed: quantity times unit price</source>
       </segment>
     </unit>
     <unit id="2488802128673382183">
@@ -2020,6 +2020,11 @@
         <source>Edit site</source>
       </segment>
     </unit>
+    <unit id="4569926445368756685">
+      <segment>
+        <source>computed: quantity times unit price, less the discount</source>
+      </segment>
+    </unit>
     <unit id="4576668647335064640">
       <segment>
         <source>Search sender or number</source>
@@ -2166,11 +2171,6 @@
     <unit id="4879787332391854647">
       <segment>
         <source>Load older entries</source>
-      </segment>
-    </unit>
-    <unit id="4885285474490377555">
-      <segment>
-        <source>computed: the positions&apos; amounts; they make the invoice&apos;s amounts</source>
       </segment>
     </unit>
     <unit id="4886804862632753427">
@@ -2621,6 +2621,11 @@
         <source>Role</source>
       </segment>
     </unit>
+    <unit id="4152149765272489477">
+      <segment>
+        <source>computed: the sum of the positions&apos; amounts</source>
+      </segment>
+    </unit>
     <unit id="4154667212675710805">
       <segment>
         <source>VAT id</source>
@@ -2894,6 +2899,11 @@
       </notes>
       <segment>
         <source>or</source>
+      </segment>
+    </unit>
+    <unit id="6177025141311989504">
+      <segment>
+        <source>computed: quantity times unit price</source>
       </segment>
     </unit>
     <unit id="6190177806233833263">
