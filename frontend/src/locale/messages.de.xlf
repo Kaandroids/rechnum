@@ -919,6 +919,12 @@
         <target>Per Lastschrift</target>
       </segment>
     </unit>
+    <unit id="2175780584869702349">
+      <segment state="translated">
+        <source>At most <ph id="0" equiv="most" disp="MOST"/> lines of business.</source>
+        <target>Höchstens <ph id="0" equiv="most" disp="MOST"/> Branchen.</target>
+      </segment>
+    </unit>
     <unit id="2177249520652655839">
       <segment state="translated">
         <source>A position has no amount, so their sum cannot be checked.</source>
@@ -3010,6 +3016,12 @@
         <target>Dieselbe Rechnung wie <ph id="0" equiv="number" disp="number"/>, die im Papierkorb liegt</target>
       </segment>
     </unit>
+    <unit id="5194642154313402347">
+      <segment state="translated">
+        <source><ph id="0" equiv="line" disp="line.own ?? &apos;&apos;"/> removed.</source>
+        <target><ph id="0" equiv="line" disp="line.own ?? &apos;&apos;"/> entfernt.</target>
+      </segment>
+    </unit>
     <unit id="5200027088383325879">
       <segment state="translated">
         <source>Rate <ph id="0" equiv="number" disp="number"/>: VAT rate</source>
@@ -5022,6 +5034,12 @@
       <segment state="translated">
         <source>More on the existing file</source>
         <target>Mehr zur vorhandenen Datei</target>
+      </segment>
+    </unit>
+    <unit id="7950290600930325976">
+      <segment state="translated">
+        <source><ph id="0" equiv="line" disp="this.name(line)"/> added.</source>
+        <target><ph id="0" equiv="line" disp="this.name(line)"/> hinzugefügt.</target>
       </segment>
     </unit>
     <unit id="3803879770684660739">

@@ -772,6 +772,11 @@
         <source>Collected by direct debit</source>
       </segment>
     </unit>
+    <unit id="2175780584869702349">
+      <segment>
+        <source>At most <ph id="0" equiv="most" disp="MOST"/> lines of business.</source>
+      </segment>
+    </unit>
     <unit id="2177249520652655839">
       <segment>
         <source>A position has no amount, so their sum cannot be checked.</source>
@@ -2525,6 +2530,11 @@
         <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is in the trash</source>
       </segment>
     </unit>
+    <unit id="5194642154313402347">
+      <segment>
+        <source><ph id="0" equiv="line" disp="line.own ?? &apos;&apos;"/> removed.</source>
+      </segment>
+    </unit>
     <unit id="5200027088383325879">
       <segment>
         <source>Rate <ph id="0" equiv="number" disp="number"/>: VAT rate</source>
@@ -4216,6 +4226,11 @@
     <unit id="7949196974361149691">
       <segment>
         <source>More on the existing file</source>
+      </segment>
+    </unit>
+    <unit id="7950290600930325976">
+      <segment>
+        <source><ph id="0" equiv="line" disp="this.name(line)"/> added.</source>
       </segment>
     </unit>
     <unit id="3803879770684660739">
