@@ -52,7 +52,8 @@ class AssessmentRunTest {
 
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
         // Call B's values count too (ADR 0050).
-        assertThat(assessed.get("average").asInt()).isEqualTo(98);
+        // Call C's positions count as call B's values do (ADR 0052).
+        assertThat(assessed.get("average").asInt()).isEqualTo(99);
         assertThat(assessed.get("thresholds")).isEqualTo(json.readTree("{\"average\":85,\"minimum\":70}"));
         // The day itself is AssessmentTest's; here, that it is the document's own.
         assertThat(assessed.get("arrivedOn").asString())
@@ -113,7 +114,7 @@ class AssessmentRunTest {
         assertThat(superuser.sql("""
                                 select c.step from analysis_model_calls c join analysis_runs r on r.id = c.run_id
                                 where r.document_id = ?""").param(document).query(String.class).list())
-                .containsExactlyInAnyOrder("read", "amounts");
+                .containsExactlyInAnyOrder("read", "amounts", "positions");
     }
 
     private UUID upload(DocumentFixtures.Member accountant) throws IOException {

@@ -238,6 +238,30 @@ class AmountChecksTest {
         assertThat(card.at("/values/payment.method.evidence").isMissingNode()).isTrue();
     }
 
+    // Positions that do not make the invoice's amount mark the positions as a whole, and the invoice needs action
+    // (ADR 0052).
+    @Test
+    void positionsThatDoNotAddUpAreADoubtOfThePositions() {
+        var values = json.readTree("""
+                {"amounts": {"rates": [{"rate": {"value": "19", "doubt": null}, "net": {"value": "35.00", "doubt": null},
+                                        "tax": null}],
+                             "net": {"value": "35.00", "doubt": null}},
+                 "payment": {}, "computed": {},
+                 "amountsAre": {"value": "NET", "doubt": null}, "count": 1,
+                 "positions": [{"amount": {"value": "30.00", "doubt": null}, "rate": {"value": "19", "doubt": null}}]}""");
+
+        JsonNode judged = json.valueToTree(Assessment.amounts(
+                json.readTree("{\"amounts\": {\"rates\": []}, \"payment\": {}}"),
+                values,
+                json.readTree("{}"),
+                kind("RECHNUNG"),
+                germanSender(),
+                Assessment.Thresholds.DEFAULT));
+
+        assertThat(judged.at("/values/positions/doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("POSITIONS_DO_NOT_ADD_UP");
+    }
+
     // A value not printed is not judged; a confidence the schema does not allow fails the step, naming call B.
     @Test
     void judgesNoValueThatIsNotPrintedAndRefusesAConfidenceOutOfBounds() {

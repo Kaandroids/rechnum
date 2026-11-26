@@ -61,6 +61,8 @@ class DocumentReadingRunTest {
                         "repeat DONE",
                         "amounts DONE",
                         "normaliseAmounts DONE",
+                        "positions DONE",
+                        "normalisePositions DONE",
                         "locate DONE",
                         "assess DONE");
         assertThat(gate(run)).isEqualTo("INVOICE");
@@ -101,7 +103,9 @@ class DocumentReadingRunTest {
                                     || ' ' || model || ' ' || finish_reason
                                 from analysis_model_calls where run_id = ?""").param(run).query(String.class).list())
                 .containsExactlyInAnyOrder(
-                        "read call-a v1 schema v1 recorded STOP", "amounts call-b v1 schema v1 recorded STOP");
+                        "read call-a v1 schema v1 recorded STOP",
+                        "amounts call-b v1 schema v1 recorded STOP",
+                        "positions call-c v1 schema v1 recorded STOP");
         var amounts = json.readTree(superuser
                 .sql("select output::text from analysis_steps where run_id = ? and step = 'amounts'")
                 .param(run)
