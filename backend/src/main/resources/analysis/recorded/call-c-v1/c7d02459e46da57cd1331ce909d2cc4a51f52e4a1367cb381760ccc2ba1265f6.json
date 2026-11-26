@@ -1,0 +1,77 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  },
+  "count" : 2,
+  "positions" : [ {
+    "description" : {
+      "text" : "Arbeitszeit Elektromeister",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "6",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Std.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "68,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "408,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "16 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  }, {
+    "description" : {
+      "text" : "Wallbox 11 kW inkl. Montagematerial",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "890,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "890,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "16 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

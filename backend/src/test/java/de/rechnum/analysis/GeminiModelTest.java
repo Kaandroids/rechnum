@@ -83,6 +83,19 @@ class GeminiModelTest {
         assertThat(body.at("/generationConfig/maxOutputTokens").asInt()).isEqualTo(GeminiModel.MAX_OUTPUT_TOKENS);
     }
 
+    // A question that needs a longer answer, as call C's list of positions, asks for it.
+    @Test
+    void asksForTheLongerAnswerAQuestionNeeds() {
+        replies.add(new Reply(200, ANSWER));
+
+        model().ask(question().withMaxOutputTokens(32_768));
+
+        assertThat(json.readTree(requests.getFirst().body())
+                        .at("/generationConfig/maxOutputTokens")
+                        .asInt())
+                .isEqualTo(32_768);
+    }
+
     @Test
     void givesTheAnswerWithWhatItTook() {
         replies.add(new Reply(200, ANSWER));

@@ -7,4 +7,12 @@ class ModelAnswerUnusable extends NoUseTryingAgain {
     ModelAnswerUnusable(String reason) {
         super(reason);
     }
+
+    /** Cut off at the most tokens it may take: what came is no whole answer, but the question had one. */
+    static final class CutOff extends ModelAnswerUnusable {
+
+        CutOff(String reason) {
+            super(reason);
+        }
+    }
 }

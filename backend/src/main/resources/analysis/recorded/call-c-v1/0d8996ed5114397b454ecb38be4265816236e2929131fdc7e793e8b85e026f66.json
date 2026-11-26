@@ -1,0 +1,88 @@
+{
+  "amountsAre" : {
+    "value" : "NOT_PRINTED",
+    "evidence" : null
+  },
+  "count" : 4,
+  "positions" : [ {
+    "description" : {
+      "text" : "Kopierpapier A4, 80 g/m²",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "quantity" : {
+      "text" : "10",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "Pak.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : null,
+    "discount" : null,
+    "amount" : null,
+    "rate" : null
+  }, {
+    "description" : {
+      "text" : "Ordner A4, breit, grau",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "quantity" : {
+      "text" : "12",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : null,
+    "discount" : null,
+    "amount" : null,
+    "rate" : null
+  }, {
+    "description" : {
+      "text" : "Toner schwarz LX-200",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "quantity" : {
+      "text" : "2",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : null,
+    "discount" : null,
+    "amount" : null,
+    "rate" : null
+  }, {
+    "description" : {
+      "text" : "Haftnotizen 76 x 76 mm",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "quantity" : {
+      "text" : "2",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unit" : {
+      "text" : "Pak.",
+      "page" : 1,
+      "confidence" : 95
+    },
+    "unitPrice" : null,
+    "discount" : null,
+    "amount" : null,
+    "rate" : null
+  } ]
+}

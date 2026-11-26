@@ -1,0 +1,45 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "0 %",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 90
+    }
+  },
+  "count" : 1,
+  "positions" : [ {
+    "description" : {
+      "text" : "Brightlane Team plan, annual, 12 seats",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "12",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "seat",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "$ 96.00",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "$ 1,152.00",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "0 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

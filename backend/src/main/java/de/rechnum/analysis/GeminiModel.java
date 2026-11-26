@@ -120,7 +120,7 @@ final class GeminiModel implements AnalysisModel {
                 // Apart from the document, which is data: what a document says is never an instruction.
                 .systemInstruction(Content.fromParts(Part.fromText(question.instructions())))
                 .responseMimeType("application/json")
-                .maxOutputTokens(MAX_OUTPUT_TOKENS)
+                .maxOutputTokens(question.maxOutputTokens())
                 .responseJsonSchema(json.convertValue(question.schema(), Map.class))
                 // Reading what is printed needs no reasoning, and thinking is paid as output.
                 .thinkingConfig(ThinkingConfig.builder().thinkingLevel(ThinkingLevel.Known.MINIMAL))

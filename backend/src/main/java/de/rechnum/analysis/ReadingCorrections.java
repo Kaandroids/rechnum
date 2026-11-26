@@ -157,7 +157,7 @@ class ReadingCorrections implements InvoiceJudge {
                 .sql("""
                         select s.step, s.output from analysis_steps s
                         where s.tenant_id = ? and s.status = 'DONE'
-                          and s.step in ('read', 'locate', 'assess', 'amounts')
+                          and s.step in ('read', 'locate', 'assess', 'amounts', 'positions')
                           and s.run_id = (
                             select r.id from analysis_runs r
                             join analysis_steps a on a.run_id = r.id and a.step = 'assess' and a.status = 'DONE'
@@ -187,7 +187,10 @@ class ReadingCorrections implements InvoiceJudge {
         var read = outputs.get("read");
         var places = outputs.get("locate");
         var assessed = outputs.get("assess");
-        var answer = outputs.get("amounts");
+        // Call C's positions beside call B's answer, as the run judged them (ADR 0052); none before call C.
+        var answer = outputs.get("amounts") == null
+                ? null
+                : PositionNormalisation.withPositions(outputs.get("amounts"), outputs.get("positions"));
         var correctedRead = (ObjectNode) read.deepCopy();
         var correctedPlaces = (ObjectNode) places.deepCopy();
         corrections.forEach((field, text) -> {
@@ -229,8 +232,9 @@ class ReadingCorrections implements InvoiceJudge {
         JsonNode amountValues = null;
         Map<String, Object> judgedAmounts = null;
         if (amounts != null) {
-            amountValues =
-                    json.valueToTree(AmountNormalisation.normalise(amounts, (JsonNode) normalised, () -> arrivedOn));
+            amountValues = PositionNormalisation.withPositions(
+                    json.valueToTree(AmountNormalisation.normalise(amounts, (JsonNode) normalised, () -> arrivedOn)),
+                    amounts.has("positions") ? json.valueToTree(PositionNormalisation.normalise(amounts)) : null);
             judgedAmounts = Assessment.amounts(
                     amounts,
                     amountValues,

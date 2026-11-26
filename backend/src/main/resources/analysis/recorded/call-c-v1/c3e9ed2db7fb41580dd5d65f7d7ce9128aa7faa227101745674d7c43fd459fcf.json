@@ -1,0 +1,45 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 95
+    }
+  },
+  "count" : 1,
+  "positions" : [ {
+    "description" : {
+      "text" : "Rücknahme Toner schwarz LX-200 (falsch geliefert)",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "-1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "St.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "64,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "-64,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

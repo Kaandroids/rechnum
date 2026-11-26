@@ -1,0 +1,41 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  },
+  "count" : 1,
+  "positions" : [ {
+    "description" : {
+      "text" : "2. Abschlag Dachaufstockung lt. Zahlungsplan",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "1",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : null,
+    "unitPrice" : {
+      "text" : "6.000,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "6.000,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

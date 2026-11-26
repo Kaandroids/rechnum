@@ -33,8 +33,8 @@ final class PrintedAmounts {
     private static final Pattern CURRENCY_PART =
             Pattern.compile("US\\$|[€$£¥]|(?<![A-Z])(?:EURO|EUR|USD|GBP|CHF|SFR|FR\\.)(?![A-Z])");
     // German, English and spaced thousands; a decimal part of up to three digits only so that 1.234 reads both ways.
-    private static final Pattern GERMAN = Pattern.compile("\\d{1,3}(?:\\.\\d{3})*(?:,\\d{1,3})?|\\d+(?:,\\d{1,3})?");
-    private static final Pattern ENGLISH = Pattern.compile("\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,3})?|\\d+(?:\\.\\d{1,3})?");
+    private static final Pattern GERMAN = german(3);
+    private static final Pattern ENGLISH = english(3);
     private static final Pattern SPACED = Pattern.compile("\\d{1,3}(?: \\d{3})+(?:[.,]\\d{1,2})?");
     // Not the tail of a longer number: 100 % is no 0 %.
     private static final Pattern RATE = Pattern.compile("(?<![\\d.,])(\\d{1,2}(?:[.,]\\d{1,2})?) ?%");
@@ -52,33 +52,56 @@ final class PrintedAmounts {
      * digits can be read two ways, as {@code 1.234} can, or when they are no amount at all.
      */
     static Normalised amount(String printed) {
+        var read = read(printed, GERMAN, ENGLISH);
+        if (read.values().isEmpty()) {
+            return Normalised.doubtful(null, Doubt.NOT_AN_AMOUNT);
+        }
+        if (read.values().size() > 1) {
+            return Normalised.doubtful(null, Doubt.AMBIGUOUS_AMOUNT);
+        }
+        var value = read.values().iterator().next();
+        // Three decimals are no amount of money: a unit price per litre, or a misread.
+        return value.scale() > 2
+                ? Normalised.doubtful(null, Doubt.AMBIGUOUS_AMOUNT)
+                : Normalised.of(
+                        (read.negative() ? value.negate() : value).setScale(2).toPlainString());
+    }
+
+    /**
+     * Every number the printed text can be, in German, English or spaced notation with the given patterns, the
+     * currency's sign or code left out; and whether it is negative. Quantities and unit prices read it with more
+     * decimals ({@link PrintedNumbers}).
+     */
+    static Readings read(String printed, Pattern german, Pattern english) {
         var text = CURRENCY_PART.matcher(Printed.plain(printed).toUpperCase()).replaceAll(" ");
         var signed = text.replace(" ", "");
         // A minus before or after, wherever the currency stood, or brackets around: -€76,16, 76,16 €-, (76,16).
         var negative = signed.startsWith("-") || signed.endsWith("-") || signed.startsWith("(") && signed.endsWith(")");
         var digits = text.replaceAll("[()+-]", " ").strip().replaceAll(" +", " ");
         var readings = new HashSet<BigDecimal>();
-        if (GERMAN.matcher(digits).matches()) {
+        if (german.matcher(digits).matches()) {
             readings.add(new BigDecimal(digits.replace(".", "").replace(',', '.')));
         }
-        if (ENGLISH.matcher(digits).matches()) {
+        if (english.matcher(digits).matches()) {
             readings.add(new BigDecimal(digits.replace(",", "")));
         }
         if (SPACED.matcher(digits).matches()) {
             readings.add(new BigDecimal(digits.replace(" ", "").replace(',', '.')));
         }
-        if (readings.isEmpty()) {
-            return Normalised.doubtful(null, Doubt.NOT_AN_AMOUNT);
-        }
-        if (readings.size() > 1) {
-            return Normalised.doubtful(null, Doubt.AMBIGUOUS_AMOUNT);
-        }
-        var value = readings.iterator().next();
-        // Three decimals are no amount of money: a unit price per litre, or a misread.
-        return value.scale() > 2
-                ? Normalised.doubtful(null, Doubt.AMBIGUOUS_AMOUNT)
-                : Normalised.of((negative ? value.negate() : value).setScale(2).toPlainString());
+        return new Readings(readings, negative);
     }
+
+    // Thousands never start with a zero: 0.125 is no thousand-and-something in German, only a fraction in English.
+    static Pattern german(int decimals) {
+        return Pattern.compile("(?:[1-9]\\d{0,2}(?:\\.\\d{3})+|\\d+)(?:,\\d{1," + decimals + "})?");
+    }
+
+    static Pattern english(int decimals) {
+        return Pattern.compile("(?:[1-9]\\d{0,2}(?:,\\d{3})+|\\d+)(?:\\.\\d{1," + decimals + "})?");
+    }
+
+    /** What a printed number can be read as: none, one, or several where the notation leaves it open. */
+    record Readings(java.util.Set<BigDecimal> values, boolean negative) {}
 
     /** A VAT rate in percent, such as {@code 19} or {@code 5.5}. */
     static Normalised rate(String printed) {

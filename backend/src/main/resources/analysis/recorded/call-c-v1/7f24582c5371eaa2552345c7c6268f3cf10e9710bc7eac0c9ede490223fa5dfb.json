@@ -1,0 +1,45 @@
+{
+  "amountsAre" : {
+    "value" : "NET",
+    "evidence" : {
+      "text" : "Summe netto",
+      "page" : 1,
+      "label" : null,
+      "confidence" : 100
+    }
+  },
+  "count" : 1,
+  "positions" : [ {
+    "description" : {
+      "text" : "Kopierpapier A4, 80 g/m², 500 Blatt",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "10",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "Pak.",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "4,29 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "42,90 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 100
+    }
+  } ]
+}

@@ -1,0 +1,45 @@
+{
+  "amountsAre" : {
+    "value" : "GROSS",
+    "evidence" : {
+      "text" : "Summe EUR 74,00",
+      "page" : 1,
+      "label" : "Summe EUR",
+      "confidence" : 95
+    }
+  },
+  "count" : 1,
+  "positions" : [ {
+    "description" : {
+      "text" : "Super E10",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "quantity" : {
+      "text" : "42,31",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unit" : {
+      "text" : "l",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "unitPrice" : {
+      "text" : "1,749",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "discount" : null,
+    "amount" : {
+      "text" : "74,00 €",
+      "page" : 1,
+      "confidence" : 100
+    },
+    "rate" : {
+      "text" : "19 %",
+      "page" : 1,
+      "confidence" : 90
+    }
+  } ]
+}

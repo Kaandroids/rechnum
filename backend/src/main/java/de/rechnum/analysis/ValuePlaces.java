@@ -38,7 +38,8 @@ class ValuePlaces implements AnalysisStep {
     // 2: call B's values too (ADR 0050).
     @Override
     public int version() {
-        return 2;
+        // 3: call C's positions are looked for too (ADR 0052).
+        return 3;
     }
 
     @Override
@@ -46,7 +47,7 @@ class ValuePlaces implements AnalysisStep {
         return new StepDescription(
                 Kind.CODE,
                 "Finds each printed value on its page: the evidence that it is printed, and where to highlight it.",
-                List.of("read", "amounts"),
+                List.of("read", "amounts", "positions"),
                 List.of(
                         "for each value: the page and the box it stands in, as fractions of the page",
                         "or that it was not found on the document",
@@ -57,7 +58,10 @@ class ValuePlaces implements AnalysisStep {
     public Object run(StepContext context) {
         // Cloud Storage not answering may pass: an ordinary failure, tried again.
         var file = files.read(context.organizationId(), context.documentId());
-        return locate(context.output("read"), context.output("amounts"), PageText.of(file, FileInspection.MAX_TIME));
+        return locate(
+                context.output("read"),
+                PositionNormalisation.withPositions(context.output("amounts"), context.output("positions")),
+                PageText.of(file, FileInspection.MAX_TIME));
     }
 
     /** @throws Normalisation.NotAsCallAGivesIt if the answer is not built as call A's schema says */

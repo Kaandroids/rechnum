@@ -44,6 +44,9 @@ class ModelCalls {
      *
      * @throws ModelAnswerUnusable if the answer is cut off, withheld or no JSON object
      */
+    // As Google names an answer that reached its most tokens.
+    private static final String CUT_OFF = "MAX_TOKENS";
+
     JsonNode ask(StepContext context, String step, ModelQuestion question) {
         var started = System.nanoTime();
         ModelAnswer answer;
@@ -74,7 +77,9 @@ class ModelCalls {
         }
         record(context, step, question, answer, answer.took().toMillis(), unusable);
         if (unusable != null) {
-            throw new ModelAnswerUnusable(unusable);
+            throw CUT_OFF.equals(answer.finishReason())
+                    ? new ModelAnswerUnusable.CutOff(unusable)
+                    : new ModelAnswerUnusable(unusable);
         }
         return read;
     }

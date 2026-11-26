@@ -44,6 +44,10 @@ record Normalised(@Nullable String value, @Nullable Doubt doubt) {
         AMBIGUOUS_AMOUNT,
         /** Not a percentage. */
         NOT_A_RATE,
+        /** Not a quantity or a unit price in any notation rechnum reads. */
+        NOT_A_NUMBER,
+        /** Digits that read as two different numbers, such as 1.000: a thousand in German, one in English. */
+        AMBIGUOUS_NUMBER,
         /** A sign several currencies use, such as $ alone. */
         AMBIGUOUS_CURRENCY,
         /** Not a currency rechnum knows by this sign or code. */

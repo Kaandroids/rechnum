@@ -24,7 +24,7 @@ Next: changing call B's values on the invoice screen, then a second pipeline tha
 ## Highlights
 
 - **AI that explains itself.** Every value the model read carries its confidence, its doubts and its place on the page, which the invoice screen highlights. A value below the organization's thresholds asks a person to act; nothing is decided silently (ADR 0039, 0041).
-- **Rules around the model, not instead of it.** Two model calls are wrapped by deterministic steps: opening the PDF safely, normalising dates, amounts and IBANs, finding each value in the page's text, checking that net, tax and gross add up, spotting the same invoice uploaded twice and deriving the tax case with its reasons (ADR 0047, 0050).
+- **Rules around the model, not instead of it.** Three model calls are wrapped by deterministic steps: opening the PDF safely, normalising dates, amounts and IBANs, finding each value in the page's text, checking that net, tax and gross add up and that the positions make them, spotting the same invoice uploaded twice and deriving the tax case with its reasons (ADR 0047, 0050, 0052).
 - **Reproducible AI.** Every model call is recorded with its prompt version. Tests and local runs answer from recorded answers for generated sample documents, so CI never calls Google and a prompt change shows its effect as a diff (ADR 0038, 0039).
 - **Tenant isolation in two layers.** One schema, `tenant_id` on every row, enforced by Hibernate and by PostgreSQL row-level security under a role that cannot bypass it; a test fails for any table that is not covered (ADR 0003, 0020).
 - **An audit log that proves itself.** Every change to an organization's data writes a hash-chained entry in the same transaction, and the chain can be checked and exported from the app. Invoice values appear only as salted hashes, so the log proves what was recorded without keeping personal data longer than the document (ADR 0004, 0016, 0027, 0028, 0042).
@@ -44,11 +44,13 @@ flowchart TD
     repeat -- yes --> person
     repeat -- no --> callB[Call B<br/>amounts, payment terms, tax notes, supply]
     callB --> normaliseB[Normalise call B's values<br/>compute what follows, derive the tax case]
-    normaliseB --> locate[Locate each value on the page]
+    normaliseB --> callC[Call C<br/>positions, item line by item line]
+    callC --> normaliseC[Normalise the positions<br/>compute missing line amounts]
+    normaliseC --> locate[Locate each value on the page]
     locate --> assess[Check sums, rates and dates,<br/>judge against the thresholds]
     assess --> invoice([Invoice recorded:<br/>analysed, or action needed])
     classDef model fill:#fff4e5,stroke:#b45309,color:#3b2100
-    class callA,callB model
+    class callA,callB,callC model
 ```
 
 Model calls are orange; every other step is code. Each step is versioned and records its output, so a run can be traced and continued where it stopped. The full, generated flow: [docs/flows/analysis.md](docs/flows/analysis.md).
