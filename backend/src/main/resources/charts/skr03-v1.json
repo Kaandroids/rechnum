@@ -1,7 +1,7 @@
 {
  "name": "SKR03",
  "version": 1,
- "source": "AutoFin's SKR 03 (1,097 accounts, reviewed June 2026), adapted to rechnum (ADR 0055)",
+ "source": "AutoFin's SKR 03 (1,097 accounts, reviewed June 2026), adapted to rechnum (ADR 0055); 0038, 0120, 0180 and 3970 left out, their names cut off in AutoFin's source (#471)",
  "automaticCheckedAgainstDatev": false,
  "categories": [
   {
@@ -200,27 +200,6 @@
     "Markenrechte die einzeln erworben wurden (0020)"
    ],
    "automatic": false
-  },
-  {
-   "number": "0038",
-   "name": "Anzahlungen auf Geschäfts-",
-   "category": "BALANCE_OTHER",
-   "description": "Geleistete Anzahlungen auf den Erwerb eines Geschäfts- oder Firmenwerts (Goodwill). Dieses Konto erfasst Vorauszahlungen im Rahmen von Unternehmenskäufen, bevor der endgültige Kaufpreis feststeht oder der Übergang vollzogen ist. Nach Abschluss des Erwerbs wird der Betrag auf das endgültige Goodwill-Konto umgebucht.",
-   "fitsFor": [
-    "Anzahlung Unternehmenskauf",
-    "Vorauszahlung Geschäftswert-Erwerb",
-    "Kaufpreisanzahlung Firmenkauf",
-    "Escrow-Zahlung Unternehmensübernahme",
-    "Teilzahlung Praxiskauf"
-   ],
-   "notFor": [
-    "Geschäfts- oder Firmenwert endgültig (0035)",
-    "Anzahlung Grundstücke (0079)",
-    "Beteiligungen (0500)",
-    "Wertpapiere (0520)",
-    "Darlehen (0630)"
-   ],
-   "automatic": true
   },
   {
    "number": "0039",
@@ -600,27 +579,6 @@
    "automatic": false
   },
   {
-   "number": "0120",
-   "name": "Geschäfts-",
-   "category": "BALANCE_OTHER",
-   "description": "Geschäftsbauten und Betriebsgebäude auf eigenen Grundstücken im Anlagevermögen. Dieses Konto erfasst den Gebäudewert von betrieblich genutzten Immobilien wie Bürogebäude, Lagerhallen oder Werkstätten. Die planmäßige Abschreibung richtet sich nach der betriebsgewöhnlichen Nutzungsdauer gemäß AfA-Tabelle.",
-   "fitsFor": [
-    "Bürogebäude auf eigenem Grundstück",
-    "Lagerhalle Betriebsgelände",
-    "Werkstattgebäude",
-    "Verwaltungsgebäude Firmensitz",
-    "Produktionsgebäude eigener Grund"
-   ],
-   "notFor": [
-    "Grundstückswert Boden (0085)",
-    "Geschäftsbauten auf fremdem Grund (0165)",
-    "Wohnbauten (0140)",
-    "Technische Anlagen (0200)",
-    "Gebäudeabschreibung (4831)"
-   ],
-   "automatic": true
-  },
-  {
    "number": "0129",
    "name": "Anzahlg. auf Bauten eigen. Grundstücken",
    "category": "BALANCE_OTHER",
@@ -997,27 +955,6 @@
     "Reparatur Gebäude (4260)"
    ],
    "automatic": false
-  },
-  {
-   "number": "0180",
-   "name": "Geschäfts-",
-   "category": "BALANCE_OTHER",
-   "description": "Geschäfts- oder Firmenwert (Goodwill) aus dem entgeltlichen Erwerb eines Unternehmens oder Teilbetriebs. Der Geschäftswert repräsentiert den Mehrwert, der über den Substanzwert der einzelnen Vermögensgegenstände hinaus gezahlt wurde. Er wird planmäßig über die betriebsgewöhnliche Nutzungsdauer (handelsrechtlich max. 10 Jahre, steuerlich 15 Jahre) abgeschrieben.",
-   "fitsFor": [
-    "Goodwill aus Unternehmenskauf",
-    "Firmenwert Praxisübernahme",
-    "Geschäftswert Einzelhandelsübernahme",
-    "Goodwill aus Betriebserwerb",
-    "Firmenwert Kundenstamm-Erwerb"
-   ],
-   "notFor": [
-    "Anzahlung Geschäftswert (0038)",
-    "Verschmelzungsmehrwert (0040)",
-    "Beteiligungen (0500)",
-    "Konzessionen (0010)",
-    "Abschreibung Firmenwert (4882)"
-   ],
-   "automatic": true
   },
   {
    "number": "0189",
@@ -15888,27 +15825,6 @@
     "Rohstoffeinkauf (3000)"
    ],
    "automatic": false
-  },
-  {
-   "number": "3970",
-   "name": "Bestand Roh-",
-   "category": "EXPENSE",
-   "description": "Bestandsveränderungen bei Roh-, Hilfs- und Betriebsstoffen. Erfasst die Differenz zwischen Anfangs- und Endbestand der Rohstoffe zum Bilanzstichtag. Bestandsmehrungen mindern den Materialaufwand, Bestandsminderungen erhöhen ihn. Grundlage ist die Inventur zum Stichtag.",
-   "fitsFor": [
-    "Bestandserhöhung Rohstoffe Inventur",
-    "Bestandsminderung Hilfsstoffe",
-    "Bestandsveränderung Betriebsstoffe",
-    "Inventurdifferenz Rohstoffe",
-    "Bewertungsänderung Rohstofflager"
-   ],
-   "notFor": [
-    "Wareneinkauf Rohstoffe (3400)",
-    "Bestandsveränderung fertige Erzeugnisse (4800)",
-    "Abschreibung UV (4882)",
-    "Materialverbrauch direkt (3400)",
-    "Bestandsveränderung Handelswaren (3960)"
-   ],
-   "automatic": true
   },
   {
    "number": "3980",
