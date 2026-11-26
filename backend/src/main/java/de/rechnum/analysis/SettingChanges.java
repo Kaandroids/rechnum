@@ -45,6 +45,29 @@ class SettingChanges {
             Map<String, @Nullable String> before,
             Map<String, @Nullable String> after,
             UUID userId) {
+        record(action, siteId, null, before, after, userId);
+    }
+
+    /**
+     * Records a change of one of the organization's copies of a chart (#456, #457), by that copy: the change log and
+     * the audit entry name it, so a change of an account says in which copy.
+     */
+    void recordForCopy(
+            String action,
+            UUID copyId,
+            Map<String, @Nullable String> before,
+            Map<String, @Nullable String> after,
+            UUID userId) {
+        record(action, null, copyId, before, after, userId);
+    }
+
+    private void record(
+            String action,
+            @Nullable UUID siteId,
+            @Nullable UUID copyId,
+            Map<String, @Nullable String> before,
+            Map<String, @Nullable String> after,
+            UUID userId) {
         var fields = new ArrayList<String>();
         var names = new LinkedHashSet<String>(before.keySet());
         names.addAll(after.keySet());
@@ -52,12 +75,12 @@ class SettingChanges {
             var was = blank(before.get(field));
             var is = blank(after.get(field));
             if (!Objects.equals(was, is)) {
-                insert(action, siteId, field, was, is, userId);
+                insert(action, siteId, copyId, field, was, is, userId);
                 fields.add(field);
             }
         }
         if (!fields.isEmpty()) {
-            audit(action, siteId, fields, userId);
+            audit(action, siteId, copyId, fields, userId);
         }
     }
 
@@ -70,38 +93,37 @@ class SettingChanges {
     void recordHeadOffice(@Nullable UUID previous, UUID next, UUID userId) {
         var action = "organization.head_office_changed";
         if (previous != null) {
-            insert(action, previous, "headOffice", "true", null, userId);
+            insert(action, previous, null, "headOffice", "true", null, userId);
         }
-        insert(action, next, "headOffice", null, "true", userId);
-        audit(action, next, List.of("headOffice"), userId);
+        insert(action, next, null, "headOffice", null, "true", userId);
+        audit(action, next, null, List.of("headOffice"), userId);
     }
 
     private void insert(
             String action,
             @Nullable UUID siteId,
+            @Nullable UUID copyId,
             String field,
             @Nullable String before,
             @Nullable String after,
             UUID userId) {
         jdbc.sql("""
                         insert into organization_setting_changes
-                            (tenant_id, action, site_id, field, before, after, changed_by)
-                        values (?, ?, ?, ?, ?, ?, ?)""")
-                .params(member.organizationId(), action, siteId, field, before, after, userId)
+                            (tenant_id, action, site_id, chart_copy_id, field, before, after, changed_by)
+                        values (?, ?, ?, ?, ?, ?, ?, ?)""")
+                .params(member.organizationId(), action, siteId, copyId, field, before, after, userId)
                 .update();
     }
 
-    private void audit(String action, @Nullable UUID siteId, List<String> fields, UUID userId) {
+    private void audit(String action, @Nullable UUID siteId, @Nullable UUID copyId, List<String> fields, UUID userId) {
         var organizationId = member.organizationId();
+        var target = siteId != null
+                ? new AuditEvent.Target("site", siteId)
+                : copyId != null
+                        ? new AuditEvent.Target("chart_copy", copyId)
+                        : new AuditEvent.Target("organization", organizationId);
         events.publishEvent(new AuditEvent(
-                organizationId,
-                userId,
-                member.role(),
-                action,
-                new AuditEvent.Target(
-                        siteId == null ? "organization" : "site", siteId == null ? organizationId : siteId),
-                null,
-                Map.of("fields", List.copyOf(fields))));
+                organizationId, userId, member.role(), action, target, null, Map.of("fields", List.copyOf(fields))));
     }
 
     private static @Nullable String blank(@Nullable String value) {

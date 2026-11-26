@@ -544,6 +544,194 @@ paths:
         \ its own"
       tags:
       - charts
+    post:
+      operationId: addAccount
+      parameters:
+      - in: path
+        name: copyId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAccount"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChartAccount"
+          description: The account
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No four-digit number, or texts the analysis could not read"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: A number the copy has already
+      summary: "Add an account of the copy's own, with a free four-digit number"
+      tags:
+      - charts
+  /api/organizations/current/charts/copies/{copyId}/accounts/{number}:
+    delete:
+      operationId: removeAccount
+      parameters:
+      - in: path
+        name: copyId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: number
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Removed
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "A standard account, which is marked as not used instead"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy or account
+      summary: Remove an account of the copy's own; invoices that use it keep it
+      tags:
+      - charts
+    put:
+      operationId: changeAccount
+      parameters:
+      - in: path
+        name: copyId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: number
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountTexts"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChartAccount"
+          description: The account as the copy reads it
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "A name or description blank or too long, a category not of\
+            \ the chart, or examples too many"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy or account
+      summary: Change an account of a copy; a standard one keeps only what differs
+        from the standard
+      tags:
+      - charts
+  /api/organizations/current/charts/copies/{copyId}/accounts/{number}/changes:
+    delete:
+      operationId: resetAccount
+      parameters:
+      - in: path
+        name: copyId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: number
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChartAccount"
+          description: The account
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy or standard account
+      summary: Set a changed standard account of a copy back to the standard
+      tags:
+      - charts
+  /api/organizations/current/charts/copies/{copyId}/accounts/{number}/unused:
+    put:
+      operationId: useAccount
+      parameters:
+      - in: path
+        name: copyId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: number
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Unused"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChartAccount"
+          description: The account
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such copy or account
+      summary: Mark an account of a copy as used or not; one not used is never proposed
+      tags:
+      - charts
   /api/organizations/current/charts/standards/{chart}/accounts:
     get:
       operationId: readStandardAccounts
@@ -1752,6 +1940,29 @@ components:
           - "null"
       required:
       - email
+    AccountTexts:
+      type: object
+      properties:
+        category:
+          type: string
+        description:
+          type: string
+        fitsFor:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+        notFor:
+          type: array
+          items:
+            type: string
+      required:
+      - category
+      - description
+      - fitsFor
+      - name
+      - notFor
     AnalysisResult:
       type: object
       properties:
@@ -2839,6 +3050,32 @@ components:
       - joinedAt
       - role
       - userId
+    NewAccount:
+      type: object
+      properties:
+        category:
+          type: string
+        description:
+          type: string
+        fitsFor:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+        notFor:
+          type: array
+          items:
+            type: string
+        number:
+          type: string
+      required:
+      - category
+      - description
+      - fitsFor
+      - name
+      - notFor
+      - number
     NewChart:
       type: object
       properties:
@@ -3315,6 +3552,13 @@ components:
       - defaultAverage
       - defaultMinimum
       - minimum
+    Unused:
+      type: object
+      properties:
+        unused:
+          type: boolean
+      required:
+      - unused
     UserOrganization:
       type: object
       properties:
