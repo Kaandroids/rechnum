@@ -142,7 +142,13 @@ export interface AccountDialogData {
             (input)="description.set($any($event.target).value)"
           ></textarea>
         </ui-form-field>
-        <ui-form-field label="Fits for" i18n-label hint="One example a line." i18n-hint>
+        <ui-form-field
+          label="Fits for"
+          i18n-label
+          hint="One example a line."
+          i18n-hint
+          [error]="examplesError(fitsFor())"
+        >
           <textarea
             uiTextarea
             data-field="fits-for"
@@ -156,6 +162,7 @@ export interface AccountDialogData {
           i18n-label
           hint="One example a line, with the right account in brackets, such as „Printer (0420)“."
           i18n-hint
+          [error]="examplesError(notFor())"
         >
           <textarea
             uiTextarea
@@ -226,6 +233,15 @@ export class AccountDialog {
       : null,
   );
 
+  // As many and as long as the analysis reads them, as the server takes them.
+  protected examplesError(text: string): string | null {
+    const examples = lines(text);
+    return this.tried() &&
+      (examples.length > MOST_EXAMPLES || examples.some((example) => example.length > 300))
+      ? $localize`At most ${MOST_EXAMPLES}:most: examples of up to 300 characters each.`
+      : null;
+  }
+
   protected async submit(): Promise<void> {
     if (this.saving()) {
       return;
@@ -237,7 +253,11 @@ export class AccountDialog {
         ? 'name'
         : this.descriptionError()
           ? 'description'
-          : null;
+          : this.examplesError(this.fitsFor())
+            ? 'fits-for'
+            : this.examplesError(this.notFor())
+              ? 'not-for'
+              : null;
     if (invalid) {
       this.host.nativeElement.querySelector<HTMLElement>(`[data-field="${invalid}"]`)?.focus();
       return;
@@ -260,6 +280,8 @@ export class AccountDialog {
     }
   }
 }
+
+const MOST_EXAMPLES = 30;
 
 // One example a line; blank lines are none.
 function lines(text: string): string[] {
