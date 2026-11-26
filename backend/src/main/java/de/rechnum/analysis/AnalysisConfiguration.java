@@ -25,7 +25,8 @@ class AnalysisConfiguration {
         var model = properties.analysis().model();
         return switch (model.provider()) {
             case RECORDED -> new StandInEmbeddings();
-            case GEMINI -> GeminiEmbeddings.configured(model);
+            // With the credentials of the environment, as the model.
+            case GEMINI -> GeminiEmbeddings.configured(model, null);
         };
     }
 

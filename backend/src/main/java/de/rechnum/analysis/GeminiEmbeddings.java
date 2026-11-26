@@ -41,14 +41,15 @@ final class GeminiEmbeddings implements TextEmbeddings {
     /**
      * In the EU, in the project the settings name.
      *
+     * @param credentials null for the credentials of the environment
      * @throws IllegalStateException if it is missing
      */
-    static GeminiEmbeddings configured(Model settings) {
+    static GeminiEmbeddings configured(Model settings, @Nullable GoogleCredentials credentials) {
         return new GeminiEmbeddings(
                 GeminiModel.project(settings),
                 GeminiModel.LOCATION,
                 GeminiModel.ENDPOINT,
-                null,
+                credentials,
                 GeminiModel.TIMEOUT,
                 FIRST_PAUSE);
     }
