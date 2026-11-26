@@ -81,6 +81,11 @@
         <source>Before</source>
       </segment>
     </unit>
+    <unit id="1226500429260248902">
+      <segment>
+        <source><ph id="0" equiv="name" disp="next.name"/> becomes the head office.</source>
+      </segment>
+    </unit>
     <unit id="1237774627445812591">
       <segment>
         <source>Cannot be analysed: the file is too large or too complex.</source>
@@ -4456,6 +4461,11 @@
     <unit id="9030721384671493809">
       <segment>
         <source>No documents match these filters.</source>
+      </segment>
+    </unit>
+    <unit id="9038014180021770464">
+      <segment>
+        <source>Invoices to this address will then no longer count as addressed to your company.</source>
       </segment>
     </unit>
     <unit id="9038296584036732466">

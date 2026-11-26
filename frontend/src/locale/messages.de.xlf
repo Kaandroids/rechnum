@@ -96,6 +96,12 @@
         <target>Vorher</target>
       </segment>
     </unit>
+    <unit id="1226500429260248902">
+      <segment state="translated">
+        <source><ph id="0" equiv="name" disp="next.name"/> becomes the head office.</source>
+        <target><ph id="0" equiv="name" disp="next.name"/> wird der Hauptsitz.</target>
+      </segment>
+    </unit>
     <unit id="1237774627445812591">
       <segment state="translated">
         <source>Cannot be analysed: the file is too large or too complex.</source>
@@ -5314,6 +5320,12 @@
       <segment state="translated">
         <source>No documents match these filters.</source>
         <target>Keine Belege passen zu diesen Filtern.</target>
+      </segment>
+    </unit>
+    <unit id="9038014180021770464">
+      <segment state="translated">
+        <source>Invoices to this address will then no longer count as addressed to your company.</source>
+        <target>Rechnungen an diese Anschrift gelten dann nicht mehr als an Ihre Firma gerichtet.</target>
       </segment>
     </unit>
     <unit id="9038296584036732466">
