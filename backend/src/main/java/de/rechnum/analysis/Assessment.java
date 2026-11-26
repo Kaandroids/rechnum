@@ -179,7 +179,13 @@ class Assessment implements AnalysisStep {
         }
 
         if (amounts != null) {
-            for (var value : ((Map<String, Map<String, Object>>) amounts.get("values")).values()) {
+            for (var judged : ((Map<String, Map<String, Object>>) amounts.get("values")).entrySet()) {
+                // TODO(#451): count the positions too, once the invoice window shows them and a person can correct
+                // them (#452); until then a doubt of theirs would hold an invoice with nothing on screen to act on.
+                if (judged.getKey().startsWith("positions")) {
+                    continue;
+                }
+                var value = judged.getValue();
                 // A computed value has no confidence of its own: only its doubts count.
                 judgedValues.add(
                         new Judged((Integer) value.getOrDefault("confidence", -1), (List<String>) value.get("doubts")));
@@ -238,17 +244,16 @@ class Assessment implements AnalysisStep {
                 value.put("confidence", confidence.asInt());
                 doubts.addAll(belowMinimum(confidence.asInt(), thresholds));
                 // As call A's values: printed and not found on the document is a doubt of its own. Not the supply's
-                // description, which call B may sum up from the item lines' own words: it need not stand as one text.
-                switch (path.equals("supply.description")
-                        ? ""
-                        : places.path(path).path("status").asString("")) {
+                // description, which call B may sum up from the item lines' own words, nor a position's, which call C
+                // joins from the lines it wraps over: neither need stand as one text.
+                var joined = joined(path);
+                switch (joined ? "" : places.path(path).path("status").asString("")) {
                     case "NOT_FOUND" -> doubts.add(Doubt.NOT_ON_THE_DOCUMENT.name());
                     case "NO_TEXT" -> doubts.add(Doubt.PAGE_WITHOUT_TEXT.name());
                     // Typed by a person (ADR 0045): not looked for on the document.
                     case ReadingCorrections.BY_A_PERSON -> {}
                     case "FOUND", "" -> {
-                        if (!path.equals("supply.description")
-                                && !places.path(path).has("status")) {
+                        if (!joined && !places.path(path).has("status")) {
                             // As for call A's values: a value locate gave no place for is not taken as found.
                             throw new NoPlace(path);
                         }
@@ -274,6 +279,10 @@ class Assessment implements AnalysisStep {
         result.put("values", judged);
         result.put("checks", findings);
         return result;
+    }
+
+    private static boolean joined(String path) {
+        return path.equals("supply.description") || path.matches("positions\\[\\d+]\\.description");
     }
 
     /** Null for a value that is not printed: there is nothing to judge, and nothing is made up for it. */
