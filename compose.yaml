@@ -4,7 +4,12 @@
 # shows every emailed link, so they must not be reachable from the local network.
 services:
   postgres:
-    image: postgres:18.6-alpine
+    # PostgreSQL with pgvector, for the vector search of account assignment (ADR 0054). By digest: the
+    # tag is built again on each PostgreSQL 18 release, which the tests would then take unseen.
+    # A volume from before pgvector (#453) needs it once, as the superuser, before the backend starts:
+    #   docker compose exec postgres psql -U rechnum -c 'create extension vector' -c 'reindex database rechnum'
+    # The reindex as the image moved from musl to glibc, which sorts text otherwise.
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
     # Spring Boot would connect as the superuser below; the local profile connects with the roles
     # of ADR 0020 instead.
     labels:
