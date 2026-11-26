@@ -102,7 +102,27 @@ class AccountingSettingsTest {
         assertThat(lines.get("main").asInt()).isEqualTo(2);
         assertThat(changes("organization.lines_of_business_changed"))
                 .containsExactly(
-                        "linesOfBusiness:->WHOLESALE, Fahrrad werkstatt, ONLINE_RETAIL", "main:->ONLINE_RETAIL");
+                        "linesOfBusiness:->WHOLESALE, \"Fahrrad werkstatt\", ONLINE_RETAIL", "main:->ONLINE_RETAIL");
+    }
+
+    // Own words apart from the codes: "Retail" in own words is not RETAIL, and a code changed to its own name is a
+    // change the change log and the audit log say. Any space is one, a no-break one too.
+    @Test
+    void ownWordsAreApartFromTheCodes() {
+        assertThat(put(owner, LINES, "{\"lines\": [{\"code\": \"RETAIL\"}, {\"own\": \"Retail\"}]}"))
+                .hasStatusOk();
+        assertThat(put(owner, LINES, "{\"lines\": [{\"own\": \"RETAIL\"}]}")).hasStatusOk();
+
+        assertThat(changes("organization.lines_of_business_changed"))
+                .contains("linesOfBusiness:RETAIL, \"Retail\">\"RETAIL\"", "main:RETAIL>\"RETAIL\"");
+        assertThat(AuditTrail.actions(superuser, organization))
+                .filteredOn("organization.lines_of_business_changed"::equals)
+                .hasSize(2);
+        assertThat(put(
+                        owner,
+                        LINES,
+                        "{\"lines\": [{\"own\": \"Fahrrad\u00a0werkstatt\"}, {\"own\": \"fahrrad werkstatt\"}]}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     // Without one named, the first is the main; with none, there is none.
