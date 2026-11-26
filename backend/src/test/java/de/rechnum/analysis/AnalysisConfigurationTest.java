@@ -63,8 +63,8 @@ class AnalysisConfigurationTest {
     void embedsAsTheModelIsAsked() {
         assertThat(configuration.textEmbeddings(with(new Model(Provider.RECORDED, null, null))))
                 .isInstanceOf(StandInEmbeddings.class);
-        assertThat(configuration
-                        .textEmbeddings(with(new Model(Provider.GEMINI, "rechnum", "gemini-3.5-flash-lite")))
+        assertThat(GeminiEmbeddings.configured(
+                                new Model(Provider.GEMINI, "rechnum", "gemini-3.5-flash-lite"), CREDENTIALS)
                         .name())
                 .isEqualTo("gemini-embedding-2");
         // Without a project, the same clear refusal as the model's, whichever is made first.
