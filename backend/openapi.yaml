@@ -2038,8 +2038,8 @@ components:
       properties:
         name:
           type: string
-          maxLength: 200
-          minLength: 0
+          description: "1 to 80 characters, its spaces written as one; once among\
+            \ the copies"
       required:
       - name
     CopySummary:
@@ -2873,8 +2873,8 @@ components:
           - null
         name:
           type: string
-          maxLength: 200
-          minLength: 0
+          description: "1 to 80 characters, its spaces written as one; once among\
+            \ the copies"
       required:
       - name
     NewLinesOfBusiness:
