@@ -73,6 +73,13 @@ class SiteSettingsTest {
         assertThat(AuditTrail.actions(superuser, organization))
                 .filteredOn("organization.site_added"::equals)
                 .hasSize(2);
+        // Empty parts and not being the head office say nothing: only what the site has is a change.
+        assertThat(lastEntry("organization.site_added"))
+                .isEqualTo(json.readTree(
+                        "{\"old\": null, \"new\": {\"fields\": [\"name\", \"street\", \"postcode\", \"city\"]}}"));
+        add(owner, "Büro", "", "", "");
+        assertThat(lastEntry("organization.site_added"))
+                .isEqualTo(json.readTree("{\"old\": null, \"new\": {\"fields\": [\"name\"]}}"));
     }
 
     @Test
@@ -92,6 +99,12 @@ class SiteSettingsTest {
         assertThat(sites.get(1).get("headOffice").asBoolean()).isFalse();
         assertThat(lastEntry("organization.head_office_changed"))
                 .isEqualTo(json.readTree("{\"old\": null, \"new\": {\"fields\": [\"headOffice\"]}}"));
+        // The change log says which was the head office before, and which is it now.
+        assertThat(superuser.sql("""
+                                select s.name || ':' || coalesce(c.before, '-') || '>' || coalesce(c.after, '-')
+                                from organization_setting_changes c join organization_sites s on s.id = c.site_id
+                                where c.action = 'organization.head_office_changed' and c.tenant_id = ? order by s.name""").param(organization).query(String.class).list())
+                .containsExactly("Lager Hamburg:->true", "Muster GmbH:true>-");
     }
 
     // While any site is left, one is the head office: the oldest left takes the place of the one removed.

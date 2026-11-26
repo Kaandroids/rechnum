@@ -117,6 +117,29 @@ class TaxIdSettingsTest {
         assertThat(change(owner, null, "2893081508152")).hasStatusOk();
     }
 
+    // One change at a time per organization: a change waits for one under way and reads what it left.
+    @Test
+    void aChangeWaitsForOneUnderWay() throws Exception {
+        superuser.sql("begin").update();
+        superuser
+                .sql("select pg_advisory_xact_lock(hashtextextended('tax-ids:' || cast(? as text), 0))")
+                .param(organization)
+                .query((row, number) -> 0)
+                .single();
+        var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            var later = pool.submit(() -> change(owner, "DE123456788", null));
+            // Long enough for the change to go through, were it not held.
+            Thread.sleep(500);
+            assertThat(later.isDone()).isFalse();
+            superuser.sql("commit").update();
+            assertThat(later.get(30, java.util.concurrent.TimeUnit.SECONDS)).hasStatusOk();
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(read(viewer).get("vatId").asString()).isEqualTo("DE123456788");
+    }
+
     private JsonNode read(Member member) {
         return json.readTree(mvc.get()
                 .uri(TAX_IDS)
