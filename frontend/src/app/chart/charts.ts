@@ -6,7 +6,9 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   LOCALE_ID,
   signal,
 } from '@angular/core';
@@ -16,6 +18,7 @@ import { Charts as ChartList, ChartsService, OrganizationChart, SettingsService 
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { Organizations } from '../organization/organizations';
 import { ROUND_OVERLAY_PANE, UiAlert, UiButton, UiHeading } from '../ui';
+import { focusOnceDrawn } from '../ui/focus';
 import { CopyNameDialog, CopyNameData } from './copy-name-dialog';
 import { standardName } from './chart-format';
 
@@ -44,7 +47,9 @@ import { standardName } from './chart-format';
         <ui-alert class="max-w-2xl" i18n
           >The charts of accounts could not be loaded. Please try again in a few minutes.</ui-alert
         >
-        <button uiButton="secondary" type="button" (click)="load()" i18n>Try again</button>
+        <button id="retry-charts" uiButton="secondary" type="button" (click)="retry()" i18n>
+          Try again
+        </button>
       </div>
     } @else if (charts(); as charts) {
       <section aria-labelledby="standards-heading" class="flex max-w-4xl flex-col gap-3">
@@ -167,6 +172,8 @@ export class Charts {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly locale = inject(LOCALE_ID);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
   protected readonly charts = signal<ChartList | null>(null);
@@ -178,7 +185,11 @@ export class Charts {
     void this.load();
   }
 
-  protected async load(): Promise<void> {
+  protected retry(): void {
+    void this.load(true);
+  }
+
+  private async load(focusing = false): Promise<void> {
     this.failed.set(false);
     this.charts.set(null);
     try {
@@ -186,14 +197,24 @@ export class Charts {
         firstValueFrom(this.api.listCharts()),
         firstValueFrom(this.settings.readChart()),
       ]);
-      if (!this.destroyRef.destroyed) {
-        this.charts.set(charts);
-        this.chartInUse.set(inUse);
+      if (this.destroyRef.destroyed) {
+        return;
       }
+      this.charts.set(charts);
+      this.chartInUse.set(inUse);
     } catch {
-      if (!this.destroyRef.destroyed) {
-        this.failed.set(true);
+      if (this.destroyRef.destroyed) {
+        return;
       }
+      this.failed.set(true);
+    }
+    // The button tried again is gone: focus goes to what replaced it.
+    if (focusing) {
+      focusOnceDrawn(
+        this.host.nativeElement,
+        this.failed() ? '#retry-charts' : '#charts-heading',
+        this.injector,
+      );
     }
   }
 
