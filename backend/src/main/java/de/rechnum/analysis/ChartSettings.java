@@ -59,12 +59,8 @@ class ChartSettings {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only SKR 03 can be chosen for now");
         }
         var organizationId = member.organizationId();
-        // One change at a time per organization, each reading what the one before left (GoBD), as the tax ids.
-        jdbc.sql("select pg_advisory_xact_lock(hashtextextended('chart:' || cast(? as text), 0))")
-                .param(organizationId)
-                .query((row, number) -> 0)
-                .single();
-        // Held, so a copy deleted at the same moment is not chosen: the foreign key refuses it otherwise.
+        // The charts' lock: a copy is not deleted while it is chosen, and a change reads what the one before left.
+        copies.lock();
         var copy = copyId == null ? null : copies.held(copyId);
         var before = inUse(organizationId);
         if (before.chart() == chart

@@ -10,9 +10,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
@@ -46,28 +48,24 @@ class ChartCopies {
     /** The standards, the ones rechnum has a standard of offered, and the organization's copies by name. */
     @Transactional(readOnly = true)
     Charts list() {
-        var standardsShown = List.of(
-                new StandardSummary(
-                        Chart.SKR03, true, standards.skr03().accounts().size()),
-                new StandardSummary(Chart.SKR04, false, 0));
-        var copies = jdbc.sql("""
-                        select c.id, c.name, c.standard,
-                            count(a.number) filter (where not a.own and a.name is not null) as changed,
-                            count(a.number) filter (where a.own) as own,
-                            count(a.number) filter (where a.unused) as unused
-                        from chart_copies c left join chart_copy_accounts a on a.copy_id = c.id
-                        where c.tenant_id = ?
-                        group by c.id order by lower(c.name)""")
+        return new Charts(
+                List.of(
+                        new StandardSummary(
+                                Chart.SKR03, true, standards.skr03().accounts().size()),
+                        new StandardSummary(Chart.SKR04, false, 0)),
+                copies(null));
+    }
+
+    /**
+     * One change of the charts at a time per organization, choosing the one in use too, each reading what the one
+     * before left (GoBD): a copy chosen while it is deleted, or renamed twice at once, would leave the change log
+     * saying what never held.
+     */
+    void lock() {
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended('chart:' || cast(? as text), 0))")
                 .param(member.organizationId())
-                .query((row, number) -> new CopySummary(
-                        row.getObject("id", UUID.class),
-                        row.getString("name"),
-                        Chart.valueOf(row.getString("standard")),
-                        row.getInt("changed"),
-                        row.getInt("own"),
-                        row.getInt("unused")))
-                .list();
-        return new Charts(standardsShown, copies);
+                .query((row, number) -> 0)
+                .single();
     }
 
     /**
@@ -83,6 +81,7 @@ class ChartCopies {
         }
         var written = name(name);
         var organizationId = member.organizationId();
+        lock();
         var standard = fromCopy == null ? offered(fromStandard) : held(fromCopy).standard();
         UUID id;
         try {
@@ -113,8 +112,9 @@ class ChartCopies {
      */
     @Transactional
     CopySummary rename(UUID id, String name, UUID userId) {
-        var before = held(id);
         var written = name(name);
+        lock();
+        var before = held(id);
         if (!before.name().equals(written)) {
             try {
                 jdbc.sql("update chart_copies set name = ? where tenant_id = ? and id = ?")
@@ -135,6 +135,7 @@ class ChartCopies {
      */
     @Transactional
     void delete(UUID id, UUID userId) {
+        lock();
         var copy = held(id);
         var inUse = jdbc.sql("select count(*) from organization_charts where tenant_id = ? and copy_id = ?")
                         .params(member.organizationId(), id)
@@ -160,66 +161,94 @@ class ChartCopies {
      */
     @Transactional(readOnly = true)
     List<ChartAccount> standardAccounts(Chart chart) {
-        if (chart != Chart.SKR03) {
-            throw refused(HttpStatus.NOT_FOUND, "No standard of " + chart + " yet");
-        }
-        return standards.skr03().accounts().stream()
+        return standard(chart).accounts().stream()
                 .map(account -> account(account, null))
                 .toList();
     }
 
     /**
-     * A copy's accounts: the standard's, each as the copy changed it, and the copy's own, by number.
+     * A copy's accounts: its standard's, each as the copy changed it, and the copy's own, by number.
      *
      * @throws ResponseStatusException 404 for no such copy
      */
     @Transactional(readOnly = true)
     List<ChartAccount> copyAccounts(UUID id) {
-        held(id);
+        var copy = held(id);
         var differences = new LinkedHashMap<String, Difference>();
         jdbc.sql("""
                         select number, name, category, description, fits_for, not_for, own, unused
                         from chart_copy_accounts where tenant_id = ? and copy_id = ?""")
                 .params(member.organizationId(), id)
-                .query((row, number) -> differences.put(row.getString("number"), difference(row)))
-                .list();
+                .query((row, number) -> Map.entry(row.getString("number"), difference(row)))
+                .list()
+                .forEach(entry -> differences.put(entry.getKey(), entry.getValue()));
         var accounts = new ArrayList<ChartAccount>();
-        for (var account : standards.skr03().accounts()) {
+        for (var account : standard(copy.standard()).accounts()) {
             accounts.add(account(account, differences.remove(account.number())));
         }
+        // What is left is the copy's own; a change of an account a new standard version no longer has goes with it.
         for (var own : differences.entrySet()) {
             var difference = own.getValue();
+            if (!difference.own()) {
+                continue;
+            }
             accounts.add(new ChartAccount(
                     own.getKey(),
-                    difference.name(),
-                    difference.category(),
-                    difference.description(),
-                    difference.fitsFor() == null ? List.of() : difference.fitsFor(),
-                    difference.notFor() == null ? List.of() : difference.notFor(),
+                    Objects.requireNonNull(difference.name()),
+                    Objects.requireNonNull(difference.category()),
+                    Objects.requireNonNull(difference.description()),
+                    Objects.requireNonNullElse(difference.fitsFor(), List.of()),
+                    Objects.requireNonNullElse(difference.notFor(), List.of()),
                     false,
                     false,
                     true,
                     difference.unused()));
         }
-        accounts.sort(java.util.Comparator.comparing(ChartAccount::number));
+        accounts.sort(Comparator.comparing(ChartAccount::number));
         return accounts;
     }
 
     /** The copy as the organization holds it. @throws ResponseStatusException 404 for none */
-    CopySummary held(UUID id) {
-        return jdbc.sql("select id, name, standard from chart_copies where tenant_id = ? and id = ?")
+    Held held(UUID id) {
+        return jdbc.sql("select name, standard from chart_copies where tenant_id = ? and id = ?")
                 .params(member.organizationId(), id)
-                .query((row, number) ->
-                        new CopySummary(id, row.getString("name"), Chart.valueOf(row.getString("standard")), 0, 0, 0))
+                .query((row, number) -> new Held(id, row.getString("name"), Chart.valueOf(row.getString("standard"))))
                 .optional()
                 .orElseThrow(() -> refused(HttpStatus.NOT_FOUND, "No such copy"));
     }
 
+    // The organization's copies by name, or the one asked for.
+    private List<CopySummary> copies(@Nullable UUID only) {
+        return jdbc.sql("""
+                        select c.id, c.name, c.standard,
+                            count(a.number) filter (where not a.own and coalesce(a.name, a.category, a.description,
+                                cast(a.fits_for as text), cast(a.not_for as text)) is not null) as changed,
+                            count(a.number) filter (where a.own) as own,
+                            count(a.number) filter (where a.unused) as unused
+                        from chart_copies c left join chart_copy_accounts a on a.copy_id = c.id
+                        where c.tenant_id = ? and (cast(? as uuid) is null or c.id = ?)
+                        group by c.id order by lower(c.name)""")
+                .params(member.organizationId(), only, only)
+                .query((row, number) -> new CopySummary(
+                        row.getObject("id", UUID.class),
+                        row.getString("name"),
+                        Chart.valueOf(row.getString("standard")),
+                        row.getInt("changed"),
+                        row.getInt("own"),
+                        row.getInt("unused")))
+                .list();
+    }
+
     private CopySummary summary(UUID id) {
-        return list().copies().stream()
-                .filter(copy -> copy.id().equals(id))
-                .findFirst()
-                .orElseThrow();
+        return copies(id).getFirst();
+    }
+
+    // The standard of a chart rechnum ships. @throws ResponseStatusException 404 for one it has none of yet
+    private StandardChart standard(Chart chart) {
+        if (chart != Chart.SKR03) {
+            throw refused(HttpStatus.NOT_FOUND, "No standard of " + chart + " yet");
+        }
+        return standards.skr03();
     }
 
     private static Chart offered(Chart chart) {
@@ -230,25 +259,32 @@ class ChartCopies {
     }
 
     private static String name(String name) {
-        var written = name == null ? "" : name.replaceAll("(?U)\\s+", " ").strip();
-        if (written.isEmpty() || written.length() > 80) {
+        var written = name == null ? "" : OwnWords.written(name);
+        if (!OwnWords.fits(written, 80)) {
             throw refused(HttpStatus.BAD_REQUEST, "A name of 1 to 80 characters");
         }
         return written;
     }
 
-    // The standard's account, with what a copy changed of it.
+    // The standard's account, with what a copy changed of it, part by part: a part not set is the standard's.
     private static ChartAccount account(StandardChart.Account account, @Nullable Difference difference) {
-        var changed = difference != null && difference.name() != null;
         return new ChartAccount(
                 account.number(),
-                changed ? difference.name() : account.name(),
-                changed && difference.category() != null ? difference.category() : account.category(),
-                changed && difference.description() != null ? difference.description() : account.description(),
-                changed && difference.fitsFor() != null ? difference.fitsFor() : account.fitsFor(),
-                changed && difference.notFor() != null ? difference.notFor() : account.notFor(),
+                difference == null ? account.name() : Objects.requireNonNullElse(difference.name(), account.name()),
+                difference == null
+                        ? account.category()
+                        : Objects.requireNonNullElse(difference.category(), account.category()),
+                difference == null
+                        ? account.description()
+                        : Objects.requireNonNullElse(difference.description(), account.description()),
+                difference == null
+                        ? account.fitsFor()
+                        : Objects.requireNonNullElse(difference.fitsFor(), account.fitsFor()),
+                difference == null
+                        ? account.notFor()
+                        : Objects.requireNonNullElse(difference.notFor(), account.notFor()),
                 account.automatic(),
-                changed,
+                difference != null && difference.changed(),
                 false,
                 difference != null && difference.unused());
     }
@@ -260,6 +296,7 @@ class ChartCopies {
                 row.getString("description"),
                 texts(row.getArray("fits_for")),
                 texts(row.getArray("not_for")),
+                row.getBoolean("own"),
                 row.getBoolean("unused"));
     }
 
@@ -277,7 +314,17 @@ class ChartCopies {
             @Nullable String description,
             @Nullable List<String> fitsFor,
             @Nullable List<String> notFor,
-            boolean unused) {}
+            boolean own,
+            boolean unused) {
+
+        // A part of the standard's account it says otherwise; only not used is no change of it.
+        boolean changed() {
+            return name != null || category != null || description != null || fitsFor != null || notFor != null;
+        }
+    }
+
+    /** A copy as it is held: what a change of it needs to know. */
+    record Held(UUID id, String name, Chart standard) {}
 
     /** rechnum's standards; one is offered once rechnum has a standard of it (ADR 0055). */
     record StandardSummary(Chart chart, boolean offered, int accounts) {}

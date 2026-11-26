@@ -60,8 +60,9 @@ create policy chart_copy_accounts_update on chart_copy_accounts for update
     with check (tenant_id = current_tenant_id());
 create policy chart_copy_accounts_delete on chart_copy_accounts for delete using (tenant_id = current_tenant_id());
 
+-- Written when a copy is made of another, and gone with its copy. Changing an account comes with its own change log
+-- entries (#457), and its grant with it.
 grant select, insert, delete on chart_copy_accounts to rechnum_app;
-grant update (name, category, description, fits_for, not_for, unused) on chart_copy_accounts to rechnum_app;
 
 -- The chart in use is a standard or one of the organization's copies; a copy in use cannot be deleted.
 alter table organization_charts alter column chart drop not null;

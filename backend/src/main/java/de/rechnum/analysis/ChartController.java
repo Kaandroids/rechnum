@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -36,6 +35,9 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "charts")
 @RequestMapping("/api/organizations/current/charts")
 class ChartController {
+
+    // Counted in characters by the service, as PostgreSQL counts them: a size of the API would count UTF-16 units.
+    private static final String NAME = "1 to 80 characters, its spaces written as one; once among the copies";
 
     private final ChartCopies copies;
 
@@ -146,7 +148,7 @@ class ChartController {
             @Nullable
             UUID fromCopy,
 
-            @NotNull @Size(max = 200) String name) {}
+            @NotNull @Schema(description = NAME) String name) {}
 
-    record CopyName(@NotNull @Size(max = 200) String name) {}
+    record CopyName(@NotNull @Schema(description = NAME) String name) {}
 }
