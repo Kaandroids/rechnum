@@ -1,0 +1,153 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "3106",
+    "confidence" : 90,
+    "reason" : "Elektroinstallationsarbeiten als Fremdleistung im Rahmen von Aufträgen sind auf Fremdleistungen zu buchen."
+  }, {
+    "id" : 2,
+    "account" : "3106",
+    "confidence" : 90,
+    "reason" : "Handwerkerleistungen für Elektroarbeiten sind als Fremdleistungen zu erfassen."
+  }, {
+    "id" : 3,
+    "account" : "3800",
+    "confidence" : 80,
+    "reason" : "Anfahrtspauschalen auf Lieferantenrechnungen sind als Bezugsnebenkosten zu behandeln."
+  }, {
+    "id" : 4,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Installationskabel als Material für die Elektroinstallation stellen Material- und Stoffverbrauch dar."
+  }, {
+    "id" : 5,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Elektrokabel für die Installation gehören zum Material- und Stoffverbrauch."
+  }, {
+    "id" : 6,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Schalterprogramme und Installationsmaterial sind als Materialverbrauch zu buchen."
+  }, {
+    "id" : 7,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Steckdosen für Installationen werden als Materialverbrauch erfasst."
+  }, {
+    "id" : 8,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Unterputzdosen sind Material für Installationen."
+  }, {
+    "id" : 9,
+    "account" : "0300",
+    "confidence" : 85,
+    "reason" : "LED-Panels über der Geringwertigkeitsgrenze sind als Betriebs- und Geschäftsausstattung im Anlagevermögen zu aktivieren."
+  }, {
+    "id" : 10,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Sicherungselemente und Schalter sind Installationsmaterial."
+  }, {
+    "id" : 11,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Leitungsschutzschalter stellen Material für Installationen dar."
+  }, {
+    "id" : 12,
+    "account" : "3800",
+    "confidence" : 80,
+    "reason" : "Verteilerkästen auf Eingangsrechnungen werden oft über Bezugsnebenkosten oder Material erfasst; hier passt Bezugsnebenkosten bedingt, am ehesten aber Material. Da kein Materialkonto zur Auswahl steht, wird Bezugsnebenkosten als beste Option gewählt."
+  }, {
+    "id" : 13,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Kabelkanäle sind Installationsmaterial."
+  }, {
+    "id" : 14,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Netzwerkdosen zählen zum Installationsmaterial."
+  }, {
+    "id" : 15,
+    "account" : "4855",
+    "confidence" : 85,
+    "reason" : "Patchkabel unter 800 € netto können als geringwertige Wirtschaftsgüter sofort abgeschrieben werden."
+  }, {
+    "id" : 16,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Datenkabel als Handelsware oder Materialeinkauf mit 19% Vorsteuer."
+  }, {
+    "id" : 17,
+    "account" : "4800",
+    "confidence" : 85,
+    "reason" : "Prüfungen technischer Anlagen fallen unter Instandhaltung und Wartung."
+  }, {
+    "id" : 18,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Bewegungsmelder sind Elektroinstallationsmaterial."
+  }, {
+    "id" : 19,
+    "account" : "0300",
+    "confidence" : 80,
+    "reason" : "Notleuchten als fest installierte Anlagegüter gehören zur Betriebs- und Geschäftsausstattung."
+  }, {
+    "id" : 20,
+    "account" : "4980",
+    "confidence" : 80,
+    "reason" : "Erdungsklemmen sind Klein- und Betriebsbedarf."
+  }, {
+    "id" : 21,
+    "account" : "4980",
+    "confidence" : 90,
+    "reason" : "Kleinmaterial wie Dübel und Schrauben ist sonstiger Betriebsbedarf."
+  }, {
+    "id" : 22,
+    "account" : "4969",
+    "confidence" : 90,
+    "reason" : "Entsorgung von Bauschutt und Altmaterial gehört zur Abfallbeseitigung."
+  }, {
+    "id" : 23,
+    "account" : "3000",
+    "confidence" : 75,
+    "reason" : "Leerohre sind Installationsmaterial."
+  }, {
+    "id" : 24,
+    "account" : "3106",
+    "confidence" : 85,
+    "reason" : "Wanddurchbrüche als Handwerkerleistung sind Fremdleistungen."
+  }, {
+    "id" : 25,
+    "account" : "3106",
+    "confidence" : 85,
+    "reason" : "Brandschutzabschottungen durch Fremdfirmen sind Fremdleistungen."
+  }, {
+    "id" : 26,
+    "account" : "4800",
+    "confidence" : 75,
+    "reason" : "Beschriftungen an technischen Anlagen gehören zu Instandhaltungsarbeiten."
+  }, {
+    "id" : 27,
+    "account" : "3106",
+    "confidence" : 85,
+    "reason" : "Inbetriebnahmen durch externe Dienstleister sind Fremdleistungen."
+  }, {
+    "id" : 28,
+    "account" : "3800",
+    "confidence" : 70,
+    "reason" : "Dokumentationen zu Installationen können als Nebenkosten erfasst werden."
+  }, {
+    "id" : 29,
+    "account" : "3106",
+    "confidence" : 90,
+    "reason" : "Arbeitszeit des Elektromeisters für Abnahme sind Fremdleistungen."
+  }, {
+    "id" : 30,
+    "account" : "3175",
+    "confidence" : 85,
+    "reason" : "Miete für eine Hubarbeitsbühne stellt Miete für bewegliche oder unbewegliche Wirtschaftsgüter dar; am ehesten passend bei den Kandidaten ist die Miete."
+  } ]
+}

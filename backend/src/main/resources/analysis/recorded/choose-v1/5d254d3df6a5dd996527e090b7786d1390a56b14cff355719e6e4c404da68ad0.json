@@ -1,0 +1,18 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : null,
+    "confidence" : 0,
+    "reason" : "Kein passendes Konto unter den Kandidaten für Bücher vorhanden."
+  }, {
+    "id" : 2,
+    "account" : null,
+    "confidence" : 0,
+    "reason" : "Kein passendes Konto unter den Kandidaten für Bücher vorhanden."
+  }, {
+    "id" : 3,
+    "account" : "4910",
+    "confidence" : 85,
+    "reason" : "Porto- und Versandkosten für den Bezug von Fachliteratur werden über das Portokonto gebucht."
+  } ]
+}

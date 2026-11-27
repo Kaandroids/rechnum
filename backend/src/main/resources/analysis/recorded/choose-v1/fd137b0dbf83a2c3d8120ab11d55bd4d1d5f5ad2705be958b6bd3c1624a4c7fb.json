@@ -1,0 +1,13 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4909",
+    "confidence" : 90,
+    "reason" : "Cloud-Speicher als laufende externe Dienstleistung ist als Fremdleistung zu buchen."
+  }, {
+    "id" : 2,
+    "account" : "2300",
+    "confidence" : 60,
+    "reason" : "Ein geschäftlicher Support-Plan ohne spezifischeres Konto wird als sonstige Aufwendung erfasst."
+  } ]
+}

@@ -6,7 +6,6 @@ import de.rechnum.chart.StandardChart;
 import de.rechnum.chart.StandardCharts;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -183,7 +182,8 @@ class PositionDescribing implements AnalysisStep {
                 new ModelQuestion.Input.Text(compact.writeValueAsString(input), compact.writeValueAsString(described)));
     }
 
-    private static List<Map<String, Object>> lines(LinesOfBusiness lines) {
+    /** The organization's lines of business as the model reads them, the main one marked. */
+    static List<Map<String, Object>> lines(LinesOfBusiness lines) {
         var shown = new ArrayList<Map<String, Object>>();
         for (var index = 0; index < lines.lines().size(); index++) {
             var line = lines.lines().get(index);
@@ -208,24 +208,14 @@ class PositionDescribing implements AnalysisStep {
     static List<Described> described(JsonNode answer, Call call, List<StandardChart.Category> categories) {
         var offered = new HashSet<String>();
         categories.forEach(category -> offered.add(category.code()));
-        if (!answer.path("positions").isArray()) {
-            throw new ModelAnswerUnusable("positions is no list");
-        }
-        var byItem = new HashMap<Integer, JsonNode>();
-        for (var one : answer.get("positions")) {
-            var id = one.path("id").asInt(0);
-            if (id < 1 || id > call.items().size() || byItem.put(id, one) != null) {
-                throw new ModelAnswerUnusable("A position described twice, or one not asked for");
-            }
+        var byItem = PositionAnswers.byId(answer, call.items().size());
+        for (var one : byItem.values()) {
             if (one.path("description").asString("").isBlank()) {
                 throw new ModelAnswerUnusable("A position without a description");
             }
             if (!offered.contains(one.path("category").asString(""))) {
                 throw new ModelAnswerUnusable("A category not offered");
             }
-        }
-        if (byItem.size() != call.items().size()) {
-            throw new ModelAnswerUnusable("A position not described");
         }
         var described = new ArrayList<Described>();
         for (var index = 0; index < call.items().size(); index++) {

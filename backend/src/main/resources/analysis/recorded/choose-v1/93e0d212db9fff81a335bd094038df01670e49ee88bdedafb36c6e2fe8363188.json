@@ -1,0 +1,18 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4650",
+    "confidence" : 95,
+    "reason" : "Bewirtungskosten für Speisen im Rahmen einer geschäftlichen Bewirtung werden auf Bewirtungskosten gebucht."
+  }, {
+    "id" : 2,
+    "account" : "4650",
+    "confidence" : 90,
+    "reason" : "Getränke für eine geschäftliche Bewirtung gehören zu den Bewirtungskosten."
+  }, {
+    "id" : 3,
+    "account" : "4650",
+    "confidence" : 90,
+    "reason" : "Alkoholische Getränke im Rahmen einer geschäftlichen Bewirtung werden ebenfalls auf Bewirtungskosten gebucht."
+  } ]
+}

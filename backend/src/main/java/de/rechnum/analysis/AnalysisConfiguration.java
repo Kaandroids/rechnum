@@ -67,16 +67,17 @@ class AnalysisConfiguration {
     }
 
     // The order of a run that assigns accounts to an invoice's positions (ADR 0053). The steps after taking the invoice
-    // follow with their own issues (#461, #462); until they do, a run leaves nothing behind.
+    // follow with their own issues (#461, #462); until the choice is applied, a run leaves nothing behind.
     @Bean
     AnalysisPipeline accountsPipeline(
             InvoiceTaking taking,
             PositionDescribing describing,
             DescriptionEmbedding embedding,
-            CandidateSearch candidates) {
+            CandidateSearch candidates,
+            AccountChoosing choosing) {
         return new AnalysisPipeline(
                 AnalysisPipeline.Kind.ACCOUNTS,
-                List.of(taking, describing, embedding, candidates),
+                List.of(taking, describing, embedding, candidates, choosing),
                 (organization, run, document, given) -> {});
     }
 }
