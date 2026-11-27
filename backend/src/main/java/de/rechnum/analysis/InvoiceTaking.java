@@ -57,7 +57,7 @@ class InvoiceTaking implements AnalysisStep {
 
     @Override
     public int version() {
-        return 2;
+        return 3;
     }
 
     @Override
@@ -68,7 +68,7 @@ class InvoiceTaking implements AnalysisStep {
                 List.of(),
                 List.of(
                         "positions by their place, and whether their amounts are net or gross",
-                        "counterparty and tax case",
+                        "the kind of invoice, counterparty and tax case",
                         "chart and lines of business"));
     }
 
@@ -94,6 +94,7 @@ class InvoiceTaking implements AnalysisStep {
             return new Taken(
                     invoice.id(),
                     INCOMING,
+                    inputs.kind(),
                     inputs.counterparty(),
                     inputs.taxCase(),
                     inputs.amountsAre(),
@@ -106,6 +107,7 @@ class InvoiceTaking implements AnalysisStep {
     /** What of the invoice its accounts depend on. */
     static Inputs inputs(Invoices.Standing invoice) {
         return new Inputs(
+                invoice.values().get("document.kind"),
                 invoice.values().get("sender.name"),
                 invoice.taxCase(),
                 invoice.values().get("amountsAre"),
@@ -143,10 +145,12 @@ class InvoiceTaking implements AnalysisStep {
     }
 
     /**
-     * What of an invoice its accounts depend on: its positions, whether their amounts are net or gross, which tells an
-     * asset from a cost, the counterparty that learning goes by, and the tax case that sets the booking key (ADR 0053).
+     * What of an invoice its accounts depend on: its kind, which sets the categories its positions are booked in (an
+     * advance payment, a correction), its positions, whether their amounts are net or gross, which tells an asset from
+     * a cost, the counterparty that learning goes by, and the tax case that sets the booking key (ADR 0053, 0055).
      */
     record Inputs(
+            @Nullable String kind,
             @Nullable String counterparty,
             @Nullable String taxCase,
             @Nullable String amountsAre,
@@ -154,6 +158,7 @@ class InvoiceTaking implements AnalysisStep {
 
     /**
      * @param direction {@value #INCOMING} until rechnum knows it
+     * @param kind as call A read it, such as {@code RECHNUNG}; null if it read none
      * @param counterparty the sender of an incoming invoice, by name; null if it is not on the document
      * @param taxCase as TaxCases names it; null without call B's values
      * @param amountsAre whether the positions' amounts are {@code NET}, {@code GROSS} or {@code NOT_PRINTED}, as call C
@@ -162,6 +167,7 @@ class InvoiceTaking implements AnalysisStep {
     record Taken(
             UUID invoice,
             String direction,
+            @Nullable String kind,
             @Nullable String counterparty,
             @Nullable String taxCase,
             @Nullable String amountsAre,

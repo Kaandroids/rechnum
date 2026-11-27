@@ -5,6 +5,7 @@ import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.chart.StandardChart;
 import de.rechnum.chart.StandardCharts;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -31,7 +32,7 @@ class PositionDescribing implements AnalysisStep {
     static final String PROMPT = "describe";
 
     // As calls A to C: the prompt, the schema, the step and its recorded answers share one version.
-    static final int VERSION = 1;
+    static final int VERSION = 2;
 
     /** The most positions one call describes (ADR 0053); more go in further calls. */
     static final int MOST_PER_CALL = 30;
@@ -75,7 +76,7 @@ class PositionDescribing implements AnalysisStep {
     public Object run(StepContext context) {
         var taken = json.treeToValue(context.output("take"), InvoiceTaking.Taken.class);
         // Every chart in use is rechnum's SKR 03 or a copy of it, whose categories are the standard's (ADR 0055).
-        var categories = categories(charts.skr03(), taken.direction());
+        var categories = categories(charts.skr03(), taken.direction(), taken.kind());
         var described = new ArrayList<Described>();
         for (var call : calls(taken)) {
             var answer = model.ask(context, id(), question(call, taken, categories));
@@ -84,10 +85,19 @@ class PositionDescribing implements AnalysisStep {
         return new Descriptions(described);
     }
 
-    /** The categories whose accounts are candidates for an invoice of this direction (ADR 0055). */
-    static List<StandardChart.Category> categories(StandardChart chart, String direction) {
+    /**
+     * The categories whose accounts are candidates for an invoice of this direction and kind (ADR 0055): an advance
+     * payment request's positions are advance payments, a correction's are reductions. A document of another kind, or
+     * of none, is taken as an invoice: the gate let it through as one, or a person took it as one.
+     */
+    static List<StandardChart.Category> categories(StandardChart chart, String direction, @Nullable String kind) {
+        var invoiceKind = Arrays.stream(StandardChart.InvoiceKind.values())
+                .filter(known -> known.name().equals(kind))
+                .findFirst()
+                .orElse(StandardChart.InvoiceKind.RECHNUNG);
         return chart.categories().stream()
-                .filter(category -> category.invoices().contains(StandardChart.Direction.valueOf(direction)))
+                .filter(category -> category.invoices().contains(StandardChart.Direction.valueOf(direction))
+                        && category.kinds().contains(invoiceKind))
                 .toList();
     }
 
@@ -153,6 +163,7 @@ class PositionDescribing implements AnalysisStep {
         described.put("otherPositions", call.others());
         var invoice = new LinkedHashMap<String, @Nullable Object>();
         invoice.put("direction", taken.direction());
+        invoice.put("kind", taken.kind());
         invoice.put("counterparty", taken.counterparty());
         var input = new LinkedHashMap<String, @Nullable Object>();
         input.put("invoice", invoice);
