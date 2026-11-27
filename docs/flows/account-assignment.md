@@ -14,8 +14,12 @@ flowchart TD
         step1["1 · take v3<br/>Takes the invoice as it stands, with the chart in use and the lines of business"]:::code
         step2["2 · describe v2<br/>Describes each position as its account would, with the lines of business and the counterparty"]:::ai
         step1 --> step2
+        step3["3 · embed v1<br/>Turns each description into a vector, once for each text the organization's documents have"]:::service
+        step2 --> step3
+        step4["4 · candidates v1<br/>Finds the ten accounts of the chart in use nearest to each description: seven of its category, three of the others the invoice offers"]:::service
+        step3 --> step4
     end
-    step2 --> done([Run done<br/>what its steps gave is kept with the run])
+    step4 --> done([Run done<br/>what its steps gave is kept with the run])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
     steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
     queued -.->|the same| cancelled
@@ -31,3 +35,5 @@ Blue steps are rules in code, orange steps call a model, green steps call anothe
 |---|------|---------|------|------|-------|-------|
 | 1 | `take` | 3 | Code | Takes the invoice as it stands, with the chart in use and the lines of business | the invoice | positions by their place, and whether their amounts are net or gross, the kind of invoice, counterparty and tax case, chart and lines of business |
 | 2 | `describe` | 2 | AI | Describes each position as its account would, with the lines of business and the counterparty | `take` | for each position: a description in one or two sentences, the account's category |
+| 3 | `embed` | 1 | Other service | Turns each description into a vector, once for each text the organization's documents have | `describe` | for each position: the vector of its description, kept with the document |
+| 4 | `candidates` | 1 | Other service | Finds the ten accounts of the chart in use nearest to each description: seven of its category, three of the others the invoice offers | `take`, `describe`, `embed` | for each position: ten candidate accounts, nearest first, each with where it came from and its similarity, the vectors of the chart's accounts, made once for each text |
