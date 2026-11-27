@@ -2,12 +2,12 @@
   "positions" : [ {
     "id" : 1,
     "account" : "4909",
-    "confidence" : 90,
-    "reason" : "Arbeitszeit Elektromeister ist eine Fremdleistung."
+    "confidence" : 85,
+    "reason" : "Arbeitszeit Elektromeister ist eine Fremdleistung für Elektroinstallationen."
   }, {
     "id" : 2,
-    "account" : "0300",
-    "confidence" : 85,
-    "reason" : "Eine Wallbox im Wert von über 800 Euro netto ist als Betriebs- und Geschäftsausstattung im Anlagevermögen zu aktivieren."
+    "account" : "0485",
+    "confidence" : 80,
+    "reason" : "Eine Wallbox über 800 Euro netto wird als Wirtschaftsgut im Sammelposten gebucht."
   } ]
 }

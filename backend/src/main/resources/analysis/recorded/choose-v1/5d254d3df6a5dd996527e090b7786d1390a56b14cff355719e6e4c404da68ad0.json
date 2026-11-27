@@ -3,16 +3,16 @@
     "id" : 1,
     "account" : null,
     "confidence" : 0,
-    "reason" : "Keiner der Kandidaten passt für den Einkauf von Fachliteratur."
+    "reason" : "Kein passendes Konto unter den Kandidaten für Bücher vorhanden."
   }, {
     "id" : 2,
     "account" : null,
     "confidence" : 0,
-    "reason" : "Keiner der Kandidaten passt für den Einkauf von Fachliteratur."
+    "reason" : "Kein passendes Konto unter den Kandidaten für Bücher vorhanden."
   }, {
     "id" : 3,
     "account" : "4910",
-    "confidence" : 75,
-    "reason" : "Porto- und Versandkosten für den Bezug von Fachliteratur sind als Porto zu buchen."
+    "confidence" : 85,
+    "reason" : "Porto- und Versandkosten für den Bezug von Fachliteratur werden über das Portokonto gebucht."
   } ]
 }

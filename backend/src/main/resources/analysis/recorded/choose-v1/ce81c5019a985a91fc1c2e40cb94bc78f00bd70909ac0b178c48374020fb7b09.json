@@ -3,6 +3,6 @@
     "id" : 1,
     "account" : null,
     "confidence" : 0,
-    "reason" : "Keiner der Kandidaten passt, da Hausmeisterdienste und Treppenhausreinigung auf Konto 4250 (Reinigung) gehören sollten, welches hier jedoch nicht in den Kandidaten enthalten ist."
+    "reason" : "Keines der Kandidatenkonten passt exakt auf Hausmeisterdienste und Treppenhausreinigung in Kombination."
   } ]
 }

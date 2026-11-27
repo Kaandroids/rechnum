@@ -1,13 +1,13 @@
 {
   "positions" : [ {
     "id" : 1,
-    "account" : "4855",
+    "account" : "0420",
     "confidence" : 90,
-    "reason" : "Ein Konferenztisch unter 800 Euro ist ein geringwertiges Wirtschaftsgut und wird direkt abgeschrieben."
+    "reason" : "Ein Konferenztisch mit Anschaffungskosten unter der GWG-Grenze von 800 Euro wird hier als Büroeinrichtung im Anlagevermögen erfasst oder als geringwertiges Wirtschaftsgut behandelt."
   }, {
     "id" : 2,
     "account" : "4855",
     "confidence" : 90,
-    "reason" : "Stühle unter der GWG-Grenze sind geringwertige Wirtschaftsgüter und werden sofort abgeschrieben."
+    "reason" : "Stühle unter der GWG-Grenze von 800 Euro netto werden sofort als geringwertige Wirtschaftsgüter als Aufwand gebucht."
   } ]
 }

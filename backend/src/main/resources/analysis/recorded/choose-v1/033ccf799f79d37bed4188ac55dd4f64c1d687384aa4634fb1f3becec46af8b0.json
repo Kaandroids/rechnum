@@ -1,23 +1,23 @@
 {
   "positions" : [ {
     "id" : 1,
-    "account" : "3100",
+    "account" : "3106",
     "confidence" : 90,
-    "reason" : "Hosting und Serverinfrastruktur sind Fremdleistungen für den Betrieb."
+    "reason" : "Managed Server ist eine Fremdleistung für den laufenden Betrieb mit regulärem Steuersatz."
   }, {
     "id" : 2,
-    "account" : "3100",
+    "account" : "3106",
     "confidence" : 90,
-    "reason" : "Zusätzlicher Server-Speicherplatz gehört zu den Fremdleistungen."
+    "reason" : "Zusätzlicher Speicher für Server ist eine Fremdleistung für den laufenden Betrieb."
   }, {
     "id" : 3,
-    "account" : "3100",
+    "account" : "3106",
     "confidence" : 90,
-    "reason" : "Domain-Registrierung ist eine technische Fremdleistung."
+    "reason" : "Domain-Hosting und Registrierung ist eine Fremdleistung."
   }, {
     "id" : 4,
-    "account" : "3100",
+    "account" : "3106",
     "confidence" : 90,
-    "reason" : "Backupservices sind Fremdleistungen für die IT-Infrastruktur."
+    "reason" : "Backup-Services sind Fremdleistungen für die IT-Infrastruktur."
   } ]
 }

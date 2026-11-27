@@ -13,7 +13,7 @@
     "id" : 3,
     "account" : "4930",
     "confidence" : 100,
-    "reason" : "Aktenordner sind Bürobedarf."
+    "reason" : "Ordner sind Bürobedarf."
   }, {
     "id" : 4,
     "account" : "4930",
@@ -27,7 +27,7 @@
   }, {
     "id" : 6,
     "account" : "3800",
-    "confidence" : 95,
+    "confidence" : 100,
     "reason" : "Lieferpauschalen für Büromaterial sind Bezugsnebenkosten."
   } ]
 }

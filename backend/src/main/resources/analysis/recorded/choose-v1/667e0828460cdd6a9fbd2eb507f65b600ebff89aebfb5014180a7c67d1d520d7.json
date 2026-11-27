@@ -3,11 +3,11 @@
     "id" : 1,
     "account" : "0420",
     "confidence" : 90,
-    "reason" : "Bürostühle über 800 Euro Anschaffungskosten sind in der Büroeinrichtung als Anlagevermögen zu aktivieren."
+    "reason" : "Bürodrehstühle über 800 Euro Anschaffungskosten sind auf dem Konto Büroeinrichtung im Anlagevermögen zu aktivieren."
   }, {
     "id" : 2,
-    "account" : null,
-    "confidence" : 0,
-    "reason" : "Keines der Kandidatenkonten passt für Anschaffungsnebenkosten von Anlagegütern."
+    "account" : "0300",
+    "confidence" : 85,
+    "reason" : "Frachtkosten für die Anlieferung von Büromöbeln erhöhen als Anschaffungsnebenkosten die Anschaffungskosten des Anlageguts."
   } ]
 }

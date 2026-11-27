@@ -3,16 +3,16 @@
     "id" : 1,
     "account" : "4650",
     "confidence" : 95,
-    "reason" : "Bewirtungskosten für ein Geschäftsessen sind auf Bewirtungskosten zu buchen."
+    "reason" : "Bewirtungskosten für Speisen im Rahmen einer geschäftlichen Bewirtung werden auf Bewirtungskosten gebucht."
   }, {
     "id" : 2,
     "account" : "4650",
     "confidence" : 90,
-    "reason" : "Alkoholfreie Getränke während einer geschäftlichen Bewirtung gehören zu den Bewirtungskosten."
+    "reason" : "Getränke für eine geschäftliche Bewirtung gehören zu den Bewirtungskosten."
   }, {
     "id" : 3,
     "account" : "4650",
     "confidence" : 90,
-    "reason" : "Wein im Rahmen einer geschäftlichen Bewirtung wird ebenfalls als Bewirtungskosten erfasst."
+    "reason" : "Alkoholische Getränke im Rahmen einer geschäftlichen Bewirtung werden ebenfalls auf Bewirtungskosten gebucht."
   } ]
 }

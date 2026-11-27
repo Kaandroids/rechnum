@@ -3,11 +3,11 @@
     "id" : 1,
     "account" : "4909",
     "confidence" : 90,
-    "reason" : "Cloud-Speicher ist eine externe Fremdleistung für den laufenden Geschäftsbetrieb."
+    "reason" : "Cloud-Speicher als laufende externe Dienstleistung ist als Fremdleistung zu buchen."
   }, {
     "id" : 2,
     "account" : "2300",
-    "confidence" : 50,
-    "reason" : "Ein Support-Plan als sonstige betriebliche Aufwendung passt am besten auf das Sammelkonto, da kein spezifischeres Betriebskonto vorhanden ist."
+    "confidence" : 60,
+    "reason" : "Ein geschäftlicher Support-Plan ohne spezifischeres Konto wird als sonstige Aufwendung erfasst."
   } ]
 }

@@ -8,11 +8,11 @@
     "id" : 2,
     "account" : "0420",
     "confidence" : 90,
-    "reason" : "Ein höhenverstellbarer Schreibtisch ist Büroeinrichtung im Anlagevermögen."
+    "reason" : "Büroeinrichtung über der GWG-Grenze wird auf Büroeinrichtung gebucht."
   }, {
     "id" : 3,
     "account" : "0420",
-    "confidence" : 85,
+    "confidence" : 75,
     "reason" : "Montagekosten für Büromöbel gehören zu den Anschaffungsnebenkosten der Büroeinrichtung."
   } ]
 }
