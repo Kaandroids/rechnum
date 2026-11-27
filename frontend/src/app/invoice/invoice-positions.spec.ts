@@ -20,6 +20,7 @@ function invoice(values: InvoiceValue[], computed: ComputedValue[] = []): Invoic
     changes: [],
     computed,
     accountAssignment: 'NONE',
+    accounts: [],
     enteredByHand: false,
     values: [value('amounts.currency', '€', { value: 'EUR' }), ...values],
   } as InvoiceDetail;
