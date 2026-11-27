@@ -12,7 +12,8 @@
    "kinds": [
     "RECHNUNG",
     "SCHLUSSRECHNUNG",
-    "QUITTUNG"
+    "QUITTUNG",
+    "GUTSCHRIFT"
    ]
   },
   {
@@ -25,6 +26,7 @@
     "RECHNUNG",
     "SCHLUSSRECHNUNG",
     "QUITTUNG",
+    "GUTSCHRIFT",
     "ANZAHLUNGSRECHNUNG",
     "ABSCHLAGSRECHNUNG"
    ]
@@ -71,8 +73,7 @@
     "INCOMING"
    ],
    "kinds": [
-    "RECHNUNGSKORREKTUR",
-    "GUTSCHRIFT"
+    "RECHNUNGSKORREKTUR"
    ]
   },
   {
@@ -82,8 +83,7 @@
     "OUTGOING"
    ],
    "kinds": [
-    "RECHNUNGSKORREKTUR",
-    "GUTSCHRIFT"
+    "RECHNUNGSKORREKTUR"
    ]
   },
   {
@@ -96,7 +96,8 @@
    "kinds": [
     "RECHNUNG",
     "SCHLUSSRECHNUNG",
-    "QUITTUNG"
+    "QUITTUNG",
+    "GUTSCHRIFT"
    ]
   },
   {
@@ -110,7 +111,7 @@
   {
    "number": "0005",
    "name": "Rückständige fällige Einzahlungen auf Geschäftsanteile",
-   "category": "FIXED_ASSET",
+   "category": "NOT_FOR_POSITIONS",
    "description": "Fällige, aber von den Mitgliedern einer Genossenschaft noch nicht eingezahlte Beträge auf ihre Geschäftsanteile (§ 337 HGB). Sie werden auf der Aktivseite als Forderung gegen die Mitglieder ausgewiesen, bis die Einzahlung eingeht.",
    "fitsFor": [
     "Fällige Pflichteinzahlung eines Genossenschaftsmitglieds auf seinen Geschäftsanteil",

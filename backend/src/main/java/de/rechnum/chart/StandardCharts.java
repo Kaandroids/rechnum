@@ -3,6 +3,7 @@ package de.rechnum.chart;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.HashSet;
+import java.util.Locale;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -82,8 +83,16 @@ public class StandardCharts {
                         path + ": category " + category.code() + " has directions without kinds, or kinds without");
             }
         }
-        if (chart.categories().stream().noneMatch(StandardChart.Category::candidates)) {
-            throw new IllegalStateException(path + " proposes no account for any invoice");
+        for (var direction : StandardChart.Direction.values()) {
+            for (var kind : StandardChart.InvoiceKind.values()) {
+                if (chart.categories().stream()
+                        .noneMatch(category -> category.invoices().contains(direction)
+                                && category.kinds().contains(kind))) {
+                    // Every run of such an invoice would be offered no category to describe its positions in.
+                    throw new IllegalStateException(path + " proposes no account for a " + kind + " "
+                            + direction.name().toLowerCase(Locale.ROOT));
+                }
+            }
         }
         if (chart.accounts().isEmpty()) {
             throw new IllegalStateException(path + " has no accounts");
