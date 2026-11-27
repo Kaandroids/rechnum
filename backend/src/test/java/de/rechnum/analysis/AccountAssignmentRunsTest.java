@@ -141,7 +141,18 @@ class AccountAssignmentRunsTest {
         assertThat(superuser.sql("""
                                 select c.prompt from analysis_model_calls c join analysis_runs r on r.id = c.run_id
                                 where r.document_id = ? and r.pipeline = 'ACCOUNTS'""").param(document).query(String.class).list())
-                .containsExactly("describe");
+                .containsExactly("describe", "choose");
+        // Each described position gets the model's choice, with its confidence and reason.
+        var chosen = output(document, "choose").get("positions");
+        assertThat(chosen.valueStream().map(position -> position.get("place").asInt()))
+                .containsExactlyInAnyOrderElementsOf(described
+                        .valueStream()
+                        .map(position -> position.get("place").asInt())
+                        .toList());
+        assertThat(chosen.valueStream()).allSatisfy(position -> {
+            assertThat(position.get("confidence").asInt()).isBetween(0, 100);
+            assertThat(position.get("reason").asString()).isNotBlank();
+        });
     }
 
     // No accounts for values that may be read wrong (#433): an invoice whose reading has a doubt waits for a person.
