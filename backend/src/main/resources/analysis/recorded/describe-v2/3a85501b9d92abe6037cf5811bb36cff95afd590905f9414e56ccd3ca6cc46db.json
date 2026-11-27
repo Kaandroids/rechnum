@@ -1,0 +1,123 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Arbeitszeit eines Elektromeisters für handwerkliche und installatorische Tätigkeiten im Rahmen von Elektroarbeiten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Arbeitszeit eines Gesellen für handwerkliche und installatorische Tätigkeiten im Rahmen von Elektroarbeiten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Anfahrtspauschale für den Weg zur Baustelle oder zum Kunden durch den Handwerksbetrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Installationskabel als Meterware auf Ring für die Elektroinstallation in Gebäuden.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 5,
+    "description" : "Installationskabel als Meterware auf Ring für die Elektroinstallation in Gebäuden.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 6,
+    "description" : "Schalter für die Elektroinstallation zur Bedienung von Beleuchtung und elektrischen Verbrauchern.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 7,
+    "description" : "Steckdose für Feuchträume oder geschützte Außenbereiche mit erhöhten Schutzanforderungen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 8,
+    "description" : "Unterputzdose für die Montage von Steckdosen und Schaltern in Wänden.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 9,
+    "description" : "LED-Panel als Deckenbeleuchtung für die Raumbeleuchtung von Büros und Arbeitsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 10,
+    "description" : "FI/LS-Kombischalter für den Schutz von Stromkreisen vor Fehlerstrom und Überlastung.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 11,
+    "description" : "Leitungsschutzschalter für die Absicherung von elektrischen Stromkreisen gegen Kurzschluss und Überlast.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 12,
+    "description" : "Verteilerkasten für die Unterbringung von Sicherungen und Reiheneinbaugeräten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 13,
+    "description" : "Kabelkanal zur geordneten und geschützten Verlegung von Leitungen auf Wänden.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 14,
+    "description" : "Netzwerkdose für die strukturierte Verkabelung und Anbindung von IT-Geräten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 15,
+    "description" : "Patchkabel für den Anschluss von Netzwerkkomponenten an Datendosen und Endgeräte.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 16,
+    "description" : "Datenkabel für die strukturierte Verkabelung von Netzwerken und IT-Infrastrukturen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 17,
+    "description" : "Messung und Erstellung eines Prüfprotokolls für elektrische Anlagen nach DIN VDE 0100-600.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 18,
+    "description" : "Bewegungsmelder zur automatischen Steuerung von Lichtquellen durch Erfassung von Präsenz und Bewegung.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 19,
+    "description" : "Notleuchte für die Kennzeichnung und Beleuchtung von Rettungswegen bei Stromausfall.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 20,
+    "description" : "Erdungsklemme aus Kupfer für den Potentialausgleich und Erdungsmaßnahmen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 21,
+    "description" : "Kleinmaterial wie Dübel, Schrauben und Klemmen für handwerkliche Befestigungen und Montagen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 22,
+    "description" : "Kosten für die fachgerechte Entsorgung von ausgebautem Altmaterial und Abfällen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 23,
+    "description" : "Verlegung von Leerrohren zum Schutz und zur Führung von elektrischen Leitungen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 24,
+    "description" : "Durchbruch durch Trockenbauwände zur Durchführung von Leitungen und Installationen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 25,
+    "description" : "Brandschutzabschottung zur Wiederherstellung des Brandschutzes an Wand- und Decken-Durchbrüchen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 26,
+    "description" : "Beschilderung und Beschriftung von Verteilern und Dosen zur Kennzeichnung von Stromkreisen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 27,
+    "description" : "Inbetriebnahme und Konfiguration von Netzwerkports für die IT-Infrastruktur.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 28,
+    "description" : "Erstellung einer Dokumentation und von Bestandsplänen für ausgeführte Installationen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 29,
+    "description" : "Arbeitszeit eines Elektromeisters für die fachgerechte Abnahme von Elektroinstallationen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 30,
+    "description" : "Miete einer Hubarbeitsbühne für Arbeiten in größerer Höhe auf Baustellen.",
+    "category" : "EXPENSE"
+  } ]
+}

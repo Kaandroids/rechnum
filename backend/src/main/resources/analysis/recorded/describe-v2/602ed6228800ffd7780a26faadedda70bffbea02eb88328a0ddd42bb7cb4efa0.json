@@ -1,0 +1,11 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Verbrauchsmaterial für den Bürobedarf in Form von DIN-A4-Kopierpapier, das im laufenden Geschäftsbetrieb für Verwaltung und Korrespondenz verbraucht wird.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Büromaterial und Schreibwaren in Form von blauen Kugelschreibern, die für den täglichen Bürobedarf im Geschäftsbetrieb beschafft und verbraucht werden.",
+    "category" : "EXPENSE"
+  } ]
+}

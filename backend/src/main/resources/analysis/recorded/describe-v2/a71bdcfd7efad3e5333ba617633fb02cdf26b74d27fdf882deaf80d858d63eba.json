@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Büromaterial und Verbrauchsmaterial für den laufenden Geschäftsbetrieb, das direkt als Aufwand verbucht wird.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Büromöbel als Wirtschaftsgut des Anlagevermögens zur dauervollen Nutzung im Büro, dessen Anschaffungskosten pro Stueck ueber 800 Euro netto liegen.",
+    "category" : "FIXED_ASSET"
+  }, {
+    "id" : 3,
+    "description" : "Dienstleistungskosten für die Lieferung und Montage von Büromöbeln, die zu den Anschaffungsnebenkosten des Anlagevermögens gehören.",
+    "category" : "FIXED_ASSET"
+  } ]
+}

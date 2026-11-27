@@ -1,0 +1,11 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Gebrauchter Konferenztisch als Betriebs- und Geschäftsausstattung für die Einrichtung der Geschäftsräume. Der Nettoeinzelpreis liegt bei 800 EUR oder weniger, weshalb es als geringwertiges Wirtschaftsgut direkt als Aufwand verbucht wird.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Gebrauchte Stühle als Betriebs- und Geschäftsausstattung für die Einrichtung der Geschäftsräume. Der Nettoeinzelpreis liegt bei 800 EUR oder weniger, weshalb es als geringwertiges Wirtschaftsgut direkt als Aufwand verbucht wird.",
+    "category" : "EXPENSE"
+  } ]
+}

@@ -1,0 +1,19 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Büromaterial wie Kopierpapier für den laufenden Geschäftsbedarf.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Büromaterial wie Ordner für die Ablage im Büro.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Verbrauchsmaterial für Drucker und Kopierer wie Tonerkartuschen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Büromaterial wie Haftnotizen für den täglichen Bedarf im Büro.",
+    "category" : "EXPENSE"
+  } ]
+}

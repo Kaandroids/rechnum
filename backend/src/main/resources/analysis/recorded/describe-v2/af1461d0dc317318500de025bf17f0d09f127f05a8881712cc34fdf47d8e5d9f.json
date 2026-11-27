@@ -1,0 +1,19 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Monatliche Miete für einen Managed Server zur Bereitstellung von IT-Dienstleistungen und Hosting.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Monatliche Kosten für zusätzlichen SSD-Speicher für das Rechenzentrum und Hosting.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Monatliche Gebühr für die Registrierung und Verwaltung einer Internet-Domain.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Monatliche Kosten für tägliche Datensicherungen im Rahmen der IT-Infrastruktur.",
+    "category" : "EXPENSE"
+  } ]
+}

@@ -1,0 +1,11 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Bürodrehstuhl als Einrichtungsgegenstand zur Ausstattung der Geschäftsräume mit einem Einzelnettopreis von mehr als 800 Euro, der als Anlagevermögen im Betrieb genutzt wird.",
+    "category" : "FIXED_ASSET"
+  }, {
+    "id" : 2,
+    "description" : "Transport- und Frachtkosten für die Lieferung von Geschäftsausstattung und Anlagegütern.",
+    "category" : "FIXED_ASSET"
+  } ]
+}

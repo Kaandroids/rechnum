@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Ergonomischer Schreibtischstuhl als Betriebsausstattung für die Einrichtung der Büroräume, dessen Einzelpreis netto 800 € oder weniger beträgt und daher direkt als geringwertiges Wirtschaftsgut verbucht wird.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Höhenverstellbare Fußstütze als Büromaterial und Zubehör für die Ausstattung von Arbeitsplätzen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Dienstleistung für Montage und Einweisung im Zusammenhang mit der Einrichtung von Büroarbeitsplätzen.",
+    "category" : "EXPENSE"
+  } ]
+}

@@ -1,0 +1,7 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Abschlagszahlung für eine Investition in unfertige oder noch zu erbringende Bauleistungen an einer Dachaufstockung, die im Anlagevermögen aktiviert werden soll.",
+    "category" : "PREPAYMENT_MADE"
+  } ]
+}
