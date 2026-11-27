@@ -35,4 +35,8 @@ create policy invoice_position_accounts_update on invoice_position_accounts for 
     with check (tenant_id = current_tenant_id());
 create policy invoice_position_accounts_delete on invoice_position_accounts for delete
     using (tenant_id = current_tenant_id());
-grant select, insert, update, delete on invoice_position_accounts to rechnum_app;
+-- A position's account is chosen again in its row, never moved to another invoice, place or tenant, and never removed
+-- but with its invoice, by the cascade: the application gets no more than that.
+grant select, insert on invoice_position_accounts to rechnum_app;
+grant update (position_hash, account, confidence, reason, doubts, minimum_threshold, run_id, chosen_at)
+    on invoice_position_accounts to rechnum_app;
