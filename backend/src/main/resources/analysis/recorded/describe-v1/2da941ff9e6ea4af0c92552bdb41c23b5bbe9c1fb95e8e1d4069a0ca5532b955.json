@@ -1,0 +1,51 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Aufpreis für Elektroinstallationsarbeiten außerhalb der regulären Arbeitszeiten, der für die Instandhaltung oder Installation im Betrieb anfällt.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Fahrtkostenpauschale für die Anfahrt eines Handwerkers zu Reparatur- oder Installationsarbeiten im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Ersatzteil für die Instandhaltung von Beleuchtungsanlagen oder elektrischen Geräten im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Leuchtmittel für die Beleuchtung von Geschäftsräumen oder Arbeitsplätzen im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 5,
+    "description" : "Installationsmaterial für elektrische Schalter und Steckdosen bei Renovierungs- oder Installationsarbeiten im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 6,
+    "description" : "Handwerkliche Dienstleistung zur Fehlersuche und Instandhaltung an der elektrischen Anlage des Betriebes.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 7,
+    "description" : "Materialkosten für den Umbau des Zählerschranks im Rahmen von Elektroinstallationsarbeiten im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 8,
+    "description" : "Dienstleistung zur Reinigung des Arbeitsbereichs nach durchgeführten Handwerkerarbeiten im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 9,
+    "description" : "Beratungs- oder Besprechungsleistung vor Ort im Zusammenhang mit handwerklichen Arbeiten im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 10,
+    "description" : "Zusätzliche Serviceleistung oder Versicherung für Beleuchtungskomponenten im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 11,
+    "description" : "Fahrtkosten im Rahmen der Materialbeschaffung für handwerkliche Arbeiten im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 12,
+    "description" : "Gebrauchsmaterial für die Kennzeichnung von Prüfungen an elektrischen Anlagen oder Geräten im Betrieb.",
+    "category" : "EXPENSE"
+  } ]
+}

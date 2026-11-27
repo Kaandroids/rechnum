@@ -1,0 +1,11 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Dienstleistung für Cloud-Speicher zur Nutzung im Geschäftsbetrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Wartung und technischer Support für IT-Systeme und Software.",
+    "category" : "EXPENSE"
+  } ]
+}
