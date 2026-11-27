@@ -11,9 +11,11 @@ flowchart TD
     judged --> queued[Run queued<br/>in the invoice's transaction]
     queued --> step1
     subgraph steps ["Steps, each tried up to 3 times"]
-        step1["1 · take v1<br/>Takes the invoice as it stands, with the chart in use and the lines of business"]:::code
+        step1["1 · take v2<br/>Takes the invoice as it stands, with the chart in use and the lines of business"]:::code
+        step2["2 · describe v1<br/>Describes each position as its account would, with the lines of business and the counterparty"]:::ai
+        step1 --> step2
     end
-    step1 --> done([Run done<br/>what its steps gave is kept with the run])
+    step2 --> done([Run done<br/>what its steps gave is kept with the run])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
     steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
     queued -.->|the same| cancelled
@@ -27,4 +29,5 @@ Blue steps are rules in code, orange steps call a model, green steps call anothe
 
 | # | Step | Version | Kind | Does | Needs | Gives |
 |---|------|---------|------|------|-------|-------|
-| 1 | `take` | 1 | Code | Takes the invoice as it stands, with the chart in use and the lines of business | the invoice | positions by their place, counterparty and tax case, chart and lines of business |
+| 1 | `take` | 2 | Code | Takes the invoice as it stands, with the chart in use and the lines of business | the invoice | positions by their place, and whether their amounts are net or gross, counterparty and tax case, chart and lines of business |
+| 2 | `describe` | 1 | AI | Describes each position as its account would, with the lines of business and the counterparty | `take` | for each position: a description in one or two sentences, the account's category |

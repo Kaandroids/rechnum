@@ -10,9 +10,10 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Asks the real model about one PDF with the prompt of call A or call B, by hand, and says what came back and what it
- * cost: {@code tools/ask-model.sh <pdf> [--record] [--call-b]}. Never part of a normal run: it calls Google and costs
- * money. Customers' documents are not for it until the contract with Google allows them (ADR 0038, #360).
+ * Asks the real model about one PDF with the prompt of call A, B or C, or describes its positions as the second
+ * pipeline does, by hand, and says what came back and what it cost: {@code tools/ask-model.sh <pdf> [--record]
+ * [--call-b | --call-c | --describe]}. Never part of a normal run: it calls Google and costs money. Customers'
+ * documents are not for it until the contract with Google allows them (ADR 0038, #360).
  *
  * <p>With {@code --record} the answer is kept as the recorded answer for that file, which the stand-in model gives
  * locally, in tests and in CI.
@@ -60,12 +61,19 @@ class AskTheModel {
                 GeminiModel.TIMEOUT,
                 Duration.ofSeconds(2),
                 json);
-        var question = switch (System.getProperty("prompt", "call-a")) {
-            case "call-b" -> new AmountReading(null, null, json).question(pdf);
-            case "call-c" -> new PositionReading(null, null, json).question(pdf);
-            default -> new DocumentReading(null, null, json).question(pdf);
+        var questions = switch (System.getProperty("prompt", "call-a")) {
+            case "call-b" -> List.of(new AmountReading(null, null, json).question(pdf));
+            case "call-c" -> List.of(new PositionReading(null, null, json).question(pdf));
+            case "describe" -> describing(RecordedModel.sha256(pdf) + ".json", json);
+            default -> List.of(new DocumentReading(null, null, json).question(pdf));
         };
+        for (var question : questions) {
+            ask(model, question, record, json);
+        }
+    }
 
+    private static void ask(GeminiModel model, ModelQuestion question, boolean record, JsonMapper json)
+            throws java.io.IOException {
         var answer = model.ask(question);
 
         if (!ModelAnswer.COMPLETE.equals(answer.finishReason())) {
@@ -89,10 +97,56 @@ class AskTheModel {
                         / 10_000);
         if (record) {
             var recording = Path.of("src/main/resources/analysis/recorded/%s-v%d/%s.json"
-                    .formatted(question.prompt(), question.promptVersion(), RecordedModel.sha256(pdf)));
+                    .formatted(
+                            question.prompt(),
+                            question.promptVersion(),
+                            RecordedModel.sha256(question.input().recordingKey())));
             Files.createDirectories(recording.getParent());
             Files.writeString(recording, json.writeValueAsString(read) + "\n");
             System.out.println("ASKED recorded as " + recording);
         }
+    }
+
+    /**
+     * The describing of a sample's positions as the second pipeline asks it, from the recorded answers of calls A and C
+     * in the file of that name: an incoming invoice of an organization without lines of business, which its recording
+     * does not depend on.
+     */
+    static List<ModelQuestion> describing(String file, JsonMapper json) throws java.io.IOException {
+        var recorded = Path.of("src/main/resources/analysis/recorded");
+        var read = PositionNormalisation.normalise(
+                json.readTree(Files.readString(recorded.resolve(PositionReading.PROMPT + "-v" + PositionReading.VERSION)
+                        .resolve(file))));
+        var positions = read.get("positions");
+        var amountsAre = ((Normalised) read.get("amountsAre")).value();
+        var taken = new java.util.ArrayList<InvoiceTaking.Position>();
+        var place = 0;
+        for (var position : (List<?>) positions) {
+            var parts = new java.util.TreeMap<String, String>();
+            ((java.util.Map<?, ?>) position).forEach((part, value) -> {
+                if (value instanceof Normalised normalised && normalised.value() != null) {
+                    parts.put((String) part, normalised.value());
+                }
+            });
+            taken.add(new InvoiceTaking.Position(place++, parts));
+        }
+        var sender = json.readTree(
+                        Files.readString(recorded.resolve("call-a-v1").resolve(file)))
+                .at("/sender/name/text");
+        var invoice = new InvoiceTaking.Taken(
+                java.util.UUID.randomUUID(),
+                InvoiceTaking.INCOMING,
+                sender.isString() ? sender.asString() : null,
+                null,
+                amountsAre,
+                new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
+                new LinesOfBusinessSettings.LinesOfBusiness(List.of(), null),
+                taken);
+        var chart = new de.rechnum.chart.StandardCharts(json).skr03();
+        var categories = PositionDescribing.categories(chart, InvoiceTaking.INCOMING);
+        var describing = new PositionDescribing(null, null, json);
+        return PositionDescribing.calls(invoice).stream()
+                .map(call -> describing.question(call, invoice, categories))
+                .toList();
     }
 }

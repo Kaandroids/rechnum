@@ -25,7 +25,10 @@ class DocumentReadingTest {
         assertThat(question.schema())
                 .isEqualTo(
                         json.readTree(PromptFiles.resource("analysis/call-a/schema-v" + reading.version() + ".json")));
-        assertThat(question.pdf()).containsExactly('%', 'P', 'D', 'F');
+        assertThat(question.input())
+                .isInstanceOfSatisfying(
+                        ModelQuestion.Input.Pdf.class,
+                        pdf -> assertThat(pdf.file()).containsExactly('%', 'P', 'D', 'F'));
     }
 
     // The schema says which fields come back and the prompt what they mean: a field in one and not in the other is

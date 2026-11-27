@@ -21,7 +21,8 @@ public class StandardCharts {
 
     private final StandardChart skr03;
 
-    StandardCharts(JsonMapper json) {
+    /** Reads the current versions, as the application does; for a tool or a test that runs without it. */
+    public StandardCharts(JsonMapper json) {
         this.skr03 = read(json, SKR03, SKR03_VERSION);
     }
 

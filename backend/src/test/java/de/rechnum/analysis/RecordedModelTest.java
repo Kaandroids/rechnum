@@ -38,13 +38,29 @@ class RecordedModelTest {
                 .isInstanceOf(NoUseTryingAgain.class);
     }
 
+    // A text's answer goes by the part a sample document gives it, not by what the organization's settings add.
+    @Test
+    void findsATextsAnswerByThePartTheSampleGivesIt() {
+        var known = new String(KNOWN, StandardCharsets.US_ASCII);
+
+        var answer = model.ask(question("sample", 2, new ModelQuestion.Input.Text("Settings and " + known, known)));
+
+        assertThat(answer.text().strip()).isEqualTo("{\"number\": \"RE-2026-11-4711\"}");
+        assertThatThrownBy(() -> model.ask(question("sample", 2, new ModelQuestion.Input.Text(known, "another"))))
+                .isInstanceOf(RecordedModel.NoRecordedAnswer.class);
+    }
+
     private static ModelQuestion question(String prompt, int version, byte[] pdf) {
+        return question(prompt, version, new ModelQuestion.Input.Pdf(pdf));
+    }
+
+    private static ModelQuestion question(String prompt, int version, ModelQuestion.Input input) {
         return new ModelQuestion(
                 prompt,
                 version,
                 "Read the invoice's number.",
                 1,
                 JsonMapper.builder().build().readTree("{}"),
-                pdf);
+                input);
     }
 }

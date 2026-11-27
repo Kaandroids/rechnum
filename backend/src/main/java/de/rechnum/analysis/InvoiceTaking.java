@@ -57,7 +57,7 @@ class InvoiceTaking implements AnalysisStep {
 
     @Override
     public int version() {
-        return 1;
+        return 2;
     }
 
     @Override
@@ -66,7 +66,10 @@ class InvoiceTaking implements AnalysisStep {
                 StepDescription.Kind.CODE,
                 "Takes the invoice as it stands, with the chart in use and the lines of business",
                 List.of(),
-                List.of("positions by their place", "counterparty and tax case", "chart and lines of business"));
+                List.of(
+                        "positions by their place, and whether their amounts are net or gross",
+                        "counterparty and tax case",
+                        "chart and lines of business"));
     }
 
     // It reads the invoice and the organization's settings, which change without the run.
@@ -93,6 +96,7 @@ class InvoiceTaking implements AnalysisStep {
                     INCOMING,
                     inputs.counterparty(),
                     inputs.taxCase(),
+                    inputs.amountsAre(),
                     chart,
                     linesOfBusiness.read(context.organizationId()),
                     inputs.positions());
@@ -101,7 +105,11 @@ class InvoiceTaking implements AnalysisStep {
 
     /** What of the invoice its accounts depend on. */
     static Inputs inputs(Invoices.Standing invoice) {
-        return new Inputs(invoice.values().get("sender.name"), invoice.taxCase(), positions(invoice.values()));
+        return new Inputs(
+                invoice.values().get("sender.name"),
+                invoice.taxCase(),
+                invoice.values().get("amountsAre"),
+                positions(invoice.values()));
     }
 
     /**
@@ -135,21 +143,28 @@ class InvoiceTaking implements AnalysisStep {
     }
 
     /**
-     * What of an invoice its accounts depend on: its positions, the counterparty that learning goes by, and the tax
-     * case that sets the booking key (ADR 0053).
+     * What of an invoice its accounts depend on: its positions, whether their amounts are net or gross, which tells an
+     * asset from a cost, the counterparty that learning goes by, and the tax case that sets the booking key (ADR 0053).
      */
-    record Inputs(@Nullable String counterparty, @Nullable String taxCase, List<Position> positions) {}
+    record Inputs(
+            @Nullable String counterparty,
+            @Nullable String taxCase,
+            @Nullable String amountsAre,
+            List<Position> positions) {}
 
     /**
      * @param direction {@value #INCOMING} until rechnum knows it
      * @param counterparty the sender of an incoming invoice, by name; null if it is not on the document
      * @param taxCase as TaxCases names it; null without call B's values
+     * @param amountsAre whether the positions' amounts are {@code NET}, {@code GROSS} or {@code NOT_PRINTED}, as call C
+     *     read it or a person corrected it; null without call C's values
      */
     record Taken(
             UUID invoice,
             String direction,
             @Nullable String counterparty,
             @Nullable String taxCase,
+            @Nullable String amountsAre,
             ChartSettings.OrganizationChart chart,
             LinesOfBusinessSettings.LinesOfBusiness linesOfBusiness,
             List<Position> positions) {}

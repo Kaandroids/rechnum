@@ -25,7 +25,10 @@ class AmountReadingTest {
         assertThat(question.schema())
                 .isEqualTo(
                         json.readTree(PromptFiles.resource("analysis/call-b/schema-v" + reading.version() + ".json")));
-        assertThat(question.pdf()).containsExactly('%', 'P', 'D', 'F');
+        assertThat(question.input())
+                .isInstanceOfSatisfying(
+                        ModelQuestion.Input.Pdf.class,
+                        pdf -> assertThat(pdf.file()).containsExactly('%', 'P', 'D', 'F'));
     }
 
     // A field in the schema and not in the prompt is never explained; the fields of a list's items, each a bullet of

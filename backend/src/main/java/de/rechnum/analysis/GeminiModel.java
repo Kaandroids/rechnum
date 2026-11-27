@@ -147,10 +147,17 @@ final class GeminiModel implements AnalysisModel {
         return model;
     }
 
+    private static Part part(ModelQuestion.Input input) {
+        return switch (input) {
+            case ModelQuestion.Input.Pdf pdf -> Part.fromBytes(pdf.file(), "application/pdf");
+            case ModelQuestion.Input.Text text -> Part.fromText(text.text());
+        };
+    }
+
     @Override
     public ModelAnswer ask(ModelQuestion question) {
         var config = GenerateContentConfig.builder()
-                // Apart from the document, which is data: what a document says is never an instruction.
+                // Apart from the input, which is data: what a document or a position says is never an instruction.
                 .systemInstruction(Content.fromParts(Part.fromText(question.instructions())))
                 .responseMimeType("application/json")
                 .maxOutputTokens(question.maxOutputTokens())
@@ -161,8 +168,7 @@ final class GeminiModel implements AnalysisModel {
         var started = System.nanoTime();
         GenerateContentResponse response;
         try {
-            response = client.models.generateContent(
-                    model, Content.fromParts(Part.fromBytes(question.pdf(), "application/pdf")), config);
+            response = client.models.generateContent(model, Content.fromParts(part(question.input())), config);
         } catch (ClientException e) {
             throw failure(e);
         }

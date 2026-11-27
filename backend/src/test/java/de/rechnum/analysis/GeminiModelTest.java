@@ -83,6 +83,27 @@ class GeminiModelTest {
         assertThat(body.at("/generationConfig/maxOutputTokens").asInt()).isEqualTo(GeminiModel.MAX_OUTPUT_TOKENS);
     }
 
+    // A text a step put together goes as text, apart from the instructions as a document does; what it is recorded
+    // by is not sent.
+    @Test
+    void sendsATextApartFromTheInstructions() {
+        replies.add(new Reply(200, ANSWER));
+
+        model().ask(new ModelQuestion(
+                "sample",
+                1,
+                "Describe the positions.",
+                1,
+                question().schema(),
+                new ModelQuestion.Input.Text("{\"positions\": [\"Toner\"]}", "recorded by")));
+
+        var body = json.readTree(requests.getFirst().body());
+        assertThat(body.at("/systemInstruction/parts/0/text").asString()).isEqualTo("Describe the positions.");
+        assertThat(body.at("/contents/0/parts").size()).isOne();
+        assertThat(body.at("/contents/0/parts/0/text").asString()).isEqualTo("{\"positions\": [\"Toner\"]}");
+        assertThat(body.at("/contents/0/parts/0/inlineData").isMissingNode()).isTrue();
+    }
+
     // A question that needs a longer answer, as call C's list of positions, asks for it.
     @Test
     void asksForTheLongerAnswerAQuestionNeeds() {

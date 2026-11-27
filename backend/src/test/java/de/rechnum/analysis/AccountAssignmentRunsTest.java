@@ -97,6 +97,55 @@ class AccountAssignmentRunsTest {
         assertThat(analysis(document).get("state").asString()).isEqualTo("INVOICE");
     }
 
+    // The recorded descriptions are found by what the real pipeline takes of each sample, not only by what the tool
+    // that
+    // records them builds: none of the samples' assignments fails with the recorded model.
+    @Test
+    void everySamplesAssignmentRunsWithTheRecordedModel() throws IOException {
+        chooseChart();
+        var samples = new org.springframework.core.io.support.PathMatchingResourcePatternResolver()
+                .getResources("classpath:analysis/samples/*.pdf");
+
+        for (var sample : samples) {
+            fixtures.upload(accountant, sample.getFilename(), sample.getContentAsByteArray());
+            worker.work();
+        }
+
+        var statuses = superuser
+                .sql("""
+                        select status from analysis_runs
+                        where tenant_id = ? and pipeline = 'ACCOUNTS'""")
+                .param(accountant.organizationId())
+                .query(String.class)
+                .list();
+        assertThat(samples).hasSizeGreaterThan(5);
+        assertThat(statuses).hasSizeGreaterThan(3).containsOnly("DONE");
+    }
+
+    // Each position is described for the account search, in one call recorded like every call of the model.
+    @Test
+    void eachPositionIsDescribedForTheAccountSearch() throws IOException {
+        chooseChart();
+
+        var document = analysed();
+
+        var described = output(document, "describe").get("positions");
+        assertThat(described.valueStream().map(position -> position.get("place").asInt()))
+                .containsExactlyInAnyOrderElementsOf(taken(document)
+                        .get("positions")
+                        .valueStream()
+                        .map(position -> position.get("place").asInt())
+                        .toList());
+        assertThat(described.valueStream()).isNotEmpty().allSatisfy(position -> {
+            assertThat(position.get("description").asString()).isNotBlank();
+            assertThat(position.get("category").asString()).isIn("EXPENSE", "BALANCE_OTHER");
+        });
+        assertThat(superuser.sql("""
+                                select c.prompt from analysis_model_calls c join analysis_runs r on r.id = c.run_id
+                                where r.document_id = ? and r.pipeline = 'ACCOUNTS'""").param(document).query(String.class).list())
+                .containsExactly("describe");
+    }
+
     // No accounts for values that may be read wrong (#433): the assignment starts once a correction clears the doubt.
     @Test
     void anInvoiceWithDoubtsWaitsUntilACorrectionClearsThem() throws IOException {
@@ -277,11 +326,16 @@ class AccountAssignmentRunsTest {
 
     /** What the last run's first step took. */
     private JsonNode taken(UUID document) {
+        return output(document, "take");
+    }
+
+    /** What a step of the last run gave. */
+    private JsonNode output(UUID document, String step) {
         return json.readTree(
                 superuser.sql("""
                         select s.output from analysis_steps s join analysis_runs r on r.id = s.run_id
-                        where r.document_id = ? and r.pipeline = 'ACCOUNTS' and s.step = 'take' and s.status = 'DONE'
-                        order by r.created_at desc, r.id desc limit 1""").param(document).query(String.class).single());
+                        where r.document_id = ? and r.pipeline = 'ACCOUNTS' and s.step = ? and s.status = 'DONE'
+                        order by r.created_at desc, r.id desc limit 1""").params(document, step).query(String.class).single());
     }
 
     private UUID invoiceId(UUID document) {
