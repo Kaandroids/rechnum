@@ -3356,7 +3356,9 @@ components:
       type: object
       properties:
         account:
-          type: string
+          type:
+          - string
+          - "null"
         confidence:
           type: integer
           format: int32
@@ -3370,7 +3372,6 @@ components:
         reason:
           type: string
       required:
-      - account
       - confidence
       - doubts
       - place

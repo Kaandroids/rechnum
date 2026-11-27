@@ -1,6 +1,7 @@
 package de.rechnum.invoice;
 
 import de.rechnum.audit.AuditEvent;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -25,14 +25,23 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Component
 public class PositionAccounts {
 
-    private static final Pattern PART = Pattern.compile("positions\\[(\\d+)]\\.(\\w+)");
-
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
 
     PositionAccounts(JdbcClient jdbc, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.events = events;
+    }
+
+    /**
+     * Locks the document's invoice, as a person's change or check does before it stops a run: an assignment's end takes
+     * it before its run, so the two never wait for each other. In the caller's transaction.
+     */
+    public void hold(UUID organizationId, UUID documentId) {
+        jdbc.sql("select id from invoices where tenant_id = ? and document_id = ? for update")
+                .params(organizationId, documentId)
+                .query(UUID.class)
+                .optional();
     }
 
     /**
@@ -64,11 +73,12 @@ public class PositionAccounts {
             return 0;
         }
         var standing = positions(invoice.id());
+        // The run in each place's entry: an account chosen again, the same or not, is a change of its own.
         var before = accounts(invoice.id());
         var taken = 0;
         for (var one : chosen) {
             var now = standing.get(one.place());
-            if (now == null || !hash(now).equals(hash(one.parts()))) {
+            if (!one.parts().equals(now)) {
                 continue;
             }
             jdbc.sql("""
@@ -113,8 +123,8 @@ public class PositionAccounts {
      * The accounts of the positions that still stand as they were chosen for, by place. In the caller's transaction and
      * in the given organization.
      */
-    List<PositionAccount> of(UUID invoiceId) {
-        var standing = positions(invoiceId);
+    List<PositionAccount> of(UUID invoiceId, Map<String, String> values) {
+        var standing = Invoices.positions(values);
         return jdbc
                 .sql("""
                         select place, position_hash, account, confidence, reason, doubts
@@ -165,32 +175,21 @@ public class PositionAccounts {
                 .param(invoiceId)
                 .query((row, number) -> values.put(row.getString("field"), row.getString("value")))
                 .list();
-        return positions(values);
+        return Invoices.positions(values);
     }
 
-    /** Each position by its place, with its parts as data, as the assignment takes them. */
-    private static Map<Integer, Map<String, String>> positions(Map<String, String> values) {
-        var positions = new TreeMap<Integer, Map<String, String>>();
-        values.forEach((field, value) -> {
-            var part = PART.matcher(field);
-            if (part.matches() && value != null) {
-                positions
-                        .computeIfAbsent(Integer.parseInt(part.group(1)), place -> new TreeMap<>())
-                        .put(part.group(2), value);
-            }
-        });
-        return positions;
-    }
-
-    /** Each position's account and confidence, by place, as the audit entry keeps them. */
+    /** Each position's account, confidence and the run that chose it, by place, as the audit entry keeps them. */
     private Map<String, Object> accounts(UUID invoiceId) {
         var accounts = new LinkedHashMap<String, Object>();
-        jdbc.sql("select place, account, confidence from invoice_position_accounts where invoice_id = ? order by place")
+        jdbc.sql("""
+                        select place, account, confidence, run_id from invoice_position_accounts
+                        where invoice_id = ? order by place""")
                 .param(invoiceId)
                 .query((row, number) -> {
                     var account = new LinkedHashMap<String, Object>();
                     account.put("account", row.getString("account"));
                     account.put("confidence", row.getInt("confidence"));
+                    account.put("run", row.getObject("run_id", UUID.class).toString());
                     return accounts.put(String.valueOf(row.getInt("place")), account);
                 })
                 .list();
@@ -241,7 +240,12 @@ public class PositionAccounts {
      * @param reason why the model chose it, in German
      * @param doubts why it is doubtful; empty if it is not
      */
-    record PositionAccount(int place, @Nullable String account, int confidence, String reason, List<String> doubts) {}
+    record PositionAccount(
+            int place,
+            @Schema(types = {"string", "null"}) @Nullable String account,
+            int confidence,
+            String reason,
+            List<String> doubts) {}
 
     private record Invoice(UUID id, int minimumThreshold, boolean checked) {}
 }

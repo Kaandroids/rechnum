@@ -23,6 +23,12 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
         this.json = json;
     }
 
+    // A person's change locks the invoice, then stops the run: the end takes them in that order too.
+    @Override
+    public void hold(UUID organizationId, UUID documentId) {
+        accounts.hold(organizationId, documentId);
+    }
+
     @Override
     public void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given) {
         var choices = given.get(AccountChoosing.ID);

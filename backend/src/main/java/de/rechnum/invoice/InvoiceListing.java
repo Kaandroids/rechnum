@@ -355,7 +355,7 @@ class InvoiceListing {
                                     detail.documentId(),
                                     detail.status(),
                                     found.checkedAt() != null),
-                            positionAccounts.of(detail.id()));
+                            positionAccounts.of(detail.id(), valuesByField(detail.values())));
                 })
                 .orElseThrow(InvoiceNotFoundException::new);
     }
@@ -619,6 +619,14 @@ class InvoiceListing {
      * @param currency its ISO code; null for amounts whose currency could not be read
      */
     record Sum(@Schema(types = {"string", "null"}) @Nullable String currency, BigDecimal amount) {}
+
+    private static Map<String, String> valuesByField(List<InvoiceValue> values) {
+        var byField = new java.util.HashMap<String, String>();
+        values.stream()
+                .filter(value -> value.value() != null)
+                .forEach(value -> byField.put(value.field(), value.value()));
+        return byField;
+    }
 
     /**
      * An invoice with every value the analysis read.
