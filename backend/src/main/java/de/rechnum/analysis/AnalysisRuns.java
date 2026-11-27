@@ -37,7 +37,6 @@ class AnalysisRuns {
     private final ApplicationEventPublisher events;
     private final RateLimiter rateLimiter;
     private final Invoices invoices;
-    private final ChartSettings charts;
     private final JsonMapper json;
 
     AnalysisRuns(
@@ -47,12 +46,10 @@ class AnalysisRuns {
             ApplicationEventPublisher events,
             RateLimiter rateLimiter,
             Invoices invoices,
-            ChartSettings charts,
             JsonMapper json) {
         this.json = json;
         this.rateLimiter = rateLimiter;
         this.invoices = invoices;
-        this.charts = charts;
         this.jdbc = jdbc;
         this.documents = documents;
         this.member = member;
@@ -137,10 +134,7 @@ class AnalysisRuns {
         var active = last != null && ("QUEUED".equals(last.status()) || "RUNNING".equals(last.status()));
         // A checked invoice keeps its accounts as checked (ADR 0046). One whose reading has doubts waits for a person:
         // no accounts for values that may be read wrong, and no calls paid for them (#433).
-        if (invoice == null
-                || invoice.checked()
-                || invoice.status() != InvoiceStatus.ANALYSED
-                || !charts.inUse(organizationId).chosen()) {
+        if (invoice == null || invoice.checked() || invoice.status() != InvoiceStatus.ANALYSED) {
             if (active) {
                 stop(last.id(), "Cancelled: the invoice is checked, or its reading has a doubt");
             }

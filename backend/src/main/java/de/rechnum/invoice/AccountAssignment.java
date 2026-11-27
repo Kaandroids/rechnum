@@ -17,8 +17,6 @@ public interface AccountAssignment {
     State of(UUID organizationId, UUID documentId, InvoiceStatus status, boolean checked);
 
     enum State {
-        /** The organization chose no chart of accounts: none are proposed, nor needed to check the invoice. */
-        NO_CHART,
         /** The reading has doubts a person is to clear first (#433). */
         WAITING,
         /** Under way: "Wird kontiert". */
@@ -27,7 +25,7 @@ public interface AccountAssignment {
         DONE,
         /** It failed, after its attempts. */
         FAILED,
-        /** It did not run, as for an invoice checked before the organization chose a chart. */
+        /** It did not run: the invoice was checked first, or recorded before rechnum assigned accounts. */
         NONE
     }
 }

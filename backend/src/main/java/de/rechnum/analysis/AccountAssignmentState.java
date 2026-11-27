@@ -11,11 +11,9 @@ import org.springframework.stereotype.Component;
 class AccountAssignmentState implements AccountAssignment {
 
     private final JdbcClient jdbc;
-    private final ChartSettings charts;
 
-    AccountAssignmentState(JdbcClient jdbc, ChartSettings charts) {
+    AccountAssignmentState(JdbcClient jdbc) {
         this.jdbc = jdbc;
-        this.charts = charts;
     }
 
     @Override
@@ -35,9 +33,6 @@ class AccountAssignmentState implements AccountAssignment {
                 case "FAILED" -> State.FAILED;
                 default -> throw new IllegalStateException("A run of status " + last.get());
             };
-        }
-        if (!charts.inUse(organizationId).chosen()) {
-            return State.NO_CHART;
         }
         return !checked && status == InvoiceStatus.ACTION_NEEDED ? State.WAITING : State.NONE;
     }

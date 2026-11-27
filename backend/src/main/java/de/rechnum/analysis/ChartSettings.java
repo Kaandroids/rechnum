@@ -76,8 +76,8 @@ class ChartSettings {
         changes.record(
                 "organization.chart_changed",
                 null,
-                before.shown() == null ? Map.of() : Map.of("chart", before.shown()),
-                Map.of("chart", Objects.requireNonNull(after.shown())),
+                Map.of("chart", before.shown()),
+                Map.of("chart", after.shown()),
                 userId);
         return after;
     }
@@ -97,31 +97,28 @@ class ChartSettings {
                             copyId == null ? null : new CopyInUse(copyId, row.getString("name")));
                 })
                 .optional()
-                .orElse(new OrganizationChart(null, null));
+                // Every organization books with a chart (ADR 0057): rechnum's SKR 03 until it chooses another.
+                .orElse(new OrganizationChart(Chart.SKR03, null));
     }
 
     /** A copy in use, by its id and its name. */
     record CopyInUse(UUID id, String name) {}
 
     /**
-     * The chart the organization uses: a standard or one of its copies; both null until it chose one.
+     * The chart the organization uses: a standard or one of its copies, one of the two always.
      *
-     * @param chart the standard in use; null when a copy or none is
-     * @param copy the copy in use; null when a standard or none is
+     * @param chart the standard in use; null when a copy is
+     * @param copy the copy in use; null when a standard is
      */
     record OrganizationChart(
             @Schema(types = {"string", "null"}) @Nullable Chart chart,
             @Schema(types = {"object", "null"}) @Nullable CopyInUse copy) {
 
-        /** Whether the organization chose one: until then no accounts are proposed (ADR 0053). */
-        boolean chosen() {
-            return chart != null || copy != null;
-        }
-
         // In the change log as a person reads it: the standard, or the copy's name in quotes.
-        @Nullable
         String shown() {
-            return chart != null ? chart.name() : copy != null ? "\"" + copy.name() + "\"" : null;
+            return chart != null
+                    ? chart.name()
+                    : "\"" + Objects.requireNonNull(copy).name() + "\"";
         }
     }
 }
