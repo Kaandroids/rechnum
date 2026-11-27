@@ -50,15 +50,16 @@ sequenceDiagram
 
 ## Charts of accounts
 
-rechnum's standards are used as they are and never changed; an organization copies a standard, or one of its copies, into copies with names of their own and adapts those (ADR 0055, #456). A copy keeps only what differs from its standard (changed accounts, own accounts, accounts not used); every other account is the standard's and follows a new version of it. Every member reads the charts; owners and admins copy, rename and delete copies, under `/api/organizations/current/charts`:
+rechnum's standards are used as they are and never changed; an organization copies a standard, or one of its copies, into copies with names of their own and adapts those (ADR 0055, #456). A copy keeps only what differs from its standard (changed accounts, own accounts, accounts not used); every other account is the standard's and follows a new version of it. Every member reads the charts on the page "Kontenrahmen" (`/charts`, #457); owners and admins copy, rename and delete copies and change their accounts, under `/api/organizations/current/charts`. The settings page shows only the chart in use and leads there:
 
 | What | Endpoints | Audit entries |
 |------|-----------|---------------|
 | The standards and the copies | `GET /charts` | |
 | A chart's accounts | `GET /charts/standards/{chart}/accounts`, `GET /charts/copies/{id}/accounts` (the standard's, as the copy changed them, and its own) | |
 | Copies | `POST /charts/copies` (from a standard or a copy; a name once whatever the case, else 409), `PUT /charts/copies/{id}` (rename; a name another copy has: 409), `DELETE /charts/copies/{id}` (not the one in use: 409) | `chart.copy_added`, `chart.copy_renamed`, `chart.copy_deleted` |
+| A copy's accounts | `PUT /charts/copies/{id}/accounts/{number}` (name, category, description, examples; of a standard's account only what differs is kept), `POST /charts/copies/{id}/accounts` (an own account: four digits, neither in the standard nor in the copy, else 409), `PUT …/{number}/unused`, `DELETE …/{number}/changes` (back to the standard), `DELETE …/{number}` (own accounts only, else 400) | `chart.account_changed`, `chart.account_added`, `chart.account_unused`, `chart.account_reset`, `chart.account_removed` |
 
-As for the settings, the audit entries name the fields, and the change log keeps what they said.
+As for the settings, the audit entries name the fields (an account's as `4930.name`), and the change log keeps what they said, with the copy they belong to.
 
 The chart in use is none, a standard or a copy. A copy in use cannot be deleted; choosing a copy holds it, so one deleted at the same moment is not chosen.
 
@@ -78,13 +79,34 @@ sequenceDiagram
     B->>B: Holds the copy, so a delete at the same moment waits. Change log, audit entry organization.chart_changed
     B-->>F: 200 with the chart in use
 
-    A->>F: Deletes the copy
-    F->>B: DELETE /charts/copies/{id}
-    B-->>F: 409: it is in use
+    A->>F: Opens the copy in use: no "Delete", the page says it cannot be deleted
+    opt Another member chose the copy meanwhile
+        A->>F: Deletes the copy
+        F->>B: DELETE /charts/copies/{id}
+        B-->>F: 409: it is in use
+    end
 
     A->>F: Uses SKR 03 again, then deletes the copy
     F->>B: PUT /settings/chart (chart SKR03), DELETE /charts/copies/{id}
     B->>B: Change log, audit entries organization.chart_changed, chart.copy_deleted
     B-->>F: 200, 204
+```
+
+An account of a copy is the standard's, changed, or the copy's own; any of them can be set aside, so the analysis no longer proposes it. A copy keeps a row for an account only while something differs from the standard:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Standard: in the standard
+    [*] --> Own: POST …/accounts (four digits, in neither the standard nor the copy)
+    Standard --> Changed: PUT …/{number}, parts that differ
+    Changed --> Standard: DELETE …/{number}/changes, or PUT with the standard's texts again
+    Changed --> Changed: PUT …/{number}
+    Own --> Own: PUT …/{number}
+    Own --> [*]: DELETE …/{number}
+    note right of Standard
+        Any account: PUT …/{number}/unused sets it aside or uses it again.
+        Back to the standard keeps it set aside.
+        A standard's account is not removed (400), only set aside.
+    end note
 ```
 

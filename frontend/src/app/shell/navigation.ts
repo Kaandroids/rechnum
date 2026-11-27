@@ -42,6 +42,12 @@ export const NAVIGATION: NavGroup[] = [
         icon: 'invoice',
         permission: 'VIEW_DOCUMENTS',
       },
+      {
+        // rechnum's standards and the organization's copies; every member sees them (#457).
+        path: '/charts',
+        label: $localize`Charts of accounts`,
+        icon: 'chart',
+      },
     ],
   },
   {

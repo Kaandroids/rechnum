@@ -102,7 +102,7 @@ class ChartCopies {
         var values = new LinkedHashMap<String, @Nullable String>();
         values.put("name", written);
         values.put("standard", standard.name());
-        changes.record("chart.copy_added", null, Map.of(), values, userId);
+        changes.recordForCopy("chart.copy_added", id, Map.of(), values, userId);
         return summary(id);
     }
 
@@ -123,7 +123,8 @@ class ChartCopies {
             } catch (DuplicateKeyException e) {
                 throw refused(HttpStatus.CONFLICT, "Another copy has this name");
             }
-            changes.record("chart.copy_renamed", null, Map.of("name", before.name()), Map.of("name", written), userId);
+            changes.recordForCopy(
+                    "chart.copy_renamed", id, Map.of("name", before.name()), Map.of("name", written), userId);
         }
         return summary(id);
     }
@@ -151,7 +152,7 @@ class ChartCopies {
         var values = new LinkedHashMap<String, @Nullable String>();
         values.put("name", copy.name());
         values.put("standard", copy.standard().name());
-        changes.record("chart.copy_deleted", null, values, Map.of(), userId);
+        changes.recordForCopy("chart.copy_deleted", id, values, Map.of(), userId);
     }
 
     /**
@@ -243,8 +244,8 @@ class ChartCopies {
         return copies(id).getFirst();
     }
 
-    // The standard of a chart rechnum ships. @throws ResponseStatusException 404 for one it has none of yet
-    private StandardChart standard(Chart chart) {
+    /** The standard of a chart rechnum ships. @throws ResponseStatusException 404 for one it has none of yet */
+    StandardChart standard(Chart chart) {
         if (chart != Chart.SKR03) {
             throw refused(HttpStatus.NOT_FOUND, "No standard of " + chart + " yet");
         }

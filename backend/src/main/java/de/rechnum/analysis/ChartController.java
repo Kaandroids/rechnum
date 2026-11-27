@@ -40,9 +40,11 @@ class ChartController {
     private static final String NAME = "1 to 80 characters, its spaces written as one; once among the copies";
 
     private final ChartCopies copies;
+    private final ChartCopyAccounts accounts;
 
-    ChartController(ChartCopies copies) {
+    ChartController(ChartCopies copies, ChartCopyAccounts accounts) {
         this.copies = copies;
+        this.accounts = accounts;
     }
 
     @GetMapping
@@ -134,6 +136,126 @@ class ChartController {
     void deleteCopy(@PathVariable UUID copyId, @AuthenticationPrincipal Jwt accessToken) {
         copies.delete(copyId, AccessTokenClaims.userId(accessToken));
     }
+
+    @PutMapping("/copies/{copyId}/accounts/{number}")
+    @RequiresPermission(Permission.UPDATE_ORGANIZATION)
+    @Operation(summary = "Change an account of a copy; a standard one keeps only what differs from the standard")
+    @ApiResponse(responseCode = "200", description = "The account as the copy reads it")
+    @ApiResponse(
+            responseCode = "400",
+            description = "A name or description blank or too long, a category not of the chart, or examples too many",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such copy or account",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    ChartCopies.ChartAccount changeAccount(
+            @PathVariable UUID copyId,
+            @PathVariable String number,
+            @RequestBody @Valid AccountTexts texts,
+            @AuthenticationPrincipal Jwt accessToken) {
+        return accounts.change(copyId, number, texts.texts(), AccessTokenClaims.userId(accessToken));
+    }
+
+    @PostMapping("/copies/{copyId}/accounts")
+    @ResponseStatus(HttpStatus.CREATED)
+    @RequiresPermission(Permission.UPDATE_ORGANIZATION)
+    @Operation(summary = "Add an account of the copy's own, with a free four-digit number")
+    @ApiResponse(responseCode = "201", description = "The account")
+    @ApiResponse(
+            responseCode = "400",
+            description = "No four-digit number, or texts the analysis could not read",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such copy",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "A number the copy has already",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    ChartCopies.ChartAccount addAccount(
+            @PathVariable UUID copyId,
+            @RequestBody @Valid NewAccount account,
+            @AuthenticationPrincipal Jwt accessToken) {
+        return accounts.add(copyId, account.number(), account.texts(), AccessTokenClaims.userId(accessToken));
+    }
+
+    @PutMapping("/copies/{copyId}/accounts/{number}/unused")
+    @RequiresPermission(Permission.UPDATE_ORGANIZATION)
+    @Operation(summary = "Mark an account of a copy as used or not; one not used is never proposed")
+    @ApiResponse(responseCode = "200", description = "The account")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such copy or account",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    ChartCopies.ChartAccount useAccount(
+            @PathVariable UUID copyId,
+            @PathVariable String number,
+            @RequestBody @Valid Unused unused,
+            @AuthenticationPrincipal Jwt accessToken) {
+        return accounts.use(copyId, number, unused.unused(), AccessTokenClaims.userId(accessToken));
+    }
+
+    @DeleteMapping("/copies/{copyId}/accounts/{number}/changes")
+    @RequiresPermission(Permission.UPDATE_ORGANIZATION)
+    @Operation(summary = "Set a changed standard account of a copy back to the standard")
+    @ApiResponse(responseCode = "200", description = "The account")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such copy or standard account",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    ChartCopies.ChartAccount resetAccount(
+            @PathVariable UUID copyId, @PathVariable String number, @AuthenticationPrincipal Jwt accessToken) {
+        return accounts.reset(copyId, number, AccessTokenClaims.userId(accessToken));
+    }
+
+    @DeleteMapping("/copies/{copyId}/accounts/{number}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @RequiresPermission(Permission.UPDATE_ORGANIZATION)
+    @Operation(summary = "Remove an account of the copy's own; invoices that use it keep it")
+    @ApiResponse(responseCode = "204", description = "Removed")
+    @ApiResponse(
+            responseCode = "400",
+            description = "A standard account, which is marked as not used instead",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such copy or account",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    void removeAccount(
+            @PathVariable UUID copyId, @PathVariable String number, @AuthenticationPrincipal Jwt accessToken) {
+        accounts.remove(copyId, number, AccessTokenClaims.userId(accessToken));
+    }
+
+    /** What a person gives of an account; the service checks it, as the analysis needs it. */
+    record AccountTexts(
+            @NotNull String name,
+            @NotNull String category,
+            @NotNull String description,
+            @NotNull List<String> fitsFor,
+            @NotNull List<String> notFor) {
+
+        ChartCopyAccounts.Texts texts() {
+            return new ChartCopyAccounts.Texts(name, category, description, fitsFor, notFor);
+        }
+    }
+
+    /** An account of the copy's own: its number and texts. */
+    record NewAccount(
+            @NotNull String number,
+            @NotNull String name,
+            @NotNull String category,
+            @NotNull String description,
+            @NotNull List<String> fitsFor,
+            @NotNull List<String> notFor) {
+
+        ChartCopyAccounts.Texts texts() {
+            return new ChartCopyAccounts.Texts(name, category, description, fitsFor, notFor);
+        }
+    }
+
+    record Unused(boolean unused) {}
 
     /**
      * @param fromStandard a standard to copy

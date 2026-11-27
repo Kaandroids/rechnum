@@ -93,6 +93,28 @@ export const routes: Routes = [
         loadComponent: () => import('./invoice/invoices').then((m) => m.Invoices),
       },
       {
+        // A chart's own page has no label of its own: the path leads back up to the list.
+        path: 'charts',
+        data: { [PATH_LABEL]: $localize`Charts of accounts` },
+        children: [
+          {
+            path: '',
+            title: $localize`Charts of accounts · rechnum`,
+            loadComponent: () => import('./chart/charts').then((m) => m.Charts),
+          },
+          {
+            path: 'standards/:chart',
+            title: $localize`Chart of accounts · rechnum`,
+            loadComponent: () => import('./chart/chart-view').then((m) => m.ChartView),
+          },
+          {
+            path: 'copies/:id',
+            title: $localize`Chart of accounts · rechnum`,
+            loadComponent: () => import('./chart/chart-view').then((m) => m.ChartView),
+          },
+        ],
+      },
+      {
         path: 'members',
         title: $localize`Members · rechnum`,
         data: { [PATH_LABEL]: $localize`Members` },

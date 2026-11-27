@@ -685,6 +685,16 @@ export class AuditLog {
         return $localize`renamed a copy of a chart of accounts.`;
       case 'chart.copy_deleted':
         return $localize`deleted a copy of a chart of accounts.`;
+      case 'chart.account_changed':
+        return $localize`changed an account of a copy of a chart of accounts.`;
+      case 'chart.account_added':
+        return $localize`added an account to a copy of a chart of accounts.`;
+      case 'chart.account_unused':
+        return $localize`marked an account of a copy as used or not.`;
+      case 'chart.account_reset':
+        return $localize`set an account of a copy back to the standard.`;
+      case 'chart.account_removed':
+        return $localize`removed an account from a copy of a chart of accounts.`;
       case 'organization.lines_of_business_changed':
         return $localize`changed the lines of business.`;
       // Which site and what it said are in the change log, not here (ADR 0051).
