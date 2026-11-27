@@ -148,7 +148,7 @@ class AnalysisRuns {
         }
         var inputs = InvoiceTaking.hash(InvoiceTaking.inputs(invoice), json);
         if (last != null && !"CANCELLED".equals(last.status()) && inputs.equals(last.inputsHash())) {
-            // The same positions, counterparty and tax case: a corrected date leaves the accounts as they are.
+            // The same kind, positions, counterparty and tax case: a corrected date leaves the accounts as they are.
             return;
         }
         if (again) {

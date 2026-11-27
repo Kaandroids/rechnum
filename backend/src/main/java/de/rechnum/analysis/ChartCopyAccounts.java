@@ -289,7 +289,7 @@ class ChartCopyAccounts {
      *
      * @param category one of the chart's categories
      * @param fitsFor what it is for ("Passt für"), one example each
-     * @param notFor what it is not for ("Passt nicht für"), the right account in brackets
+     * @param notFor what it is not for ("Passt nicht für"), without sending to another account (ADR 0057)
      */
     record Texts(String name, String category, String description, List<String> fitsFor, List<String> notFor) {
 
