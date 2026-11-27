@@ -62,13 +62,13 @@ class ChartCopiesTest {
 
         assertThat(charts.at("/standards/0/chart").asString()).isEqualTo("SKR03");
         assertThat(charts.at("/standards/0/offered").asBoolean()).isTrue();
-        assertThat(charts.at("/standards/0/accounts").asInt()).isEqualTo(1093);
+        assertThat(charts.at("/standards/0/accounts").asInt()).isEqualTo(1101);
         assertThat(charts.at("/standards/1/chart").asString()).isEqualTo("SKR04");
         assertThat(charts.at("/standards/1/offered").asBoolean()).isFalse();
         assertThat(charts.get("copies").isEmpty()).isTrue();
         // A standard's accounts as rechnum ships them; none of SKR 04 yet.
         var accounts = read(viewer, CHARTS + "/standards/SKR03/accounts");
-        assertThat(accounts.size()).isEqualTo(1093);
+        assertThat(accounts.size()).isEqualTo(1101);
         assertThat(get(viewer, CHARTS + "/standards/SKR04/accounts")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -82,7 +82,7 @@ class ChartCopiesTest {
         assertThat(copy.get("name").asString()).isEqualTo("SKR 03 Fahrradwerkstatt");
         assertThat(copy.get("standard").asString()).isEqualTo("SKR03");
         var accounts = read(viewer, CHARTS + "/copies/" + copy.get("id").asString() + "/accounts");
-        assertThat(accounts.size()).isEqualTo(1093);
+        assertThat(accounts.size()).isEqualTo(1101);
         assertThat(accounts.valueStream()
                         .noneMatch(account -> account.get("changed").asBoolean()))
                 .isTrue();
@@ -114,7 +114,7 @@ class ChartCopiesTest {
                 .update();
 
         var accounts = read(viewer, CHARTS + "/copies/" + id + "/accounts");
-        assertThat(accounts.size()).isEqualTo(1094);
+        assertThat(accounts.size()).isEqualTo(1102);
         var office = account(accounts, "4930");
         assertThat(office.get("name").asString()).isEqualTo("Bürobedarf und Druckerzubehör");
         assertThat(office.get("changed").asBoolean()).isTrue();
@@ -146,16 +146,16 @@ class ChartCopiesTest {
                         insert into chart_copy_accounts (tenant_id, copy_id, number, name, category, description,
                             fits_for, not_for, own, unused)
                         values (?, ?, '4930', null, null, 'Nur Druckerpatronen.', null, null, false, false),
-                               (?, ?, '0120', null, null, null, null, null, false, true)""").params(organization, id, organization, id).update();
+                               (?, ?, '0001', null, null, null, null, null, false, true)""").params(organization, id, organization, id).update();
 
         var accounts = read(viewer, CHARTS + "/copies/" + id + "/accounts");
         var office = account(accounts, "4930");
         assertThat(office.get("description").asString()).isEqualTo("Nur Druckerpatronen.");
         assertThat(office.get("name").asString()).isEqualTo("Bürobedarf");
         assertThat(office.get("changed").asBoolean()).isTrue();
-        assertThat(accounts.size()).isEqualTo(1093);
+        assertThat(accounts.size()).isEqualTo(1101);
         assertThat(accounts.valueStream().map(account -> account.get("number").asString()))
-                .doesNotContain("0120");
+                .doesNotContain("0001");
         assertThat(read(viewer, CHARTS).at("/copies/0/changed").asInt()).isEqualTo(1);
     }
 

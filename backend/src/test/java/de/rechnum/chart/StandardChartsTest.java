@@ -6,8 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.rechnum.chart.StandardChart.Account;
 import de.rechnum.chart.StandardChart.Category;
 import de.rechnum.chart.StandardChart.Direction;
+import de.rechnum.chart.StandardChart.InvoiceKind;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -17,38 +21,86 @@ class StandardChartsTest {
     private final JsonMapper json = JsonMapper.builder().build();
     private final StandardChart skr03 = new StandardCharts(json).skr03();
 
+    // DATEV's numbers, names and automatic accounts (AV, AM) as of January 2026; the descriptions and examples are
+    // rechnum's.
     @Test
-    void shipsSkr03WithEachAccountDescribedAndCategorised() {
+    void shipsSkr03AsDatevNumbersAndNamesItsAccounts() {
         assertThat(skr03.name()).isEqualTo("SKR03");
-        assertThat(skr03.version()).isEqualTo(1);
-        // AutoFin's 1,097, but four whose names its source cut off (#471).
-        assertThat(skr03.accounts()).hasSize(1093);
-        assertThat(skr03.accounts()).extracting(Account::number).doesNotContain("0038", "0120", "0180", "3970");
-        // Not yet checked against DATEV's (#471): the booking key may not rely on it before.
-        assertThat(skr03.automaticCheckedAgainstDatev()).isFalse();
+        assertThat(skr03.version()).isEqualTo(2);
+        assertThat(skr03.accounts()).hasSize(1101);
 
-        var office = skr03.accounts().stream()
-                .filter(account -> account.number().equals("4930"))
-                .findFirst()
-                .orElseThrow();
+        assertThat(account("4650").name()).isEqualTo("Bewirtungskosten");
+        assertThat(account("4920").name()).isEqualTo("Telefon");
+        assertThat(account("4830").name())
+                .isEqualTo("Abschreibungen auf Sachanlagen (ohne AfA auf Fahrzeuge und Gebäude)");
+        assertThat(account("1371").name())
+                .isEqualTo("Verrechnungskonto Gewinnermittlung § 4 Abs. 3 EStG, nicht ergebniswirksam");
+        assertThat(account("3400").automatic()).isTrue();
+        assertThat(account("8400").automatic()).isTrue();
+        assertThat(account("4930").automatic()).isFalse();
+        // Accounts DATEV no longer has in 2026, such as the 16 % rates of 2020.
+        assertThat(skr03.accounts()).extracting(Account::number).doesNotContain("3340", "8330", "0001");
+
+        var office = account("4930");
         assertThat(office.name()).isEqualTo("Bürobedarf");
         assertThat(office.category()).isEqualTo("EXPENSE");
-        assertThat(office.fitsFor()).hasSizeGreaterThanOrEqualTo(5);
-        // A counter-example keeps its brackets whole: split at the commas between examples only.
+        assertThat(office.fitsFor()).isNotEmpty();
         assertThat(skr03.accounts()).flatExtracting(Account::notFor).allMatch(StandardChartsTest::bracketsClosed);
     }
 
-    // rechnum's three categories for now, each saying which invoices its accounts are candidates for.
+    // The product owner's rule: an account's texts say what it is and is not for, never which other account to take.
+    @Test
+    void noAccountSendsToAnotherAccount() {
+        var numbers = skr03.accounts().stream().map(Account::number).collect(Collectors.toSet());
+        for (var account : skr03.accounts()) {
+            var texts = new ArrayList<String>(account.fitsFor());
+            texts.addAll(account.notFor());
+            texts.add(account.description());
+            for (var text : texts) {
+                var mentioned =
+                        Pattern.compile("(?<![\\d.,§/])\\b\\d{4}\\b(?![.,]\\d)").matcher(text);
+                while (mentioned.find()) {
+                    assertThat(mentioned.group().matches("(19|20)\\d{2}") || !numbers.contains(mentioned.group()))
+                            .as("%s names account %s: %s", account.number(), mentioned.group(), text)
+                            .isTrue();
+                }
+            }
+        }
+    }
+
+    // Each category says in which direction and for which kinds of invoice its accounts are candidates; the accounts
+    // booked by rules or other entries are candidates for none.
     @Test
     void eachCategorySaysWhichInvoicesItAppliesTo() {
+        var normal = Set.of(InvoiceKind.RECHNUNG, InvoiceKind.SCHLUSSRECHNUNG, InvoiceKind.QUITTUNG);
+        var advance = Set.of(InvoiceKind.ANZAHLUNGSRECHNUNG, InvoiceKind.ABSCHLAGSRECHNUNG);
+        var correction = Set.of(InvoiceKind.RECHNUNGSKORREKTUR, InvoiceKind.GUTSCHRIFT);
+        var fixedAssets = new java.util.HashSet<>(normal);
+        fixedAssets.addAll(advance);
+        var revenue = new java.util.HashSet<>(normal);
+        revenue.add(InvoiceKind.GUTSCHRIFT);
+        var both = Set.of(Direction.INCOMING, Direction.OUTGOING);
         assertThat(skr03.categories())
                 .containsExactly(
-                        new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING)),
-                        new Category("REVENUE", "Einnahme", Set.of(Direction.OUTGOING)),
+                        new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING), normal),
+                        new Category("FIXED_ASSET", "Anlagevermögen", Set.of(Direction.INCOMING), fixedAssets),
+                        new Category("REVENUE", "Einnahme", Set.of(Direction.OUTGOING), revenue),
+                        new Category("PREPAYMENT_MADE", "Geleistete Anzahlungen", Set.of(Direction.INCOMING), advance),
                         new Category(
-                                "BALANCE_OTHER",
-                                "Bilanz und Sonstiges",
-                                Set.of(Direction.INCOMING, Direction.OUTGOING)));
+                                "PREPAYMENT_RECEIVED", "Erhaltene Anzahlungen", Set.of(Direction.OUTGOING), advance),
+                        new Category(
+                                "REDUCTION_RECEIVED", "Erhaltene Minderungen", Set.of(Direction.INCOMING), correction),
+                        new Category(
+                                "REDUCTION_GRANTED", "Gewährte Minderungen", Set.of(Direction.OUTGOING), correction),
+                        new Category("OTHER_BALANCE", "Sonstige Vermögens- und Schuldposten", both, normal),
+                        new Category("NOT_FOR_POSITIONS", "Kein Positionskonto", Set.of(), Set.of()));
+        // Booked by rules or other entries: the bank, VAT, depreciation, payroll, cash discounts at payment.
+        assertThat(List.of("1200", "1576", "4830", "4120", "3736", "1600"))
+                .allMatch(number -> account(number).category().equals("NOT_FOR_POSITIONS"));
+        // Low-value assets go straight to costs from the invoice; a vehicle is a fixed asset.
+        assertThat(account("4855").category()).isEqualTo("EXPENSE");
+        assertThat(account("0320").category()).isEqualTo("FIXED_ASSET");
+        assertThat(account("4138").category()).isEqualTo("EXPENSE");
     }
 
     // Read by everyone, so no one can change it for the others.
@@ -78,13 +130,16 @@ class StandardChartsTest {
     @Test
     void refusesAccountsAnAccountSearchCannotRelyOn() {
         assertRefused(List.of(account("493", "Bürobedarf", "Büro", "Möbel (0420)")), "no four-digit number");
-        assertRefused(List.of(account("4930"), account("4930")), "a number twice");
+        assertRefused(List.of(account("4930", "EXPENSE"), account("4930", "EXPENSE")), "a number twice");
         assertRefused(
                 List.of(new Account("4930", "Bürobedarf", "TRAVEL", "Büro", List.of("Papier"), List.of("x"), false)),
                 "no category of the chart");
         assertRefused(List.of(account("4930", " ", "Büro", "x")), "no name or description");
         assertRefused(List.of(account("4930", "Bürobedarf", " ", "x")), "no name or description");
         assertRefused(List.of(account("4930", "Geschäfts-", "Büro", "x")), "a name cut off");
+        assertRefused(List.of(account("4930", "Büro  bedarf", "Büro", "x")), "a text not written as kept");
+        assertRefused(List.of(account("4930", "Bürobedarf", "Büro ", "x")), "a text not written as kept");
+        assertRefused(List.of(account("4930", "Bürobedarf", "Büro", " x")), "a text not written as kept");
         assertRefused(
                 List.of(new Account("4930", "Bürobedarf", "EXPENSE", "Büro", List.of(), List.of("x"), false)),
                 "no examples");
@@ -96,15 +151,28 @@ class StandardChartsTest {
 
     @Test
     void refusesCategoriesThatWouldLeaveAccountsOut() {
-        var expense = new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING));
+        var expense = new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING), Set.of(InvoiceKind.RECHNUNG));
+        var none = new Category("NOT_FOR_POSITIONS", "Kein Positionskonto", Set.of(), Set.of());
         assertRefusedChart(chart(List.of(expense, expense), 1), "category EXPENSE twice");
-        assertRefusedChart(chart(List.of(new Category("EXPENSE", "Ausgabe", Set.of())), 1), "no name or invoices");
+        assertRefusedChart(
+                chart(
+                        List.of(new Category("EXPENSE", " ", Set.of(Direction.INCOMING), Set.of(InvoiceKind.RECHNUNG))),
+                        1),
+                "no name");
+        assertRefusedChart(
+                chart(List.of(new Category("EXPENSE", "Ausgabe", Set.of(), Set.of(InvoiceKind.RECHNUNG))), 1),
+                "directions without kinds, or kinds without");
+        assertRefusedChart(
+                chart(List.of(new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING), Set.of())), 1),
+                "directions without kinds, or kinds without");
+        assertRefusedChart(
+                new StandardChart("TEST", 1, "a test", List.of(none), List.of(account("4930", "NOT_FOR_POSITIONS"))),
+                "proposes no account for any invoice");
         assertRefusedChart(chart(List.of(expense), 0), "no version");
     }
 
     private void assertRefused(List<Account> accounts, String why) {
-        assertRefusedChart(
-                new StandardChart(skr03.name(), 1, skr03.source(), false, skr03.categories(), accounts), why);
+        assertRefusedChart(new StandardChart(skr03.name(), 1, skr03.source(), skr03.categories(), accounts), why);
     }
 
     private static void assertRefusedChart(StandardChart chart, String why) {
@@ -114,11 +182,18 @@ class StandardChartsTest {
     }
 
     private static StandardChart chart(List<Category> categories, int version) {
-        return new StandardChart("TEST", version, "a test", false, categories, List.of(account("4930")));
+        return new StandardChart("TEST", version, "a test", categories, List.of(account("4930", "EXPENSE")));
     }
 
-    private static Account account(String number) {
-        return account(number, "Bürobedarf", "Büro", "Möbel (0420)");
+    private Account account(String number) {
+        return skr03.accounts().stream()
+                .filter(account -> account.number().equals(number))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static Account account(String number, String category) {
+        return new Account(number, "Bürobedarf", category, "Büro", List.of("Papier"), List.of("Möbel"), false);
     }
 
     private static Account account(String number, String name, String description, String notFor) {

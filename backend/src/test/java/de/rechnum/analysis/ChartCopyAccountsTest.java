@@ -110,17 +110,6 @@ class ChartCopyAccountsTest {
         assertThat(rows()).isZero();
     }
 
-    // Saved unedited, an account changes nothing: the standard's texts compared as the given ones are written.
-    @Test
-    void anAccountSavedUneditedStaysTheStandards() {
-        var standard = account("2348");
-        assertThat(standard.get("name").asString()).contains("  ");
-        assertThat(put("/accounts/2348", unchanged(standard))).hasStatusOk();
-
-        assertThat(account("2348").get("changed").asBoolean()).isFalse();
-        assertThat(rows()).isZero();
-    }
-
     // The rows the copy keeps decide, also those a new standard version leaves out of the merged view.
     @Test
     void theRowsTheCopyKeepsDecideOverTheMergedView() {

@@ -2,8 +2,7 @@
  "name": "MISSPELLED",
  "version": 1,
  "source": "a test",
- "automaticCheckedAgainstDatev": false,
- "categories": [{"code": "EXPENSE", "name": "Ausgabe", "invoices": ["INCOMING"]}],
+ "categories": [{"code": "EXPENSE", "name": "Ausgabe", "invoices": ["INCOMING"], "kinds": ["RECHNUNG"]}],
  "accounts": [
   {"number": "4930", "name": "Bürobedarf", "category": "EXPENSE", "description": "Büro", "fitsFor": ["Papier"],
    "notFor": ["Möbel (0420)"], "automatik": true}
