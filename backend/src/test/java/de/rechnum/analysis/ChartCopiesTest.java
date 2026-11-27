@@ -66,6 +66,12 @@ class ChartCopiesTest {
         assertThat(charts.at("/standards/1/chart").asString()).isEqualTo("SKR04");
         assertThat(charts.at("/standards/1/offered").asBoolean()).isFalse();
         assertThat(charts.get("copies").isEmpty()).isTrue();
+        // rechnum's categories, each with the invoices its accounts are proposed for, in the chart's order.
+        assertThat(charts.at("/categories/0/code").asString()).isEqualTo("EXPENSE");
+        assertThat(charts.at("/categories/0/invoices").toString()).isEqualTo("[\"INCOMING\"]");
+        assertThat(charts.at("/categories/0/kinds").toString())
+                .isEqualTo("[\"RECHNUNG\",\"SCHLUSSRECHNUNG\",\"QUITTUNG\",\"GUTSCHRIFT\"]");
+        assertThat(charts.get("categories")).hasSize(9);
         // A standard's accounts as rechnum ships them; none of SKR 04 yet.
         var accounts = read(viewer, CHARTS + "/standards/SKR03/accounts");
         assertThat(accounts.size()).isEqualTo(1101);

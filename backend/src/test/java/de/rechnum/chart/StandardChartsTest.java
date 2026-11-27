@@ -9,7 +9,6 @@ import de.rechnum.chart.StandardChart.Direction;
 import de.rechnum.chart.StandardChart.InvoiceKind;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -60,7 +59,13 @@ class StandardChartsTest {
                 var mentioned =
                         Pattern.compile("(?<![\\d.,§/])\\b\\d{4}\\b(?![.,]\\d)").matcher(text);
                 while (mentioned.find()) {
-                    assertThat(mentioned.group().matches("(19|20)\\d{2}") || !numbers.contains(mentioned.group()))
+                    // A year is one of this century, never in brackets or after "Konto", which is how texts send.
+                    var before = text.substring(0, mentioned.start()).stripTrailing();
+                    var year = mentioned.group().matches("20\\d{2}")
+                            && !before.endsWith("(")
+                            && !before.endsWith("Konto")
+                            && !before.endsWith("Konten");
+                    assertThat(year || !numbers.contains(mentioned.group()))
                             .as("%s names account %s: %s", account.number(), mentioned.group(), text)
                             .isTrue();
                 }
@@ -72,34 +77,38 @@ class StandardChartsTest {
     // booked by rules or other entries are candidates for none.
     @Test
     void eachCategorySaysWhichInvoicesItAppliesTo() {
-        var normal = Set.of(InvoiceKind.RECHNUNG, InvoiceKind.SCHLUSSRECHNUNG, InvoiceKind.QUITTUNG);
-        var advance = Set.of(InvoiceKind.ANZAHLUNGSRECHNUNG, InvoiceKind.ABSCHLAGSRECHNUNG);
-        var correction = Set.of(InvoiceKind.RECHNUNGSKORREKTUR, InvoiceKind.GUTSCHRIFT);
-        var fixedAssets = new java.util.HashSet<>(normal);
+        // A Gutschrift is a self-billing credit note, an invoice its customer writes, as call A reads it.
+        var normal = List.of(
+                InvoiceKind.RECHNUNG, InvoiceKind.SCHLUSSRECHNUNG, InvoiceKind.QUITTUNG, InvoiceKind.GUTSCHRIFT);
+        var advance = List.of(InvoiceKind.ANZAHLUNGSRECHNUNG, InvoiceKind.ABSCHLAGSRECHNUNG);
+        var fixedAssets = new ArrayList<>(normal);
         fixedAssets.addAll(advance);
-        var revenue = new java.util.HashSet<>(normal);
-        revenue.add(InvoiceKind.GUTSCHRIFT);
-        var both = Set.of(Direction.INCOMING, Direction.OUTGOING);
+        var incoming = List.of(Direction.INCOMING);
+        var outgoing = List.of(Direction.OUTGOING);
+        var correction = List.of(InvoiceKind.RECHNUNGSKORREKTUR);
         assertThat(skr03.categories())
                 .containsExactly(
-                        new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING), normal),
-                        new Category("FIXED_ASSET", "Anlagevermögen", Set.of(Direction.INCOMING), fixedAssets),
-                        new Category("REVENUE", "Einnahme", Set.of(Direction.OUTGOING), revenue),
-                        new Category("PREPAYMENT_MADE", "Geleistete Anzahlungen", Set.of(Direction.INCOMING), advance),
+                        new Category("EXPENSE", "Ausgabe", incoming, normal),
+                        new Category("FIXED_ASSET", "Anlagevermögen", incoming, fixedAssets),
+                        new Category("REVENUE", "Einnahme", outgoing, normal),
+                        new Category("PREPAYMENT_MADE", "Geleistete Anzahlungen", incoming, advance),
+                        new Category("PREPAYMENT_RECEIVED", "Erhaltene Anzahlungen", outgoing, advance),
+                        new Category("REDUCTION_RECEIVED", "Erhaltene Minderungen", incoming, correction),
+                        new Category("REDUCTION_GRANTED", "Gewährte Minderungen", outgoing, correction),
                         new Category(
-                                "PREPAYMENT_RECEIVED", "Erhaltene Anzahlungen", Set.of(Direction.OUTGOING), advance),
-                        new Category(
-                                "REDUCTION_RECEIVED", "Erhaltene Minderungen", Set.of(Direction.INCOMING), correction),
-                        new Category(
-                                "REDUCTION_GRANTED", "Gewährte Minderungen", Set.of(Direction.OUTGOING), correction),
-                        new Category("OTHER_BALANCE", "Sonstige Vermögens- und Schuldposten", both, normal),
-                        new Category("NOT_FOR_POSITIONS", "Kein Positionskonto", Set.of(), Set.of()));
+                                "OTHER_BALANCE",
+                                "Sonstige Vermögens- und Schuldposten",
+                                List.of(Direction.INCOMING, Direction.OUTGOING),
+                                normal),
+                        new Category("NOT_FOR_POSITIONS", "Kein Positionskonto", List.of(), List.of()));
         // Booked by rules or other entries: the bank, VAT, depreciation, payroll, cash discounts at payment.
         assertThat(List.of("1200", "1576", "4830", "4120", "3736", "1600"))
                 .allMatch(number -> account(number).category().equals("NOT_FOR_POSITIONS"));
         // Low-value assets go straight to costs from the invoice; a vehicle is a fixed asset.
         assertThat(account("4855").category()).isEqualTo("EXPENSE");
         assertThat(account("0320").category()).isEqualTo("FIXED_ASSET");
+        // Among the fixed assets by its number, but what a cooperative's members still owe on their shares.
+        assertThat(account("0005").category()).isEqualTo("NOT_FOR_POSITIONS");
         assertThat(account("4138").category()).isEqualTo("EXPENSE");
     }
 
@@ -151,23 +160,26 @@ class StandardChartsTest {
 
     @Test
     void refusesCategoriesThatWouldLeaveAccountsOut() {
-        var expense = new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING), Set.of(InvoiceKind.RECHNUNG));
-        var none = new Category("NOT_FOR_POSITIONS", "Kein Positionskonto", Set.of(), Set.of());
+        var expense = new Category("EXPENSE", "Ausgabe", List.of(Direction.INCOMING), List.of(InvoiceKind.RECHNUNG));
+        var none = new Category("NOT_FOR_POSITIONS", "Kein Positionskonto", List.of(), List.of());
         assertRefusedChart(chart(List.of(expense, expense), 1), "category EXPENSE twice");
         assertRefusedChart(
                 chart(
-                        List.of(new Category("EXPENSE", " ", Set.of(Direction.INCOMING), Set.of(InvoiceKind.RECHNUNG))),
+                        List.of(new Category(
+                                "EXPENSE", " ", List.of(Direction.INCOMING), List.of(InvoiceKind.RECHNUNG))),
                         1),
                 "no name");
         assertRefusedChart(
-                chart(List.of(new Category("EXPENSE", "Ausgabe", Set.of(), Set.of(InvoiceKind.RECHNUNG))), 1),
+                chart(List.of(new Category("EXPENSE", "Ausgabe", List.of(), List.of(InvoiceKind.RECHNUNG))), 1),
                 "directions without kinds, or kinds without");
         assertRefusedChart(
-                chart(List.of(new Category("EXPENSE", "Ausgabe", Set.of(Direction.INCOMING), Set.of())), 1),
+                chart(List.of(new Category("EXPENSE", "Ausgabe", List.of(Direction.INCOMING), List.of())), 1),
                 "directions without kinds, or kinds without");
         assertRefusedChart(
                 new StandardChart("TEST", 1, "a test", List.of(none), List.of(account("4930", "NOT_FOR_POSITIONS"))),
-                "proposes no account for any invoice");
+                "proposes no account for a RECHNUNG incoming");
+        // Every kind of invoice in each direction needs a category its positions can be described in.
+        assertRefusedChart(chart(List.of(expense), 1), "proposes no account for a SCHLUSSRECHNUNG incoming");
         assertRefusedChart(chart(List.of(expense), 0), "no version");
     }
 

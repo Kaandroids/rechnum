@@ -2,7 +2,7 @@
  "name": "MISSPELLED",
  "version": 1,
  "source": "a test",
- "categories": [{"code": "EXPENSE", "name": "Ausgabe", "invoices": ["INCOMING"], "kinds": ["RECHNUNG"]}],
+ "categories": [{"code": "EXPENSE", "name": "Ausgabe", "invoices": ["INCOMING", "OUTGOING"], "kinds": ["RECHNUNG", "SCHLUSSRECHNUNG", "QUITTUNG", "GUTSCHRIFT", "ANZAHLUNGSRECHNUNG", "ABSCHLAGSRECHNUNG", "RECHNUNGSKORREKTUR"]}],
  "accounts": [
   {"number": "4930", "name": "Bürobedarf", "category": "EXPENSE", "description": "Büro", "fitsFor": ["Papier"],
    "notFor": ["Möbel (0420)"], "automatik": true}
