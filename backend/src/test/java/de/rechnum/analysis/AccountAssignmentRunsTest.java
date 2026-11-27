@@ -138,7 +138,7 @@ class AccountAssignmentRunsTest {
                         .toList());
         assertThat(described.valueStream()).isNotEmpty().allSatisfy(position -> {
             assertThat(position.get("description").asString()).isNotBlank();
-            assertThat(position.get("category").asString()).isIn("EXPENSE", "BALANCE_OTHER");
+            assertThat(position.get("category").asString()).isIn("EXPENSE", "FIXED_ASSET", "OTHER_BALANCE");
         });
         assertThat(superuser.sql("""
                                 select c.prompt from analysis_model_calls c join analysis_runs r on r.id = c.run_id
