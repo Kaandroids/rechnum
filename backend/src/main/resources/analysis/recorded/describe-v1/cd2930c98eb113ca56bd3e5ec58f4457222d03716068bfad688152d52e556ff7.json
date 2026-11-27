@@ -1,0 +1,11 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Dienstleistung eines Handwerkers für Elektroinstallationsarbeiten und Reparaturen im Betrieb, die als Aufwand für Instandhaltung gebucht wird.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Materialkosten für die Erneuerung der Elektroinstallation und Unterverteilung in den Geschäftsräumen, die als Aufwand für Instandhaltung verbucht werden.",
+    "category" : "EXPENSE"
+  } ]
+}

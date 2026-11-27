@@ -1,0 +1,11 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Gebrauchter Konferenztisch aus Eiche für die Geschäftsräume, der als Anlagegut im Anlagevermögen geführt wird.",
+    "category" : "BALANCE_OTHER"
+  }, {
+    "id" : 2,
+    "description" : "Gebrauchte Freischwinger-Stühle als Büro- und Geschäftsausstattung, die als geringwertiges Wirtschaftsguet direkt als Aufwand verbucht werden.",
+    "category" : "EXPENSE"
+  } ]
+}

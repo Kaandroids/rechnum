@@ -1,0 +1,123 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Kosten für Handwerkerleistungen und Arbeitszeit eines Elektromeisters für Installationen oder Reparaturen in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Kosten für Handwerkerleistungen und Arbeitszeit eines Gesellen für Elektroinstallationsarbeiten in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Fahrtkosten und Anfahrtspauschale für den Handwerker zur Durchführung von Arbeiten in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Installationskabel für Elektroinstallationen, die fest in den Geschäftsräumen verlegt werden.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 5,
+    "description" : "Installationskabel für die Stromversorgung bei Elektroinstallationen in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 6,
+    "description" : "Schaltermaterial für die Elektroinstallation zur Bedienung von Beleuchtung in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 7,
+    "description" : "Steckdose für feuchte oder geschützte Bereiche zur Verwendung in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 8,
+    "description" : "Installationsmaterial zum Einbau von Schaltern und Steckdosen in Wänden der Geschäftsräume.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 9,
+    "description" : "LED-Leuchtmittel und Paneele für die Raumbeleuchtung in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 10,
+    "description" : "Sicherungselement zum Schutz von Stromkreisen und Personen in der elektrischen Anlage der Geschäftsräume.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 11,
+    "description" : "Leitungsschutzschalter zur Absicherung von Stromkreisen in der elektrischen Anlage.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 12,
+    "description" : "Verteilerkasten zur Unterbringung von Sicherungen und Schaltgeräten in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 13,
+    "description" : "Kabelkanal zur geordneten Führung von Leitungen an Wänden oder Decken in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 14,
+    "description" : "Netzwerkdose für strukturierte Verkabelung und den Anschluss von IT-Geräten in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 15,
+    "description" : "Patchkabel für die Verbindung von IT-Komponenten im Netzwerk der Geschäftsräume.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 16,
+    "description" : "Datenkabel für die Einrichtung des Firmennetzwerks und der IT-Infrastruktur in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 17,
+    "description" : "Kosten für eine technische Prüfung und Erstellung eines Prüfprotokolls der elektrischen Anlage.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 18,
+    "description" : "Bewegungsmelder zur automatischen Lichtsteuerung in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 19,
+    "description" : "Notbeleuchtung für Rettungswege zur Einhaltung von Sicherheitsvorschriften in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 20,
+    "description" : "Erdungsmaterial für die elektrische Sicherheit und den Potenzialausgleich in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 21,
+    "description" : "Geringwertiges Verbrauchsmaterial und Befestigungsmittel für handwerkliche Arbeiten in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 22,
+    "description" : "Kosten für die Entsorgung von Altmaterial und Abfällen im Rahmen von Handwerkerarbeiten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 23,
+    "description" : "Installationsrohr für die geschützte Verlegung von Kabeln in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 24,
+    "description" : "Aufwand für bauliche Durchbrüche in Leichtbauwänden im Zuge von Installationen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 25,
+    "description" : "Brandschutzmaßnahme zur Abdichtung von Kabeldurchführungen in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 26,
+    "description" : "Beschriftungsarbeiten für elektrische Anlagen und Verteiler in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 27,
+    "description" : "Dienstleistung zur Einrichtung und Inbetriebnahme von Netzwerkanschlüssen in den Geschäftsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 28,
+    "description" : "Erstellung von technischen Bestandsplänen und Dokumentationen für die Geschäftsräume.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 29,
+    "description" : "Kosten für die fachliche Abnahme und Prüfung durch einen Elektromeister nach Abschluss der Arbeiten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 30,
+    "description" : "Mietkosten für eine Hubarbeitsbühne zur Durchführung von Montagearbeiten in größerer Höhe.",
+    "category" : "EXPENSE"
+  } ]
+}

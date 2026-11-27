@@ -1,0 +1,11 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Ein Bürodrehstuhl als Betriebs- und Geschäftsausstattung für die Einrichtung der Geschäftsräume.",
+    "category" : "BALANCE_OTHER"
+  }, {
+    "id" : 2,
+    "description" : "Frachtkosten und Liefergebühren für die Anschaffung von Büroausstattung.",
+    "category" : "BALANCE_OTHER"
+  } ]
+}

@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Verbrauchsmaterial für das Büro wie Kopierpapier für den täglichen Bedarf in der Verwaltung.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Einrichtungsgegenstand als geringwertiges Wirtschaftsgut oder Anlagegut, ein höhenverstellbarer Schreibtisch für die Ausstattung von Geschäftsräumen.",
+    "category" : "BALANCE_OTHER"
+  }, {
+    "id" : 3,
+    "description" : "Handwerkerleistung oder Dienstleistung für die Montage von Büromöbeln.",
+    "category" : "BALANCE_OTHER"
+  } ]
+}

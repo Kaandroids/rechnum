@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Bewirtungskosten für Geschäftsessen und Speisen, die das Unternehmen im Rahmen von Bewirtungen oder betrieblichen Veranstaltungen einsetzt.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Kosten für alkoholfreie Getränke und Kaffee, die vom Unternehmen für Bewirtungen oder betriebliche Verpflegung verwendet werden.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Kosten für alkoholische Getränke wie Wein, die das Unternehmen bei Bewirtungen oder betrieblichen Anlässen einsetzt.",
+    "category" : "EXPENSE"
+  } ]
+}
