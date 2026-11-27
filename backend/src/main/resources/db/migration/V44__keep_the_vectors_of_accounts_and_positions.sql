@@ -16,8 +16,9 @@ create table standard_account_vectors (
     primary key (chart, version, model, number)
 );
 
+-- A search compares a description with every account of a few categories, a few hundred at most: exact, and fast
+-- without an index on the vectors.
 create index standard_account_vectors_text on standard_account_vectors (model, text_hash);
-create index standard_account_vectors_embedding on standard_account_vectors using hnsw (embedding vector_cosine_ops);
 
 -- Written once for a version and never changed.
 grant select, insert on standard_account_vectors to rechnum_app;
@@ -36,9 +37,6 @@ create table chart_copy_account_vectors (
     constraint chart_copy_account_vectors_copy_fk foreign key (tenant_id, copy_id)
         references chart_copies (tenant_id, id) on delete cascade
 );
-
-create index chart_copy_account_vectors_embedding on chart_copy_account_vectors
-    using hnsw (embedding vector_cosine_ops);
 
 alter table chart_copy_account_vectors enable row level security;
 alter table chart_copy_account_vectors force row level security;
