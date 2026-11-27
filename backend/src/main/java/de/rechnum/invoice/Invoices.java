@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -24,6 +25,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /** What other modules may do with the invoices of an organization. */
 @Component
 public class Invoices {
+
+    private static final java.util.regex.Pattern POSITION_PART =
+            java.util.regex.Pattern.compile("positions\\[(\\d+)]\\.(\\w+)");
 
     // Separators no printed text holds, so two different sets of values never give the same content to hash; a
     // missing text is not the empty one.
@@ -200,6 +204,24 @@ public class Invoices {
                             computed.from().toArray(String[]::new))
                     .update();
         }
+    }
+
+    /**
+     * Each position of an invoice by its place, with its parts as data, from its values by field
+     * ({@code positions[3].quantity}): the one reading of what its positions are, for the account assignment that takes
+     * them and for the accounts that are kept for them. A removed position has no parts and is not among them.
+     */
+    public static SortedMap<Integer, Map<String, String>> positions(Map<String, String> values) {
+        var positions = new TreeMap<Integer, Map<String, String>>();
+        values.forEach((field, value) -> {
+            var part = POSITION_PART.matcher(field);
+            if (part.matches() && value != null) {
+                positions
+                        .computeIfAbsent(Integer.parseInt(part.group(1)), place -> new TreeMap<>())
+                        .put(part.group(2), value);
+            }
+        });
+        return positions;
     }
 
     /**
