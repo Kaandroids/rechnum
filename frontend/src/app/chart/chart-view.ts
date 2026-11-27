@@ -32,21 +32,20 @@ import {
   UiMenuSeparator,
   UiMenuTrigger,
   UiSearchField,
-  UiSegment,
-  UiSegmented,
+  UiSelect,
   UiStatus,
   UiToast,
 } from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { AccountDialog, AccountDialogData, AccountTextsGiven } from './account-dialog';
-import { CATEGORIES, categoryInvoices, categoryLabel, standardName } from './chart-format';
+import { CATEGORIES, categoryApplies, categoryLabel, standardName } from './chart-format';
 import { copyFailure } from './charts';
 import { CopyNameDialog, CopyNameData } from './copy-name-dialog';
 
 type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
 
 /**
- * One chart of accounts (#457, design canvas version 182): a standard of rechnum, read only, or one of the
+ * One chart of accounts (#457, design canvas version 184): a standard of rechnum, read only, or one of the
  * organization's copies, which owners and admins adapt. Its accounts searched and filtered; an account opens under its
  * line with what the analysis reads of it.
  */
@@ -63,8 +62,7 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
     UiMenuSeparator,
     UiMenuTrigger,
     UiSearchField,
-    UiSegment,
-    UiSegmented,
+    UiSelect,
     UiStatus,
     UiToast,
   ],
@@ -147,18 +145,19 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
           i18n-placeholder
           [(value)]="query"
         />
-        <ui-segmented label="Category" i18n-label [hideLabel]="true">
+        <select
+          uiSelect="small"
+          aria-label="Category"
+          i18n-aria-label
+          data-part="category-filter"
+          (change)="selected.set($any($event.target).value)"
+        >
           @for (filter of filters(); track filter.value) {
-            <button
-              [uiSegment]="selected() === filter.value"
-              [attr.data-filter]="filter.value"
-              (click)="selected.set(filter.value)"
-            >
-              {{ filter.label }}
-              <span class="font-mono text-xs opacity-80">{{ filter.count }}</span>
-            </button>
+            <option [value]="filter.value" [selected]="selected() === filter.value">
+              {{ filter.label }} ({{ filter.count }})
+            </option>
           }
-        </ui-segmented>
+        </select>
       </div>
       <ul
         class="flex flex-col rounded-lg border border-subtle"
@@ -276,7 +275,7 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
                       </dt>
                       <dd class="text-sm">
                         {{ categoryLabel(account.category) }} ·
-                        {{ categoryInvoices(account.category) }}
+                        {{ categoryApplies(account.category) }}
                       </dd>
                     </div>
                     <div>
@@ -370,7 +369,7 @@ export class ChartView {
   protected readonly failure = signal<string | null>(null);
   protected readonly toggleClasses = `group flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-sm text-left ${FOCUS_OUTLINE_INSET}`;
   protected readonly categoryLabel = categoryLabel;
-  protected readonly categoryInvoices = categoryInvoices;
+  protected readonly categoryApplies = categoryApplies;
 
   protected readonly title = computed(() =>
     this.copyId() ? (this.copyName() ?? '') : standardName(this.chart() ?? ''),
@@ -391,7 +390,7 @@ export class ChartView {
   protected readonly filters = computed(() => {
     const accounts = this.accounts() ?? [];
     const filters: { value: Filter; label: string }[] = [
-      { value: 'ALL', label: $localize`All` },
+      { value: 'ALL', label: $localize`All categories` },
       ...CATEGORIES.map((code) => ({ value: code, label: categoryLabel(code) })),
       ...(this.copyId()
         ? [{ value: 'CHANGED_OR_OWN' as const, label: $localize`Changed or own` }]

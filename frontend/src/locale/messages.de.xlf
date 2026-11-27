@@ -385,12 +385,6 @@
         <target>Name</target>
       </segment>
     </unit>
-    <unit id="8956736474688989690">
-      <segment state="translated">
-        <source>for incoming invoices</source>
-        <target>für Eingangsrechnungen</target>
-      </segment>
-    </unit>
     <unit id="8959573284920231240">
       <segment state="translated">
         <source>changed the thresholds of the analysis.</source>
@@ -419,6 +413,15 @@
       <segment state="translated">
         <source>The reasons have no place on the document.</source>
         <target>Die Gründe haben keine Stelle auf dem Beleg.</target>
+      </segment>
+    </unit>
+    <unit id="1420076728895036627">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Prepayments received</source>
+        <target>Erhaltene Anzahlungen</target>
       </segment>
     </unit>
     <unit id="1431416938026210429">
@@ -623,6 +626,9 @@
       </segment>
     </unit>
     <unit id="1616102757855967475">
+      <notes>
+        <note category="description">filter choice</note>
+      </notes>
       <segment state="translated">
         <source>All</source>
         <target>Alles</target>
@@ -662,6 +668,12 @@
       <segment state="translated">
         <source>renamed a copy of a chart of accounts.</source>
         <target>hat eine Kopie eines Kontenrahmens umbenannt.</target>
+      </segment>
+    </unit>
+    <unit id="1658068645743324239">
+      <segment state="translated">
+        <source>Proposed for incoming invoices: advance and partial payment invoice.</source>
+        <target>Vorgeschlagen für Eingangsrechnungen: Anzahlungs- und Abschlagsrechnung.</target>
       </segment>
     </unit>
     <unit id="1661990950803571478">
@@ -1987,22 +1999,28 @@
         <target><ph id="0" equiv="name" disp="name"/> zum Inhaber ernennen?</target>
       </segment>
     </unit>
+    <unit id="3393133458004181121">
+      <segment state="translated">
+        <source>All categories</source>
+        <target>Alle Kategorien</target>
+      </segment>
+    </unit>
     <unit id="7966731029127048782">
       <segment state="translated">
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
         <target>Wir haben einen Link an <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> gesendet. Öffnen Sie ihn innerhalb von 24 Stunden, um Ihr Passwort festzulegen.</target>
       </segment>
     </unit>
-    <unit id="7969096675235870469">
-      <segment state="translated">
-        <source>for incoming and outgoing invoices</source>
-        <target>für Ein- und Ausgangsrechnungen</target>
-      </segment>
-    </unit>
     <unit id="7982607155521959690">
       <segment state="translated">
         <source>select</source>
         <target>wählen</target>
+      </segment>
+    </unit>
+    <unit id="7985850182458820708">
+      <segment state="translated">
+        <source>Proposed for incoming and outgoing invoices: invoice, final invoice, receipt.</source>
+        <target>Vorgeschlagen für Ein- und Ausgangsrechnungen: Rechnung, Schlussrechnung, Quittung.</target>
       </segment>
     </unit>
     <unit id="7992244993643023209">
@@ -2105,6 +2123,12 @@
       <segment state="translated">
         <source>Total</source>
         <target>Brutto</target>
+      </segment>
+    </unit>
+    <unit id="9151589532122313171">
+      <segment state="translated">
+        <source>Never proposed for a position: booked by rules or from other entries, such as the bank, tax, depreciation or payroll.</source>
+        <target>Nie für eine Position vorgeschlagen: gebucht nach Regeln oder aus anderen Buchungen, etwa Bank, Steuer, AfA oder Lohn.</target>
       </segment>
     </unit>
     <unit id="9158659343199970953">
@@ -2458,6 +2482,15 @@
         <target>Skonto morgen</target>
       </segment>
     </unit>
+    <unit id="6595882169724947153">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Fixed assets</source>
+        <target>Anlagevermögen</target>
+      </segment>
+    </unit>
     <unit id="6599752784987327249">
       <segment state="translated">
         <source>Kind</source>
@@ -2608,6 +2641,12 @@
         <target>Währung: <ph id="0" equiv="currency" disp="this.currencyLabel(filters.currency)"/></target>
       </segment>
     </unit>
+    <unit id="5919230438105467236">
+      <segment state="translated">
+        <source>Proposed for outgoing invoices: invoice, final invoice, receipt, credit note.</source>
+        <target>Vorgeschlagen für Ausgangsrechnungen: Rechnung, Schlussrechnung, Quittung, Gutschrift.</target>
+      </segment>
+    </unit>
     <unit id="5920966038746311565">
       <segment state="translated">
         <source>Unit price net</source>
@@ -2702,12 +2741,6 @@
       <segment state="translated">
         <source>Currency</source>
         <target>Währung</target>
-      </segment>
-    </unit>
-    <unit id="4332462436140343168">
-      <segment state="translated">
-        <source>Applies <ph id="0" equiv="INTERPOLATION" disp="{{ invoices() }}"/>. The categories are rechnum&apos;s; the analysis looks for a position&apos;s account in the fitting one first.</source>
-        <target>Gilt <ph id="0" equiv="INTERPOLATION" disp="{{ invoices() }}"/>. Die Kategorien kommen von rechnum; die Analyse sucht für eine Position zuerst in der passenden.</target>
       </segment>
     </unit>
     <unit id="4338847763858464063">
@@ -2819,6 +2852,15 @@
       <segment state="translated">
         <source>What your company earns its money with. The analysis needs it to assign invoices to the right account (SKR 03 or 04). Choose all that apply.</source>
         <target>Womit Ihre Firma ihr Geld verdient. Die Analyse braucht das, um Rechnungen dem passenden Konto (SKR 03 oder 04) zuzuordnen. Wählen Sie alle, die zutreffen.</target>
+      </segment>
+    </unit>
+    <unit id="4447710294047022445">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Other assets and liabilities</source>
+        <target>Sonstige Vermögens- und Schuldposten</target>
       </segment>
     </unit>
     <unit id="4450934802002454072">
@@ -3089,6 +3131,12 @@
       <segment state="translated">
         <source>Field</source>
         <target>Feld</target>
+      </segment>
+    </unit>
+    <unit id="4823043825492206659">
+      <segment state="translated">
+        <source>Proposed for outgoing invoices: advance and partial payment invoice.</source>
+        <target>Vorgeschlagen für Ausgangsrechnungen: Anzahlungs- und Abschlagsrechnung.</target>
       </segment>
     </unit>
     <unit id="4829835130333386466">
@@ -3547,6 +3595,12 @@
         <target>Branchen</target>
       </segment>
     </unit>
+    <unit id="532378798325797661">
+      <segment state="translated">
+        <source>Proposed for incoming invoices: invoice, final invoice, receipt, advance and partial payment invoice.</source>
+        <target>Vorgeschlagen für Eingangsrechnungen: Rechnung, Schlussrechnung, Quittung, Anzahlungs- und Abschlagsrechnung.</target>
+      </segment>
+    </unit>
     <unit id="5324141611464100405">
       <segment state="translated">
         <source>Your changes and own accounts in it are lost. Invoices assigned already keep their accounts.</source>
@@ -3596,6 +3650,12 @@
       <segment state="translated">
         <source>In short, as on the document: for the statement of the supply an invoice must make (§ 14 Abs. 4 Nr. 5 UStG)</source>
         <target>Kurz, wie auf dem Beleg: für die Pflichtangabe der Leistung (§ 14 Abs. 4 Nr. 5 UStG)</target>
+      </segment>
+    </unit>
+    <unit id="5373589084992960719">
+      <segment state="translated">
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ applies() }}"/> The categories are rechnum&apos;s; the analysis looks for a position only in the categories that fit the invoice, and in the most fitting first.</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ applies() }}"/> Die Kategorien kommen von rechnum; die Analyse sucht eine Position nur in den Kategorien, die zur Rechnung passen, und zuerst in der passendsten.</target>
       </segment>
     </unit>
     <unit id="5377078063439833222">
@@ -3662,12 +3722,6 @@
       <segment state="translated">
         <source>The minimum may not be above the average.</source>
         <target>Der Mindestwert darf nicht über dem Durchschnitt liegen.</target>
-      </segment>
-    </unit>
-    <unit id="5459384647556912036">
-      <segment state="translated">
-        <source>for outgoing invoices</source>
-        <target>für Ausgangsrechnungen</target>
       </segment>
     </unit>
     <unit id="5461568368723854398">
@@ -4142,15 +4196,6 @@
         <target>Ihre Firma hat so viele Standorte, wie rechnum führt.</target>
       </segment>
     </unit>
-    <unit id="6132024157475743953">
-      <notes>
-        <note category="description">category of accounts</note>
-      </notes>
-      <segment state="translated">
-        <source>Balance sheet and other</source>
-        <target>Bilanz und Sonstiges</target>
-      </segment>
-    </unit>
     <unit id="6132906779998108055">
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="page.documents.length"/> documents</source>
@@ -4448,6 +4493,12 @@
         <target>Hinweise auf Kleinunternehmer (§ 19)</target>
       </segment>
     </unit>
+    <unit id="6396545988906140650">
+      <segment state="translated">
+        <source>Proposed for incoming invoices: invoice, final invoice, receipt.</source>
+        <target>Vorgeschlagen für Eingangsrechnungen: Rechnung, Schlussrechnung, Quittung.</target>
+      </segment>
+    </unit>
     <unit id="6398208736739483730">
       <segment state="translated">
         <source>The organization always needs at least one owner.</source>
@@ -4587,6 +4638,15 @@
       <segment state="translated">
         <source>Not used</source>
         <target>Nicht verwendet</target>
+      </segment>
+    </unit>
+    <unit id="672513640671842326">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Reductions received</source>
+        <target>Erhaltene Minderungen</target>
       </segment>
     </unit>
     <unit id="6734036723802992545">
@@ -5312,12 +5372,6 @@
         <target>Position <ph id="0" equiv="number" disp="index + 1"/></target>
       </segment>
     </unit>
-    <unit id="7591639473621452787">
-      <segment state="translated">
-        <source>One example a line, with the right account in brackets, such as „Printer (0420)“.</source>
-        <target>Ein Beispiel je Zeile, mit dem richtigen Konto in Klammern, etwa „Druckerkauf (0420)“.</target>
-      </segment>
-    </unit>
     <unit id="7593555694782789615">
       <notes>
         <note category="description">payment filter</note>
@@ -5747,6 +5801,15 @@
         <target>abgeleitet: laut Lieferdatum</target>
       </segment>
     </unit>
+    <unit id="3893321026444147895">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Not for positions</source>
+        <target>Kein Positionskonto</target>
+      </segment>
+    </unit>
     <unit id="389344773365624281">
       <segment state="translated">
         <source>Please check</source>
@@ -6137,6 +6200,12 @@
         <target>Kopieren: <ph id="0" equiv="chart" disp="chart"/></target>
       </segment>
     </unit>
+    <unit id="8377939330018089149">
+      <segment state="translated">
+        <source>Proposed for outgoing invoices: invoice correction, credit note.</source>
+        <target>Vorgeschlagen für Ausgangsrechnungen: Rechnungskorrektur, Gutschrift.</target>
+      </segment>
+    </unit>
     <unit id="8402696305361715603">
       <notes>
         <note category="description">payment method</note>
@@ -6177,6 +6246,12 @@
       <segment state="translated">
         <source>Recipient</source>
         <target>Empfänger</target>
+      </segment>
+    </unit>
+    <unit id="8461797538245248695">
+      <segment state="translated">
+        <source>One example a line: what is easily mixed up with it but not booked here, without an account number, such as „Printer over 800 €“.</source>
+        <target>Ein Beispiel je Zeile: was leicht verwechselt wird, aber nicht hierher gehört, ohne Kontonummer, etwa „Drucker über 800 €“.</target>
       </segment>
     </unit>
     <unit id="8462417627724236320">
@@ -6237,6 +6312,15 @@
       <segment state="translated">
         <source>a deleted account</source>
         <target>einem gelöschten Konto</target>
+      </segment>
+    </unit>
+    <unit id="8515334835666953329">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Prepayments made</source>
+        <target>Geleistete Anzahlungen</target>
       </segment>
     </unit>
     <unit id="8526356285331611191">
@@ -6678,6 +6762,12 @@
         <target>„<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ wurde endgültig gelöscht. Im Protokoll ist vermerkt, dass es die Datei gab.</target>
       </segment>
     </unit>
+    <unit id="9040886641703974298">
+      <segment state="translated">
+        <source>Proposed for incoming invoices: invoice correction, credit note.</source>
+        <target>Vorgeschlagen für Eingangsrechnungen: Rechnungskorrektur, Gutschrift.</target>
+      </segment>
+    </unit>
     <unit id="9041078670559726454">
       <segment state="translated">
         <source>Check</source>
@@ -6704,6 +6794,15 @@
       <segment state="translated">
         <source>Your password is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">changed.</pc></source>
         <target>Ihr Passwort ist <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">geändert.</pc></target>
+      </segment>
+    </unit>
+    <unit id="906719664728689018">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Reductions granted</source>
+        <target>Gewährte Minderungen</target>
       </segment>
     </unit>
     <unit id="9072047823968757002">

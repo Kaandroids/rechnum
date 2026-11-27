@@ -8,8 +8,17 @@ import {
   signal,
 } from '@angular/core';
 import { ChartAccount } from '../api';
-import { ROUND_OVERLAY, UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiTextarea } from '../ui';
-import { CATEGORIES, categoryInvoices, categoryLabel } from './chart-format';
+import {
+  ROUND_OVERLAY,
+  UiAlert,
+  UiButton,
+  UiFormField,
+  UiIcon,
+  UiInput,
+  UiSelect,
+  UiTextarea,
+} from '../ui';
+import { CATEGORIES, categoryApplies, categoryLabel } from './chart-format';
 
 /** What the dialog gives to save: the account's texts, and its number for a new one. */
 export interface AccountTextsGiven {
@@ -36,7 +45,7 @@ export interface AccountDialogData {
  */
 @Component({
   selector: 'app-account-dialog',
-  imports: [UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiTextarea],
+  imports: [UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect, UiTextarea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
@@ -98,32 +107,22 @@ export interface AccountDialogData {
             />
           </ui-form-field>
         </div>
-        <fieldset class="flex flex-col gap-2">
-          <legend class="mb-2 text-sm font-semibold" i18n>Category</legend>
-          <div class="flex flex-wrap gap-2">
+        <ui-form-field
+          label="Category"
+          i18n-label
+          hint="{{
+            applies()
+          }} The categories are rechnum's; the analysis looks for a position only in the categories that fit the invoice, and in the most fitting first."
+          i18n-hint
+        >
+          <select uiSelect data-field="category" (change)="category.set($any($event.target).value)">
             @for (code of categories; track code) {
-              <label
-                class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold"
-                [class.border-ink]="category() === code"
-                [class.border-line]="category() !== code"
-              >
-                <input
-                  type="radio"
-                  name="category"
-                  class="size-4 accent-ink"
-                  [attr.data-category]="code"
-                  [checked]="category() === code"
-                  (change)="category.set(code)"
-                />
+              <option [value]="code" [selected]="category() === code">
                 {{ categoryLabel(code) }}
-              </label>
+              </option>
             }
-          </div>
-          <span class="text-sm text-muted" i18n>
-            Applies {{ invoices() }}. The categories are rechnum's; the analysis looks for a
-            position's account in the fitting one first.
-          </span>
-        </fieldset>
+          </select>
+        </ui-form-field>
         <ui-form-field
           label="What the account is for"
           i18n-label
@@ -160,7 +159,7 @@ export interface AccountDialogData {
         <ui-form-field
           label="Does not fit for"
           i18n-label
-          hint="One example a line, with the right account in brackets, such as „Printer (0420)“."
+          hint="One example a line: what is easily mixed up with it but not booked here, without an account number, such as „Printer over 800 €“."
           i18n-hint
           [error]="examplesError(notFor())"
         >
@@ -214,7 +213,7 @@ export class AccountDialog {
   protected readonly description = signal(this.data.account?.description ?? '');
   protected readonly fitsFor = signal((this.data.account?.fitsFor ?? []).join('\n'));
   protected readonly notFor = signal((this.data.account?.notFor ?? []).join('\n'));
-  protected readonly invoices = computed(() => categoryInvoices(this.category()));
+  protected readonly applies = computed(() => categoryApplies(this.category()));
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);
