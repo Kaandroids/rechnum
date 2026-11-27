@@ -183,7 +183,8 @@ class PositionDescribing implements AnalysisStep {
                 new ModelQuestion.Input.Text(compact.writeValueAsString(input), compact.writeValueAsString(described)));
     }
 
-    private static List<Map<String, Object>> lines(LinesOfBusiness lines) {
+    /** The organization's lines of business as the model reads them, the main one marked. */
+    static List<Map<String, Object>> lines(LinesOfBusiness lines) {
         var shown = new ArrayList<Map<String, Object>>();
         for (var index = 0; index < lines.lines().size(); index++) {
             var line = lines.lines().get(index);
