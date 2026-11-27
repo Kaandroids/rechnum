@@ -97,6 +97,31 @@ class AccountAssignmentRunsTest {
         assertThat(analysis(document).get("state").asString()).isEqualTo("INVOICE");
     }
 
+    // The recorded descriptions are found by what the real pipeline takes of each sample, not only by what the tool
+    // that
+    // records them builds: none of the samples' assignments fails with the recorded model.
+    @Test
+    void everySamplesAssignmentRunsWithTheRecordedModel() throws IOException {
+        chooseChart();
+        var samples = new org.springframework.core.io.support.PathMatchingResourcePatternResolver()
+                .getResources("classpath:analysis/samples/*.pdf");
+
+        for (var sample : samples) {
+            fixtures.upload(accountant, sample.getFilename(), sample.getContentAsByteArray());
+            worker.work();
+        }
+
+        var statuses = superuser
+                .sql("""
+                        select status from analysis_runs
+                        where tenant_id = ? and pipeline = 'ACCOUNTS'""")
+                .param(accountant.organizationId())
+                .query(String.class)
+                .list();
+        assertThat(samples).hasSizeGreaterThan(5);
+        assertThat(statuses).hasSizeGreaterThan(3).containsOnly("DONE");
+    }
+
     // Each position is described for the account search, in one call recorded like every call of the model.
     @Test
     void eachPositionIsDescribedForTheAccountSearch() throws IOException {

@@ -94,6 +94,7 @@ class PositionDescribingTest {
                 InvoiceTaking.INCOMING,
                 "Kaiser Bürobedarf GmbH",
                 "DOMESTIC",
+                "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(new Line(LineOfBusiness.RETAIL, null), new Line(null, "Hufschmied")), 1),
                 List.of(new InvoiceTaking.Position(
@@ -113,8 +114,10 @@ class PositionDescribingTest {
                         [{"listed": "RETAIL", "main": false}, {"ownWords": "Hufschmied", "main": true}]"""));
         assertThat(sent.at("/categories/0")).isEqualTo(json.readTree("{\"code\": \"EXPENSE\", \"name\": \"Ausgabe\"}"));
         assertThat(sent.at("/positions")).isEqualTo(json.readTree("""
-                        [{"id": 1, "description": "Laptop 14\\"", "unit": "St.", "unitPrice": "899.00",
-                          "amount": "1798.00"}]"""));
+                        [{"id": 1, "description": "Laptop 14\\"", "quantity": "2", "unit": "St.",
+                          "unitPrice": "899.00", "amount": "1798.00"}]"""));
+        // Whether the amounts are net or gross, with which the price of one item tells an asset from a cost.
+        assertThat(sent.at("/amountsAre").asString()).isEqualTo("NET");
         assertThat(sent.at("/otherPositions")).isEmpty();
     }
 
@@ -127,6 +130,7 @@ class PositionDescribingTest {
                 UUID.randomUUID(),
                 InvoiceTaking.INCOMING,
                 "Another GmbH",
+                null,
                 null,
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(new Line(LineOfBusiness.CRAFTS, null)), 0),
@@ -299,6 +303,7 @@ class PositionDescribingTest {
                 InvoiceTaking.INCOMING,
                 "Kaiser Bürobedarf GmbH",
                 null,
+                null,
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(), null),
                 List.of(positions));
@@ -309,10 +314,6 @@ class PositionDescribingTest {
     }
 
     private StandardChart chart() {
-        try (var file = new org.springframework.core.io.ClassPathResource("charts/skr03-v1.json").getInputStream()) {
-            return json.readValue(file, StandardChart.class);
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
+        return new de.rechnum.chart.StandardCharts(json).skr03();
     }
 }

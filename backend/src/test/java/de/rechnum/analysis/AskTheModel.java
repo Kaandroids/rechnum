@@ -114,10 +114,11 @@ class AskTheModel {
      */
     static List<ModelQuestion> describing(String file, JsonMapper json) throws java.io.IOException {
         var recorded = Path.of("src/main/resources/analysis/recorded");
-        var positions = PositionNormalisation.normalise(json.readTree(
-                        Files.readString(recorded.resolve(PositionReading.PROMPT + "-v" + PositionReading.VERSION)
-                                .resolve(file))))
-                .get("positions");
+        var read = PositionNormalisation.normalise(
+                json.readTree(Files.readString(recorded.resolve(PositionReading.PROMPT + "-v" + PositionReading.VERSION)
+                        .resolve(file))));
+        var positions = read.get("positions");
+        var amountsAre = ((Normalised) read.get("amountsAre")).value();
         var taken = new java.util.ArrayList<InvoiceTaking.Position>();
         var place = 0;
         for (var position : (List<?>) positions) {
@@ -137,12 +138,11 @@ class AskTheModel {
                 InvoiceTaking.INCOMING,
                 sender.isString() ? sender.asString() : null,
                 null,
+                amountsAre,
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusinessSettings.LinesOfBusiness(List.of(), null),
                 taken);
-        var chart = json.readValue(
-                new org.springframework.core.io.ClassPathResource("charts/skr03-v1.json").getInputStream(),
-                de.rechnum.chart.StandardChart.class);
+        var chart = new de.rechnum.chart.StandardCharts(json).skr03();
         var categories = PositionDescribing.categories(chart, InvoiceTaking.INCOMING);
         var describing = new PositionDescribing(null, null, json);
         return PositionDescribing.calls(invoice).stream()
