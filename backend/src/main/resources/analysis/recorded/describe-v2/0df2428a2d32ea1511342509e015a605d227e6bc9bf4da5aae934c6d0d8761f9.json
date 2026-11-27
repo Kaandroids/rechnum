@@ -1,7 +1,7 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Kraftstoff für ein Firmenfahrzeug als Aufwand für den laufenden Betrieb.",
+    "description" : "Kraftstoff für Fahrzeuge als Aufwand für Geschäftsreisen oder den laufenden Betrieb von Firmenwagen.",
     "category" : "EXPENSE"
   } ]
 }

@@ -1,15 +1,15 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Büromaterial für den laufenden Bürobedarf, das als Verbrauchsgegenstand sofort als Aufwand verbucht wird.",
+    "description" : "Verbrauchsmaterial für das Büro wie Schreibwaren und Radiergummis.",
     "category" : "EXPENSE"
   }, {
     "id" : 2,
-    "description" : "Büromaterial für den laufenden Bürobedarf, das als Verbrauchsgegenstand sofort als Aufwand verbucht wird.",
+    "description" : "Verbrauchsmaterial für das Büro wie Schreibwaren und Bleistifte.",
     "category" : "EXPENSE"
   }, {
     "id" : 3,
-    "description" : "Papier und Druckmaterial für den laufenden Bürobedarf, das als Verbrauchsgegenstand sofort als Aufwand verbucht wird.",
+    "description" : "Büromaterial und Papier für den laufenden Geschäftsbedarf.",
     "category" : "EXPENSE"
   } ]
 }

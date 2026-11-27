@@ -1,7 +1,7 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Verbrauchsmaterial für das Büro und die Verwaltung wie Kopierpapier für den täglichen Geschäftsbedarf.",
+    "description" : "Büromaterial wie Kopierpapier für den laufenden Bürobedarf und die Verwaltung der Organisation.",
     "category" : "EXPENSE"
   } ]
 }

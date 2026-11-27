@@ -1,19 +1,19 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Büromaterial wie Kopierpapier für den laufenden Geschäftsbedarf.",
+    "description" : "Verbrauchsmaterial für das Büro in Form von Kopierpapier, das für die täglichen Verwaltungsarbeiten und den Schriftverkehr der Organisation genutzt wird.",
     "category" : "EXPENSE"
   }, {
     "id" : 2,
-    "description" : "Büromaterial wie Ordner für die Ablage im Büro.",
+    "description" : "Büromaterial wie Aktenordner für die Ablage und Organisation von Dokumenten und Unterlagen im Geschäftsbetrieb.",
     "category" : "EXPENSE"
   }, {
     "id" : 3,
-    "description" : "Verbrauchsmaterial für Drucker und Kopierer wie Tonerkartuschen.",
+    "description" : "Druckerzubehör wie Tonerkassetten für den Betrieb von Druckern und Kopierern im Büro.",
     "category" : "EXPENSE"
   }, {
     "id" : 4,
-    "description" : "Büromaterial wie Haftnotizen für den täglichen Bedarf im Büro.",
+    "description" : "Büromaterial wie Haftnotizen für Notizen und Markierungen im Büroalltag.",
     "category" : "EXPENSE"
   } ]
 }

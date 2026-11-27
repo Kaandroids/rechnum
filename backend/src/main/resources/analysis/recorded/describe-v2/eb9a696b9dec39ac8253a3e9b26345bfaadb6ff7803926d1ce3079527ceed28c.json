@@ -1,7 +1,7 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Lizenz für eine Software zur Nutzung im Betrieb, die für einen längeren Zeitraum angeschafft wird.",
-    "category" : "FIXED_ASSET"
+    "description" : "Software-Abonnement für die Team-Zusammenarbeit, das von der Organisation als Aufwand für digitale Dienste und Anwendungen genutzt wird.",
+    "category" : "EXPENSE"
   } ]
 }

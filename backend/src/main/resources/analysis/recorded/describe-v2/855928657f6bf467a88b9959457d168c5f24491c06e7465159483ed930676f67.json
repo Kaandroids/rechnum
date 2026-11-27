@@ -1,7 +1,7 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Handwerkerleistung für eine Dachaufstockung in Holzrahmenbauweise, die vom Unternehmen für den Ausbau oder die Instandhaltung von Gebäuden bezogen wird.",
+    "description" : "Aufwendungen für Bauleistungen im Rahmen einer Dachaufstockung, die als Handwerkerleistung für betrieblich genutzte Gebäude anfallen.",
     "category" : "EXPENSE"
   } ]
 }

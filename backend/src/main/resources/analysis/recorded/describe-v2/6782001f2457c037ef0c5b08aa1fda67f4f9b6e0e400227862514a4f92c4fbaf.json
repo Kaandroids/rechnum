@@ -1,51 +1,51 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Dienstleistung für Elektroarbeiten außerhalb der regulären Arbeitszeit, die von der Organisation als Aufwand gebucht wird.",
+    "description" : "Zuschlag für handwerkliche Dienstleistungen außerhalb der regulären Arbeitszeiten vom Elektrofachbetrieb.",
     "category" : "EXPENSE"
   }, {
     "id" : 2,
-    "description" : "Fahrtkosten für einen Sondertermin im Rahmen von Elektroinstallationsarbeiten, die als Aufwand verbucht werden.",
+    "description" : "Anfahrtskosten für eine nachträgliche oder zusätzliche Anfahrt des Handwerksbetriebs.",
     "category" : "EXPENSE"
   }, {
     "id" : 3,
-    "description" : "Ersatzteil für elektrische Anlagen und Beleuchtung, das als Aufwand für Instandhaltung verbucht wird.",
+    "description" : "Ersatzteil für Reparatur- und Instandhaltungsarbeiten an der Elektroinstallation.",
     "category" : "EXPENSE"
   }, {
     "id" : 4,
-    "description" : "Leuchtmittel für die Beleuchtung der Geschäftsräume, die als Verbrauchsmaterial und Aufwand verbucht werden.",
+    "description" : "Leuchtmittel als Verbrauchsmaterial für die Beleuchtungsanlage des Betriebs.",
     "category" : "EXPENSE"
   }, {
     "id" : 5,
-    "description" : "Installationsmaterial für die Elektrik in den Geschäftsräumen, das als Aufwand verbucht wird.",
+    "description" : "Installationsmaterial für die Elektro- und Gebäudeinstallation im Betrieb.",
     "category" : "EXPENSE"
   }, {
     "id" : 6,
-    "description" : "Dienstleistung zur Fehlersuche an einer bestehenden Elektroinstallation, die als Instandhaltungsaufwand gebucht wird.",
+    "description" : "Handwerkliche Dienstleistung zur Fehlersuche an einer bestehenden Elektroinstallation.",
     "category" : "EXPENSE"
   }, {
     "id" : 7,
-    "description" : "Materialkosten für den Umbau eines Zählerschranks, die als Aufwand für Instandhaltung oder Installation gebucht werden.",
+    "description" : "Materialkosten für den Umbau des Zählerschranks durch einen Elektrofachbetrieb.",
     "category" : "EXPENSE"
   }, {
     "id" : 8,
-    "description" : "Reinigung des Arbeitsbereichs nach Handwerkerarbeiten, die als Aufwand gebucht wird.",
+    "description" : "Reinigungsarbeiten nach Abschluss von Handwerker- und Installationsarbeiten.",
     "category" : "EXPENSE"
   }, {
     "id" : 9,
-    "description" : "Beratungs- und Besprechungsleistung im Rahmen von Elektroarbeiten, die als Aufwand verbucht wird.",
+    "description" : "Dienstleistung für Besprechungen vor Ort im Rahmen von Handwerkerarbeiten.",
     "category" : "EXPENSE"
   }, {
     "id" : 10,
-    "description" : "Garantieverlängerung für Beleuchtungskomponenten, die als Aufwand für Dienstleistungen oder Versicherungsleistungen verbucht wird.",
+    "description" : "Dienstleistung für eine Garantieverlängerung für Beleuchtungskomponenten.",
     "category" : "EXPENSE"
   }, {
     "id" : 11,
-    "description" : "Fahrtkosten für die Materialbeschaffung bei Elektroarbeiten, die als Aufwand verbucht werden.",
+    "description" : "Fahrtkosten im Zusammenhang mit der Beschaffung von Installationsmaterial.",
     "category" : "EXPENSE"
   }, {
     "id" : 12,
-    "description" : "Prüfplakette für technische Anlagen, die als Verbrauchsmaterial und Aufwand verbucht wird.",
+    "description" : "Kleinteile und Verbrauchsmaterial für Prüfungen an elektrischen Anlagen.",
     "category" : "EXPENSE"
   } ]
 }

@@ -1,7 +1,7 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Fahrkarte für eine Zugfahrt im Rahmen einer Geschäftsreise. Dies stellt Reisekosten für geschäftlich veranlasste Fahrten dar.",
+    "description" : "Fahrkarte für eine Zugfahrt im Personenverkehr auf einer Geschäftsreise, die als Reisekostenaufwand gebucht wird.",
     "category" : "EXPENSE"
   } ]
 }

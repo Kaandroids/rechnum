@@ -1,15 +1,15 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Bewirtung von Geschäftspartnern oder Mitarbeitern mit Speisen als Aufwand für geschäftliche Anlässe.",
+    "description" : "Speisen für eine Bewirtung im Rahmen der Geschäftsführung oder geschäftlicher Anlässe, die als Aufwand erfasst werden.",
     "category" : "EXPENSE"
   }, {
     "id" : 2,
-    "description" : "Bewirtung von Geschäftspartnern oder Mitarbeitern mit alkoholfreien Getränken als Aufwand für geschäftliche Anlässe.",
+    "description" : "Nichtalkoholische Getränke für eine geschäftliche Bewirtung, die als Aufwand gebucht werden.",
     "category" : "EXPENSE"
   }, {
     "id" : 3,
-    "description" : "Bewirtung von Geschäftspartnern oder Mitarbeitern mit alkoholischen Getränken als Aufwand für geschäftliche Anlässe.",
+    "description" : "Alkoholische Getränke im Rahmen einer geschäftlichen Bewirtung, die als Aufwand verbucht werden.",
     "category" : "EXPENSE"
   } ]
 }

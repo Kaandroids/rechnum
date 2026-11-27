@@ -1,11 +1,11 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Aufwendungen für handwerkliche Dienstleistungen eines Elektromeisters zur Installation oder Instandhaltung von Anlagen im Unternehmen.",
+    "description" : "Dienstleistung eines Handwerkers für die Instandhaltung und Reparatur der elektrischen Anlagen des Betriebs.",
     "category" : "EXPENSE"
   }, {
     "id" : 2,
-    "description" : "Aufwendungen für Material zur Erneuerung der Unterverteilung im Unternehmen, die als Aufwand gebucht werden, da der Betrag die Geringfügigkeitsgrenze nicht überschreitet.",
+    "description" : "Material für die Reparatur und Instandhaltung der Elektroinstallation im Gebäude.",
     "category" : "EXPENSE"
   } ]
 }

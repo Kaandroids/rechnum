@@ -1,27 +1,27 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Büromaterial wie Kopierpapier für den täglichen Bürobedarf des Unternehmens.",
+    "description" : "Büromaterial für den laufenden Bedarf im Büro wie Papier.",
     "category" : "EXPENSE"
   }, {
     "id" : 2,
-    "description" : "Büromaterial wie Kugelschreiber für den täglichen Bürobedarf des Unternehmens.",
+    "description" : "Büromaterial für den täglichen Bürobedarf wie Schreibgeräte.",
     "category" : "EXPENSE"
   }, {
     "id" : 3,
-    "description" : "Büromaterial wie Aktenordner zur Ablage von Dokumenten im Büro.",
+    "description" : "Büromaterial und Organisationsmittel für die Aufbewahrung von Dokumenten im Büro.",
     "category" : "EXPENSE"
   }, {
     "id" : 4,
-    "description" : "Verbrauchsmaterial wie Toner für Laserdrucker zur Nutzung im Büro.",
+    "description" : "Verbrauchsmaterial für Drucker wie Toner für den täglichen Bürobetrieb.",
     "category" : "EXPENSE"
   }, {
     "id" : 5,
-    "description" : "Büromaterial wie Haftnotizen für Notizen und den täglichen Bürobedarf.",
+    "description" : "Büromaterial für Notizen und den täglichen Bürobedarf.",
     "category" : "EXPENSE"
   }, {
     "id" : 6,
-    "description" : "Lieferpauschale für die Zustellung von Büromaterial und Bürobedarf.",
+    "description" : "Nebenkosten für die Lieferung von Büromaterial.",
     "category" : "EXPENSE"
   } ]
 }

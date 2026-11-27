@@ -1,15 +1,15 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Büromaterial und Verbrauchsmaterial für den laufenden Geschäftsbetrieb, das direkt als Aufwand verbucht wird.",
+    "description" : "Büromaterial wie Kopierpapier für den laufenden Geschäftsbedarf des Unternehmens.",
     "category" : "EXPENSE"
   }, {
     "id" : 2,
-    "description" : "Büromöbel als Wirtschaftsgut des Anlagevermögens zur dauervollen Nutzung im Büro, dessen Anschaffungskosten pro Stueck ueber 800 Euro netto liegen.",
+    "description" : "Büromöbel wie ein höhenverstellbarer Schreibtisch als Anlagegut mit einem Einzelnettopreis von über 800 Euro zur dauerhaften Nutzung im Betrieb.",
     "category" : "FIXED_ASSET"
   }, {
     "id" : 3,
-    "description" : "Dienstleistungskosten für die Lieferung und Montage von Büromöbeln, die zu den Anschaffungsnebenkosten des Anlagevermögens gehören.",
+    "description" : "Dienstleistung für die Montage von Büromöbeln, die zu den Anschaffungsnebenkosten des Anlagevermögens gehört.",
     "category" : "FIXED_ASSET"
   } ]
 }

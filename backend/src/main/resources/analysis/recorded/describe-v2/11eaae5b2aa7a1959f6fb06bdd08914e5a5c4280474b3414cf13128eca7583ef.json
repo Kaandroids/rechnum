@@ -1,11 +1,11 @@
 {
   "positions" : [ {
     "id" : 1,
-    "description" : "Grafische Dienstleistung für den Entwurf und die Gestaltung von Werbematerialien wie Flyern für das Marketing der Organisation.",
+    "description" : "Grafikdesign und Gestaltung für Marketingmaterialien wie Flyer, die von der Organisation für Werbung eingesetzt werden.",
     "category" : "EXPENSE"
   }, {
     "id" : 2,
-    "description" : "Grafische Dienstleistungen für die Reinzeichnung und Erstellung von Druckdaten für Werbematerialien.",
+    "description" : "Dienstleistung für Reinzeichnung und Erstellung von Druckdaten im Rahmen von Werbemaßnahmen der Organisation.",
     "category" : "EXPENSE"
   } ]
 }
