@@ -63,18 +63,18 @@ class AccountAssignmentRunsTest {
         accountant = fixtures.member(organization, "ACCOUNTANT");
     }
 
+    // Every organization books with a chart (ADR 0057): rechnum's SKR 03 until it chooses another.
     @Test
-    void withoutAChartNoAccountsAreAssigned() throws IOException {
+    void anOrganizationThatChoseNoChartAssignsWithSkr03() throws IOException {
         var document = analysed();
 
-        assertThat(runs(document)).isEmpty();
-        assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("NO_CHART");
+        assertThat(runs(document)).containsExactly("DONE");
+        assertThat(taken(document).at("/chart/chart").asString()).isEqualTo("SKR03");
     }
 
     // The worker that ends the reading takes the assignment it queued next: the run is done when the work is.
     @Test
     void aRecordedInvoiceIsTakenAsItStands() throws IOException {
-        chooseChart();
 
         var document = analysed();
 
@@ -102,7 +102,6 @@ class AccountAssignmentRunsTest {
     // records them builds: none of the samples' assignments fails with the recorded model.
     @Test
     void everySamplesAssignmentRunsWithTheRecordedModel() throws IOException {
-        chooseChart();
         var samples = new org.springframework.core.io.support.PathMatchingResourcePatternResolver()
                 .getResources("classpath:analysis/samples/*.pdf");
 
@@ -125,7 +124,6 @@ class AccountAssignmentRunsTest {
     // Each position is described for the account search, in one call recorded like every call of the model.
     @Test
     void eachPositionIsDescribedForTheAccountSearch() throws IOException {
-        chooseChart();
 
         var document = analysed();
 
@@ -146,27 +144,18 @@ class AccountAssignmentRunsTest {
                 .containsExactly("describe");
     }
 
-    // No accounts for values that may be read wrong (#433): the assignment starts once a correction clears the doubt.
+    // No accounts for values that may be read wrong (#433): an invoice whose reading has a doubt waits for a person.
     @Test
-    void anInvoiceWithDoubtsWaitsUntilACorrectionClearsThem() throws IOException {
-        var document = analysed();
-        chooseChart();
-
-        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+    void anInvoiceWithDoubtsWaits() throws IOException {
+        var document = analysed("Kaiser_RE-2026-11-4833_Rechenfehler.pdf");
 
         assertThat(detail(document).get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(runs(document)).isEmpty();
         assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("WAITING");
-
-        change(document, "{\"values\": {\"sender.vatId\": \"DE811111113\"}}");
-
-        assertThat(runs(document)).containsExactly("QUEUED");
-        assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("RUNNING");
     }
 
     @Test
     void onlyWhatTheAccountsDependOnStartsItAgainCancellingARunUnderWay() throws IOException {
-        chooseChart();
         var document = analysed();
 
         change(document, "{\"values\": {\"payment.reference\": \"RE-4820\"}}");
@@ -184,7 +173,6 @@ class AccountAssignmentRunsTest {
     // The change made while the reading had a doubt is not lost: the assignment the cleared doubt starts takes it.
     @Test
     void aPositionChangedWhileInDoubtIsAssignedOnceTheDoubtIsCleared() throws IOException {
-        chooseChart();
         var document = analysed();
         change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
         change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
@@ -200,7 +188,6 @@ class AccountAssignmentRunsTest {
 
     @Test
     void aDoubtStopsTheRunUnderWay() throws IOException {
-        chooseChart();
         var document = analysed();
         change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
 
@@ -213,7 +200,6 @@ class AccountAssignmentRunsTest {
     // Learning goes by the counterparty, and the booking key by the tax case: both are what the accounts depend on.
     @Test
     void aCorrectedCounterpartyStartsItAgain() throws IOException {
-        chooseChart();
         var document = analysed();
 
         change(document, "{\"values\": {\"sender.name\": \"Kaiser Bürobedarf AG\"}}");
@@ -223,7 +209,6 @@ class AccountAssignmentRunsTest {
 
     @Test
     void checkingStopsItAndTakingTheCheckBackStartsItAgain() throws IOException {
-        chooseChart();
         var document = analysed();
         change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
 
@@ -240,7 +225,6 @@ class AccountAssignmentRunsTest {
     // Trash and restore are no way around the limit on runs started again, for the assignment as for the reading.
     @Test
     void restoringCountsAgainstTheLimitOnRunsStartedAgain() throws IOException {
-        chooseChart();
         var document = analysed();
         change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
         post("/api/organizations/current/documents/{id}/discard", document);
@@ -258,7 +242,6 @@ class AccountAssignmentRunsTest {
 
     @Test
     void theTrashCancelsItAndARestoreStartsItAgain() throws IOException {
-        chooseChart();
         var document = analysed();
         change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
 
@@ -269,37 +252,13 @@ class AccountAssignmentRunsTest {
         assertThat(runs(document)).containsExactly("DONE", "CANCELLED", "QUEUED");
     }
 
-    // Checked before the organization chose a chart: it keeps what was checked, and says no assignment ran, until
-    // the check is taken back.
-    @Test
-    void aCheckedInvoiceIsNotAssigned() throws IOException {
-        var document = analysed();
-        post("/api/organizations/current/invoices/{id}/check", invoiceId(document));
-
-        chooseChart();
-
-        assertThat(runs(document)).isEmpty();
-        assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("NONE");
-
-        assertThat(mvc.delete()
-                        .uri("/api/organizations/current/invoices/{id}/check", invoiceId(document))
-                        .with(accountant.accessToken()))
-                .hasStatus2xxSuccessful();
-        assertThat(runs(document)).containsExactly("QUEUED");
-    }
-
-    private void chooseChart() {
-        assertThat(mvc.put()
-                        .uri("/api/organizations/current/settings/chart")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"chart\": \"SKR03\"}")
-                        .with(owner.accessToken()))
-                .hasStatusOk();
-    }
-
     private UUID analysed() throws IOException {
+        return analysed(INVOICE);
+    }
+
+    private UUID analysed(String sample) throws IOException {
         var document = fixtures.upload(
-                accountant, INVOICE, new ClassPathResource("analysis/samples/" + INVOICE).getContentAsByteArray());
+                accountant, sample, new ClassPathResource("analysis/samples/" + sample).getContentAsByteArray());
         worker.work();
         return document;
     }

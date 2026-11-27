@@ -231,7 +231,7 @@ class ChartCopiesTest {
         assertThat(delete(owner, id)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(read(viewer, CHARTS).get("copies").isEmpty()).isTrue();
         assertThat(changes("organization.chart_changed"))
-                .containsExactly("chart:->\"Werkstatt\"", "chart:\"Werkstatt\">SKR03");
+                .containsExactly("chart:SKR03>\"Werkstatt\"", "chart:\"Werkstatt\">SKR03");
         assertThat(changes("chart.copy_deleted")).containsExactly("name:Werkstatt>-", "standard:SKR03>-");
         assertThat(put(owner, CHART, "{\"chart\": \"SKR03\", \"copy\": \"" + id + "\"}"))
                 .hasStatus(HttpStatus.BAD_REQUEST);

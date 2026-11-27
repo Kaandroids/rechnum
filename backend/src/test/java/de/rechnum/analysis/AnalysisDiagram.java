@@ -139,7 +139,7 @@ final class AnalysisDiagram {
     // under way is cancelled for a newer one.
     private static void accountsFrame(StringBuilder page, List<AnalysisStep> steps) {
         page.append(
-                "    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|no chart of accounts chosen,<br/>the reading has doubts, or the invoice is checked| none([No run])\n");
+                "    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|the reading has doubts,<br/>or the invoice is checked| none([No run])\n");
         page.append("    judged -->|its last run had the same kind,<br/>positions, counterparty and tax case| none\n");
         page.append("    judged --> queued[Run queued<br/>in the invoice's transaction]\n");
         page.append("    queued --> ").append(node(1)).append('\n');

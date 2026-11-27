@@ -112,7 +112,7 @@ class AnalysisResultsTest {
         // As the gate decides for a file whose answer says it holds several documents.
         superuser.sql("""
                         update analysis_steps set output = '{"result": "SEVERAL_DOCUMENTS"}'
-                        where step = 'gate' and run_id = (select id from analysis_runs where document_id = ?)""").param(document).update();
+                        where step = 'gate' and run_id = (select id from analysis_runs where document_id = ? and pipeline = 'DOCUMENT')""").param(document).update();
         // Such a run records no invoice; one a person entered would be its invoice (ADR 0049).
         superuser
                 .sql("delete from invoices where document_id = ?")

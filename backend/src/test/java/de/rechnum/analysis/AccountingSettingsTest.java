@@ -57,20 +57,18 @@ class AccountingSettingsTest {
 
     // None until chosen; SKR 03 only, until rechnum has a standard SKR 04 (ADR 0055).
     @Test
-    void theChartIsNoneUntilChosenAndSkr03IsTheOneToChoose() {
-        assertThat(read(viewer, CHART).get("chart").isNull()).isTrue();
+    // Every organization books with a chart (ADR 0057): rechnum's SKR 03 until it chooses another.
+    void theChartIsSkr03UntilAnotherIsChosenAndSkr03IsTheOneToChoose() {
+        assertThat(read(viewer, CHART).get("chart").asString()).isEqualTo("SKR03");
 
         assertThat(put(owner, CHART, "{\"chart\": \"SKR04\"}")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(owner, CHART, "{\"chart\": null}")).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(owner, CHART, "{\"chart\": \"SKR03\"}")).hasStatusOk();
-        // The same again is no change.
+        // The one in use already: no change.
         assertThat(put(owner, CHART, "{\"chart\": \"SKR03\"}")).hasStatusOk();
 
         assertThat(read(viewer, CHART).get("chart").asString()).isEqualTo("SKR03");
-        assertThat(changes("organization.chart_changed")).containsExactly("chart:->SKR03");
-        assertThat(AuditTrail.actions(superuser, organization))
-                .filteredOn("organization.chart_changed"::equals)
-                .hasSize(1);
+        assertThat(changes("organization.chart_changed")).isEmpty();
+        assertThat(AuditTrail.actions(superuser, organization)).doesNotContain("organization.chart_changed");
     }
 
     @Test
