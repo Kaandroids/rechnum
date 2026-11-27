@@ -80,8 +80,10 @@ describe('ChartView', () => {
     const details = host(fixture).querySelector('#account-4930')!.textContent!.replace(/\s+/g, ' ');
     expect(details).toContain('Verbrauchsmaterial für das Büro.');
     expect(details).toContain('Papier, Toner');
-    expect(details).toContain('Drucker (0420)');
-    expect(details).toContain('Expense · for incoming invoices');
+    expect(details).toContain('Drucker über 800 €');
+    expect(details).toContain(
+      'Expense · Proposed for incoming invoices: invoice, final invoice, receipt.',
+    );
     expect(details).toContain('From the standard SKR 03');
     line(fixture, '4930').click();
     await settle(fixture);
@@ -107,10 +109,21 @@ describe('ChartView', () => {
 
     search.value = '';
     search.dispatchEvent(new Event('input'));
-    button(fixture, 'Revenue 1')?.click();
-    Array.from(host(fixture).querySelectorAll<HTMLButtonElement>('[aria-pressed]'))
-      .find((each) => each.textContent?.includes('Revenue'))!
-      .click();
+    const filter = host(fixture).querySelector<HTMLSelectElement>('[data-part="category-filter"]')!;
+    // Each of rechnum's categories, with how many accounts it holds.
+    expect(Array.from(filter.options).map((option) => option.textContent?.trim())).toEqual([
+      'All categories (4)',
+      'Expense (1)',
+      'Fixed assets (1)',
+      'Revenue (1)',
+      'Prepayments made (0)',
+      'Prepayments received (0)',
+      'Reductions received (0)',
+      'Reductions granted (0)',
+      'Other assets and liabilities (0)',
+      'Not for positions (1)',
+    ]);
+    pickFilter(fixture, 'REVENUE');
     await settle(fixture);
     expect(text(fixture)).toContain('1 of 4 accounts');
   });
@@ -156,7 +169,7 @@ describe('ChartView', () => {
       category: 'EXPENSE',
       description: 'Nur Druckerzubehör.',
       fitsFor: ['Papier', 'Toner'],
-      notFor: ['Drucker (0420)'],
+      notFor: ['Drucker über 800 €'],
     });
     request.flush(
       account({
@@ -320,9 +333,7 @@ describe('ChartView', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     expect(text(fixture)).toContain('Your company does not use it; changes count once you use it.');
-    Array.from(host(fixture).querySelectorAll<HTMLButtonElement>('[aria-pressed]'))
-      .find((each) => each.textContent?.includes('Changed or own'))!
-      .click();
+    pickFilter(fixture, 'CHANGED_OR_OWN');
     await settle(fixture);
     expect(text(fixture)).toContain('2 of 5 accounts');
     line(fixture, '4989').click();
@@ -451,7 +462,7 @@ describe('ChartView', () => {
     expect(document.activeElement).toBe(line(fixture, '4985'));
 
     // Set back to the standard, a line leaves the filter "Changed or own".
-    host(fixture).querySelector<HTMLButtonElement>('[data-filter="CHANGED_OR_OWN"]')!.click();
+    pickFilter(fixture, 'CHANGED_OR_OWN');
     await settle(fixture);
     await menu(
       fixture,
@@ -567,11 +578,15 @@ describe('ChartView', () => {
     const description = dialog.querySelector<HTMLTextAreaElement>('[data-field="description"]')!;
     description.value = '';
     description.dispatchEvent(new Event('input'));
-    dialog.querySelector<HTMLInputElement>('[data-category="REVENUE"]')!.click();
+    const category = dialog.querySelector<HTMLSelectElement>('[data-field="category"]')!;
+    category.value = 'REVENUE';
+    category.dispatchEvent(new Event('change'));
     dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     await settle(fixture);
     expect(dialog.textContent).toContain('Please give the name.');
-    expect(dialog.textContent).toContain('Applies for outgoing invoices.');
+    expect(dialog.textContent).toContain(
+      'Proposed for outgoing invoices: invoice, final invoice, receipt, credit note.',
+    );
     name.value = 'Ketten';
     name.dispatchEvent(new Event('input'));
     dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
@@ -587,6 +602,14 @@ describe('ChartView', () => {
     dialog = document.querySelector('app-account-dialog')!;
     expect(dialog.textContent).toContain('From the standard.');
     expect(dialog.textContent).toContain('Yes. The VAT is in the account');
-    expect(dialog.textContent).toContain('for incoming and outgoing invoices');
+    expect(dialog.textContent).toContain('Never proposed for a position');
   });
 });
+
+function pickFilter(fixture: ComponentFixture<unknown>, value: string): void {
+  const filter = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+    '[data-part="category-filter"]',
+  )!;
+  filter.value = value;
+  filter.dispatchEvent(new Event('change'));
+}

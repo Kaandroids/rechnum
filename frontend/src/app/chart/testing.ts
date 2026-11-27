@@ -17,7 +17,7 @@ export function account(details: Partial<ChartAccount> = {}): ChartAccount {
     category: 'EXPENSE',
     description: 'Verbrauchsmaterial für das Büro.',
     fitsFor: ['Papier', 'Toner'],
-    notFor: ['Drucker (0420)'],
+    notFor: ['Drucker über 800 €'],
     automatic: false,
     changed: false,
     own: false,
@@ -31,13 +31,13 @@ export const ACCOUNTS: ChartAccount[] = [
   account({
     number: '0420',
     name: 'Büroeinrichtung',
-    category: 'BALANCE_OTHER',
+    category: 'FIXED_ASSET',
     description: 'Möbel und Geräte über 800 €.',
   }),
   account({
     number: '1576',
     name: 'Abziehbare Vorsteuer 19 %',
-    category: 'BALANCE_OTHER',
+    category: 'NOT_FOR_POSITIONS',
     automatic: true,
   }),
   account(),
@@ -56,7 +56,7 @@ export const COPY_ACCOUNTS: ChartAccount[] = [
 export function charts(details: Partial<Charts> = {}): Charts {
   return {
     standards: [
-      { chart: 'SKR03', offered: true, accounts: 1093 },
+      { chart: 'SKR03', offered: true, accounts: 1101 },
       { chart: 'SKR04', offered: false, accounts: 0 },
     ],
     copies: [

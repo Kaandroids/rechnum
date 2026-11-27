@@ -34,7 +34,7 @@ describe('Charts', () => {
     );
 
     expect(text(fixture)).toContain('Standards of rechnum');
-    expect(text(fixture)).toContain('1,093 accounts, not changed.');
+    expect(text(fixture)).toContain('1,101 accounts, not changed.');
     expect(text(fixture)).toContain('Coming soon');
     expect(text(fixture)).toContain('Copy of SKR 03 · 1 changed · 1 of your own · 1 not used');
     expect(button(fixture, 'View and adapt: SKR 03 Fahrradwerkstatt')?.getAttribute('href')).toBe(
