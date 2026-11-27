@@ -58,6 +58,7 @@ function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
     changes: [],
     computed: [],
     accountAssignment: 'NONE',
+    accounts: [],
     enteredByHand: false,
     service: { date: null, from: '2026-11-02', to: '2026-11-13', rule: 'PERIOD' },
     values: [

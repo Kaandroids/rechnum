@@ -56,6 +56,24 @@ class DatabaseRolesTest {
                 .isInstanceOf(DataAccessException.class);
     }
 
+    // A position's account is chosen again in its row, and goes only with its invoice: never moved or removed.
+    @Test
+    void theApplicationRoleCannotMoveOrRemoveTheAccountsOfPositions() {
+        assertThat(privilege("has_table_privilege('invoice_position_accounts', 'delete')"))
+                .isFalse();
+        for (var column : java.util.List.of("tenant_id", "invoice_id", "place")) {
+            assertThat(privilege("has_column_privilege('invoice_position_accounts', '" + column + "', 'update')"))
+                    .as(column)
+                    .isFalse();
+        }
+        assertThat(privilege("has_column_privilege('invoice_position_accounts', 'account', 'update')"))
+                .isTrue();
+    }
+
+    private boolean privilege(String check) {
+        return jdbc.sql("select " + check).query(Boolean.class).single();
+    }
+
     @Test
     void theApplicationRoleCannotRewriteTheMigrationHistory() {
         assertThatThrownBy(() -> jdbc.sql("delete from flyway_schema_history").update())

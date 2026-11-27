@@ -8,9 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -33,8 +31,6 @@ class InvoiceTaking implements AnalysisStep {
     static final String OUTGOING = "OUTGOING";
 
     // A position's parts by their place in call C's list, as positions[2].amount (ADR 0052).
-    private static final Pattern PART = Pattern.compile("positions\\[(\\d+)]\\.(\\w+)");
-
     private final Invoices invoices;
     private final ChartSettings charts;
     private final LinesOfBusinessSettings linesOfBusiness;
@@ -135,16 +131,7 @@ class InvoiceTaking implements AnalysisStep {
 
     /** Each position by its place, with its parts as data; a removed one has none and is not among them. */
     private static List<Position> positions(Map<String, String> values) {
-        var positions = new TreeMap<Integer, Map<String, String>>();
-        values.forEach((field, value) -> {
-            var part = PART.matcher(field);
-            if (part.matches()) {
-                positions
-                        .computeIfAbsent(Integer.parseInt(part.group(1)), place -> new TreeMap<>())
-                        .put(part.group(2), value);
-            }
-        });
-        return positions.entrySet().stream()
+        return Invoices.positions(values).entrySet().stream()
                 .map(position -> new Position(position.getKey(), position.getValue()))
                 .toList();
     }

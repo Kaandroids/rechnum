@@ -258,6 +258,9 @@ class AnalysisWorker {
                         // Deleted for good meanwhile, and the run with it: nothing to end.
                         return null;
                     }
+                    // What the end writes to, before the run, as a person's change takes them: the two never wait for
+                    // each other.
+                    pipeline.end().hold(waiting.organizationId(), documentId);
                     var ended = jdbc.sql("update analysis_runs set status = 'DONE', finished_at = now() where id = ?")
                             .param(waiting.runId())
                             .update();
@@ -552,6 +555,12 @@ class AnalysisWorker {
 
         /** @param given what the steps gave, by step id; those after the place the run ended at are missing */
         void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given);
+
+        /**
+         * Locks what {@link #record} writes to, before the run is ended, in the order a person's change locks them;
+         * nothing for an end whose writes no person's change waits on with the run.
+         */
+        default void hold(UUID organizationId, UUID documentId) {}
     }
 
     /** @param claim what marks the run as taken by this worker */

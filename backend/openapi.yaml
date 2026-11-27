@@ -2672,6 +2672,10 @@ components:
           - DONE
           - FAILED
           - NONE
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PositionAccount"
         arrivedAt:
           type: string
           format: date-time
@@ -2728,6 +2732,7 @@ components:
             $ref: "#/components/schemas/InvoiceValue"
       required:
       - accountAssignment
+      - accounts
       - arrivedAt
       - averageConfidence
       - averageThreshold
@@ -3347,6 +3352,30 @@ components:
       - width
       - x
       - "y"
+    PositionAccount:
+      type: object
+      properties:
+        account:
+          type:
+          - string
+          - "null"
+        confidence:
+          type: integer
+          format: int32
+        doubts:
+          type: array
+          items:
+            type: string
+        place:
+          type: integer
+          format: int32
+        reason:
+          type: string
+      required:
+      - confidence
+      - doubts
+      - place
+      - reason
     ProblemDetail:
       type: object
       properties:

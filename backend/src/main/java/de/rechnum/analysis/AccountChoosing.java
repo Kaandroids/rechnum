@@ -29,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class AccountChoosing implements AnalysisStep {
 
+    static final String ID = "choose";
     static final String PROMPT = "choose";
 
     // As for the other calls: the prompt, the schema, the step and its recorded answers share one version.
@@ -67,7 +68,7 @@ class AccountChoosing implements AnalysisStep {
 
     @Override
     public String id() {
-        return "choose";
+        return ID;
     }
 
     @Override

@@ -115,7 +115,9 @@ class InvoiceFromAnalysisTest {
         worker.work();
 
         assertThat(AuditTrail.actions(superuser, organization))
-                .containsExactly("document.uploaded", "invoice.created", "document.analysed");
+                // The assignment of its accounts follows the reading, in a run of its own.
+                .containsExactly(
+                        "document.uploaded", "invoice.created", "document.analysed", "invoice.accounts_assigned");
         var created = entry("invoice.created");
         assertThat(created.at("/actor").isNull()).isTrue();
         assertThat(created.at("/target_type").asString()).isEqualTo("invoice");
@@ -225,8 +227,10 @@ class InvoiceFromAnalysisTest {
                         "document.uploaded",
                         "invoice.created",
                         "document.analysed",
+                        "invoice.accounts_assigned",
                         "document.analysis_retried",
                         "invoice.analysed_again",
+                        // The same positions, counterparty and tax case: no new assignment.
                         "document.analysed");
         var again = entry("invoice.analysed_again");
         assertThat(again.at("/target_id").asString()).isEqualTo(invoice.toString());
