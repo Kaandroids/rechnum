@@ -93,7 +93,7 @@ final class AnalysisDiagram {
                     "    stopped([A stop as no invoice<br/>or as a repeat]) -.->|a person takes it as an invoice:<br/>a new run, the decision kept| queued\n");
             // InvoiceEntries (ADR 0049): no run, a person's values judged as corrections of an empty reading.
             page.append(
-                    "    failed -.->|a person enters the invoice by hand| entered([Invoice entered by hand<br/>no run, audit entry invoice.created])\n");
+                    "    failed -.->|a person enters the invoice by hand| entered([Invoice entered by hand<br/>no reading run, audit entry invoice.created<br/>its account assignment may start])\n");
             page.append("    refused -.->|a person enters the invoice by hand| entered\n");
             page.append(
                     "    several([A stop as several documents]) -.->|a person enters the invoice by hand| entered\n");
@@ -135,12 +135,12 @@ final class AnalysisDiagram {
         page.append("    end\n");
     }
 
-    // The frame mirrors AnalysisRuns.on(InvoiceJudged) and .on(DocumentRestored): when a run is queued, and when one
+    // The frame mirrors AnalysisRuns.on(InvoiceChanged) and .on(DocumentRestored): when a run is queued, and when one
     // under way is cancelled for a newer one.
     private static void accountsFrame(StringBuilder page, List<AnalysisStep> steps) {
         page.append(
-                "    judged([Invoice recorded,<br/>or judged again with a person's corrections]) -->|no chart of accounts chosen,<br/>the reading has doubts, or the invoice is checked| none([No run])\n");
-        page.append("    judged -->|a run there already,<br/>and no position changed| none\n");
+                "    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|no chart of accounts chosen,<br/>the reading has doubts, or the invoice is checked| none([No run])\n");
+        page.append("    judged -->|its last run had the same positions,<br/>counterparty and tax case| none\n");
         page.append("    judged --> queued[Run queued<br/>in the invoice's transaction]\n");
         page.append("    queued --> ").append(node(1)).append('\n');
         subgraph(page, steps);
@@ -150,11 +150,10 @@ final class AnalysisDiagram {
         page.append(
                 "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
         page.append(
-                "    steps -.->|the document is put in the trash,<br/>or a person changes a position| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])\n");
+                "    steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])\n");
+        page.append("    queued -.->|the same| cancelled\n");
         page.append(
-                "    queued -.->|the document is put in the trash,<br/>or a person changes a position| cancelled\n");
-        page.append(
-                "    cancelled -.->|the document is restored,<br/>or for the changed positions: a new run| queued\n");
+                "    cancelled -.->|the document is restored, the check taken back,<br/>the doubt cleared, or for what changed: a new run| queued\n");
         page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
         page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
         page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");

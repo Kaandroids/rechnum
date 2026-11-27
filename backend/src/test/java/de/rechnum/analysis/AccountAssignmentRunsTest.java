@@ -6,6 +6,7 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import de.rechnum.document.DocumentFixtures.Member;
+import de.rechnum.ratelimit.RateLimiter;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
@@ -16,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import tools.jackson.databind.JsonNode;
@@ -43,6 +45,9 @@ class AccountAssignmentRunsTest {
 
     @Autowired
     private JsonMapper json;
+
+    @Autowired
+    private RateLimiter rateLimiter;
 
     private DocumentFixtures fixtures;
     private Member owner;
@@ -111,7 +116,7 @@ class AccountAssignmentRunsTest {
     }
 
     @Test
-    void onlyAChangedPositionStartsItAgainCancellingARunUnderWay() throws IOException {
+    void onlyWhatTheAccountsDependOnStartsItAgainCancellingARunUnderWay() throws IOException {
         chooseChart();
         var document = analysed();
 
@@ -127,6 +132,81 @@ class AccountAssignmentRunsTest {
                 .isEqualTo("Kopierpapier A3");
     }
 
+    // The change made while the reading had a doubt is not lost: the assignment the cleared doubt starts takes it.
+    @Test
+    void aPositionChangedWhileInDoubtIsAssignedOnceTheDoubtIsCleared() throws IOException {
+        chooseChart();
+        var document = analysed();
+        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+        change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
+        assertThat(runs(document)).containsExactly("DONE");
+
+        change(document, "{\"values\": {\"sender.vatId\": \"DE811111113\"}}");
+
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+        worker.work();
+        assertThat(taken(document).at("/positions/0/parts/description").asString())
+                .isEqualTo("Kopierpapier A4");
+    }
+
+    @Test
+    void aDoubtStopsTheRunUnderWay() throws IOException {
+        chooseChart();
+        var document = analysed();
+        change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
+
+        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+
+        assertThat(runs(document)).containsExactly("DONE", "CANCELLED");
+        assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("DONE");
+    }
+
+    // Learning goes by the counterparty, and the booking key by the tax case: both are what the accounts depend on.
+    @Test
+    void aCorrectedCounterpartyStartsItAgain() throws IOException {
+        chooseChart();
+        var document = analysed();
+
+        change(document, "{\"values\": {\"sender.name\": \"Kaiser Bürobedarf AG\"}}");
+
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+    }
+
+    @Test
+    void checkingStopsItAndTakingTheCheckBackStartsItAgain() throws IOException {
+        chooseChart();
+        var document = analysed();
+        change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
+
+        post("/api/organizations/current/invoices/{id}/check", invoiceId(document));
+        assertThat(runs(document)).containsExactly("DONE", "CANCELLED");
+
+        assertThat(mvc.delete()
+                        .uri("/api/organizations/current/invoices/{id}/check", invoiceId(document))
+                        .with(accountant.accessToken()))
+                .hasStatus2xxSuccessful();
+        assertThat(runs(document)).containsExactly("DONE", "CANCELLED", "QUEUED");
+    }
+
+    // Trash and restore are no way around the limit on runs started again, for the assignment as for the reading.
+    @Test
+    void restoringCountsAgainstTheLimitOnRunsStartedAgain() throws IOException {
+        chooseChart();
+        var document = analysed();
+        change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
+        post("/api/organizations/current/documents/{id}/discard", document);
+        rateLimiter.consume(
+                AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION,
+                accountant.organizationId().toString(),
+                AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION.requests());
+
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/documents/{id}/restore", document)
+                        .with(accountant.accessToken()))
+                .hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(runs(document)).containsExactly("DONE", "CANCELLED");
+    }
+
     @Test
     void theTrashCancelsItAndARestoreStartsItAgain() throws IOException {
         chooseChart();
@@ -140,7 +220,8 @@ class AccountAssignmentRunsTest {
         assertThat(runs(document)).containsExactly("DONE", "CANCELLED", "QUEUED");
     }
 
-    // Checked before the organization chose a chart: it keeps what was checked, and says no assignment ran.
+    // Checked before the organization chose a chart: it keeps what was checked, and says no assignment ran, until
+    // the check is taken back.
     @Test
     void aCheckedInvoiceIsNotAssigned() throws IOException {
         var document = analysed();
@@ -150,6 +231,12 @@ class AccountAssignmentRunsTest {
 
         assertThat(runs(document)).isEmpty();
         assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("NONE");
+
+        assertThat(mvc.delete()
+                        .uri("/api/organizations/current/invoices/{id}/check", invoiceId(document))
+                        .with(accountant.accessToken()))
+                .hasStatus2xxSuccessful();
+        assertThat(runs(document)).containsExactly("QUEUED");
     }
 
     private void chooseChart() {
