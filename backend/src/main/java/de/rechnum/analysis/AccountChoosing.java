@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -96,15 +97,20 @@ class AccountChoosing implements AnalysisStep {
         var taken = json.treeToValue(context.output("take"), InvoiceTaking.Taken.class);
         var accounts = transaction.execute(
                 status -> rowLevelSecurity.inTenant(context.organizationId(), () -> accounts(context, taken)));
+        var described = json.treeToValue(context.output("describe"), PositionDescribing.Descriptions.class);
+        var found = json.treeToValue(context.output("candidates"), CandidateSearch.Found.class);
         var chosen = new ArrayList<Chosen>();
-        for (var call : calls(taken, context.output("describe"), context.output("candidates"), accounts)) {
+        for (var call : calls(taken, described, found, accounts)) {
             var answer = model.ask(context, id(), question(call, taken));
-            chosen.addAll(chosen(answer, call));
+            chosen.addAll(chosen(answer, call, accounts.keySet()));
         }
         return new Choices(chosen);
     }
 
-    /** The accounts of the chart in use as the choice reads them, by number: the standard's, or the copy's. */
+    /**
+     * The accounts of the chart in use as the choice reads them, by number: the standard's, or the copy's but for the
+     * ones it does not use.
+     */
     private Map<String, Account> accounts(StepContext context, InvoiceTaking.Taken taken) {
         var accounts = new HashMap<String, Account>();
         var copy = taken.chart().copy();
@@ -112,18 +118,33 @@ class AccountChoosing implements AnalysisStep {
             // Every standard in use is rechnum's SKR 03 (ADR 0055).
             standards.skr03().accounts().forEach(account -> accounts.put(account.number(), Account.of(account)));
         } else {
-            copies.accountsOf(context.organizationId(), copy.id())
-                    .forEach(account -> accounts.put(account.number(), Account.of(account)));
+            accounts.putAll(used(copies.accountsOf(context.organizationId(), copy.id())));
         }
+        return accounts;
+    }
+
+    /** A copy's accounts the organization uses, by number: one it does not use is never chosen. */
+    static Map<String, Account> used(List<ChartCopies.ChartAccount> copy) {
+        var accounts = new HashMap<String, Account>();
+        copy.stream()
+                .filter(account -> !account.unused())
+                .forEach(account -> accounts.put(account.number(), Account.of(account)));
         return accounts;
     }
 
     /**
      * The positions to choose for, in calls of at most {@link #MOST_PER_CALL}: positions that send the same are one
-     * item, chosen for once, as they were described once. A position without candidates is not among them.
+     * item, chosen for once, as they were described once. A position without candidates is not among them; a candidate
+     * the chart in use no longer has, as an own account removed since the search, is left out.
+     *
+     * @throws IllegalStateException if none of a position's candidates is an account of the chart in use: the model
+     *     would be asked to choose among none
      */
     static List<Call> calls(
-            InvoiceTaking.Taken taken, JsonNode described, JsonNode candidates, Map<String, Account> accounts) {
+            InvoiceTaking.Taken taken,
+            PositionDescribing.Descriptions described,
+            CandidateSearch.Found candidates,
+            Map<String, Account> accounts) {
         var printed = new HashMap<Integer, Map<String, String>>();
         for (var position : taken.positions()) {
             var parts = new LinkedHashMap<String, String>();
@@ -135,29 +156,28 @@ class AccountChoosing implements AnalysisStep {
             }
             printed.put(position.place(), parts);
         }
-        var meanings = new HashMap<Integer, JsonNode>();
-        described
-                .path("positions")
-                .forEach(position -> meanings.put(position.get("place").asInt(), position));
+        var meanings = new HashMap<Integer, PositionDescribing.Described>();
+        described.positions().forEach(position -> meanings.put(position.place(), position));
         var items = new LinkedHashMap<Item, List<Integer>>();
-        for (var position : candidates.path("positions")) {
-            var place = position.get("place").asInt();
-            var meaning = meanings.get(place);
-            if (meaning == null || position.path("candidates").isEmpty()) {
+        for (var position : candidates.positions()) {
+            var meaning = meanings.get(position.place());
+            if (meaning == null || position.candidates().isEmpty()) {
                 continue;
             }
             var offered = new ArrayList<Candidate>();
-            for (var candidate : position.get("candidates")) {
-                var account = accounts.get(candidate.get("number").asString());
+            for (var candidate : position.candidates()) {
+                var account = accounts.get(candidate.number());
                 if (account != null) {
-                    offered.add(new Candidate(account, candidate.get("source").asString()));
+                    offered.add(new Candidate(account, candidate.source().name()));
                 }
             }
-            var item = new Item(
-                    printed.getOrDefault(place, Map.of()),
-                    meaning.get("description").asString(),
-                    meaning.get("category").asString(),
-                    offered);
+            if (offered.isEmpty()) {
+                throw new IllegalStateException(
+                        "No candidate of position " + position.place() + " is an account of the chart in use");
+            }
+            var place = position.place();
+            var item =
+                    new Item(printed.getOrDefault(place, Map.of()), meaning.description(), meaning.category(), offered);
             items.computeIfAbsent(item, key -> new ArrayList<>()).add(place);
         }
         var all = new ArrayList<Map.Entry<Item, List<Integer>>>(items.entrySet());
@@ -227,21 +247,18 @@ class AccountChoosing implements AnalysisStep {
     }
 
     /**
-     * Each position of the call with what the answer says of its item.
+     * Each position of the call with what the answer says of its item. Without an account, its confidence is none: what
+     * the organization's thresholds judge is how sure the model is of an account.
      *
-     * @throws ModelAnswerUnusable if the answer leaves out an item, chooses for one twice or for one not asked for, or
-     *     gives no reason: a position is never left with half an answer
+     * @param chart the numbers of the chart in use the organization uses, which an account outside the candidates is
+     *     looked for among
+     * @throws ModelAnswerUnusable if the answer leaves out an item, chooses for one twice or for one not asked for,
+     *     gives no reason, a confidence not from 0 to 100, or an account that is no four-digit number: a position is
+     *     never left with half an answer
      */
-    static List<Chosen> chosen(JsonNode answer, Call call) {
-        if (!answer.path("positions").isArray()) {
-            throw new ModelAnswerUnusable("positions is no list");
-        }
-        var byItem = new HashMap<Integer, JsonNode>();
-        for (var one : answer.get("positions")) {
-            var id = one.path("id").asInt(0);
-            if (id < 1 || id > call.items().size() || byItem.put(id, one) != null) {
-                throw new ModelAnswerUnusable("A position chosen for twice, or one not asked for");
-            }
+    static List<Chosen> chosen(JsonNode answer, Call call, Set<String> chart) {
+        var byItem = PositionAnswers.byId(answer, call.items().size());
+        for (var one : byItem.values()) {
             if (one.path("reason").asString("").isBlank()) {
                 throw new ModelAnswerUnusable("A choice without a reason");
             }
@@ -249,20 +266,17 @@ class AccountChoosing implements AnalysisStep {
             if (!confidence.isIntegralNumber() || confidence.asInt() < 0 || confidence.asInt() > 100) {
                 throw new ModelAnswerUnusable("A confidence not from 0 to 100");
             }
-            if (!one.path("account").isNull() && !one.path("account").isString()) {
-                throw new ModelAnswerUnusable("An account that is no number");
+            var account = one.path("account");
+            if (!account.isNull() && !(account.isString() && account.asString().matches("\\d{4}"))) {
+                throw new ModelAnswerUnusable("An account that is no four-digit number");
             }
-        }
-        if (byItem.size() != call.items().size()) {
-            throw new ModelAnswerUnusable("A position not chosen for");
         }
         var chosen = new ArrayList<Chosen>();
         for (var index = 0; index < call.items().size(); index++) {
             var one = byItem.get(index + 1);
             var item = call.items().get(index);
-            var account = one.get("account").isNull()
-                    ? null
-                    : one.get("account").asString().strip();
+            var account =
+                    one.get("account").isNull() ? null : one.get("account").asString();
             var offered = account != null
                     && item.candidates().stream()
                             .anyMatch(candidate -> candidate.account().number().equals(account));
@@ -270,9 +284,10 @@ class AccountChoosing implements AnalysisStep {
                 chosen.add(new Chosen(
                         place,
                         account,
-                        one.get("confidence").asInt(),
+                        account == null ? 0 : one.get("confidence").asInt(),
                         one.get("reason").asString().strip(),
-                        account != null && !offered));
+                        account != null && !offered,
+                        account == null || chart.contains(account)));
             }
         }
         return chosen;
@@ -323,9 +338,18 @@ class AccountChoosing implements AnalysisStep {
     /**
      * @param place in call C's list, as the run took it
      * @param account the number the model gave; null if none of the candidates fits, which needs a person
-     * @param confidence the model's, from 0 to 100, which the organization's thresholds judge (ADR 0041)
+     * @param confidence the model's, from 0 to 100, which the organization's thresholds judge (ADR 0041); 0 without an
+     *     account
      * @param reason why, in German, which "Warum?" shows (ADR 0053)
      * @param outsideCandidates the account is none of the position's candidates: a doubt, never replaced
+     * @param inChart the account is one the organization uses in its chart; false for a number it has no account of, or
+     *     one it does not use: a doubt of its own
      */
-    record Chosen(int place, @Nullable String account, int confidence, String reason, boolean outsideCandidates) {}
+    record Chosen(
+            int place,
+            @Nullable String account,
+            int confidence,
+            String reason,
+            boolean outsideCandidates,
+            boolean inChart) {}
 }
