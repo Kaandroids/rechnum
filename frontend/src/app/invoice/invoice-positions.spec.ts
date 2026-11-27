@@ -19,6 +19,7 @@ function invoice(values: InvoiceValue[], computed: ComputedValue[] = []): Invoic
     minimumThreshold: 70,
     changes: [],
     computed,
+    accountAssignment: 'NONE',
     enteredByHand: false,
     values: [value('amounts.currency', '€', { value: 'EUR' }), ...values],
   } as InvoiceDetail;
