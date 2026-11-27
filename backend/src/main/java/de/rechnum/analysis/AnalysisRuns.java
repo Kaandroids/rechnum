@@ -122,7 +122,7 @@ class AnalysisRuns {
 
     /**
      * Brings the invoice's account assignment in line with the invoice as it now stands (ADR 0053, 0056). It runs for
-     * an invoice not checked, whose reading has no doubt, once the organization chose a chart; a run for another
+     * an invoice not checked, whose reading has no doubt, with the chart the organization uses; a run for another
      * invoice than this one is cancelled, as its answers would be for what no longer stands, and one is queued for the
      * invoice's inputs unless the last assignment had the same.
      *

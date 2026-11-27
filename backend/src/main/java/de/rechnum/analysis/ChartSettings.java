@@ -14,8 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The chart of accounts the organization uses (#445, ADR 0055): one of rechnum's standards as it is, or one of the
- * organization's copies (#456). The account assignment proposes accounts from it (ADR 0053), and none until one is
- * chosen. A change goes in the change log, its audit entry names the field (ADR 0051).
+ * organization's copies (#456). The account assignment proposes accounts from it (ADR 0053): rechnum's SKR 03 until the
+ * organization chooses another (ADR 0058). A change goes in the change log, its audit entry names the field (ADR 0051).
  */
 @Service
 class ChartSettings {
@@ -97,7 +97,7 @@ class ChartSettings {
                             copyId == null ? null : new CopyInUse(copyId, row.getString("name")));
                 })
                 .optional()
-                // Every organization books with a chart (ADR 0057): rechnum's SKR 03 until it chooses another.
+                // Every organization books with a chart (ADR 0058): rechnum's SKR 03 until it chooses another.
                 .orElse(new OrganizationChart(Chart.SKR03, null));
     }
 
