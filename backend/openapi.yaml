@@ -2095,6 +2095,37 @@ components:
           format: int64
       required:
       - entries
+    Category:
+      type: object
+      properties:
+        code:
+          type: string
+        invoices:
+          type: array
+          items:
+            type: string
+            enum:
+            - INCOMING
+            - OUTGOING
+        kinds:
+          type: array
+          items:
+            type: string
+            enum:
+            - RECHNUNG
+            - SCHLUSSRECHNUNG
+            - QUITTUNG
+            - ANZAHLUNGSRECHNUNG
+            - ABSCHLAGSRECHNUNG
+            - RECHNUNGSKORREKTUR
+            - GUTSCHRIFT
+        name:
+          type: string
+      required:
+      - code
+      - invoices
+      - kinds
+      - name
     ChangeRoleRequest:
       type: object
       properties:
@@ -2164,6 +2195,10 @@ components:
     Charts:
       type: object
       properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
         copies:
           type: array
           items:
@@ -2173,6 +2208,7 @@ components:
           items:
             $ref: "#/components/schemas/StandardSummary"
       required:
+      - categories
       - copies
       - standards
     Check:

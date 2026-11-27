@@ -45,7 +45,10 @@ class ChartCopies {
         this.standards = standards;
     }
 
-    /** The standards, the ones rechnum has a standard of offered, and the organization's copies by name. */
+    /**
+     * The standards, the ones rechnum has a standard of offered, the organization's copies by name, and rechnum's
+     * categories, which every chart shares (ADR 0057).
+     */
     @Transactional(readOnly = true)
     Charts list() {
         return new Charts(
@@ -53,7 +56,8 @@ class ChartCopies {
                         new StandardSummary(
                                 Chart.SKR03, true, standards.skr03().accounts().size()),
                         new StandardSummary(Chart.SKR04, false, 0)),
-                copies(null));
+                copies(null),
+                standards.skr03().categories());
     }
 
     /**
@@ -339,7 +343,8 @@ class ChartCopies {
      */
     record CopySummary(UUID id, String name, Chart standard, int changed, int own, int unused) {}
 
-    record Charts(List<StandardSummary> standards, List<CopySummary> copies) {}
+    /** @param categories in the order the pages show them, each saying for which invoices its accounts are proposed */
+    record Charts(List<StandardSummary> standards, List<CopySummary> copies, List<StandardChart.Category> categories) {}
 
     /**
      * An account of a chart as the page shows it and the analysis reads it (ADR 0053).
