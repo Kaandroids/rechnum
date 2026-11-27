@@ -245,7 +245,7 @@ class InvoiceAmountsTest {
 
     private UUID runOf(UUID document) {
         return superuser
-                .sql("select id from analysis_runs where document_id = ?")
+                .sql("select id from analysis_runs where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .query(UUID.class)
                 .single();

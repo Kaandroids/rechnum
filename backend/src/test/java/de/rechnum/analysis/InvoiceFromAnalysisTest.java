@@ -199,7 +199,7 @@ class InvoiceFromAnalysisTest {
                 .single();
         // As if the run had failed after its invoice, and the organization had become stricter since.
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
         superuser

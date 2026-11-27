@@ -90,7 +90,7 @@ class AssessmentRunTest {
         worker.work();
         // As if the run had failed after its assessment.
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
         superuser
@@ -112,7 +112,7 @@ class AssessmentRunTest {
         // Each call once, in the first run: the run started again takes their answers over.
         assertThat(superuser.sql("""
                                 select c.step from analysis_model_calls c join analysis_runs r on r.id = c.run_id
-                                where r.document_id = ?""").param(document).query(String.class).list())
+                                where r.document_id = ? and r.pipeline = 'DOCUMENT'""").param(document).query(String.class).list())
                 .containsExactlyInAnyOrder("read", "amounts", "positions");
     }
 

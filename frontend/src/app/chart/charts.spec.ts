@@ -110,14 +110,18 @@ describe('Charts', () => {
     const { fixture, http } = await renderPage(Charts);
     expect(text(fixture)).toContain('Loading the charts of accounts…');
     http.expectOne(CHARTS).flush(null, { status: 500, statusText: 'Server Error' });
-    http.expectOne(CHART_IN_USE).flush({ chart: null });
+    http
+      .expectOne(CHART_IN_USE)
+      .flush({ chart: null, copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } });
     await settle(fixture);
     expect(text(fixture)).toContain('The charts of accounts could not be loaded.');
 
     button(fixture, 'Try again')!.click();
     await settle(fixture);
     http.expectOne(CHARTS).flush(null, { status: 500, statusText: 'Server Error' });
-    http.expectOne(CHART_IN_USE).flush({ chart: null });
+    http
+      .expectOne(CHART_IN_USE)
+      .flush({ chart: null, copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } });
     await settle(fixture);
     expect(document.activeElement?.id).toBe('retry-charts');
 

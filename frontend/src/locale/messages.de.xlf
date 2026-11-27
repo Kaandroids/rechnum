@@ -2686,12 +2686,6 @@
         <target>berechnet: der Satz auf den Nettobetrag</target>
       </segment>
     </unit>
-    <unit id="601252968795090177">
-      <segment state="translated">
-        <source>Not chosen yet: until then the analysis proposes no accounts.</source>
-        <target>Noch nicht gewählt: Bis dahin schlägt die Analyse keine Konten vor.</target>
-      </segment>
-    </unit>
     <unit id="6014862663057951430">
       <segment state="translated">
         <source>Germany</source>

@@ -136,7 +136,7 @@ class RepeatedInvoicesTest {
     void aDocumentAnalysedAgainDoesNotRepeatItsOwnInvoice() throws IOException {
         var document = analysed(INVOICE);
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
         // A run goes on where the last one stopped: from the step on, as after a new version of it.
@@ -197,7 +197,7 @@ class RepeatedInvoicesTest {
         assertThat(invoices(document)).isZero();
         discard(rescanned);
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
         assertThat(mvc.post()

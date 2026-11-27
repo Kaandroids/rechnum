@@ -90,10 +90,6 @@ class InvoiceTaking implements AnalysisStep {
                     // Deleted with its document meanwhile, and the run with it: nothing of this attempt is kept.
                     .orElseThrow(() -> new IllegalStateException("The invoice is gone"));
             var chart = charts.inUse(context.organizationId());
-            if (!chart.chosen()) {
-                // A run starts only with a chart chosen, and a choice is changed, never taken back.
-                throw new IllegalStateException("The organization uses no chart of accounts");
-            }
             var inputs = inputs(invoice);
             return new Taken(
                     invoice.id(),

@@ -176,7 +176,7 @@ class CorrectingInvoicesTest {
         assertThat(change("""
                         {"values": {"sender.name": "Kaiser Büro AG"}}""")).hasStatusOk();
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
         assertThat(mvc.post()
@@ -186,7 +186,8 @@ class CorrectingInvoicesTest {
         worker.work();
 
         assertThat(superuser
-                        .sql("select status from analysis_runs where document_id = ? order by created_at desc limit 1")
+                        .sql(
+                                "select status from analysis_runs where document_id = ? and pipeline = 'DOCUMENT' order by created_at desc limit 1")
                         .param(document)
                         .query(String.class)
                         .single())
@@ -197,7 +198,7 @@ class CorrectingInvoicesTest {
     @Test
     void aChangeIsJudgedFromTheLastRunThatIsDone() {
         var done = superuser
-                .sql("select id from analysis_runs where document_id = ? and status = 'DONE'")
+                .sql("select id from analysis_runs where document_id = ? and pipeline = 'DOCUMENT' and status = 'DONE'")
                 .param(document)
                 .query(UUID.class)
                 .single();
@@ -294,7 +295,7 @@ class CorrectingInvoicesTest {
         change("""
                 {"values": {"identity.invoiceNumber": "RE-2026-11-4712"}}""");
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
 

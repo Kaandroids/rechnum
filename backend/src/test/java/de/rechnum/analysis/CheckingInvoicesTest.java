@@ -227,7 +227,7 @@ class CheckingInvoicesTest {
                 .query(String.class)
                 .single();
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
         assertThat(mvc.post()

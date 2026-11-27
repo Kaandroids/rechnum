@@ -37,7 +37,6 @@ class AnalysisRuns {
     private final ApplicationEventPublisher events;
     private final RateLimiter rateLimiter;
     private final Invoices invoices;
-    private final ChartSettings charts;
     private final JsonMapper json;
 
     AnalysisRuns(
@@ -47,12 +46,10 @@ class AnalysisRuns {
             ApplicationEventPublisher events,
             RateLimiter rateLimiter,
             Invoices invoices,
-            ChartSettings charts,
             JsonMapper json) {
         this.json = json;
         this.rateLimiter = rateLimiter;
         this.invoices = invoices;
-        this.charts = charts;
         this.jdbc = jdbc;
         this.documents = documents;
         this.member = member;
@@ -125,7 +122,7 @@ class AnalysisRuns {
 
     /**
      * Brings the invoice's account assignment in line with the invoice as it now stands (ADR 0053, 0056). It runs for
-     * an invoice not checked, whose reading has no doubt, once the organization chose a chart; a run for another
+     * an invoice not checked, whose reading has no doubt, with the chart the organization uses; a run for another
      * invoice than this one is cancelled, as its answers would be for what no longer stands, and one is queued for the
      * invoice's inputs unless the last assignment had the same.
      *
@@ -137,10 +134,7 @@ class AnalysisRuns {
         var active = last != null && ("QUEUED".equals(last.status()) || "RUNNING".equals(last.status()));
         // A checked invoice keeps its accounts as checked (ADR 0046). One whose reading has doubts waits for a person:
         // no accounts for values that may be read wrong, and no calls paid for them (#433).
-        if (invoice == null
-                || invoice.checked()
-                || invoice.status() != InvoiceStatus.ANALYSED
-                || !charts.inUse(organizationId).chosen()) {
+        if (invoice == null || invoice.checked() || invoice.status() != InvoiceStatus.ANALYSED) {
             if (active) {
                 stop(last.id(), "Cancelled: the invoice is checked, or its reading has a doubt");
             }

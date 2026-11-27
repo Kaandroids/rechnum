@@ -38,13 +38,4 @@ describe('ChartSettings', () => {
       'To the charts of accounts',
     );
   });
-
-  it('says none is chosen, and that no accounts are proposed until then', async () => {
-    const { fixture, http } = await renderSettings();
-    await answerLoad(fixture, http, { chart: { chart: null } });
-
-    expect(text(fixture)).toContain(
-      'Not chosen yet: until then the analysis proposes no accounts.',
-    );
-  });
 });

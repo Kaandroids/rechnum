@@ -1,6 +1,6 @@
 # 0055. Charts of accounts: rechnum's standard and each organization's copy
 
-- Status: Accepted; the standard rebuilt on DATEV's chart and its categories replaced by [0057](0057-skr03-from-datevs-chart.md)
+- Status: Accepted; the standard rebuilt on DATEV's chart and its categories replaced by [0057](0057-skr03-from-datevs-chart.md); a chart is always in use since [0058](0058-every-organization-books-with-a-chart.md)
 - Date: 2026-11-26
 
 ## Context
@@ -13,7 +13,7 @@ An organization books to SKR 03 or SKR 04 (#445) and often adapts it: its own ac
 - **Categories are rechnum's.** Each category says which invoices it applies to (direction, kind of invoice); for now they are AutoFin's three (expense, revenue, balance and other), built to grow. They are versioned and measured on sample invoices; organizations do not define their own. Subcategories of an organization's own may come later, under ours.
 - **The standards are used as they are, and never changed** (decided 2026-11-26, design canvas version 182, replacing a copy made on choosing). An organization uses rechnum's SKR 03 directly, or **copies** a standard, or one of its copies, into a copy of its own with a name of its own, as many as it wants, and changes only its copies: name, category, description and examples of an account; its own accounts with a free four-digit number; an account marked as not used, which is never a candidate. A changed account of a copy can go back to the standard.
 - **A copy keeps only what differs from its standard**: the accounts it changed, its own and the ones it does not use. Every other account is the standard's, so it needs no copy of its own and follows the standard. The standard's vectors are shared; only what a copy changes or adds is embedded for it (ADR 0054).
-- **The chart in use** is a standard or one of the organization's copies: the analysis proposes accounts from it, none until one is chosen. The charts, their accounts and the one in use are on a page of their own, "Kontenrahmen" (#457); the settings show which is in use. A copy in use cannot be deleted; deleting another asks first, and invoices assigned from it keep their accounts.
+- **The chart in use** is a standard or one of the organization's copies: the analysis proposes accounts from it; rechnum's SKR 03 until the organization chooses another (ADR 0058, which replaced "none until one is chosen"). The charts, their accounts and the one in use are on a page of their own, "Kontenrahmen" (#457); the settings show which is in use. A copy in use cannot be deleted; deleting another asks first, and invoices assigned from it keep their accounts.
 - **Automatic accounts stay as the standard says:** whether an account is one decides the booking key (ADR 0053).
 - **Removing:** an organization's own account can be removed after a warning; invoices that use it keep it as it is. A standard account is marked as not used instead.
 - **A new standard version** reaches whoever uses the standard, and the accounts a copy has not changed (decided 2026-11-26); changed and own accounts stay as they are.

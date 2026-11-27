@@ -552,7 +552,9 @@ describe('ChartView', () => {
     http
       .expectOne(`${CHARTS}/standards/SKR03/accounts`)
       .flush(null, { status: 500, statusText: 'No' });
-    http.expectOne(CHART_IN_USE).flush({ chart: null });
+    http
+      .expectOne(CHART_IN_USE)
+      .flush({ chart: null, copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } });
     await settle(fixture);
     expect(document.activeElement).toBe(host(fixture).querySelector('#retry-chart'));
 
@@ -560,7 +562,9 @@ describe('ChartView', () => {
     await settle(fixture);
     http.expectOne(CHARTS).flush(charts());
     http.expectOne(`${CHARTS}/standards/SKR03/accounts`).flush(ACCOUNTS);
-    http.expectOne(CHART_IN_USE).flush({ chart: null });
+    http
+      .expectOne(CHART_IN_USE)
+      .flush({ chart: null, copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } });
     await settle(fixture);
     expect(text(fixture)).toContain('Your company uses another chart of accounts.');
     expect(document.activeElement).toBe(host(fixture).querySelector('#chart-heading'));

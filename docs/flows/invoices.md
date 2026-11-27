@@ -20,9 +20,8 @@ Where an invoice's account assignment stands (ADR 0053, 0056), from its last run
 | `RUNNING` | its last run is queued or under way ("Wird kontiert") |
 | `DONE` | its last run is done |
 | `FAILED` | its last run failed after its attempts |
-| `NO_CHART` | no run, and the organization chose no chart of accounts: none are proposed, nor needed to check the invoice |
-| `WAITING` | no run, a chart is chosen, and the invoice is not checked and needs action: a person clears the reading's doubts first (#433) |
-| `NONE` | no run otherwise, as for an invoice checked before a chart was chosen |
+| `WAITING` | no run, and the invoice is not checked and needs action: a person clears the reading's doubts first (#433) |
+| `NONE` | no run otherwise, as for an invoice checked before its assignment ran |
 
 The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).
 
@@ -63,7 +62,7 @@ sequenceDiagram
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
     Invoice->>Analysis: the invoice changed (InvoiceChanged)
-    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt stops a run under way,<br/>one without, once a chart is chosen, gets a new run when its kind, positions,<br/>counterparty or tax case are others than its last run's, stopping one under way
+    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt stops a run under way,<br/>one without gets a new run when its kind, positions,<br/>counterparty or tax case are others than its last run's, stopping one under way
     Invoice-->>Person: 200 with the invoice as it now is
 ```
 
@@ -72,7 +71,7 @@ sequenceDiagram
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
 - A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
-- A change of the kind of invoice, a position, the counterparty or the tax case, or one that clears the reading's last doubt, starts the account assignment of the invoice, once the organization chose a chart; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
+- A change of the kind of invoice, a position, the counterparty or the tax case, or one that clears the reading's last doubt, starts the account assignment of the invoice; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
 
 ## Entering by hand
@@ -96,7 +95,7 @@ sequenceDiagram
     Invoice->>DB: the invoice and its values,<br/>audit entry invoice.created (the person, entered by hand, no values),<br/>a row in invoice_value_changes per value, with its author
     Invoice->>Document: no longer asks for action
     Invoice->>Analysis: the invoice changed (InvoiceChanged)
-    Analysis->>DB: once a chart is chosen and the invoice has no doubt,<br/>its account assignment is queued (ADR 0056)
+    Analysis->>DB: once the invoice has no doubt,<br/>its account assignment is queued (ADR 0056)
     Invoice-->>Person: 201 with the invoice
 ```
 
