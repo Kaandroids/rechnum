@@ -1,8 +1,9 @@
 package de.rechnum.analysis;
 
 /**
- * The model that reads documents (ADR 0038): one question about one file in, one answer out. The only way the analysis
- * talks to a model, so the pipeline knows no provider's types and a model or provider is changed in one place.
+ * The model that reads documents and describes positions (ADR 0038, 0053): one question about one file or one text in,
+ * one answer out. The only way the analysis talks to a model, so the pipeline knows no provider's types and a model or
+ * provider is changed in one place.
  */
 interface AnalysisModel {
 

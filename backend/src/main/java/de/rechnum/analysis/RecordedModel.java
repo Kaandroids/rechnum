@@ -13,7 +13,8 @@ import org.springframework.core.io.ClassPathResource;
  * Stands in for the model with answers recorded beforehand, one per document and prompt version. Used locally, in tests
  * and in CI: nothing is sent to anyone and nothing is paid, and the same file always gets the same answer.
  *
- * <p>An answer is found by the file's bytes: {@code analysis/recorded/<prompt>-v<version>/<sha256 of the file>.json}.
+ * <p>An answer is found by the file's bytes, or by the part of a text a sample document gives it:
+ * {@code analysis/recorded/<prompt>-v<version>/<sha256 of them>.json}.
  */
 final class RecordedModel implements AnalysisModel {
 
@@ -22,11 +23,14 @@ final class RecordedModel implements AnalysisModel {
     @Override
     public ModelAnswer ask(ModelQuestion question) {
         var recording = new ClassPathResource("analysis/recorded/%s-v%d/%s.json"
-                .formatted(question.prompt(), question.promptVersion(), sha256(question.pdf())));
+                .formatted(
+                        question.prompt(),
+                        question.promptVersion(),
+                        sha256(question.input().recordingKey())));
         if (!recording.exists()) {
-            // Not a file the recordings know: with the recorded model only the sample documents are analysed.
+            // Not an input the recordings know: with the recorded model only the sample documents are analysed.
             throw new NoRecordedAnswer(
-                    "No answer is recorded for this file and " + question.prompt() + " v" + question.promptVersion());
+                    "No answer is recorded for this input and " + question.prompt() + " v" + question.promptVersion());
         }
         try (var answer = recording.getInputStream()) {
             return new ModelAnswer(
