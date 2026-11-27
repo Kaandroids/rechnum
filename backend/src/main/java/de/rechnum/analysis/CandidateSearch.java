@@ -114,6 +114,10 @@ class CandidateSearch implements AnalysisStep {
         inTenant(context, () -> {
             for (var position : described.positions()) {
                 var hash = hashes.get(position.place());
+                if (hash == null || !vectors.hasDescription(context.documentId(), model, hash)) {
+                    // Gone with another document as this one took it over, or never made: no candidates is no answer.
+                    throw new IllegalStateException("No vector of the description of position " + position.place());
+                }
                 var own = List.of(position.category());
                 var others = offered.stream()
                         .filter(code -> !code.equals(position.category()))
@@ -150,6 +154,7 @@ class CandidateSearch implements AnalysisStep {
 
     private void embedCopy(
             StepContext context, UUID copyId, String model, List<String> ofTheCopy, List<String> unused) {
+        var searched = AccountVectors.searched(standards.skr03());
         var missing = inTenant(context, () -> {
             var changed = new LinkedHashMap<String, AccountVectors.Text>();
             for (var account : copies.accountsOf(context.organizationId(), copyId)) {
@@ -157,20 +162,23 @@ class CandidateSearch implements AnalysisStep {
                     unused.add(account.number());
                     ofTheCopy.add(account.number());
                 } else if (account.changed() || account.own()) {
-                    var text = AccountVectors.text(account.name(), account.description(), account.fitsFor());
-                    changed.put(
-                            account.number(), new AccountVectors.Text(account.category(), text, Vectors.hash(text)));
+                    // The standard's vector no longer stands for it; the copy's only where the account is searched.
                     ofTheCopy.add(account.number());
+                    if (searched.contains(account.category())) {
+                        var text = AccountVectors.text(account.name(), account.description(), account.fitsFor());
+                        changed.put(
+                                account.number(),
+                                new AccountVectors.Text(account.category(), text, Vectors.hash(text)));
+                    }
                 }
             }
             return vectors.missingOfCopy(context.organizationId(), copyId, model, changed);
         });
-        embed(context, missing, (numbers, texts, made) -> {
-            for (var index = 0; index < numbers.size(); index++) {
-                vectors.keepOfCopy(
-                        context.organizationId(), copyId, model, numbers.get(index), texts.get(index), made.get(index));
-            }
-        });
+        embed(
+                context,
+                missing,
+                (numbers, texts, made) ->
+                        vectors.keepOfCopy(context.organizationId(), copyId, model, numbers, texts, made));
     }
 
     private void embed(StepContext context, Map<String, AccountVectors.Text> missing, Keep keep) {

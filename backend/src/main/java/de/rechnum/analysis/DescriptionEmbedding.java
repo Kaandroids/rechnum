@@ -2,7 +2,7 @@ package de.rechnum.analysis;
 
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,16 +100,6 @@ class DescriptionEmbedding implements AnalysisStep {
      * @return the texts no document of the organization has a vector of, by their hash
      */
     private Map<String, String> takeOver(StepContext context, String model, Map<String, String> texts) {
-        var kept = new HashMap<String, Boolean>();
-        jdbc.sql("""
-                        select distinct text_hash from position_description_vectors
-                        where tenant_id = :organization and model = :model and text_hash in (:hashes)""")
-                .param("organization", context.organizationId())
-                .param("model", model)
-                .param("hashes", texts.keySet())
-                .query(String.class)
-                .list()
-                .forEach(hash -> kept.put(hash, true));
         jdbc.sql("""
                         insert into position_description_vectors
                             (tenant_id, document_id, text_hash, model, description, embedding)
@@ -123,9 +113,18 @@ class DescriptionEmbedding implements AnalysisStep {
                 .param("model", model)
                 .param("hashes", texts.keySet())
                 .update();
+        // What this document holds now, whatever another document's deletion took meanwhile.
+        var held = new HashSet<>(jdbc.sql("""
+                        select text_hash from position_description_vectors
+                        where document_id = :document and model = :model and text_hash in (:hashes)""")
+                .param("document", context.documentId())
+                .param("model", model)
+                .param("hashes", texts.keySet())
+                .query(String.class)
+                .list());
         var missing = new LinkedHashMap<String, String>();
         texts.forEach((hash, text) -> {
-            if (!kept.containsKey(hash)) {
+            if (!held.contains(hash)) {
                 missing.put(hash, text);
             }
         });
