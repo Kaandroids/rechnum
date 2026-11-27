@@ -17,20 +17,20 @@ The product owner decided on 2026-11-27 (review page https://claude.ai/artifact/
 
   | Category | Directions | Kinds |
   |---|---|---|
-  | Ausgabe | incoming | Rechnung, Schlussrechnung, Quittung |
+  | Ausgabe | incoming | Rechnung, Schlussrechnung, Quittung, Gutschrift |
   | Anlagevermögen | incoming | those, and Anzahlungs- and Abschlagsrechnung |
   | Einnahme | outgoing | Rechnung, Schlussrechnung, Quittung, Gutschrift |
   | Geleistete Anzahlungen | incoming | Anzahlungs-, Abschlagsrechnung |
   | Erhaltene Anzahlungen | outgoing | Anzahlungs-, Abschlagsrechnung |
-  | Erhaltene Minderungen | incoming | Rechnungskorrektur, Gutschrift |
-  | Gewährte Minderungen | outgoing | Rechnungskorrektur, Gutschrift |
-  | Sonstige Vermögens- und Schuldposten | both | Rechnung, Schlussrechnung, Quittung |
+  | Erhaltene Minderungen | incoming | Rechnungskorrektur |
+  | Gewährte Minderungen | outgoing | Rechnungskorrektur |
+  | Sonstige Vermögens- und Schuldposten | both | Rechnung, Schlussrechnung, Quittung, Gutschrift |
   | Kein Positionskonto | none | none |
 
-  An invoice's positions are described and searched only in the categories of its direction and kind; a document of another kind (a person took it as an invoice) counts as a Rechnung.
+  An invoice's positions are described and searched only in the categories of its direction and kind; a document of another kind (a person took it as an invoice) counts as a Rechnung. A Gutschrift is what call A reads as one: a self-billing credit note (§ 14 Abs. 2 UStG), written by the customer, so a Gutschrift the organization receives is its sale and goes out, while every other invoice is incoming until rechnum knows its direction (#443). A credit note that reduces or cancels an invoice is a Rechnungskorrektur. Every kind in each direction has a category, which the application checks as it starts.
 - **Kein Positionskonto holds what is booked by rules or by other entries, never proposed for a position:** bank and cash, debtors and creditors, VAT, cash discounts (taken when a payment is matched), depreciation (by the yearly depreciation, except the low-value assets written off at once from the invoice), payroll (from the payroll's journal, except what comes by invoice, such as the Berufsgenossenschaft), taxes on income, interest and dividends, equity, provisions, stock and closing entries. Double-entry bookkeeping and matching the bank's transactions come later and set these counter accounts by rules.
 - **A correction** is proposed the account of the invoice it corrects first, once rechnum links the two (an issue of its own), otherwise the Minderungen of its direction.
-- A copy's change of a standard account's category follows the standard's new category; an own account of "Bilanz und Sonstiges" becomes "Sonstige Vermögens- und Schuldposten".
+- **A copy's changes** of a standard account's category follow the standard's new category; its changes of a number whose account is another one in DATEV's chart go, as they described that other account; an own account of "Bilanz und Sonstiges" becomes "Sonstige Vermögens- und Schuldposten". These migrations ran before rechnum held any organization's data, so they write no change log; a later version of the standard that changes copies records its changes like a person's (ADR 0051).
 
 ## Consequences
 
