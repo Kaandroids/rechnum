@@ -6,7 +6,7 @@ What holds for an organization, on one page (`/settings`): the thresholds the an
 |---------|--------------------------------------------------------|---------------|
 | Thresholds | `GET /thresholds`, `PUT /thresholds` | `analysis.thresholds_changed` (both values before and after) |
 | Tax ids | `GET /tax-ids`, `PUT /tax-ids` (a German VAT id with its check digit, a tax number with the digits of a German one; blank is none) | `organization.tax_ids_changed` |
-| Chart of accounts in use | `GET /chart`, `PUT /chart` (a standard, SKR 03 only until rechnum has a standard SKR 04, or one of the organization's copies; none until chosen; ADR 0055) | `organization.chart_changed` |
+| Chart of accounts in use | `GET /chart`, `PUT /chart` (a standard, SKR 03 only until rechnum has a standard SKR 04, or one of the organization's copies; SKR 03 until another is chosen; ADR 0055, 0057) | `organization.chart_changed` |
 | Lines of business | `GET /lines-of-business`, `PUT /lines-of-business` (from rechnum's list by code or in own words of up to 80 characters, each once whatever the case, at most 30; with any, one is the main: the one named, else the first) | `organization.lines_of_business_changed` |
 | Sites | `GET /sites`, `POST /sites`, `PUT /sites/{id}`, `POST /sites/{id}/head-office`, `DELETE /sites/{id}` | `organization.site_added`, `site_changed`, `site_removed`, `head_office_changed` |
 

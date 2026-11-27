@@ -6,7 +6,7 @@ How the positions of a recorded invoice get their accounts: the second pipeline 
 
 ```mermaid
 flowchart TD
-    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|no chart of accounts chosen,<br/>the reading has doubts, or the invoice is checked| none([No run])
+    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|the reading has doubts,<br/>or the invoice is checked| none([No run])
     judged -->|its last run had the same kind,<br/>positions, counterparty and tax case| none
     judged --> queued[Run queued<br/>in the invoice's transaction]
     queued --> step1
