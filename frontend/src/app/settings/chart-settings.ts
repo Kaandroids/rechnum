@@ -57,7 +57,7 @@ export class ChartSettings {
   protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
   protected readonly name = computed(() => {
     const inUse = this.initial();
-    // A standard or a copy, always (ADR 0057): rechnum's SKR 03 until the organization chooses another.
-    return inUse.copy?.name ?? standardName(inUse.chart ?? 'SKR03');
+    // A standard or a copy, always: the server says which, rechnum's SKR 03 until another is chosen (ADR 0058).
+    return inUse.copy?.name ?? standardName(inUse.chart ?? '');
   });
 }
