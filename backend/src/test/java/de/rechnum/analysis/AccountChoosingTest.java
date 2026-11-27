@@ -123,28 +123,57 @@ class AccountChoosingTest {
                 .doesNotContain(32);
     }
 
-    // The account the model gives is kept; one that is none of the candidates is marked a doubt, never replaced.
+    // The account the model gives is kept; one that is none of the candidates is marked a doubt, never replaced, and
+    // one that is no account the organization uses a doubt of its own. Without an account there is no confidence: the
+    // thresholds judge how sure the model is of an account.
     @Test
-    void keepsTheAccountAndMarksOneOutsideTheCandidates() {
-        var call = AccountChoosing.calls(
-                        taken(position(0, "Papier"), position(1, "Schreibtisch"), position(2, "Unklar")),
-                        described(taken(position(0, "Papier"), position(1, "Schreibtisch"), position(2, "Unklar"))),
-                        candidates(
-                                taken(position(0, "Papier"), position(1, "Schreibtisch"), position(2, "Unklar")), 99),
-                        accounts)
+    void keepsTheAccountAndMarksOneOutsideTheCandidatesOrTheChart() {
+        var taken = taken(position(0, "Papier"), position(1, "Ware"), position(2, "Erfunden"), position(3, "Unklar"));
+        var call = AccountChoosing.calls(taken, described(taken), candidates(taken, 99), accounts)
                 .getFirst();
 
         var chosen = AccountChoosing.chosen(answer("""
                         {"positions": [
                             {"id": 1, "account": "4930", "confidence": 95, "reason": "Papier ist Bürobedarf."},
-                            {"id": 2, "account": "0480", "confidence": 70, "reason": "Ein geringwertiges Wirtschaftsgut."},
-                            {"id": 3, "account": null, "confidence": 80, "reason": "Keiner der Kandidaten passt."}]}"""), call);
+                            {"id": 2, "account": "3400", "confidence": 70, "reason": "Ware zum Weiterverkauf."},
+                            {"id": 3, "account": "4931", "confidence": 60, "reason": "Ein Unterkonto."},
+                            {"id": 4, "account": null, "confidence": 95, "reason": "Keiner der Kandidaten passt."}]}"""), call, accounts.keySet());
 
         assertThat(chosen)
                 .containsExactly(
-                        new AccountChoosing.Chosen(0, "4930", 95, "Papier ist Bürobedarf.", false),
-                        new AccountChoosing.Chosen(1, "0480", 70, "Ein geringwertiges Wirtschaftsgut.", true),
-                        new AccountChoosing.Chosen(2, null, 80, "Keiner der Kandidaten passt.", false));
+                        new AccountChoosing.Chosen(0, "4930", 95, "Papier ist Bürobedarf.", false, true),
+                        new AccountChoosing.Chosen(1, "3400", 70, "Ware zum Weiterverkauf.", true, true),
+                        new AccountChoosing.Chosen(2, "4931", 60, "Ein Unterkonto.", true, false),
+                        new AccountChoosing.Chosen(3, null, 0, "Keiner der Kandidaten passt.", false, true));
+    }
+
+    // A candidate the chart no longer has, as an own account removed since the search, is never offered; when none of
+    // a position's candidates is left, the model would choose among none, so the step fails.
+    @Test
+    void leavesOutCandidatesTheChartNoLongerHas() {
+        var taken = taken(position(0, "Papier"));
+        var withoutFurniture = Map.of("4930", accounts.get("4930"));
+
+        var call = AccountChoosing.calls(taken, described(taken), candidates(taken, 99), withoutFurniture)
+                .getFirst();
+
+        assertThat(call.items().getFirst().candidates())
+                .extracting(candidate -> candidate.account().number())
+                .containsExactly("4930");
+        assertThatThrownBy(() -> AccountChoosing.calls(taken, described(taken), candidates(taken, 99), Map.of()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    // An account the organization does not use is no account of its chart: an answer naming it is a doubt.
+    @Test
+    void anAccountTheCopyDoesNotUseIsNoneOfItsChart() {
+        var used = AccountChoosing.used(List.of(
+                new ChartCopies.ChartAccount(
+                        "4930", "Bürobedarf", "EXPENSE", "", List.of(), List.of(), false, false, false, false),
+                new ChartCopies.ChartAccount(
+                        "4940", "Zeitschriften", "EXPENSE", "", List.of(), List.of(), false, false, false, true)));
+
+        assertThat(used).containsOnlyKeys("4930");
     }
 
     // A position is never left with half an answer: the run fails, and is recorded with the call.
@@ -166,8 +195,12 @@ class AccountChoosingTest {
                         + ", {\"id\": 2, \"account\": \"4930\", \"confidence\": 101, \"reason\": \"x\"}]}",
                 "{\"positions\": [" + first
                         + ", {\"id\": 2, \"account\": 4930, \"confidence\": 90, \"reason\": \"x\"}]}",
+                "{\"positions\": [" + first
+                        + ", {\"id\": 2, \"account\": \" \", \"confidence\": 90, \"reason\": \"x\"}]}",
+                "{\"positions\": [" + first
+                        + ", {\"id\": 2.5, \"account\": \"4930\", \"confidence\": 90, \"reason\": \"x\"}]}",
                 "{\"chosen\": []}")) {
-            assertThatThrownBy(() -> AccountChoosing.chosen(answer(unusable), call))
+            assertThatThrownBy(() -> AccountChoosing.chosen(answer(unusable), call, accounts.keySet()))
                     .as(unusable)
                     .isInstanceOf(ModelAnswerUnusable.class);
         }
@@ -192,16 +225,16 @@ class AccountChoosingTest {
     }
 
     // As the step "describe" gives it: each position described as itself, an expense.
-    private JsonNode described(InvoiceTaking.Taken taken) {
-        return json.valueToTree(new PositionDescribing.Descriptions(taken.positions().stream()
+    private static PositionDescribing.Descriptions described(InvoiceTaking.Taken taken) {
+        return new PositionDescribing.Descriptions(taken.positions().stream()
                 .map(position -> new PositionDescribing.Described(
                         position.place(), position.parts().get("description") + " als Bürobedarf.", "EXPENSE"))
-                .toList()));
+                .toList());
     }
 
     // As the step "candidates" gives it: none for the position at the given place, as for one the search found none.
-    private JsonNode candidates(InvoiceTaking.Taken taken, int without) {
-        return json.valueToTree(new CandidateSearch.Found(taken.positions().stream()
+    private static CandidateSearch.Found candidates(InvoiceTaking.Taken taken, int without) {
+        return new CandidateSearch.Found(taken.positions().stream()
                 .map(position -> new CandidateSearch.Candidates(
                         position.place(),
                         position.place() == without
@@ -213,7 +246,7 @@ class AccountChoosingTest {
                                                 "0420",
                                                 CandidateSearch.Source.OTHER_CATEGORY,
                                                 java.math.BigDecimal.ONE))))
-                .toList()));
+                .toList());
     }
 
     private JsonNode text(ModelQuestion question) {
