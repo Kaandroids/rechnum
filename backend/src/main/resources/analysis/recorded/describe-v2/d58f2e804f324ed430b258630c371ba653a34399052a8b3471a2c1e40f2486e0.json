@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Speisen für eine Bewirtung im Rahmen der Geschäftsführung oder geschäftlicher Anlässe, die als Aufwand erfasst werden.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Nichtalkoholische Getränke für eine geschäftliche Bewirtung, die als Aufwand gebucht werden.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Alkoholische Getränke im Rahmen einer geschäftlichen Bewirtung, die als Aufwand verbucht werden.",
+    "category" : "EXPENSE"
+  } ]
+}

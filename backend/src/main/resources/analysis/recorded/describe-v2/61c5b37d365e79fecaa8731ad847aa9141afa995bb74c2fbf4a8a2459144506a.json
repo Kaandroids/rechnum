@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Verbrauchsmaterial für das Büro wie Schreibwaren und Radiergummis.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Verbrauchsmaterial für das Büro wie Schreibwaren und Bleistifte.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Büromaterial und Papier für den laufenden Geschäftsbedarf.",
+    "category" : "EXPENSE"
+  } ]
+}

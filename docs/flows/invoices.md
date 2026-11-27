@@ -63,7 +63,7 @@ sequenceDiagram
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
     Invoice->>Analysis: the invoice changed (InvoiceChanged)
-    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt stops a run under way,<br/>one without, once a chart is chosen, gets a new run when its positions,<br/>counterparty or tax case are others than its last run's, stopping one under way
+    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt stops a run under way,<br/>one without, once a chart is chosen, gets a new run when its kind, positions,<br/>counterparty or tax case are others than its last run's, stopping one under way
     Invoice-->>Person: 200 with the invoice as it now is
 ```
 
@@ -72,7 +72,7 @@ sequenceDiagram
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
 - A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
-- A change of a position, the counterparty or the tax case, or one that clears the reading's last doubt, starts the account assignment of the invoice, once the organization chose a chart; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
+- A change of the kind of invoice, a position, the counterparty or the tax case, or one that clears the reading's last doubt, starts the account assignment of the invoice, once the organization chose a chart; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
 
 ## Entering by hand

@@ -24,6 +24,12 @@
         <target>berechnet: der einzige Satz, die Summen sind also seine</target>
       </segment>
     </unit>
+    <unit id="1051557871781492997">
+      <segment state="translated">
+        <source>incoming invoices</source>
+        <target>Eingangsrechnungen</target>
+      </segment>
+    </unit>
     <unit id="1116292907767978556">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -106,6 +112,15 @@
       <segment state="translated">
         <source>Before</source>
         <target>Vorher</target>
+      </segment>
+    </unit>
+    <unit id="1225939933221605555">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>invoice</source>
+        <target>Rechnung</target>
       </segment>
     </unit>
     <unit id="1226500429260248902">
@@ -385,12 +400,6 @@
         <target>Name</target>
       </segment>
     </unit>
-    <unit id="8956736474688989690">
-      <segment state="translated">
-        <source>for incoming invoices</source>
-        <target>für Eingangsrechnungen</target>
-      </segment>
-    </unit>
     <unit id="8959573284920231240">
       <segment state="translated">
         <source>changed the thresholds of the analysis.</source>
@@ -419,6 +428,15 @@
       <segment state="translated">
         <source>The reasons have no place on the document.</source>
         <target>Die Gründe haben keine Stelle auf dem Beleg.</target>
+      </segment>
+    </unit>
+    <unit id="1420076728895036627">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Prepayments received</source>
+        <target>Erhaltene Anzahlungen</target>
       </segment>
     </unit>
     <unit id="1431416938026210429">
@@ -623,6 +641,9 @@
       </segment>
     </unit>
     <unit id="1616102757855967475">
+      <notes>
+        <note category="description">filter choice</note>
+      </notes>
       <segment state="translated">
         <source>All</source>
         <target>Alles</target>
@@ -1921,6 +1942,12 @@
         <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Konto erstellen</pc></target>
       </segment>
     </unit>
+    <unit id="3296548710142845692">
+      <segment state="translated">
+        <source>outgoing invoices</source>
+        <target>Ausgangsrechnungen</target>
+      </segment>
+    </unit>
     <unit id="3302103006859407247">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
@@ -1987,16 +2014,16 @@
         <target><ph id="0" equiv="name" disp="name"/> zum Inhaber ernennen?</target>
       </segment>
     </unit>
+    <unit id="3393133458004181121">
+      <segment state="translated">
+        <source>All categories</source>
+        <target>Alle Kategorien</target>
+      </segment>
+    </unit>
     <unit id="7966731029127048782">
       <segment state="translated">
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
         <target>Wir haben einen Link an <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc> gesendet. Öffnen Sie ihn innerhalb von 24 Stunden, um Ihr Passwort festzulegen.</target>
-      </segment>
-    </unit>
-    <unit id="7969096675235870469">
-      <segment state="translated">
-        <source>for incoming and outgoing invoices</source>
-        <target>für Ein- und Ausgangsrechnungen</target>
       </segment>
     </unit>
     <unit id="7982607155521959690">
@@ -2105,6 +2132,12 @@
       <segment state="translated">
         <source>Total</source>
         <target>Brutto</target>
+      </segment>
+    </unit>
+    <unit id="9151589532122313171">
+      <segment state="translated">
+        <source>Never proposed for a position: booked by rules or from other entries, such as the bank, tax, depreciation or payroll.</source>
+        <target>Nie für eine Position vorgeschlagen: gebucht nach Regeln oder aus anderen Buchungen, etwa Bank, Steuer, AfA oder Lohn.</target>
       </segment>
     </unit>
     <unit id="9158659343199970953">
@@ -2458,6 +2491,15 @@
         <target>Skonto morgen</target>
       </segment>
     </unit>
+    <unit id="6595882169724947153">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Fixed assets</source>
+        <target>Anlagevermögen</target>
+      </segment>
+    </unit>
     <unit id="6599752784987327249">
       <segment state="translated">
         <source>Kind</source>
@@ -2704,12 +2746,6 @@
         <target>Währung</target>
       </segment>
     </unit>
-    <unit id="4332462436140343168">
-      <segment state="translated">
-        <source>Applies <ph id="0" equiv="INTERPOLATION" disp="{{ invoices() }}"/>. The categories are rechnum&apos;s; the analysis looks for a position&apos;s account in the fitting one first.</source>
-        <target>Gilt <ph id="0" equiv="INTERPOLATION" disp="{{ invoices() }}"/>. Die Kategorien kommen von rechnum; die Analyse sucht für eine Position zuerst in der passenden.</target>
-      </segment>
-    </unit>
     <unit id="4338847763858464063">
       <notes>
         <note category="description">category of accounts</note>
@@ -2819,6 +2855,15 @@
       <segment state="translated">
         <source>What your company earns its money with. The analysis needs it to assign invoices to the right account (SKR 03 or 04). Choose all that apply.</source>
         <target>Womit Ihre Firma ihr Geld verdient. Die Analyse braucht das, um Rechnungen dem passenden Konto (SKR 03 oder 04) zuzuordnen. Wählen Sie alle, die zutreffen.</target>
+      </segment>
+    </unit>
+    <unit id="4447710294047022445">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Other assets and liabilities</source>
+        <target>Sonstige Vermögens- und Schuldposten</target>
       </segment>
     </unit>
     <unit id="4450934802002454072">
@@ -3007,6 +3052,15 @@
         <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
       </segment>
     </unit>
+    <unit id="4717737761399574631">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>final invoice</source>
+        <target>Schlussrechnung</target>
+      </segment>
+    </unit>
     <unit id="4719456157537195203">
       <segment state="translated">
         <source>Drag files here</source>
@@ -3125,6 +3179,15 @@
       <segment state="translated">
         <source>The trash is empty</source>
         <target>Der Papierkorb ist leer</target>
+      </segment>
+    </unit>
+    <unit id="4856276257317015606">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>self-billing credit note</source>
+        <target>Gutschrift</target>
       </segment>
     </unit>
     <unit id="487825622338109282">
@@ -3598,6 +3661,12 @@
         <target>Kurz, wie auf dem Beleg: für die Pflichtangabe der Leistung (§ 14 Abs. 4 Nr. 5 UStG)</target>
       </segment>
     </unit>
+    <unit id="5373589084992960719">
+      <segment state="translated">
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ applies() }}"/> The categories are rechnum&apos;s; the analysis looks for a position only in the categories that fit the invoice, and in the most fitting first.</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ applies() }}"/> Die Kategorien kommen von rechnum; die Analyse sucht eine Position nur in den Kategorien, die zur Rechnung passen, und zuerst in der passendsten.</target>
+      </segment>
+    </unit>
     <unit id="5377078063439833222">
       <segment state="translated">
         <source>Edit</source>
@@ -3664,12 +3733,6 @@
         <target>Der Mindestwert darf nicht über dem Durchschnitt liegen.</target>
       </segment>
     </unit>
-    <unit id="5459384647556912036">
-      <segment state="translated">
-        <source>for outgoing invoices</source>
-        <target>für Ausgangsrechnungen</target>
-      </segment>
-    </unit>
     <unit id="5461568368723854398">
       <segment state="translated">
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
@@ -3701,6 +3764,15 @@
       <segment state="translated">
         <source>rechnum keeps the books of German companies: sites are in Germany.</source>
         <target>rechnum führt die Bücher deutscher Firmen: Standorte liegen in Deutschland.</target>
+      </segment>
+    </unit>
+    <unit id="2005314315503332355">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>receipt</source>
+        <target>Quittung</target>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -3752,6 +3824,12 @@
       <segment state="translated">
         <source>Final invoice</source>
         <target>Schlussrechnung</target>
+      </segment>
+    </unit>
+    <unit id="4030439187901321485">
+      <segment state="translated">
+        <source>incoming and outgoing invoices</source>
+        <target>Ein- und Ausgangsrechnungen</target>
       </segment>
     </unit>
     <unit id="4036852318232836267">
@@ -4142,15 +4220,6 @@
         <target>Ihre Firma hat so viele Standorte, wie rechnum führt.</target>
       </segment>
     </unit>
-    <unit id="6132024157475743953">
-      <notes>
-        <note category="description">category of accounts</note>
-      </notes>
-      <segment state="translated">
-        <source>Balance sheet and other</source>
-        <target>Bilanz und Sonstiges</target>
-      </segment>
-    </unit>
     <unit id="6132906779998108055">
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="page.documents.length"/> documents</source>
@@ -4379,6 +4448,15 @@
         <target>USt ausgewiesen, aber nicht lesbar</target>
       </segment>
     </unit>
+    <unit id="6316734293108322768">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>invoice correction</source>
+        <target>Rechnungskorrektur</target>
+      </segment>
+    </unit>
     <unit id="6319029068592040867">
       <notes>
         <note category="description">line of business</note>
@@ -4587,6 +4665,15 @@
       <segment state="translated">
         <source>Not used</source>
         <target>Nicht verwendet</target>
+      </segment>
+    </unit>
+    <unit id="672513640671842326">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Reductions received</source>
+        <target>Erhaltene Minderungen</target>
       </segment>
     </unit>
     <unit id="6734036723802992545">
@@ -5312,12 +5399,6 @@
         <target>Position <ph id="0" equiv="number" disp="index + 1"/></target>
       </segment>
     </unit>
-    <unit id="7591639473621452787">
-      <segment state="translated">
-        <source>One example a line, with the right account in brackets, such as „Printer (0420)“.</source>
-        <target>Ein Beispiel je Zeile, mit dem richtigen Konto in Klammern, etwa „Druckerkauf (0420)“.</target>
-      </segment>
-    </unit>
     <unit id="7593555694782789615">
       <notes>
         <note category="description">payment filter</note>
@@ -5747,6 +5828,15 @@
         <target>abgeleitet: laut Lieferdatum</target>
       </segment>
     </unit>
+    <unit id="3893321026444147895">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Not for positions</source>
+        <target>Kein Positionskonto</target>
+      </segment>
+    </unit>
     <unit id="389344773365624281">
       <segment state="translated">
         <source>Please check</source>
@@ -5909,6 +5999,12 @@
         <target>Automatik</target>
       </segment>
     </unit>
+    <unit id="8110101388154782825">
+      <segment state="translated">
+        <source>Proposed for <ph id="0" equiv="directions" disp="directions"/>: <ph id="1" equiv="kinds" disp="kinds"/>.</source>
+        <target>Vorgeschlagen für <ph id="0" equiv="directions" disp="directions"/>: <ph id="1" equiv="kinds" disp="kinds"/>.</target>
+      </segment>
+    </unit>
     <unit id="8116175184239166510">
       <segment state="translated">
         <source>Decline</source>
@@ -5970,6 +6066,15 @@
       <segment state="translated">
         <source>This invitation is for another email address than the one you are signed in with.</source>
         <target>Diese Einladung gilt für eine andere E-Mail-Adresse als die, mit der Sie angemeldet sind.</target>
+      </segment>
+    </unit>
+    <unit id="8182495132705105080">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>advance payment invoice</source>
+        <target>Anzahlungsrechnung</target>
       </segment>
     </unit>
     <unit id="8183647426147185232">
@@ -6179,6 +6284,12 @@
         <target>Empfänger</target>
       </segment>
     </unit>
+    <unit id="8461797538245248695">
+      <segment state="translated">
+        <source>One example a line: what is easily mixed up with it but not booked here, without an account number, such as „Printer over 800 €“.</source>
+        <target>Ein Beispiel je Zeile: was leicht verwechselt wird, aber nicht hierher gehört, ohne Kontonummer, etwa „Drucker über 800 €“.</target>
+      </segment>
+    </unit>
     <unit id="8462417627724236320">
       <segment state="translated">
         <source>This year</source>
@@ -6237,6 +6348,15 @@
       <segment state="translated">
         <source>a deleted account</source>
         <target>einem gelöschten Konto</target>
+      </segment>
+    </unit>
+    <unit id="8515334835666953329">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Prepayments made</source>
+        <target>Geleistete Anzahlungen</target>
       </segment>
     </unit>
     <unit id="8526356285331611191">
@@ -6706,6 +6826,15 @@
         <target>Ihr Passwort ist <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">geändert.</pc></target>
       </segment>
     </unit>
+    <unit id="906719664728689018">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment state="translated">
+        <source>Reductions granted</source>
+        <target>Gewährte Minderungen</target>
+      </segment>
+    </unit>
     <unit id="9072047823968757002">
       <notes>
         <note category="description">reason for a change</note>
@@ -6785,6 +6914,15 @@
       <segment state="translated">
         <source>Restore the existing file</source>
         <target>Vorhandene Datei zurückholen</target>
+      </segment>
+    </unit>
+    <unit id="9199368260467192653">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>partial payment invoice</source>
+        <target>Abschlagsrechnung</target>
       </segment>
     </unit>
     <unit id="9210904286700249233">

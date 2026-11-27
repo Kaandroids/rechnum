@@ -21,6 +21,11 @@
         <source>computed: the only rate, so the totals are its own</source>
       </segment>
     </unit>
+    <unit id="1051557871781492997">
+      <segment>
+        <source>incoming invoices</source>
+      </segment>
+    </unit>
     <unit id="1116292907767978556">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -89,6 +94,14 @@
     <unit id="1218334388194408974">
       <segment>
         <source>Before</source>
+      </segment>
+    </unit>
+    <unit id="1225939933221605555">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>invoice</source>
       </segment>
     </unit>
     <unit id="1226500429260248902">
@@ -324,11 +337,6 @@
         <source>Name</source>
       </segment>
     </unit>
-    <unit id="8956736474688989690">
-      <segment>
-        <source>for incoming invoices</source>
-      </segment>
-    </unit>
     <unit id="8959573284920231240">
       <segment>
         <source>changed the thresholds of the analysis.</source>
@@ -352,6 +360,14 @@
     <unit id="8998802692531239500">
       <segment>
         <source>The reasons have no place on the document.</source>
+      </segment>
+    </unit>
+    <unit id="1420076728895036627">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment>
+        <source>Prepayments received</source>
       </segment>
     </unit>
     <unit id="1431416938026210429">
@@ -523,6 +539,9 @@
       </segment>
     </unit>
     <unit id="1616102757855967475">
+      <notes>
+        <note category="description">filter choice</note>
+      </notes>
       <segment>
         <source>All</source>
       </segment>
@@ -1611,6 +1630,11 @@
         <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
       </segment>
     </unit>
+    <unit id="3296548710142845692">
+      <segment>
+        <source>outgoing invoices</source>
+      </segment>
+    </unit>
     <unit id="3302103006859407247">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
@@ -1666,14 +1690,14 @@
         <source>Make <ph id="0" equiv="name" disp="name"/> an owner?</source>
       </segment>
     </unit>
+    <unit id="3393133458004181121">
+      <segment>
+        <source>All categories</source>
+      </segment>
+    </unit>
     <unit id="7966731029127048782">
       <segment>
         <source>We have sent a link to <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ address }}"/></pc>. Open it within 24 hours to choose your password.</source>
-      </segment>
-    </unit>
-    <unit id="7969096675235870469">
-      <segment>
-        <source>for incoming and outgoing invoices</source>
       </segment>
     </unit>
     <unit id="7982607155521959690">
@@ -1765,6 +1789,11 @@
     <unit id="3448462145758383019">
       <segment>
         <source>Total</source>
+      </segment>
+    </unit>
+    <unit id="9151589532122313171">
+      <segment>
+        <source>Never proposed for a position: booked by rules or from other entries, such as the bank, tax, depreciation or payroll.</source>
       </segment>
     </unit>
     <unit id="9158659343199970953">
@@ -2061,6 +2090,14 @@
         <source>cash discount tomorrow</source>
       </segment>
     </unit>
+    <unit id="6595882169724947153">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment>
+        <source>Fixed assets</source>
+      </segment>
+    </unit>
     <unit id="6599752784987327249">
       <segment>
         <source>Kind</source>
@@ -2266,11 +2303,6 @@
         <source>Currency</source>
       </segment>
     </unit>
-    <unit id="4332462436140343168">
-      <segment>
-        <source>Applies <ph id="0" equiv="INTERPOLATION" disp="{{ invoices() }}"/>. The categories are rechnum&apos;s; the analysis looks for a position&apos;s account in the fitting one first.</source>
-      </segment>
-    </unit>
     <unit id="4338847763858464063">
       <notes>
         <note category="description">category of accounts</note>
@@ -2363,6 +2395,14 @@
     <unit id="4441875640535431654">
       <segment>
         <source>What your company earns its money with. The analysis needs it to assign invoices to the right account (SKR 03 or 04). Choose all that apply.</source>
+      </segment>
+    </unit>
+    <unit id="4447710294047022445">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment>
+        <source>Other assets and liabilities</source>
       </segment>
     </unit>
     <unit id="4450934802002454072">
@@ -2520,6 +2560,14 @@
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
       </segment>
     </unit>
+    <unit id="4717737761399574631">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>final invoice</source>
+      </segment>
+    </unit>
     <unit id="4719456157537195203">
       <segment>
         <source>Drag files here</source>
@@ -2619,6 +2667,14 @@
     <unit id="4854905137176893289">
       <segment>
         <source>The trash is empty</source>
+      </segment>
+    </unit>
+    <unit id="4856276257317015606">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>self-billing credit note</source>
       </segment>
     </unit>
     <unit id="487825622338109282">
@@ -3017,6 +3073,11 @@
         <source>In short, as on the document: for the statement of the supply an invoice must make (§ 14 Abs. 4 Nr. 5 UStG)</source>
       </segment>
     </unit>
+    <unit id="5373589084992960719">
+      <segment>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ applies() }}"/> The categories are rechnum&apos;s; the analysis looks for a position only in the categories that fit the invoice, and in the most fitting first.</source>
+      </segment>
+    </unit>
     <unit id="5377078063439833222">
       <segment>
         <source>Edit</source>
@@ -3072,11 +3133,6 @@
         <source>The minimum may not be above the average.</source>
       </segment>
     </unit>
-    <unit id="5459384647556912036">
-      <segment>
-        <source>for outgoing invoices</source>
-      </segment>
-    </unit>
     <unit id="5461568368723854398">
       <segment>
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
@@ -3103,6 +3159,14 @@
     <unit id="5497864984735143488">
       <segment>
         <source>rechnum keeps the books of German companies: sites are in Germany.</source>
+      </segment>
+    </unit>
+    <unit id="2005314315503332355">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>receipt</source>
       </segment>
     </unit>
     <unit id="2005818722469409502">
@@ -3146,6 +3210,11 @@
       </notes>
       <segment>
         <source>Final invoice</source>
+      </segment>
+    </unit>
+    <unit id="4030439187901321485">
+      <segment>
+        <source>incoming and outgoing invoices</source>
       </segment>
     </unit>
     <unit id="4036852318232836267">
@@ -3475,14 +3544,6 @@
         <source>Your company has as many sites as rechnum keeps.</source>
       </segment>
     </unit>
-    <unit id="6132024157475743953">
-      <notes>
-        <note category="description">category of accounts</note>
-      </notes>
-      <segment>
-        <source>Balance sheet and other</source>
-      </segment>
-    </unit>
     <unit id="6132906779998108055">
       <segment>
         <source><ph id="0" equiv="count" disp="page.documents.length"/> documents</source>
@@ -3675,6 +3736,14 @@
         <source>VAT shown, but not readable</source>
       </segment>
     </unit>
+    <unit id="6316734293108322768">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>invoice correction</source>
+      </segment>
+    </unit>
     <unit id="6319029068592040867">
       <notes>
         <note category="description">line of business</note>
@@ -3849,6 +3918,14 @@
     <unit id="672412975507913635">
       <segment>
         <source>Not used</source>
+      </segment>
+    </unit>
+    <unit id="672513640671842326">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment>
+        <source>Reductions received</source>
       </segment>
     </unit>
     <unit id="6734036723802992545">
@@ -4457,11 +4534,6 @@
         <source>Position <ph id="0" equiv="number" disp="index + 1"/></source>
       </segment>
     </unit>
-    <unit id="7591639473621452787">
-      <segment>
-        <source>One example a line, with the right account in brackets, such as „Printer (0420)“.</source>
-      </segment>
-    </unit>
     <unit id="7593555694782789615">
       <notes>
         <note category="description">payment filter</note>
@@ -4822,6 +4894,14 @@
         <source>derived: from the delivery date</source>
       </segment>
     </unit>
+    <unit id="3893321026444147895">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment>
+        <source>Not for positions</source>
+      </segment>
+    </unit>
     <unit id="389344773365624281">
       <segment>
         <source>Please check</source>
@@ -4958,6 +5038,11 @@
         <source>Automatic</source>
       </segment>
     </unit>
+    <unit id="8110101388154782825">
+      <segment>
+        <source>Proposed for <ph id="0" equiv="directions" disp="directions"/>: <ph id="1" equiv="kinds" disp="kinds"/>.</source>
+      </segment>
+    </unit>
     <unit id="8116175184239166510">
       <segment>
         <source>Decline</source>
@@ -5009,6 +5094,14 @@
     <unit id="8177023686037789423">
       <segment>
         <source>This invitation is for another email address than the one you are signed in with.</source>
+      </segment>
+    </unit>
+    <unit id="8182495132705105080">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>advance payment invoice</source>
       </segment>
     </unit>
     <unit id="8183647426147185232">
@@ -5186,6 +5279,11 @@
         <source>Recipient</source>
       </segment>
     </unit>
+    <unit id="8461797538245248695">
+      <segment>
+        <source>One example a line: what is easily mixed up with it but not booked here, without an account number, such as „Printer over 800 €“.</source>
+      </segment>
+    </unit>
     <unit id="8462417627724236320">
       <segment>
         <source>This year</source>
@@ -5235,6 +5333,14 @@
       </notes>
       <segment>
         <source>a deleted account</source>
+      </segment>
+    </unit>
+    <unit id="8515334835666953329">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment>
+        <source>Prepayments made</source>
       </segment>
     </unit>
     <unit id="8526356285331611191">
@@ -5631,6 +5737,14 @@
         <source>Your password is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">changed.</pc></source>
       </segment>
     </unit>
+    <unit id="906719664728689018">
+      <notes>
+        <note category="description">category of accounts</note>
+      </notes>
+      <segment>
+        <source>Reductions granted</source>
+      </segment>
+    </unit>
     <unit id="9072047823968757002">
       <notes>
         <note category="description">reason for a change</note>
@@ -5698,6 +5812,14 @@
     <unit id="9198632773795169770">
       <segment>
         <source>Restore the existing file</source>
+      </segment>
+    </unit>
+    <unit id="9199368260467192653">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>partial payment invoice</source>
       </segment>
     </unit>
     <unit id="9210904286700249233">

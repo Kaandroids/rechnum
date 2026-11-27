@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChartAccount, Charts, Permission } from '../api';
+import { Category, ChartAccount, Charts, Permission } from '../api';
 import { authPageProviders, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization } from '../organization/testing';
@@ -17,7 +17,7 @@ export function account(details: Partial<ChartAccount> = {}): ChartAccount {
     category: 'EXPENSE',
     description: 'Verbrauchsmaterial für das Büro.',
     fitsFor: ['Papier', 'Toner'],
-    notFor: ['Drucker (0420)'],
+    notFor: ['Drucker über 800 €'],
     automatic: false,
     changed: false,
     own: false,
@@ -31,13 +31,13 @@ export const ACCOUNTS: ChartAccount[] = [
   account({
     number: '0420',
     name: 'Büroeinrichtung',
-    category: 'BALANCE_OTHER',
+    category: 'FIXED_ASSET',
     description: 'Möbel und Geräte über 800 €.',
   }),
   account({
     number: '1576',
     name: 'Abziehbare Vorsteuer 19 %',
-    category: 'BALANCE_OTHER',
+    category: 'NOT_FOR_POSITIONS',
     automatic: true,
   }),
   account(),
@@ -53,10 +53,56 @@ export const COPY_ACCOUNTS: ChartAccount[] = [
   account({ number: '4989', name: 'Fahrradzubehör Werkstatt', own: true }),
 ];
 
+const NORMAL: Category.KindsEnum[] = ['RECHNUNG', 'SCHLUSSRECHNUNG', 'QUITTUNG', 'GUTSCHRIFT'];
+const ADVANCE: Category.KindsEnum[] = ['ANZAHLUNGSRECHNUNG', 'ABSCHLAGSRECHNUNG'];
+
+/** rechnum's categories, as the backend says them (ADR 0057). */
+export const CATEGORIES: Category[] = [
+  { code: 'EXPENSE', name: 'Ausgabe', invoices: ['INCOMING'], kinds: NORMAL },
+  {
+    code: 'FIXED_ASSET',
+    name: 'Anlagevermögen',
+    invoices: ['INCOMING'],
+    kinds: [...NORMAL, ...ADVANCE],
+  },
+  { code: 'REVENUE', name: 'Einnahme', invoices: ['OUTGOING'], kinds: NORMAL },
+  {
+    code: 'PREPAYMENT_MADE',
+    name: 'Geleistete Anzahlungen',
+    invoices: ['INCOMING'],
+    kinds: ADVANCE,
+  },
+  {
+    code: 'PREPAYMENT_RECEIVED',
+    name: 'Erhaltene Anzahlungen',
+    invoices: ['OUTGOING'],
+    kinds: ADVANCE,
+  },
+  {
+    code: 'REDUCTION_RECEIVED',
+    name: 'Erhaltene Minderungen',
+    invoices: ['INCOMING'],
+    kinds: ['RECHNUNGSKORREKTUR'],
+  },
+  {
+    code: 'REDUCTION_GRANTED',
+    name: 'Gewährte Minderungen',
+    invoices: ['OUTGOING'],
+    kinds: ['RECHNUNGSKORREKTUR'],
+  },
+  {
+    code: 'OTHER_BALANCE',
+    name: 'Sonstige Vermögens- und Schuldposten',
+    invoices: ['INCOMING', 'OUTGOING'],
+    kinds: NORMAL,
+  },
+  { code: 'NOT_FOR_POSITIONS', name: 'Kein Positionskonto', invoices: [], kinds: [] },
+];
+
 export function charts(details: Partial<Charts> = {}): Charts {
   return {
     standards: [
-      { chart: 'SKR03', offered: true, accounts: 1093 },
+      { chart: 'SKR03', offered: true, accounts: 1101 },
       { chart: 'SKR04', offered: false, accounts: 0 },
     ],
     copies: [
@@ -69,6 +115,7 @@ export function charts(details: Partial<Charts> = {}): Charts {
         unused: 1,
       },
     ],
+    categories: CATEGORIES,
     ...details,
   };
 }

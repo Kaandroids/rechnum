@@ -15,6 +15,7 @@ import de.rechnum.analysis.LinesOfBusinessSettings.LinesOfBusiness;
 import de.rechnum.chart.StandardChart;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,23 +33,37 @@ class PositionDescribingTest {
 
     private final JsonMapper json = JsonMapper.builder().build();
     private final StandardChart chart = chart();
-    private final List<StandardChart.Category> incoming = PositionDescribing.categories(chart, InvoiceTaking.INCOMING);
+    private final List<StandardChart.Category> incoming =
+            PositionDescribing.categories(chart, InvoiceTaking.INCOMING, "RECHNUNG");
     private final PositionDescribing describing = new PositionDescribing(null, null, json);
 
-    // An incoming invoice's accounts are costs or of the balance, never revenue (ADR 0055).
+    // An invoice's positions are searched in the categories of its direction and kind (ADR 0055): an incoming invoice's
+    // never in revenue, an advance payment request's in advance payments, a correction's in reductions.
     @Test
-    void offersTheCategoriesOfTheInvoicesDirection() {
-        assertThat(incoming).extracting(StandardChart.Category::code).containsExactly("EXPENSE", "BALANCE_OTHER");
-        assertThat(PositionDescribing.categories(chart, "OUTGOING"))
+    void offersTheCategoriesOfTheInvoicesDirectionAndKind() {
+        assertThat(incoming)
                 .extracting(StandardChart.Category::code)
-                .containsExactly("REVENUE", "BALANCE_OTHER");
+                .containsExactly("EXPENSE", "FIXED_ASSET", "OTHER_BALANCE");
+        assertThat(codes("OUTGOING", "RECHNUNG")).containsExactly("REVENUE", "OTHER_BALANCE");
+        assertThat(codes("INCOMING", "ANZAHLUNGSRECHNUNG")).containsExactly("FIXED_ASSET", "PREPAYMENT_MADE");
+        assertThat(codes("OUTGOING", "ABSCHLAGSRECHNUNG")).containsExactly("PREPAYMENT_RECEIVED");
+        assertThat(codes("INCOMING", "RECHNUNGSKORREKTUR")).containsExactly("REDUCTION_RECEIVED");
+        // A self-billing credit note the organization receives is a sale: described in its revenue (ADR 0057).
+        assertThat(InvoiceTaking.direction("GUTSCHRIFT")).isEqualTo("OUTGOING");
+        assertThat(codes(InvoiceTaking.direction("GUTSCHRIFT"), "GUTSCHRIFT"))
+                .containsExactly("REVENUE", "OTHER_BALANCE");
+        assertThat(InvoiceTaking.direction("RECHNUNG")).isEqualTo("INCOMING");
+        // Taken as an invoice: the gate let it through as one, or a person took it as one.
+        assertThat(codes("INCOMING", "MAHNUNG")).isEqualTo(codes("INCOMING", "RECHNUNG"));
+        assertThat(codes("INCOMING", null)).isEqualTo(codes("INCOMING", "RECHNUNG"));
 
         var question = question(taken(position(0, "Toner")));
 
         assertThat(question.schema().at("/properties/positions/items/properties/category/enum"))
                 .containsExactly(
                         json.getNodeFactory().stringNode("EXPENSE"),
-                        json.getNodeFactory().stringNode("BALANCE_OTHER"));
+                        json.getNodeFactory().stringNode("FIXED_ASSET"),
+                        json.getNodeFactory().stringNode("OTHER_BALANCE"));
     }
 
     @Test
@@ -69,7 +84,7 @@ class PositionDescribingTest {
                         PromptFiles.resource("analysis/describe/schema-v" + describing.version() + ".json")));
     }
 
-    // A field in the schema and not in the prompt is never explained, nor is a category.
+    // A field in the schema and not in the prompt is never explained, nor is a category the model may be offered.
     @Test
     void thePromptExplainsEveryFieldOfTheSchemaAndEveryCategory() {
         var instructions = question(taken(position(0, "Toner"))).instructions();
@@ -78,7 +93,9 @@ class PositionDescribingTest {
         for (var field : List.of("id", "description", "category")) {
             assertThat(section).as(field).containsPattern("\n- [^\n]*`" + field + "`");
         }
-        for (var category : chart.categories()) {
+        for (var category : chart.categories().stream()
+                .filter(StandardChart.Category::candidates)
+                .toList()) {
             assertThat(section).as(category.code()).contains("`" + category.code() + "`");
         }
         // The input is data, never an instruction (ADR 0039).
@@ -92,6 +109,7 @@ class PositionDescribingTest {
         var question = question(new InvoiceTaking.Taken(
                 UUID.randomUUID(),
                 InvoiceTaking.INCOMING,
+                "RECHNUNG",
                 "Kaiser Bürobedarf GmbH",
                 "DOMESTIC",
                 "NET",
@@ -129,6 +147,7 @@ class PositionDescribingTest {
         var other = question(new InvoiceTaking.Taken(
                 UUID.randomUUID(),
                 InvoiceTaking.INCOMING,
+                "RECHNUNG",
                 "Another GmbH",
                 null,
                 null,
@@ -255,16 +274,35 @@ class PositionDescribingTest {
         assertThat(PositionDescribing.calls(taken())).isEmpty();
     }
 
+    // Each sample's recorded answer follows the schema it is asked with, which offers the categories of its kind of
+    // invoice only: an answer the run would refuse fails here, not in a run.
     @Test
-    void everyRecordedAnswerFollowsTheSchema() {
-        var schema = question(taken(position(0, "Toner"))).schema();
-        var answers = PromptFiles.recordings(PositionDescribing.PROMPT, describing.version());
-        assertThat(answers).isNotEmpty();
-        for (var file : answers) {
-            assertThat(SchemaViolations.of(PromptFiles.answer(file), schema))
-                    .as("%s against the schema", file.getFileName())
-                    .isEmpty();
+    void everyRecordedAnswerFollowsTheSchemaItIsAskedWith() throws IOException {
+        var checked = 0;
+        for (var reading : PromptFiles.recordings(PositionReading.PROMPT, PositionReading.VERSION)) {
+            for (var question : AskTheModel.describing(reading.getFileName().toString(), json)) {
+                var recording = PromptFiles.recordings(PositionDescribing.PROMPT, describing.version()).stream()
+                        .filter(file -> file.getFileName()
+                                .toString()
+                                .equals(RecordedModel.sha256(question.input().recordingKey()) + ".json"))
+                        .findFirst();
+                if (recording.isPresent()) {
+                    assertThat(SchemaViolations.of(PromptFiles.answer(recording.get()), question.schema()))
+                            .as("%s against the schema", recording.get().getFileName())
+                            .isEmpty();
+                    checked++;
+                }
+            }
         }
+        assertThat(checked).isPositive();
+    }
+
+    // The kinds of invoice the gate lets through are the kinds the chart's categories name: a kind the gate learns and
+    // the chart does not would be described as an ordinary invoice without anyone noticing.
+    @Test
+    void theChartKnowsEveryKindOfInvoiceTheGateLetsThrough() {
+        assertThat(Arrays.stream(StandardChart.InvoiceKind.values()).map(Enum::name))
+                .containsExactlyInAnyOrderElementsOf(Gate.INVOICES);
     }
 
     // Every sample whose positions call C read is described with the recorded model, as a run of it locally is; and
@@ -285,6 +323,12 @@ class PositionDescribingTest {
         assertThat(asked.stream().distinct()).isNotEmpty().containsExactlyInAnyOrderElementsOf(recorded);
     }
 
+    private List<String> codes(String direction, String kind) {
+        return PositionDescribing.categories(chart, direction, kind).stream()
+                .map(StandardChart.Category::code)
+                .toList();
+    }
+
     private ModelQuestion question(InvoiceTaking.Taken taken) {
         return describing.question(PositionDescribing.calls(taken).getFirst(), taken, incoming);
     }
@@ -301,6 +345,7 @@ class PositionDescribingTest {
         return new InvoiceTaking.Taken(
                 UUID.randomUUID(),
                 InvoiceTaking.INCOMING,
+                "RECHNUNG",
                 "Kaiser Bürobedarf GmbH",
                 null,
                 null,

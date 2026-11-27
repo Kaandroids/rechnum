@@ -25,8 +25,12 @@ import tools.jackson.databind.json.JsonMapper;
 class InvoiceTaking implements AnalysisStep {
 
     // Until rechnum knows an invoice's direction, every invoice is incoming, as for the tax case (ADR 0050, 0053):
-    // its direction comes with the check whether it is addressed to the organization (#443).
+    // its direction comes with the check whether it is addressed to the organization (#443). A Gutschrift is the
+    // exception: call A reads it as a self-billing credit note (§ 14 Abs. 2 UStG), which the customer writes, so the
+    // organization that receives one is the one who sold (ADR 0057).
     static final String INCOMING = "INCOMING";
+
+    static final String OUTGOING = "OUTGOING";
 
     // A position's parts by their place in call C's list, as positions[2].amount (ADR 0052).
     private static final Pattern PART = Pattern.compile("positions\\[(\\d+)]\\.(\\w+)");
@@ -57,7 +61,7 @@ class InvoiceTaking implements AnalysisStep {
 
     @Override
     public int version() {
-        return 2;
+        return 3;
     }
 
     @Override
@@ -68,7 +72,7 @@ class InvoiceTaking implements AnalysisStep {
                 List.of(),
                 List.of(
                         "positions by their place, and whether their amounts are net or gross",
-                        "counterparty and tax case",
+                        "the kind of invoice, counterparty and tax case",
                         "chart and lines of business"));
     }
 
@@ -93,7 +97,8 @@ class InvoiceTaking implements AnalysisStep {
             var inputs = inputs(invoice);
             return new Taken(
                     invoice.id(),
-                    INCOMING,
+                    direction(inputs.kind()),
+                    inputs.kind(),
                     inputs.counterparty(),
                     inputs.taxCase(),
                     inputs.amountsAre(),
@@ -103,9 +108,15 @@ class InvoiceTaking implements AnalysisStep {
         }));
     }
 
+    /** Which side of the sale the organization is on, by the kind of invoice, until rechnum knows more (#443). */
+    static String direction(@Nullable String kind) {
+        return "GUTSCHRIFT".equals(kind) ? OUTGOING : INCOMING;
+    }
+
     /** What of the invoice its accounts depend on. */
     static Inputs inputs(Invoices.Standing invoice) {
         return new Inputs(
+                invoice.values().get("document.kind"),
                 invoice.values().get("sender.name"),
                 invoice.taxCase(),
                 invoice.values().get("amountsAre"),
@@ -143,17 +154,20 @@ class InvoiceTaking implements AnalysisStep {
     }
 
     /**
-     * What of an invoice its accounts depend on: its positions, whether their amounts are net or gross, which tells an
-     * asset from a cost, the counterparty that learning goes by, and the tax case that sets the booking key (ADR 0053).
+     * What of an invoice its accounts depend on: its kind, which sets the categories its positions are booked in (an
+     * advance payment, a correction), its positions, whether their amounts are net or gross, which tells an asset from
+     * a cost, the counterparty that learning goes by, and the tax case that sets the booking key (ADR 0053, 0055).
      */
     record Inputs(
+            @Nullable String kind,
             @Nullable String counterparty,
             @Nullable String taxCase,
             @Nullable String amountsAre,
             List<Position> positions) {}
 
     /**
-     * @param direction {@value #INCOMING} until rechnum knows it
+     * @param direction {@value #INCOMING} until rechnum knows it; {@value #OUTGOING} for a self-billing credit note
+     * @param kind as call A read it, such as {@code RECHNUNG}; null if it read none
      * @param counterparty the sender of an incoming invoice, by name; null if it is not on the document
      * @param taxCase as TaxCases names it; null without call B's values
      * @param amountsAre whether the positions' amounts are {@code NET}, {@code GROSS} or {@code NOT_PRINTED}, as call C
@@ -162,6 +176,7 @@ class InvoiceTaking implements AnalysisStep {
     record Taken(
             UUID invoice,
             String direction,
+            @Nullable String kind,
             @Nullable String counterparty,
             @Nullable String taxCase,
             @Nullable String amountsAre,

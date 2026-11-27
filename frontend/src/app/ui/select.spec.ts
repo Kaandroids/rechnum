@@ -22,6 +22,9 @@ import { UiSelect } from './select';
     <select uiSelect multiple size="4">
       <option>Owner</option>
     </select>
+    <select uiSelect="small" id="small">
+      <option>Sonstige Vermögens- und Schuldposten (13)</option>
+    </select>
   `,
 })
 class Host {}
@@ -54,6 +57,16 @@ describe('UiSelect', () => {
       'Choose a role.',
     );
     expect(invalid.classList).toContain('aria-invalid:border-danger');
+  });
+
+  // As wide as its options, never wider than its room: on a phone or zoomed in, a long option is cut, not the page
+  // widened (WCAG 1.4.10).
+  it('keeps a small select within the room it has', () => {
+    const { root } = render();
+    const small = root.querySelector<HTMLSelectElement>('#small')!;
+
+    expect(small.classList).toContain('w-auto');
+    expect(small.classList).toContain('max-w-full');
   });
 
   it('looks like the other fields and keeps its own id outside a form field', () => {

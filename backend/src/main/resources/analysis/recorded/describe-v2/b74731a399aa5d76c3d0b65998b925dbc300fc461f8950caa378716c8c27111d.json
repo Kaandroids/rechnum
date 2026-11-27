@@ -1,0 +1,27 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Büromaterial für den laufenden Bedarf im Büro wie Papier.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Büromaterial für den täglichen Bürobedarf wie Schreibgeräte.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Büromaterial und Organisationsmittel für die Aufbewahrung von Dokumenten im Büro.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Verbrauchsmaterial für Drucker wie Toner für den täglichen Bürobetrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 5,
+    "description" : "Büromaterial für Notizen und den täglichen Bürobedarf.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 6,
+    "description" : "Nebenkosten für die Lieferung von Büromaterial.",
+    "category" : "EXPENSE"
+  } ]
+}

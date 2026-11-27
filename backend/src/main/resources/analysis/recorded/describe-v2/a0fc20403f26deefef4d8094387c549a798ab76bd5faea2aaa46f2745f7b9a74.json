@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Fachliteratur und Bücher für die berufliche Weiterbildung und Information der Organisation.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Fachliteratur und Bücher für die berufliche Weiterbildung und Information der Organisation.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Porto- und Versandkosten für den Bezug von Fachliteratur.",
+    "category" : "EXPENSE"
+  } ]
+}

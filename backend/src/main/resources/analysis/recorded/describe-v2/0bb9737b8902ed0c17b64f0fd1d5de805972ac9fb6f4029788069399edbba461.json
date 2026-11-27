@@ -1,0 +1,7 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Gebühr für ein SSL-Zertifikat mit einjähriger Laufzeit, das von der Organisation für ihre IT-Infrastruktur oder Webservices genutzt wird.",
+    "category" : "EXPENSE"
+  } ]
+}

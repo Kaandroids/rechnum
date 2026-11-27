@@ -1,0 +1,7 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Einnahme aus einer Vermittlungsprovision, die das Unternehmen für die Vermittlung von Geschäften erhält.",
+    "category" : "REVENUE"
+  } ]
+}

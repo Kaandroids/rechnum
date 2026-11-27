@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Büromöbel als Betriebsausstattung mit einem Nettostückpreis von höchstens 800 Euro, das sofort als Aufwand gebucht wird.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Geringwertiges Wirtschaftsgut der Büroeinrichtung mit einem Nettostückpreis von höchstens 800 Euro als Betriebsausstattung, das sofort als Aufwand gebucht wird.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Dienstleistung für die Montage und Einrichtung von Büromöbeln als Aufwand für sonstige betriebliche Leistungen.",
+    "category" : "EXPENSE"
+  } ]
+}

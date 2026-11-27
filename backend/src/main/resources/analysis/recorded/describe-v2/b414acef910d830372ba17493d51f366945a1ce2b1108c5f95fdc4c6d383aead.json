@@ -1,0 +1,7 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Gutschrift für die Rücksendung von Büromaterial, das als Verbrauchsmaterial für den Bürobedarf beschafft wurde.",
+    "category" : "REDUCTION_RECEIVED"
+  } ]
+}

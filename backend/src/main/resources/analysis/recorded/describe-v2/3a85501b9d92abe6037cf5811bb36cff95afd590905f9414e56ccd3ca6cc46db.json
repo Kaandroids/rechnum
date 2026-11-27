@@ -1,0 +1,123 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Dienstleistung eines Handwerkers für Elektroinstallationsarbeiten im Rahmen von Reparaturen oder Umbauten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Handwerkerleistung für Elektroarbeiten und Installationen im Betriebsgebäude.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Aufwandspauschale für die Anfahrt des Handwerkers zum Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Installationskabel als Material für Elektroinstallationen im Gebäude.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 5,
+    "description" : "Elektrokabel für die feste Verlegung bei Installationen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 6,
+    "description" : "Schalterelemente und Einsätze für die Elektroinstallation in den Räumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 7,
+    "description" : "Feuchtraum-Steckdosen für die Installation in Feuchträumen oder im Außenbereich.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 8,
+    "description" : "Unterputzdosen als Installationsmaterial für Schalter und Steckdosen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 9,
+    "description" : "LED-Leuchtpanels zur Beleuchtung von Büros oder Arbeitsräumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 10,
+    "description" : "Sicherungs- und Schaltelemente zur Absicherung der elektrischen Anlage.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 11,
+    "description" : "Leitungsschutzschalter für den Einbau im Verteilerkasten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 12,
+    "description" : "Verteilerkasten für die Unterbringung von Sicherungen und Schaltgeräten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 13,
+    "description" : "Kabelkanäle für die saubere Aufputz-Verlegung von Leitungen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 14,
+    "description" : "Netzwerkdosen für die strukturierte Verkabelung und Datenübertragung.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 15,
+    "description" : "Patchkabel für den Anschluss von Netzwerkkomponenten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 16,
+    "description" : "Datenkabel für den Aufbau des internen Netzwerks.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 17,
+    "description" : "Kosten für eine technische Prüfung und die Erstellung des Prüfprotokolls der elektrischen Anlage.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 18,
+    "description" : "Bewegungsmelder für die automatische Lichtsteuerung in Räumen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 19,
+    "description" : "Notbeleuchtung für Rettungswege zur Einhaltung von Sicherheitsvorschriften.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 20,
+    "description" : "Installationsmaterial für den Erdungsanschluss.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 21,
+    "description" : "Klein- und Verbrauchsmaterial für Montagearbeiten im Rahmen von Installationen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 22,
+    "description" : "Gebühren für die Entsorgung von Altmaterial bei Umbauarbeiten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 23,
+    "description" : "Leerrohre für die geschützte Kabelverlegung.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 24,
+    "description" : "Handwerkerleistung für Wanddurchbrüche bei Installationsarbeiten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 25,
+    "description" : "Brandschutzmaßnahmen zur Abdichtung von Kabeldurchführungen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 26,
+    "description" : "Beschilderungs- und Kennzeichnungsarbeiten an elektrischen Anlagen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 27,
+    "description" : "Dienstleistung für die Einrichtung und Inbetriebnahme von Netzwerkanschlüssen.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 28,
+    "description" : "Kosten für die Erstellung der technischen Anlagendokumentation.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 29,
+    "description" : "Abnahme und Prüfung der Elektroarbeiten durch den Elektromeister.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 30,
+    "description" : "Miete für eine Hubarbeitsbühne zur Durchführung von Montagearbeiten in der Höhe.",
+    "category" : "EXPENSE"
+  } ]
+}

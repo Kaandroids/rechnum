@@ -109,8 +109,8 @@ class AskTheModel {
 
     /**
      * The describing of a sample's positions as the second pipeline asks it, from the recorded answers of calls A and C
-     * in the file of that name: an incoming invoice of an organization without lines of business, which its recording
-     * does not depend on.
+     * in the file of that name: an invoice of the kind call A read, in the direction that kind gives, of an
+     * organization without lines of business, which its recording does not depend on.
      */
     static List<ModelQuestion> describing(String file, JsonMapper json) throws java.io.IOException {
         var recorded = Path.of("src/main/resources/analysis/recorded");
@@ -130,12 +130,13 @@ class AskTheModel {
             });
             taken.add(new InvoiceTaking.Position(place++, parts));
         }
-        var sender = json.readTree(
-                        Files.readString(recorded.resolve("call-a-v1").resolve(file)))
-                .at("/sender/name/text");
+        var callA = json.readTree(Files.readString(recorded.resolve("call-a-v1").resolve(file)));
+        var sender = callA.at("/sender/name/text");
+        var kind = callA.at("/document/kind/value").asString(null);
         var invoice = new InvoiceTaking.Taken(
                 java.util.UUID.randomUUID(),
-                InvoiceTaking.INCOMING,
+                InvoiceTaking.direction(kind),
+                kind,
                 sender.isString() ? sender.asString() : null,
                 null,
                 amountsAre,
@@ -143,7 +144,7 @@ class AskTheModel {
                 new LinesOfBusinessSettings.LinesOfBusiness(List.of(), null),
                 taken);
         var chart = new de.rechnum.chart.StandardCharts(json).skr03();
-        var categories = PositionDescribing.categories(chart, InvoiceTaking.INCOMING);
+        var categories = PositionDescribing.categories(chart, InvoiceTaking.direction(kind), kind);
         var describing = new PositionDescribing(null, null, json);
         return PositionDescribing.calls(invoice).stream()
                 .map(call -> describing.question(call, invoice, categories))

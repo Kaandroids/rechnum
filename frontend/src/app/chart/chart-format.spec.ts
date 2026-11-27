@@ -1,4 +1,5 @@
-import { categoryInvoices, categoryLabel, standardName } from './chart-format';
+import { categoryApplies, categoryLabel, standardName } from './chart-format';
+import { CATEGORIES } from './testing';
 
 describe('chart-format', () => {
   it('writes a standard as people write it', () => {
@@ -6,14 +7,37 @@ describe('chart-format', () => {
     expect(standardName('SKR04')).toBe('SKR 04');
   });
 
-  // rechnum's categories by their words and the invoices they are for; one the client does not know by its code.
+  // rechnum's categories by their words, and the invoices the chart says each is proposed for; one the client does not
+  // know by its code, and with nothing said of it.
   it('says each category and the invoices it applies to', () => {
-    expect(categoryLabel('EXPENSE')).toBe('Expense');
-    expect(categoryLabel('REVENUE')).toBe('Revenue');
-    expect(categoryLabel('BALANCE_OTHER')).toBe('Balance sheet and other');
+    expect(CATEGORIES.map((each) => categoryLabel(each.code))).toEqual([
+      'Expense',
+      'Fixed assets',
+      'Revenue',
+      'Prepayments made',
+      'Prepayments received',
+      'Reductions received',
+      'Reductions granted',
+      'Other assets and liabilities',
+      'Not for positions',
+    ]);
     expect(categoryLabel('TRAVEL')).toBe('TRAVEL');
-    expect(categoryInvoices('EXPENSE')).toBe('for incoming invoices');
-    expect(categoryInvoices('REVENUE')).toBe('for outgoing invoices');
-    expect(categoryInvoices('BALANCE_OTHER')).toBe('for incoming and outgoing invoices');
+    const [expense, fixedAssets, , , prepaymentsReceived, reductionsReceived, , other, none] =
+      CATEGORIES;
+    expect(categoryApplies(expense)).toBe(
+      'Proposed for incoming invoices: invoice, final invoice, receipt, self-billing credit note.',
+    );
+    expect(categoryApplies(fixedAssets)).toContain(
+      'advance payment invoice, partial payment invoice',
+    );
+    expect(categoryApplies(prepaymentsReceived)).toBe(
+      'Proposed for outgoing invoices: advance payment invoice, partial payment invoice.',
+    );
+    expect(categoryApplies(reductionsReceived)).toBe(
+      'Proposed for incoming invoices: invoice correction.',
+    );
+    expect(categoryApplies(other)).toContain('Proposed for incoming and outgoing invoices:');
+    expect(categoryApplies(none)).toContain('Never proposed for a position');
+    expect(categoryApplies(undefined)).toBe('');
   });
 });

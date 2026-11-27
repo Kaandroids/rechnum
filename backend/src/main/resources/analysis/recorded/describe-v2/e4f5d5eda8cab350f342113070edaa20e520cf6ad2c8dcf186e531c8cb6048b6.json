@@ -1,0 +1,11 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Ein Konferenztisch aus Eiche zur Verwendung als Betriebsausstattung im Büro, dessen Nettopreis von 650,00 Euro nicht über der GWG-Grenze von 800 Euro liegt und daher direkt als geringwertiges Wirtschaftsgut als Aufwand gebucht wird.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Acht Stühle als Freischwinger zur Verwendung als Betriebsausstattung im Büro mit einem Gesamtnettopreis von 360,00 Euro, die als geringwertige Wirtschaftsgüter direkt als Aufwand gebucht werden.",
+    "category" : "EXPENSE"
+  } ]
+}

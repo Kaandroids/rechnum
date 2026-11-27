@@ -1,0 +1,15 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Büromaterial wie Kopierpapier für den laufenden Geschäftsbedarf des Unternehmens.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Büromöbel wie ein höhenverstellbarer Schreibtisch als Anlagegut mit einem Einzelnettopreis von über 800 Euro zur dauerhaften Nutzung im Betrieb.",
+    "category" : "FIXED_ASSET"
+  }, {
+    "id" : 3,
+    "description" : "Dienstleistung für die Montage von Büromöbeln, die zu den Anschaffungsnebenkosten des Anlagevermögens gehört.",
+    "category" : "FIXED_ASSET"
+  } ]
+}

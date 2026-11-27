@@ -28,7 +28,8 @@ export class UiSelect {
 
   protected readonly sizeClasses = computed(() =>
     this.variant() === 'small'
-      ? `h-10 w-auto pr-9 pl-3 text-sm font-bold bg-position-[right_0.6rem_center] ${FIELD_LOOK}`
+      ? // As wide as its options, but never wider than the room it has: a long option is cut, not the page widened.
+        `h-10 w-auto max-w-full pr-9 pl-3 text-sm font-bold bg-position-[right_0.6rem_center] ${FIELD_LOOK}`
       : `${FIELD_CLASSES} pr-11 bg-position-[right_1rem_center]`,
   );
 }

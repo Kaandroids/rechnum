@@ -1,0 +1,19 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Dienstleistung für Hosting und Serverinfrastruktur für den laufenden Betrieb der Organisation",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Zusätzlicher Speicherplatz für Server zur Erweiterung der digitalen Infrastruktur der Organisation",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Kosten für die Registrierung und Unterhaltung einer Internetdomain für den Webauftritt der Organisation",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Kosten für automatische Datensicherung und Backupservices zur Absicherung der IT-Infrastruktur der Organisation",
+    "category" : "EXPENSE"
+  } ]
+}

@@ -1,0 +1,51 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Zuschlag für handwerkliche Dienstleistungen außerhalb der regulären Arbeitszeiten vom Elektrofachbetrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 2,
+    "description" : "Anfahrtskosten für eine nachträgliche oder zusätzliche Anfahrt des Handwerksbetriebs.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 3,
+    "description" : "Ersatzteil für Reparatur- und Instandhaltungsarbeiten an der Elektroinstallation.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 4,
+    "description" : "Leuchtmittel als Verbrauchsmaterial für die Beleuchtungsanlage des Betriebs.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 5,
+    "description" : "Installationsmaterial für die Elektro- und Gebäudeinstallation im Betrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 6,
+    "description" : "Handwerkliche Dienstleistung zur Fehlersuche an einer bestehenden Elektroinstallation.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 7,
+    "description" : "Materialkosten für den Umbau des Zählerschranks durch einen Elektrofachbetrieb.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 8,
+    "description" : "Reinigungsarbeiten nach Abschluss von Handwerker- und Installationsarbeiten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 9,
+    "description" : "Dienstleistung für Besprechungen vor Ort im Rahmen von Handwerkerarbeiten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 10,
+    "description" : "Dienstleistung für eine Garantieverlängerung für Beleuchtungskomponenten.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 11,
+    "description" : "Fahrtkosten im Zusammenhang mit der Beschaffung von Installationsmaterial.",
+    "category" : "EXPENSE"
+  }, {
+    "id" : 12,
+    "description" : "Kleinteile und Verbrauchsmaterial für Prüfungen an elektrischen Anlagen.",
+    "category" : "EXPENSE"
+  } ]
+}

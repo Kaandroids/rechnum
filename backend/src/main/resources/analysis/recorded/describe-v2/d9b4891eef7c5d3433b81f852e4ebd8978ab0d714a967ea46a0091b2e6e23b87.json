@@ -1,0 +1,7 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "description" : "Geleistete Anzahlung für die Dachaufstockung eines Gebäudes, die noch nicht erbracht und geliefert wurde.",
+    "category" : "PREPAYMENT_MADE"
+  } ]
+}

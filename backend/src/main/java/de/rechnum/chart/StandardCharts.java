@@ -3,6 +3,7 @@ package de.rechnum.chart;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.HashSet;
+import java.util.Locale;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -17,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class StandardCharts {
 
     private static final String SKR03 = "SKR03";
-    private static final int SKR03_VERSION = 1;
+    private static final int SKR03_VERSION = 2;
 
     private final StandardChart skr03;
 
@@ -73,9 +74,24 @@ public class StandardCharts {
             if (!categories.add(category.code())) {
                 throw new IllegalStateException(path + ": category " + category.code() + " twice");
             }
-            if (category.name().isBlank() || category.invoices().isEmpty()) {
-                // Its accounts would be candidates for no invoice.
-                throw new IllegalStateException(path + ": category " + category.code() + " has no name or invoices");
+            if (category.name().isBlank()) {
+                throw new IllegalStateException(path + ": category " + category.code() + " has no name");
+            }
+            if (category.invoices().isEmpty() != category.kinds().isEmpty()) {
+                // Candidates for some invoices of no kind, or of some kinds in no direction: for none either way.
+                throw new IllegalStateException(
+                        path + ": category " + category.code() + " has directions without kinds, or kinds without");
+            }
+        }
+        for (var direction : StandardChart.Direction.values()) {
+            for (var kind : StandardChart.InvoiceKind.values()) {
+                if (chart.categories().stream()
+                        .noneMatch(category -> category.invoices().contains(direction)
+                                && category.kinds().contains(kind))) {
+                    // Every run of such an invoice would be offered no category to describe its positions in.
+                    throw new IllegalStateException(path + " proposes no account for a " + kind + " "
+                            + direction.name().toLowerCase(Locale.ROOT));
+                }
             }
         }
         if (chart.accounts().isEmpty()) {
@@ -95,6 +111,14 @@ public class StandardCharts {
             if (account.name().isBlank() || account.description().isBlank()) {
                 fail(path, account, "no name or description");
             }
+            if (!written(account.name())
+                    || !written(account.description())
+                    || !account.fitsFor().stream().allMatch(StandardCharts::written)
+                    || !account.notFor().stream().allMatch(StandardCharts::written)) {
+                // As a person's texts are kept: a copy compares what a person saves with the standard's, and an
+                // account saved unedited must stay the standard's.
+                fail(path, account, "a text not written as kept");
+            }
             if (account.name().strip().endsWith("-")) {
                 // As AutoFin's source cut a few at a comma (#471).
                 fail(path, account, "a name cut off");
@@ -103,6 +127,11 @@ public class StandardCharts {
                 fail(path, account, "no examples");
             }
         }
+    }
+
+    // Single spaces, none at the ends.
+    private static boolean written(String text) {
+        return text.equals(text.strip()) && !text.contains("  ");
     }
 
     private static void fail(String path, StandardChart.Account account, String what) {
