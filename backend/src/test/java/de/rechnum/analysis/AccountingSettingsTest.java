@@ -55,9 +55,9 @@ class AccountingSettingsTest {
         viewer = fixtures.member(organization, "VIEWER");
     }
 
-    // None until chosen; SKR 03 only, until rechnum has a standard SKR 04 (ADR 0055).
+    // Every organization books with a chart (ADR 0058): rechnum's SKR 03 until it chooses another; SKR 03 only, until
+    // rechnum has a standard SKR 04 (ADR 0055).
     @Test
-    // Every organization books with a chart (ADR 0057): rechnum's SKR 03 until it chooses another.
     void theChartIsSkr03UntilAnotherIsChosenAndSkr03IsTheOneToChoose() {
         assertThat(read(viewer, CHART).get("chart").asString()).isEqualTo("SKR03");
 

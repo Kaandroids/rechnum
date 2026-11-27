@@ -90,7 +90,7 @@ class AssessmentRunTest {
         worker.work();
         // As if the run had failed after its assessment.
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
         superuser

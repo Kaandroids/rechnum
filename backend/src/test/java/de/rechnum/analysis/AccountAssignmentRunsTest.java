@@ -63,7 +63,7 @@ class AccountAssignmentRunsTest {
         accountant = fixtures.member(organization, "ACCOUNTANT");
     }
 
-    // Every organization books with a chart (ADR 0057): rechnum's SKR 03 until it chooses another.
+    // Every organization books with a chart (ADR 0058): rechnum's SKR 03 until it chooses another.
     @Test
     void anOrganizationThatChoseNoChartAssignsWithSkr03() throws IOException {
         var document = analysed();
@@ -152,6 +152,33 @@ class AccountAssignmentRunsTest {
         assertThat(detail(document).get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(runs(document)).isEmpty();
         assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("WAITING");
+    }
+
+    // An invoice that has no assignment yet, its reading's doubt cleared: its first run starts.
+    @Test
+    void clearingTheDoubtOfAnInvoiceWithoutAnAssignmentStartsItsFirst() throws IOException {
+        var document = withoutAssignment();
+        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+        assertThat(runs(document)).isEmpty();
+        assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("WAITING");
+
+        change(document, "{\"values\": {\"sender.vatId\": \"DE811111113\"}}");
+
+        assertThat(runs(document)).containsExactly("QUEUED");
+        assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("RUNNING");
+    }
+
+    // Checked before its assignment ran: it keeps what was checked and says none ran, not that it waits for a person.
+    @Test
+    void anInvoiceCheckedBeforeItsAssignmentRanSaysNoneRan() throws IOException {
+        var document = withoutAssignment();
+        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+
+        post("/api/organizations/current/invoices/{id}/check", invoiceId(document));
+
+        assertThat(detail(document).get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(runs(document)).isEmpty();
+        assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("NONE");
     }
 
     @Test
@@ -254,6 +281,16 @@ class AccountAssignmentRunsTest {
 
     private UUID analysed() throws IOException {
         return analysed(INVOICE);
+    }
+
+    // An invoice recorded without an assignment run, as one recorded before every organization booked with a chart.
+    private UUID withoutAssignment() throws IOException {
+        var document = analysed();
+        superuser
+                .sql("delete from analysis_runs where document_id = ? and pipeline = 'ACCOUNTS'")
+                .param(document)
+                .update();
+        return document;
     }
 
     private UUID analysed(String sample) throws IOException {

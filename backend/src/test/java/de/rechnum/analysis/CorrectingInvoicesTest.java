@@ -176,7 +176,7 @@ class CorrectingInvoicesTest {
         assertThat(change("""
                         {"values": {"sender.name": "Kaiser Büro AG"}}""")).hasStatusOk();
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
         assertThat(mvc.post()
@@ -295,7 +295,7 @@ class CorrectingInvoicesTest {
         change("""
                 {"values": {"identity.invoiceNumber": "RE-2026-11-4712"}}""");
         superuser
-                .sql("update analysis_runs set status = 'FAILED' where document_id = ?")
+                .sql("update analysis_runs set status = 'FAILED' where document_id = ? and pipeline = 'DOCUMENT'")
                 .param(document)
                 .update();
 
