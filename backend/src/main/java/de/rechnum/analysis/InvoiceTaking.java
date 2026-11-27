@@ -25,8 +25,12 @@ import tools.jackson.databind.json.JsonMapper;
 class InvoiceTaking implements AnalysisStep {
 
     // Until rechnum knows an invoice's direction, every invoice is incoming, as for the tax case (ADR 0050, 0053):
-    // its direction comes with the check whether it is addressed to the organization (#443).
+    // its direction comes with the check whether it is addressed to the organization (#443). A Gutschrift is the
+    // exception: call A reads it as a self-billing credit note (§ 14 Abs. 2 UStG), which the customer writes, so the
+    // organization that receives one is the one who sold (ADR 0057).
     static final String INCOMING = "INCOMING";
+
+    static final String OUTGOING = "OUTGOING";
 
     // A position's parts by their place in call C's list, as positions[2].amount (ADR 0052).
     private static final Pattern PART = Pattern.compile("positions\\[(\\d+)]\\.(\\w+)");
@@ -93,7 +97,7 @@ class InvoiceTaking implements AnalysisStep {
             var inputs = inputs(invoice);
             return new Taken(
                     invoice.id(),
-                    INCOMING,
+                    direction(inputs.kind()),
                     inputs.kind(),
                     inputs.counterparty(),
                     inputs.taxCase(),
@@ -102,6 +106,11 @@ class InvoiceTaking implements AnalysisStep {
                     linesOfBusiness.read(context.organizationId()),
                     inputs.positions());
         }));
+    }
+
+    /** Which side of the sale the organization is on, by the kind of invoice, until rechnum knows more (#443). */
+    static String direction(@Nullable String kind) {
+        return "GUTSCHRIFT".equals(kind) ? OUTGOING : INCOMING;
     }
 
     /** What of the invoice its accounts depend on. */
@@ -157,7 +166,7 @@ class InvoiceTaking implements AnalysisStep {
             List<Position> positions) {}
 
     /**
-     * @param direction {@value #INCOMING} until rechnum knows it
+     * @param direction {@value #INCOMING} until rechnum knows it; {@value #OUTGOING} for a self-billing credit note
      * @param kind as call A read it, such as {@code RECHNUNG}; null if it read none
      * @param counterparty the sender of an incoming invoice, by name; null if it is not on the document
      * @param taxCase as TaxCases names it; null without call B's values
