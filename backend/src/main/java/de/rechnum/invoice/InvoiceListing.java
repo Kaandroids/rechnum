@@ -346,7 +346,11 @@ class InvoiceListing {
                                     ? null
                                     : check(found.checkedBy(), found.checkedAt()),
                             detail.enteredByHand(),
-                            assignment.of(member.organizationId(), detail.documentId()));
+                            assignment.of(
+                                    member.organizationId(),
+                                    detail.documentId(),
+                                    detail.status(),
+                                    found.checkedAt() != null));
                 })
                 .orElseThrow(InvoiceNotFoundException::new);
     }

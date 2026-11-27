@@ -2,7 +2,6 @@ package de.rechnum.analysis;
 
 import de.rechnum.invoice.AccountAssignment;
 import de.rechnum.invoice.InvoiceStatus;
-import de.rechnum.invoice.Invoices;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -12,17 +11,15 @@ import org.springframework.stereotype.Component;
 class AccountAssignmentState implements AccountAssignment {
 
     private final JdbcClient jdbc;
-    private final Invoices invoices;
     private final ChartSettings charts;
 
-    AccountAssignmentState(JdbcClient jdbc, Invoices invoices, ChartSettings charts) {
+    AccountAssignmentState(JdbcClient jdbc, ChartSettings charts) {
         this.jdbc = jdbc;
-        this.invoices = invoices;
         this.charts = charts;
     }
 
     @Override
-    public State of(UUID organizationId, UUID documentId) {
+    public State of(UUID organizationId, UUID documentId, InvoiceStatus status, boolean checked) {
         // A cancelled run says nothing: the trash or a newer run ended it, and a newer one, if any, is the last.
         var last = jdbc.sql("""
                         select status from analysis_runs
@@ -39,13 +36,9 @@ class AccountAssignmentState implements AccountAssignment {
                 default -> throw new IllegalStateException("A run of status " + last.get());
             };
         }
-        var chart = charts.inUse(organizationId);
-        if (chart.chart() == null && chart.copy() == null) {
+        if (!charts.inUse(organizationId).chosen()) {
             return State.NO_CHART;
         }
-        var invoice = invoices.standing(organizationId, documentId);
-        return invoice.isPresent() && !invoice.get().checked() && invoice.get().status() == InvoiceStatus.ACTION_NEEDED
-                ? State.WAITING
-                : State.NONE;
+        return !checked && status == InvoiceStatus.ACTION_NEEDED ? State.WAITING : State.NONE;
     }
 }

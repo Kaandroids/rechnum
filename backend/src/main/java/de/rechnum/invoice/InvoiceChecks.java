@@ -50,6 +50,7 @@ class InvoiceChecks {
             throw new InvoiceCheckedException("The invoice is checked already");
         }
         recorded(invoiceId, userId, "invoice.checked", false);
+        events.publishEvent(new InvoiceChanged(member.organizationId(), documentId));
     }
 
     /**
@@ -58,7 +59,7 @@ class InvoiceChecks {
      */
     @Transactional
     void withdraw(UUID invoiceId, UUID userId) {
-        documentOf(invoiceId);
+        var documentId = documentOf(invoiceId);
         var withdrawn = jdbc.sql("""
                         update invoices set checked_at = null, checked_by = null, updated_at = now()
                         where tenant_id = ? and id = ? and checked_at is not null""").params(member.organizationId(), invoiceId).update();
@@ -66,6 +67,7 @@ class InvoiceChecks {
             throw new InvoiceCheckedException("The invoice is not checked");
         }
         recorded(invoiceId, userId, "invoice.check_withdrawn", true);
+        events.publishEvent(new InvoiceChanged(member.organizationId(), documentId));
     }
 
     private UUID documentOf(UUID invoiceId) {

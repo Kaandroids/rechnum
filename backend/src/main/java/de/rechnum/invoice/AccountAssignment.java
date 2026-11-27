@@ -8,8 +8,13 @@ import java.util.UUID;
  */
 public interface AccountAssignment {
 
-    /** In the caller's transaction and in the given organization. */
-    State of(UUID organizationId, UUID documentId);
+    /**
+     * In the caller's transaction and in the given organization.
+     *
+     * @param status how the invoice is judged now
+     * @param checked whether a person checked it
+     */
+    State of(UUID organizationId, UUID documentId, InvoiceStatus status, boolean checked);
 
     enum State {
         /** The organization chose no chart of accounts: none are proposed, nor needed to check the invoice. */

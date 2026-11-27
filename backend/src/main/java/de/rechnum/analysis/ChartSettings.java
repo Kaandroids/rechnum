@@ -113,6 +113,11 @@ class ChartSettings {
             @Schema(types = {"string", "null"}) @Nullable Chart chart,
             @Schema(types = {"object", "null"}) @Nullable CopyInUse copy) {
 
+        /** Whether the organization chose one: until then no accounts are proposed (ADR 0053). */
+        boolean chosen() {
+            return chart != null || copy != null;
+        }
+
         // In the change log as a person reads it: the standard, or the copy's name in quotes.
         @Nullable
         String shown() {

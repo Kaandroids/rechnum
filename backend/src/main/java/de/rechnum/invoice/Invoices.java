@@ -122,8 +122,7 @@ public class Invoices {
                 new AuditEvent.Target("invoice", id),
                 before,
                 after));
-        events.publishEvent(
-                new InvoiceJudged(invoice.organizationId(), invoice.documentId(), id, invoice.status(), true));
+        events.publishEvent(new InvoiceChanged(invoice.organizationId(), invoice.documentId()));
         return id;
     }
 

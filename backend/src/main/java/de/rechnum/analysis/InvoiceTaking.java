@@ -2,6 +2,10 @@ package de.rechnum.analysis;
 
 import de.rechnum.invoice.Invoices;
 import de.rechnum.tenancy.RowLevelSecurity;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -10,6 +14,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The account assignment's first step (ADR 0053): the invoice as the run starts from it, with what of the organization
@@ -78,23 +83,43 @@ class InvoiceTaking implements AnalysisStep {
                     // Deleted with its document meanwhile, and the run with it: nothing of this attempt is kept.
                     .orElseThrow(() -> new IllegalStateException("The invoice is gone"));
             var chart = charts.inUse(context.organizationId());
-            if (chart.chart() == null && chart.copy() == null) {
+            if (!chart.chosen()) {
                 // A run starts only with a chart chosen, and a choice is changed, never taken back.
                 throw new IllegalStateException("The organization uses no chart of accounts");
             }
+            var inputs = inputs(invoice);
             return new Taken(
                     invoice.id(),
                     INCOMING,
-                    invoice.values().get("sender.name"),
-                    invoice.taxCase(),
+                    inputs.counterparty(),
+                    inputs.taxCase(),
                     chart,
                     linesOfBusiness.read(context.organizationId()),
-                    positions(invoice.values()));
+                    inputs.positions());
         }));
     }
 
+    /** What of the invoice its accounts depend on. */
+    static Inputs inputs(Invoices.Standing invoice) {
+        return new Inputs(invoice.values().get("sender.name"), invoice.taxCase(), positions(invoice.values()));
+    }
+
+    /**
+     * The hash a run is queued with: an invoice whose inputs hash the same as its last assignment's needs no new one.
+     * Its positions' parts are in their fields' order, so the same inputs are always the same text.
+     */
+    static String hash(Inputs inputs, JsonMapper json) {
+        try {
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256")
+                            .digest(json.writeValueAsString(inputs).getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Every Java platform has SHA-256", e);
+        }
+    }
+
     /** Each position by its place, with its parts as data; a removed one has none and is not among them. */
-    static List<Position> positions(Map<String, String> values) {
+    private static List<Position> positions(Map<String, String> values) {
         var positions = new TreeMap<Integer, Map<String, String>>();
         values.forEach((field, value) -> {
             var part = PART.matcher(field);
@@ -108,6 +133,12 @@ class InvoiceTaking implements AnalysisStep {
                 .map(position -> new Position(position.getKey(), position.getValue()))
                 .toList();
     }
+
+    /**
+     * What of an invoice its accounts depend on: its positions, the counterparty that learning goes by, and the tax
+     * case that sets the booking key (ADR 0053).
+     */
+    record Inputs(@Nullable String counterparty, @Nullable String taxCase, List<Position> positions) {}
 
     /**
      * @param direction {@value #INCOMING} until rechnum knows it

@@ -7,7 +7,7 @@ import de.rechnum.document.DocumentDoubtCleared;
 import de.rechnum.document.DocumentRestored;
 import de.rechnum.document.DocumentTakenIn;
 import de.rechnum.document.Documents;
-import de.rechnum.invoice.InvoiceJudged;
+import de.rechnum.invoice.InvoiceChanged;
 import de.rechnum.invoice.InvoiceStatus;
 import de.rechnum.invoice.Invoices;
 import de.rechnum.organization.CurrentMember;
@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Starts and ends the runs of a document as the document changes (ADR 0039), and those of the account assignment as its
@@ -37,6 +38,7 @@ class AnalysisRuns {
     private final RateLimiter rateLimiter;
     private final Invoices invoices;
     private final ChartSettings charts;
+    private final JsonMapper json;
 
     AnalysisRuns(
             JdbcClient jdbc,
@@ -45,7 +47,9 @@ class AnalysisRuns {
             ApplicationEventPublisher events,
             RateLimiter rateLimiter,
             Invoices invoices,
-            ChartSettings charts) {
+            ChartSettings charts,
+            JsonMapper json) {
+        this.json = json;
         this.rateLimiter = rateLimiter;
         this.invoices = invoices;
         this.charts = charts;
@@ -95,52 +99,13 @@ class AnalysisRuns {
         if (!document.exactCopy()) {
             queueUnlessAnalysed(document.organizationId(), document.documentId());
         }
-        // The trash cancelled its invoice's assignment too, which goes on as if the invoice were recorded now.
+        // The trash cancelled its invoice's assignment too, which goes on as if the invoice were recorded now. Counted
+        // as
+        // a run started again, as a reading's is: trash and restore are no way around the limit.
         var assignment = lastRun(document.documentId(), Kind.ACCOUNTS);
         if (assignment != null && "CANCELLED".equals(assignment.status())) {
-            assignIfDue(document.organizationId(), document.documentId(), true);
+            assign(document.organizationId(), document.documentId(), true);
         }
-    }
-
-    /**
-     * Starts the account assignment of an invoice once it is due (ADR 0053), and again for positions a person changed:
-     * a run under way then is cancelled, as what it took no longer stands.
-     */
-    @EventListener
-    void on(InvoiceJudged invoice) {
-        requireTransaction();
-        assignIfDue(invoice.organizationId(), invoice.documentId(), invoice.positionsChanged());
-    }
-
-    private void assignIfDue(UUID organizationId, UUID documentId, boolean positionsChanged) {
-        var invoice = invoices.standing(organizationId, documentId).orElse(null);
-        // A checked invoice keeps its accounts as checked (ADR 0046). One whose reading has doubts waits for a person:
-        // no accounts for values that may be read wrong, and no calls paid for them (#433).
-        if (invoice == null || invoice.checked() || invoice.status() != InvoiceStatus.ANALYSED) {
-            return;
-        }
-        var chart = charts.inUse(organizationId);
-        if (chart.chart() == null && chart.copy() == null) {
-            // No accounts to propose from until one is chosen (ADR 0053).
-            return;
-        }
-        var last = lastRun(documentId, Kind.ACCOUNTS);
-        if (last != null && !"CANCELLED".equals(last.status())) {
-            if (!positionsChanged) {
-                // Only a position decides the accounts; a corrected date leaves them as they are.
-                return;
-            }
-            if (cancel(last.id())) {
-                endCancelled(last.id(), "Cancelled: a person changed the invoice's positions");
-            }
-        }
-        queue(organizationId, documentId, Kind.ACCOUNTS);
-    }
-
-    private boolean cancel(UUID run) {
-        return jdbc.sql("""
-                        update analysis_runs set status = 'CANCELLED', finished_at = now()
-                        where id = ? and status in ('QUEUED', 'RUNNING')""").param(run).update() == 1;
     }
 
     @EventListener
@@ -149,6 +114,58 @@ class AnalysisRuns {
         // In the trash it waits for its restore, which queues it.
         if (!document.inTrash()) {
             queueUnlessAnalysed(document.organizationId(), document.documentId());
+        }
+    }
+
+    @EventListener
+    void on(InvoiceChanged invoice) {
+        requireTransaction();
+        assign(invoice.organizationId(), invoice.documentId(), false);
+    }
+
+    /**
+     * Brings the invoice's account assignment in line with the invoice as it now stands (ADR 0053, 0056). It runs for
+     * an invoice not checked, whose reading has no doubt, once the organization chose a chart; a run for another
+     * invoice than this one is cancelled, as its answers would be for what no longer stands, and one is queued for the
+     * invoice's inputs unless the last assignment had the same.
+     *
+     * @param again whether the run is counted as one started again
+     */
+    private void assign(UUID organizationId, UUID documentId, boolean again) {
+        var invoice = invoices.standing(organizationId, documentId).orElse(null);
+        var last = lastRun(documentId, Kind.ACCOUNTS);
+        var active = last != null && ("QUEUED".equals(last.status()) || "RUNNING".equals(last.status()));
+        // A checked invoice keeps its accounts as checked (ADR 0046). One whose reading has doubts waits for a person:
+        // no accounts for values that may be read wrong, and no calls paid for them (#433).
+        if (invoice == null
+                || invoice.checked()
+                || invoice.status() != InvoiceStatus.ANALYSED
+                || !charts.inUse(organizationId).chosen()) {
+            if (active) {
+                stop(last.id(), "Cancelled: the invoice is checked, or its reading has a doubt");
+            }
+            return;
+        }
+        var inputs = InvoiceTaking.hash(InvoiceTaking.inputs(invoice), json);
+        if (last != null && !"CANCELLED".equals(last.status()) && inputs.equals(last.inputsHash())) {
+            // The same positions, counterparty and tax case: a corrected date leaves the accounts as they are.
+            return;
+        }
+        if (again) {
+            rateLimiter.consume(AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION, organizationId.toString());
+        }
+        if (active) {
+            stop(last.id(), "Cancelled: a person changed what the accounts depend on");
+        }
+        queue(organizationId, documentId, Kind.ACCOUNTS, inputs);
+    }
+
+    private void stop(UUID run, String why) {
+        var cancelled = jdbc.sql("""
+                        update analysis_runs set status = 'CANCELLED', finished_at = now()
+                        where id = ? and status in ('QUEUED', 'RUNNING')""").param(run).update();
+        if (cancelled == 1) {
+            endCancelled(run, why);
         }
     }
 
@@ -276,18 +293,27 @@ class AnalysisRuns {
 
     private @Nullable Run lastRun(UUID documentId, Kind pipeline) {
         return jdbc.sql("""
-                        select id, status, cannot_be_analysed from analysis_runs
+                        select id, status, cannot_be_analysed, inputs_hash from analysis_runs
                         where document_id = ? and pipeline = ? order by created_at desc, id desc limit 1""")
                 .params(documentId, pipeline.name())
                 .query((row, number) -> new Run(
-                        row.getObject("id", UUID.class), row.getString("status"), row.getString("cannot_be_analysed")))
+                        row.getObject("id", UUID.class),
+                        row.getString("status"),
+                        row.getString("cannot_be_analysed"),
+                        row.getString("inputs_hash")))
                 .optional()
                 .orElse(null);
     }
 
     private UUID queue(UUID organizationId, UUID documentId, Kind pipeline) {
-        var run = jdbc.sql("insert into analysis_runs (tenant_id, document_id, pipeline) values (?, ?, ?) returning id")
-                .params(organizationId, documentId, pipeline.name())
+        return queue(organizationId, documentId, pipeline, null);
+    }
+
+    private UUID queue(UUID organizationId, UUID documentId, Kind pipeline, @Nullable String inputsHash) {
+        var run = jdbc.sql("""
+                        insert into analysis_runs (tenant_id, document_id, pipeline, inputs_hash) values (?, ?, ?, ?)
+                        returning id""")
+                .params(organizationId, documentId, pipeline.name(), inputsHash)
                 .query(UUID.class)
                 .single();
         jdbc.sql("insert into analysis_queue (run_id, organization_id) values (?, ?)")
@@ -303,5 +329,10 @@ class AnalysisRuns {
         }
     }
 
-    private record Run(UUID id, String status, @Nullable String cannotBeAnalysed) {}
+    /** @param inputsHash what of the invoice an assignment was queued for; null for a reading */
+    private record Run(
+            UUID id,
+            String status,
+            @Nullable String cannotBeAnalysed,
+            @Nullable String inputsHash) {}
 }
