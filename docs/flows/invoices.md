@@ -9,9 +9,20 @@ An invoice is what a document became once the analysis read it as one (ADR 0039)
 | List a view of the invoices (all, action needed), newest first by their documents' arrival, paged | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/invoices?view=…` |
 | Search a view for the sender or the number, and filter it by tax case, payment (open: all not paid; due within 7 days; overdue; paid) and currency (euro; other or unread) (#429); the term and the filters travel in the body (ADR 0036) | Same | `POST …/invoices/search` |
 | Count the invoices of each view; with a search and filters, how many match in each; in the view shown, how many each filter's options would find with the other filters as they are, and what is found comes to, gross, per currency | Same | `GET …/invoices/counts`, `POST …/invoices/search/counts` |
-| Read one invoice with every value, its evidence and each field's latest change by a person | Same | `GET …/invoices/{id}` |
+| Read one invoice with every value, its evidence, each field's latest change by a person and where its account assignment stands (`accountAssignment`, below) | Same | `GET …/invoices/{id}` |
 
 An invoice whose document is in the trash is not read. The lists read the documents' arrival, trash and file name through the view the document module publishes (`document_standing`, ADR 0044).
+
+Where an invoice's account assignment stands (ADR 0053, 0056), from its last run that was not cancelled, or why it has none:
+
+| `accountAssignment` | When |
+|---|---|
+| `RUNNING` | its last run is queued or under way ("Wird kontiert") |
+| `DONE` | its last run is done |
+| `FAILED` | its last run failed after its attempts |
+| `NO_CHART` | no run, and the organization chose no chart of accounts: none are proposed, nor needed to check the invoice |
+| `WAITING` | no run, a chart is chosen, and the invoice is not checked and needs action: a person clears the reading's doubts first (#433) |
+| `NONE` | no run otherwise, as for an invoice checked before a chart was chosen |
 
 The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).
 
@@ -51,6 +62,8 @@ sequenceDiagram
     Analysis->>Analysis: each correction replaces call A's, call B's or call C's text of its field<br/>(a position by its place in call C's list: added at the next one,<br/>removed with every part not on the document, ADR 0052)<br/>(a choice such as the payment method: one of its options, else 400),<br/>with confidence 100 and no place to look for,<br/>normalise and assess again: computed values, the tax case<br/>and the checks follow, without the model (ADR 0050)<br/>(a field neither call reads, the gate decided by,<br/>a computed value or the tax case: 400)
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
+    Invoice->>Analysis: the invoice changed (InvoiceChanged)
+    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt stops a run under way,<br/>one without, once a chart is chosen, gets a new run when its positions,<br/>counterparty or tax case are others than its last run's, stopping one under way
     Invoice-->>Person: 200 with the invoice as it now is
 ```
 
@@ -59,7 +72,7 @@ sequenceDiagram
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
 - A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
-- A change of a position, or one that clears the reading's last doubt, starts the account assignment of the invoice, once the organization chose a chart (see [Account assignment](account-assignment.md)).
+- A change of a position, the counterparty or the tax case, or one that clears the reading's last doubt, starts the account assignment of the invoice, once the organization chose a chart; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
 
 ## Entering by hand
@@ -82,6 +95,8 @@ sequenceDiagram
     Invoice->>DB: no invoice of the organization with the same sender,<br/>number and date (else 422, ADR 0047)
     Invoice->>DB: the invoice and its values,<br/>audit entry invoice.created (the person, entered by hand, no values),<br/>a row in invoice_value_changes per value, with its author
     Invoice->>Document: no longer asks for action
+    Invoice->>Analysis: the invoice changed (InvoiceChanged)
+    Analysis->>DB: once a chart is chosen and the invoice has no doubt,<br/>its account assignment is queued (ADR 0056)
     Invoice-->>Person: 201 with the invoice
 ```
 
@@ -94,8 +109,8 @@ sequenceDiagram
 stateDiagram-v2
     direction LR
     [*] --> Open: the analysis records the invoice,<br/>or a person enters it by hand
-    Open --> Checked: POST …/invoices/{id}/check<br/>audit entry invoice.checked
-    Checked --> Open: DELETE …/invoices/{id}/check<br/>audit entry invoice.check_withdrawn
+    Open --> Checked: POST …/invoices/{id}/check<br/>audit entry invoice.checked,<br/>an account assignment under way is stopped
+    Checked --> Open: DELETE …/invoices/{id}/check<br/>audit entry invoice.check_withdrawn,<br/>its account assignment starts if due
     Open --> [*]: its document is discarded and deleted
 ```
 

@@ -6,8 +6,8 @@ How the positions of a recorded invoice get their accounts: the second pipeline 
 
 ```mermaid
 flowchart TD
-    judged([Invoice recorded,<br/>or judged again with a person's corrections]) -->|no chart of accounts chosen,<br/>the reading has doubts, or the invoice is checked| none([No run])
-    judged -->|a run there already,<br/>and no position changed| none
+    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|no chart of accounts chosen,<br/>the reading has doubts, or the invoice is checked| none([No run])
+    judged -->|its last run had the same positions,<br/>counterparty and tax case| none
     judged --> queued[Run queued<br/>in the invoice's transaction]
     queued --> step1
     subgraph steps ["Steps, each tried up to 3 times"]
@@ -15,9 +15,9 @@ flowchart TD
     end
     step1 --> done([Run done<br/>what its steps gave is kept with the run])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
-    steps -.->|the document is put in the trash,<br/>or a person changes a position| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
-    queued -.->|the document is put in the trash,<br/>or a person changes a position| cancelled
-    cancelled -.->|the document is restored,<br/>or for the changed positions: a new run| queued
+    steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
+    queued -.->|the same| cancelled
+    cancelled -.->|the document is restored, the check taken back,<br/>the doubt cleared, or for what changed: a new run| queued
     classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d
     classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d
     classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d

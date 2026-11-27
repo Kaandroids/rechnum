@@ -44,7 +44,7 @@ flowchart TD
     cancelled -.->|the document is restored: a new run| queued
     failed -.->|a person starts it again: a new run| queued
     stopped([A stop as no invoice<br/>or as a repeat]) -.->|a person takes it as an invoice:<br/>a new run, the decision kept| queued
-    failed -.->|a person enters the invoice by hand| entered([Invoice entered by hand<br/>no run, audit entry invoice.created])
+    failed -.->|a person enters the invoice by hand| entered([Invoice entered by hand<br/>no reading run, audit entry invoice.created<br/>its account assignment may start])
     refused -.->|a person enters the invoice by hand| entered
     several([A stop as several documents]) -.->|a person enters the invoice by hand| entered
     classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d
