@@ -7,7 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ChartAccount } from '../api';
+import { Category, ChartAccount } from '../api';
 import {
   ROUND_OVERLAY,
   UiAlert,
@@ -18,7 +18,7 @@ import {
   UiSelect,
   UiTextarea,
 } from '../ui';
-import { CATEGORIES, categoryApplies, categoryLabel } from './chart-format';
+import { categoryApplies, categoryLabel } from './chart-format';
 
 /** What the dialog gives to save: the account's texts, and its number for a new one. */
 export interface AccountTextsGiven {
@@ -35,6 +35,8 @@ export interface AccountDialogData {
   account: ChartAccount | null;
   /** The copy it is in, for the subtitle of a new one. */
   chart: string;
+  /** rechnum's categories, in the order to offer them. */
+  categories: Category[];
   /** Saves the account; true once saved, otherwise what to say in the dialog. */
   save: (texts: AccountTextsGiven) => Promise<true | string>;
 }
@@ -116,9 +118,9 @@ export interface AccountDialogData {
           i18n-hint
         >
           <select uiSelect data-field="category" (change)="category.set($any($event.target).value)">
-            @for (code of categories; track code) {
-              <option [value]="code" [selected]="category() === code">
-                {{ categoryLabel(code) }}
+            @for (each of data.categories; track each.code) {
+              <option [value]="each.code" [selected]="category() === each.code">
+                {{ categoryLabel(each.code) }}
               </option>
             }
           </select>
@@ -190,7 +192,6 @@ export class AccountDialog {
   protected readonly ref = inject<DialogRef<void>>(DialogRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly categories = CATEGORIES;
   protected readonly categoryLabel = categoryLabel;
   protected readonly adding = this.data.account === null;
   protected readonly title = this.data.account
@@ -213,7 +214,9 @@ export class AccountDialog {
   protected readonly description = signal(this.data.account?.description ?? '');
   protected readonly fitsFor = signal((this.data.account?.fitsFor ?? []).join('\n'));
   protected readonly notFor = signal((this.data.account?.notFor ?? []).join('\n'));
-  protected readonly applies = computed(() => categoryApplies(this.category()));
+  protected readonly applies = computed(() =>
+    categoryApplies(this.data.categories.find((each) => each.code === this.category())),
+  );
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);

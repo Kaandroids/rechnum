@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
-import { ChartAccount, ChartsService, OrganizationChart, SettingsService } from '../api';
+import { Category, ChartAccount, ChartsService, OrganizationChart, SettingsService } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { Organizations } from '../organization/organizations';
 import {
@@ -38,11 +38,12 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { AccountDialog, AccountDialogData, AccountTextsGiven } from './account-dialog';
-import { CATEGORIES, categoryApplies, categoryLabel, standardName } from './chart-format';
+import { categoryApplies, categoryLabel, standardName } from './chart-format';
 import { copyFailure } from './charts';
 import { CopyNameDialog, CopyNameData } from './copy-name-dialog';
 
-type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
+/** All accounts, a category's code, or what a copy changed or added. */
+type Filter = string;
 
 /**
  * One chart of accounts (#457, design canvas version 184): a standard of rechnum, read only, or one of the
@@ -275,7 +276,7 @@ type Filter = 'ALL' | (typeof CATEGORIES)[number] | 'CHANGED_OR_OWN';
                       </dt>
                       <dd class="text-sm">
                         {{ categoryLabel(account.category) }} ·
-                        {{ categoryApplies(account.category) }}
+                        {{ applies(account.category) }}
                       </dd>
                     </div>
                     <div>
@@ -369,7 +370,12 @@ export class ChartView {
   protected readonly failure = signal<string | null>(null);
   protected readonly toggleClasses = `group flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-sm text-left ${FOCUS_OUTLINE_INSET}`;
   protected readonly categoryLabel = categoryLabel;
-  protected readonly categoryApplies = categoryApplies;
+  /** rechnum's categories, as the chart says them (ADR 0057). */
+  protected readonly categories = signal<Category[]>([]);
+
+  protected applies(code: string): string {
+    return categoryApplies(this.categories().find((each) => each.code === code));
+  }
 
   protected readonly title = computed(() =>
     this.copyId() ? (this.copyName() ?? '') : standardName(this.chart() ?? ''),
@@ -391,7 +397,7 @@ export class ChartView {
     const accounts = this.accounts() ?? [];
     const filters: { value: Filter; label: string }[] = [
       { value: 'ALL', label: $localize`All categories` },
-      ...CATEGORIES.map((code) => ({ value: code, label: categoryLabel(code) })),
+      ...this.categories().map((each) => ({ value: each.code, label: categoryLabel(each.code) })),
       ...(this.copyId()
         ? [{ value: 'CHANGED_OR_OWN' as const, label: $localize`Changed or own` }]
         : []),
@@ -451,19 +457,22 @@ export class ChartView {
         if (outdated()) {
           return;
         }
+        this.categories.set(charts.categories);
         this.copyName.set(copy?.name ?? null);
         this.copyStandard.set(copy?.standard ?? null);
         this.chartInUse.set(inUse);
         this.accounts.set(accounts);
         this.focusAfterLoad(focusing);
       } else {
-        const [accounts, inUse] = await Promise.all([
+        const [charts, accounts, inUse] = await Promise.all([
+          firstValueFrom(this.api.listCharts()),
           firstValueFrom(this.api.readStandardAccounts(this.chart() as 'SKR03')),
           firstValueFrom(this.settings.readChart()),
         ]);
         if (outdated()) {
           return;
         }
+        this.categories.set(charts.categories);
         this.chartInUse.set(inUse);
         this.accounts.set(accounts);
         this.focusAfterLoad(focusing);
@@ -749,6 +758,7 @@ export class ChartView {
     const data: AccountDialogData = {
       account,
       chart: this.title(),
+      categories: this.categories(),
       save: async (texts: AccountTextsGiven) => {
         const outdated = this.sending();
         try {

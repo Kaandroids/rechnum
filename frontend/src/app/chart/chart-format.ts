@@ -1,3 +1,5 @@
+import { Category } from '../api';
+
 /** The standards there are, as their codes. */
 export type StandardCode = 'SKR03' | 'SKR04';
 
@@ -5,19 +7,6 @@ export type StandardCode = 'SKR03' | 'SKR04';
 export function standardName(chart: string): string {
   return chart.replace(/^SKR(\d+)$/, 'SKR $1');
 }
-
-/** rechnum's categories (ADR 0057), in the order the page shows them. */
-export const CATEGORIES = [
-  'EXPENSE',
-  'FIXED_ASSET',
-  'REVENUE',
-  'PREPAYMENT_MADE',
-  'PREPAYMENT_RECEIVED',
-  'REDUCTION_RECEIVED',
-  'REDUCTION_GRANTED',
-  'OTHER_BALANCE',
-  'NOT_FOR_POSITIONS',
-] as const;
 
 export function categoryLabel(category: string): string {
   switch (category) {
@@ -44,28 +33,42 @@ export function categoryLabel(category: string): string {
   }
 }
 
-/** For which invoices, by direction and kind, a category's accounts are proposed (ADR 0057). */
-export function categoryApplies(category: string): string {
-  switch (category) {
-    case 'EXPENSE':
-      return $localize`Proposed for incoming invoices: invoice, final invoice, receipt.`;
-    case 'FIXED_ASSET':
-      return $localize`Proposed for incoming invoices: invoice, final invoice, receipt, advance and partial payment invoice.`;
-    case 'REVENUE':
-      return $localize`Proposed for outgoing invoices: invoice, final invoice, receipt, credit note.`;
-    case 'PREPAYMENT_MADE':
-      return $localize`Proposed for incoming invoices: advance and partial payment invoice.`;
-    case 'PREPAYMENT_RECEIVED':
-      return $localize`Proposed for outgoing invoices: advance and partial payment invoice.`;
-    case 'REDUCTION_RECEIVED':
-      return $localize`Proposed for incoming invoices: invoice correction, credit note.`;
-    case 'REDUCTION_GRANTED':
-      return $localize`Proposed for outgoing invoices: invoice correction, credit note.`;
-    case 'OTHER_BALANCE':
-      return $localize`Proposed for incoming and outgoing invoices: invoice, final invoice, receipt.`;
-    case 'NOT_FOR_POSITIONS':
-      return $localize`Never proposed for a position: booked by rules or from other entries, such as the bank, tax, depreciation or payroll.`;
-    default:
-      return '';
+/**
+ * For which invoices, by direction and kind, a category's accounts are proposed, as the chart says (ADR 0057); nothing
+ * for a category the page does not know.
+ */
+export function categoryApplies(category: Category | undefined): string {
+  if (!category) {
+    return '';
+  }
+  if (category.invoices.length === 0) {
+    return $localize`Never proposed for a position: booked by rules or from other entries, such as the bank, tax, depreciation or payroll.`;
+  }
+  const directions =
+    category.invoices.length > 1
+      ? $localize`incoming and outgoing invoices`
+      : category.invoices[0] === 'INCOMING'
+        ? $localize`incoming invoices`
+        : $localize`outgoing invoices`;
+  const kinds = category.kinds.map(kindName).join(', ');
+  return $localize`Proposed for ${directions}:directions:: ${kinds}:kinds:.`;
+}
+
+function kindName(kind: Category.KindsEnum): string {
+  switch (kind) {
+    case 'RECHNUNG':
+      return $localize`:kind of invoice:invoice`;
+    case 'SCHLUSSRECHNUNG':
+      return $localize`:kind of invoice:final invoice`;
+    case 'QUITTUNG':
+      return $localize`:kind of invoice:receipt`;
+    case 'GUTSCHRIFT':
+      return $localize`:kind of invoice:self-billing credit note`;
+    case 'ANZAHLUNGSRECHNUNG':
+      return $localize`:kind of invoice:advance payment invoice`;
+    case 'ABSCHLAGSRECHNUNG':
+      return $localize`:kind of invoice:partial payment invoice`;
+    case 'RECHNUNGSKORREKTUR':
+      return $localize`:kind of invoice:invoice correction`;
   }
 }

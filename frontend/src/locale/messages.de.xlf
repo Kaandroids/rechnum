@@ -24,6 +24,12 @@
         <target>berechnet: der einzige Satz, die Summen sind also seine</target>
       </segment>
     </unit>
+    <unit id="1051557871781492997">
+      <segment state="translated">
+        <source>incoming invoices</source>
+        <target>Eingangsrechnungen</target>
+      </segment>
+    </unit>
     <unit id="1116292907767978556">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -106,6 +112,15 @@
       <segment state="translated">
         <source>Before</source>
         <target>Vorher</target>
+      </segment>
+    </unit>
+    <unit id="1225939933221605555">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>invoice</source>
+        <target>Rechnung</target>
       </segment>
     </unit>
     <unit id="1226500429260248902">
@@ -668,12 +683,6 @@
       <segment state="translated">
         <source>renamed a copy of a chart of accounts.</source>
         <target>hat eine Kopie eines Kontenrahmens umbenannt.</target>
-      </segment>
-    </unit>
-    <unit id="1658068645743324239">
-      <segment state="translated">
-        <source>Proposed for incoming invoices: advance and partial payment invoice.</source>
-        <target>Vorgeschlagen für Eingangsrechnungen: Anzahlungs- und Abschlagsrechnung.</target>
       </segment>
     </unit>
     <unit id="1661990950803571478">
@@ -1933,6 +1942,12 @@
         <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Konto erstellen</pc></target>
       </segment>
     </unit>
+    <unit id="3296548710142845692">
+      <segment state="translated">
+        <source>outgoing invoices</source>
+        <target>Ausgangsrechnungen</target>
+      </segment>
+    </unit>
     <unit id="3302103006859407247">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
@@ -2015,12 +2030,6 @@
       <segment state="translated">
         <source>select</source>
         <target>wählen</target>
-      </segment>
-    </unit>
-    <unit id="7985850182458820708">
-      <segment state="translated">
-        <source>Proposed for incoming and outgoing invoices: invoice, final invoice, receipt.</source>
-        <target>Vorgeschlagen für Ein- und Ausgangsrechnungen: Rechnung, Schlussrechnung, Quittung.</target>
       </segment>
     </unit>
     <unit id="7992244993643023209">
@@ -2641,12 +2650,6 @@
         <target>Währung: <ph id="0" equiv="currency" disp="this.currencyLabel(filters.currency)"/></target>
       </segment>
     </unit>
-    <unit id="5919230438105467236">
-      <segment state="translated">
-        <source>Proposed for outgoing invoices: invoice, final invoice, receipt, credit note.</source>
-        <target>Vorgeschlagen für Ausgangsrechnungen: Rechnung, Schlussrechnung, Quittung, Gutschrift.</target>
-      </segment>
-    </unit>
     <unit id="5920966038746311565">
       <segment state="translated">
         <source>Unit price net</source>
@@ -3049,6 +3052,15 @@
         <target>Verwenden Sie mindestens 12 Zeichen. Ein kurzer Satz ist leicht zu merken und schwer zu erraten.</target>
       </segment>
     </unit>
+    <unit id="4717737761399574631">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>final invoice</source>
+        <target>Schlussrechnung</target>
+      </segment>
+    </unit>
     <unit id="4719456157537195203">
       <segment state="translated">
         <source>Drag files here</source>
@@ -3133,12 +3145,6 @@
         <target>Feld</target>
       </segment>
     </unit>
-    <unit id="4823043825492206659">
-      <segment state="translated">
-        <source>Proposed for outgoing invoices: advance and partial payment invoice.</source>
-        <target>Vorgeschlagen für Ausgangsrechnungen: Anzahlungs- und Abschlagsrechnung.</target>
-      </segment>
-    </unit>
     <unit id="4829835130333386466">
       <segment state="translated">
         <source>Cannot be analysed: the file is protected by a password.</source>
@@ -3173,6 +3179,15 @@
       <segment state="translated">
         <source>The trash is empty</source>
         <target>Der Papierkorb ist leer</target>
+      </segment>
+    </unit>
+    <unit id="4856276257317015606">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>self-billing credit note</source>
+        <target>Gutschrift</target>
       </segment>
     </unit>
     <unit id="487825622338109282">
@@ -3595,12 +3610,6 @@
         <target>Branchen</target>
       </segment>
     </unit>
-    <unit id="532378798325797661">
-      <segment state="translated">
-        <source>Proposed for incoming invoices: invoice, final invoice, receipt, advance and partial payment invoice.</source>
-        <target>Vorgeschlagen für Eingangsrechnungen: Rechnung, Schlussrechnung, Quittung, Anzahlungs- und Abschlagsrechnung.</target>
-      </segment>
-    </unit>
     <unit id="5324141611464100405">
       <segment state="translated">
         <source>Your changes and own accounts in it are lost. Invoices assigned already keep their accounts.</source>
@@ -3757,6 +3766,15 @@
         <target>rechnum führt die Bücher deutscher Firmen: Standorte liegen in Deutschland.</target>
       </segment>
     </unit>
+    <unit id="2005314315503332355">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>receipt</source>
+        <target>Quittung</target>
+      </segment>
+    </unit>
     <unit id="2005818722469409502">
       <segment state="translated">
         <source>Open menu</source>
@@ -3806,6 +3824,12 @@
       <segment state="translated">
         <source>Final invoice</source>
         <target>Schlussrechnung</target>
+      </segment>
+    </unit>
+    <unit id="4030439187901321485">
+      <segment state="translated">
+        <source>incoming and outgoing invoices</source>
+        <target>Ein- und Ausgangsrechnungen</target>
       </segment>
     </unit>
     <unit id="4036852318232836267">
@@ -4424,6 +4448,15 @@
         <target>USt ausgewiesen, aber nicht lesbar</target>
       </segment>
     </unit>
+    <unit id="6316734293108322768">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>invoice correction</source>
+        <target>Rechnungskorrektur</target>
+      </segment>
+    </unit>
     <unit id="6319029068592040867">
       <notes>
         <note category="description">line of business</note>
@@ -4491,12 +4524,6 @@
       <segment state="translated">
         <source>Notes on a small business (§ 19)</source>
         <target>Hinweise auf Kleinunternehmer (§ 19)</target>
-      </segment>
-    </unit>
-    <unit id="6396545988906140650">
-      <segment state="translated">
-        <source>Proposed for incoming invoices: invoice, final invoice, receipt.</source>
-        <target>Vorgeschlagen für Eingangsrechnungen: Rechnung, Schlussrechnung, Quittung.</target>
       </segment>
     </unit>
     <unit id="6398208736739483730">
@@ -5972,6 +5999,12 @@
         <target>Automatik</target>
       </segment>
     </unit>
+    <unit id="8110101388154782825">
+      <segment state="translated">
+        <source>Proposed for <ph id="0" equiv="directions" disp="directions"/>: <ph id="1" equiv="kinds" disp="kinds"/>.</source>
+        <target>Vorgeschlagen für <ph id="0" equiv="directions" disp="directions"/>: <ph id="1" equiv="kinds" disp="kinds"/>.</target>
+      </segment>
+    </unit>
     <unit id="8116175184239166510">
       <segment state="translated">
         <source>Decline</source>
@@ -6033,6 +6066,15 @@
       <segment state="translated">
         <source>This invitation is for another email address than the one you are signed in with.</source>
         <target>Diese Einladung gilt für eine andere E-Mail-Adresse als die, mit der Sie angemeldet sind.</target>
+      </segment>
+    </unit>
+    <unit id="8182495132705105080">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>advance payment invoice</source>
+        <target>Anzahlungsrechnung</target>
       </segment>
     </unit>
     <unit id="8183647426147185232">
@@ -6198,12 +6240,6 @@
       <segment state="translated">
         <source>Copy: <ph id="0" equiv="chart" disp="chart"/></source>
         <target>Kopieren: <ph id="0" equiv="chart" disp="chart"/></target>
-      </segment>
-    </unit>
-    <unit id="8377939330018089149">
-      <segment state="translated">
-        <source>Proposed for outgoing invoices: invoice correction, credit note.</source>
-        <target>Vorgeschlagen für Ausgangsrechnungen: Rechnungskorrektur, Gutschrift.</target>
       </segment>
     </unit>
     <unit id="8402696305361715603">
@@ -6762,12 +6798,6 @@
         <target>„<ph id="0" equiv="fileName" disp="this.document.fileName"/>“ wurde endgültig gelöscht. Im Protokoll ist vermerkt, dass es die Datei gab.</target>
       </segment>
     </unit>
-    <unit id="9040886641703974298">
-      <segment state="translated">
-        <source>Proposed for incoming invoices: invoice correction, credit note.</source>
-        <target>Vorgeschlagen für Eingangsrechnungen: Rechnungskorrektur, Gutschrift.</target>
-      </segment>
-    </unit>
     <unit id="9041078670559726454">
       <segment state="translated">
         <source>Check</source>
@@ -6884,6 +6914,15 @@
       <segment state="translated">
         <source>Restore the existing file</source>
         <target>Vorhandene Datei zurückholen</target>
+      </segment>
+    </unit>
+    <unit id="9199368260467192653">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment state="translated">
+        <source>partial payment invoice</source>
+        <target>Abschlagsrechnung</target>
       </segment>
     </unit>
     <unit id="9210904286700249233">

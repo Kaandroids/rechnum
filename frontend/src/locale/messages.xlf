@@ -21,6 +21,11 @@
         <source>computed: the only rate, so the totals are its own</source>
       </segment>
     </unit>
+    <unit id="1051557871781492997">
+      <segment>
+        <source>incoming invoices</source>
+      </segment>
+    </unit>
     <unit id="1116292907767978556">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -89,6 +94,14 @@
     <unit id="1218334388194408974">
       <segment>
         <source>Before</source>
+      </segment>
+    </unit>
+    <unit id="1225939933221605555">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>invoice</source>
       </segment>
     </unit>
     <unit id="1226500429260248902">
@@ -561,11 +574,6 @@
     <unit id="1641204016855550550">
       <segment>
         <source>renamed a copy of a chart of accounts.</source>
-      </segment>
-    </unit>
-    <unit id="1658068645743324239">
-      <segment>
-        <source>Proposed for incoming invoices: advance and partial payment invoice.</source>
       </segment>
     </unit>
     <unit id="1661990950803571478">
@@ -1622,6 +1630,11 @@
         <source>New here? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Create an account</pc></source>
       </segment>
     </unit>
+    <unit id="3296548710142845692">
+      <segment>
+        <source>outgoing invoices</source>
+      </segment>
+    </unit>
     <unit id="3302103006859407247">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
@@ -1690,11 +1703,6 @@
     <unit id="7982607155521959690">
       <segment>
         <source>select</source>
-      </segment>
-    </unit>
-    <unit id="7985850182458820708">
-      <segment>
-        <source>Proposed for incoming and outgoing invoices: invoice, final invoice, receipt.</source>
       </segment>
     </unit>
     <unit id="7992244993643023209">
@@ -2215,11 +2223,6 @@
         <source>Currency: <ph id="0" equiv="currency" disp="this.currencyLabel(filters.currency)"/></source>
       </segment>
     </unit>
-    <unit id="5919230438105467236">
-      <segment>
-        <source>Proposed for outgoing invoices: invoice, final invoice, receipt, credit note.</source>
-      </segment>
-    </unit>
     <unit id="5920966038746311565">
       <segment>
         <source>Unit price net</source>
@@ -2557,6 +2560,14 @@
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
       </segment>
     </unit>
+    <unit id="4717737761399574631">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>final invoice</source>
+      </segment>
+    </unit>
     <unit id="4719456157537195203">
       <segment>
         <source>Drag files here</source>
@@ -2628,11 +2639,6 @@
         <source>Field</source>
       </segment>
     </unit>
-    <unit id="4823043825492206659">
-      <segment>
-        <source>Proposed for outgoing invoices: advance and partial payment invoice.</source>
-      </segment>
-    </unit>
     <unit id="4829835130333386466">
       <segment>
         <source>Cannot be analysed: the file is protected by a password.</source>
@@ -2661,6 +2667,14 @@
     <unit id="4854905137176893289">
       <segment>
         <source>The trash is empty</source>
+      </segment>
+    </unit>
+    <unit id="4856276257317015606">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>self-billing credit note</source>
       </segment>
     </unit>
     <unit id="487825622338109282">
@@ -3016,11 +3030,6 @@
         <source>Lines of business</source>
       </segment>
     </unit>
-    <unit id="532378798325797661">
-      <segment>
-        <source>Proposed for incoming invoices: invoice, final invoice, receipt, advance and partial payment invoice.</source>
-      </segment>
-    </unit>
     <unit id="5324141611464100405">
       <segment>
         <source>Your changes and own accounts in it are lost. Invoices assigned already keep their accounts.</source>
@@ -3152,6 +3161,14 @@
         <source>rechnum keeps the books of German companies: sites are in Germany.</source>
       </segment>
     </unit>
+    <unit id="2005314315503332355">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>receipt</source>
+      </segment>
+    </unit>
     <unit id="2005818722469409502">
       <segment>
         <source>Open menu</source>
@@ -3193,6 +3210,11 @@
       </notes>
       <segment>
         <source>Final invoice</source>
+      </segment>
+    </unit>
+    <unit id="4030439187901321485">
+      <segment>
+        <source>incoming and outgoing invoices</source>
       </segment>
     </unit>
     <unit id="4036852318232836267">
@@ -3714,6 +3736,14 @@
         <source>VAT shown, but not readable</source>
       </segment>
     </unit>
+    <unit id="6316734293108322768">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>invoice correction</source>
+      </segment>
+    </unit>
     <unit id="6319029068592040867">
       <notes>
         <note category="description">line of business</note>
@@ -3770,11 +3800,6 @@
     <unit id="6391515144583935159">
       <segment>
         <source>Notes on a small business (§ 19)</source>
-      </segment>
-    </unit>
-    <unit id="6396545988906140650">
-      <segment>
-        <source>Proposed for incoming invoices: invoice, final invoice, receipt.</source>
       </segment>
     </unit>
     <unit id="6398208736739483730">
@@ -5013,6 +5038,11 @@
         <source>Automatic</source>
       </segment>
     </unit>
+    <unit id="8110101388154782825">
+      <segment>
+        <source>Proposed for <ph id="0" equiv="directions" disp="directions"/>: <ph id="1" equiv="kinds" disp="kinds"/>.</source>
+      </segment>
+    </unit>
     <unit id="8116175184239166510">
       <segment>
         <source>Decline</source>
@@ -5064,6 +5094,14 @@
     <unit id="8177023686037789423">
       <segment>
         <source>This invitation is for another email address than the one you are signed in with.</source>
+      </segment>
+    </unit>
+    <unit id="8182495132705105080">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>advance payment invoice</source>
       </segment>
     </unit>
     <unit id="8183647426147185232">
@@ -5203,11 +5241,6 @@
     <unit id="8360170884829424628">
       <segment>
         <source>Copy: <ph id="0" equiv="chart" disp="chart"/></source>
-      </segment>
-    </unit>
-    <unit id="8377939330018089149">
-      <segment>
-        <source>Proposed for outgoing invoices: invoice correction, credit note.</source>
       </segment>
     </unit>
     <unit id="8402696305361715603">
@@ -5680,11 +5713,6 @@
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. The audit log notes that the file existed.</source>
       </segment>
     </unit>
-    <unit id="9040886641703974298">
-      <segment>
-        <source>Proposed for incoming invoices: invoice correction, credit note.</source>
-      </segment>
-    </unit>
     <unit id="9041078670559726454">
       <segment>
         <source>Check</source>
@@ -5784,6 +5812,14 @@
     <unit id="9198632773795169770">
       <segment>
         <source>Restore the existing file</source>
+      </segment>
+    </unit>
+    <unit id="9199368260467192653">
+      <notes>
+        <note category="description">kind of invoice</note>
+      </notes>
+      <segment>
+        <source>partial payment invoice</source>
       </segment>
     </unit>
     <unit id="9210904286700249233">
