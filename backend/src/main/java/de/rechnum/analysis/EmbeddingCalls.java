@@ -34,6 +34,11 @@ class EmbeddingCalls {
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
+    /** The model the vectors are made by now, which a vector kept is found by: another model's are never compared. */
+    String model() {
+        return embeddings.name();
+    }
+
     /**
      * Embeds the texts for the step of the run, each for the task, in their order: in one call, as Google takes at most
      * {@link Embedding#MOST_PER_CALL}, so a step stays within the time a worker holds its run (AnalysisWorker.HOLD); a
