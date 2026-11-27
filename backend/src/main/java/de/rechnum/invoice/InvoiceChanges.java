@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class InvoiceChanges {
 
+    // A position's parts are named by their place in call C's list, as positions[2].amount (ADR 0052).
+    private static final String POSITIONS = "positions[";
+
     private final JdbcClient jdbc;
     private final Invoices invoices;
     private final InvoiceJudge judge;
@@ -138,6 +141,12 @@ class InvoiceChanges {
                 new AuditEvent.Target("invoice", invoiceId),
                 before,
                 after));
+        events.publishEvent(new InvoiceJudged(
+                organizationId,
+                invoice.documentId(),
+                invoiceId,
+                judged.status(),
+                changed.stream().anyMatch(field -> field.startsWith(POSITIONS))));
     }
 
     /**

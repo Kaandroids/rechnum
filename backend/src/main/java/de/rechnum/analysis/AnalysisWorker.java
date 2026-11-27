@@ -7,11 +7,13 @@ import java.io.StringWriter;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -29,7 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Works the runs that wait (ADR 0039). It takes a run by holding it for a while rather than by keeping a transaction
  * open, so a step may take as long as a model's answer; a worker that stops lets go of the run when its hold runs out,
- * and the run goes on at its first unfinished step. Several workers take different runs.
+ * and the run goes on at its first unfinished step. Several workers take different runs. A run is of one pipeline,
+ * whose steps it works (ADR 0056): the reading of a document, or the account assignment of its invoice.
  *
  * <p>A step has to finish within the hold. One that does not loses its run to another worker, and whatever it writes
  * afterwards is dropped: every write is kept only if this worker still holds the run.
@@ -57,25 +60,27 @@ class AnalysisWorker {
     private final JdbcClient jdbc;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transaction;
-    private final AnalysisPipeline pipeline;
+    private final Map<AnalysisPipeline.Kind, AnalysisPipeline> pipelines = new EnumMap<>(AnalysisPipeline.Kind.class);
     private final Documents documents;
     private final JsonMapper json;
-    private final RunEnd outcome;
 
+    /** @param pipelines one of each kind */
     AnalysisWorker(
             JdbcClient jdbc,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transaction,
-            AnalysisPipeline pipeline,
+            List<AnalysisPipeline> pipelines,
             JsonMapper json,
-            RunEnd outcome,
             Documents documents) {
-        this.outcome = outcome;
+        for (var pipeline : pipelines) {
+            if (this.pipelines.put(pipeline.kind(), pipeline) != null) {
+                throw new IllegalArgumentException("Two pipelines of the kind " + pipeline.kind());
+            }
+        }
         this.documents = documents;
         this.jdbc = jdbc;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transaction = transaction;
-        this.pipeline = pipeline;
         this.json = json;
     }
 
@@ -134,17 +139,19 @@ class AnalysisWorker {
     }
 
     private void work(Waiting waiting) {
-        var documentId = holding(
+        var started = holding(
                 waiting,
                 () -> jdbc.sql("""
                                 update analysis_runs set status = 'RUNNING', started_at = coalesce(started_at, now())
-                                where id = ? returning document_id""")
+                                where id = ? returning document_id, pipeline""")
                         .param(waiting.runId())
-                        .query(UUID.class)
+                        .query((row, number) -> new Started(
+                                row.getObject("document_id", UUID.class),
+                                AnalysisPipeline.Kind.valueOf(row.getString("pipeline"))))
                         .optional()
                         .orElse(null),
                 this::renew);
-        if (documentId.isEmpty()) {
+        if (started.isEmpty()) {
             // Gone with its document meanwhile; so is its place in the queue, unless something else left it behind.
             transaction.executeWithoutResult(status -> jdbc.sql(
                             "delete from analysis_queue where run_id = ? and not exists (select from analysis_runs where id = ?)")
@@ -152,6 +159,10 @@ class AnalysisWorker {
                     .update());
             return;
         }
+        var documentId = started.get().documentId();
+        var pipeline = Objects.requireNonNull(
+                pipelines.get(started.get().pipeline()),
+                () -> "No pipeline " + started.get().pipeline());
         var done = doneSoFar(waiting);
         var given = new LinkedHashMap<String, JsonNode>();
         var kept = new HashMap<String, Done>();
@@ -167,11 +178,11 @@ class AnalysisWorker {
                 }
                 continue;
             }
-            var started = begin(waiting, step);
-            if (started.isEmpty()) {
+            var begun = begin(waiting, step);
+            if (begun.isEmpty()) {
                 return;
             }
-            if (!started.get()) {
+            if (!begun.get()) {
                 // Whatever stopped the worker each time would stop it again: no retry is offered (ADR 0040).
                 giveUp(
                         waiting,
@@ -186,8 +197,8 @@ class AnalysisWorker {
             }
             JsonNode recorded;
             try {
-                var output = step.run(new StepContext(
-                        waiting.runId(), waiting.organizationId(), documentId.get(), needed(step, given)));
+                var output = step.run(
+                        new StepContext(waiting.runId(), waiting.organizationId(), documentId, needed(step, given)));
                 // Recording belongs to the attempt: an output the database refuses is the step's failure, kept with
                 // the step and not thrown into the log.
                 recorded = json.valueToTree(output);
@@ -218,9 +229,9 @@ class AnalysisWorker {
                 break;
             }
         }
-        var notWorked = endedAt == null ? List.<String>of() : stepsAfter(endedAt);
+        var notWorked = endedAt == null ? List.<String>of() : stepsAfter(pipeline, endedAt);
         try {
-            end(waiting, documentId.get(), given, notWorked);
+            end(waiting, pipeline, documentId, given, notWorked);
         } catch (RuntimeException e) {
             // What stopped the run's end, such as an invoice the database refuses, would stop it again each time
             // the run is taken: the run fails instead, where a person sees it and may start it again.
@@ -233,7 +244,12 @@ class AnalysisWorker {
         }
     }
 
-    private void end(Waiting waiting, UUID documentId, Map<String, JsonNode> given, List<String> notWorked) {
+    private void end(
+            Waiting waiting,
+            AnalysisPipeline pipeline,
+            UUID documentId,
+            Map<String, JsonNode> given,
+            List<String> notWorked) {
         holding(
                 waiting,
                 () -> {
@@ -256,7 +272,7 @@ class AnalysisWorker {
                     // With the run's end or not at all: a run that is no longer this worker's leaves no invoice,
                     // and one deleted with its document meanwhile has nothing to leave one for.
                     if (ended == 1) {
-                        outcome.record(waiting.organizationId(), waiting.runId(), documentId, given);
+                        pipeline.end().record(waiting.organizationId(), waiting.runId(), documentId, given);
                     }
                     return ended;
                 },
@@ -290,7 +306,7 @@ class AnalysisWorker {
                 .isPresent();
     }
 
-    private List<String> stepsAfter(AnalysisStep ended) {
+    private static List<String> stepsAfter(AnalysisPipeline pipeline, AnalysisStep ended) {
         var steps = pipeline.steps();
         return steps.subList(steps.indexOf(ended) + 1, steps.size()).stream()
                 .map(AnalysisStep::id)
@@ -540,6 +556,8 @@ class AnalysisWorker {
 
     /** @param claim what marks the run as taken by this worker */
     record Waiting(UUID runId, UUID organizationId, UUID claim) {}
+
+    private record Started(UUID documentId, AnalysisPipeline.Kind pipeline) {}
 
     private record Done(int version, JsonNode output, OffsetDateTime startedAt, OffsetDateTime finishedAt) {}
 }

@@ -60,6 +60,7 @@ class AnalysisResults {
                             on read.tenant_id = r.tenant_id and read.run_id = r.id and read.step = 'read'
                             and read.status = 'DONE'
                         where r.tenant_id = :organization and r.document_id in (:documents)
+                            and r.pipeline = 'DOCUMENT'
                         order by r.document_id, r.created_at desc, r.id desc""")
                 .param("organization", organizationId)
                 .param("documents", documentIds)

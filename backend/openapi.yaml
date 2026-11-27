@@ -2628,6 +2628,15 @@ components:
     InvoiceDetail:
       type: object
       properties:
+        accountAssignment:
+          type: string
+          enum:
+          - NO_CHART
+          - WAITING
+          - RUNNING
+          - DONE
+          - FAILED
+          - NONE
         arrivedAt:
           type: string
           format: date-time
@@ -2683,6 +2692,7 @@ components:
           items:
             $ref: "#/components/schemas/InvoiceValue"
       required:
+      - accountAssignment
       - arrivedAt
       - averageConfidence
       - averageThreshold

@@ -82,7 +82,8 @@ class ChartSettings {
         return after;
     }
 
-    private OrganizationChart inUse(UUID organizationId) {
+    /** The chart the organization uses, in the caller's transaction and in the given organization. */
+    OrganizationChart inUse(UUID organizationId) {
         return jdbc.sql("""
                         select o.chart, c.id, c.name from organization_charts o
                         left join chart_copies c on c.tenant_id = o.tenant_id and c.id = o.copy_id
