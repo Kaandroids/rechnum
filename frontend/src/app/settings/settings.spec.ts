@@ -115,7 +115,7 @@ describe('Settings', () => {
     // One part missing is the page missing: it shows all or says it could not.
     http.expectOne(THRESHOLDS).flush(thresholds());
     http.expectOne(TAX_IDS).flush({ vatId: null, taxNumber: null });
-    http.expectOne(CHART).flush({ chart: null });
+    http.expectOne(CHART).flush({ chart: 'SKR03' });
     http.expectOne(LINES).flush({ lines: [], main: null });
     http.expectOne(SITES).flush(null, { status: 500, statusText: 'Server Error' });
     await settle(fixture);
@@ -126,7 +126,7 @@ describe('Settings', () => {
     await settle(fixture);
     http.expectOne(THRESHOLDS).flush(null, { status: 500, statusText: 'Server Error' });
     http.expectOne(TAX_IDS).flush({ vatId: null, taxNumber: null });
-    http.expectOne(CHART).flush({ chart: null });
+    http.expectOne(CHART).flush({ chart: 'SKR03' });
     http.expectOne(LINES).flush({ lines: [], main: null });
     http.expectOne(SITES).flush([]);
     await settle(fixture);
