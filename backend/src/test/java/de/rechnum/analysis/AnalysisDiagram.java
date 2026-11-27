@@ -147,7 +147,7 @@ final class AnalysisDiagram {
         page.append("    ")
                 .append(node(steps.size()))
                 .append(
-                        " --> done([Run done<br/>each position still as it was taken gets its account,<br/>unless the invoice is checked meanwhile])\n");
+                        " --> done([Run done<br/>each position still as it was taken gets its account,<br/>unless the invoice is checked meanwhile,<br/>with the audit entry invoice.accounts_assigned])\n");
         page.append(
                 "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
         page.append(

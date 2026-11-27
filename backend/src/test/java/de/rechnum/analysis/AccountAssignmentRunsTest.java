@@ -6,10 +6,17 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import de.rechnum.document.DocumentFixtures.Member;
+import de.rechnum.invoice.PositionAccounts;
 import de.rechnum.ratelimit.RateLimiter;
+import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.IOException;
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +26,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -50,13 +59,16 @@ class AccountAssignmentRunsTest {
     private RateLimiter rateLimiter;
 
     @Autowired
-    private de.rechnum.invoice.PositionAccounts positionAccounts;
+    private PositionAccounts positionAccounts;
 
     @Autowired
-    private org.springframework.transaction.support.TransactionTemplate transaction;
+    private TransactionTemplate transaction;
 
     @Autowired
-    private de.rechnum.tenancy.RowLevelSecurity rowLevelSecurity;
+    private RowLevelSecurity rowLevelSecurity;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     private DocumentFixtures fixtures;
     private Member owner;
@@ -164,7 +176,6 @@ class AccountAssignmentRunsTest {
         });
     }
 
-    // No accounts for values that may be read wrong (#433): an invoice whose reading has a doubt waits for a person.
     // The run's end gives each position the account chosen for it, with its confidence, reason and doubts, and an
     // audit entry with the accounts but not the reasons, which may repeat what a position says.
     @Test
@@ -223,7 +234,7 @@ class AccountAssignmentRunsTest {
     @Test
     void aLateAnswerIsNotApplied() throws IOException {
         var document = analysed();
-        var parts = new java.util.HashMap<String, String>();
+        var parts = new HashMap<String, String>();
         taken(document)
                 .at("/positions/0/parts")
                 .properties()
@@ -233,7 +244,7 @@ class AccountAssignmentRunsTest {
                 .param(document)
                 .query(UUID.class)
                 .single();
-        var changed = new java.util.HashMap<>(parts);
+        var changed = new HashMap<>(parts);
         changed.put("description", "Etwas anderes");
         assertThat(assign(document, run, changed, "4980")).isZero();
         assertThat(assign(document, run, parts, "4980")).isOne();
@@ -244,14 +255,87 @@ class AccountAssignmentRunsTest {
                 .isEqualTo("4980");
     }
 
-    private int assign(UUID document, UUID run, java.util.Map<String, String> parts, String account) {
-        var chosen =
-                new de.rechnum.invoice.PositionAccounts.Chosen(0, parts, account, 90, "Ein später Grund.", true, true);
+    // An account chosen again is a change of its own, with its audit entry, even when it is the same account.
+    @Test
+    void anAccountChosenAgainIsAuditedEvenWhenItIsTheSame() throws IOException {
+        var document = analysed();
+        var parts = new HashMap<String, String>();
+        taken(document)
+                .at("/positions/0/parts")
+                .properties()
+                .forEach(part -> parts.put(part.getKey(), part.getValue().asString()));
+
+        assign(document, UUID.randomUUID(), parts, "4980");
+        assign(document, UUID.randomUUID(), parts, "4980");
+
+        assertThat(superuser
+                        .sql("""
+                                select count(*) from audit_log
+                                where tenant_id = ? and action = 'invoice.accounts_assigned' and target_id = ?""")
+                        .params(accountant.organizationId(), invoiceId(document))
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(3);
+    }
+
+    // A person's change locks the invoice, then stops the run; the run's end takes the invoice before its run, so the
+    // two never wait for each other: the change goes through while the run ends.
+    @Test
+    void aChangeWhileTheRunEndsWaitsForNeither() throws Exception {
+        var document = analysed();
+        // Answered by the recordings as the first run was: they do not depend on the counterparty.
+        change(document, "{\"values\": {\"sender.name\": \"Kaiser Bürobedarf AG\"}}");
+        var run = superuser
+                .sql("select id from analysis_runs where document_id = ? and status = 'QUEUED'")
+                .param(document)
+                .query(UUID.class)
+                .single();
+        var invoice = invoiceId(document);
+        var locked = new CompletableFuture<Void>();
+        var person = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(
+                status -> rowLevelSecurity.inTenant(accountant.organizationId(), () -> {
+                    jdbc.sql("select id from invoices where id = ? for update")
+                            .param(invoice)
+                            .query(UUID.class)
+                            .single();
+                    locked.complete(null);
+                    waitForTheWorker();
+                    // As stopping the run does after a person's change.
+                    return jdbc.sql("update analysis_runs set status = 'CANCELLED' where id = ?")
+                            .param(run)
+                            .update();
+                })));
+        locked.get(10, TimeUnit.SECONDS);
+
+        var worker = CompletableFuture.runAsync(this.worker::work);
+
+        person.get(30, TimeUnit.SECONDS);
+        worker.get(30, TimeUnit.SECONDS);
+        // Neither was the database's victim: the worker's end, had it been, would have failed the run.
+        assertThat(runs(document)).doesNotContain("FAILED");
+    }
+
+    // Until the worker waits for a lock, or for long enough that it would have.
+    private void waitForTheWorker() {
+        var until = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+        while (System.nanoTime() < until
+                && superuser
+                                .sql("select count(*) from pg_stat_activity where wait_event_type = 'Lock'")
+                                .query(Integer.class)
+                                .single()
+                        == 0) {
+            Thread.onSpinWait();
+        }
+    }
+
+    private int assign(UUID document, UUID run, Map<String, String> parts, String account) {
+        var chosen = new PositionAccounts.Chosen(0, parts, account, 90, "Ein später Grund.", true, true);
         return transaction.execute(status -> rowLevelSecurity.inTenant(
                 accountant.organizationId(),
                 () -> positionAccounts.assign(accountant.organizationId(), document, run, List.of(chosen))));
     }
 
+    // No accounts for values that may be read wrong (#433): an invoice whose reading has a doubt waits for a person.
     @Test
     void anInvoiceWithDoubtsWaits() throws IOException {
         var document = analysed("Kaiser_RE-2026-11-4833_Rechenfehler.pdf");
