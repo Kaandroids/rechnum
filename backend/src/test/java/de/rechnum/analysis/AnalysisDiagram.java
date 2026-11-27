@@ -5,8 +5,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Writes {@code docs/flows/analysis.md} from what the steps declare, so the page cannot say something else than the
- * code does (#361). Only {@link AnalysisDiagramTest} uses it, which is why it lives with the tests.
+ * Writes the page of each pipeline from what its steps declare, {@code docs/flows/analysis.md} and
+ * {@code docs/flows/account-assignment.md}, so a page cannot say something else than the code does (#361). Only
+ * {@link AnalysisDiagramTest} uses it, which is why it lives with the tests.
  */
 final class AnalysisDiagram {
 
@@ -17,14 +18,30 @@ final class AnalysisDiagram {
     static String of(AnalysisPipeline pipeline) {
         var steps = pipeline.steps();
         var page = new StringBuilder();
-        page.append("# Analysis\n\n");
+        page.append(
+                switch (pipeline.kind()) {
+                    case DOCUMENT -> "# Analysis\n\n";
+                    case ACCOUNTS -> "# Account assignment\n\n";
+                });
         page.append("<!-- Generated. Do not edit: change the step, or the frame in AnalysisDiagram, then run `")
                 .append(UPDATE)
                 .append("` in `backend/`. -->\n\n");
-        page.append("How a document is analysed (ADR 0039). The steps, their order and their table are generated from ")
+        page.append(
+                        switch (pipeline.kind()) {
+                            case DOCUMENT -> "How a document is analysed (ADR 0039). ";
+                            case ACCOUNTS ->
+                                "How the positions of a recorded invoice get their accounts: the second pipeline "
+                                        + "(ADR 0053, 0056), whose runs the worker works as a document's. ";
+                        })
+                .append("The steps, their order and their table are generated from ")
                 .append("what the steps declare in the code, and a test fails when they are out of date. The frame ")
                 .append("around them (how a run starts, ends and fails) is written by hand in `AnalysisDiagram`.\n\n");
         page.append("```mermaid\nflowchart TD\n");
+        if (pipeline.kind() == AnalysisPipeline.Kind.ACCOUNTS) {
+            accountsFrame(page, steps);
+            page.append("```\n\n");
+            return table(page, steps, "the invoice");
+        }
         // The frame is written here, not derived: it mirrors AnalysisRuns.on (no run for an exact copy, queued in
         // the document's transaction) AnalysisWorker.failed (a run fails once a step used up its attempts) and
         // AnalysisWorker.refuse (a document that
@@ -36,33 +53,7 @@ final class AnalysisDiagram {
             page.append("    queued --> done([Run done])\n");
         } else {
             page.append("    queued --> ").append(node(1)).append('\n');
-            page.append("    subgraph steps [\"Steps, each tried up to ")
-                    .append(AnalysisWorker.MAX_ATTEMPTS)
-                    .append(" times\"]\n");
-            for (var number = 1; number <= steps.size(); number++) {
-                var step = steps.get(number - 1);
-                page.append("        ")
-                        .append(node(number))
-                        .append("[\"")
-                        .append(number)
-                        .append(" · ")
-                        .append(label(step.id()))
-                        .append(" v")
-                        .append(step.version())
-                        .append("<br/>")
-                        .append(label(step.description().does()))
-                        .append("\"]:::")
-                        .append(style(step.description().kind()))
-                        .append('\n');
-                if (number > 1) {
-                    page.append("        ")
-                            .append(node(number - 1))
-                            .append(" --> ")
-                            .append(node(number))
-                            .append('\n');
-                }
-            }
-            page.append("    end\n");
+            subgraph(page, steps);
             // Declared by the steps: where a run is over before its last step.
             for (var number = 1; number <= steps.size(); number++) {
                 var ends = steps.get(number - 1).description().ends().values();
@@ -111,6 +102,66 @@ final class AnalysisDiagram {
             page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");
         }
         page.append("```\n\n");
+        return table(page, steps, "the document");
+    }
+
+    private static void subgraph(StringBuilder page, List<AnalysisStep> steps) {
+        page.append("    subgraph steps [\"Steps, each tried up to ")
+                .append(AnalysisWorker.MAX_ATTEMPTS)
+                .append(" times\"]\n");
+        for (var number = 1; number <= steps.size(); number++) {
+            var step = steps.get(number - 1);
+            page.append("        ")
+                    .append(node(number))
+                    .append("[\"")
+                    .append(number)
+                    .append(" · ")
+                    .append(label(step.id()))
+                    .append(" v")
+                    .append(step.version())
+                    .append("<br/>")
+                    .append(label(step.description().does()))
+                    .append("\"]:::")
+                    .append(style(step.description().kind()))
+                    .append('\n');
+            if (number > 1) {
+                page.append("        ")
+                        .append(node(number - 1))
+                        .append(" --> ")
+                        .append(node(number))
+                        .append('\n');
+            }
+        }
+        page.append("    end\n");
+    }
+
+    // The frame mirrors AnalysisRuns.on(InvoiceJudged) and .on(DocumentRestored): when a run is queued, and when one
+    // under way is cancelled for a newer one.
+    private static void accountsFrame(StringBuilder page, List<AnalysisStep> steps) {
+        page.append(
+                "    judged([Invoice recorded,<br/>or judged again with a person's corrections]) -->|no chart of accounts chosen,<br/>the reading has doubts, or the invoice is checked| none([No run])\n");
+        page.append("    judged -->|a run there already,<br/>and no position changed| none\n");
+        page.append("    judged --> queued[Run queued<br/>in the invoice's transaction]\n");
+        page.append("    queued --> ").append(node(1)).append('\n');
+        subgraph(page, steps);
+        page.append("    ")
+                .append(node(steps.size()))
+                .append(" --> done([Run done<br/>what its steps gave is kept with the run])\n");
+        page.append(
+                "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
+        page.append(
+                "    steps -.->|the document is put in the trash,<br/>or a person changes a position| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])\n");
+        page.append(
+                "    queued -.->|the document is put in the trash,<br/>or a person changes a position| cancelled\n");
+        page.append(
+                "    cancelled -.->|the document is restored,<br/>or for the changed positions: a new run| queued\n");
+        page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
+        page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
+        page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");
+    }
+
+    // @param source what a step that needs no other step works on
+    private static String table(StringBuilder page, List<AnalysisStep> steps, String source) {
         if (steps.isEmpty()) {
             page.append("There are no steps yet: a run is done as soon as it is worked.\n");
             return page.toString();
@@ -136,7 +187,7 @@ final class AnalysisDiagram {
                             description.needs().stream()
                                     .map(id -> "`" + id + "`")
                                     .toList(),
-                            "the document"))
+                            source))
                     .append(" | ")
                     .append(listed(
                             description.gives().stream()

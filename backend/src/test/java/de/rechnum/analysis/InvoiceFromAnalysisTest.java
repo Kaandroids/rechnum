@@ -59,7 +59,7 @@ class InvoiceFromAnalysisTest {
     private TransactionTemplate transaction;
 
     @Autowired
-    private AnalysisPipeline pipeline;
+    private AnalysisPipeline documentPipeline;
 
     @Autowired
     private AnalysisOutcome outcome;
@@ -295,15 +295,15 @@ class InvoiceFromAnalysisTest {
                 jdbc,
                 rowLevelSecurity,
                 transaction,
-                pipeline,
+                List.of(new AnalysisPipeline(
+                        documentPipeline.kind(), documentPipeline.steps(), (organizationId, run, documentId, given) -> {
+                            outcome.record(organizationId, run, documentId, given);
+                            superuser
+                                    .sql("delete from analysis_queue where run_id = ?")
+                                    .param(run)
+                                    .update();
+                        })),
                 json,
-                (organizationId, run, documentId, given) -> {
-                    outcome.record(organizationId, run, documentId, given);
-                    superuser
-                            .sql("delete from analysis_queue where run_id = ?")
-                            .param(run)
-                            .update();
-                },
                 documents);
 
         losing.work();

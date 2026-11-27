@@ -129,11 +129,13 @@ class AnalysisWorkerTest {
                 jdbc,
                 rowLevelSecurity,
                 transaction,
-                new AnalysisPipeline(List.of(step("inspect", 1, context -> Map.of("pages", 3)))),
+                List.of(new AnalysisPipeline(
+                        AnalysisPipeline.Kind.DOCUMENT,
+                        List.of(step("inspect", 1, context -> Map.of("pages", 3))),
+                        (organization, ended, document, given) -> {
+                            throw new IllegalStateException("The invoice was refused");
+                        })),
                 json,
-                (organization, ended, document, given) -> {
-                    throw new IllegalStateException("The invoice was refused");
-                },
                 documents);
 
         worker.work();
@@ -820,9 +822,8 @@ class AnalysisWorkerTest {
                 jdbc,
                 rowLevelSecurity,
                 transaction,
-                new AnalysisPipeline(List.of(steps)),
+                List.of(new AnalysisPipeline(AnalysisPipeline.Kind.DOCUMENT, List.of(steps), NOTHING_LEFT_BEHIND)),
                 json,
-                NOTHING_LEFT_BEHIND,
                 documents);
     }
 

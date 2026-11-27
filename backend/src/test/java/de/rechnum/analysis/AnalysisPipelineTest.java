@@ -11,7 +11,10 @@ class AnalysisPipelineTest {
     // A run keeps each step's output under its id: two steps with one id would overwrite each other.
     @Test
     void refusesTwoStepsWithTheSameId() {
-        assertThatThrownBy(() -> new AnalysisPipeline(List.of(step("read"), step("inspect"), step("read"))))
+        assertThatThrownBy(() -> new AnalysisPipeline(
+                        AnalysisPipeline.Kind.DOCUMENT,
+                        List.of(step("read"), step("inspect"), step("read")),
+                        (organization, run, document, given) -> {}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("read");
     }
@@ -19,16 +22,25 @@ class AnalysisPipelineTest {
     // A step can only be handed what was given before it runs.
     @Test
     void refusesAStepThatNeedsAStepAfterItOrNone() {
-        assertThatThrownBy(() -> new AnalysisPipeline(List.of(step("gate", "read"), step("read"))))
+        assertThatThrownBy(() -> new AnalysisPipeline(
+                        AnalysisPipeline.Kind.DOCUMENT,
+                        List.of(step("gate", "read"), step("read")),
+                        (organization, run, document, given) -> {}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("gate needs read");
-        assertThatThrownBy(() -> new AnalysisPipeline(List.of(step("gate", "gate"))))
+        assertThatThrownBy(() -> new AnalysisPipeline(
+                        AnalysisPipeline.Kind.DOCUMENT,
+                        List.of(step("gate", "gate")),
+                        (organization, run, document, given) -> {}))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void keepsTheStepsInTheirOrder() {
-        var pipeline = new AnalysisPipeline(List.of(step("inspect"), step("read", "inspect"), step("gate", "read")));
+        var pipeline = new AnalysisPipeline(
+                AnalysisPipeline.Kind.DOCUMENT,
+                List.of(step("inspect"), step("read", "inspect"), step("gate", "read")),
+                (organization, run, document, given) -> {});
 
         assertThat(pipeline.steps()).extracting(AnalysisStep::id).containsExactly("inspect", "read", "gate");
     }
