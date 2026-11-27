@@ -9,7 +9,7 @@ An invoice is what a document became once the analysis read it as one (ADR 0039)
 | List a view of the invoices (all, action needed), newest first by their documents' arrival, paged | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/invoices?view=…` |
 | Search a view for the sender or the number, and filter it by tax case, payment (open: all not paid; due within 7 days; overdue; paid) and currency (euro; other or unread) (#429); the term and the filters travel in the body (ADR 0036) | Same | `POST …/invoices/search` |
 | Count the invoices of each view; with a search and filters, how many match in each; in the view shown, how many each filter's options would find with the other filters as they are, and what is found comes to, gross, per currency | Same | `GET …/invoices/counts`, `POST …/invoices/search/counts` |
-| Read one invoice with every value, its evidence, each field's latest change by a person and where its account assignment stands (`accountAssignment`, below) | Same | `GET …/invoices/{id}` |
+| Read one invoice with every value, its evidence, each field's latest change by a person, where its account assignment stands (`accountAssignment`, below) and the account chosen for each position (`accounts`, below) | Same | `GET …/invoices/{id}` |
 
 An invoice whose document is in the trash is not read. The lists read the documents' arrival, trash and file name through the view the document module publishes (`document_standing`, ADR 0044).
 
@@ -22,6 +22,15 @@ Where an invoice's account assignment stands (ADR 0053, 0056), from its last run
 | `FAILED` | its last run failed after its attempts |
 | `WAITING` | no run, and the invoice is not checked and needs action: a person clears the reading's doubts first (#433) |
 | `NONE` | no run otherwise, as for an invoice checked before its assignment ran |
+
+Each position's account (`accounts`, ADR 0053) is listed with its place, the model's confidence, its reason in German and its doubts, while the position says what it said when the account was chosen: a position corrected since has none until a new run chooses again. The doubts do not yet change the invoice's status or keep it from being checked; that comes with the invoice window (#463).
+
+| Doubt | When |
+|---|---|
+| `NO_ACCOUNT` | none of the position's candidates fits |
+| `OUTSIDE_CANDIDATES` | the account is none of the position's candidates |
+| `NOT_IN_CHART` | the organization has no such account, or does not use it |
+| `LOW_CONFIDENCE` | the confidence is below the organization's minimum as it stood when the account was chosen; the confidences of accounts do not enter the invoice's average |
 
 The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).
 
@@ -67,7 +76,7 @@ sequenceDiagram
 ```
 
 - A value given as it already stands is no change: with none, nothing is written and no audit entry is made.
-- A position is corrected part by part (`positions[3].quantity`) and keeps its place in call C's list; its sum is checked against the invoice's amounts again (ADR 0052).
+- A position is corrected part by part (`positions[3].quantity`) and keeps its place in call C's list; its sum is checked against the invoice's amounts again (ADR 0052). A position corrected no longer shows the account chosen for it; the new run gives it one (ADR 0053).
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
 - A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).

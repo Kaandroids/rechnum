@@ -21,7 +21,7 @@ flowchart TD
         step5["5 · choose v1<br/>Chooses each position's account among its candidates, with the tax case and the lines of business"]:::ai
         step4 --> step5
     end
-    step5 --> done([Run done<br/>each position still as it was taken gets its account,<br/>unless the invoice is checked meanwhile])
+    step5 --> done([Run done<br/>each position still as it was taken gets its account,<br/>unless the invoice is checked meanwhile,<br/>with the audit entry invoice.accounts_assigned])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
     steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
     queued -.->|the same| cancelled
