@@ -49,6 +49,15 @@ class AccountAssignmentRunsTest {
     @Autowired
     private RateLimiter rateLimiter;
 
+    @Autowired
+    private de.rechnum.invoice.PositionAccounts positionAccounts;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transaction;
+
+    @Autowired
+    private de.rechnum.tenancy.RowLevelSecurity rowLevelSecurity;
+
     private DocumentFixtures fixtures;
     private Member owner;
     private Member accountant;
@@ -156,6 +165,93 @@ class AccountAssignmentRunsTest {
     }
 
     // No accounts for values that may be read wrong (#433): an invoice whose reading has a doubt waits for a person.
+    // The run's end gives each position the account chosen for it, with its confidence, reason and doubts, and an
+    // audit entry with the accounts but not the reasons, which may repeat what a position says.
+    @Test
+    void eachPositionTakesTheAccountChosenForIt() throws IOException {
+        var document = analysed();
+
+        var chosen = output(document, "choose").get("positions");
+        var accounts = detail(document).get("accounts");
+        assertThat(accounts.valueStream().map(account -> account.get("place").asInt()))
+                .containsExactlyElementsOf(chosen.valueStream()
+                        .map(one -> one.get("place").asInt())
+                        .sorted()
+                        .toList());
+        for (var one : chosen) {
+            var account = accounts.valueStream()
+                    .filter(each ->
+                            each.get("place").asInt() == one.get("place").asInt())
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(account.get("account")).isEqualTo(one.get("account"));
+            assertThat(account.get("confidence").asInt())
+                    .isEqualTo(one.get("confidence").asInt());
+            assertThat(account.get("reason").asString())
+                    .isEqualTo(one.get("reason").asString());
+            assertThat(account.get("doubts").isArray()).isTrue();
+        }
+        var entry = superuser
+                .sql("""
+                        select new_value::text from audit_log
+                        where tenant_id = ? and action = 'invoice.accounts_assigned' and target_id = ?""")
+                .params(accountant.organizationId(), invoiceId(document))
+                .query(String.class)
+                .single();
+        assertThat(entry)
+                .contains("\"account\"")
+                .doesNotContain(chosen.get(0).get("reason").asString());
+    }
+
+    // An account is a position's for what it said when it was chosen: one a person changed since shows none, until a
+    // new run chooses again.
+    @Test
+    void aChangedPositionNoLongerShowsTheAccountChosenForIt() throws IOException {
+        var document = analysed();
+
+        change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
+
+        assertThat(detail(document)
+                        .get("accounts")
+                        .valueStream()
+                        .map(account -> account.get("place").asInt()))
+                .doesNotContain(0);
+    }
+
+    // A late answer is not applied (ADR 0053): to a checked invoice none, and to a position none that says otherwise
+    // than when the run took it.
+    @Test
+    void aLateAnswerIsNotApplied() throws IOException {
+        var document = analysed();
+        var parts = new java.util.HashMap<String, String>();
+        taken(document)
+                .at("/positions/0/parts")
+                .properties()
+                .forEach(part -> parts.put(part.getKey(), part.getValue().asString()));
+        var run = superuser
+                .sql("select id from analysis_runs where document_id = ? and pipeline = 'ACCOUNTS'")
+                .param(document)
+                .query(UUID.class)
+                .single();
+        var changed = new java.util.HashMap<>(parts);
+        changed.put("description", "Etwas anderes");
+        assertThat(assign(document, run, changed, "4980")).isZero();
+        assertThat(assign(document, run, parts, "4980")).isOne();
+
+        post("/api/organizations/current/invoices/{id}/check", invoiceId(document));
+        assertThat(assign(document, run, parts, "4985")).isZero();
+        assertThat(detail(document).get("accounts").get(0).get("account").asString())
+                .isEqualTo("4980");
+    }
+
+    private int assign(UUID document, UUID run, java.util.Map<String, String> parts, String account) {
+        var chosen =
+                new de.rechnum.invoice.PositionAccounts.Chosen(0, parts, account, 90, "Ein später Grund.", true, true);
+        return transaction.execute(status -> rowLevelSecurity.inTenant(
+                accountant.organizationId(),
+                () -> positionAccounts.assign(accountant.organizationId(), document, run, List.of(chosen))));
+    }
+
     @Test
     void anInvoiceWithDoubtsWaits() throws IOException {
         var document = analysed("Kaiser_RE-2026-11-4833_Rechenfehler.pdf");
