@@ -1,0 +1,63 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4909",
+    "confidence" : 90,
+    "reason" : "Fremdleistungen erfassen externe handwerkliche Dienstleistungen."
+  }, {
+    "id" : 2,
+    "account" : "4900",
+    "confidence" : 60,
+    "reason" : "Sonstige betriebliche Aufwendungen passen zu Anfahrtskosten ohne spezielles Unterkonto."
+  }, {
+    "id" : 3,
+    "account" : "4805",
+    "confidence" : 90,
+    "reason" : "Ersatzteile für Elektroanlagen sind Reparatur- und Instandhaltungskosten für Betriebs- und Geschäftsausstattung."
+  }, {
+    "id" : 4,
+    "account" : "4980",
+    "confidence" : 90,
+    "reason" : "Leuchtmittel sind Verbrauchsmaterialien für den Betriebsbedarf."
+  }, {
+    "id" : 5,
+    "account" : "4805",
+    "confidence" : 85,
+    "reason" : "Installationsmaterial für die Gebäude- und Elektroinstallation ist Teil der Instandhaltung."
+  }, {
+    "id" : 6,
+    "account" : "4909",
+    "confidence" : 90,
+    "reason" : "Fehlersuche durch einen externen Handwerksbetrieb ist eine Fremdleistung."
+  }, {
+    "id" : 7,
+    "account" : "4801",
+    "confidence" : 85,
+    "reason" : "Umbauarbeiten am Zählerschrank fallen unter Instandhaltung von Bauten."
+  }, {
+    "id" : 8,
+    "account" : "4250",
+    "confidence" : 90,
+    "reason" : "Schlussreinigung nach Handwerkerarbeiten gehört zu den Gebäudereinigungskosten."
+  }, {
+    "id" : 9,
+    "account" : "4909",
+    "confidence" : 85,
+    "reason" : "Abschlussbesprechungen vor Ort durch den Dienstleister sind Teil der Fremdleistungen."
+  }, {
+    "id" : 10,
+    "account" : "4909",
+    "confidence" : 75,
+    "reason" : "Garantieverlängerungen für Komponenten sind sonstige externe Dienstleistungen (Fremdleistungen)."
+  }, {
+    "id" : 11,
+    "account" : "3800",
+    "confidence" : 80,
+    "reason" : "Fahrtkosten zur Materialbeschaffung erhöhen als Bezugsnebenkosten den Materialwert oder sind Aufwand."
+  }, {
+    "id" : 12,
+    "account" : "4980",
+    "confidence" : 85,
+    "reason" : "Prüfplaketten sind Verbrauchsmaterial für den laufenden Betriebsbedarf."
+  } ]
+}

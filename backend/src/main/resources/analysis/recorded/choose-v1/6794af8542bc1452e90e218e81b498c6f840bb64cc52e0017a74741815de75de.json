@@ -1,0 +1,33 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Kopierpapier ist Bürobedarf."
+  }, {
+    "id" : 2,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Kugelschreiber sind Bürobedarf."
+  }, {
+    "id" : 3,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Aktenordner sind Bürobedarf."
+  }, {
+    "id" : 4,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Druckertoner ist Bürobedarf."
+  }, {
+    "id" : 5,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Haftnotizen sind Bürobedarf."
+  }, {
+    "id" : 6,
+    "account" : "3800",
+    "confidence" : 95,
+    "reason" : "Lieferpauschalen für Büromaterial sind Bezugsnebenkosten."
+  } ]
+}

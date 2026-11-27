@@ -1,0 +1,18 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4855",
+    "confidence" : 90,
+    "reason" : "Schreibtischstühle mit Anschaffungskosten bis 800 Euro netto sind als geringwertige Wirtschaftsgüter sofort als Aufwand abziehbar."
+  }, {
+    "id" : 2,
+    "account" : "4855",
+    "confidence" : 90,
+    "reason" : "Fußstützen mit geringem Anschaffungswert sind geringwertige Wirtschaftsgüter und werden sofort abgeschrieben."
+  }, {
+    "id" : 3,
+    "account" : "3100",
+    "confidence" : 80,
+    "reason" : "Montage- und Einrichtungsleistungen durch externe Dienstleister sind Fremdleistungen."
+  } ]
+}

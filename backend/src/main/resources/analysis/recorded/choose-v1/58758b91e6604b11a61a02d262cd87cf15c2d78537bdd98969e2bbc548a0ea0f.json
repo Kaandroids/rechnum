@@ -1,0 +1,8 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : null,
+    "confidence" : 0,
+    "reason" : "Keines der Konten passt für die Anzahlung auf eine Dachaufstockung als Anlagevermögen/Gebäude (Anzahlungen auf Bauten auf eigenem Grund fehlen)."
+  } ]
+}

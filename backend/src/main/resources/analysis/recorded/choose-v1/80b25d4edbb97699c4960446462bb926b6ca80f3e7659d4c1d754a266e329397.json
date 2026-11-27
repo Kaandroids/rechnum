@@ -1,0 +1,13 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4600",
+    "confidence" : 95,
+    "reason" : "Die Gestaltung von Flyern für Werbezwecke gehört zu den Werbekosten."
+  }, {
+    "id" : 2,
+    "account" : "4600",
+    "confidence" : 90,
+    "reason" : "Reinzeichnung und Druckdaten für Flyer sind Bestandteil der Werbekosten."
+  } ]
+}

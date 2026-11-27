@@ -1,0 +1,23 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "3100",
+    "confidence" : 90,
+    "reason" : "Hosting und Serverinfrastruktur sind Fremdleistungen für den Betrieb."
+  }, {
+    "id" : 2,
+    "account" : "3100",
+    "confidence" : 90,
+    "reason" : "Zusätzlicher Server-Speicherplatz gehört zu den Fremdleistungen."
+  }, {
+    "id" : 3,
+    "account" : "3100",
+    "confidence" : 90,
+    "reason" : "Domain-Registrierung ist eine technische Fremdleistung."
+  }, {
+    "id" : 4,
+    "account" : "3100",
+    "confidence" : 90,
+    "reason" : "Backupservices sind Fremdleistungen für die IT-Infrastruktur."
+  } ]
+}

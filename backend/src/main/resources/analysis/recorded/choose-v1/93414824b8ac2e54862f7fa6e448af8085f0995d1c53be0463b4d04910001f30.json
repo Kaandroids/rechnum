@@ -1,0 +1,153 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "3106",
+    "confidence" : 90,
+    "reason" : "Arbeitszeit Elektromeister ist eine Fremdleistung mit 19 % Vorsteuer."
+  }, {
+    "id" : 2,
+    "account" : "3106",
+    "confidence" : 85,
+    "reason" : "Arbeitszeit Geselle für Elektroarbeiten ist eine Fremdleistung mit 19 % Vorsteuer."
+  }, {
+    "id" : 3,
+    "account" : "3800",
+    "confidence" : 75,
+    "reason" : "Anfahrtspauschale stellt eine Bezugsnebenkostenart dar."
+  }, {
+    "id" : 4,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Installationskabel ist Material und wird als Wareneingang 19 % Vorsteuer gebucht."
+  }, {
+    "id" : 5,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Elektrokabel ist Material und wird als Wareneingang 19 % Vorsteuer gebucht."
+  }, {
+    "id" : 6,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Schalterprogramm ist Material zum Weiterverkauf oder Verbrauch und wird auf Wareneingang gebucht."
+  }, {
+    "id" : 7,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Steckdosen sind Installationsmaterial und gehören in den Wareneingang."
+  }, {
+    "id" : 8,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Unterputzdosen sind Installationsmaterial und werden als Wareneingang gebucht."
+  }, {
+    "id" : 9,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "LED-Leuchtpanels sind Installationsmaterial und gehören in den Wareneingang."
+  }, {
+    "id" : 10,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Sicherungs- und Schaltelemente werden als Wareneingang 19 % gebucht."
+  }, {
+    "id" : 11,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Leitungsschutzschalter sind Installationsmaterial und werden im Wareneingang erfasst."
+  }, {
+    "id" : 12,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Verteilerkasten ist Material und wird unter Wareneingang gebucht."
+  }, {
+    "id" : 13,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Kabelkanäle sind Installationsmaterial und gehören in den Wareneingang."
+  }, {
+    "id" : 14,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Netzwerkdosen sind Installationsmaterial und werden als Wareneingang erfasst."
+  }, {
+    "id" : 15,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Patchkabel sind Installationsmaterial und werden als Wareneingang verbucht."
+  }, {
+    "id" : 16,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Datenkabel sind Installationsmaterial und gehören in den Wareneingang."
+  }, {
+    "id" : 17,
+    "account" : "3106",
+    "confidence" : 85,
+    "reason" : "Messung und Prüfprotokoll sind eine externe technische Dienstleistung."
+  }, {
+    "id" : 18,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Bewegungsmelder sind Installationsmaterial und werden als Wareneingang erfasst."
+  }, {
+    "id" : 19,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Notleuchten sind Installationsmaterial und gehören in den Wareneingang."
+  }, {
+    "id" : 20,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Erdungsklemmen sind Installationsmaterial und werden als Wareneingang gebucht."
+  }, {
+    "id" : 21,
+    "account" : "4980",
+    "confidence" : 85,
+    "reason" : "Kleinmaterial wie Dübel und Schrauben ist sonstiger Betriebsbedarf."
+  }, {
+    "id" : 22,
+    "account" : "4969",
+    "confidence" : 90,
+    "reason" : "Entsorgung von Altmaterial ist eine Abfallbeseitigung."
+  }, {
+    "id" : 23,
+    "account" : "3400",
+    "confidence" : 80,
+    "reason" : "Leerrohre sind Installationsmaterial und werden als Wareneingang gebucht."
+  }, {
+    "id" : 24,
+    "account" : "3106",
+    "confidence" : 85,
+    "reason" : "Durchbruch Trockenbauwand ist eine Handwerkerfremdleistung."
+  }, {
+    "id" : 25,
+    "account" : "3106",
+    "confidence" : 85,
+    "reason" : "Brandschutzabschottung ist eine Fremdleistung für Handwerkerarbeiten."
+  }, {
+    "id" : 26,
+    "account" : "3106",
+    "confidence" : 80,
+    "reason" : "Beschriftungsarbeiten sind externe Dienstleistungen."
+  }, {
+    "id" : 27,
+    "account" : "3106",
+    "confidence" : 85,
+    "reason" : "Inbetriebnahme von Netzwerkports ist eine technische Fremdleistung."
+  }, {
+    "id" : 28,
+    "account" : "3106",
+    "confidence" : 80,
+    "reason" : "Dokumentation und Bestandsplan sind eine externe Dienstleistung."
+  }, {
+    "id" : 29,
+    "account" : "3106",
+    "confidence" : 90,
+    "reason" : "Abnahme durch Elektromeister ist eine Fremdleistung mit 19 % Vorsteuer."
+  }, {
+    "id" : 30,
+    "account" : "4961",
+    "confidence" : 90,
+    "reason" : "Miete einer Hubarbeitsbühne ist Pacht/Miete für ein bewegliches Wirtschaftsgut."
+  } ]
+}

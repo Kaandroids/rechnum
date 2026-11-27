@@ -1,0 +1,13 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4801",
+    "confidence" : 85,
+    "reason" : "Reparatur und Instandhaltung von Bauten passt zu Handwerkerleistungen an der elektrischen Anlage des Gebäudes."
+  }, {
+    "id" : 2,
+    "account" : "4801",
+    "confidence" : 85,
+    "reason" : "Material für die Erneuerung der Unterverteilung ist eine Instandhaltungsmaßnahme an Bauten."
+  } ]
+}

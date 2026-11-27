@@ -1,0 +1,18 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Kopierpapier ist Bürobedarf."
+  }, {
+    "id" : 2,
+    "account" : "0420",
+    "confidence" : 90,
+    "reason" : "Ein höhenverstellbarer Schreibtisch ist Büroeinrichtung im Anlagevermögen."
+  }, {
+    "id" : 3,
+    "account" : "0420",
+    "confidence" : 85,
+    "reason" : "Montagekosten für Büromöbel gehören zu den Anschaffungsnebenkosten der Büroeinrichtung."
+  } ]
+}

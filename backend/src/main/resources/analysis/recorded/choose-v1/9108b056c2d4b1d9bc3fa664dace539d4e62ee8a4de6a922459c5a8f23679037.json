@@ -1,0 +1,13 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4855",
+    "confidence" : 90,
+    "reason" : "Ein Konferenztisch unter 800 Euro ist ein geringwertiges Wirtschaftsgut und wird direkt abgeschrieben."
+  }, {
+    "id" : 2,
+    "account" : "4855",
+    "confidence" : 90,
+    "reason" : "Stühle unter der GWG-Grenze sind geringwertige Wirtschaftsgüter und werden sofort abgeschrieben."
+  } ]
+}

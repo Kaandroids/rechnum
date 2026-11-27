@@ -1,0 +1,13 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "0420",
+    "confidence" : 90,
+    "reason" : "Bürostühle über 800 Euro Anschaffungskosten sind in der Büroeinrichtung als Anlagevermögen zu aktivieren."
+  }, {
+    "id" : 2,
+    "account" : null,
+    "confidence" : 0,
+    "reason" : "Keines der Kandidatenkonten passt für Anschaffungsnebenkosten von Anlagegütern."
+  } ]
+}
