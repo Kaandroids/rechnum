@@ -1,4 +1,5 @@
-import { CATEGORIES, categoryApplies, categoryLabel, standardName } from './chart-format';
+import { categoryApplies, categoryLabel, standardName } from './chart-format';
+import { CATEGORIES } from './testing';
 
 describe('chart-format', () => {
   it('writes a standard as people write it', () => {
@@ -6,10 +7,10 @@ describe('chart-format', () => {
     expect(standardName('SKR04')).toBe('SKR 04');
   });
 
-  // rechnum's categories by their words and the invoices they are proposed for; one the client does not know by its
-  // code, and with nothing said of it.
+  // rechnum's categories by their words, and the invoices the chart says each is proposed for; one the client does not
+  // know by its code, and with nothing said of it.
   it('says each category and the invoices it applies to', () => {
-    expect(CATEGORIES.map(categoryLabel)).toEqual([
+    expect(CATEGORIES.map((each) => categoryLabel(each.code))).toEqual([
       'Expense',
       'Fixed assets',
       'Revenue',
@@ -21,18 +22,22 @@ describe('chart-format', () => {
       'Not for positions',
     ]);
     expect(categoryLabel('TRAVEL')).toBe('TRAVEL');
-    expect(categoryApplies('EXPENSE')).toBe(
-      'Proposed for incoming invoices: invoice, final invoice, receipt.',
+    const [expense, fixedAssets, , , prepaymentsReceived, reductionsReceived, , other, none] =
+      CATEGORIES;
+    expect(categoryApplies(expense)).toBe(
+      'Proposed for incoming invoices: invoice, final invoice, receipt, self-billing credit note.',
     );
-    expect(categoryApplies('PREPAYMENT_RECEIVED')).toBe(
-      'Proposed for outgoing invoices: advance and partial payment invoice.',
+    expect(categoryApplies(fixedAssets)).toContain(
+      'advance payment invoice, partial payment invoice',
     );
-    expect(categoryApplies('REDUCTION_RECEIVED')).toBe(
-      'Proposed for incoming invoices: invoice correction, credit note.',
+    expect(categoryApplies(prepaymentsReceived)).toBe(
+      'Proposed for outgoing invoices: advance payment invoice, partial payment invoice.',
     );
-    expect(categoryApplies('NOT_FOR_POSITIONS')).toContain('Never proposed for a position');
-    // Every category the page offers says where it applies.
-    expect(CATEGORIES.every((code) => categoryApplies(code) !== '')).toBe(true);
-    expect(categoryApplies('TRAVEL')).toBe('');
+    expect(categoryApplies(reductionsReceived)).toBe(
+      'Proposed for incoming invoices: invoice correction.',
+    );
+    expect(categoryApplies(other)).toContain('Proposed for incoming and outgoing invoices:');
+    expect(categoryApplies(none)).toContain('Never proposed for a position');
+    expect(categoryApplies(undefined)).toBe('');
   });
 });

@@ -19,6 +19,7 @@ describe('ChartView', () => {
 
   async function standard(permissions = OWNER, inUse: object = { chart: 'SKR03' }) {
     const opened = await renderPage(ChartView, permissions, { chart: 'SKR03' });
+    opened.http.expectOne(CHARTS).flush(charts());
     opened.http.expectOne(`${CHARTS}/standards/SKR03/accounts`).flush(ACCOUNTS);
     opened.http.expectOne(CHART_IN_USE).flush(inUse);
     await settle(opened.fixture);
@@ -82,7 +83,7 @@ describe('ChartView', () => {
     expect(details).toContain('Papier, Toner');
     expect(details).toContain('Drucker über 800 €');
     expect(details).toContain(
-      'Expense · Proposed for incoming invoices: invoice, final invoice, receipt.',
+      'Expense · Proposed for incoming invoices: invoice, final invoice, receipt, self-billing credit note.',
     );
     expect(details).toContain('From the standard SKR 03');
     line(fixture, '4930').click();
@@ -537,6 +538,7 @@ describe('ChartView', () => {
 
   it('says it when a standard cannot be loaded', async () => {
     const { fixture, http } = await renderPage(ChartView, OWNER, { chart: 'SKR03' });
+    http.expectOne(CHARTS).flush(charts());
     http
       .expectOne(`${CHARTS}/standards/SKR03/accounts`)
       .flush(null, { status: 500, statusText: 'Server Error' });
@@ -546,6 +548,7 @@ describe('ChartView', () => {
 
     button(fixture, 'Try again')!.click();
     await settle(fixture);
+    http.expectOne(CHARTS).flush(charts());
     http
       .expectOne(`${CHARTS}/standards/SKR03/accounts`)
       .flush(null, { status: 500, statusText: 'No' });
@@ -555,6 +558,7 @@ describe('ChartView', () => {
 
     button(fixture, 'Try again')!.click();
     await settle(fixture);
+    http.expectOne(CHARTS).flush(charts());
     http.expectOne(`${CHARTS}/standards/SKR03/accounts`).flush(ACCOUNTS);
     http.expectOne(CHART_IN_USE).flush({ chart: null });
     await settle(fixture);
@@ -585,7 +589,7 @@ describe('ChartView', () => {
     await settle(fixture);
     expect(dialog.textContent).toContain('Please give the name.');
     expect(dialog.textContent).toContain(
-      'Proposed for outgoing invoices: invoice, final invoice, receipt, credit note.',
+      'Proposed for outgoing invoices: invoice, final invoice, receipt, self-billing credit note.',
     );
     name.value = 'Ketten';
     name.dispatchEvent(new Event('input'));
