@@ -118,6 +118,7 @@ class InvoiceListing {
     private final JdbcClient jdbc;
     private final CurrentMember member;
     private final AccountAssignment assignment;
+    private final PositionAccounts positionAccounts;
     private final Accounts accounts;
     private final JsonMapper json;
     private final Clock clock;
@@ -127,9 +128,11 @@ class InvoiceListing {
             CurrentMember member,
             Accounts accounts,
             AccountAssignment assignment,
+            PositionAccounts positionAccounts,
             JsonMapper json,
             Clock clock) {
         this.assignment = assignment;
+        this.positionAccounts = positionAccounts;
         this.jdbc = jdbc;
         this.member = member;
         this.accounts = accounts;
@@ -320,7 +323,8 @@ class InvoiceListing {
                                 List.<ValueChange>of(),
                                 null,
                                 row.getBoolean("entered_by_hand"),
-                                AccountAssignment.State.NONE),
+                                AccountAssignment.State.NONE,
+                                List.<PositionAccounts.PositionAccount>of()),
                         row.getObject("checked_at", OffsetDateTime.class),
                         row.getObject("checked_by", UUID.class)))
                 .optional()
@@ -350,7 +354,8 @@ class InvoiceListing {
                                     member.organizationId(),
                                     detail.documentId(),
                                     detail.status(),
-                                    found.checkedAt() != null));
+                                    found.checkedAt() != null),
+                            positionAccounts.of(detail.id()));
                 })
                 .orElseThrow(InvoiceNotFoundException::new);
     }
@@ -631,6 +636,7 @@ class InvoiceListing {
      * @param checked who checked it and when; null while it is not checked (ADR 0046)
      * @param enteredByHand whether a person entered it, as the analysis could not read its document (ADR 0049)
      * @param accountAssignment where the assignment of its positions' accounts stands (ADR 0053)
+     * @param accounts the account of each position that has one for what it says now, by place
      */
     record InvoiceDetail(
             UUID id,
@@ -648,7 +654,8 @@ class InvoiceListing {
             List<ValueChange> changes,
             @Schema(types = {"object", "null"}) @Nullable Check checked,
             boolean enteredByHand,
-            AccountAssignment.State accountAssignment) {}
+            AccountAssignment.State accountAssignment,
+            List<PositionAccounts.PositionAccount> accounts) {}
 
     /**
      * A value a rule computed from others (ADR 0050), such as the tax in a gross amount; it has no confidence.

@@ -1,0 +1,47 @@
+package de.rechnum.analysis;
+
+import de.rechnum.invoice.PositionAccounts;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * What an account assignment leaves behind (ADR 0053): each position's chosen account, given to the invoice, which
+ * takes it only for a position that still stands as the run took it.
+ */
+@Component
+class AccountsOutcome implements AnalysisWorker.RunEnd {
+
+    private final PositionAccounts accounts;
+    private final JsonMapper json;
+
+    AccountsOutcome(PositionAccounts accounts, JsonMapper json) {
+        this.accounts = accounts;
+        this.json = json;
+    }
+
+    @Override
+    public void record(UUID organizationId, UUID runId, UUID documentId, Map<String, JsonNode> given) {
+        var choices = given.get(AccountChoosing.ID);
+        if (choices == null) {
+            return;
+        }
+        var taken = json.treeToValue(given.get("take"), InvoiceTaking.Taken.class);
+        var parts = new HashMap<Integer, Map<String, String>>();
+        taken.positions().forEach(position -> parts.put(position.place(), position.parts()));
+        var chosen = json.treeToValue(choices, AccountChoosing.Choices.class).positions().stream()
+                .map(one -> new PositionAccounts.Chosen(
+                        one.place(),
+                        parts.get(one.place()),
+                        one.account(),
+                        one.confidence(),
+                        one.reason(),
+                        one.outsideCandidates(),
+                        one.inChart()))
+                .toList();
+        accounts.assign(organizationId, documentId, runId, chosen);
+    }
+}
