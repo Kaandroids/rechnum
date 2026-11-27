@@ -1,6 +1,6 @@
 # 0053. Assigning accounts to an invoice's positions
 
-- Status: Accepted
+- Status: Accepted; it runs for every organization since [0058](0058-every-organization-books-with-a-chart.md)
 - Date: 2026-11-26
 
 ## Context
@@ -12,7 +12,7 @@ An organization books each position of an invoice to an account of its chart of 
 **When it runs**
 
 - On an invoice the first pipeline recorded, once no reading doubt is left or a person continued despite one (#433). Again for a position a person changed or added. The invoice shows "Wird kontiert" while it runs.
-- Without a chart of accounts chosen (#445) it does not run, and the invoice says where to choose one; accounts are then not required, and the invoice can be checked without them.
+- Every organization books with a chart (ADR 0058, which replaced "without a chart of accounts chosen (#445) it does not run"): rechnum's SKR 03 until it chooses another.
 - **Until rechnum knows an invoice's direction,** every invoice is taken as incoming, as the tax case already does (ADR 0050). The direction comes with the check whether an invoice is addressed to the organization (#443); outgoing invoices are assigned after that.
 - **A late answer is not applied.** Each run records the invoice's and each position's state it started from. Its result is applied to a position only if the invoice is not checked and the position is unchanged since; an account a person chose is never overwritten. Otherwise the result is kept for tracing and dropped, and a newer run, if any, decides.
 
@@ -30,7 +30,7 @@ An organization books each position of an invoice to an account of its chart of 
 
 - The invoice window lists each position in one line: mark, description, account, booking key ("A" on an automatic account), net. Opened, it shows the details; "Warum?" shows the description, the reason and the candidates as numbers with their confidence, so a person sees what the model thought. "Bearbeiten" changes the position, its account and its booking key in one dialog; "Entfernen" asks first; "+" adds a position.
 - An account a person chose stands and is what learning uses; a position changed without a chosen account gets a new proposal.
-- **No step of its own to confirm:** checking the invoice ("Als geprüft markieren", ADR 0046) takes its accounts as they are, and is possible once no position needs action. This adds a condition to checking an invoice of an organization with a chart of accounts.
+- **No step of its own to confirm:** checking the invoice ("Als geprüft markieren", ADR 0046) takes its accounts as they are, and is possible once no position needs action. This adds a condition to checking an invoice.
 
 ## Consequences
 
