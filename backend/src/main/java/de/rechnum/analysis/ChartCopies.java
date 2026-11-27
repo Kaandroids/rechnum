@@ -178,12 +178,32 @@ class ChartCopies {
      */
     @Transactional(readOnly = true)
     List<ChartAccount> copyAccounts(UUID id) {
-        var copy = held(id);
+        return accountsOf(member.organizationId(), held(id));
+    }
+
+    /**
+     * A copy's accounts as {@link #copyAccounts} gives them, of the given organization in the caller's transaction, as
+     * the analysis reads them.
+     *
+     * @return none for a copy the organization does not have
+     */
+    List<ChartAccount> accountsOf(UUID organizationId, UUID copyId) {
+        return jdbc.sql("select name, standard from chart_copies where tenant_id = ? and id = ?")
+                .params(organizationId, copyId)
+                .query((row, number) ->
+                        new Held(copyId, row.getString("name"), Chart.valueOf(row.getString("standard"))))
+                .optional()
+                .map(copy -> accountsOf(organizationId, copy))
+                .orElse(List.of());
+    }
+
+    private List<ChartAccount> accountsOf(UUID organizationId, Held copy) {
+        var id = copy.id();
         var differences = new LinkedHashMap<String, Difference>();
         jdbc.sql("""
                         select number, name, category, description, fits_for, not_for, own, unused
                         from chart_copy_accounts where tenant_id = ? and copy_id = ?""")
-                .params(member.organizationId(), id)
+                .params(organizationId, id)
                 .query((row, number) -> Map.entry(row.getString("number"), difference(row)))
                 .list()
                 .forEach(entry -> differences.put(entry.getKey(), entry.getValue()));
