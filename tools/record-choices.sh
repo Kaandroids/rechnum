@@ -13,7 +13,7 @@ cd "$(dirname "$0")/../backend"
 output=$(mktemp)
 trap 'rm -f "$output"' EXIT
 if RECHNUM_RECORD_CHOICES="${RECHNUM_ASK_PROJECT:-rechnum}" ./mvnw -q test -Djacoco.skip=true -Dtest=RecordChoices > "$output" 2>&1; then
-    grep -E '^RECORDED ' "$output" | sed -E 's/^RECORDED //'
+    grep -E '^(RECORDED|SKIPPED) ' "$output"
 else
     grep -vE '^\{"time"' "$output" | tail -40 >&2
     echo "The choices were not recorded." >&2

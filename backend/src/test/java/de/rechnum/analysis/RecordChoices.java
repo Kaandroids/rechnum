@@ -91,7 +91,8 @@ class RecordChoices {
                 var hash = RecordedModel.sha256(bytes);
                 // Only a sample whose positions call C read reaches a choice, and only once.
                 if (!seen.add(hash)
-                        || !Files.exists(Path.of("src/main/resources/analysis/recorded/call-c-v1/" + hash + ".json"))) {
+                        || !Files.exists(Path.of("src/main/resources/analysis/recorded/%s-v%d/%s.json"
+                                .formatted(PositionReading.PROMPT, PositionReading.VERSION, hash)))) {
                     continue;
                 }
                 // An organization of its own for each: no sample repeats another's invoice.
@@ -100,10 +101,38 @@ class RecordChoices {
                 worker.work();
                 var candidates = output(document, "candidates");
                 if (candidates == null) {
+                    var runs = superuser
+                            .sql("select status from analysis_runs where document_id = ? and pipeline = 'ACCOUNTS'")
+                            .param(document)
+                            .query(String.class)
+                            .list();
+                    // A sample not taken as an invoice, such as one in another currency, has no assignment to record.
+                    if (runs.isEmpty()) {
+                        System.out.printf("SKIPPED %s: no account assignment%n", file.getFileName());
+                        continue;
+                    }
+                    var failed = superuser
+                            .sql("""
+                                    select s.step || ': ' || coalesce(s.error, '') from analysis_steps s
+                                    join analysis_runs r on r.id = s.run_id
+                                    where r.document_id = ? and r.pipeline = 'ACCOUNTS' and s.status = 'FAILED'""")
+                            .param(document)
+                            .query(String.class)
+                            .list();
+                    // Shown, never skipped unseen: a step before the choice has no recorded answer for the sample.
+                    System.out.printf(
+                            "SKIPPED %s: the account assignment ended %s before its candidates, %s%n",
+                            file.getFileName(),
+                            runs,
+                            failed.stream()
+                                    .map(line -> line.lines().findFirst().orElse(""))
+                                    .toList());
                     continue;
                 }
                 var taken = json.treeToValue(output(document, "take"), InvoiceTaking.Taken.class);
-                for (var call : AccountChoosing.calls(taken, output(document, "describe"), candidates, accounts)) {
+                var described = json.treeToValue(output(document, "describe"), PositionDescribing.Descriptions.class);
+                var found = json.treeToValue(candidates, CandidateSearch.Found.class);
+                for (var call : AccountChoosing.calls(taken, described, found, accounts)) {
                     var question = choosing.question(call, taken);
                     var answer = model.ask(question);
                     if (!ModelAnswer.COMPLETE.equals(answer.finishReason())) {
@@ -111,7 +140,7 @@ class RecordChoices {
                     }
                     var read = json.readTree(answer.text());
                     // Checked as the run checks it: an answer the run would refuse is not recorded.
-                    AccountChoosing.chosen(read, call);
+                    AccountChoosing.chosen(read, call, accounts.keySet());
                     var recording = Path.of("src/main/resources/analysis/recorded/%s-v%d/%s.json"
                             .formatted(
                                     question.prompt(),
