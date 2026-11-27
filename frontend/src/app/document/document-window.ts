@@ -1175,6 +1175,7 @@ export class DocumentWindow {
       changes: [],
       computed: [],
       accountAssignment: 'NONE',
+      accounts: [],
       enteredByHand: true,
     };
     return valueGroups(empty, this.locale)
