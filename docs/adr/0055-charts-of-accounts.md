@@ -1,6 +1,6 @@
 # 0055. Charts of accounts: rechnum's standard and each organization's copy
 
-- Status: Accepted
+- Status: Accepted; the standard rebuilt on DATEV's chart and its categories replaced by [0057](0057-skr03-from-datevs-chart.md)
 - Date: 2026-11-26
 
 ## Context

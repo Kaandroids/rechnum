@@ -62,5 +62,6 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0052](0052-call-c-reads-the-positions.md) | Call C reads the positions | Accepted |
 | [0053](0053-assigning-accounts.md) | Assigning accounts to an invoice's positions | Accepted |
 | [0054](0054-embeddings-and-vector-search.md) | Embeddings and vector search | Accepted |
-| [0055](0055-charts-of-accounts.md) | Charts of accounts: rechnum's standard and each organization's copy | Accepted |
+| [0055](0055-charts-of-accounts.md) | Charts of accounts: rechnum's standard and each organization's copy | Accepted, the standard rebuilt on DATEV's chart and its categories replaced by 0057 |
 | [0056](0056-the-second-pipelines-runs.md) | The second pipeline's runs | Accepted |
+| [0057](0057-skr03-from-datevs-chart.md) | rechnum's SKR 03 from DATEV's chart, in nine categories | Accepted |
