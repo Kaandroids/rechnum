@@ -36,9 +36,9 @@ class PositionDescribing implements AnalysisStep {
     /** The most positions one call describes (ADR 0053); more go in further calls. */
     static final int MOST_PER_CALL = 30;
 
-    // What of a position is sent: what it is, and what tells an asset from a cost. Not its quantity or rate, which say
-    // nothing of its account and would describe the same thing twice.
-    private static final List<String> PARTS = List.of("description", "unit", "unitPrice", "amount");
+    // What of a position is sent: what it is, and what tells an asset from a cost, which goes by the net price of one
+    // item (ADR 0053). Not its VAT rate, which says nothing of its account.
+    private static final List<String> PARTS = List.of("description", "quantity", "unit", "unitPrice", "amount");
 
     private final ModelCalls model;
     private final StandardCharts charts;
@@ -93,8 +93,9 @@ class PositionDescribing implements AnalysisStep {
 
     /**
      * The positions to describe, in calls of at most {@link #MOST_PER_CALL}: those that send the same are one item,
-     * described once (ADR 0053). A position without a description is not described: nothing says what it is, and a
-     * person enters its account.
+     * described once (ADR 0053). The same description with another quantity or price is another item, as the price of
+     * one item may tell an asset from a cost. A position without a description is not described: nothing says what it
+     * is, and a person enters its account.
      */
     static List<Call> calls(InvoiceTaking.Taken taken) {
         var items = new LinkedHashMap<Map<String, String>, List<Integer>>();
@@ -115,22 +116,22 @@ class PositionDescribing implements AnalysisStep {
                 .toList();
         var calls = new ArrayList<Call>();
         for (var from = 0; from < all.size(); from += MOST_PER_CALL) {
-            var mine = all.subList(from, Math.min(from + MOST_PER_CALL, all.size()));
+            var to = Math.min(from + MOST_PER_CALL, all.size());
             var others = new ArrayList<String>();
-            for (var item : all) {
-                if (!mine.contains(item)) {
-                    others.add(item.parts().get("description"));
+            for (var index = 0; index < all.size(); index++) {
+                if (index < from || index >= to) {
+                    others.add(all.get(index).parts().get("description"));
                 }
             }
-            calls.add(new Call(mine, others));
+            calls.add(new Call(all.subList(from, to), others));
         }
         return calls;
     }
 
     /**
-     * The question of one call. Its answer is recorded by the positions and the categories alone, so a sample is
-     * described the same with the recorded model whatever the organization's lines of business or a corrected
-     * counterparty.
+     * The question of one call. Its answer is recorded by what the sample's positions and rechnum's categories give it,
+     * so a sample is described the same with the recorded model whatever the organization's lines of business or a
+     * corrected counterparty.
      */
     ModelQuestion question(Call call, InvoiceTaking.Taken taken, List<StandardChart.Category> categories) {
         var positions = new ArrayList<Map<String, Object>>();
@@ -140,19 +141,20 @@ class PositionDescribing implements AnalysisStep {
             position.putAll(call.items().get(index).parts());
             positions.add(position);
         }
-        var described = new LinkedHashMap<String, Object>();
+        var described = new LinkedHashMap<String, @Nullable Object>();
         described.put(
                 "categories",
                 // In a fixed order, as all of it: the same input is always the same text, and is recorded as one.
                 categories.stream()
                         .map(category -> new Offered(category.code(), category.name()))
                         .toList());
+        described.put("amountsAre", taken.amountsAre());
         described.put("positions", positions);
         described.put("otherPositions", call.others());
         var invoice = new LinkedHashMap<String, @Nullable Object>();
         invoice.put("direction", taken.direction());
         invoice.put("counterparty", taken.counterparty());
-        var input = new LinkedHashMap<String, Object>();
+        var input = new LinkedHashMap<String, @Nullable Object>();
         input.put("invoice", invoice);
         input.put("organization", Map.of("linesOfBusiness", lines(taken.linesOfBusiness())));
         input.putAll(described);
@@ -237,7 +239,7 @@ class PositionDescribing implements AnalysisStep {
     /**
      * Positions that send the same, described once.
      *
-     * @param parts as sent, by {@link #PARTS}
+     * @param parts as sent, by {@link #PARTS}; values as data, such as {@code 899.00}
      * @param places of the positions that send them
      */
     record Item(Map<String, String> parts, List<Integer> places) {}
