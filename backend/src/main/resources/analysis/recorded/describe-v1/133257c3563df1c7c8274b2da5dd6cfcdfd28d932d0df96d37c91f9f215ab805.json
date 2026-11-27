@@ -1,7 +1,0 @@
-{
-  "positions" : [ {
-    "id" : 1,
-    "description" : "Fahrkarte für eine Zugfahrt im Rahmen einer Geschäftsreise. Dies stellt eine Reisekosten-Ausgabe für Fahrtkosten dar.",
-    "category" : "EXPENSE"
-  } ]
-}
