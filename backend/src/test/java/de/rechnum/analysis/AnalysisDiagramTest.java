@@ -13,29 +13,35 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 
 /**
- * Keeps the committed page of the analysis flow in step with the steps in the code (#361). Run with
- * {@code -Danalysis.diagram.update=true} to rewrite it.
+ * Keeps the committed pages of the pipelines in step with the steps in the code (#361). Run with
+ * {@code -Danalysis.diagram.update=true} to rewrite them.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class AnalysisDiagramTest {
 
-    private static final Path PAGE = Path.of("../docs/flows/analysis.md");
+    @Autowired
+    private AnalysisPipeline documentPipeline;
 
     @Autowired
-    private AnalysisPipeline pipeline;
+    private AnalysisPipeline accountsPipeline;
 
     @Test
-    void committedPageMatchesTheSteps() throws IOException {
+    void committedPagesMatchTheSteps() throws IOException {
+        matches(documentPipeline, Path.of("../docs/flows/analysis.md"));
+        matches(accountsPipeline, Path.of("../docs/flows/account-assignment.md"));
+    }
+
+    private static void matches(AnalysisPipeline pipeline, Path committed) throws IOException {
         var page = AnalysisDiagram.of(pipeline);
 
         if (Boolean.getBoolean("analysis.diagram.update")) {
-            Files.writeString(PAGE, page);
+            Files.writeString(committed, page);
         }
 
-        assertThat(PAGE)
-                .as("docs/flows/analysis.md is out of date, run " + AnalysisDiagram.UPDATE)
+        assertThat(committed)
+                .as(committed + " is out of date, run " + AnalysisDiagram.UPDATE)
                 .hasContent(page);
     }
 }

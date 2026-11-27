@@ -14,6 +14,7 @@ function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): 
     values,
     changes: [],
     computed: [],
+    accountAssignment: 'NONE',
     enteredByHand: false,
     ...details,
   };

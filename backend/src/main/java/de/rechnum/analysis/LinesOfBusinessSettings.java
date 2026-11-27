@@ -107,7 +107,8 @@ class LinesOfBusinessSettings {
         return next;
     }
 
-    private LinesOfBusiness read(UUID organizationId) {
+    /** In the caller's transaction and in the given organization. */
+    LinesOfBusiness read(UUID organizationId) {
         var main = new Integer[] {null};
         var lines = jdbc.sql("""
                         select code, own, main from organization_lines_of_business

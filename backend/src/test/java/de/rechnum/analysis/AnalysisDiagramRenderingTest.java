@@ -10,16 +10,31 @@ class AnalysisDiagramRenderingTest {
 
     @Test
     void drawsTheStepsInOrderWithTheirKindAndListsWhatTheyNeedAndGive() {
-        var page = AnalysisDiagram.of(new AnalysisPipeline(List.of(
-                step("inspect", 2, Kind.CODE, "Reads the file's text.", List.of(), List.of("page texts", "page count")),
-                step("read", 1, Kind.AI, "Asks for the \"kind\" | parties.", List.of("inspect"), List.of("kind")),
-                step(
-                        "register",
-                        3,
-                        Kind.EXTERNAL_SERVICE,
-                        "Looks the VAT id up.",
-                        List.of("inspect", "read"),
-                        List.of()))));
+        var page = AnalysisDiagram.of(new AnalysisPipeline(
+                AnalysisPipeline.Kind.DOCUMENT,
+                List.of(
+                        step(
+                                "inspect",
+                                2,
+                                Kind.CODE,
+                                "Reads the file's text.",
+                                List.of(),
+                                List.of("page texts", "page count")),
+                        step(
+                                "read",
+                                1,
+                                Kind.AI,
+                                "Asks for the \"kind\" | parties.",
+                                List.of("inspect"),
+                                List.of("kind")),
+                        step(
+                                "register",
+                                3,
+                                Kind.EXTERNAL_SERVICE,
+                                "Looks the VAT id up.",
+                                List.of("inspect", "read"),
+                                List.of())),
+                (organization, run, document, given) -> {}));
 
         assertThat(page)
                 .contains("queued --> step1\n")
@@ -73,7 +88,9 @@ class AnalysisDiagramRenderingTest {
         };
 
         var page = AnalysisDiagram.of(new AnalysisPipeline(
-                List.of(gate, step("amounts", 1, Kind.AI, "Reads the amounts.", List.of(), List.of()))));
+                AnalysisPipeline.Kind.DOCUMENT,
+                List.of(gate, step("amounts", 1, Kind.AI, "Reads the amounts.", List.of(), List.of())),
+                (organization, run, document, given) -> {}));
 
         assertThat(page)
                 // In quotes, so a bar or a bracket in the words does not end the label.
@@ -85,13 +102,16 @@ class AnalysisDiagramRenderingTest {
     // The page is written without being drawn: text that Mermaid or Markdown would read as markup must not break it.
     @Test
     void keepsTextThatLooksLikeMarkupFromBreakingThePage() {
-        var page = AnalysisDiagram.of(new AnalysisPipeline(List.of(step(
-                "gate",
-                1,
-                Kind.CODE,
-                "Stops when confidence<threshold,\n  see #343; then goes on.",
-                List.of(),
-                List.of("a<b\nor not")))));
+        var page = AnalysisDiagram.of(new AnalysisPipeline(
+                AnalysisPipeline.Kind.DOCUMENT,
+                List.of(step(
+                        "gate",
+                        1,
+                        Kind.CODE,
+                        "Stops when confidence<threshold,\n  see #343; then goes on.",
+                        List.of(),
+                        List.of("a<b\nor not"))),
+                (organization, run, document, given) -> {}));
 
         assertThat(page)
                 .contains("<br/>Stops when confidence#lt;threshold, see #35;343; then goes on.\"]:::code\n")
@@ -101,7 +121,8 @@ class AnalysisDiagramRenderingTest {
 
     @Test
     void saysSoWhenThereAreNoSteps() {
-        assertThat(AnalysisDiagram.of(new AnalysisPipeline(List.of())))
+        assertThat(AnalysisDiagram.of(new AnalysisPipeline(
+                        AnalysisPipeline.Kind.DOCUMENT, List.of(), (organization, run, document, given) -> {})))
                 .contains("queued --> done([Run done])\n")
                 .contains("There are no steps yet")
                 .doesNotContain("subgraph")

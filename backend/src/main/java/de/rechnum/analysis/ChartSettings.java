@@ -82,7 +82,8 @@ class ChartSettings {
         return after;
     }
 
-    private OrganizationChart inUse(UUID organizationId) {
+    /** The chart the organization uses, in the caller's transaction and in the given organization. */
+    OrganizationChart inUse(UUID organizationId) {
         return jdbc.sql("""
                         select o.chart, c.id, c.name from organization_charts o
                         left join chart_copies c on c.tenant_id = o.tenant_id and c.id = o.copy_id
@@ -111,6 +112,11 @@ class ChartSettings {
     record OrganizationChart(
             @Schema(types = {"string", "null"}) @Nullable Chart chart,
             @Schema(types = {"object", "null"}) @Nullable CopyInUse copy) {
+
+        /** Whether the organization chose one: until then no accounts are proposed (ADR 0053). */
+        boolean chosen() {
+            return chart != null || copy != null;
+        }
 
         // In the change log as a person reads it: the standard, or the copy's name in quotes.
         @Nullable

@@ -1,11 +1,15 @@
 package de.rechnum.analysis;
 
+import de.rechnum.analysis.AnalysisPipeline.Kind;
 import de.rechnum.audit.AuditEvent;
 import de.rechnum.document.DocumentDiscarded;
 import de.rechnum.document.DocumentDoubtCleared;
 import de.rechnum.document.DocumentRestored;
 import de.rechnum.document.DocumentTakenIn;
 import de.rechnum.document.Documents;
+import de.rechnum.invoice.InvoiceChanged;
+import de.rechnum.invoice.InvoiceStatus;
+import de.rechnum.invoice.Invoices;
 import de.rechnum.organization.CurrentMember;
 import de.rechnum.ratelimit.RateLimiter;
 import java.util.Map;
@@ -17,10 +21,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Starts and ends the runs of a document as the document changes (ADR 0039). Everything here happens in the transaction
- * of the change it follows: there is no document without its run, and no run that goes on for a document in the trash.
+ * Starts and ends the runs of a document as the document changes (ADR 0039), and those of the account assignment as its
+ * invoice changes (ADR 0053, 0056). Everything here happens in the transaction of the change it follows: there is no
+ * document without its run, and no run that goes on for a document in the trash.
  */
 @Component
 class AnalysisRuns {
@@ -30,14 +36,23 @@ class AnalysisRuns {
     private final CurrentMember member;
     private final ApplicationEventPublisher events;
     private final RateLimiter rateLimiter;
+    private final Invoices invoices;
+    private final ChartSettings charts;
+    private final JsonMapper json;
 
     AnalysisRuns(
             JdbcClient jdbc,
             Documents documents,
             CurrentMember member,
             ApplicationEventPublisher events,
-            RateLimiter rateLimiter) {
+            RateLimiter rateLimiter,
+            Invoices invoices,
+            ChartSettings charts,
+            JsonMapper json) {
+        this.json = json;
         this.rateLimiter = rateLimiter;
+        this.invoices = invoices;
+        this.charts = charts;
         this.jdbc = jdbc;
         this.documents = documents;
         this.member = member;
@@ -49,13 +64,14 @@ class AnalysisRuns {
         requireTransaction();
         // Most exact copies are discarded; reading them would be paid for nothing (ADR 0039).
         if (!document.exactCopy()) {
-            queue(document.organizationId(), document.documentId());
+            queue(document.organizationId(), document.documentId(), Kind.DOCUMENT);
         }
     }
 
     /**
-     * Cancels the document's run. Its place in the queue goes with it, so a worker in the middle of a step no longer
-     * holds the run: whatever the step gives afterwards, such as a model's late answer, is dropped (AnalysisWorker).
+     * Cancels the document's runs, the account assignment's too. Its place in the queue goes with it, so a worker in
+     * the middle of a step no longer holds the run: whatever the step gives afterwards, such as a model's late answer,
+     * is dropped (AnalysisWorker).
      */
     @EventListener
     void on(DocumentDiscarded document) {
@@ -65,13 +81,16 @@ class AnalysisRuns {
                 jdbc.sql("""
                         update analysis_runs set status = 'CANCELLED', finished_at = now()
                         where document_id = ? and status in ('QUEUED', 'RUNNING') returning id""").param(document.documentId()).query(UUID.class).list();
-        for (var run : cancelled) {
-            jdbc.sql("""
-                            update analysis_steps
-                            set status = 'FAILED', finished_at = now(), error = 'Cancelled: the document was put in the trash'
-                            where run_id = ? and status = 'RUNNING'""").param(run).update();
-            jdbc.sql("delete from analysis_queue where run_id = ?").param(run).update();
-        }
+        cancelled.forEach(run -> endCancelled(run, "Cancelled: the document was put in the trash"));
+    }
+
+    // Its steps and its place in the queue, after the run itself: the order the worker takes them in.
+    private void endCancelled(UUID run, String why) {
+        jdbc.sql(
+                        "update analysis_steps set status = 'FAILED', finished_at = now(), error = ? where run_id = ? and status = 'RUNNING'")
+                .params(why, run)
+                .update();
+        jdbc.sql("delete from analysis_queue where run_id = ?").param(run).update();
     }
 
     @EventListener
@@ -79,6 +98,13 @@ class AnalysisRuns {
         requireTransaction();
         if (!document.exactCopy()) {
             queueUnlessAnalysed(document.organizationId(), document.documentId());
+        }
+        // The trash cancelled its invoice's assignment too, which goes on as if the invoice were recorded now. Counted
+        // as
+        // a run started again, as a reading's is: trash and restore are no way around the limit.
+        var assignment = lastRun(document.documentId(), Kind.ACCOUNTS);
+        if (assignment != null && "CANCELLED".equals(assignment.status())) {
+            assign(document.organizationId(), document.documentId(), true);
         }
     }
 
@@ -88,6 +114,58 @@ class AnalysisRuns {
         // In the trash it waits for its restore, which queues it.
         if (!document.inTrash()) {
             queueUnlessAnalysed(document.organizationId(), document.documentId());
+        }
+    }
+
+    @EventListener
+    void on(InvoiceChanged invoice) {
+        requireTransaction();
+        assign(invoice.organizationId(), invoice.documentId(), false);
+    }
+
+    /**
+     * Brings the invoice's account assignment in line with the invoice as it now stands (ADR 0053, 0056). It runs for
+     * an invoice not checked, whose reading has no doubt, once the organization chose a chart; a run for another
+     * invoice than this one is cancelled, as its answers would be for what no longer stands, and one is queued for the
+     * invoice's inputs unless the last assignment had the same.
+     *
+     * @param again whether the run is counted as one started again
+     */
+    private void assign(UUID organizationId, UUID documentId, boolean again) {
+        var invoice = invoices.standing(organizationId, documentId).orElse(null);
+        var last = lastRun(documentId, Kind.ACCOUNTS);
+        var active = last != null && ("QUEUED".equals(last.status()) || "RUNNING".equals(last.status()));
+        // A checked invoice keeps its accounts as checked (ADR 0046). One whose reading has doubts waits for a person:
+        // no accounts for values that may be read wrong, and no calls paid for them (#433).
+        if (invoice == null
+                || invoice.checked()
+                || invoice.status() != InvoiceStatus.ANALYSED
+                || !charts.inUse(organizationId).chosen()) {
+            if (active) {
+                stop(last.id(), "Cancelled: the invoice is checked, or its reading has a doubt");
+            }
+            return;
+        }
+        var inputs = InvoiceTaking.hash(InvoiceTaking.inputs(invoice), json);
+        if (last != null && !"CANCELLED".equals(last.status()) && inputs.equals(last.inputsHash())) {
+            // The same positions, counterparty and tax case: a corrected date leaves the accounts as they are.
+            return;
+        }
+        if (again) {
+            rateLimiter.consume(AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION, organizationId.toString());
+        }
+        if (active) {
+            stop(last.id(), "Cancelled: a person changed what the accounts depend on");
+        }
+        queue(organizationId, documentId, Kind.ACCOUNTS, inputs);
+    }
+
+    private void stop(UUID run, String why) {
+        var cancelled = jdbc.sql("""
+                        update analysis_runs set status = 'CANCELLED', finished_at = now()
+                        where id = ? and status in ('QUEUED', 'RUNNING')""").param(run).update();
+        if (cancelled == 1) {
+            endCancelled(run, why);
         }
     }
 
@@ -109,7 +187,7 @@ class AnalysisRuns {
             // An exact copy is not analysed while it is in doubt (ADR 0039).
             throw new AnalysisStateException("The document is in doubt as a copy");
         }
-        var last = lastRun(documentId);
+        var last = lastRun(documentId, Kind.DOCUMENT);
         if (last == null || !"FAILED".equals(last.status())) {
             throw new AnalysisStateException("The analysis has not failed");
         }
@@ -146,7 +224,7 @@ class AnalysisRuns {
         if (document.inDoubt()) {
             throw new AnalysisStateException("The document is in doubt as a copy");
         }
-        var last = lastRun(documentId);
+        var last = lastRun(documentId, Kind.DOCUMENT);
         var stop = last == null || !"DONE".equals(last.status()) ? null : stopOf(last.id());
         if (stop == null) {
             throw new AnalysisStateException("The analysis did not stop the document as no invoice or a repeat");
@@ -188,9 +266,9 @@ class AnalysisRuns {
     // A document whose last run was cancelled, or that never had one, is analysed. One that was analysed, or failed,
     // stays as it is: its result holds, and a failed run is started again by a person.
     private void queueUnlessAnalysed(UUID organizationId, UUID documentId) {
-        var last = lastRun(documentId);
+        var last = lastRun(documentId, Kind.DOCUMENT);
         if (last == null) {
-            queue(organizationId, documentId);
+            queue(organizationId, documentId, Kind.DOCUMENT);
         } else if ("CANCELLED".equals(last.status())) {
             queueAfter(last, organizationId, documentId);
         }
@@ -204,7 +282,7 @@ class AnalysisRuns {
      */
     private UUID queueAfter(Run earlier, UUID organizationId, UUID documentId) {
         rateLimiter.consume(AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION, organizationId.toString());
-        var run = queue(organizationId, documentId);
+        var run = queue(organizationId, documentId, Kind.DOCUMENT);
         jdbc.sql("""
                         insert into analysis_steps
                             (tenant_id, run_id, step, step_version, status, attempt, started_at, finished_at, output)
@@ -213,20 +291,29 @@ class AnalysisRuns {
         return run;
     }
 
-    private @Nullable Run lastRun(UUID documentId) {
+    private @Nullable Run lastRun(UUID documentId, Kind pipeline) {
         return jdbc.sql("""
-                        select id, status, cannot_be_analysed from analysis_runs
-                        where document_id = ? order by created_at desc, id desc limit 1""")
-                .param(documentId)
+                        select id, status, cannot_be_analysed, inputs_hash from analysis_runs
+                        where document_id = ? and pipeline = ? order by created_at desc, id desc limit 1""")
+                .params(documentId, pipeline.name())
                 .query((row, number) -> new Run(
-                        row.getObject("id", UUID.class), row.getString("status"), row.getString("cannot_be_analysed")))
+                        row.getObject("id", UUID.class),
+                        row.getString("status"),
+                        row.getString("cannot_be_analysed"),
+                        row.getString("inputs_hash")))
                 .optional()
                 .orElse(null);
     }
 
-    private UUID queue(UUID organizationId, UUID documentId) {
-        var run = jdbc.sql("insert into analysis_runs (tenant_id, document_id) values (?, ?) returning id")
-                .params(organizationId, documentId)
+    private UUID queue(UUID organizationId, UUID documentId, Kind pipeline) {
+        return queue(organizationId, documentId, pipeline, null);
+    }
+
+    private UUID queue(UUID organizationId, UUID documentId, Kind pipeline, @Nullable String inputsHash) {
+        var run = jdbc.sql("""
+                        insert into analysis_runs (tenant_id, document_id, pipeline, inputs_hash) values (?, ?, ?, ?)
+                        returning id""")
+                .params(organizationId, documentId, pipeline.name(), inputsHash)
                 .query(UUID.class)
                 .single();
         jdbc.sql("insert into analysis_queue (run_id, organization_id) values (?, ?)")
@@ -242,5 +329,10 @@ class AnalysisRuns {
         }
     }
 
-    private record Run(UUID id, String status, @Nullable String cannotBeAnalysed) {}
+    /** @param inputsHash what of the invoice an assignment was queued for; null for a reading */
+    private record Run(
+            UUID id,
+            String status,
+            @Nullable String cannotBeAnalysed,
+            @Nullable String inputsHash) {}
 }

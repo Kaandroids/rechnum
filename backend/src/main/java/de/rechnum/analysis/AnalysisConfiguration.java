@@ -30,9 +30,9 @@ class AnalysisConfiguration {
         };
     }
 
-    // The order of a run (ADR 0039). The steps after these follow with their own issues.
+    // The order of a run that reads a document (ADR 0039).
     @Bean
-    AnalysisPipeline analysisPipeline(
+    AnalysisPipeline documentPipeline(
             FileInspection inspection,
             DocumentReading reading,
             Normalisation normalisation,
@@ -43,22 +43,34 @@ class AnalysisConfiguration {
             AmountNormalisation amountNormalisation,
             PositionReading positions,
             PositionNormalisation positionNormalisation,
-            Assessment assessment) {
+            Assessment assessment,
+            AnalysisOutcome outcome) {
         // The gate right after call A: a document that is no invoice is not worked any further. A repeated invoice is
         // found as soon as its values are data, before they are looked for on the page. Call B only after both, so a
         // document that gets no invoice costs no second call (ADR 0050). Call C after call B: its positions are checked
         // against call B's amounts (ADR 0052).
-        return new AnalysisPipeline(List.of(
-                inspection,
-                reading,
-                gate,
-                normalisation,
-                repetition,
-                amounts,
-                amountNormalisation,
-                positions,
-                positionNormalisation,
-                places,
-                assessment));
+        return new AnalysisPipeline(
+                AnalysisPipeline.Kind.DOCUMENT,
+                List.of(
+                        inspection,
+                        reading,
+                        gate,
+                        normalisation,
+                        repetition,
+                        amounts,
+                        amountNormalisation,
+                        positions,
+                        positionNormalisation,
+                        places,
+                        assessment),
+                outcome);
+    }
+
+    // The order of a run that assigns accounts to an invoice's positions (ADR 0053). The steps after taking the invoice
+    // follow with their own issues (#459-#462); until they do, a run leaves nothing behind.
+    @Bean
+    AnalysisPipeline accountsPipeline(InvoiceTaking taking) {
+        return new AnalysisPipeline(
+                AnalysisPipeline.Kind.ACCOUNTS, List.of(taking), (organization, run, document, given) -> {});
     }
 }

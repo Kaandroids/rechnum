@@ -63,3 +63,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0053](0053-assigning-accounts.md) | Assigning accounts to an invoice's positions | Accepted |
 | [0054](0054-embeddings-and-vector-search.md) | Embeddings and vector search | Accepted |
 | [0055](0055-charts-of-accounts.md) | Charts of accounts: rechnum's standard and each organization's copy | Accepted |
+| [0056](0056-the-second-pipelines-runs.md) | The second pipeline's runs | Accepted |

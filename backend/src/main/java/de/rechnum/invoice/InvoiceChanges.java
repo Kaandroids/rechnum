@@ -138,6 +138,7 @@ class InvoiceChanges {
                 new AuditEvent.Target("invoice", invoiceId),
                 before,
                 after));
+        events.publishEvent(new InvoiceChanged(organizationId, invoice.documentId()));
     }
 
     /**

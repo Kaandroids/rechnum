@@ -117,11 +117,19 @@ class InvoiceListing {
 
     private final JdbcClient jdbc;
     private final CurrentMember member;
+    private final AccountAssignment assignment;
     private final Accounts accounts;
     private final JsonMapper json;
     private final Clock clock;
 
-    InvoiceListing(JdbcClient jdbc, CurrentMember member, Accounts accounts, JsonMapper json, Clock clock) {
+    InvoiceListing(
+            JdbcClient jdbc,
+            CurrentMember member,
+            Accounts accounts,
+            AccountAssignment assignment,
+            JsonMapper json,
+            Clock clock) {
+        this.assignment = assignment;
         this.jdbc = jdbc;
         this.member = member;
         this.accounts = accounts;
@@ -311,7 +319,8 @@ class InvoiceListing {
                                 taxCase(row.getString("tax_case"), row.getString("tax_case_reasons")),
                                 List.<ValueChange>of(),
                                 null,
-                                row.getBoolean("entered_by_hand")),
+                                row.getBoolean("entered_by_hand"),
+                                AccountAssignment.State.NONE),
                         row.getObject("checked_at", OffsetDateTime.class),
                         row.getObject("checked_by", UUID.class)))
                 .optional()
@@ -336,7 +345,12 @@ class InvoiceListing {
                             found.checkedAt() == null || found.checkedBy() == null
                                     ? null
                                     : check(found.checkedBy(), found.checkedAt()),
-                            detail.enteredByHand());
+                            detail.enteredByHand(),
+                            assignment.of(
+                                    member.organizationId(),
+                                    detail.documentId(),
+                                    detail.status(),
+                                    found.checkedAt() != null));
                 })
                 .orElseThrow(InvoiceNotFoundException::new);
     }
@@ -616,6 +630,7 @@ class InvoiceListing {
      * @param changes each field's latest change by a person, if any (ADR 0045)
      * @param checked who checked it and when; null while it is not checked (ADR 0046)
      * @param enteredByHand whether a person entered it, as the analysis could not read its document (ADR 0049)
+     * @param accountAssignment where the assignment of its positions' accounts stands (ADR 0053)
      */
     record InvoiceDetail(
             UUID id,
@@ -632,7 +647,8 @@ class InvoiceListing {
             @Schema(types = {"object", "null"}) @Nullable TaxCaseHint taxCase,
             List<ValueChange> changes,
             @Schema(types = {"object", "null"}) @Nullable Check checked,
-            boolean enteredByHand) {}
+            boolean enteredByHand,
+            AccountAssignment.State accountAssignment) {}
 
     /**
      * A value a rule computed from others (ADR 0050), such as the tax in a gross amount; it has no confidence.

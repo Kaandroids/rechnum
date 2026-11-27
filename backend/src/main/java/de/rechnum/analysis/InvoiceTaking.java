@@ -1,0 +1,162 @@
+package de.rechnum.analysis;
+
+import de.rechnum.invoice.Invoices;
+import de.rechnum.tenancy.RowLevelSecurity;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The account assignment's first step (ADR 0053): the invoice as the run starts from it, with what of the organization
+ * the assignment depends on. A later step's answer is applied to a position only if the position still stands as taken
+ * here, so an answer that comes after a person's change is not applied.
+ */
+@Component
+class InvoiceTaking implements AnalysisStep {
+
+    // Until rechnum knows an invoice's direction, every invoice is incoming, as for the tax case (ADR 0050, 0053):
+    // its direction comes with the check whether it is addressed to the organization (#443).
+    static final String INCOMING = "INCOMING";
+
+    // A position's parts by their place in call C's list, as positions[2].amount (ADR 0052).
+    private static final Pattern PART = Pattern.compile("positions\\[(\\d+)]\\.(\\w+)");
+
+    private final Invoices invoices;
+    private final ChartSettings charts;
+    private final LinesOfBusinessSettings linesOfBusiness;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final TransactionTemplate transaction;
+
+    InvoiceTaking(
+            Invoices invoices,
+            ChartSettings charts,
+            LinesOfBusinessSettings linesOfBusiness,
+            RowLevelSecurity rowLevelSecurity,
+            TransactionTemplate transaction) {
+        this.invoices = invoices;
+        this.charts = charts;
+        this.linesOfBusiness = linesOfBusiness;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.transaction = transaction;
+    }
+
+    @Override
+    public String id() {
+        return "take";
+    }
+
+    @Override
+    public int version() {
+        return 1;
+    }
+
+    @Override
+    public StepDescription description() {
+        return new StepDescription(
+                StepDescription.Kind.CODE,
+                "Takes the invoice as it stands, with the chart in use and the lines of business",
+                List.of(),
+                List.of("positions by their place", "counterparty and tax case", "chart and lines of business"));
+    }
+
+    // It reads the invoice and the organization's settings, which change without the run.
+    @Override
+    public boolean givesTheSameForTheSameInput() {
+        return false;
+    }
+
+    @Override
+    public Object run(StepContext context) {
+        // One transaction for all of it: the invoice and the settings as they stood together.
+        return transaction.execute(status -> rowLevelSecurity.inTenant(context.organizationId(), () -> {
+            var invoice = invoices.standing(context.organizationId(), context.documentId())
+                    // Deleted with its document meanwhile, and the run with it: nothing of this attempt is kept.
+                    .orElseThrow(() -> new IllegalStateException("The invoice is gone"));
+            var chart = charts.inUse(context.organizationId());
+            if (!chart.chosen()) {
+                // A run starts only with a chart chosen, and a choice is changed, never taken back.
+                throw new IllegalStateException("The organization uses no chart of accounts");
+            }
+            var inputs = inputs(invoice);
+            return new Taken(
+                    invoice.id(),
+                    INCOMING,
+                    inputs.counterparty(),
+                    inputs.taxCase(),
+                    chart,
+                    linesOfBusiness.read(context.organizationId()),
+                    inputs.positions());
+        }));
+    }
+
+    /** What of the invoice its accounts depend on. */
+    static Inputs inputs(Invoices.Standing invoice) {
+        return new Inputs(invoice.values().get("sender.name"), invoice.taxCase(), positions(invoice.values()));
+    }
+
+    /**
+     * The hash a run is queued with: an invoice whose inputs hash the same as its last assignment's needs no new one.
+     * Its positions' parts are in their fields' order, so the same inputs are always the same text.
+     */
+    static String hash(Inputs inputs, JsonMapper json) {
+        try {
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256")
+                            .digest(json.writeValueAsString(inputs).getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Every Java platform has SHA-256", e);
+        }
+    }
+
+    /** Each position by its place, with its parts as data; a removed one has none and is not among them. */
+    private static List<Position> positions(Map<String, String> values) {
+        var positions = new TreeMap<Integer, Map<String, String>>();
+        values.forEach((field, value) -> {
+            var part = PART.matcher(field);
+            if (part.matches()) {
+                positions
+                        .computeIfAbsent(Integer.parseInt(part.group(1)), place -> new TreeMap<>())
+                        .put(part.group(2), value);
+            }
+        });
+        return positions.entrySet().stream()
+                .map(position -> new Position(position.getKey(), position.getValue()))
+                .toList();
+    }
+
+    /**
+     * What of an invoice its accounts depend on: its positions, the counterparty that learning goes by, and the tax
+     * case that sets the booking key (ADR 0053).
+     */
+    record Inputs(@Nullable String counterparty, @Nullable String taxCase, List<Position> positions) {}
+
+    /**
+     * @param direction {@value #INCOMING} until rechnum knows it
+     * @param counterparty the sender of an incoming invoice, by name; null if it is not on the document
+     * @param taxCase as TaxCases names it; null without call B's values
+     */
+    record Taken(
+            UUID invoice,
+            String direction,
+            @Nullable String counterparty,
+            @Nullable String taxCase,
+            ChartSettings.OrganizationChart chart,
+            LinesOfBusinessSettings.LinesOfBusiness linesOfBusiness,
+            List<Position> positions) {}
+
+    /**
+     * @param place in call C's list, which a person's corrections keep (ADR 0052)
+     * @param parts such as {@code description} and {@code amount}, as data
+     */
+    record Position(int place, Map<String, String> parts) {}
+}

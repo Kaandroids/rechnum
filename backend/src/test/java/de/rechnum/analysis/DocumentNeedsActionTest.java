@@ -144,9 +144,8 @@ class DocumentNeedsActionTest {
                         jdbc,
                         rowLevelSecurity,
                         transaction,
-                        new AnalysisPipeline(List.of(reading, gate)),
+                        List.of(new AnalysisPipeline(AnalysisPipeline.Kind.DOCUMENT, List.of(reading, gate), outcome)),
                         json,
-                        outcome,
                         documents)
                 .work();
 

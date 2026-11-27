@@ -5,12 +5,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -120,6 +122,7 @@ public class Invoices {
                 new AuditEvent.Target("invoice", id),
                 before,
                 after));
+        events.publishEvent(new InvoiceChanged(invoice.organizationId(), invoice.documentId()));
         return id;
     }
 
@@ -223,6 +226,52 @@ public class Invoices {
                 .query((row, number) -> corrections.put(row.getString("field"), row.getString("after_text")))
                 .list();
         return corrections;
+    }
+
+    /**
+     * A document's invoice as it stands, for the account assignment (ADR 0053): whether it is checked, how it is
+     * judged, its tax case and each value as data, a computed one too. Empty for a document without an invoice. In the
+     * caller's transaction and in the given organization.
+     */
+    public Optional<Standing> standing(UUID organizationId, UUID documentId) {
+        var invoice = jdbc.sql("""
+                        select id, status, checked_at is not null as checked, tax_case from invoices
+                        where tenant_id = ? and document_id = ?""")
+                .params(organizationId, documentId)
+                .query((row, number) -> new Standing(
+                        row.getObject("id", UUID.class),
+                        InvoiceStatus.valueOf(row.getString("status")),
+                        row.getBoolean("checked"),
+                        row.getString("tax_case"),
+                        Map.of()))
+                .optional();
+        return invoice.map(found -> {
+            var values = new TreeMap<String, String>();
+            jdbc.sql("""
+                            select field, value from invoice_fields
+                            where tenant_id = ? and invoice_id = ? and value is not null""")
+                    .params(organizationId, found.id())
+                    .query((row, number) -> values.put(row.getString("field"), row.getString("value")))
+                    .list();
+            return new Standing(found.id(), found.status(), found.checked(), found.taxCase(), values);
+        });
+    }
+
+    /**
+     * @param taxCase as TaxCases names it; null without call B's values
+     * @param values each value that can be read as data, by field, in the fields' order; a field missing is not on the
+     *     document, or cannot be read as what it should be
+     */
+    public record Standing(
+            UUID id,
+            InvoiceStatus status,
+            boolean checked,
+            @Nullable String taxCase,
+            Map<String, String> values) {
+
+        public Standing {
+            values = Collections.unmodifiableMap(new TreeMap<>(values));
+        }
     }
 
     /**

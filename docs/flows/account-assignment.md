@@ -1,0 +1,30 @@
+# Account assignment
+
+<!-- Generated. Do not edit: change the step, or the frame in AnalysisDiagram, then run `./mvnw test -Dtest=AnalysisDiagramTest -Danalysis.diagram.update=true` in `backend/`. -->
+
+How the positions of a recorded invoice get their accounts: the second pipeline (ADR 0053, 0056), whose runs the worker works as a document's. The steps, their order and their table are generated from what the steps declare in the code, and a test fails when they are out of date. The frame around them (how a run starts, ends and fails) is written by hand in `AnalysisDiagram`.
+
+```mermaid
+flowchart TD
+    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|no chart of accounts chosen,<br/>the reading has doubts, or the invoice is checked| none([No run])
+    judged -->|its last run had the same positions,<br/>counterparty and tax case| none
+    judged --> queued[Run queued<br/>in the invoice's transaction]
+    queued --> step1
+    subgraph steps ["Steps, each tried up to 3 times"]
+        step1["1 · take v1<br/>Takes the invoice as it stands, with the chart in use and the lines of business"]:::code
+    end
+    step1 --> done([Run done<br/>what its steps gave is kept with the run])
+    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
+    steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
+    queued -.->|the same| cancelled
+    cancelled -.->|the document is restored, the check taken back,<br/>the doubt cleared, or for what changed: a new run| queued
+    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d
+    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d
+    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d
+```
+
+Blue steps are rules in code, orange steps call a model, green steps call another service.
+
+| # | Step | Version | Kind | Does | Needs | Gives |
+|---|------|---------|------|------|-------|-------|
+| 1 | `take` | 1 | Code | Takes the invoice as it stands, with the chart in use and the lines of business | the invoice | positions by their place, counterparty and tax case, chart and lines of business |

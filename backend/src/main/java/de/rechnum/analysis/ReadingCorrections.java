@@ -96,7 +96,7 @@ class ReadingCorrections implements InvoiceJudge {
                         from analysis_runs r
                         left join analysis_steps gate on gate.run_id = r.id and gate.step = 'gate'
                             and gate.status = 'DONE'
-                        where r.tenant_id = ? and r.document_id = ?
+                        where r.tenant_id = ? and r.document_id = ? and r.pipeline = 'DOCUMENT'
                         order by r.created_at desc, r.id desc limit 1""")
                 .params(organizationId, documentId)
                 .query(Boolean.class)

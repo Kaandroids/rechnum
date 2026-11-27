@@ -556,9 +556,8 @@ class AnalysisLifecycleTest {
                 jdbc,
                 rowLevelSecurity,
                 transaction,
-                new AnalysisPipeline(List.of(steps)),
+                List.of(new AnalysisPipeline(AnalysisPipeline.Kind.DOCUMENT, List.of(steps), NOTHING_LEFT_BEHIND)),
                 json,
-                NOTHING_LEFT_BEHIND,
                 documents);
     }
 
