@@ -15,13 +15,11 @@ export interface Sentence {
   subject: string | null;
 }
 
-/** The steps of taking in a document that follow each other by themselves. */
-const INTAKE = new Set([
-  'document.uploaded',
-  'document.analysed',
-  'invoice.created',
-  'invoice.accounts_assigned',
-]);
+/** What rechnum does by itself with a document someone uploaded. */
+const INTAKE_STEPS = new Set(['document.analysed', 'invoice.created', 'invoice.accounts_assigned']);
+
+/** Uploads further apart than this were not taken in together. */
+const TOGETHER_MS = 10 * 60 * 1000;
 
 /** A line of the list: one entry, or the intake of several documents at once. */
 export type Line =
@@ -172,47 +170,70 @@ export function weighty(entry: AuditLogEntry): boolean {
 }
 
 /**
- * The entries as lines: the steps of taking in documents that one person uploaded together, and
- * that rechnum then read, made invoices of and assigned accounts for, as one line. Each entry stays
- * in it, to be shown one by one.
+ * The entries as lines: the uploads of one person that follow each other within ten minutes, with
+ * what rechnum then did with those documents by itself (read them, made invoices of them, assigned
+ * their accounts), as one line where its newest entry is. Each entry stays in it, to be shown one by
+ * one; every other entry is a line of its own, in the order of the list.
  */
 export function lines(entries: AuditLogEntry[]): Line[] {
+  const groups = uploadGroups(entries);
+  const bundleOf = new Map<AuditLogEntry, AuditLogEntry[]>();
+  for (const uploads of groups) {
+    const documents = new Set(uploads.map((upload) => upload.targetId));
+    const members = entries.filter(
+      (entry) =>
+        uploads.includes(entry) ||
+        (bySystem(entry) && INTAKE_STEPS.has(entry.action) && documents.has(documentOf(entry))),
+    );
+    members.forEach((member) => bundleOf.set(member, members));
+  }
   const result: Line[] = [];
-  let run: AuditLogEntry[] = [];
-  const flush = () => {
-    const uploads = run.filter((entry) => entry.action === 'document.uploaded');
-    if (uploads.length >= 2) {
-      // The list is newest first: the earliest upload began it.
-      const upload = uploads.at(-1)!;
-      result.push({ kind: 'bundle', key: `bundle-${upload.position}`, upload, entries: run });
-    } else {
-      run.forEach((entry) => result.push({ kind: 'entry', entry }));
-    }
-    run = [];
-  };
   for (const entry of entries) {
-    const first = run.find((each) => each.action === 'document.uploaded');
-    // People are told apart by their account: a deleted one has no address, nor can its uploads be
-    // told from another deleted account's, so each of them is a person of its own.
-    const fits =
-      INTAKE.has(entry.action) &&
-      (entry.action === 'document.uploaded'
-        ? !first || (!!first.actor?.userId && first.actor.userId === entry.actor?.userId)
-        : bySystem(entry));
-    if (fits) {
-      run.push(entry);
-    } else {
-      flush();
-      // Another person's upload may begin a bundle of its own.
-      if (entry.action === 'document.uploaded') {
-        run.push(entry);
-      } else {
-        result.push({ kind: 'entry', entry });
-      }
+    const members = bundleOf.get(entry);
+    if (!members) {
+      result.push({ kind: 'entry', entry });
+    } else if (members[0] === entry) {
+      // The list is newest first: the earliest upload began it.
+      const upload = members.filter((each) => each.action === 'document.uploaded').at(-1)!;
+      result.push({ kind: 'bundle', key: `bundle-${upload.position}`, upload, entries: members });
     }
   }
-  flush();
   return result;
+}
+
+/**
+ * The uploads taken in together, two or more each: one person's, each within ten minutes of the
+ * one before. People are told apart by their account; a deleted one has no address, nor can its
+ * uploads be told from another deleted account's, so each of them is a person of its own.
+ */
+function uploadGroups(entries: AuditLogEntry[]): AuditLogEntry[][] {
+  const groups: AuditLogEntry[][] = [];
+  const open = new Map<string, AuditLogEntry[]>();
+  for (const entry of entries) {
+    const person = entry.actor?.userId;
+    if (entry.action !== 'document.uploaded' || !entry.targetId || !person) {
+      continue;
+    }
+    const group = open.get(person);
+    const later = group?.at(-1);
+    if (
+      group &&
+      later &&
+      Date.parse(later.occurredAt) - Date.parse(entry.occurredAt) <= TOGETHER_MS
+    ) {
+      group.push(entry);
+    } else {
+      const started = [entry];
+      groups.push(started);
+      open.set(person, started);
+    }
+  }
+  return groups.filter((group) => group.length >= 2);
+}
+
+/** The document an entry of the intake is about: its target, or for an invoice its document. */
+function documentOf(entry: AuditLogEntry): string | null {
+  return (entry.action.startsWith('invoice.') ? entry.about?.documentId : entry.targetId) ?? null;
 }
 
 /** What rechnum did with the documents of a bundle, such as "5 read · 5 invoices made". */
