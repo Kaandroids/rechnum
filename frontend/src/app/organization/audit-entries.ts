@@ -191,12 +191,14 @@ export function lines(entries: AuditLogEntry[]): Line[] {
     run = [];
   };
   for (const entry of entries) {
-    const person = run.find((each) => !bySystem(each))?.actor?.email;
+    const first = run.find((each) => each.action === 'document.uploaded');
+    // People are told apart by their account: a deleted one has no address, nor can its uploads be
+    // told from another deleted account's, so each of them is a person of its own.
     const fits =
       INTAKE.has(entry.action) &&
-      (bySystem(entry) ||
-        (entry.action === 'document.uploaded' &&
-          (person === undefined || entry.actor?.email === person)));
+      (entry.action === 'document.uploaded'
+        ? !first || (!!first.actor?.userId && first.actor.userId === entry.actor?.userId)
+        : bySystem(entry));
     if (fits) {
       run.push(entry);
     } else {
