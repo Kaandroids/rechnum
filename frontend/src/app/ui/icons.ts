@@ -28,6 +28,7 @@ export const ICONS = {
   upload: 'M8 11V3.5M5 6.5L8 3.5l3 3M3 12.5h10',
   download: 'M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10',
   undo: 'M5.5 3L2.5 6l3 3M2.5 6h7a3.75 3.75 0 0 1 0 7.5H8',
+  edit: 'M10.5 2.5l3 3L6 13H3v-3zM9 4l3 3',
   zoomIn: 'M8 3v10M3 8h10',
   zoomOut: 'M3 8h10',
   fitWidth: 'M2 8h12M4.5 5.5L2 8l2.5 2.5M11.5 5.5L14 8l-2.5 2.5',
