@@ -166,8 +166,9 @@ public class AuditEntries {
         });
         writer.flush();
         var recorded = new LinkedHashMap<String, Object>();
-        if (filter.area() != null) {
-            recorded.put("area", filter.area());
+        if (!filter.areas().isEmpty()) {
+            // As the filter was given, comma-separated: an export of one area is recorded as before.
+            recorded.put("area", String.join(",", filter.areas()));
         }
         if (filter.actorId() != null) {
             recorded.put("actor", filter.actorId());
@@ -207,10 +208,10 @@ public class AuditEntries {
     }
 
     private static void where(Filter filter, StringBuilder sql, Map<String, Object> params) {
-        if (filter.area() != null) {
+        if (!filter.areas().isEmpty()) {
             // The area is the part of the action before the dot, such as "member" in "member.removed".
-            sql.append(" and split_part(action, '.', 1) = :area");
-            params.put("area", filter.area());
+            sql.append(" and split_part(action, '.', 1) in (:areas)");
+            params.put("areas", filter.areas());
         }
         if (filter.actorId() != null) {
             sql.append(" and actor_user_id = :actor");
@@ -268,9 +269,13 @@ public class AuditEntries {
      */
     public record Export(byte[] csv, @Nullable Long head) {}
 
-    /** Which entries to read; each part left out reads all. {@code until} is exclusive. */
+    /**
+     * Which entries to read; each part left out reads all. {@code until} is exclusive.
+     *
+     * @param areas the areas an entry may be in, any of them; empty for all
+     */
     public record Filter(
-            @Nullable String area,
+            List<String> areas,
             @Nullable UUID actorId,
             @Nullable Instant from,
             @Nullable Instant until) {}

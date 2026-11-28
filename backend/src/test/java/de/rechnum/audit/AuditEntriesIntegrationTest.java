@@ -7,6 +7,7 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.audit.AuditEntries.Filter;
 import de.rechnum.tenancy.RowLevelSecurity;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,6 +66,7 @@ class AuditEntriesIntegrationTest {
 
     private AuditEntries.Export export(UUID organization, UUID actor) {
         return transaction.execute(status -> rowLevelSecurity.inTenant(
-                organization, () -> entries.export(organization, new Filter(null, null, null, null), actor, "OWNER")));
+                organization,
+                () -> entries.export(organization, new Filter(List.of(), null, null, null), actor, "OWNER")));
     }
 }
