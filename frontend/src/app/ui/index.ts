@@ -19,6 +19,7 @@ export * from './segmented';
 export * from './select';
 export * from './skip-link';
 export * from './status';
+export * from './tag';
 export * from './textarea';
 export * from './toast';
 export * from './tooltip';
