@@ -377,4 +377,19 @@ describe('fieldName', () => {
     expect(fieldName('positions[0].unitPrice', 'en-US')).toBe('Position 1 · Unit price');
     expect(fieldName('example.future', 'en-US')).toBe('example.future');
   });
+
+  // The audit log names fields as it draws: the window's groups are laid out once per field.
+  it('builds the name of a field once', () => {
+    expect(fieldName('recipient.name', 'en-US')).toBe('Recipient · Name');
+    const localize = vi.spyOn(
+      globalThis as unknown as { $localize: typeof $localize },
+      '$localize',
+    );
+    try {
+      expect(fieldName('recipient.name', 'en-US')).toBe('Recipient · Name');
+      expect(localize).not.toHaveBeenCalled();
+    } finally {
+      localize.mockRestore();
+    }
+  });
 });
