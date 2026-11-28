@@ -59,7 +59,7 @@ sequenceDiagram
     Invoice->>Analysis: an account of the chart in use, not marked unused? (UsableAccounts)
     Analysis-->>Invoice: it, and whether it is automatic (else 422)
     Invoice->>Invoice: the key against the tax case:<br/>KEY_DOES_NOT_FIT where it does not fit, a check, not a refusal
-    Invoice->>DB: the position's account, key and doubts, by the person (chosen_by),<br/>for the position as it says now; audit entry invoice.account_chosen<br/>(accounts, keys and confidences before and after, no reasons)
+    Invoice->>DB: the position's account, key and doubts, by the person (chosen_by),<br/>for the position as it says now,<br/>audit entry invoice.account_chosen<br/>(accounts, keys and confidences before and after, no reasons)
     Invoice-->>Person: 200 with the invoice as it now is
     Note over Analysis,DB: an assignment's run that ends meanwhile waits for the lock,<br/>then leaves the person's account as it is
 ```
