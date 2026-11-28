@@ -452,7 +452,7 @@ interface Day {
                   <ui-icon
                     name="expand"
                     [size]="16"
-                    class="transition-transform"
+                    class="transition-transform motion-reduce:transition-none"
                     [class.rotate-180]="opened() === entry.position"
                   />
                 </button>
