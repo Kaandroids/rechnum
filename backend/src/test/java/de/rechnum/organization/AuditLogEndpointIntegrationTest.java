@@ -110,6 +110,23 @@ class AuditLogEndpointIntegrationTest {
         assertThat(actions(read(owner, "?from=2000-01-01T00:00:00Z"))).hasSize(3);
     }
 
+    // A tab of the page can show several areas at once, such as the members and their invitations.
+    @Test
+    void filtersBySeveralAreasAtOnce() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        var tobias = member(organization, Role.VIEWER, null, null);
+        changeRole(owner, tobias, Role.ACCOUNTANT);
+        invite(owner, "new-" + UUID.randomUUID() + "@example.com");
+        assertThat(export(owner, "?area=organization")).hasStatus(HttpStatus.OK);
+
+        assertThat(actions(read(owner, "?area=member,invitation")))
+                .containsExactly("invitation.created", "member.role_changed");
+        assertThat(actions(read(owner, "?area=audit_log,member")))
+                .containsExactly("audit_log.exported", "member.role_changed");
+        assertThat(actions(read(owner, "?area=document,chart"))).isEmpty();
+    }
+
     @Test
     void onlyOwnersAndAdminsReadTheLog() {
         var organization = organization();
@@ -178,6 +195,13 @@ class AuditLogEndpointIntegrationTest {
 
         assertThat(read(owner, "?size=101")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(read(owner, "?area=member%27--")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(read(owner, "?area=member,")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(read(owner, "?area=member,,invitation")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(read(owner, "?area=" + String.join(",", java.util.Collections.nCopies(10, "member"))))
+                .hasStatus(HttpStatus.OK);
+        assertThat(read(owner, "?area=" + String.join(",", java.util.Collections.nCopies(11, "member"))))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(export(owner, "?area=member,")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -349,6 +373,23 @@ class AuditLogEndpointIntegrationTest {
         var rows = csv(export(owner, "?area=invitation"));
 
         assertThat(rows.subList(1, rows.size())).extracting(row -> row.get(9)).containsExactly("invitation.created");
+    }
+
+    @Test
+    void exportsTheEntriesOfSeveralAreasAndRecordsThemAsGiven() throws Exception {
+        var organization = organization();
+        var owner = member(organization, Role.OWNER, null, null);
+        changeRole(owner, member(organization, Role.VIEWER, null, null), Role.ADMIN);
+        invite(owner, "new-" + UUID.randomUUID() + "@example.com");
+        assertThat(export(owner, "?area=organization")).hasStatus(HttpStatus.OK);
+
+        var rows = csv(export(owner, "?area=invitation,member"));
+
+        assertThat(rows.subList(1, rows.size()))
+                .extracting(row -> row.get(9))
+                .containsExactly("member.role_changed", "invitation.created");
+        Map<String, Object> newest = JsonPath.read(body(read(owner, "")), "$.entries[0]");
+        assertThat(((Map<?, ?>) newest.get("newValue")).get("area")).isEqualTo("invitation,member");
     }
 
     // Who exported which entries is itself recorded, before the file goes out (ADR 0028).
