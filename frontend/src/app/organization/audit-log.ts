@@ -17,6 +17,7 @@ import {
   LOCALE_ID,
   signal,
 } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
 import { firstValueFrom } from 'rxjs';
 import {
   AuditLogCheck,
@@ -38,17 +39,40 @@ import {
   UiFilterChip,
   UiFilterMenu,
   UiHeading,
+  UiIcon,
   UiSegment,
   UiSegmented,
 } from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
+import { openInvoiceWindow } from '../invoice/invoice-window';
+import {
+  About,
+  aboutOf,
+  aboutValues,
+  bookkeepingSentence,
+  bundleSteps,
+  bySystem,
+  Line,
+  lines,
+  Sentence,
+  statements,
+  weighty,
+} from './audit-entries';
 import { Organizations } from './organizations';
 import { roleLabel } from './roles';
 
-type Area = 'member' | 'invitation' | 'organization' | 'audit_log';
+/** The parts of the log, as tabs; each is one or more areas, the part of an action before the dot. */
+type Area = 'document' | 'invoice' | 'chart' | 'settings' | 'members';
 type Period = 'last-30-days' | 'this-year' | 'all';
 
-const AREAS: readonly Area[] = ['member', 'invitation', 'organization', 'audit_log'];
+const AREAS: readonly Area[] = ['document', 'invoice', 'chart', 'settings', 'members'];
+const AREA_PREFIXES: Record<Area, string> = {
+  document: 'document',
+  invoice: 'invoice',
+  chart: 'chart',
+  settings: 'organization,analysis,audit_log',
+  members: 'member,invitation',
+};
 const PAGE_SIZE = 50;
 // The choice of every person in the filter.
 const ANYONE = 'anyone';
@@ -97,7 +121,8 @@ const FIELD_ORDER = [
 /** A day of entries, as the list shows them. */
 interface Day {
   label: string;
-  entries: AuditLogEntry[];
+  count: string;
+  lines: Line[];
 }
 
 /**
@@ -117,6 +142,7 @@ interface Day {
     UiFilterChip,
     UiFilterMenu,
     UiHeading,
+    UiIcon,
     UiSegment,
     UiSegmented,
   ],
@@ -129,34 +155,39 @@ interface Day {
         <p class="text-muted" i18n>Only owners and administrators read the audit log.</p>
       </div>
     } @else {
-      <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex max-w-2xl min-w-0 flex-1 basis-80 flex-col gap-2">
           <h1 uiHeading i18n>Audit log</h1>
           <p class="text-muted" i18n>
-            Every change to {{ organizations.current()?.name }}, who made it and when. Entries
-            cannot be changed or deleted.
+            Who changed what in {{ organizations.current()?.name }}, and when. Entries cannot be
+            changed or deleted.
           </p>
         </div>
-        <div class="flex w-56 shrink-0 flex-col items-start gap-1 sm:items-end">
-          <button
-            uiButton="secondary"
-            type="button"
-            [attr.aria-disabled]="exporting() || null"
-            aria-describedby="export-hint"
-            (click)="export()"
-            i18n
-          >
-            Export
-          </button>
-          <!-- Values are written as they are, so that their checksums still match (ADR 0028). -->
-          <p id="export-hint" class="text-xs text-muted sm:text-right" i18n>
-            The entries shown, as a CSV file for audit tools. Import it rather than opening it by
-            double-click.
-          </p>
+        <div class="flex max-w-xs shrink-0 flex-col items-start gap-1.5 sm:items-end">
+          <div class="flex flex-wrap gap-2">
+            <button
+              uiButton="secondary"
+              type="button"
+              [attr.aria-disabled]="checking() || null"
+              (click)="runCheck()"
+              i18n
+            >
+              Check the chain
+            </button>
+            <button
+              uiButton="primary"
+              type="button"
+              [attr.aria-disabled]="exporting() || null"
+              (click)="export()"
+              i18n
+            >
+              Export
+            </button>
+          </div>
         </div>
       </div>
       <!-- There from the start, so what appears in it is read out. -->
-      <div aria-live="polite">
+      <div aria-live="polite" class="-mt-3 empty:hidden">
         @if (exporting()) {
           <p class="text-sm text-muted" i18n>Exporting…</p>
         } @else if (exportFailure(); as message) {
@@ -164,58 +195,47 @@ interface Day {
         }
       </div>
 
-      <div aria-live="polite">
-        <div
-          class="flex flex-wrap items-center gap-3 rounded-lg border p-4 text-sm"
-          [class]="checkClasses()"
-        >
-          <p class="min-w-60 flex-1">
-            @switch (checking() ? 'checking' : checkState()) {
-              @case ('checking') {
-                <ng-container i18n>Checking the entries…</ng-container>
-              }
-              @case ('consistent') {
-                <ng-container i18n
-                  >Consistent: every entry up to no. {{ check()?.checkedUpTo }} matches its checksum
-                  and the entry before it. Checked on
-                  {{ check()?.checkedAt | date: 'medium' }}.</ng-container
-                >
-              }
-              @case ('empty') {
-                <ng-container i18n>No entries to check yet.</ng-container>
-              }
-              @case ('broken') {
-                <span class="font-extrabold" i18n
-                  >Entry no. {{ check()?.firstBroken }} does not match its checksum or the entry
-                  before it.</span
-                >
-                <ng-container i18n>
-                  An entry was changed or removed outside rechnum. Checked on
-                  {{ check()?.checkedAt | date: 'medium' }}.</ng-container
-                >
-              }
-              @case ('failed') {
-                {{ checkFailure() }}
-              }
-              @default {
-                <ng-container i18n
-                  >Check whether every entry still matches its checksum and the entry before
-                  it.</ng-container
-                >
-              }
-            }
-          </p>
-          <button
-            uiButton="secondary"
-            size="small"
-            type="button"
-            [attr.aria-disabled]="checking() || null"
-            (click)="runCheck()"
-            i18n
-          >
-            Check now
-          </button>
-        </div>
+      <!-- One quiet line: a consistent chain is no proof that nothing changed (ADR 0027), so it gets
+           no green band; a broken one is an alert. -->
+      <div aria-live="polite" class="-mt-3">
+        @switch (checking() ? 'checking' : checkState()) {
+          @case ('checking') {
+            <p class="text-sm text-muted" i18n>Checking the entries…</p>
+          }
+          @case ('consistent') {
+            <p class="text-sm text-muted">
+              <span aria-hidden="true" class="text-success-mark">✓</span>
+              <ng-container i18n
+                >Consistent: every entry up to no. {{ check()?.checkedUpTo }} matches its checksum
+                and the entry before it. Checked on
+                {{ check()?.checkedAt | date: 'medium' }}.</ng-container
+              >
+            </p>
+          }
+          @case ('empty') {
+            <p class="text-sm text-muted" i18n>No entries to check yet.</p>
+          }
+          @case ('broken') {
+            <ui-alert>
+              <span class="font-extrabold" i18n
+                >Entry no. {{ check()?.firstBroken }} does not match its checksum or the entry
+                before it.</span
+              >
+              <ng-container i18n>
+                An entry was changed or removed outside rechnum. Checked on
+                {{ check()?.checkedAt | date: 'medium' }}.</ng-container
+              >
+            </ui-alert>
+          }
+          @case ('failed') {
+            <ui-alert>{{ checkFailure() }}</ui-alert>
+          }
+          @default {
+            <p class="text-sm text-muted" i18n>
+              Check whether every entry still matches its checksum and the entry before it.
+            </p>
+          }
+        }
       </div>
 
       <!-- The shared filter bar (#319, design canvas "Protokoll · Filterleiste"): the areas as
@@ -300,126 +320,272 @@ interface Day {
           @for (day of days; track day.label) {
             <div>
               <h3
-                class="border-t border-subtle bg-ground px-4 py-3.5 sm:px-8 font-mono text-xs tracking-widest text-muted uppercase first:border-t-0"
+                class="flex items-baseline gap-2 border-t border-subtle bg-ground px-4 py-3 text-sm font-bold first:border-t-0 sm:px-8"
               >
                 {{ day.label }}
+                <span class="font-normal text-muted">{{ day.count }}</span>
               </h3>
               <ol>
-                @for (entry of day.entries; track entry.position) {
-                  <li
-                    [id]="'entry-' + entry.position"
-                    tabindex="-1"
-                    class="flex flex-wrap items-start gap-4 border-t border-subtle px-4 py-4 sm:px-8"
-                    [class]="focusOutline"
-                  >
-                    <span class="w-13 shrink-0 pt-2 font-mono text-sm text-muted">{{
-                      entry.occurredAt | date: 'shortTime'
-                    }}</span>
-                    <span
-                      aria-hidden="true"
-                      class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold"
-                      [class]="
-                        hasAccount(entry)
-                          ? 'bg-subtle'
-                          : 'border border-dashed border-line-strong bg-surface text-muted'
-                      "
-                      >{{ letters(entry) }}</span
+                @for (
+                  line of day.lines;
+                  track line.kind === 'entry' ? line.entry.position : line.key
+                ) {
+                  @if (line.kind === 'entry') {
+                    <ng-container *ngTemplateOutlet="row; context: { $implicit: line.entry }" />
+                  } @else {
+                    <!-- Several documents taken in at once: one line, each entry kept inside it. -->
+                    <li
+                      [id]="line.key"
+                      tabindex="-1"
+                      class="border-t border-subtle px-4 py-3 sm:px-8"
+                      [class]="focusOutline"
                     >
-                    <div class="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-                      <span [id]="'sentence-' + entry.position" class="leading-snug"
-                        ><span class="font-extrabold">{{ actorName(entry) }}</span>
-                        {{ sentence(entry) }}</span
-                      >
-                      <span class="text-sm text-muted">{{ actorNote(entry) }}</span>
+                      <div class="flex items-start gap-3">
+                        <span class="w-12 shrink-0 pt-0.5 font-mono text-sm text-muted">{{
+                          line.upload.occurredAt | date: 'shortTime'
+                        }}</span>
+                        <ng-container
+                          *ngTemplateOutlet="avatar; context: { $implicit: line.upload }"
+                        />
+                        <div class="flex min-w-0 flex-1 flex-col gap-1">
+                          <p class="leading-snug">
+                            <span class="font-extrabold">{{ actorName(line.upload) }}</span>
+                            {{ ' '
+                            }}<ng-container i18n
+                              >uploaded
+                              <span class="font-bold">{{ uploads(line) }} documents</span
+                              >.</ng-container
+                            >
+                            <span class="text-sm whitespace-nowrap text-muted">
+                              · {{ bundleMeta(line) }}</span
+                            >
+                          </p>
+                          <p class="text-sm text-muted">
+                            <span class="font-bold text-ink">rechnum</span>
+                            · {{ bundleSteps(line.entries) }}
+                          </p>
+                          <button
+                            uiButton="text"
+                            size="small"
+                            type="button"
+                            class="self-start"
+                            [attr.aria-expanded]="unfolded().has(line.key)"
+                            [attr.aria-controls]="'within-' + line.key"
+                            (click)="unfold(line.key)"
+                          >
+                            @if (unfolded().has(line.key)) {
+                              <ng-container i18n>Hide the single entries</ng-container>
+                            } @else {
+                              <ng-container i18n
+                                >Show the {{ line.entries.length }} entries one by one</ng-container
+                              >
+                            }
+                          </button>
+                        </div>
+                      </div>
+                      @if (unfolded().has(line.key)) {
+                        <ol [id]="'within-' + line.key" class="mt-2 sm:ml-22">
+                          @for (entry of line.entries; track entry.position) {
+                            <ng-container *ngTemplateOutlet="row; context: { $implicit: entry }" />
+                          }
+                        </ol>
+                      }
+                    </li>
+                  }
+                }
+              </ol>
+            </div>
+          }
+          <ng-template #avatar let-entry>
+            @if (bySystem(entry)) {
+              <!-- rechnum itself: a square, as no person is. -->
+              <span
+                aria-hidden="true"
+                class="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink text-surface"
+                ><ui-icon name="check" [size]="14"
+              /></span>
+            } @else {
+              <span
+                aria-hidden="true"
+                class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold"
+                [class]="
+                  hasAccount(entry)
+                    ? 'bg-subtle'
+                    : 'border border-dashed border-line-strong bg-surface text-muted'
+                "
+                >{{ letters(entry) }}</span
+              >
+            }
+          </ng-template>
+          <ng-template #row let-entry>
+            @let said = sentence(entry);
+            <li
+              [id]="'entry-' + entry.position"
+              tabindex="-1"
+              class="border-t border-subtle px-4 py-3 sm:px-8"
+              [class]="focusOutline"
+              [class.shadow-[inset_3px_0_0_var(--color-attention-mark)]]="weighty(entry)"
+            >
+              <div class="flex items-start gap-3">
+                <span class="w-12 shrink-0 pt-0.5 font-mono text-sm text-muted">{{
+                  entry.occurredAt | date: 'shortTime'
+                }}</span>
+                <ng-container *ngTemplateOutlet="avatar; context: { $implicit: entry }" />
+                <p [id]="'sentence-' + entry.position" class="min-w-0 flex-1 leading-snug">
+                  <span class="font-extrabold">{{ actorName(entry) }}</span>
+                  {{ ' ' }}
+                  @if (said.subject && said.text.includes(said.subject)) {
+                    {{ said.text.slice(0, said.text.indexOf(said.subject))
+                    }}<span class="font-bold">{{ said.subject }}</span
+                    >{{ said.text.slice(said.text.indexOf(said.subject) + said.subject.length) }}
+                  } @else {
+                    {{ said.text }}
+                  }
+                  <span class="text-sm whitespace-nowrap text-muted"> · {{ meta(entry) }}</span>
+                </p>
+                <button
+                  uiButton="icon"
+                  size="small"
+                  type="button"
+                  [attr.aria-expanded]="opened() === entry.position"
+                  [attr.aria-controls]="
+                    opened() === entry.position ? 'details-' + entry.position : null
+                  "
+                  [attr.aria-label]="detailsLabel(entry)"
+                  [attr.aria-describedby]="'sentence-' + entry.position"
+                  (click)="toggle(entry)"
+                >
+                  <ui-icon
+                    name="expand"
+                    [size]="16"
+                    class="transition-transform"
+                    [class.rotate-180]="opened() === entry.position"
+                  />
+                </button>
+              </div>
+              @if (opened() === entry.position) {
+                <div
+                  [id]="'details-' + entry.position"
+                  class="mt-3 flex flex-col gap-3 rounded-md bg-ground p-4 text-sm sm:ml-22"
+                >
+                  @let plain = statementsOf(entry);
+                  @if (plain.length > 0) {
+                    <ul class="flex list-disc flex-col gap-1 pl-5 wrap-anywhere">
+                      @for (each of plain; track $index) {
+                        <li>{{ each }}</li>
+                      }
+                    </ul>
+                  } @else if (!bookkeeping(entry)) {
+                    <!-- Which fields changed, not to what: their values are in the change log (ADR 0051). -->
+                    @if (changedFields(entry); as fields) {
+                      <p i18n>Changed: {{ fields }}</p>
+                    }
+                    @let changes = changesOf(entry);
+                    @if (changes.length > 0) {
+                      <table class="w-full text-left">
+                        <caption class="sr-only" i18n>
+                          What changed
+                        </caption>
+                        <thead>
+                          <tr class="font-mono text-xs tracking-widest text-muted uppercase">
+                            <th scope="col" class="pr-4 pb-2 font-normal" i18n>Field</th>
+                            <th scope="col" class="pr-4 pb-2 font-normal" i18n>Before</th>
+                            <th scope="col" class="pb-2 font-normal" i18n>After</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (change of changes; track change.field) {
+                            <tr class="align-top">
+                              <th scope="row" class="py-1 pr-4 font-semibold">
+                                {{ change.field }}
+                              </th>
+                              <!-- Long addresses break anywhere, so the table never gets wider than the page. -->
+                              <td class="py-1 pr-4 wrap-anywhere text-muted">
+                                <ng-container
+                                  *ngTemplateOutlet="value; context: { $implicit: change.before }"
+                                />
+                              </td>
+                              <td class="py-1 font-bold wrap-anywhere">
+                                <ng-container
+                                  *ngTemplateOutlet="value; context: { $implicit: change.after }"
+                                />
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    }
+                  }
+                  @if (aboutValues(entry)) {
+                    <!-- The log proves the values by their hash; they are kept with the invoice and
+                         go with its document (GDPR, ADR 0042). -->
+                    <div
+                      class="flex flex-col items-start gap-2 rounded-md border border-subtle bg-surface p-3 text-muted"
+                    >
+                      <p i18n>
+                        <span class="font-bold text-ink"
+                          >The values themselves are not in the audit log</span
+                        >
+                        but with the invoice (GDPR); the log proves them by a fingerprint.
+                      </p>
+                      @if (about(entry)?.invoiceId) {
+                        <button
+                          uiButton="text"
+                          size="small"
+                          type="button"
+                          aria-haspopup="dialog"
+                          (click)="openInvoice(entry)"
+                          i18n
+                        >
+                          See the values and their history at the invoice
+                        </button>
+                      }
                     </div>
-                    <span
-                      class="mt-1 inline-flex h-7 items-center rounded-full border border-line bg-ground px-3 text-sm font-bold"
-                      >{{ areaOf(entry) }}</span
-                    >
+                  } @else if (about(entry)?.invoiceId) {
                     <button
                       uiButton="text"
                       size="small"
                       type="button"
-                      [attr.aria-expanded]="opened() === entry.position"
-                      [attr.aria-controls]="
-                        opened() === entry.position ? 'details-' + entry.position : null
-                      "
-                      [attr.aria-label]="detailsLabel(entry)"
-                      [attr.aria-describedby]="'sentence-' + entry.position"
-                      (click)="toggle(entry)"
+                      class="self-start"
+                      aria-haspopup="dialog"
+                      (click)="openInvoice(entry)"
                       i18n
                     >
-                      Details
+                      Open the invoice
                     </button>
-                    @if (opened() === entry.position) {
-                      <div
-                        [id]="'details-' + entry.position"
-                        class="flex basis-full flex-col gap-3 rounded-md bg-ground p-4 sm:ml-30"
-                      >
-                        <!-- Which fields changed, not to what: their values are in the change log (ADR 0051). -->
-                        @if (changedFields(entry); as fields) {
-                          <p class="text-sm" i18n>Changed: {{ fields }}</p>
-                        }
-                        @let changes = changesOf(entry);
-                        @if (changes.length > 0) {
-                          <table class="w-full text-left text-sm">
-                            <caption class="sr-only" i18n>
-                              What changed
-                            </caption>
-                            <thead>
-                              <tr class="font-mono text-xs tracking-widest text-muted uppercase">
-                                <th scope="col" class="pr-4 pb-2 font-normal" i18n>Field</th>
-                                <th scope="col" class="pr-4 pb-2 font-normal" i18n>Before</th>
-                                <th scope="col" class="pb-2 font-normal" i18n>After</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              @for (change of changes; track change.field) {
-                                <tr class="align-top">
-                                  <th scope="row" class="py-1 pr-4 font-semibold">
-                                    {{ change.field }}
-                                  </th>
-                                  <!-- Long addresses break anywhere, so the table never gets wider than the page. -->
-                                  <td class="py-1 pr-4 wrap-anywhere text-muted">
-                                    <ng-container
-                                      *ngTemplateOutlet="
-                                        value;
-                                        context: { $implicit: change.before }
-                                      "
-                                    />
-                                  </td>
-                                  <td class="py-1 font-bold wrap-anywhere">
-                                    <ng-container
-                                      *ngTemplateOutlet="
-                                        value;
-                                        context: { $implicit: change.after }
-                                      "
-                                    />
-                                  </td>
-                                </tr>
-                              }
-                            </tbody>
-                          </table>
-                        }
-                        <p class="font-mono text-xs break-all text-muted" i18n>
-                          Entry no. {{ entry.position }} · {{ entry.occurredAt | date: 'full' }} ·
-                          Checksum {{ entry.hash }}
-                        </p>
-                      </div>
-                    }
-                  </li>
-                }
-                <!-- A missing value is a dash to the eye; screen readers often skip a lone dash. -->
-                <ng-template #value let-text>
-                  @if (text === null) {
-                    <span aria-hidden="true">—</span><span class="sr-only" i18n>none</span>
-                  } @else {
-                    {{ text }}
                   }
-                </ng-template>
-              </ol>
-            </div>
-          }
+                  <dl
+                    class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 border-t border-dashed border-line pt-3 font-mono text-xs text-muted"
+                  >
+                    <dt i18n>Entry</dt>
+                    <dd class="text-ink" i18n>no. {{ entry.position }}</dd>
+                    <dt i18n>Time</dt>
+                    <dd class="text-ink">{{ entry.occurredAt | date: 'full' }}</dd>
+                    <dt i18n>Checksum</dt>
+                    <dd class="break-all text-ink">{{ entry.hash }}</dd>
+                  </dl>
+                  @if (bookkeeping(entry)) {
+                    <details class="text-xs">
+                      <summary class="cursor-pointer font-bold text-accent" i18n>
+                        Show the stored data
+                      </summary>
+                      <pre
+                        class="mt-2 overflow-x-auto font-mono whitespace-pre-wrap wrap-anywhere"
+                        >{{ stored(entry) }}</pre>
+                    </details>
+                  }
+                </div>
+              }
+            </li>
+          </ng-template>
+          <!-- A missing value is a dash to the eye; screen readers often skip a lone dash. -->
+          <ng-template #value let-text>
+            @if (text === null) {
+              <span aria-hidden="true">—</span><span class="sr-only" i18n>none</span>
+            } @else {
+              {{ text }}
+            }
+          </ng-template>
           @if (next() !== null) {
             <div class="flex flex-col items-center gap-3 border-t border-subtle px-4 py-5 sm:px-8">
               @if (olderFailure(); as message) {
@@ -455,6 +621,7 @@ export class AuditLog {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly dialog = inject(Dialog);
 
   /** The page asks nothing of those who may not read the log; the backend would refuse it anyway. */
   protected readonly allowed = computed(() => this.organizations.can('VIEW_AUDIT_LOG'));
@@ -519,7 +686,7 @@ export class AuditLog {
     if (!entries) {
       return null;
     }
-    const days: Day[] = [];
+    const days: { label: string; entries: AuditLogEntry[] }[] = [];
     for (const entry of entries) {
       const label = formatDate(entry.occurredAt, 'fullDate', this.locale, this.timezone);
       const last = days.at(-1);
@@ -529,7 +696,14 @@ export class AuditLog {
         days.push({ label, entries: [entry] });
       }
     }
-    return days;
+    return days.map((day) => ({
+      label: day.label,
+      count:
+        day.entries.length === 1
+          ? $localize`· 1 entry`
+          : $localize`· ${day.entries.length}:count: entries`,
+      lines: lines(day.entries),
+    }));
   });
 
   protected readonly checkState = computed(() => {
@@ -573,24 +747,26 @@ export class AuditLog {
 
   protected areaLabel(area: Area): string {
     switch (area) {
-      case 'member':
-        return $localize`Members`;
-      case 'invitation':
-        return $localize`Invitations`;
-      case 'organization':
-        return $localize`Organization`;
-      case 'audit_log':
-        return $localize`Audit log`;
+      case 'document':
+        return $localize`:audit log area:Documents`;
+      case 'invoice':
+        return $localize`:audit log area:Invoices`;
+      case 'chart':
+        return $localize`:audit log area:Chart of accounts`;
+      case 'settings':
+        return $localize`:audit log area:Settings`;
+      case 'members':
+        return $localize`:audit log area:Members`;
     }
   }
 
-  protected areaOf(entry: AuditLogEntry): string {
-    return this.areaName(entry.action.split('.')[0]);
-  }
-
-  /** An area this client knows by its label, any other by its name. */
-  private areaName(area: string): string {
-    return (AREAS as readonly string[]).includes(area) ? this.areaLabel(area as Area) : area;
+  /** The areas an export was filtered by, by the tabs that show them; others by their name. */
+  private areaName(areas: string): string {
+    const named = areas.split(',').map((area) => {
+      const tab = AREAS.find((each) => AREA_PREFIXES[each].split(',').includes(area));
+      return tab ? this.areaLabel(tab) : area;
+    });
+    return [...new Set(named)].join(', ');
   }
 
   protected pickArea(area: Area | null): void {
@@ -622,7 +798,17 @@ export class AuditLog {
     return Boolean(entry.actor && !entry.actor.deleted);
   }
 
+  protected readonly bySystem = bySystem;
+  protected readonly weighty = weighty;
+  protected readonly aboutValues = aboutValues;
+  protected readonly bundleSteps = bundleSteps;
+  /** The bundles shown entry by entry. */
+  protected readonly unfolded = signal(new Set<string>());
+
   protected actorName(entry: AuditLogEntry): string {
+    if (bySystem(entry)) {
+      return 'rechnum';
+    }
     if (!entry.actor) {
       // Nobody signed in, such as an invitee declining through the link sent to their address.
       return String(entry.oldValue?.['email'] ?? $localize`Someone without an account`);
@@ -636,18 +822,89 @@ export class AuditLog {
       : '?';
   }
 
-  /** The role the actor had when it happened, not today's. */
-  protected actorNote(entry: AuditLogEntry): string {
+  /**
+   * Who acted in what role, then the entry's number, which the check and an audit name entries by:
+   * the role the actor had when it happened, not today's.
+   */
+  protected meta(entry: AuditLogEntry): string {
+    const number = $localize`no. ${entry.position}:position:`;
+    if (bySystem(entry)) {
+      return `${$localize`:done by rechnum itself:automatically`} · ${number}`;
+    }
     if (!entry.actor) {
-      return $localize`invited person, without an account`;
+      return `${$localize`invited person, without an account`} · ${number}`;
     }
     return entry.actorRole
-      ? $localize`as ${roleLabel(entry.actorRole as Member.RoleEnum)}:role:`
-      : '';
+      ? `${roleLabel(entry.actorRole as Member.RoleEnum)} · ${number}`
+      : number;
   }
 
-  /** What happened, after the actor's name; for an action this client does not know, its name. */
-  protected sentence(entry: AuditLogEntry): string {
+  protected uploads(line: Line & { kind: 'bundle' }): number {
+    return line.entries.filter((entry) => entry.action === 'document.uploaded').length;
+  }
+
+  /** The role of who uploaded them, and the numbers of the entries the line holds. */
+  protected bundleMeta(line: Line & { kind: 'bundle' }): string {
+    const numbers = line.entries.map((entry) => entry.position);
+    const range = $localize`no. ${Math.min(...numbers)}:first:–${Math.max(...numbers)}:last:`;
+    return line.upload.actorRole
+      ? `${roleLabel(line.upload.actorRole as Member.RoleEnum)} · ${range}`
+      : range;
+  }
+
+  protected unfold(key: string): void {
+    const unfolded = new Set(this.unfolded());
+    if (!unfolded.delete(key)) {
+      unfolded.add(key);
+    }
+    this.unfolded.set(unfolded);
+  }
+
+  /** What happened, after the actor's name, with what it is about. */
+  protected sentence(entry: AuditLogEntry): Sentence {
+    return (
+      bookkeepingSentence(entry, this.locale) ?? { text: this.otherSentence(entry), subject: null }
+    );
+  }
+
+  protected about(entry: AuditLogEntry): About | null {
+    return aboutOf(entry);
+  }
+
+  /** About documents and invoices: worded in plain statements, with the stored data on request. */
+  protected bookkeeping(entry: AuditLogEntry): boolean {
+    return entry.action.startsWith('document.') || entry.action.startsWith('invoice.');
+  }
+
+  protected statementsOf(entry: AuditLogEntry): string[] {
+    return statements(entry, this.locale);
+  }
+
+  /** As the entry stored it, for support and auditors; the log is what it proves. */
+  protected stored(entry: AuditLogEntry): string {
+    return JSON.stringify(
+      { before: entry.oldValue ?? null, after: entry.newValue ?? null },
+      null,
+      2,
+    );
+  }
+
+  /** The invoice the entry is about, in its window over the log. */
+  protected openInvoice(entry: AuditLogEntry): void {
+    const about = aboutOf(entry);
+    if (!about?.invoiceId || !about.documentId) {
+      return;
+    }
+    openInvoiceWindow(this.dialog, {
+      id: about.invoiceId,
+      documentId: about.documentId,
+      number: about.number ?? null,
+      sender: about.sender ?? null,
+    });
+  }
+
+  /** What happened in the organization's own areas; for an action this client does not know, its name. */
+  private otherSentence(entry: AuditLogEntry): string {
     const subject = entry.subject ? this.subjectName(entry.subject) : '';
     const email = String(entry.newValue?.['email'] ?? entry.oldValue?.['email'] ?? '');
     switch (entry.action) {
@@ -935,7 +1192,7 @@ export class AuditLog {
     try {
       const response: HttpResponse<Blob> = await firstValueFrom(
         this.api.exportAuditLog(
-          this.area() ?? undefined,
+          this.areaPrefixes(),
           this.actor() ?? undefined,
           this.since,
           undefined,
@@ -1022,13 +1279,18 @@ export class AuditLog {
 
   private list(before?: number) {
     return this.api.listAuditLog(
-      this.area() ?? undefined,
+      this.areaPrefixes(),
       this.actor() ?? undefined,
       this.since,
       undefined,
       before,
       PAGE_SIZE,
     );
+  }
+
+  private areaPrefixes(): string | undefined {
+    const area = this.area();
+    return area ? AREA_PREFIXES[area] : undefined;
   }
 
   private async loadPeople(): Promise<void> {
