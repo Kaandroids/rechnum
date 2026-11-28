@@ -33,7 +33,9 @@ import {
 } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
+import { money } from '../invoice/invoice-format';
 import { editFields, valueGroups } from '../invoice/invoice-values';
+import { openInvoiceWindow } from '../invoice/invoice-window';
 import { Organizations } from '../organization/organizations';
 import { FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
 import {
@@ -50,6 +52,7 @@ import {
   UiMenu,
   UiMenuItem,
   UiMenuTrigger,
+  UiPopover,
   UiStatus,
 } from '../ui';
 import { actionReasonText, analysisLine, repeatsInvoice, stoppedByAnalysis } from './analysis-line';
@@ -149,6 +152,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
     UiMenu,
     UiMenuItem,
     UiMenuTrigger,
+    UiPopover,
     UiSelect,
     UiStatus,
   ],
@@ -166,10 +170,12 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
   template: `
     <!-- Above the page toolbar, which comes after it and scrolls under it on a phone. Stays in view
          while the pages scroll, unless the screen is so short (zoomed) that it would
-         take the whole window: then it scrolls away with them. -->
+         take the whole window: then it scrolls away with them. The actions on the file stand before
+         the close button; on a phone, where they do not fit beside the title, they take a line of
+         their own under it. -->
     <div
       #header
-      class="z-20 flex items-start gap-3 border-b border-subtle bg-surface py-3.5 pr-3 pl-5 [@media(min-height:32rem)]:sticky [@media(min-height:32rem)]:top-0"
+      class="z-20 flex flex-wrap items-start gap-x-3 gap-y-2.5 border-b border-subtle bg-surface py-3.5 pr-3 pl-5 [@media(min-height:32rem)]:sticky [@media(min-height:32rem)]:top-0"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <!-- Two lines at most; the whole name is the title's tooltip and in the list. -->
@@ -185,6 +191,88 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
           <span>{{ fileFacts() }}</span>
         </div>
       </div>
+      <!-- Not in the comparison: there two files are shown, and its toolbar holds the decisions. -->
+      @if (!comparing()) {
+        <div
+          class="flex flex-wrap items-center gap-2 self-center max-md:order-last max-md:basis-full"
+        >
+          <button
+            #checksumButton
+            uiButton="icon"
+            size="small"
+            type="button"
+            aria-label="Checksum"
+            i18n-aria-label
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="checksumPanel.opened()"
+            (click)="checksumPanel.toggle(checksumButton)"
+          >
+            <ui-icon name="info" [size]="18" />
+          </button>
+          <ui-popover
+            #checksumPanel="uiPopover"
+            label="Checksum"
+            i18n-label
+            edge="end"
+            class="w-80 max-w-[calc(100vw-2rem)] gap-2.5 p-4"
+            (closed)="copied.set(null)"
+          >
+            <p class="font-mono text-xs tracking-wider text-muted uppercase" i18n>
+              Checksum (SHA-256)
+            </p>
+            <!-- Whole, to compare with another copy or the audit log; no space around it, as it is
+                 selected to copy where the clipboard is refused. -->
+            <p #checksum class="font-mono text-xs/relaxed wrap-anywhere">{{ document.sha256 }}</p>
+            <button
+              uiButton="secondary"
+              size="small"
+              type="button"
+              class="self-start"
+              (click)="copyChecksum(checksum)"
+              i18n
+            >
+              Copy the checksum
+            </button>
+            <p role="status" class="text-sm text-muted empty:hidden">
+              @switch (copied()) {
+                @case ('copied') {
+                  <ng-container i18n>Copied</ng-container>
+                }
+                @case ('selected') {
+                  <ng-container i18n
+                    >The checksum is selected: copy it with the keyboard.</ng-container
+                  >
+                }
+              }
+            </p>
+          </ui-popover>
+          <button
+            uiButton="secondary"
+            size="small"
+            type="button"
+            [attr.aria-disabled]="downloading() || null"
+            (click)="download()"
+          >
+            <ui-icon name="download" [size]="16" />
+            <ng-container i18n>Download the original</ng-container>
+          </button>
+          <!-- The trash keeps it and the list offers to undo it. Not in full screen, which is for
+               the pages: the decisions come back with the window. -->
+          @if (discardable() && !pages.full()) {
+            <button
+              id="discard"
+              uiButton="danger-secondary"
+              size="small"
+              type="button"
+              [attr.aria-disabled]="busy() || null"
+              (click)="discard()"
+              i18n
+            >
+              Put in the trash
+            </button>
+          }
+        </div>
+      }
       <button
         uiButton="icon"
         type="button"
@@ -329,19 +417,6 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                 <p role="status" class="text-sm text-muted" i18n>Loading the document…</p>
               }
             </div>
-          </div>
-          <!-- Under the pages, as in the invoice window: the column's bar is for the decisions. -->
-          <div class="flex justify-end border-t border-subtle bg-surface px-5 py-2.5">
-            <button
-              uiButton="text"
-              size="small"
-              type="button"
-              [attr.aria-disabled]="downloading() || null"
-              (click)="download()"
-            >
-              <ui-icon name="download" [size]="16" />
-              <ng-container i18n>Download the original</ng-container>
-            </button>
           </div>
         </div>
         <!-- Full screen is for the pages; the decisions come back with the window. -->
@@ -508,26 +583,81 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                     </div>
                   </ui-alert>
                 }
-                <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
-                  <dt class="text-xs text-muted" i18n>Uploaded by</dt>
-                  <dd class="wrap-anywhere">{{ uploader(document) }}</dd>
-                  <dt class="text-xs text-muted" i18n>On</dt>
-                  <dd>{{ document.uploadedAt | date: 'short' }}</dd>
-                  <dt class="text-xs text-muted" i18n>Checksum</dt>
-                  <!-- Its ends tell files apart at a glance; the whole is in the audit log. -->
-                  <dd class="font-mono text-xs">{{ shortChecksum }}</dd>
-                  @if (document.invoiceChecked) {
-                    <dt class="text-xs text-muted" i18n>Invoice</dt>
-                    <dd i18n>Checked: the document stays until the check is taken back.</dd>
-                  }
-                  @if (document.discardedAt; as discardedAt) {
-                    <dt class="text-xs text-muted" i18n>In the trash</dt>
-                    <dd i18n>
-                      since {{ discardedAt | date: 'mediumDate' }}, deleted after
-                      {{ lastDay(discardedAt) }}
-                    </dd>
-                  }
-                </dl>
+                <!-- What the analysis made of it, first: the list's line, with the invoice to open
+                     (design canvas "Eingang modal A", product owner 2026-11-28). -->
+                @if (result(); as result) {
+                  <section
+                    aria-labelledby="result-title"
+                    class="flex flex-col gap-1.5 rounded-lg border border-line p-4"
+                  >
+                    <h3
+                      id="result-title"
+                      class="font-mono text-xs tracking-wider text-muted uppercase"
+                      i18n
+                    >
+                      Recognised from it
+                    </h3>
+                    @if (result.invoice; as invoice) {
+                      <p class="font-semibold wrap-anywhere">{{ invoice.title }}</p>
+                      @if (invoiceFacts(); as facts) {
+                        <p class="text-sm text-muted wrap-anywhere">{{ facts }}</p>
+                      }
+                      @if (invoiceStatus(); as status) {
+                        <ui-status class="self-start" [tone]="status.tone">{{
+                          status.label
+                        }}</ui-status>
+                      }
+                      @if (invoice.id) {
+                        <button
+                          id="open-invoice"
+                          uiButton="secondary"
+                          size="small"
+                          type="button"
+                          aria-haspopup="dialog"
+                          class="mt-1.5 w-full"
+                          (click)="openInvoice()"
+                          i18n
+                        >
+                          Open the invoice
+                        </button>
+                      }
+                    } @else {
+                      <p class="text-sm wrap-anywhere">{{ result.text }}</p>
+                    }
+                  </section>
+                }
+                <section aria-labelledby="archive-title" class="flex flex-col gap-2.5">
+                  <h3
+                    id="archive-title"
+                    class="font-mono text-xs tracking-wider text-muted uppercase"
+                    i18n
+                  >
+                    Archive
+                  </h3>
+                  <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
+                    <dt class="text-xs text-muted" i18n>Uploaded by</dt>
+                    <dd class="wrap-anywhere">{{ uploader(document) }}</dd>
+                    <dt class="text-xs text-muted" i18n>On</dt>
+                    <dd>{{ uploadedAt }}</dd>
+                    <dt class="text-xs text-muted" i18n>File</dt>
+                    <dd class="wrap-anywhere">{{ document.fileName }}</dd>
+                    <dt class="text-xs text-muted" i18n>Size</dt>
+                    <dd>{{ sizeFacts() }}</dd>
+                    @if (document.invoiceChecked) {
+                      <dt class="text-xs text-muted" i18n>Invoice</dt>
+                      <dd i18n>Checked: the document stays until the check is taken back.</dd>
+                    }
+                    @if (document.discardedAt; as discardedAt) {
+                      <dt class="text-xs text-muted" i18n>In the trash</dt>
+                      <dd i18n>
+                        since {{ discardedAt | date: 'mediumDate' }}, deleted after
+                        {{ lastDay(discardedAt) }}
+                      </dd>
+                    }
+                  </dl>
+                  <!-- GoBD: the uploaded file is kept as it came; the checksum proves it. -->
+                  <p class="text-sm text-muted" i18n>The original stays archived unchanged.</p>
+                </section>
               }
             </div>
           </aside>
@@ -678,7 +808,15 @@ export class DocumentWindow {
   protected readonly headerHeight = signal(0);
   protected readonly newTitle = $localize`New file`;
   protected readonly existingTitle = $localize`Existing file`;
-  protected readonly shortChecksum = `${this.document.sha256.slice(0, 8)}…${this.document.sha256.slice(-8)}`;
+  /** With the year, as the archive gives the exact moment: such as 28.11.2026, 12:39. */
+  protected readonly uploadedAt = new Intl.DateTimeFormat(this.locale, {
+    timeZone: this.timezone,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(this.document.uploadedAt));
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
   protected readonly canDelete = computed(() => this.organizations.can('DELETE_DOCUMENTS'));
   protected readonly inDoubt = () => inDoubt(this.document);
@@ -731,6 +869,81 @@ export class DocumentWindow {
       : $localize`${name}:name: uploaded the same file on ${at}:at:.`;
   });
 
+  protected readonly sizeFacts = computed(() => {
+    const size = fileSize(this.document.size, this.locale);
+    const pages = this.pageCount();
+    if (pages === null) {
+      return size;
+    }
+    return pages === 1
+      ? $localize`${size}:size: · 1 page`
+      : $localize`${size}:size: · ${pages}:pages: pages`;
+  });
+
+  /**
+   * What the analysis made of the document, as the inbox's line says it: the invoice with what is
+   * needed to open it, or the line alone. None where an alert above says it already, nor without an
+   * analysis, as the inbox shows none then.
+   */
+  protected readonly result = computed(() => {
+    const analysis = this.analysisOf(this.document);
+    if (!analysis || this.document.discardedAt) {
+      return null;
+    }
+    const line = analysisLine(analysis);
+    if (analysis.state === 'INVOICE') {
+      return {
+        text: line.text,
+        invoice: {
+          id: analysis.invoiceId ?? null,
+          title: analysis.number
+            ? $localize`Invoice ${analysis.number}:number:`
+            : $localize`Invoice without a number`,
+          number: analysis.number ?? null,
+          sender: analysis.sender ?? null,
+        },
+      };
+    }
+    return this.unread() || (!this.inDoubt() && this.actionReason())
+      ? null
+      : { text: line.text, invoice: null };
+  });
+
+  /** The invoice the analysis made of it, for its amount and status; read when the window opens. */
+  private readonly invoice = signal<InvoiceDetail | null>(null);
+
+  /** "Kaiser Bürobedarf GmbH · 291,88 €", as far as the invoice says it. */
+  protected readonly invoiceFacts = computed(() => {
+    const sender = this.result()?.invoice?.sender;
+    const invoice = this.invoice();
+    const read = (field: string) =>
+      invoice?.values.find((value) => value.field === field)?.value ??
+      invoice?.computed.find((value) => value.field === field)?.value;
+    const gross = read('amounts.gross');
+    const amount =
+      gross && !Number.isNaN(Number(gross))
+        ? money(Number(gross), read('amounts.currency'), this.locale)
+        : null;
+    return [sender, amount].filter(Boolean).join(' · ') || null;
+  });
+
+  /** As the invoice window and the list of invoices say it. */
+  protected readonly invoiceStatus = computed<{ label: string; tone: StatusTone } | null>(() => {
+    const invoice = this.invoice();
+    if (!invoice) {
+      return null;
+    }
+    if (invoice.checked) {
+      return { label: $localize`Checked`, tone: 'success' };
+    }
+    return invoice.status === 'ACTION_NEEDED'
+      ? { label: $localize`Action needed`, tone: 'attention' }
+      : { label: $localize`To check`, tone: 'info' };
+  });
+
+  /** Whether copying the checksum worked, or it was selected to copy by hand. */
+  protected readonly copied = signal<'copied' | 'selected' | null>(null);
+
   protected readonly fileFacts = computed(() => {
     const size = fileSize(this.document.size, this.locale);
     const pages = this.pageCount();
@@ -767,25 +980,16 @@ export class DocumentWindow {
           ]
         : [restore];
     }
-    const discard: Action = {
-      id: 'discard',
-      label: $localize`Put in the trash`,
-      variant: 'danger-secondary',
-      run: () => void this.discard(),
-    };
-    // A checked invoice keeps its document until the check is taken back (ADR 0046).
-    const discards = this.document.invoiceChecked ? [] : [discard];
+    // The trash stands in the header (product owner, 2026-11-28): the bar holds the rest.
     // The analysis cannot read it: a person enters its invoice (#348, ADR 0049).
     if (this.enterable()) {
       return [
         {
           id: 'enter-by-hand',
-          // Short, so it stands beside the trash in one line; the alert above says what is entered.
           label: $localize`Enter by hand`,
           variant: 'primary',
           run: () => this.startEntry(),
         },
-        ...discards,
       ];
     }
     // The analysis stopped it as no invoice or a repeat: a person may say it is one (#348, ADR 0048).
@@ -798,7 +1002,6 @@ export class DocumentWindow {
           dialog: true,
           run: () => void this.takeAsInvoice(),
         },
-        ...discards,
       ];
     }
     return this.inDoubt()
@@ -809,10 +1012,21 @@ export class DocumentWindow {
             variant: 'primary',
             run: () => void this.keep(),
           },
-          ...discards,
         ]
-      : discards;
+      : [];
   });
+
+  /**
+   * Whether a member may put it in the trash here. A checked invoice keeps its document until the
+   * check is taken back (ADR 0046).
+   */
+  protected readonly discardable = computed(
+    () =>
+      this.canEdit() &&
+      !this.entering() &&
+      !this.document.discardedAt &&
+      !this.document.invoiceChecked,
+  );
 
   /** In the comparison, the decisions on the new file, named after the file, not a voucher. */
   protected readonly compareActions = computed<Action[]>(() => {
@@ -918,6 +1132,62 @@ export class DocumentWindow {
     }
     if (this.document.duplicateOf && this.inDoubt()) {
       void this.loadOriginal(this.document.duplicateOf);
+    }
+    const invoiceId = this.result()?.invoice?.id;
+    if (invoiceId) {
+      void this.loadInvoice(invoiceId);
+    }
+  }
+
+  /** Its amount and status; without them the result names the invoice and its sender only. */
+  private async loadInvoice(id: string): Promise<void> {
+    try {
+      const invoice = await firstValueFrom(this.invoices.getInvoice(id));
+      if (!this.destroyRef.destroyed) {
+        this.invoice.set(invoice);
+      }
+    } catch {
+      // The result still names the invoice and opens it; its window says what went wrong there.
+    }
+  }
+
+  /** The invoice in its window over this one, as the inbox's line opens it. */
+  protected openInvoice(): void {
+    const invoice = this.result()?.invoice;
+    if (!invoice?.id) {
+      return;
+    }
+    const ref = openInvoiceWindow(this.dialog, {
+      id: invoice.id,
+      documentId: this.document.id,
+      number: invoice.number,
+      sender: invoice.sender,
+    });
+    // Taken now: the CDK lets go of the component once the window closes.
+    const window = ref.componentInstance;
+    ref.closed.subscribe(() => {
+      // A check or a correction changes what the list and the result say: both read it again.
+      if (window?.changed() && !this.destroyRef.destroyed) {
+        this.changed.set(true);
+        void this.loadInvoice(invoice.id!);
+      }
+    });
+  }
+
+  /** Copied to compare elsewhere; where the browser refuses, selected to copy by hand. */
+  protected async copyChecksum(checksum: HTMLElement): Promise<void> {
+    this.copied.set(null);
+    try {
+      await navigator.clipboard.writeText(this.document.sha256);
+      if (!this.destroyRef.destroyed) {
+        this.copied.set('copied');
+      }
+    } catch {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.page.getSelection()?.selectAllChildren(checksum);
+      this.copied.set('selected');
     }
   }
 
