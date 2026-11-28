@@ -31,7 +31,7 @@ An organization books each position of an invoice to an account of its chart of 
 
 - The invoice window lists each position in one line: mark, description, account, booking key ("A" on an automatic account), net. Opened, it shows the details; "Warum?" shows the description, the reason and the candidates as numbers with their confidence, so a person sees what the model thought. "Bearbeiten" changes the position, its account and its booking key in one dialog; "Entfernen" asks first; "+" adds a position.
 - An account a person chose stands and is what learning uses; a position changed without a chosen account gets a new proposal. Its booking key is then judged against the tax case alone: a key that does not fit is a check (#463).
-- **No step of its own to confirm:** checking the invoice ("Als geprüft markieren", ADR 0046) takes its accounts as they are, and is possible once no position needs action: none doubtful, none being chosen, none missing once the assignment ended. This adds a condition to checking an invoice, and a doubtful account makes the invoice need action (#463).
+- **No step of its own to confirm:** checking the invoice ("Als geprüft markieren", ADR 0046) takes its accounts as they are, and is possible once no position needs action: none doubtful, none being chosen or waiting for the reading's doubts, none missing once the assignment ended; so an invoice whose reading has doubts is checked once they are cleared, or with "Trotzdem fortsetzen" (#433). The organization is to set these conditions itself later (#492). This adds a condition to checking an invoice, and a doubtful account makes the invoice need action (#463).
 
 ## Consequences
 
