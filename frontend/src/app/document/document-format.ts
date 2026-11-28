@@ -65,3 +65,19 @@ export function confirmDeletion(
 export function inDoubt(document: DocumentSummary): boolean {
   return document.state === 'NEEDS_ATTENTION' && !document.discardedAt;
 }
+
+/** Day and time, as the inbox and the archive facts show them: 28.11., 12:39, or 28.11.2026, 12:39. */
+export function dateTimeFormat(
+  locale: string,
+  timeZone: string | undefined,
+  withYear: boolean,
+): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone,
+    day: '2-digit',
+    month: '2-digit',
+    ...(withYear ? { year: 'numeric' } : {}),
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}

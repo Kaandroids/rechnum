@@ -477,6 +477,16 @@ export function reasonLabel(reason: ValueChange.ReasonEnum): string {
  * entered as the analysis could not read the document (ADR 0049). Null for a group no person
  * changed.
  */
+/** Why a person changed a value: the reason chosen, or their own words for another one. */
+export function changeReason(change: ValueChange): string | null {
+  if (!change.reason) {
+    return null;
+  }
+  return change.reason === 'OTHER' && change.reasonText
+    ? change.reasonText
+    : reasonLabel(change.reason);
+}
+
 export function changeNote(group: ValueGroup, invoice: InvoiceDetail): string | null {
   const fields = new Set(group.rows.flatMap((row) => row.fields));
   // A position removed has no row, yet its removal is the group's change too.
@@ -494,11 +504,7 @@ export function changeNote(group: ValueGroup, invoice: InvoiceDetail): string | 
   if (latest.enteredByHand) {
     return $localize`Entered by hand by ${name}:name:`;
   }
-  const reason = latest.reason
-    ? latest.reason === 'OTHER' && latest.reasonText
-      ? latest.reasonText
-      : reasonLabel(latest.reason)
-    : null;
+  const reason = changeReason(latest);
   return reason
     ? $localize`Changed by hand by ${name}:name: · Reason: ${reason}:reason:`
     : $localize`Changed by hand by ${name}:name: · without a reason`;
