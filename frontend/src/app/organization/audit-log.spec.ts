@@ -532,7 +532,7 @@ describe('AuditLog', () => {
     });
   });
 
-  it('opens the invoice an account was chosen for', async () => {
+  it('opens the invoice an account was chosen for, and closes it with the page', async () => {
     const { fixture, http } = await render();
     list(http).flush({
       entries: [
@@ -553,7 +553,10 @@ describe('AuditLog', () => {
     clickButton(fixture, 'Open the invoice');
     await settle(fixture);
     expect(globalThis.document.querySelector('app-invoice-window')).not.toBeNull();
-    TestBed.inject(Dialog).closeAll();
+    // The window goes with the page, so no invoice of another organization stays on screen.
+    fixture.destroy();
+    await settle();
+    expect(globalThis.document.querySelector('app-invoice-window')).toBeNull();
   });
 
   describe('details', () => {
