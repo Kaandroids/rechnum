@@ -71,6 +71,8 @@ class InvoiceListAmountsTest {
             var document = fixtures.upload(
                     accountant, sample, new ClassPathResource("analysis/samples/" + sample).getContentAsByteArray());
             worker.work();
+            // The accounts' doubts aside, as a person clears them: this is about the reading (ADR 0053).
+            fixtures.accountsRight(document);
             invoices.put(
                     sample,
                     superuser

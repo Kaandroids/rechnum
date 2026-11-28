@@ -23,7 +23,9 @@ Where an invoice's account assignment stands (ADR 0053, 0056), from its last run
 | `WAITING` | no run, and the invoice is not checked and needs action: a person clears the reading's doubts first (#433) |
 | `NONE` | no run otherwise, as for an invoice checked before its assignment ran |
 
-Each position's account (`accounts`, ADR 0053) is listed with its place, the model's confidence, its reason in German and its doubts, while the position says what it said when the account was chosen: a position corrected since has none until a new run chooses again. The doubts do not yet change the invoice's status or keep it from being checked; that comes with the invoice window (#463).
+Each position's account (`accounts`, ADR 0053) is listed with its place, the model's confidence, its reason in German, its doubts, and for "Warum?" how the analysis described the position (`description`) and the accounts it chose among, the nearest first, each with its similarity to the description in percent (`candidates`), while the position says what it said when the account was chosen: a position corrected since has none until a new run chooses again. `chosenByPerson` marks an account a person chose (below); its confidence and reason stay the analysis's of its own proposal.
+
+A doubtful account makes the invoice need action (`status` `ACTION_NEEDED`, also in the list and its view), and the invoice is checked only once no position's account needs a person: none doubtful, none being chosen or waiting for the reading's doubts to be cleared (#433), none missing once the assignment ended (else 422). Decided on 2026-11-28; the organization is to set these conditions itself later (#492). In the list, an account kept for a position a person changed since counts until the assignment chose anew, which starts at once, and one of a position removed no longer does; a position the assignment left without an account, as when it failed, does not count there yet (#491).
 
 | Doubt | When |
 |---|---|
@@ -36,8 +38,37 @@ Each position's account (`accounts`, ADR 0053) is listed with its place, the mod
 | `KEY_RATE_ASSUMED` | a reverse charge or acquisition whose German rate is not on the invoice (it prints none, or 0 %): taken as 19 % |
 | `KEY_NOT_DERIVED` | no rate on the position nor a single one on the invoice, or a rate the rule has no key for, such as 16 %: none set |
 | `KEY_AUTOMATIC_WITHOUT_INPUT_TAX` | an automatic account, which claims input tax itself, on an invoice without any (a small business, an exemption, the margin scheme) |
+| `KEY_DOES_NOT_FIT` | a person's booking key does not fit the tax case: not input tax (4xx) on a regular invoice, output tax (1xx) on a self-billing credit note, a § 13b key (5xx) on a reverse charge or an acquisition's (7xx) on one; any key where there is no input tax or on an automatic account; none on a regular invoice but at 0 %. A check, never a refusal (ADR 0050) |
 
 Each account also has its booking key (`bookingKey`), DATEV's three-digit tax key, such as 401 for input tax at 19 %; none on an automatic account or where there is no input tax (ADR 0053).
+
+### Choosing a position's account
+
+A member who may edit documents (`EDIT_DOCUMENTS`) chooses a position's account and booking key in the invoice window's "Bearbeiten" (ADR 0053): `PUT …/invoices/{id}/positions/{place}/account` with the account's number and the key, or none. At most 600 changes an hour per member (429), as for values.
+
+```mermaid
+sequenceDiagram
+    actor Person as Accountant, admin or owner
+    participant Invoice as Invoice module
+    participant Analysis as Analysis module
+    participant DB as PostgreSQL
+    Person->>Invoice: PUT /api/organizations/current/invoices/{id}/positions/{place}/account<br/>(the account's number, the booking key or none)
+    Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>four digits and three, else 400<br/>at most 600 changes an hour per member, else 429
+    Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
+    Invoice->>DB: the position as it says now (else 404)
+    Invoice->>Analysis: an account of the chart in use, not marked unused? (UsableAccounts)
+    Analysis-->>Invoice: it, and whether it is automatic (else 422)
+    Invoice->>Invoice: the key against the tax case:<br/>KEY_DOES_NOT_FIT where it does not fit, a check, not a refusal
+    Invoice->>DB: the position's account, key and doubts, by the person (chosen_by),<br/>for the position as it says now,<br/>audit entry invoice.account_chosen<br/>(accounts, keys and confidences before and after, no reasons)
+    Invoice-->>Person: 200 with the invoice as it now is
+    Note over Analysis,DB: an assignment's run that ends meanwhile waits for the lock,<br/>then leaves the person's account as it is
+```
+
+- The account is one of the chart in use the organization does not mark as unused (else 422); the position is one the invoice has now (else 404); a checked invoice keeps its accounts (409).
+- It stands: no later assignment overwrites it while the position says the same, and it is what learning uses (#460). Once a person changes the position, it was for what the position said, and a new proposal takes its place.
+- Only the key is judged then (`KEY_DOES_NOT_FIT` above, and `KEY_AUTOMATIC_WITHOUT_INPUT_TAX` for an automatic account), and again whenever the invoice is, as its tax case, kind or rates may change; the account is the person's, not the model's guess.
+- Chosen for a position the analysis proposed for as it said before, the person's account comes without that proposal's confidence, reason, description and candidates: they were for another text.
+- Audit entry `invoice.account_chosen`, with each position's account, key and confidence before and after and the person who chose, never the reasons or descriptions, which may repeat what a position says.
 
 The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).
 
@@ -124,7 +155,7 @@ sequenceDiagram
 stateDiagram-v2
     direction LR
     [*] --> Open: the analysis records the invoice,<br/>or a person enters it by hand
-    Open --> Checked: POST …/invoices/{id}/check<br/>audit entry invoice.checked,<br/>an account assignment under way is stopped
+    Open --> Checked: POST …/invoices/{id}/check<br/>once no position's account needs action (else 422),<br/>audit entry invoice.checked
     Checked --> Open: DELETE …/invoices/{id}/check<br/>audit entry invoice.check_withdrawn,<br/>its account assignment starts if due
     Open --> [*]: its document is discarded and deleted
 ```

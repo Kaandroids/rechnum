@@ -10,13 +10,17 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The accounts of an invoice's positions (ADR 0053). Each is kept for the position as it stood when it was chosen: one
@@ -25,12 +29,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Component
 public class PositionAccounts {
 
+    private static final TypeReference<List<Candidate>> CANDIDATES = new TypeReference<>() {};
+
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
+    private final JsonMapper json;
 
-    PositionAccounts(JdbcClient jdbc, ApplicationEventPublisher events) {
+    PositionAccounts(JdbcClient jdbc, ApplicationEventPublisher events, JsonMapper json) {
         this.jdbc = jdbc;
         this.events = events;
+        this.json = json;
     }
 
     /**
@@ -47,7 +55,8 @@ public class PositionAccounts {
     /**
      * Takes the accounts an assignment chose, with its audit entry (ADR 0016), which names no person and holds the
      * accounts but not the reasons, which may repeat what a position says. A late answer is not applied (ADR 0053): to
-     * a checked invoice none, and to a position none that says otherwise than when the assignment took it.
+     * a checked invoice none, and to a position none that says otherwise than when the assignment took it. An account a
+     * person chose for the position as it says now stands (ADR 0053).
      *
      * <p>In the caller's transaction and in the organization row-level security is set to there: the run's end and its
      * accounts are committed together, or neither.
@@ -81,17 +90,20 @@ public class PositionAccounts {
             if (!one.parts().equals(now)) {
                 continue;
             }
-            jdbc.sql("""
+            taken += jdbc.sql("""
                             insert into invoice_position_accounts
                                 (tenant_id, invoice_id, place, position_hash, account, booking_key, confidence, reason,
-                                 doubts, minimum_threshold, run_id)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                 doubts, minimum_threshold, run_id, description, candidates, automatic)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), ?)
                             on conflict (invoice_id, place) do update set
                                 position_hash = excluded.position_hash, account = excluded.account,
                                 booking_key = excluded.booking_key,
                                 confidence = excluded.confidence, reason = excluded.reason, doubts = excluded.doubts,
                                 minimum_threshold = excluded.minimum_threshold, run_id = excluded.run_id,
-                                chosen_at = now()""")
+                                description = excluded.description, candidates = excluded.candidates,
+                                automatic = excluded.automatic, chosen_by = null, chosen_at = now()
+                            where invoice_position_accounts.chosen_by is null
+                                or invoice_position_accounts.position_hash <> excluded.position_hash""")
                     .params(
                             organizationId,
                             invoice.id(),
@@ -103,10 +115,14 @@ public class PositionAccounts {
                             one.reason(),
                             doubts(one, invoice.minimumThreshold()).toArray(String[]::new),
                             invoice.minimumThreshold(),
-                            runId)
+                            runId,
+                            one.description(),
+                            json.writeValueAsString(one.candidates()),
+                            one.automatic())
                     .update();
-            taken++;
         }
+        // The keys people chose, as their position stands, against the invoice the run took.
+        judgeChoices(invoice.id());
         var after = accounts(invoice.id());
         if (!after.equals(before)) {
             events.publishEvent(new AuditEvent(
@@ -129,7 +145,8 @@ public class PositionAccounts {
         var standing = Invoices.positions(values);
         return jdbc
                 .sql("""
-                        select place, position_hash, account, booking_key, confidence, reason, doubts
+                        select place, position_hash, account, booking_key, confidence, reason, doubts, description,
+                               candidates::text as candidates, chosen_by is not null as by_a_person
                         from invoice_position_accounts where invoice_id = ? order by place""")
                 .param(invoiceId)
                 .query((row, number) -> {
@@ -142,12 +159,80 @@ public class PositionAccounts {
                                     row.getString("booking_key"),
                                     row.getInt("confidence"),
                                     row.getString("reason"),
-                                    List.of((String[]) row.getArray("doubts").getArray()));
+                                    List.of((String[]) row.getArray("doubts").getArray()),
+                                    row.getString("description"),
+                                    json.readValue(row.getString("candidates"), CANDIDATES),
+                                    row.getBoolean("by_a_person"));
                 })
                 .list()
                 .stream()
                 .filter(account -> account != null)
                 .toList();
+    }
+
+    /**
+     * Judges the keys people chose again (ADR 0053): the invoice's tax case, kind and rates may have changed since, so
+     * a key that fitted may no longer, and one that did not may now. In the caller's transaction and organization.
+     */
+    void judgeChoices(UUID invoiceId) {
+        var taxCase = jdbc.sql("select tax_case from invoices where id = ?")
+                .param(invoiceId)
+                .query(String.class)
+                .optional()
+                .orElse(null);
+        var values = values(invoiceId);
+        var standing = Invoices.positions(values);
+        jdbc
+                .sql("""
+                        select place, position_hash, booking_key, automatic, doubts from invoice_position_accounts
+                        where invoice_id = ? and chosen_by is not null""")
+                .param(invoiceId)
+                .query((row, number) -> {
+                    var place = row.getInt("place");
+                    var now = standing.get(place);
+                    // One for what the position said before is no longer its account: nothing to judge.
+                    if (now == null || !hash(now).equals(row.getString("position_hash"))) {
+                        return null;
+                    }
+                    var doubts = BookingKeys.doubts(
+                            values, place, taxCase, row.getBoolean("automatic"), row.getString("booking_key"));
+                    var before = List.of((String[]) row.getArray("doubts").getArray());
+                    return doubts.equals(before) ? null : Map.entry(place, doubts);
+                })
+                .list()
+                .stream()
+                .filter(changed -> changed != null)
+                .forEach(changed -> jdbc.sql(
+                                "update invoice_position_accounts set doubts = ? where invoice_id = ? and place = ?")
+                        .params(changed.getValue().toArray(String[]::new), invoiceId, changed.getKey())
+                        .update());
+    }
+
+    /**
+     * Whether a position's account needs a person before the invoice can be checked (ADR 0053): one is doubtful, the
+     * assignment waits for the reading's doubts to be cleared (#433) or is still under way, or it ended and left a
+     * position without an account. Decided by the product owner on 2026-11-28; the organization is to set these
+     * conditions itself later (#492).
+     *
+     * @param accounts as {@link #of} gives them
+     * @param places the places of the positions the invoice has now
+     */
+    static boolean needAction(List<PositionAccount> accounts, Set<Integer> places, AccountAssignment.State state) {
+        if (accounts.stream().anyMatch(account -> !account.doubts().isEmpty())) {
+            return true;
+        }
+        return switch (state) {
+            case WAITING, RUNNING -> true;
+            case DONE, FAILED -> {
+                var assigned = accounts.stream()
+                        .filter(account -> account.account() != null)
+                        .map(PositionAccount::place)
+                        .collect(Collectors.toSet());
+                yield !assigned.containsAll(places);
+            }
+            // No assignment ran, as for an invoice recorded before every organization booked with a chart.
+            case NONE -> false;
+        };
     }
 
     /**
@@ -174,23 +259,28 @@ public class PositionAccounts {
         return doubts;
     }
 
-    private Map<Integer, Map<String, String>> positions(UUID invoiceId) {
+    Map<Integer, Map<String, String>> positions(UUID invoiceId) {
+        return Invoices.positions(values(invoiceId));
+    }
+
+    /** The invoice's values as data, by field, as {@link #of} takes them. */
+    Map<String, String> values(UUID invoiceId) {
         var values = new TreeMap<String, String>();
         jdbc.sql("select field, value from invoice_fields where invoice_id = ? and value is not null")
                 .param(invoiceId)
                 .query((row, number) -> values.put(row.getString("field"), row.getString("value")))
                 .list();
-        return Invoices.positions(values);
+        return values;
     }
 
     /**
      * Each position's account, booking key, confidence and the run that chose it, by place, as the audit entry keeps
      * them.
      */
-    private Map<String, Object> accounts(UUID invoiceId) {
+    Map<String, Object> accounts(UUID invoiceId) {
         var accounts = new LinkedHashMap<String, Object>();
         jdbc.sql("""
-                        select place, account, booking_key, confidence, run_id from invoice_position_accounts
+                        select place, account, booking_key, confidence, run_id, chosen_by from invoice_position_accounts
                         where invoice_id = ? order by place""")
                 .param(invoiceId)
                 .query((row, number) -> {
@@ -198,7 +288,10 @@ public class PositionAccounts {
                     account.put("account", row.getString("account"));
                     account.put("bookingKey", row.getString("booking_key"));
                     account.put("confidence", row.getInt("confidence"));
-                    account.put("run", row.getObject("run_id", UUID.class).toString());
+                    var run = row.getObject("run_id", UUID.class);
+                    var person = row.getObject("chosen_by", UUID.class);
+                    account.put("run", run == null ? null : run.toString());
+                    account.put("chosenBy", person == null ? null : person.toString());
                     return accounts.put(String.valueOf(row.getInt("place")), account);
                 })
                 .list();
@@ -206,7 +299,7 @@ public class PositionAccounts {
     }
 
     // In the parts' order, so the same position is always the same hash.
-    private static String hash(Map<String, String> parts) {
+    static String hash(Map<String, String> parts) {
         var text = new StringBuilder();
         new TreeMap<>(parts)
                 .forEach((part, value) -> text.append(part.length())
@@ -233,6 +326,9 @@ public class PositionAccounts {
      * @param inChart the account is one the organization uses
      * @param bookingKey DATEV's tax key the rule set; null for none
      * @param keyDoubts why the rule's key is doubtful, as it named it
+     * @param description how the analysis described the position; null where it gave none
+     * @param candidates the accounts it chose among
+     * @param automatic the account is an automatic one
      */
     public record Chosen(
             int place,
@@ -243,12 +339,23 @@ public class PositionAccounts {
             boolean outsideCandidates,
             boolean inChart,
             @Nullable String bookingKey,
-            List<String> keyDoubts) {
+            List<String> keyDoubts,
+            @Nullable String description,
+            List<Candidate> candidates,
+            boolean automatic) {
 
         public Chosen {
             keyDoubts = List.copyOf(keyDoubts);
+            candidates = List.copyOf(candidates);
         }
     }
+
+    /**
+     * An account the assignment chose among.
+     *
+     * @param similarity of the account and the position's description, in percent
+     */
+    public record Candidate(String account, int similarity) {}
 
     /**
      * A position's account as the invoice window shows it.
@@ -259,6 +366,10 @@ public class PositionAccounts {
      * @param confidence the model's, from 0 to 100
      * @param reason why the model chose it, in German
      * @param doubts why it is doubtful; empty if it is not
+     * @param description how the analysis described the position, for "Warum?"; null where it gave none
+     * @param candidates the accounts it chose among, the nearest first; none for an account a person chose alone
+     * @param chosenByPerson a person chose the account and key: it stands, and the confidence and reason are the
+     *     analysis's of its own proposal
      */
     record PositionAccount(
             int place,
@@ -266,7 +377,10 @@ public class PositionAccounts {
             @Schema(types = {"string", "null"}) @Nullable String bookingKey,
             int confidence,
             String reason,
-            List<String> doubts) {}
+            List<String> doubts,
+            @Schema(types = {"string", "null"}) @Nullable String description,
+            List<Candidate> candidates,
+            boolean chosenByPerson) {}
 
     private record Invoice(UUID id, int minimumThreshold, boolean checked) {}
 }

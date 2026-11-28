@@ -76,6 +76,8 @@ class CorrectingInvoicesTest {
         document = fixtures.upload(
                 accountant, INVOICE, new ClassPathResource("analysis/samples/" + INVOICE).getContentAsByteArray());
         worker.work();
+        // The accounts' doubts aside, as a person clears them: this is about the reading (ADR 0053).
+        fixtures.accountsRight(document);
         invoice = superuser
                 .sql("select id from invoices where document_id = ?")
                 .param(document)

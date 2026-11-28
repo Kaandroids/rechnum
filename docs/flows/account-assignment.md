@@ -23,11 +23,11 @@ flowchart TD
         step6["6 · key v1<br/>Sets each position's booking key by rule, from the tax case, where the sender is, the rate and the account"]:::code
         step5 --> step6
     end
-    step6 --> done([Run done<br/>each position still as it was taken gets its account<br/>and booking key, unless the invoice is checked meanwhile,<br/>with the audit entry invoice.accounts_assigned])
+    step6 --> done([Run done<br/>each position still as it was taken gets its account<br/>and booking key, unless a person chose one for it as it stands,<br/>with the audit entry invoice.accounts_assigned])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
-    steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
+    steps -.->|the document is put in the trash, the invoice gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
     queued -.->|the same| cancelled
-    cancelled -.->|the document is restored, the check taken back,<br/>the doubt cleared, or for what changed: a new run| queued
+    cancelled -.->|the document is restored, the doubt cleared, or for what changed: a new run| queued
     classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d
     classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d
     classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d
