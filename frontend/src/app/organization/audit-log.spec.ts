@@ -406,10 +406,15 @@ describe('AuditLog', () => {
       ]);
       const toggle = findButton(fixture, 'Show the 7 entries one by one')!;
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      // It controls the single entries only while they are there.
+      expect(toggle.hasAttribute('aria-controls')).toBe(false);
 
       toggle.click();
       await settle(fixture);
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(
+        globalThis.document.getElementById(toggle.getAttribute('aria-controls')!)?.tagName,
+      ).toBe('OL');
       expect(entries(fixture).length).toBe(8);
       expect(entries(fixture)[7]).toBe(
         '12:39 PM | AN | Anna Neumann uploaded “b.pdf”. · Owner · no. 1',
