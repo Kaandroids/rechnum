@@ -65,6 +65,18 @@ describe('ChartView', () => {
     await settle(fixture);
   }
 
+  // An account's actions are under its line, once it is opened.
+  async function act(fixture: ComponentFixture<unknown>, number: string, label: string) {
+    if (!host(fixture).querySelector(`#account-${number}`)) {
+      line(fixture, number).click();
+      await settle(fixture);
+    }
+    Array.from(host(fixture).querySelectorAll<HTMLButtonElement>(`#account-${number} button`))
+      .find((each) => each.textContent?.trim() === label)!
+      .click();
+    await settle(fixture);
+  }
+
   // A standard is read only: opened, an account says what the analysis reads of it.
   it('shows a standard read only, an account opening under its line', async () => {
     const { fixture } = await standard();
@@ -80,10 +92,11 @@ describe('ChartView', () => {
     expect(line(fixture, '4930').getAttribute('aria-expanded')).toBe('true');
     const details = host(fixture).querySelector('#account-4930')!.textContent!.replace(/\s+/g, ' ');
     expect(details).toContain('Verbrauchsmaterial für das Büro.');
-    expect(details).toContain('Papier, Toner');
+    expect(details).toContain('Papier');
+    expect(details).toContain('Toner');
     expect(details).toContain('Drucker über 800 €');
     expect(details).toContain(
-      'Expense · Proposed for incoming invoices: invoice, final invoice, receipt, self-billing credit note.',
+      'Proposed for incoming invoices: invoice, final invoice, receipt, self-billing credit note.',
     );
     expect(details).toContain('From the standard SKR 03');
     line(fixture, '4930').click();
@@ -110,9 +123,9 @@ describe('ChartView', () => {
 
     search.value = '';
     search.dispatchEvent(new Event('input'));
-    const filter = host(fixture).querySelector<HTMLSelectElement>('[data-part="category-filter"]')!;
     // Each of rechnum's categories, with how many accounts it holds.
-    expect(Array.from(filter.options).map((option) => option.textContent?.trim())).toEqual([
+    const choices = await categoryChoices(fixture);
+    expect(choices.map((choice) => choice.closest('label')!.textContent!.trim())).toEqual([
       'All categories (4)',
       'Expense (1)',
       'Fixed assets (1)',
@@ -124,7 +137,7 @@ describe('ChartView', () => {
       'Other assets and liabilities (0)',
       'Not for positions (1)',
     ]);
-    pickFilter(fixture, 'REVENUE');
+    await pickFilter(fixture, 'REVENUE');
     await settle(fixture);
     expect(text(fixture)).toContain('1 of 4 accounts');
   });
@@ -144,6 +157,36 @@ describe('ChartView', () => {
 
     expect(button(fixture, 'Use as chart of accounts')).toBeUndefined();
     expect(text(fixture)).toContain('SKR 03 is in use now.');
+  });
+
+  // An automatic account says its tax is in the account; an account without examples says so.
+  it('says an automatic account and examples it has none of', async () => {
+    const { fixture } = await copy(OWNER, { chart: 'SKR03' }, [
+      account({ number: '4990', name: 'Leer', fitsFor: [], notFor: [], automatic: true }),
+    ]);
+
+    line(fixture, '4990').click();
+    await settle(fixture);
+    const details = host(fixture).querySelector('#account-4990')!.textContent!.replace(/\s+/g, ' ');
+    expect(details).toContain('Yes, the VAT is in the account');
+    expect(details.match(/–/g)).toHaveLength(2);
+  });
+
+  // A copy is taken into use from its menu, as its other actions; the header keeps one button.
+  it('uses a copy from its menu', async () => {
+    const { fixture, http } = await copy();
+    expect(host(fixture).querySelector('#use-chart')).toBeNull();
+
+    await menu(
+      fixture,
+      host(fixture).querySelector<HTMLButtonElement>('#copy-actions')!,
+      'Use as chart of accounts',
+    );
+    const request = http.expectOne({ url: CHART_IN_USE, method: 'PUT' });
+    expect(request.request.body).toEqual({ copy: 'copy-1' });
+    request.flush({ chart: 'SKR03', copy: { id: 'copy-1', name: 'SKR 03 Fahrradwerkstatt' } });
+    await settle(fixture);
+    expect(document.activeElement).toBe(host(fixture).querySelector('#chart-heading'));
   });
 
   // A copy's accounts marked; changed in a dialog, the answer replacing the line.
@@ -230,23 +273,19 @@ describe('ChartView', () => {
   it('marks an account as not used, sets one back to the standard, and removes one of its own after asking', async () => {
     const { fixture, http } = await copy();
 
-    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    await act(fixture, '4985', 'Use again');
     const used = http.expectOne({ url: `${COPY}/accounts/4985/unused`, method: 'PUT' });
     expect(used.request.body).toEqual({ unused: false });
     used.flush(account({ number: '4985', name: 'Werkzeuge' }));
     await settle(fixture);
     expect(text(fixture)).toContain('4985 is proposed again.');
 
-    await menu(
-      fixture,
-      button(fixture, 'Actions: 4930 Bürobedarf und Druckerzubehör')!,
-      'Back to the standard',
-    );
+    await act(fixture, '4930', 'Back to the standard');
     http.expectOne({ url: `${COPY}/accounts/4930/changes`, method: 'DELETE' }).flush(account());
     await settle(fixture);
     expect(text(fixture)).toContain('4930 is as the standard again.');
 
-    await menu(fixture, button(fixture, 'Actions: 4989 Fahrradzubehör Werkstatt')!, 'Remove');
+    await act(fixture, '4989', 'Remove');
     const asking = document.querySelector('ui-confirm-dialog')!;
     expect(asking.textContent).toContain('Remove account 4989?');
     Array.from(asking.querySelectorAll('button'))
@@ -334,7 +373,7 @@ describe('ChartView', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     expect(text(fixture)).toContain('Your company does not use it; changes count once you use it.');
-    pickFilter(fixture, 'CHANGED_OR_OWN');
+    await pickFilter(fixture, 'CHANGED_OR_OWN');
     await settle(fixture);
     expect(text(fixture)).toContain('2 of 5 accounts');
     line(fixture, '4989').click();
@@ -386,18 +425,14 @@ describe('ChartView', () => {
     await settle(fixture);
     expect(toast()).toContain('The chart in use cannot be deleted.');
 
-    await menu(
-      fixture,
-      button(fixture, 'Actions: 4930 Bürobedarf und Druckerzubehör')!,
-      'Back to the standard',
-    );
+    await act(fixture, '4930', 'Back to the standard');
     http
       .expectOne(`${COPY}/accounts/4930/changes`)
       .flush(null, { status: 500, statusText: 'Server Error' });
     await settle(fixture);
     expect(toast()).toContain('The change could not be saved.');
 
-    await menu(fixture, button(fixture, 'Actions: 4989 Fahrradzubehör Werkstatt')!, 'Remove');
+    await act(fixture, '4989', 'Remove');
     Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
       .find((each) => each.textContent?.trim() === 'Remove')!
       .click();
@@ -415,7 +450,7 @@ describe('ChartView', () => {
     const { fixture, http } = await copy();
     const alert = () => host(fixture).querySelector<HTMLElement>('#chart-failure');
 
-    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    await act(fixture, '4985', 'Use again');
     http
       .expectOne(`${COPY}/accounts/4985/unused`)
       .flush(null, { status: 404, statusText: 'Not Found' });
@@ -424,14 +459,14 @@ describe('ChartView', () => {
     expect(alert()?.textContent).toContain('This copy or account no longer exists.');
     expect(document.activeElement).toBe(alert());
 
-    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    await act(fixture, '4985', 'Use again');
     http
       .expectOne(`${COPY}/accounts/4985/unused`)
       .flush(null, { status: 400, statusText: 'Bad Request' });
     await settle(fixture);
     expect(alert()?.textContent).toContain('rechnum could not take these texts.');
 
-    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    await act(fixture, '4985', 'Use again');
     expect(alert()).toBeNull();
     http
       .expectOne(`${COPY}/accounts/4985/unused`)
@@ -444,12 +479,12 @@ describe('ChartView', () => {
   it('moves focus to what stays when the control acted on is gone', async () => {
     const { fixture, http } = await copy();
 
-    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Edit');
+    await act(fixture, '4985', 'Edit');
     document
       .querySelector<HTMLButtonElement>('app-account-dialog button[aria-label="Close"]')!
       .click();
     await settle(fixture);
-    await menu(fixture, button(fixture, 'Actions: 4989 Fahrradzubehör Werkstatt')!, 'Remove');
+    await act(fixture, '4989', 'Remove');
     Array.from(document.querySelectorAll<HTMLButtonElement>('ui-confirm-dialog button'))
       .find((each) => each.textContent?.trim() === 'Remove')!
       .click();
@@ -463,13 +498,9 @@ describe('ChartView', () => {
     expect(document.activeElement).toBe(line(fixture, '4985'));
 
     // Set back to the standard, a line leaves the filter "Changed or own".
-    pickFilter(fixture, 'CHANGED_OR_OWN');
+    await pickFilter(fixture, 'CHANGED_OR_OWN');
     await settle(fixture);
-    await menu(
-      fixture,
-      button(fixture, 'Actions: 4930 Bürobedarf und Druckerzubehör')!,
-      'Back to the standard',
-    );
+    await act(fixture, '4930', 'Back to the standard');
     http.expectOne(`${COPY}/accounts/4930/changes`).flush(account());
     await settle(fixture);
     expect(document.activeElement).toBe(host(fixture).querySelector('#add-account'));
@@ -487,7 +518,7 @@ describe('ChartView', () => {
   it('drops an answer for the chart shown before', async () => {
     const { fixture, http } = await copy();
 
-    await menu(fixture, button(fixture, 'Actions: 4985 Werkzeuge')!, 'Use again');
+    await act(fixture, '4985', 'Use again');
     fixture.componentRef.setInput('id', 'copy-2');
     await settle(fixture);
     http
@@ -614,10 +645,21 @@ describe('ChartView', () => {
   });
 });
 
-function pickFilter(fixture: ComponentFixture<unknown>, value: string): void {
-  const filter = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
-    '[data-part="category-filter"]',
-  )!;
-  filter.value = value;
-  filter.dispatchEvent(new Event('change'));
+// The category filter's choices, in the panel the filter button opens.
+async function categoryChoices(fixture: ComponentFixture<unknown>): Promise<HTMLInputElement[]> {
+  const panel = () =>
+    document.querySelector<HTMLElement>('ui-popover[role="dialog"] [data-part="category-filter"]');
+  if (!panel()) {
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('ui-filter-menu button')!
+      .click();
+    fixture.detectChanges();
+    await settle(fixture);
+  }
+  return Array.from(panel()!.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+}
+
+async function pickFilter(fixture: ComponentFixture<unknown>, value: string): Promise<void> {
+  (await categoryChoices(fixture)).find((choice) => choice.value === value)!.click();
+  fixture.detectChanges();
 }
