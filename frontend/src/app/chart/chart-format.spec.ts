@@ -5,21 +5,17 @@ describe('chart-format', () => {
   // A category's colour by the side of the books: money in green, out orange, assets blue, the rest
   // neutral; one the client does not know is neutral too.
   it('colours a category by the side of the books it is on', () => {
-    expect(
-      CATEGORIES.map((each) => categoryTone(each.code).match(/bg-(\w+)/)![1]).concat(
-        categoryTone('TRAVEL').match(/bg-(\w+)/)![1],
-      ),
-    ).toEqual([
+    expect([...CATEGORIES.map((each) => each.code), 'TRAVEL'].map(categoryTone)).toEqual([
       'attention',
       'info',
       'success',
       'attention',
       'success',
-      'ground',
-      'ground',
-      'ground',
-      'surface',
-      'ground',
+      'neutral',
+      'neutral',
+      'neutral',
+      'quiet',
+      'neutral',
     ]);
   });
 

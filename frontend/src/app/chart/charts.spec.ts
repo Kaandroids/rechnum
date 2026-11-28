@@ -59,6 +59,15 @@ describe('Charts', () => {
     expect(link.textContent).toContain('In use');
   });
 
+  // Nothing to copy yet: no button that would do nothing.
+  it('offers no copy while no standard is offered', async () => {
+    const { fixture } = await loaded({
+      standards: [{ chart: 'SKR04', offered: false, accounts: 0 }],
+    });
+
+    expect(copyButton(fixture)).toBeNull();
+  });
+
   it('says there is no copy yet', async () => {
     const { fixture } = await loaded({ copies: [] });
 
@@ -81,6 +90,7 @@ describe('Charts', () => {
       ['SKR03', true, false],
       ['SKR04', false, true],
     ]);
+    expect(standards[1].closest('label')?.textContent).toContain('Coming soon');
   });
 
   // The name follows the standard chosen while it is the one proposed; a name of one's own stays.
