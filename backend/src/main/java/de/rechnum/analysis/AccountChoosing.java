@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -103,7 +102,7 @@ class AccountChoosing implements AnalysisStep {
         var chosen = new ArrayList<Chosen>();
         for (var call : calls(taken, described, found, accounts)) {
             var answer = model.ask(context, id(), question(call, taken));
-            chosen.addAll(chosen(answer, call, accounts.keySet()));
+            chosen.addAll(chosen(answer, call, accounts));
         }
         return new Choices(chosen);
     }
@@ -251,13 +250,13 @@ class AccountChoosing implements AnalysisStep {
      * Each position of the call with what the answer says of its item. Without an account, its confidence is none: what
      * the organization's thresholds judge is how sure the model is of an account.
      *
-     * @param chart the numbers of the chart in use the organization uses, which an account outside the candidates is
-     *     looked for among
+     * @param chart the accounts of the chart in use the organization uses, by number: an account outside the candidates
+     *     is looked for among them, and an account's own tax read from them
      * @throws ModelAnswerUnusable if the answer leaves out an item, chooses for one twice or for one not asked for,
      *     gives no reason, a confidence not from 0 to 100, or an account that is no four-digit number: a position is
      *     never left with half an answer
      */
-    static List<Chosen> chosen(JsonNode answer, Call call, Set<String> chart) {
+    static List<Chosen> chosen(JsonNode answer, Call call, Map<String, Account> chart) {
         var byItem = PositionAnswers.byId(answer, call.items().size());
         for (var one : byItem.values()) {
             if (one.path("reason").asString("").isBlank()) {
@@ -288,7 +287,10 @@ class AccountChoosing implements AnalysisStep {
                         account == null ? 0 : one.get("confidence").asInt(),
                         one.get("reason").asString().strip(),
                         account != null && !offered,
-                        account == null || chart.contains(account)));
+                        account == null || chart.containsKey(account),
+                        account != null
+                                && chart.containsKey(account)
+                                && chart.get(account).automatic()));
             }
         }
         return chosen;
@@ -345,6 +347,7 @@ class AccountChoosing implements AnalysisStep {
      * @param outsideCandidates the account is none of the position's candidates: a doubt, never replaced
      * @param inChart the account is one the organization uses in its chart; false for a number it has no account of, or
      *     one it does not use: a doubt of its own
+     * @param automatic the account computes its tax itself (Automatikkonto): it takes no booking key
      */
     record Chosen(
             int place,
@@ -352,5 +355,6 @@ class AccountChoosing implements AnalysisStep {
             int confidence,
             String reason,
             boolean outsideCandidates,
-            boolean inChart) {}
+            boolean inChart,
+            boolean automatic) {}
 }
