@@ -21,17 +21,28 @@ class InvoiceChecks {
     private final Documents documents;
     private final CurrentMember member;
     private final ApplicationEventPublisher events;
+    private final PositionAccounts positionAccounts;
+    private final AccountAssignment assignment;
 
-    InvoiceChecks(JdbcClient jdbc, Documents documents, CurrentMember member, ApplicationEventPublisher events) {
+    InvoiceChecks(
+            JdbcClient jdbc,
+            Documents documents,
+            CurrentMember member,
+            ApplicationEventPublisher events,
+            PositionAccounts positionAccounts,
+            AccountAssignment assignment) {
         this.jdbc = jdbc;
         this.documents = documents;
         this.member = member;
         this.events = events;
+        this.positionAccounts = positionAccounts;
+        this.assignment = assignment;
     }
 
     /**
      * @throws InvoiceNotFoundException if the organization has no such invoice outside the trash
      * @throws InvoiceCheckedException if it is checked already
+     * @throws AccountsNeedActionException if a position's account needs a person first
      */
     @Transactional
     void check(UUID invoiceId, UUID userId) {
@@ -41,6 +52,21 @@ class InvoiceChecks {
         var standing = documents.hold(documentId).orElseThrow(InvoiceNotFoundException::new);
         if (standing.inTrash()) {
             throw new InvoiceNotFoundException();
+        }
+        // Then the invoice, as an assignment's end holds it: its accounts stay as judged here until the check is made.
+        var organizationId = member.organizationId();
+        positionAccounts.hold(organizationId, documentId);
+        var status = jdbc.sql("select status from invoices where tenant_id = ? and id = ?")
+                .params(organizationId, invoiceId)
+                .query(String.class)
+                .single();
+        var values = positionAccounts.values(invoiceId);
+        // A checked invoice keeps its accounts (ADR 0046): each is to be right first (ADR 0053).
+        if (PositionAccounts.needAction(
+                positionAccounts.of(invoiceId, values),
+                Invoices.positions(values).keySet(),
+                assignment.of(organizationId, documentId, InvoiceStatus.valueOf(status), false))) {
+            throw new AccountsNeedActionException();
         }
         var checked =
                 jdbc.sql("""

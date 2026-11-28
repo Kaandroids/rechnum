@@ -77,7 +77,8 @@ class InvoiceListing {
             select p.id, p.document_id, p.status, p.checked, p.uploaded_at, p.tax_case, p.gross, p.currency,
                    p.due_date, p.discount_date, p.method, p.payment, v.kind, v.number, v.invoice_date, v.sender,
                    cast(p.due_date as date) - :today as due_in, cast(p.discount_date as date) - :today as discount_in
-            from (select i.id, i.document_id, i.status, i.checked_at is not null as checked, d.uploaded_at, i.tax_case,
+            from (select i.id, i.document_id, """ + InvoiceView.JUDGED + """
+                          as status, i.checked_at is not null as checked, d.uploaded_at, i.tax_case,
                          a.gross, a.currency, a.due_date, a.discount_date, a.method, %s as payment
                   """ + FROM + """
              and %s%s%s%s
@@ -331,12 +332,27 @@ class InvoiceListing {
                 .map(found -> {
                     var detail = found.detail();
                     // Only for an invoice that is found: none is read for one gone or in the trash.
+                    var standing = valuesByField(detail.values());
+                    var accounts = positionAccounts.of(detail.id(), standing);
+                    // By the reading alone, as the assignment waits for it (#433).
+                    var state = assignment.of(
+                            member.organizationId(), detail.documentId(), detail.status(), found.checkedAt() != null);
+                    // A position's account to correct needs action too, as the list says (ADR 0053).
+                    var status = found.checkedAt() == null
+                                    && PositionAccounts.needAction(
+                                            accounts,
+                                            Invoices.positions(standing).keySet(),
+                                            state == AccountAssignment.State.RUNNING
+                                                    ? AccountAssignment.State.NONE
+                                                    : state)
+                            ? InvoiceStatus.ACTION_NEEDED
+                            : detail.status();
                     return new InvoiceDetail(
                             detail.id(),
                             detail.documentId(),
                             detail.fileName(),
                             detail.arrivedAt(),
-                            detail.status(),
+                            status,
                             detail.averageConfidence(),
                             detail.averageThreshold(),
                             detail.minimumThreshold(),
@@ -350,12 +366,8 @@ class InvoiceListing {
                                     ? null
                                     : check(found.checkedBy(), found.checkedAt()),
                             detail.enteredByHand(),
-                            assignment.of(
-                                    member.organizationId(),
-                                    detail.documentId(),
-                                    detail.status(),
-                                    found.checkedAt() != null),
-                            positionAccounts.of(detail.id(), valuesByField(detail.values())));
+                            state,
+                            accounts);
                 })
                 .orElseThrow(InvoiceNotFoundException::new);
     }

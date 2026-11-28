@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -46,6 +47,7 @@ class InvoiceController {
     private final InvoiceChanges changes;
     private final InvoiceChecks checks;
     private final InvoiceEntries entries;
+    private final AccountChoices accountChoices;
     private final RateLimiter rateLimiter;
     private final CurrentMember member;
 
@@ -54,12 +56,14 @@ class InvoiceController {
             InvoiceChanges changes,
             InvoiceChecks checks,
             InvoiceEntries entries,
+            AccountChoices accountChoices,
             RateLimiter rateLimiter,
             CurrentMember member) {
         this.listing = listing;
         this.changes = changes;
         this.checks = checks;
         this.entries = entries;
+        this.accountChoices = accountChoices;
         this.rateLimiter = rateLimiter;
         this.member = member;
     }
@@ -171,6 +175,47 @@ class InvoiceController {
     }
 
     /**
+     * Chooses a position's account and booking key (ADR 0053): they stand, no later assignment overwrites them while
+     * the position says the same. A key that does not fit the invoice's tax case is a doubt, not a refusal (ADR 0050).
+     * Answers the invoice as it now is.
+     */
+    @PutMapping("/{invoiceId}/positions/{place}/account")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @Operation(summary = "Choose a position's account and booking key")
+    @ApiResponse(responseCode = "200", description = "The invoice as it now is")
+    @ApiResponse(
+            responseCode = "400",
+            description = "No account of four digits, or a booking key not of three",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such invoice in this organization, its document is in the trash, or it has no such"
+                    + " position",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The invoice is checked; take the check back first",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "The chart of accounts in use has no such account, or marks it as not used",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Too many changes; see Retry-After",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    InvoiceListing.InvoiceDetail choosePositionAccount(
+            @PathVariable UUID invoiceId,
+            @PathVariable int place,
+            @RequestBody @Valid AccountChoice choice,
+            @AuthenticationPrincipal Jwt accessToken) {
+        var userId = AccessTokenClaims.userId(accessToken);
+        rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
+        accountChoices.choose(invoiceId, place, choice.account(), choice.bookingKey(), userId);
+        return listing.one(invoiceId);
+    }
+
+    /**
      * Checks the invoice (ADR 0046): it is read-only from now on, and its document can neither be put in the trash nor
      * deleted, until the check is taken back. Answers the invoice as it now is.
      */
@@ -185,6 +230,10 @@ class InvoiceController {
     @ApiResponse(
             responseCode = "409",
             description = "The invoice is checked already",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "A position's account needs action first: it is doubtful, missing or still being chosen",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "429",
@@ -270,6 +319,16 @@ class InvoiceController {
      * @param values each field's text, by field such as {@code identity.invoiceNumber}, as it is printed; empty or null
      *     where the value is not on the document
      */
+    /**
+     * @param account the number of an account of the chart in use
+     * @param bookingKey DATEV's three-digit tax key (Steuerschlüssel); null for none, as on an automatic account
+     */
+    record AccountChoice(
+            @NotNull @Pattern(regexp = "[0-9]{4}") String account,
+
+            @Schema(types = {"string", "null"}) @Nullable @Pattern(regexp = "[0-9]{3}")
+            String bookingKey) {}
+
     record InvoiceEntry(
             @NotNull UUID documentId,
 
