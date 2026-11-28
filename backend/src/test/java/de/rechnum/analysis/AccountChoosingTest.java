@@ -64,6 +64,8 @@ class AccountChoosingTest {
                 "RECHNUNG",
                 "Kaiser Bürobedarf GmbH",
                 "REGULAR",
+                null,
+                null,
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(new Line(LineOfBusiness.RETAIL, null)), 0),
@@ -92,6 +94,8 @@ class AccountChoosingTest {
                 "RECHNUNG",
                 "Another GmbH",
                 "REGULAR",
+                null,
+                null,
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(new Line(LineOfBusiness.CRAFTS, null)), 0),
@@ -137,14 +141,14 @@ class AccountChoosingTest {
                             {"id": 1, "account": "4930", "confidence": 95, "reason": "Papier ist Bürobedarf."},
                             {"id": 2, "account": "3400", "confidence": 70, "reason": "Ware zum Weiterverkauf."},
                             {"id": 3, "account": "4931", "confidence": 60, "reason": "Ein Unterkonto."},
-                            {"id": 4, "account": null, "confidence": 95, "reason": "Keiner der Kandidaten passt."}]}"""), call, accounts.keySet());
+                            {"id": 4, "account": null, "confidence": 95, "reason": "Keiner der Kandidaten passt."}]}"""), call, accounts);
 
         assertThat(chosen)
                 .containsExactly(
-                        new AccountChoosing.Chosen(0, "4930", 95, "Papier ist Bürobedarf.", false, true),
-                        new AccountChoosing.Chosen(1, "3400", 70, "Ware zum Weiterverkauf.", true, true),
-                        new AccountChoosing.Chosen(2, "4931", 60, "Ein Unterkonto.", true, false),
-                        new AccountChoosing.Chosen(3, null, 0, "Keiner der Kandidaten passt.", false, true));
+                        new AccountChoosing.Chosen(0, "4930", 95, "Papier ist Bürobedarf.", false, true, false),
+                        new AccountChoosing.Chosen(1, "3400", 70, "Ware zum Weiterverkauf.", true, true, true),
+                        new AccountChoosing.Chosen(2, "4931", 60, "Ein Unterkonto.", true, false, false),
+                        new AccountChoosing.Chosen(3, null, 0, "Keiner der Kandidaten passt.", false, true, false));
     }
 
     // A candidate the chart no longer has, as an own account removed since the search, is never offered; when none of
@@ -200,7 +204,7 @@ class AccountChoosingTest {
                 "{\"positions\": [" + first
                         + ", {\"id\": 2.5, \"account\": \"4930\", \"confidence\": 90, \"reason\": \"x\"}]}",
                 "{\"chosen\": []}")) {
-            assertThatThrownBy(() -> AccountChoosing.chosen(answer(unusable), call, accounts.keySet()))
+            assertThatThrownBy(() -> AccountChoosing.chosen(answer(unusable), call, accounts))
                     .as(unusable)
                     .isInstanceOf(ModelAnswerUnusable.class);
         }
@@ -264,6 +268,8 @@ class AccountChoosingTest {
                 "RECHNUNG",
                 "Kaiser Bürobedarf GmbH",
                 "REGULAR",
+                null,
+                null,
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(), null),

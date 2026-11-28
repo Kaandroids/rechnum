@@ -31,6 +31,13 @@ Each position's account (`accounts`, ADR 0053) is listed with its place, the mod
 | `OUTSIDE_CANDIDATES` | the account is none of the position's candidates |
 | `NOT_IN_CHART` | the organization has no such account, or does not use it |
 | `LOW_CONFIDENCE` | the confidence is below the organization's minimum as it stood when the account was chosen; the confidences of accounts do not enter the invoice's average |
+| `KEY_TAX_CASE_UNCLEAR` | the invoice's tax case is unclear, so no booking key is set |
+| `KEY_REVERSE_CHARGE_KIND` | a reverse charge from a sender in Germany, or one nothing tells the place of: the general key 501/502, as only the kind of service, or the place, tells which |
+| `KEY_RATE_ASSUMED` | a reverse charge or acquisition whose German rate is not on the invoice (it prints none, or 0 %): taken as 19 % |
+| `KEY_NOT_DERIVED` | no rate on the position nor a single one on the invoice, or a rate the rule has no key for, such as 16 %: none set |
+| `KEY_AUTOMATIC_WITHOUT_INPUT_TAX` | an automatic account, which claims input tax itself, on an invoice without any (a small business, an exemption, the margin scheme) |
+
+Each account also has its booking key (`bookingKey`), DATEV's three-digit tax key, such as 401 for input tax at 19 %; none on an automatic account or where there is no input tax (ADR 0053).
 
 The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).
 
@@ -71,7 +78,7 @@ sequenceDiagram
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
     Invoice->>Analysis: the invoice changed (InvoiceChanged)
-    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt stops a run under way,<br/>one without gets a new run when its kind, positions,<br/>counterparty or tax case are others than its last run's, stopping one under way
+    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt stops a run under way,<br/>one without gets a new run when its kind, positions,<br/>counterparty, tax case or where its sender is are others<br/>than its last run's, stopping one under way
     Invoice-->>Person: 200 with the invoice as it now is
 ```
 
@@ -80,7 +87,7 @@ sequenceDiagram
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
 - A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
-- A change of the kind of invoice, a position, the counterparty or the tax case, or one that clears the reading's last doubt, starts the account assignment of the invoice; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
+- A change of the kind of invoice, a position, the counterparty, the tax case or where its sender is (which sets a reverse charge's booking key), or one that clears the reading's last doubt, starts the account assignment of the invoice; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
 
 ## Entering by hand
