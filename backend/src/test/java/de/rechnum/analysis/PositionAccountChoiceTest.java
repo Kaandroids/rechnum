@@ -226,6 +226,21 @@ class PositionAccountChoiceTest {
         assertThat(account.get("candidates").isEmpty()).isTrue();
         assertThat(account.get("confidence").asInt()).isZero();
         assertThat(account.get("reason").asString()).isEmpty();
+
+        // The run the change started ends: the person's account stands, and what the analysis thought of the
+        // position as it says now is kept with it, what learning compares it by.
+        var changed = new HashMap<>(parts(0));
+        assertThat(assign(changed, "4980")).isZero();
+        var kept = account(detail(), 0);
+        assertThat(kept.get("account").asString()).isEqualTo("4930");
+        assertThat(kept.get("description").asString()).isEqualTo("Ein Blatt Papier.");
+        assertThat(superuser
+                        .sql(
+                                "select description_hash from invoice_position_accounts where invoice_id = ? and place = 0")
+                        .param(invoice)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("hash-of-the-description");
     }
 
     // A position the invoice no longer has keeps its row, as nothing is deleted, but not its say in the list.
@@ -307,7 +322,19 @@ class PositionAccountChoiceTest {
                 .query(UUID.class)
                 .single();
         var chosen = new PositionAccounts.Chosen(
-                0, parts, account, 90, "Ein später Grund.", false, true, "401", List.of(), null, List.of(), false);
+                0,
+                parts,
+                account,
+                90,
+                "Ein später Grund.",
+                false,
+                true,
+                "401",
+                List.of(),
+                "Ein Blatt Papier.",
+                "hash-of-the-description",
+                List.of(new PositionAccounts.Candidate(account, 70, false)),
+                false);
         return transaction.execute(status -> rowLevelSecurity.inTenant(
                 accountant.organizationId(),
                 () -> positionAccounts.assign(accountant.organizationId(), document, run, List.of(chosen))));
