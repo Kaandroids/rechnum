@@ -730,11 +730,15 @@ export class AuditLog {
 
   // Counts the filters chosen: an answer for an earlier one is not shown under a later one.
   private version = 0;
+  private window: ReturnType<typeof openInvoiceWindow> | null = null;
 
   protected readonly name = displayName;
   protected readonly focusOutline = FOCUS_OUTLINE_INSET;
 
   constructor() {
+    // The window lives outside the page: when the session ends or the organization changes, it goes
+    // with the page, so no invoice of the one before stays on screen.
+    this.destroyRef.onDestroy(() => this.window?.close());
     if (this.allowed()) {
       void this.reload();
       void this.loadPeople();
@@ -891,11 +895,16 @@ export class AuditLog {
     if (!about?.invoiceId || !about.documentId) {
       return;
     }
-    openInvoiceWindow(this.dialog, {
+    const window = (this.window = openInvoiceWindow(this.dialog, {
       id: about.invoiceId,
       documentId: about.documentId,
       number: about.number ?? null,
       sender: about.sender ?? null,
+    }));
+    window.closed.subscribe(() => {
+      if (this.window === window) {
+        this.window = null;
+      }
     });
   }
 
