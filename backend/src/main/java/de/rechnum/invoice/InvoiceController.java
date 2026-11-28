@@ -313,13 +313,6 @@ class InvoiceController {
     }
 
     /**
-     * An invoice a person enters.
-     *
-     * @param documentId the document it is the invoice of
-     * @param values each field's text, by field such as {@code identity.invoiceNumber}, as it is printed; empty or null
-     *     where the value is not on the document
-     */
-    /**
      * @param account the number of an account of the chart in use
      * @param bookingKey DATEV's three-digit tax key (Steuerschlüssel); null for none, as on an automatic account
      */
@@ -329,6 +322,13 @@ class InvoiceController {
             @Schema(types = {"string", "null"}) @Nullable @Pattern(regexp = "[0-9]{3}")
             String bookingKey) {}
 
+    /**
+     * An invoice a person enters.
+     *
+     * @param documentId the document it is the invoice of
+     * @param values each field's text, by field such as {@code identity.invoiceNumber}, as it is printed; empty or null
+     *     where the value is not on the document
+     */
     record InvoiceEntry(
             @NotNull UUID documentId,
 

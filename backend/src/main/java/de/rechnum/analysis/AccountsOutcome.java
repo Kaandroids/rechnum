@@ -66,7 +66,8 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
                         keyOf(keys, one.place()).key(),
                         keyOf(keys, one.place()).doubts(),
                         descriptions.get(one.place()),
-                        candidates.getOrDefault(one.place(), List.of())))
+                        candidates.getOrDefault(one.place(), List.of()),
+                        one.automatic()))
                 .toList();
         accounts.assign(organizationId, documentId, runId, chosen);
     }

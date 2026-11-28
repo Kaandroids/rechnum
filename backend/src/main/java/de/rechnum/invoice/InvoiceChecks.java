@@ -56,10 +56,11 @@ class InvoiceChecks {
         // Then the invoice, as an assignment's end holds it: its accounts stay as judged here until the check is made.
         var organizationId = member.organizationId();
         positionAccounts.hold(organizationId, documentId);
-        var status = jdbc.sql("select status from invoices where tenant_id = ? and id = ?")
+        var status = jdbc.sql("select status from invoices where tenant_id = ? and id = ? and checked_at is null")
                 .params(organizationId, invoiceId)
                 .query(String.class)
-                .single();
+                .optional()
+                .orElseThrow(() -> new InvoiceCheckedException("The invoice is checked already"));
         var values = positionAccounts.values(invoiceId);
         // A checked invoice keeps its accounts (ADR 0046): each is to be right first (ADR 0053).
         if (PositionAccounts.needAction(

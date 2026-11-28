@@ -2,7 +2,6 @@ package de.rechnum.invoice;
 
 import de.rechnum.audit.AuditEvent;
 import de.rechnum.organization.CurrentMember;
-import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -64,33 +63,37 @@ class AccountChoices {
         if (invoice.checked()) {
             throw new InvoiceCheckedException("The invoice is checked");
         }
-        var position = positionAccounts.positions(invoiceId).get(place);
+        var values = positionAccounts.values(invoiceId);
+        var position = Invoices.positions(values).get(place);
         if (position == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such position");
         }
         var chosen = usable.find(organizationId, account)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_CONTENT, "The chart of accounts in use has no such account to use"));
-        var kind = jdbc.sql("select value from invoice_fields where invoice_id = ? and field = 'document.kind'")
-                .param(invoiceId)
-                .query(String.class)
-                .optional()
-                .orElse(null);
-        // A self-billing credit note is the organization's sale (ADR 0053), as the assignment takes it.
-        var fits = BookingKeys.fits(
-                "GUTSCHRIFT".equals(kind), invoice.taxCase(), chosen.automatic(), position.get("rate"), bookingKey);
-        var doubts = fits ? List.<String>of() : List.of("KEY_DOES_NOT_FIT");
+        var doubts = BookingKeys.doubts(values, place, invoice.taxCase(), chosen.automatic(), bookingKey);
         var before = positionAccounts.accounts(invoiceId);
-        // The analysis's confidence and reason of its own proposal stay for tracing; for a position it gave none, none.
+        // The analysis's proposal for the position as it says now stays for tracing, its confidence, reason and
+        // "Warum?"; one for what it said before is not this position's: none, as for a position it gave none.
         jdbc.sql("""
                         insert into invoice_position_accounts
                             (tenant_id, invoice_id, place, position_hash, account, booking_key, confidence, reason,
-                             doubts, minimum_threshold, chosen_by)
-                        select ?, i.id, ?, ?, ?, ?, 0, '', ?, i.minimum_threshold, ? from invoices i where i.id = ?
+                             doubts, minimum_threshold, automatic, chosen_by)
+                        select ?, i.id, ?, ?, ?, ?, 0, '', ?, i.minimum_threshold, ?, ? from invoices i where i.id = ?
                         on conflict (invoice_id, place) do update set
-                            position_hash = excluded.position_hash, account = excluded.account,
-                            booking_key = excluded.booking_key, doubts = excluded.doubts,
-                            chosen_by = excluded.chosen_by, chosen_at = now()""")
+                            account = excluded.account, booking_key = excluded.booking_key, doubts = excluded.doubts,
+                            automatic = excluded.automatic, chosen_by = excluded.chosen_by, chosen_at = now(),
+                            confidence = case when invoice_position_accounts.position_hash = excluded.position_hash
+                                then invoice_position_accounts.confidence else 0 end,
+                            reason = case when invoice_position_accounts.position_hash = excluded.position_hash
+                                then invoice_position_accounts.reason else '' end,
+                            description = case when invoice_position_accounts.position_hash = excluded.position_hash
+                                then invoice_position_accounts.description end,
+                            candidates = case when invoice_position_accounts.position_hash = excluded.position_hash
+                                then invoice_position_accounts.candidates else '[]' end,
+                            run_id = case when invoice_position_accounts.position_hash = excluded.position_hash
+                                then invoice_position_accounts.run_id end,
+                            position_hash = excluded.position_hash""")
                 .params(
                         organizationId,
                         place,
@@ -98,6 +101,7 @@ class AccountChoices {
                         chosen.number(),
                         bookingKey,
                         doubts.toArray(String[]::new),
+                        chosen.automatic(),
                         userId,
                         invoiceId)
                 .update();

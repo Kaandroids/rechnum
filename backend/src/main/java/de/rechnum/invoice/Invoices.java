@@ -37,10 +37,12 @@ public class Invoices {
 
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
+    private final PositionAccounts positionAccounts;
 
-    Invoices(JdbcClient jdbc, ApplicationEventPublisher events) {
+    Invoices(JdbcClient jdbc, ApplicationEventPublisher events, PositionAccounts positionAccounts) {
         this.jdbc = jdbc;
         this.events = events;
+        this.positionAccounts = positionAccounts;
     }
 
     /**
@@ -163,6 +165,8 @@ public class Invoices {
                 .update();
         jdbc.sql("delete from invoice_fields where invoice_id = ?").param(id).update();
         writeValues(id, invoice);
+        // The keys people chose are judged by the invoice as it now stands (ADR 0053).
+        positionAccounts.judgeChoices(id);
     }
 
     private void writeValues(UUID id, AnalysedInvoice invoice) {

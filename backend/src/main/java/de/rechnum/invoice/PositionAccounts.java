@@ -93,15 +93,15 @@ public class PositionAccounts {
             taken += jdbc.sql("""
                             insert into invoice_position_accounts
                                 (tenant_id, invoice_id, place, position_hash, account, booking_key, confidence, reason,
-                                 doubts, minimum_threshold, run_id, description, candidates)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb))
+                                 doubts, minimum_threshold, run_id, description, candidates, automatic)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), ?)
                             on conflict (invoice_id, place) do update set
                                 position_hash = excluded.position_hash, account = excluded.account,
                                 booking_key = excluded.booking_key,
                                 confidence = excluded.confidence, reason = excluded.reason, doubts = excluded.doubts,
                                 minimum_threshold = excluded.minimum_threshold, run_id = excluded.run_id,
                                 description = excluded.description, candidates = excluded.candidates,
-                                chosen_by = null, chosen_at = now()
+                                automatic = excluded.automatic, chosen_by = null, chosen_at = now()
                             where invoice_position_accounts.chosen_by is null
                                 or invoice_position_accounts.position_hash <> excluded.position_hash""")
                     .params(
@@ -117,9 +117,12 @@ public class PositionAccounts {
                             invoice.minimumThreshold(),
                             runId,
                             one.description(),
-                            json.writeValueAsString(one.candidates()))
+                            json.writeValueAsString(one.candidates()),
+                            one.automatic())
                     .update();
         }
+        // The keys people chose, as their position stands, against the invoice the run took.
+        judgeChoices(invoice.id());
         var after = accounts(invoice.id());
         if (!after.equals(before)) {
             events.publishEvent(new AuditEvent(
@@ -165,6 +168,44 @@ public class PositionAccounts {
                 .stream()
                 .filter(account -> account != null)
                 .toList();
+    }
+
+    /**
+     * Judges the keys people chose again (ADR 0053): the invoice's tax case, kind and rates may have changed since, so
+     * a key that fitted may no longer, and one that did not may now. In the caller's transaction and organization.
+     */
+    void judgeChoices(UUID invoiceId) {
+        var taxCase = jdbc.sql("select tax_case from invoices where id = ?")
+                .param(invoiceId)
+                .query(String.class)
+                .optional()
+                .orElse(null);
+        var values = values(invoiceId);
+        var standing = Invoices.positions(values);
+        jdbc
+                .sql("""
+                        select place, position_hash, booking_key, automatic, doubts from invoice_position_accounts
+                        where invoice_id = ? and chosen_by is not null""")
+                .param(invoiceId)
+                .query((row, number) -> {
+                    var place = row.getInt("place");
+                    var now = standing.get(place);
+                    // One for what the position said before is no longer its account: nothing to judge.
+                    if (now == null || !hash(now).equals(row.getString("position_hash"))) {
+                        return null;
+                    }
+                    var doubts = BookingKeys.doubts(
+                            values, place, taxCase, row.getBoolean("automatic"), row.getString("booking_key"));
+                    var before = List.of((String[]) row.getArray("doubts").getArray());
+                    return doubts.equals(before) ? null : Map.entry(place, doubts);
+                })
+                .list()
+                .stream()
+                .filter(changed -> changed != null)
+                .forEach(changed -> jdbc.sql(
+                                "update invoice_position_accounts set doubts = ? where invoice_id = ? and place = ?")
+                        .params(changed.getValue().toArray(String[]::new), invoiceId, changed.getKey())
+                        .update());
     }
 
     /**
@@ -284,6 +325,7 @@ public class PositionAccounts {
      * @param keyDoubts why the rule's key is doubtful, as it named it
      * @param description how the analysis described the position; null where it gave none
      * @param candidates the accounts it chose among
+     * @param automatic the account is an automatic one
      */
     public record Chosen(
             int place,
@@ -296,7 +338,8 @@ public class PositionAccounts {
             @Nullable String bookingKey,
             List<String> keyDoubts,
             @Nullable String description,
-            List<Candidate> candidates) {
+            List<Candidate> candidates,
+            boolean automatic) {
 
         public Chosen {
             keyDoubts = List.copyOf(keyDoubts);
