@@ -2,6 +2,7 @@ import { InteractivityChecker } from '@angular/cdk/a11y';
 import { Dialog } from '@angular/cdk/dialog';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChartAccount, InvoiceDetail, InvoiceSummary, InvoiceValue, Permission } from '../api';
 import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
@@ -259,14 +260,32 @@ describe('InvoiceWindow', () => {
   }
 
   function button(label: string): HTMLButtonElement {
-    return Array.from(window().querySelectorAll('button')).find(
-      (each) =>
-        each.getAttribute('aria-label') === label ||
-        each.textContent?.replace(/\s+/g, ' ').trim() === label,
-    )!;
+    const find = () =>
+      Array.from(window().querySelectorAll('button')).find(
+        (each) =>
+          each.getAttribute('aria-label') === label ||
+          each.textContent?.replace(/\s+/g, ' ').trim() === label,
+      )!;
+    // The values' buttons are on their tab: the window opens on what to check while any is open.
+    const values = tab('values');
+    if (!find() && values && values.getAttribute('aria-selected') !== 'true') {
+      values.click();
+      TestBed.inject(ApplicationRef).tick();
+    }
+    return find();
   }
 
+  function tab(key: string): HTMLButtonElement {
+    return document.getElementById(`tab-${key}`) as HTMLButtonElement;
+  }
+
+  /** A group's head, on its tab: the window opens on what to check while any is open. */
   function head(group: string): HTMLButtonElement {
+    const on = tab(group === 'positions' ? 'positions' : 'values');
+    if (on && on.getAttribute('aria-selected') !== 'true' && group !== 'positions') {
+      on.click();
+      TestBed.inject(ApplicationRef).tick();
+    }
     return document.getElementById(`head-${group}`) as HTMLButtonElement;
   }
 
@@ -280,13 +299,11 @@ describe('InvoiceWindow', () => {
       const { http } = await open();
       await loaded(http, positions());
 
-      head('positions').click();
+      tab('positions').click();
       await settle();
 
-      // As the other values: how sure and its mark after the amount.
-      expect(row('position-0')).toBe(
-        'Kopierpapier A4, 80 g/m², 500 Blatt 42,90 € 98 % ✓ Found on the document',
-      );
+      // Only what is to check is marked; how sure the analysis was is in the opened position.
+      expect(row('position-0')).toBe('Kopierpapier A4, 80 g/m², 500 Blatt 42,90 €');
       expect(row('position-1')).toContain(
         'Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD €1,200.00',
       );
@@ -300,7 +317,7 @@ describe('InvoiceWindow', () => {
     it('opens a position to what it charges for, and marks its line on the document', async () => {
       const { http } = await open();
       await loaded(http, positions());
-      head('positions').click();
+      tab('positions').click();
       await settle();
 
       const line = document.querySelector<HTMLButtonElement>('#value-position-0 button')!;
@@ -319,27 +336,35 @@ describe('InvoiceWindow', () => {
       expect(document.getElementById('details-position-0')).toBeNull();
     });
 
-    it('shows a position on the document with the icon beside it, as the other values', async () => {
+    it('shows a position on the document from a double-click or L, as the other values', async () => {
       const { http } = await open();
       await loaded(http, positions());
-      head('positions').click();
+      tab('positions').click();
       await settle();
+      const line = document.querySelector<HTMLButtonElement>('#value-position-0 button')!;
+      expect(line.getAttribute('aria-keyshortcuts')).toBe('L');
 
-      button('Show on the document: Kopierpapier A4, 80 g/m², 500 Blatt (Positions)').click();
+      line.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       await settle();
-
       expect(window().querySelectorAll('[data-mark][data-kind="focus"]').length).toBe(3);
       expect(text(window().querySelector('p[role=status].sr-only')!)).toBe('Marked on page 1.');
+
+      document
+        .querySelector<HTMLButtonElement>('#value-position-1 button')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'l', bubbles: true }));
+      await settle();
+      expect(window().querySelectorAll('[data-mark][data-kind="focus"]').length).toBeGreaterThan(0);
     });
 
     it('says what is to check on a position and on their sum, and counts it on the invoice', async () => {
       const { http } = await open();
       await loaded(http, positions(['POSITIONS_DO_NOT_ADD_UP']));
 
-      // Closed, the heading counts them.
-      expect(text(head('positions'))).toContain('2 to check');
-      head('positions').click();
+      // The tab of what to check lists them, before the positions are opened.
+      expect(text(tab('check'))).toBe('Check ◆ 3');
+      tab('positions').click();
       await settle();
+      expect(text(head('positions'))).toContain('2 to check');
       document.querySelector<HTMLButtonElement>('#value-position-1 button')!.click();
       await settle();
 
@@ -355,7 +380,7 @@ describe('InvoiceWindow', () => {
         "The positions add up to €1,242.90, which does not make the invoice's amounts",
       );
       // As any value (#452): call B's wrong sum, the position's quantity and their sum.
-      expect(button('3 to check: go to the next value')).toBeDefined();
+      expect(text(tab('check'))).toBe('Check ◆ 3');
     });
 
     // Changed, added and removed in the window (#452, design canvas version 177).
@@ -365,7 +390,7 @@ describe('InvoiceWindow', () => {
       async function editor(invoice: InvoiceDetail = positions()) {
         const opened = await open(SUMMARY, ACCOUNTANT);
         await loaded(opened.http, invoice);
-        head('positions').click();
+        tab('positions').click();
         await settle();
         return opened;
       }
@@ -643,7 +668,7 @@ describe('InvoiceWindow', () => {
       it('offers a viewer no change, nor anyone on a checked invoice', async () => {
         const { http } = await open(SUMMARY, VIEWER);
         await loaded(http, positions());
-        head('positions').click();
+        tab('positions').click();
         await settle();
         await openLine(0);
 
@@ -738,9 +763,10 @@ describe('InvoiceWindow', () => {
 
     head('amounts').click();
     await settle();
-    expect(row('net')).toBe('Net total 1.242,90 € 98 % ✓ Found on the document');
-    expect(row('tax')).toBe('VAT 19 % 236,15 € 98 % ✓ Found on the document');
-    expect(row('gross')).toContain('1.546,97 € 98 % ◆ Please check');
+    expect(row('net')).toBe('Net total 1.242,90 €');
+    expect(row('tax')).toBe('VAT 19 % 236,15 €');
+    expect(row('gross')).toContain('Gross total 1.546,97 €');
+    expect(row('gross')).toContain('◆ 98 % sure, please check');
     expect(row('gross')).toContain('Net total and VAT do not add up to the gross total');
 
     head('payment').click();
@@ -755,7 +781,7 @@ describe('InvoiceWindow', () => {
     await settle();
     expect(row('case')).toContain('Regular taxation, 19 %');
     expect(row('case')).toContain('because: VAT shown · sender in Germany.');
-    expect(row('note')).toBe('Tax note not on the document');
+    expect(row('note')).toBe('Tax note — not on the document');
     // Closed, the amounts said how many of their values to check.
     head('amounts').click();
     await settle();
@@ -805,27 +831,23 @@ describe('InvoiceWindow', () => {
       'Payment false',
       'Tax false',
     ]);
-    expect(row('kind')).toBe('Kind Invoice 99 %');
-    expect(row('several')).toBe('One document in the file Yes 99 %');
+    expect(row('kind')).toBe('Kind Invoice');
+    expect(row('several')).toBe('One document in the file Yes');
 
     button('Identity').click();
     await settle();
-    expect(row('invoiceNumber')).toBe(
-      'Invoice number RE-2026-11-4711 98 % ✓ Found on the document',
-    );
-    expect(row('servicePeriod')).toBe(
-      'Service period 02.11.2026 – 13.11.2026 98 % ✓ Found on the document',
-    );
+    expect(row('invoiceNumber')).toBe('Invoice number RE-2026-11-4711');
+    expect(row('servicePeriod')).toBe('Service period 02.11.2026 – 13.11.2026');
     expect(row('service')).toBe(
       'Service provided Nov 2, 2026 – Nov 13, 2026 derived: from the service period',
     );
     // Not printed: shown as such, without a confidence or a mark.
-    expect(row('deliveryDate')).toBe('Delivery date not on the document');
+    expect(row('deliveryDate')).toBe('Delivery date — not on the document');
     expect(document.getElementById('value-correctedInvoiceNumber')).toBeNull();
 
     button('Sender').click();
     await settle();
-    expect(row('senderPlace')).toBe('Postcode and city 20095 Hamburg 98 % ✓ Found on the document');
+    expect(row('senderPlace')).toBe('Postcode and city 20095 Hamburg');
 
     button('Identity').click();
     await settle();
@@ -846,29 +868,28 @@ describe('InvoiceWindow', () => {
 
     expect(text()).toContain('Action needed');
     // Closed, each group says how many of its values to check.
-    expect(text(button('Identity'))).toContain('1 to check');
-    expect(text(button('Sender'))).toContain('1 to check');
-    const counter = button('2 to check: go to the next value');
-    expect(text(counter)).toBe('◆ 2 to check');
-
-    counter.click();
-    await settle();
-    expect(document.activeElement?.id).toBe('value-invoiceDate');
-    expect(row('invoiceDate')).toBe(
-      'Invoice date 16.11.2026 62 % ◆ Please check The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026).',
+    // The window opens on what to check, each value with its group and why.
+    expect(tab('check').getAttribute('aria-selected')).toBe('true');
+    expect(text(tab('check'))).toBe('Check ◆ 2');
+    const items = Array.from(
+      window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'),
     );
+    expect(items.map((each) => text(each))).toEqual([
+      '◆ Identity Invoice date The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026).',
+      '◆ Sender VAT ID The check digit of this VAT ID does not fit: please compare it with the document.',
+    ]);
 
-    counter.click();
+    // One goes to the value on its tab, its group opened.
+    items[1].click();
     await settle();
+    expect(tab('values').getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement?.id).toBe('value-senderVatId');
-    expect(row('senderVatId')).toContain(
-      'The check digit of this VAT ID does not fit: please compare it with the document.',
-    );
-
-    // Round again to the first.
-    counter.click();
+    expect(text(head('identity'))).toContain('1 to check');
+    head('identity').click();
     await settle();
-    expect(document.activeElement?.id).toBe('value-invoiceDate');
+    expect(row('invoiceDate')).toBe(
+      'Invoice date 16.11.2026 The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026). ◆ 62 % sure, please check',
+    );
   });
 
   // No single value stands out, and still the analysis was not sure enough of the invoice.
@@ -879,7 +900,8 @@ describe('InvoiceWindow', () => {
     expect(text()).toContain(
       'Not sure enough on average: the analysis is at 82 %, your organization asks for 85 %. Please check the invoice as a whole.',
     );
-    expect(window().querySelector('[aria-label$="to check: go to the next value"]')).toBeNull();
+    expect(tab('check').getAttribute('aria-selected')).toBe('true');
+    expect(text(tab('check'))).toBe('Check');
   });
 
   it('explains the marks in a small window, with the organization’s thresholds', async () => {
@@ -1067,7 +1089,7 @@ describe('InvoiceWindow', () => {
     );
     await loaded(http, invoice);
 
-    button('1 to check: go to it').click();
+    window().querySelector<HTMLButtonElement>('[role=tabpanel] li button')!.click();
     await settle();
     expect(document.activeElement?.id).toBe('value-recipientName');
   });
@@ -1164,7 +1186,7 @@ describe('InvoiceWindow', () => {
     await loaded(http, invoice);
 
     expect(text()).not.toContain('Not sure enough on average');
-    expect(text()).toContain('1 to check');
+    expect(text(tab('check'))).toBe('Check ◆ 1');
   });
 
   // Each position's account and booking key, why, and choosing another (#463, design canvas
@@ -1244,7 +1266,7 @@ describe('InvoiceWindow', () => {
       await settle();
       opened.http.expectOne(SKR03).flush(ACCOUNTS);
       await settle();
-      head('positions').click();
+      tab('positions').click();
       await settle();
       return opened;
     }
@@ -1456,7 +1478,7 @@ describe('InvoiceWindow', () => {
       await settle();
       opened.http.expectOne(SKR03).flush(ACCOUNTS);
       await settle();
-      head('positions').click();
+      tab('positions').click();
       await settle();
 
       expect(text()).toContain('The accounts are being chosen…');
@@ -1492,7 +1514,7 @@ describe('InvoiceWindow', () => {
       await new Promise((resolve) => setTimeout(resolve, 3100));
       opened.http.expectOne(INVOICE).flush(accounted());
       await settle();
-      head('positions').click();
+      tab('positions').click();
       await settle();
       expect(row('position-0')).toContain('Account 4930');
     }, 10_000);
@@ -1506,7 +1528,7 @@ describe('InvoiceWindow', () => {
       await settle();
       opened.http.expectOne(SKR03).flush(ACCOUNTS);
       await settle();
-      head('positions').click();
+      tab('positions').click();
       await settle();
       await openLine(1);
       await new Promise((resolve) => setTimeout(resolve, 3100));
@@ -1537,7 +1559,7 @@ describe('InvoiceWindow', () => {
       await settle();
       opened.http.expectOne(SKR03).flush(ACCOUNTS);
       await settle();
-      head('positions').click();
+      tab('positions').click();
       await settle();
       expect(text()).toContain('The accounts are chosen once the values to check are cleared.');
       expect(text(document.getElementById('check-block')!)).toBe(
@@ -1564,7 +1586,7 @@ describe('InvoiceWindow', () => {
       await loaded(opened.http, accounted());
       opened.http.expectOne(CHART).flush(null, { status: 500, statusText: 'Server Error' });
       await settle();
-      head('positions').click();
+      tab('positions').click();
       await settle();
       await openLine(1);
 
@@ -1584,7 +1606,7 @@ describe('InvoiceWindow', () => {
         .expectOne('/api/organizations/current/charts/copies/copy-1/accounts')
         .flush([chartAccount('0420', 'Büromöbel')]);
       await settle();
-      head('positions').click();
+      tab('positions').click();
       await settle();
       await openLine(1);
 
@@ -1828,7 +1850,7 @@ describe('InvoiceWindow', () => {
       expect(marks().map((mark) => mark.kind)).toEqual(['held']);
     });
 
-    it('goes to the place of a value and marks it strongly, from its button or a double-click', async () => {
+    it('goes to the place of a value and marks it strongly, from a double-click or L', async () => {
       const scroll = vi.fn();
       Element.prototype.scrollIntoView = scroll;
       const { http } = await open();
@@ -1836,13 +1858,16 @@ describe('InvoiceWindow', () => {
       button('Identity').click();
       await settle();
 
-      button('Show on the document: Invoice number (Identity)').click();
+      valueRow('invoiceNumber').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       await settle();
       expect(marks()).toEqual([{ kind: 'focus', left: 'calc(50% - 4px)', top: 'calc(20% - 2px)' }]);
       expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
       expect(text(window().querySelector('p[role=status].sr-only')!)).toBe('Marked on page 1.');
 
-      valueRow('invoiceDate').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      expect(valueRow('invoiceDate').getAttribute('aria-keyshortcuts')).toBe('L');
+      valueRow('invoiceDate').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'l', bubbles: true }),
+      );
       await settle();
       expect(marks().map((mark) => mark.kind)).toEqual(['focus']);
       expect(scroll).toHaveBeenCalledTimes(2);
@@ -1854,17 +1879,14 @@ describe('InvoiceWindow', () => {
       button('Sender').click();
       button('Recipient').click();
       await settle();
-      // Sender and recipient both have a street: each button names its group.
-      expect(button('Show on the document: Street (Recipient)')).toBeTruthy();
-
-      button('Show on the document: Street (Sender)').click();
+      valueRow('senderStreet').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       await settle();
       expect(text(window().querySelector('ui-toast')!)).toBe(
         'This value is not printed on the document.',
       );
       expect(marks()).toEqual([]);
 
-      button('Show on the document: Kind (Document)').click();
+      valueRow('kind').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       await settle();
       expect(text(window().querySelector('ui-toast')!)).toBe(
         "This is the analysis's judgement; it is not printed on the document as a value.",
@@ -1908,7 +1930,7 @@ describe('InvoiceWindow', () => {
       button('Identity').click();
       await settle();
 
-      button('Show on the document: Invoice number (Identity)').click();
+      valueRow('invoiceNumber').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       await settle();
       valueRow('invoiceDate').dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
@@ -1926,7 +1948,7 @@ describe('InvoiceWindow', () => {
       button('Identity').click();
       await settle();
 
-      button('Show on the document: Invoice number (Identity)').click();
+      valueRow('invoiceNumber').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       await settle();
       expect(text(window().querySelector('ui-toast')!)).toBe(
         'The document cannot be shown here, so nothing can be marked on it.',
@@ -2056,7 +2078,7 @@ describe('InvoiceWindow', () => {
       await settle();
 
       expect(text()).toContain('Changed by hand by Anna Neumann · Reason: Wrongly read');
-      expect(row('invoiceNumber')).toContain('RE-2026-11-4712 ✎ Changed by hand');
+      expect(row('invoiceNumber')).toBe('Invoice number RE-2026-11-4712 changed');
       expect(row('invoiceNumber')).not.toContain('%');
       expect(text()).toContain('The changes are saved.');
     });
@@ -2604,6 +2626,147 @@ describe('InvoiceWindow', () => {
       await settle();
 
       expect(document.activeElement?.id).toBe('edit-sender');
+    });
+  });
+
+  // The right column's parts (design 4B): what to check, the values, the positions, what people did.
+  describe('the tabs', () => {
+    it('opens on the values when nothing is to check, and moves between the tabs with the arrows', async () => {
+      const { http } = await open();
+      const invoice = positions();
+      invoice.values = invoice.values.map((each) => ({ ...each, doubts: [] }));
+      await loaded(http, invoice);
+
+      expect(Array.from(window().querySelectorAll('[role=tab]')).map((each) => text(each))).toEqual(
+        ['Check', 'Values', 'Positions 2', 'History'],
+      );
+      expect(tab('values').getAttribute('aria-selected')).toBe('true');
+      expect(tab('values').tabIndex).toBe(0);
+      expect(tab('check').tabIndex).toBe(-1);
+      expect(window().querySelector('[role=tabpanel]')!.getAttribute('aria-labelledby')).toBe(
+        'tab-values',
+      );
+      expect(head('positions')).toBeNull();
+
+      tab('values').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      await settle();
+      expect(tab('positions').getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement?.id).toBe('tab-positions');
+      // The positions are the tab's whole content: open on it.
+      expect(head('positions').getAttribute('aria-expanded')).toBe('true');
+      expect(document.getElementById('head-identity')).toBeNull();
+
+      tab('positions').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      await settle();
+      expect(document.activeElement?.id).toBe('tab-history');
+      tab('history').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      await settle();
+      expect(document.activeElement?.id).toBe('tab-check');
+      tab('check').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      await settle();
+      expect(document.activeElement?.id).toBe('tab-history');
+      tab('history').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      await settle();
+      expect(document.activeElement?.id).toBe('tab-check');
+      // Other keys are the page's, as Tab out of the list.
+      const other = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
+      tab('check').dispatchEvent(other);
+      await settle();
+      expect(other.defaultPrevented).toBe(false);
+      expect(tab('check').getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('says there is nothing to check, or that the invoice is checked', async () => {
+      const first = await open();
+      await loaded(first.http);
+      tab('check').click();
+      await settle();
+      expect(text(window().querySelector('[role=tabpanel]')!)).toBe(
+        '✓ Nothing open. You can mark the invoice as checked.',
+      );
+      TestBed.resetTestingModule();
+      document.querySelectorAll('.cdk-overlay-container').forEach((each) => each.remove());
+
+      const second = await open();
+      await loaded(
+        second.http,
+        detail({
+          checked: { by: { firstName: 'Anna', lastName: 'Neumann' }, at: '2026-11-24T10:00:00Z' },
+        }),
+      );
+      tab('check').click();
+      await settle();
+      expect(text(window().querySelector('[role=tabpanel]')!)).toContain(
+        '✓ The invoice is checked.',
+      );
+    });
+
+    it('lists what people did, the latest first, with who, when and why', async () => {
+      const { http } = await open();
+      await loaded(
+        http,
+        detail({
+          checked: { by: {}, at: '2026-11-26T10:00:00Z' },
+          changes: [
+            {
+              field: 'identity.invoiceNumber',
+              changedAt: '2026-11-24T10:00:00Z',
+              changedBy: { firstName: 'Ben', lastName: 'Kraus' },
+              reason: 'WRONGLY_READ',
+              enteredByHand: false,
+            },
+            {
+              field: 'positions[1].quantity',
+              changedAt: '2026-11-25T10:00:00Z',
+              changedBy: {},
+              reason: 'OTHER',
+              reasonText: 'Lieferschein geprüft',
+              enteredByHand: false,
+            },
+            {
+              field: 'sender.name',
+              changedAt: '2026-11-23T10:00:00Z',
+              changedBy: { firstName: 'Ben', lastName: 'Kraus' },
+              enteredByHand: true,
+            },
+            {
+              field: 'notes.internal',
+              changedAt: '2026-11-22T10:00:00Z',
+              changedBy: { firstName: 'Ben', lastName: 'Kraus' },
+              reason: 'OTHER',
+              enteredByHand: false,
+            },
+          ],
+        }),
+      );
+
+      tab('history').click();
+      await settle();
+      expect(
+        Array.from(window().querySelectorAll('[role=tabpanel] li')).map((each) => text(each)),
+      ).toEqual([
+        'Marked as checked a deleted account · 11/26/26, 11:00 AM',
+        'Position 2 changed a deleted account · 11/25/26, 11:00 AM · Lieferschein geprüft',
+        'Identity · Invoice number changed Ben Kraus · 11/24/26, 11:00 AM · Wrongly read',
+        'Sender · Name entered by hand Ben Kraus · 11/23/26, 11:00 AM',
+        // A field the window no longer shows keeps its own name.
+        'notes.internal changed Ben Kraus · 11/22/26, 11:00 AM · Other reason',
+      ]);
+    });
+
+    it('says when no person has done anything yet', async () => {
+      const { http } = await open();
+      await loaded(http);
+
+      tab('history').click();
+      await settle();
+      expect(text(window().querySelector('[role=tabpanel]')!)).toBe(
+        'No person has changed or checked this invoice yet.',
+      );
     });
   });
 });
