@@ -2372,11 +2372,6 @@
         <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
       </segment>
     </unit>
-    <unit id="4415811042162992775">
-      <segment>
-        <source>View and adapt: <ph id="0" equiv="chart" disp="chart"/></source>
-      </segment>
-    </unit>
     <unit id="4423253549935469768">
       <segment>
         <source>Details</source>
@@ -5635,11 +5630,6 @@
     <unit id="7365934472189018315">
       <segment>
         <source>More actions: <ph id="0" equiv="chart" disp="this.title()"/></source>
-      </segment>
-    </unit>
-    <unit id="7365969422119867651">
-      <segment>
-        <source>View: <ph id="0" equiv="chart" disp="chart"/></source>
       </segment>
     </unit>
     <unit id="7374671888521665415">

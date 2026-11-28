@@ -2827,12 +2827,6 @@
         <target>Sie sind bereits Mitglied von <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</target>
       </segment>
     </unit>
-    <unit id="4415811042162992775">
-      <segment state="translated">
-        <source>View and adapt: <ph id="0" equiv="chart" disp="chart"/></source>
-        <target>Ansehen und anpassen: <ph id="0" equiv="chart" disp="chart"/></target>
-      </segment>
-    </unit>
     <unit id="4423253549935469768">
       <segment state="translated">
         <source>Details</source>
@@ -6706,12 +6700,6 @@
       <segment state="translated">
         <source>More actions: <ph id="0" equiv="chart" disp="this.title()"/></source>
         <target>Weitere Aktionen: <ph id="0" equiv="chart" disp="this.title()"/></target>
-      </segment>
-    </unit>
-    <unit id="7365969422119867651">
-      <segment state="translated">
-        <source>View: <ph id="0" equiv="chart" disp="chart"/></source>
-        <target>Ansehen: <ph id="0" equiv="chart" disp="chart"/></target>
       </segment>
     </unit>
     <unit id="7374671888521665415">
