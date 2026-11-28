@@ -1,6 +1,5 @@
-import { ComponentFixture } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { settle, text } from '../auth/testing';
 import { VIEWER } from '../organization/testing';
 import { Charts } from './charts';
@@ -37,14 +36,36 @@ describe('Charts', () => {
     expect(text(fixture)).toContain('1,101 accounts, not changed.');
     expect(text(fixture)).toContain('Coming soon');
     expect(text(fixture)).toContain('Copy of SKR 03 · 1 changed · 1 of your own · 1 not used');
-    expect(button(fixture, 'View and adapt: SKR 03 Fahrradwerkstatt')?.getAttribute('href')).toBe(
-      '/charts/copies/copy-1',
+    expect(link(fixture, '/charts/copies/copy-1')?.textContent).toContain(
+      'SKR 03 Fahrradwerkstatt',
     );
-    expect(button(fixture, 'View: SKR 03')?.getAttribute('href')).toBe('/charts/standards/SKR03');
+    expect(link(fixture, '/charts/standards/SKR03')?.textContent).toContain('SKR 03');
+    // Not offered yet: no link to it.
+    expect(link(fixture, '/charts/standards/SKR04')).toBeNull();
     // SKR 04 has no standard yet: neither viewed nor copied.
-    expect(button(fixture, 'View: SKR 04')).toBeUndefined();
     const used = (fixture.nativeElement as HTMLElement).querySelectorAll('.bg-ink');
     expect(used.length).toBe(1);
+  });
+
+  // Each chart is one link, named by what it shows: which is in use is heard as well as seen.
+  it('names each chart link by its content, the one in use included', async () => {
+    const { fixture } = await loaded();
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'a[href="/charts/standards/SKR03"]',
+    )!;
+
+    expect(link.hasAttribute('aria-label')).toBe(false);
+    expect(link.textContent?.replace(/\s+/g, ' ')).toContain('SKR 03');
+    expect(link.textContent).toContain('In use');
+  });
+
+  // Nothing to copy yet: no button that would do nothing.
+  it('offers no copy while no standard is offered', async () => {
+    const { fixture } = await loaded({
+      standards: [{ chart: 'SKR04', offered: false, accounts: 0 }],
+    });
+
+    expect(copyButton(fixture)).toBeNull();
   });
 
   it('says there is no copy yet', async () => {
@@ -55,11 +76,62 @@ describe('Charts', () => {
     );
   });
 
+  // Which standard is copied is asked in the dialog the header's button opens; one not offered yet
+  // cannot be picked.
+  it('asks which standard to copy, one not offered yet not to be picked', async () => {
+    const { fixture } = await loaded({ copies: [] });
+
+    copyButton(fixture).click();
+    await settle(fixture);
+    const dialog = document.querySelector('app-copy-name-dialog')!;
+    expect(dialog.textContent).toContain('Which chart do you copy?');
+    const standards = Array.from(dialog.querySelectorAll<HTMLInputElement>('input[type=radio]'));
+    expect(standards.map((each) => [each.value, each.checked, each.disabled])).toEqual([
+      ['SKR03', true, false],
+      ['SKR04', false, true],
+    ]);
+    expect(standards[1].closest('label')?.textContent).toContain('Coming soon');
+  });
+
+  // The name follows the standard chosen while it is the one proposed; a name of one's own stays.
+  it('copies the standard chosen, the proposed name following it', async () => {
+    const { fixture, http } = await loaded({
+      standards: [
+        { chart: 'SKR03', offered: true, accounts: 1101 },
+        { chart: 'SKR04', offered: true, accounts: 1200 },
+      ],
+      copies: [],
+    });
+
+    copyButton(fixture).click();
+    await settle(fixture);
+    const dialog = document.querySelector('app-copy-name-dialog')!;
+    const name = dialog.querySelector<HTMLInputElement>('[data-field="copy-name"]')!;
+    const pick = (chart: string) => {
+      dialog.querySelector<HTMLInputElement>(`input[type=radio][value="${chart}"]`)!.click();
+      fixture.detectChanges();
+    };
+    pick('SKR04');
+    await settle(fixture);
+    expect(name.value).toBe('SKR 04 – copy');
+    name.value = 'Werkstatt';
+    name.dispatchEvent(new Event('input'));
+    pick('SKR03');
+    await settle(fixture);
+    expect(name.value).toBe('Werkstatt');
+    pick('SKR04');
+    dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle(fixture);
+
+    const request = http.expectOne({ url: `${CHARTS}/copies`, method: 'POST' });
+    expect(request.request.body).toEqual({ fromStandard: 'SKR04', name: 'Werkstatt' });
+  });
+
   it('copies a standard with a name of its own, then opens the copy', async () => {
     const { fixture, http } = await loaded({ copies: [] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    button(fixture, 'Copy: SKR 03')!.click();
+    copyButton(fixture).click();
     await settle(fixture);
     const dialog = document.querySelector('app-copy-name-dialog')!;
     const name = dialog.querySelector<HTMLInputElement>('[data-field="copy-name"]')!;
@@ -86,7 +158,7 @@ describe('Charts', () => {
   it('says a name another copy has, and keeps the dialog open', async () => {
     const { fixture, http } = await loaded();
 
-    button(fixture, 'Copy: SKR 03')!.click();
+    copyButton(fixture).click();
     await settle(fixture);
     document.querySelector<HTMLButtonElement>('app-copy-name-dialog button[type=submit]')!.click();
     await settle(fixture);
@@ -102,8 +174,8 @@ describe('Charts', () => {
   it('offers a member who may not change them to view only', async () => {
     const { fixture } = await loaded({}, { chart: 'SKR03' }, VIEWER);
 
-    expect(button(fixture, 'Copy: SKR 03')).toBeUndefined();
-    expect(button(fixture, 'View: SKR 03 Fahrradwerkstatt')).toBeDefined();
+    expect(copyButton(fixture)).toBeNull();
+    expect(link(fixture, '/charts/copies/copy-1')).not.toBeNull();
   });
 
   it('says it when the charts cannot be loaded, and tries again', async () => {
@@ -144,7 +216,7 @@ describe('Charts', () => {
       [403, 'You may no longer change the charts of accounts of this organization.'],
       [500, 'The copy could not be saved.'],
     ] as const) {
-      button(fixture, 'Copy: SKR 03')!.click();
+      copyButton(fixture).click();
       await settle(fixture);
       const dialog = document.querySelector('app-copy-name-dialog')!;
       const name = dialog.querySelector<HTMLInputElement>('[data-field="copy-name"]')!;
@@ -166,3 +238,13 @@ describe('Charts', () => {
     }
   });
 });
+
+function copyButton(fixture: ComponentFixture<unknown>): HTMLButtonElement {
+  return (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#copy-chart')!;
+}
+
+function link(fixture: ComponentFixture<unknown>, href: string): HTMLAnchorElement | null {
+  return (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+    `a[href="${href}"]`,
+  );
+}

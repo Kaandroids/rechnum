@@ -1,6 +1,15 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ROUND_OVERLAY, UiAlert, UiButton, UiFormField, UiIcon, UiInput } from '../ui';
+import {
+  ROUND_OVERLAY,
+  UiAlert,
+  UiButton,
+  UiChoiceGroup,
+  UiFormField,
+  UiIcon,
+  UiInput,
+} from '../ui';
+import { copyName } from './chart-format';
 
 export interface CopyNameData {
   /** A copy of a chart, by its name, or a new name for a copy. */
@@ -8,8 +17,10 @@ export interface CopyNameData {
   /** The chart copied, or the copy renamed. */
   of: string;
   name: string;
-  /** Saves the name; true once saved, otherwise what to say in the dialog. */
-  save: (name: string) => Promise<true | string>;
+  /** The standards to copy from, when a person chooses which; the first offered is chosen at first. */
+  standards?: readonly { chart: string; name: string; offered: boolean }[];
+  /** Saves the name, of a copy of the standard chosen; true once saved, otherwise what to say. */
+  save: (name: string, chart?: string) => Promise<true | string>;
 }
 
 /**
@@ -18,7 +29,7 @@ export interface CopyNameData {
  */
 @Component({
   selector: 'app-copy-name-dialog',
-  imports: [UiAlert, UiButton, UiFormField, UiIcon, UiInput],
+  imports: [UiAlert, UiButton, UiChoiceGroup, UiFormField, UiIcon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
@@ -49,6 +60,15 @@ export interface CopyNameData {
         @if (failure(); as failure) {
           <ui-alert>{{ failure }}</ui-alert>
         }
+        @if (standardChoices(); as choices) {
+          <ui-choice-group
+            label="Which chart do you copy?"
+            i18n-label
+            [choices]="choices"
+            [value]="chosen() ?? ''"
+            (valueChange)="choose($event)"
+          />
+        }
         <ui-form-field label="Name" i18n-label [required]="true" [error]="error()">
           <input
             uiInput
@@ -75,19 +95,49 @@ export class CopyNameDialog {
   protected readonly ref = inject<DialogRef<void>>(DialogRef);
 
   protected readonly title =
-    this.data.mode === 'copy' ? $localize`Copy ${this.data.of}:chart:` : $localize`Rename the copy`;
+    this.data.mode === 'rename'
+      ? $localize`Rename the copy`
+      : this.data.standards
+        ? $localize`Copy a chart`
+        : $localize`Copy ${this.data.of}:chart:`;
   protected readonly subtitle =
     this.data.mode === 'copy'
       ? $localize`A copy you adapt. Corrections of rechnum reach the accounts you do not change.`
       : $localize`Only its name changes.`;
   protected readonly action = this.data.mode === 'copy' ? $localize`Copy` : $localize`Rename`;
   protected readonly name = signal(this.data.name);
+  protected readonly chosen = signal(
+    this.data.standards?.find((standard) => standard.offered)?.chart ?? null,
+  );
   protected readonly tried = signal(false);
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);
   protected readonly error = computed(() =>
     this.tried() && !this.name().trim() ? $localize`Please give a name.` : null,
   );
+
+  /** Another standard: the name follows it while the person has not given one of their own. */
+  /** The standards as choices; one not offered yet is shown, not to be picked. */
+  protected readonly standardChoices = computed(() =>
+    this.data.standards?.map((standard) => ({
+      value: standard.chart,
+      label: standard.name,
+      disabled: !standard.offered,
+      hint: standard.offered ? undefined : $localize`Coming soon`,
+    })),
+  );
+
+  /** Another standard: the name follows it while it is the one proposed, not one of a person's own. */
+  protected choose(chart: string): void {
+    // Called from the standards' choices only, so each is one of them.
+    const nameOf = (each: string) =>
+      this.data.standards!.find((standard) => standard.chart === each)!.name;
+    const before = this.chosen();
+    if (before && this.name() === copyName(nameOf(before))) {
+      this.name.set(copyName(nameOf(chart)));
+    }
+    this.chosen.set(chart);
+  }
 
   protected async submit(): Promise<void> {
     if (this.saving()) {
@@ -98,7 +148,7 @@ export class CopyNameDialog {
       return;
     }
     this.saving.set(true);
-    const outcome = await this.data.save(this.name().trim());
+    const outcome = await this.data.save(this.name().trim(), this.chosen() ?? undefined);
     this.saving.set(false);
     if (outcome === true) {
       this.ref.close();

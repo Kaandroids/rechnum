@@ -255,7 +255,7 @@ interface Cursor {
               <li
                 [id]="'invoice-' + invoice.id"
                 tabindex="-1"
-                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:px-5 @3xl:grid"
+                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 hover:bg-subtle sm:px-5 @3xl:grid"
                 [class]="focusOutline + ' ' + columns"
               >
                 <button
@@ -266,7 +266,7 @@ interface Cursor {
                   (click)="open(invoice)"
                 >
                   <span
-                    class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
+                    class="flex size-10 shrink-0 items-center justify-center rounded-md bg-subtle text-muted"
                   >
                     <ui-icon name="invoice" [size]="20" />
                   </span>
@@ -339,7 +339,7 @@ interface Cursor {
                   } @else if (invoice.status === 'ACTION_NEEDED') {
                     <ui-status tone="attention" i18n>Action needed</ui-status>
                   } @else {
-                    <ui-status tone="info" i18n>To check</ui-status>
+                    <ui-status i18n>To check</ui-status>
                   }
                 </span>
               </li>

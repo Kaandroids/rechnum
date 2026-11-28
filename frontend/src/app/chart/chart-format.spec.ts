@@ -1,7 +1,24 @@
-import { categoryApplies, categoryLabel, standardName } from './chart-format';
+import { categoryApplies, categoryLabel, categoryTone, standardName } from './chart-format';
 import { CATEGORIES } from './testing';
 
 describe('chart-format', () => {
+  // A category's colour by the side of the books: money in green, out orange, assets blue, the rest
+  // neutral; one the client does not know is neutral too.
+  it('colours a category by the side of the books it is on', () => {
+    expect([...CATEGORIES.map((each) => each.code), 'TRAVEL'].map(categoryTone)).toEqual([
+      'attention',
+      'info',
+      'success',
+      'attention',
+      'success',
+      'neutral',
+      'neutral',
+      'neutral',
+      'quiet',
+      'neutral',
+    ]);
+  });
+
   it('writes a standard as people write it', () => {
     expect(standardName('SKR03')).toBe('SKR 03');
     expect(standardName('SKR04')).toBe('SKR 04');

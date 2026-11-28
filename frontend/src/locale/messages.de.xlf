@@ -78,7 +78,7 @@
         <target>Rechnungen entstehen von selbst: Sobald Belege im Eingang analysiert sind, erscheint hier jede gefundene Rechnung.</target>
       </segment>
     </unit>
-    <unit id="1160755667107550147">
+    <unit id="2181499455703218647">
       <segment state="translated">
         <source>Standards of rechnum</source>
         <target>Standards von rechnum</target>
@@ -523,6 +523,12 @@
         <target>Zoomstufe</target>
       </segment>
     </unit>
+    <unit id="1529192982860767880">
+      <segment state="translated">
+        <source>Use as chart of accounts</source>
+        <target>Als Kontenrahmen verwenden</target>
+      </segment>
+    </unit>
     <unit id="1531087447057312384">
       <segment state="translated">
         <source>Please check: the reason is under the value.</source>
@@ -683,12 +689,6 @@
       <segment state="translated">
         <source>renamed a copy of a chart of accounts.</source>
         <target>hat eine Kopie eines Kontenrahmens umbenannt.</target>
-      </segment>
-    </unit>
-    <unit id="1661990950803571478">
-      <segment state="translated">
-        <source>Actions: <ph id="0" equiv="number" disp="account.number"/> <ph id="1" equiv="name" disp="account.name"/></source>
-        <target>Aktionen: <ph id="0" equiv="number" disp="account.number"/> <ph id="1" equiv="name" disp="account.name"/></target>
       </segment>
     </unit>
     <unit id="1671447972875761969">
@@ -908,6 +908,12 @@
       <segment state="translated">
         <source>Create an organization · rechnum</source>
         <target>Organisation anlegen · rechnum</target>
+      </segment>
+    </unit>
+    <unit id="1892663395773167455">
+      <segment state="translated">
+        <source>Which chart do you copy?</source>
+        <target>Welchen Kontenrahmen kopieren Sie?</target>
       </segment>
     </unit>
     <unit id="189901004251275755">
@@ -1600,6 +1606,12 @@
         <target>Standard</target>
       </segment>
     </unit>
+    <unit id="2804290527161862866">
+      <segment state="translated">
+        <source>In the analysis</source>
+        <target>In der Analyse</target>
+      </segment>
+    </unit>
     <unit id="2807800733729323332">
       <segment state="translated">
         <source>Yes</source>
@@ -1637,6 +1649,12 @@
       <segment state="translated">
         <source>The position is removed.</source>
         <target>Die Position ist entfernt.</target>
+      </segment>
+    </unit>
+    <unit id="285198010548733509">
+      <segment state="translated">
+        <source>Yes, the VAT is in the account</source>
+        <target>Ja, die Umsatzsteuer steckt im Konto</target>
       </segment>
     </unit>
     <unit id="2863141005483155272">
@@ -2386,12 +2404,6 @@
         <target>Skonto bis <ph id="0" equiv="day" disp="day(discount)"/></target>
       </segment>
     </unit>
-    <unit id="3765886400143289586">
-      <segment state="translated">
-        <source>Copy</source>
-        <target>Kopieren</target>
-      </segment>
-    </unit>
     <unit id="3784686510196217831">
       <segment state="translated">
         <source>Put the new file in the trash</source>
@@ -2626,12 +2638,6 @@
         <target><ph id="0" equiv="number" disp="account.number"/> entspricht wieder dem Standard.</target>
       </segment>
     </unit>
-    <unit id="5899148389098509036">
-      <segment state="translated">
-        <source>Yes: the VAT is in the account, no booking key.</source>
-        <target>Ja: Die Umsatzsteuer steckt im Konto, kein BU-Schlüssel.</target>
-      </segment>
-    </unit>
     <unit id="5911537720211374958">
       <segment state="translated">
         <source>Decline the invitation?</source>
@@ -2821,12 +2827,6 @@
         <target>Sie sind bereits Mitglied von <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</target>
       </segment>
     </unit>
-    <unit id="4415811042162992775">
-      <segment state="translated">
-        <source>View and adapt: <ph id="0" equiv="chart" disp="chart"/></source>
-        <target>Ansehen und anpassen: <ph id="0" equiv="chart" disp="chart"/></target>
-      </segment>
-    </unit>
     <unit id="4423253549935469768">
       <segment state="translated">
         <source>Details</source>
@@ -2984,6 +2984,12 @@
       <segment state="translated">
         <source>Search sender or number</source>
         <target>Rechnungssteller oder Nummer suchen</target>
+      </segment>
+    </unit>
+    <unit id="4594081229982666725">
+      <segment state="translated">
+        <source>Document · Result</source>
+        <target>Beleg · Ergebnis</target>
       </segment>
     </unit>
     <unit id="4606629647656527166">
@@ -3373,6 +3379,12 @@
         <target>· brutto, Gutschriften und Korrekturen abgezogen; über alle gefundenen Rechnungen, auch die noch nicht geladenen</target>
       </segment>
     </unit>
+    <unit id="5051186717730233957">
+      <segment state="translated">
+        <source>No, booking key by the tax case</source>
+        <target>Nein, BU-Schlüssel nach dem Steuerfall</target>
+      </segment>
+    </unit>
     <unit id="5056640568364364865">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
@@ -3470,12 +3482,6 @@
       <segment state="translated">
         <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is in the trash</source>
         <target>Dieselbe Rechnung wie <ph id="0" equiv="number" disp="number"/>, die im Papierkorb liegt</target>
-      </segment>
-    </unit>
-    <unit id="5186038954367142316">
-      <segment state="translated">
-        <source>Category</source>
-        <target>Kategorie</target>
       </segment>
     </unit>
     <unit id="5194642154313402347">
@@ -3737,15 +3743,6 @@
       <segment state="translated">
         <source>Remove: <ph id="0" equiv="line" disp="own"/></source>
         <target>Entfernen: <ph id="0" equiv="line" disp="own"/></target>
-      </segment>
-    </unit>
-    <unit id="5473451254784738817">
-      <notes>
-        <note category="meaning">to look at a chart</note>
-      </notes>
-      <segment state="translated">
-        <source>View</source>
-        <target>Ansehen</target>
       </segment>
     </unit>
     <unit id="5495986996692194124">
@@ -4490,6 +4487,12 @@
         <target><ph id="0" equiv="organization" disp="organization"/> verlassen?</target>
       </segment>
     </unit>
+    <unit id="6370642728789544052">
+      <segment state="translated">
+        <source>Number</source>
+        <target>Nummer</target>
+      </segment>
+    </unit>
     <unit id="6371576811194810854">
       <segment state="translated">
         <source>After</source>
@@ -4736,7 +4739,7 @@
         <target>Diese Person ist bereits Mitglied der Organisation.</target>
       </segment>
     </unit>
-    <unit id="6804322228184606287">
+    <unit id="5317743180926238597">
       <segment state="translated">
         <source>Your copies</source>
         <target>Ihre Kopien</target>
@@ -4871,6 +4874,12 @@
         <target>Als Bild angezeigt. Laden Sie das Original herunter, um seinen Text zu lesen.</target>
       </segment>
     </unit>
+    <unit id="6973568626699742985">
+      <segment state="translated">
+        <source>Copy a chart</source>
+        <target>Kontenrahmen kopieren</target>
+      </segment>
+    </unit>
     <unit id="6988163642565549513">
       <segment state="translated">
         <source>a member</source>
@@ -4950,6 +4959,15 @@
       <segment state="translated">
         <source>Another copy has this name.</source>
         <target>Diesen Namen hat schon eine Kopie.</target>
+      </segment>
+    </unit>
+    <unit id="2969638668683977665">
+      <notes>
+        <note category="meaning">the column of the accounts&apos; names</note>
+      </notes>
+      <segment state="translated">
+        <source>Designation</source>
+        <target>Bezeichnung</target>
       </segment>
     </unit>
     <unit id="2992983265761686670">
@@ -5402,6 +5420,12 @@
         <target>Offen</target>
       </segment>
     </unit>
+    <unit id="7596621968644952499">
+      <segment state="translated">
+        <source>Arrived</source>
+        <target>Eingang</target>
+      </segment>
+    </unit>
     <unit id="7600627843787263794">
       <notes>
         <note category="description">part of a position</note>
@@ -5525,12 +5549,6 @@
         <target>Kann nicht analysiert werden: Die Datei hat zu viele Seiten.</target>
       </segment>
     </unit>
-    <unit id="7757359136102980227">
-      <segment state="translated">
-        <source>No: booking key by the invoice&apos;s tax case.</source>
-        <target>Nein: BU-Schlüssel nach dem Steuerfall der Rechnung.</target>
-      </segment>
-    </unit>
     <unit id="7760067706118112158">
       <notes>
         <note category="description">kind of document</note>
@@ -5634,12 +5652,6 @@
       <segment state="translated">
         <source>Close</source>
         <target>Schließen</target>
-      </segment>
-    </unit>
-    <unit id="783375681677680978">
-      <segment state="translated">
-        <source>Does not fit for</source>
-        <target>Passt nicht für</target>
       </segment>
     </unit>
     <unit id="7856474157053927633">
@@ -6230,12 +6242,6 @@
         <target>Suche und Filter zurücksetzen</target>
       </segment>
     </unit>
-    <unit id="8360170884829424628">
-      <segment state="translated">
-        <source>Copy: <ph id="0" equiv="chart" disp="chart"/></source>
-        <target>Kopieren: <ph id="0" equiv="chart" disp="chart"/></target>
-      </segment>
-    </unit>
     <unit id="8402696305361715603">
       <notes>
         <note category="description">payment method</note>
@@ -6473,12 +6479,6 @@
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.</target>
       </segment>
     </unit>
-    <unit id="8633233754763439642">
-      <segment state="translated">
-        <source>Fits for</source>
-        <target>Passt für</target>
-      </segment>
-    </unit>
     <unit id="8638404328634468816">
       <segment state="translated">
         <source>More invoices loaded: <ph id="0" equiv="count" disp="page.invoices.length"/>.</source>
@@ -6675,12 +6675,6 @@
         <target>Nichts gefunden.</target>
       </segment>
     </unit>
-    <unit id="8928827590539042236">
-      <segment state="translated">
-        <source>View and adapt</source>
-        <target>Ansehen und anpassen</target>
-      </segment>
-    </unit>
     <unit id="8932917860978648376">
       <notes>
         <note category="description">part of a position</note>
@@ -6706,12 +6700,6 @@
       <segment state="translated">
         <source>More actions: <ph id="0" equiv="chart" disp="this.title()"/></source>
         <target>Weitere Aktionen: <ph id="0" equiv="chart" disp="this.title()"/></target>
-      </segment>
-    </unit>
-    <unit id="7365969422119867651">
-      <segment state="translated">
-        <source>View: <ph id="0" equiv="chart" disp="chart"/></source>
-        <target>Ansehen: <ph id="0" equiv="chart" disp="chart"/></target>
       </segment>
     </unit>
     <unit id="7374671888521665415">

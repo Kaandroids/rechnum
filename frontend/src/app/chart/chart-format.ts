@@ -1,3 +1,4 @@
+import type { TagTone } from '../ui';
 import { Category } from '../api';
 
 /** The standards there are, as their codes. */
@@ -70,5 +71,31 @@ function kindName(kind: Category.KindsEnum): string {
       return $localize`:kind of invoice:partial payment invoice`;
     case 'RECHNUNGSKORREKTUR':
       return $localize`:kind of invoice:invoice correction`;
+  }
+}
+
+/** The name a copy of a chart is proposed with, until a person gives one of their own. */
+export function copyName(of: string): string {
+  return $localize`${of}:chart: – copy`;
+}
+
+/**
+ * The tone of a category's tag, by the side of the books it is on: money coming in green, going out orange, assets
+ * blue; the rest neutral. A hint only: the tag always says the category in words.
+ */
+export function categoryTone(category: string): TagTone {
+  switch (category) {
+    case 'REVENUE':
+    case 'PREPAYMENT_RECEIVED':
+      return 'success';
+    case 'EXPENSE':
+    case 'PREPAYMENT_MADE':
+      return 'attention';
+    case 'FIXED_ASSET':
+      return 'info';
+    case 'NOT_FOR_POSITIONS':
+      return 'quiet';
+    default:
+      return 'neutral';
   }
 }

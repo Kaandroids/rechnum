@@ -158,4 +158,30 @@ describe('UiFilterBar', () => {
 
     expect((document.activeElement as HTMLInputElement).value).toBe('Anna Neumann');
   });
+
+  // A choice not to be picked yet is shown, disabled, with why; the others stay as they are.
+  it('shows a choice not to be picked, with why', () => {
+    @Component({
+      imports: [UiChoiceGroup],
+      template: `<ui-choice-group label="Chart" [choices]="choices" [(value)]="chosen" />`,
+    })
+    class Choosing {
+      readonly choices: Choice[] = [
+        { value: 'SKR03', label: 'SKR 03' },
+        { value: 'SKR04', label: 'SKR 04', disabled: true, hint: 'Coming soon' },
+      ];
+      readonly chosen = signal('SKR03');
+    }
+    const fixture = TestBed.createComponent(Choosing);
+    fixture.detectChanges();
+    const [open, later] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('label'),
+    );
+
+    expect(open.querySelector('input')!.disabled).toBe(false);
+    expect(open.textContent?.trim()).toBe('SKR 03');
+    expect(later.querySelector('input')!.disabled).toBe(true);
+    expect(later.textContent).toContain('Coming soon');
+    expect(later.className).toContain('text-muted');
+  });
 });

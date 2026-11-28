@@ -23,7 +23,11 @@ import {
   ROUND_OVERLAY_PANE,
   UiAlert,
   UiButton,
+  UiChoiceGroup,
   UiDialogs,
+  UiFilterBar,
+  UiFilterChip,
+  UiFilterMenu,
   UiHeading,
   UiIcon,
   UiInput,
@@ -32,13 +36,19 @@ import {
   UiMenuSeparator,
   UiMenuTrigger,
   UiSearchField,
-  UiSelect,
   UiStatus,
+  UiTag,
   UiToast,
 } from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { AccountDialog, AccountDialogData, AccountTextsGiven } from './account-dialog';
-import { categoryApplies, categoryLabel, standardName } from './chart-format';
+import {
+  categoryApplies,
+  categoryLabel,
+  categoryTone,
+  copyName,
+  standardName,
+} from './chart-format';
 import { copyFailure } from './charts';
 import { CopyNameDialog, CopyNameData } from './copy-name-dialog';
 
@@ -55,6 +65,10 @@ type Filter = string;
   imports: [
     UiAlert,
     UiButton,
+    UiChoiceGroup,
+    UiFilterBar,
+    UiFilterChip,
+    UiFilterMenu,
     UiHeading,
     UiIcon,
     UiInput,
@@ -63,8 +77,8 @@ type Filter = string;
     UiMenuSeparator,
     UiMenuTrigger,
     UiSearchField,
-    UiSelect,
     UiStatus,
+    UiTag,
     UiToast,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,24 +92,27 @@ type Filter = string;
         </button>
       </div>
     } @else if (accounts(); as accounts) {
-      <div class="flex flex-wrap items-end gap-4">
-        <div class="flex min-w-0 flex-[1_1_26rem] flex-col gap-2">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex max-w-2xl min-w-0 flex-1 basis-80 flex-col gap-2">
           <h1 id="chart-heading" uiHeading tabindex="-1" class="outline-none wrap-anywhere">
             {{ title() }}
           </h1>
           <p class="max-w-2xl text-muted">{{ lead() }}</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          @if (canEdit() && !inUse()) {
+        <div class="flex shrink-0 flex-wrap gap-2">
+          @if (canEdit() && !inUse() && !copyId()) {
             <button id="use-chart" uiButton="secondary" type="button" (click)="use()" i18n>
               Use as chart of accounts
             </button>
           }
           @if (canEdit() && !copyId()) {
-            <button uiButton="secondary" type="button" (click)="copyChart()" i18n>Copy</button>
+            <button uiButton type="button" (click)="copyChart()">
+              <ui-icon name="add" [size]="16" />
+              <ng-container i18n>Copy</ng-container>
+            </button>
           }
           @if (editable()) {
-            <button id="add-account" uiButton="secondary" type="button" (click)="addAccount()">
+            <button id="add-account" uiButton type="button" (click)="addAccount()">
               <ui-icon name="add" [size]="16" />
               <ng-container i18n>Add an account</ng-container>
             </button>
@@ -110,6 +127,9 @@ type Filter = string;
               <ui-icon name="more" />
             </button>
             <ui-menu #copyActions="ngMenu" edge="end" (itemSelected)="actOnCopy($event)">
+              @if (!inUse()) {
+                <button uiMenuItem type="button" value="use" i18n>Use as chart of accounts</button>
+              }
               <button uiMenuItem type="button" value="rename" i18n>Rename</button>
               <button uiMenuItem type="button" value="copy" i18n>Copy</button>
               @if (!inUse()) {
@@ -137,192 +157,271 @@ type Filter = string;
       } @else if (inUse() && editable()) {
         <p class="max-w-3xl text-sm text-muted" i18n>The chart in use cannot be deleted.</p>
       }
-      <div class="flex flex-wrap items-end gap-2.5">
+      <ui-filter-bar label="Search accounts" i18n-label>
         <ui-search-field
-          class="max-w-90"
           label="Search accounts"
           i18n-label
           placeholder="Number or name"
           i18n-placeholder
           [(value)]="query"
         />
-        <select
-          uiSelect="small"
-          aria-label="Category"
-          i18n-aria-label
-          data-part="category-filter"
-          (change)="selected.set($any($event.target).value)"
+        <ui-filter-menu>
+          <ui-choice-group
+            label="Category"
+            i18n-label
+            data-part="category-filter"
+            [choices]="categoryChoices()"
+            [(value)]="selected"
+          />
+        </ui-filter-menu>
+        @if (selected() !== 'ALL') {
+          <ui-filter-chip chips [label]="selectedLabel()" (remove)="selected.set('ALL')" />
+        }
+      </ui-filter-bar>
+      <div class="overflow-hidden rounded-lg border border-subtle bg-surface">
+        <!-- The columns named once, on a wide screen; read out by each value's own words. -->
+        <div
+          aria-hidden="true"
+          class="hidden items-center gap-3 border-b border-subtle bg-ground px-4 py-2.5 font-mono text-xs tracking-wider text-muted uppercase md:flex"
         >
-          @for (filter of filters(); track filter.value) {
-            <option [value]="filter.value" [selected]="selected() === filter.value">
-              {{ filter.label }} ({{ filter.count }})
-            </option>
-          }
-        </select>
-      </div>
-      <ul
-        class="flex flex-col rounded-lg border border-subtle"
-        aria-label="Accounts"
-        i18n-aria-label
-      >
-        @for (account of shown(); track account.number) {
-          <li
-            class="border-t border-subtle first:border-t-0"
-            [class.bg-ground]="open() === account.number"
-          >
-            <div class="flex items-center gap-3 px-4 py-2.5">
-              <!-- The marks wrap under the name where the line is narrow, as on a phone (WCAG 1.4.10). -->
-              <button
-                type="button"
-                [class]="toggleClasses"
-                [attr.aria-expanded]="open() === account.number"
-                [attr.aria-controls]="'account-' + account.number"
-                [attr.data-account]="account.number"
-                (click)="toggle(account.number)"
-              >
-                <span class="w-12 shrink-0 pt-0.5 font-mono text-sm">{{ account.number }}</span>
-                <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <span
-                    class="min-w-0 flex-[1_1_12rem] text-sm font-semibold wrap-anywhere group-hover:underline"
-                    [class.text-muted]="account.unused"
-                    [class.line-through]="account.unused"
-                    >{{ account.name }}</span
-                  >
-                  <span class="flex flex-wrap gap-1.5">
-                    @if (account.automatic) {
-                      <ui-status i18n>Automatic</ui-status>
-                    }
-                    @if (account.changed) {
-                      <ui-status tone="info" i18n>Changed</ui-status>
-                    }
-                    @if (account.own) {
-                      <ui-status tone="success" i18n>Own account</ui-status>
-                    }
-                    @if (account.unused) {
-                      <ui-status tone="quiet" shape="ring" i18n>Not used</ui-status>
-                    }
-                  </span>
-                </span>
-                <span class="hidden w-40 shrink-0 pt-0.5 text-sm text-muted md:inline">{{
-                  categoryLabel(account.category)
-                }}</span>
-              </button>
-              @if (editable()) {
+          <span class="w-12 shrink-0" i18n>Number</span>
+          <span class="flex-1" i18n="the column of the accounts' names|">Designation</span>
+          <span class="w-40 shrink-0" i18n>Category</span>
+          <!-- Where each line has the mark that opens it. -->
+          <span class="w-4 shrink-0"></span>
+        </div>
+        <ul class="flex flex-col" aria-label="Accounts" i18n-aria-label>
+          @for (account of shown(); track account.number) {
+            <li
+              class="border-t border-subtle first:border-t-0"
+              [class.bg-ground]="open() === account.number"
+            >
+              <div class="flex items-center gap-3 px-4 py-3 hover:bg-subtle">
+                <!-- The marks wrap under the name where the line is narrow, as on a phone (WCAG 1.4.10). -->
                 <button
-                  uiButton="icon"
-                  size="small"
                   type="button"
-                  class="shrink-0"
-                  [attr.id]="'account-actions-' + account.number"
-                  [attr.aria-label]="actionsLabel(account)"
-                  [uiMenuTrigger]="actions"
+                  [class]="toggleClasses"
+                  [attr.aria-expanded]="open() === account.number"
+                  [attr.aria-controls]="'account-' + account.number"
+                  [attr.data-account]="account.number"
+                  (click)="toggle(account.number)"
                 >
-                  <ui-icon name="more" />
+                  <span class="w-12 shrink-0 pt-0.5 font-mono text-sm font-semibold">{{
+                    account.number
+                  }}</span>
+                  <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span
+                      [id]="'account-name-' + account.number"
+                      class="min-w-0 flex-[1_1_12rem] text-sm font-semibold wrap-anywhere group-hover:underline"
+                      [class.text-muted]="account.unused"
+                      [class.line-through]="account.unused"
+                      >{{ account.name }}</span
+                    >
+                    <span class="flex flex-wrap gap-1.5">
+                      <!-- Where the category has no column of its own, as on a phone. -->
+                      <ui-tag class="md:hidden" [tone]="categoryTone(account.category)">{{
+                        categoryLabel(account.category)
+                      }}</ui-tag>
+                      @if (account.automatic) {
+                        <ui-status i18n>Automatic</ui-status>
+                      }
+                      @if (account.changed) {
+                        <ui-status tone="info" i18n>Changed</ui-status>
+                      }
+                      @if (account.own) {
+                        <ui-status tone="success" i18n>Own account</ui-status>
+                      }
+                      @if (account.unused) {
+                        <ui-status tone="quiet" shape="ring" i18n>Not used</ui-status>
+                      }
+                    </span>
+                  </span>
+                  <span class="hidden w-40 shrink-0 md:inline">
+                    <ui-tag [tone]="categoryTone(account.category)">{{
+                      categoryLabel(account.category)
+                    }}</ui-tag>
+                  </span>
+                  <ui-icon
+                    name="expand"
+                    [size]="16"
+                    class="mt-0.5 shrink-0 text-muted transition-transform motion-reduce:transition-none"
+                    [class.rotate-180]="open() === account.number"
+                  />
                 </button>
-                <ui-menu #actions="ngMenu" edge="end" (itemSelected)="act(account, $event)">
-                  <button uiMenuItem type="button" value="edit" i18n>Edit</button>
-                  <button uiMenuItem type="button" value="unused">
-                    @if (account.unused) {
-                      <ng-container i18n>Use again</ng-container>
-                    } @else {
-                      <ng-container i18n>Do not use</ng-container>
-                    }
-                  </button>
-                  @if (account.changed) {
-                    <button uiMenuItem type="button" value="reset" i18n>
-                      Back to the standard
-                    </button>
-                  }
-                  @if (account.own) {
-                    <hr uiMenuSeparator />
-                    <button uiMenuItem type="button" value="remove" class="text-danger!" i18n>
-                      Remove
-                    </button>
-                  }
-                </ui-menu>
-              }
-            </div>
-            @if (open() === account.number) {
-              <!-- Opened under its line: what the analysis reads of the account to find it. -->
-              <div
-                [id]="'account-' + account.number"
-                class="grid gap-4 px-4 pt-1 pb-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
-              >
-                <dl class="flex min-w-0 flex-col gap-3">
-                  <div>
-                    <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
-                      What the account is for
-                    </dt>
-                    <dd class="text-sm wrap-anywhere">{{ account.description }}</dd>
-                  </div>
-                  <div>
-                    <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
-                      Fits for
-                    </dt>
-                    <dd class="text-sm wrap-anywhere">{{ examples(account.fitsFor) }}</dd>
-                  </div>
-                  <div>
-                    <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
-                      Does not fit for
-                    </dt>
-                    <dd class="text-sm wrap-anywhere">{{ examples(account.notFor) }}</dd>
-                  </div>
-                </dl>
-                <div class="flex min-w-0 flex-col gap-3">
-                  <dl class="flex flex-col gap-3">
-                    <div>
-                      <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
-                        Category
-                      </dt>
-                      <dd class="text-sm">
-                        {{ categoryLabel(account.category) }} ·
-                        {{ applies(account.category) }}
-                      </dd>
+              </div>
+              @if (open() === account.number) {
+                <!-- Opened under its line, in line with the names (design canvas "Konto geöffnet",
+                     Farbe 2): what the account is for, what it fits and does not fit for, how the
+                     analysis reads it, and what can be done with it. -->
+                <div
+                  [id]="'account-' + account.number"
+                  class="mx-4 mb-4 overflow-hidden rounded-lg border border-subtle bg-surface shadow-xs md:ml-19"
+                >
+                  <h2 class="sr-only">{{ account.number }} {{ account.name }}</h2>
+                  <div class="flex gap-3 border-b border-info-line bg-info-surface px-4 py-3">
+                    <span
+                      class="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-white"
+                    >
+                      <ui-icon name="info" [size]="16" />
+                    </span>
+                    <div class="flex min-w-0 flex-col gap-1">
+                      <h3 class="text-sm font-extrabold text-accent" i18n>
+                        What the account is for
+                      </h3>
+                      <p class="max-w-prose text-sm leading-relaxed wrap-anywhere">
+                        {{ account.description }}
+                      </p>
                     </div>
-                    <div>
-                      <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
+                  </div>
+                  <div class="grid gap-3 p-4 sm:grid-cols-2">
+                    <div
+                      class="flex min-w-0 flex-col gap-1.5 rounded-md border border-success-line bg-success-surface px-3.5 py-3"
+                    >
+                      <h3 class="flex items-center gap-2 text-sm font-extrabold text-success-ink">
+                        <span
+                          aria-hidden="true"
+                          class="flex size-5 items-center justify-center rounded-full bg-success-mark text-xs text-white"
+                          >✓</span
+                        >
+                        <ng-container i18n>Fits for</ng-container>
+                        <span class="ml-auto rounded-full bg-surface px-2 font-mono text-xs">{{
+                          account.fitsFor.length
+                        }}</span>
+                      </h3>
+                      <ul class="flex flex-col text-sm">
+                        @for (example of account.fitsFor; track $index) {
+                          <li
+                            class="border-t border-success-line py-1.5 wrap-anywhere first:border-t-0"
+                          >
+                            {{ example }}
+                          </li>
+                        } @empty {
+                          <li class="text-muted">–</li>
+                        }
+                      </ul>
+                    </div>
+                    <div
+                      class="flex min-w-0 flex-col gap-1.5 rounded-md border border-attention-line bg-attention-surface px-3.5 py-3"
+                    >
+                      <h3 class="flex items-center gap-2 text-sm font-extrabold text-attention-ink">
+                        <span
+                          aria-hidden="true"
+                          class="flex size-5 items-center justify-center rounded-full bg-attention-mark text-xs text-white"
+                          >✕</span
+                        >
+                        <ng-container i18n>Does not fit for</ng-container>
+                        <span class="ml-auto rounded-full bg-surface px-2 font-mono text-xs">{{
+                          account.notFor.length
+                        }}</span>
+                      </h3>
+                      <ul class="flex flex-col text-sm">
+                        @for (example of account.notFor; track $index) {
+                          <li
+                            class="border-t border-attention-line py-1.5 wrap-anywhere first:border-t-0"
+                          >
+                            {{ example }}
+                          </li>
+                        } @empty {
+                          <li class="text-muted">–</li>
+                        }
+                      </ul>
+                    </div>
+                  </div>
+                  <dl
+                    class="grid border-t border-subtle bg-ground text-sm md:grid-cols-[2fr_1fr_1fr]"
+                  >
+                    <div class="flex flex-col gap-0.5 px-4 py-2.5">
+                      <dt class="font-mono text-xs tracking-wider text-muted uppercase" i18n>
+                        In the analysis
+                      </dt>
+                      <dd>{{ applies(account.category) }}</dd>
+                    </div>
+                    <div
+                      class="flex flex-col gap-0.5 border-t border-subtle px-4 py-2.5 md:border-t-0 md:border-l"
+                    >
+                      <dt class="font-mono text-xs tracking-wider text-muted uppercase" i18n>
                         Automatic account
                       </dt>
-                      <dd class="text-sm">
+                      <dd>
                         @if (account.automatic) {
-                          <ng-container i18n
-                            >Yes: the VAT is in the account, no booking key.</ng-container
-                          >
+                          <ng-container i18n>Yes, the VAT is in the account</ng-container>
                         } @else {
-                          <ng-container i18n
-                            >No: booking key by the invoice's tax case.</ng-container
-                          >
+                          <ng-container i18n>No, booking key by the tax case</ng-container>
                         }
                       </dd>
                     </div>
-                    <div>
-                      <dt class="font-mono text-xs tracking-wide text-muted uppercase" i18n>
+                    <div
+                      class="flex flex-col gap-0.5 border-t border-subtle px-4 py-2.5 md:border-t-0 md:border-l"
+                    >
+                      <dt class="font-mono text-xs tracking-wider text-muted uppercase" i18n>
                         Origin
                       </dt>
-                      <dd class="text-sm">{{ origin(account) }}</dd>
+                      <dd>{{ origin(account) }}</dd>
                     </div>
                   </dl>
                   @if (editable()) {
-                    <button
-                      uiButton="secondary"
-                      size="small"
-                      type="button"
-                      class="self-start"
-                      [attr.aria-label]="editLabel(account)"
-                      (click)="edit(account)"
-                      i18n
+                    <div
+                      class="flex flex-wrap justify-end gap-2 border-t border-subtle px-4 py-2.5"
                     >
-                      Edit
-                    </button>
+                      @if (account.own) {
+                        <button
+                          uiButton="danger-secondary"
+                          size="small"
+                          type="button"
+                          aria-haspopup="dialog"
+                          [attr.aria-describedby]="'account-name-' + account.number"
+                          (click)="act(account, 'remove')"
+                          i18n
+                        >
+                          Remove
+                        </button>
+                      }
+                      @if (account.changed) {
+                        <button
+                          uiButton="secondary"
+                          size="small"
+                          type="button"
+                          [attr.aria-describedby]="'account-name-' + account.number"
+                          (click)="act(account, 'reset')"
+                          i18n
+                        >
+                          Back to the standard
+                        </button>
+                      }
+                      <button
+                        uiButton="secondary"
+                        size="small"
+                        type="button"
+                        [attr.aria-describedby]="'account-name-' + account.number"
+                        data-action="unused"
+                        (click)="act(account, 'unused')"
+                      >
+                        @if (account.unused) {
+                          <ng-container i18n>Use again</ng-container>
+                        } @else {
+                          <ng-container i18n>Do not use</ng-container>
+                        }
+                      </button>
+                      <button
+                        uiButton
+                        size="small"
+                        type="button"
+                        [attr.aria-label]="editLabel(account)"
+                        (click)="edit(account)"
+                        i18n
+                      >
+                        Edit
+                      </button>
+                    </div>
                   }
                 </div>
-              </div>
-            }
-          </li>
-        } @empty {
-          <li class="px-4 py-5 text-sm text-muted" i18n>No account fits this search.</li>
-        }
-      </ul>
+              }
+            </li>
+          } @empty {
+            <li class="px-4 py-5 text-sm text-muted" i18n>No account fits this search.</li>
+          }
+        </ul>
+      </div>
       <p role="status" class="text-sm text-muted">{{ countLine() }}</p>
     } @else {
       <div
@@ -370,6 +469,7 @@ export class ChartView {
   protected readonly failure = signal<string | null>(null);
   protected readonly toggleClasses = `group flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-sm text-left ${FOCUS_OUTLINE_INSET}`;
   protected readonly categoryLabel = categoryLabel;
+  protected readonly categoryTone = categoryTone;
   /** rechnum's categories, as the chart says them (ADR 0057). */
   protected readonly categories = signal<Category[]>([]);
 
@@ -393,6 +493,17 @@ export class ChartView {
         ? $localize`Your copy of ${standardName(this.copyStandard() ?? '')}:chart:. Your company uses it: what you change here holds for invoices assigned afterwards.`
         : $localize`Your copy of ${standardName(this.copyStandard() ?? '')}:chart:. Your company does not use it; changes count once you use it.`,
   );
+  /** The filters as the filter menu offers them, each with how many accounts it holds. */
+  protected readonly categoryChoices = computed(() =>
+    this.filters().map((filter) => ({
+      value: filter.value,
+      label: `${filter.label} (${filter.count})`,
+    })),
+  );
+  protected readonly selectedLabel = computed(
+    () => this.filters().find((filter) => filter.value === this.selected())?.label ?? '',
+  );
+
   protected readonly filters = computed(() => {
     const accounts = this.accounts() ?? [];
     const filters: { value: Filter; label: string }[] = [
@@ -525,20 +636,12 @@ export class ChartView {
     this.open.update((open) => (open === number ? null : number));
   }
 
-  protected examples(examples: string[]): string {
-    return examples.length ? examples.join(', ') : '–';
-  }
-
   protected origin(account: ChartAccount): string {
     return account.own
       ? $localize`Account of your own`
       : account.changed
         ? $localize`From the standard, changed by you`
         : $localize`From the standard ${standardName(this.copyStandard() ?? this.chart() ?? '')}:chart:`;
-  }
-
-  protected actionsLabel(account: ChartAccount): string {
-    return $localize`Actions: ${account.number}:number: ${account.name}:name:`;
   }
 
   protected editLabel(account: ChartAccount): string {
@@ -579,7 +682,7 @@ export class ChartView {
     this.openName({
       mode: 'copy',
       of,
-      name: $localize`${of}:chart: – copy`,
+      name: copyName(of),
       save: async (name) => {
         try {
           const copy = await firstValueFrom(
@@ -599,7 +702,9 @@ export class ChartView {
   }
 
   protected actOnCopy(action: string): void {
-    if (action === 'rename') {
+    if (action === 'use') {
+      void this.use();
+    } else if (action === 'rename') {
       this.openName({
         mode: 'rename',
         of: this.title(),
@@ -658,6 +763,7 @@ export class ChartView {
       this.edit(account);
     } else if (action === 'unused') {
       void this.change(
+        action,
         () => this.api.useAccount(this.copyId()!, account.number, { unused: !account.unused }),
         account.unused
           ? $localize`${account.number}:number: is proposed again.`
@@ -665,6 +771,7 @@ export class ChartView {
       );
     } else if (action === 'reset') {
       void this.change(
+        action,
         () => this.api.resetAccount(this.copyId()!, account.number),
         $localize`${account.number}:number: is as the standard again.`,
       );
@@ -716,7 +823,11 @@ export class ChartView {
   }
 
   // Sends a change of an account; the answer is the account as the copy reads it now.
-  private async change(send: () => Observable<ChartAccount>, said: string): Promise<void> {
+  private async change(
+    action: string,
+    send: () => Observable<ChartAccount>,
+    said: string,
+  ): Promise<void> {
     const outdated = this.sending();
     try {
       const account = await firstValueFrom(send());
@@ -724,8 +835,13 @@ export class ChartView {
         return;
       }
       this.replace(account);
-      // A line the filter no longer shows takes its menu button with it.
-      this.focusFirst(`#account-actions-${account.number}`, '#add-account');
+      // The button pressed, while it is still drawn; else its line, unless the filter no longer shows
+      // it either.
+      this.focusFirst(
+        `#account-${account.number} [data-action="${action}"]`,
+        `[data-account="${account.number}"]`,
+        '#add-account',
+      );
       this.toast().say(said);
     } catch (error) {
       if (!outdated()) {

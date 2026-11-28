@@ -161,6 +161,9 @@ export class UiFilterMenu {
 export interface Choice {
   value: string;
   label: string;
+  /** Shown but not to be picked, such as what comes later; `hint` says why. */
+  disabled?: boolean;
+  hint?: string;
 }
 
 /** A filter of a `ui-filter-menu`: one of a few choices, such as who uploaded or a period. */
@@ -171,17 +174,25 @@ export interface Choice {
     <fieldset class="flex flex-col gap-1">
       <legend class="mb-1.5 text-sm font-bold">{{ label() }}</legend>
       @for (choice of choices(); track choice.value) {
-        <label class="flex cursor-pointer items-center gap-2.5 rounded-sm py-1.5 text-sm">
+        <label
+          class="flex items-center gap-2.5 rounded-sm py-1.5 text-sm"
+          [class.cursor-pointer]="!choice.disabled"
+          [class.text-muted]="choice.disabled"
+        >
           <input
             type="radio"
             class="size-4.5 shrink-0 accent-ink"
             [name]="name"
             [value]="choice.value"
             [checked]="choice.value === value()"
+            [disabled]="!!choice.disabled"
             [attr.data-autofocus]="choice.value === value() ? '' : null"
             (change)="value.set(choice.value)"
           />
           <span class="wrap-anywhere">{{ choice.label }}</span>
+          @if (choice.hint) {
+            <span class="ml-auto shrink-0 text-xs font-bold">{{ choice.hint }}</span>
+          }
         </label>
       }
     </fieldset>

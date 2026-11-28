@@ -44,8 +44,8 @@ import { compareRoles, roleLabel, ROLES } from './roles';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-8' },
   template: `
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div class="flex flex-col gap-2">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex max-w-2xl min-w-0 flex-1 basis-80 flex-col gap-2">
         <h1 uiHeading i18n>Members</h1>
         <p class="text-muted" i18n>
           Who works in {{ organizations.current()?.name }} and with which role.
@@ -67,7 +67,7 @@ import { compareRoles, roleLabel, ROLES } from './roles';
         </div>
       </div>
       @if (canInvite() && !inviting()) {
-        <button #inviteButton uiButton="accent" type="button" (click)="openInvite()">
+        <button #inviteButton uiButton type="button" class="shrink-0" (click)="openInvite()">
           <ui-icon [size]="16" name="add" />
           <span i18n>Invite member</span>
         </button>

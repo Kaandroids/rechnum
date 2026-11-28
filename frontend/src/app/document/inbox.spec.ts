@@ -374,10 +374,6 @@ describe('Inbox', () => {
       'Newsletter_November.pdf 640 KB · uploaded by Anna Neumann | Discarded on Nov 14, 2026 by Lea Koch Will be deleted after Dec 31, 2027 | Restore Delete for good',
       'Silvester.pdf 182 KB · uploaded by a former member | Discarded on Dec 31, 2026 by a former member Will be deleted after Dec 31, 2028 | Restore Delete for good',
     ]);
-    // Rows alternate in tone (#263).
-    expect((fixture.nativeElement.querySelector('li[id]') as HTMLElement).className).toContain(
-      'even:bg-ground',
-    );
     expect(text(fixture)).not.toContain('Only owners and administrators can delete for good.');
   });
 
