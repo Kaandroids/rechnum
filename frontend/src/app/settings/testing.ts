@@ -1,13 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import {
-  LinesOfBusiness,
-  OrganizationChart,
-  OrganizationTaxIds,
-  Permission,
-  Site,
-  Thresholds,
-} from '../api';
+import { LinesOfBusiness, OrganizationTaxIds, Permission, Site, Thresholds } from '../api';
 import { authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization } from '../organization/testing';
@@ -16,7 +9,6 @@ import { Settings } from './settings';
 export const THRESHOLDS = '/api/organizations/current/settings/thresholds';
 export const TAX_IDS = '/api/organizations/current/settings/tax-ids';
 export const SITES = '/api/organizations/current/settings/sites';
-export const CHART = '/api/organizations/current/settings/chart';
 export const LINES = '/api/organizations/current/settings/lines-of-business';
 export const OWNER: Permission[] = [...ACCOUNTANT, 'UPDATE_ORGANIZATION'];
 
@@ -82,7 +74,6 @@ export async function answerLoad(
   answers: {
     thresholds?: Thresholds;
     taxIds?: OrganizationTaxIds;
-    chart?: OrganizationChart;
     linesOfBusiness?: LinesOfBusiness;
     sites?: Site[];
   } = {},
@@ -91,7 +82,6 @@ export async function answerLoad(
   http
     .expectOne(TAX_IDS)
     .flush(answers.taxIds ?? { vatId: 'DE123456788', taxNumber: '37/123/45678' });
-  http.expectOne(CHART).flush(answers.chart ?? { chart: 'SKR03' });
   http.expectOne(LINES).flush(answers.linesOfBusiness ?? WHOLESALE_AND_OWN);
   http.expectOne(SITES).flush(answers.sites ?? [site(), HAMBURG]);
   await settle(fixture);
@@ -106,6 +96,20 @@ export async function type(fixture: ComponentFixture<unknown>, name: string, val
   input.value = value;
   input.dispatchEvent(new Event('input'));
   await settle(fixture);
+}
+
+/** Opens a section of the page by its row's button, as a member does. */
+export async function openSection(
+  fixture: ComponentFixture<unknown>,
+  section: 'thresholds' | 'tax-ids' | 'lines' | 'sites',
+) {
+  toggleOf(fixture, section).click();
+  await settle(fixture);
+}
+
+/** The button of a section's row that opens and closes it. */
+export function toggleOf(fixture: ComponentFixture<unknown>, section: string): HTMLButtonElement {
+  return (fixture.nativeElement as HTMLElement).querySelector(`#${section}-toggle`)!;
 }
 
 /** The Save button of a section, by its heading's id. */

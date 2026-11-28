@@ -1,7 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { settle, text } from '../auth/testing';
 import { organization, VIEWER } from '../organization/testing';
-import { answerLoad, field, HAMBURG, renderSettings, site, SITES, type } from './testing';
+import {
+  answerLoad,
+  field,
+  HAMBURG,
+  openSection,
+  renderSettings,
+  site,
+  SITES,
+  type,
+} from './testing';
 
 describe('SiteSettings', () => {
   function section(fixture: ComponentFixture<unknown>): HTMLElement {
@@ -60,9 +69,16 @@ describe('SiteSettings', () => {
   it('lists every site, the head office marked in words', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     const rows = section(fixture).querySelectorAll('li');
     expect(rows.length).toBe(2);
+    // Cards of one size in two columns, adding as the last tile among them.
+    const grid = rows[0].closest('ul')!.parentElement!;
+    expect(grid.className).toContain('sm:grid-cols-2');
+    expect(grid.lastElementChild?.id).toBe('sites-add');
+    expect(grid.lastElementChild?.className).toContain('border-dashed');
+    expect(section(fixture).querySelectorAll('#sites-add').length).toBe(1);
     expect(rows[0].textContent).toContain('Muster GmbH');
     expect(rows[0].textContent).toContain('Head office');
     expect(rows[0].textContent).toContain('10115 Berlin');
@@ -79,8 +95,12 @@ describe('SiteSettings', () => {
   it('says there is none yet, and who can add one', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http, { sites: [] });
+    await openSection(fixture, 'sites');
     expect(said(fixture)).toContain('No site yet');
     expect(said(fixture)).toContain('The first one becomes the head office.');
+    // No grid without sites: adding is a button under the words.
+    expect(section(fixture).querySelector('ul')).toBeNull();
+    expect(section(fixture).querySelector('#sites-add')?.className).not.toContain('border-dashed');
 
     const viewer = await renderAgain(VIEWER, []);
     expect(said(viewer)).toContain('Owners and administrators can enter');
@@ -90,9 +110,18 @@ describe('SiteSettings', () => {
   it('adds a site, says so and gives focus back to adding', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http, { sites: [site()] });
+    await openSection(fixture, 'sites');
 
     await press(fixture, 'Add site');
     expect(document.activeElement).toBe(field(fixture, 'site-name'));
+    // In its own panel: name and street full width, postcode a third and the city two thirds.
+    const form = section(fixture).querySelector('form')!;
+    expect(form.className).toContain('border');
+    const width = (name: string) => field(fixture, name).closest('ui-form-field')!.className;
+    expect(width('site-name')).toContain('sm:col-span-3');
+    expect(width('site-street')).toContain('sm:col-span-3');
+    expect(width('site-postcode')).not.toContain('col-span');
+    expect(width('site-city')).toContain('sm:col-span-2');
     await type(fixture, 'site-name', ' Lager Hamburg ');
     await type(fixture, 'site-street', 'Hafenweg 12');
     await type(fixture, 'site-postcode', '20457');
@@ -118,6 +147,7 @@ describe('SiteSettings', () => {
   it('says what is missing or wrong before anything is sent', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await press(fixture, 'Add site');
     expect(said(fixture)).not.toContain('Please enter the name.');
@@ -136,6 +166,7 @@ describe('SiteSettings', () => {
   it('changes a site, and cancelling goes back to its own Edit', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await choose(fixture, 'Lager Hamburg', 'Edit');
     expect(field(fixture, 'site-street').value).toBe('Hafenweg 12');
@@ -156,6 +187,7 @@ describe('SiteSettings', () => {
   it('makes another site the head office, and says so', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await choose(fixture, 'Lager Hamburg', 'Make head office');
     http.expectOne({ url: `${SITES}/site-2/head-office`, method: 'POST' }).flush([
@@ -173,6 +205,7 @@ describe('SiteSettings', () => {
   it('asks before removing a site, and says who becomes the head office', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await choose(fixture, 'Lager Hamburg', 'Remove');
     expect(dialog()).toContain('Remove Lager Hamburg?');
@@ -190,6 +223,7 @@ describe('SiteSettings', () => {
   it('removes the head office and says which site is it now', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await remove(fixture, 'Muster GmbH');
     http
@@ -213,6 +247,7 @@ describe('SiteSettings', () => {
   it('closes the form of a site removed, and keeps focus in the one still open', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await choose(fixture, 'Lager Hamburg', 'Edit');
     await remove(fixture, 'Lager Hamburg');
@@ -233,6 +268,7 @@ describe('SiteSettings', () => {
   it('keeps what is typed in an open form', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await press(fixture, 'Add site');
     await type(fixture, 'site-name', 'Büro München');
@@ -254,6 +290,7 @@ describe('SiteSettings', () => {
   it('shows what is there now when a site was removed meanwhile', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await choose(fixture, 'Lager Hamburg', 'Edit');
     await press(fixture, 'Save');
@@ -272,6 +309,7 @@ describe('SiteSettings', () => {
   it('keeps saying why when the right to change was taken meanwhile', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await remove(fixture, 'Lager Hamburg');
     http
@@ -293,6 +331,7 @@ describe('SiteSettings', () => {
   it('says a site is too many, and an address the server refused', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'sites');
 
     await press(fixture, 'Add site');
     await type(fixture, 'site-name', 'Noch eins');
@@ -320,6 +359,7 @@ describe('SiteSettings', () => {
     });
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http, { sites: [site(), long] });
+    await openSection(fixture, 'sites');
 
     expect(said(fixture)).toContain(long.name);
     expect(said(fixture)).toContain(long.street);
@@ -339,6 +379,7 @@ describe('SiteSettings', () => {
     TestBed.resetTestingModule();
     const { fixture, http } = await renderSettings(permissions);
     await answerLoad(fixture, http, { sites });
+    await openSection(fixture, 'sites');
     return fixture;
   }
 });

@@ -1,7 +1,7 @@
 import { ComponentFixture } from '@angular/core/testing';
 import { settle } from '../auth/testing';
 import { organization, VIEWER } from '../organization/testing';
-import { answerLoad, field, LINES, renderSettings, saveOf, type } from './testing';
+import { answerLoad, field, LINES, openSection, renderSettings, saveOf, type } from './testing';
 
 describe('LinesOfBusinessSettings', () => {
   const save = (fixture: ComponentFixture<unknown>) => saveOf(fixture, 'lines-heading');
@@ -34,10 +34,11 @@ describe('LinesOfBusinessSettings', () => {
   it('shows the lines chosen, own words removable, and the main one', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
 
     expect(chip(fixture, 'WHOLESALE').getAttribute('aria-pressed')).toBe('true');
     expect(chip(fixture, 'RETAIL').getAttribute('aria-pressed')).toBe('false');
-    expect(button(fixture, 'Remove: Fahrradwerkstatt')).toBeDefined();
+    expect(button(fixture, 'Remove Fahrradwerkstatt')).toBeDefined();
     expect(Array.from(main(fixture).options).map((option) => option.textContent?.trim())).toEqual([
       'Wholesale',
       'Online retail',
@@ -45,18 +46,29 @@ describe('LinesOfBusinessSettings', () => {
     ]);
     expect(main(fixture).value).toBe('WHOLESALE');
     expect(save(fixture).getAttribute('aria-disabled')).toBe('true');
+    // rechnum's list as tiles in one grid, the own words listed apart under it, no intro.
+    const grid = host(fixture).querySelector('[role="group"]')!;
+    expect(grid.className).toContain('lg:grid-cols-3');
+    expect(grid.querySelectorAll('button[aria-pressed]').length).toBe(17);
+    expect(grid.textContent).not.toContain('Fahrradwerkstatt');
+    expect(host(fixture).querySelector('ul li')?.textContent).toContain('Fahrradwerkstatt');
+    expect(section(fixture)).not.toContain('What your company earns its money with');
+    expect(host(fixture).querySelector('[data-chosen]')?.textContent?.trim()).toBe('3 chosen');
   });
 
   // None yet: chosen from the list, one alone is the main without a choice of it.
   it('chooses from the list where none is given, and saves', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http, { linesOfBusiness: { lines: [], main: null } });
+    await openSection(fixture, 'lines');
 
     expect(section(fixture)).toContain(
       'No line of business chosen: the analysis then assigns without one.',
     );
     chip(fixture, 'CRAFTS').click();
     await settle(fixture);
+    expect(host(fixture).querySelector('[data-chosen]')?.textContent?.trim()).toBe('1 chosen');
+    expect(section(fixture)).not.toContain('No line of business chosen');
     expect(main(fixture)).toBeNull();
     save(fixture).click();
     await settle(fixture);
@@ -73,6 +85,7 @@ describe('LinesOfBusinessSettings', () => {
   it('adds own words once, and takes a listed one as such', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
 
     button(fixture, 'Add').click();
     await settle(fixture);
@@ -104,13 +117,14 @@ describe('LinesOfBusinessSettings', () => {
     await answerLoad(fixture, http, {
       linesOfBusiness: { lines: [{ own: 'Imkerei' }, { own: 'Fahrradwerkstatt' }], main: 0 },
     });
+    await openSection(fixture, 'lines');
 
-    button(fixture, 'Remove: Imkerei').click();
+    button(fixture, 'Remove Imkerei').click();
     await settle(fixture);
-    expect(document.activeElement).toBe(button(fixture, 'Remove: Fahrradwerkstatt'));
+    expect(document.activeElement).toBe(button(fixture, 'Remove Fahrradwerkstatt'));
     expect(host(fixture).querySelector('[role=status]')?.textContent).toContain('Imkerei removed.');
 
-    button(fixture, 'Remove: Fahrradwerkstatt').click();
+    button(fixture, 'Remove Fahrradwerkstatt').click();
     await settle(fixture);
     expect(document.activeElement).toBe(field(fixture, 'own'));
   });
@@ -119,6 +133,7 @@ describe('LinesOfBusinessSettings', () => {
   it('says what keeps own words from being added, each time', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
     const alert = () => host(fixture).querySelector('[role=alert]')?.textContent?.trim();
 
     button(fixture, 'Add').click();
@@ -143,6 +158,7 @@ describe('LinesOfBusinessSettings', () => {
   it('saves the main one picked, and takes the first when it is removed', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
 
     main(fixture).value = 'own:fahrradwerkstatt';
     main(fixture).dispatchEvent(new Event('change'));
@@ -160,7 +176,7 @@ describe('LinesOfBusinessSettings', () => {
     });
     await settle(fixture);
 
-    button(fixture, 'Remove: Fahrradwerkstatt').click();
+    button(fixture, 'Remove Fahrradwerkstatt').click();
     await settle(fixture);
     expect(main(fixture).value).toBe('WHOLESALE');
     expect(save(fixture).getAttribute('aria-disabled')).toBeNull();
@@ -171,6 +187,7 @@ describe('LinesOfBusinessSettings', () => {
     const { fixture, http } = await renderSettings();
     const own = Array.from({ length: 30 }, (_, index) => ({ own: `Branche ${index + 1}` }));
     await answerLoad(fixture, http, { linesOfBusiness: { lines: own, main: 0 } });
+    await openSection(fixture, 'lines');
 
     chip(fixture, 'RETAIL').click();
     await settle(fixture);
@@ -188,8 +205,9 @@ describe('LinesOfBusinessSettings', () => {
     await answerLoad(fixture, http, {
       linesOfBusiness: { lines: [{ own: 'fahrradwerkstatt' }], main: 0 },
     });
+    await openSection(fixture, 'lines');
 
-    button(fixture, 'Remove: fahrradwerkstatt').click();
+    button(fixture, 'Remove fahrradwerkstatt').click();
     await settle(fixture);
     await type(fixture, 'own', 'Fahrradwerkstatt');
     button(fixture, 'Add').click();
@@ -202,6 +220,7 @@ describe('LinesOfBusinessSettings', () => {
   it('keeps what was changed while saving', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
     chip(fixture, 'RETAIL').click();
     await settle(fixture);
     save(fixture).click();
@@ -221,6 +240,7 @@ describe('LinesOfBusinessSettings', () => {
   it('says it when they could not be saved', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
     chip(fixture, 'RETAIL').click();
     await settle(fixture);
     save(fixture).click();
@@ -238,6 +258,7 @@ describe('LinesOfBusinessSettings', () => {
   it('turns read-only when the right to change them is gone', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
     chip(fixture, 'RETAIL').click();
     await settle(fixture);
     save(fixture).click();
@@ -263,6 +284,7 @@ describe('LinesOfBusinessSettings', () => {
     await answerLoad(fixture, http, {
       linesOfBusiness: { lines: [{ code: 'WHOLESALE' }, { own: LONG }], main: 1 },
     });
+    await openSection(fixture, 'lines');
 
     const items = Array.from(host(fixture).querySelectorAll('li')).map((each) =>
       each.textContent?.replace(/\s+/g, ' ').trim(),
@@ -275,6 +297,7 @@ describe('LinesOfBusinessSettings', () => {
   it('says none is given, to a member who may not change them', async () => {
     const { fixture, http } = await renderSettings(VIEWER);
     await answerLoad(fixture, http, { linesOfBusiness: { lines: [], main: null } });
+    await openSection(fixture, 'lines');
 
     expect(section(fixture)).toContain('No line of business given yet.');
   });
