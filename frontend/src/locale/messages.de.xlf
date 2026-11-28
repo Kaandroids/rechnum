@@ -141,6 +141,12 @@
         <target><ph id="0" equiv="name" disp="next.name"/> wird der Hauptsitz.</target>
       </segment>
     </unit>
+    <unit id="1233730228515602171">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="count"/> accounts fit, the first <ph id="1" equiv="most" disp="MOST_FOUND"/> shown: please search more precisely.</source>
+        <target><ph id="0" equiv="count" disp="count"/> Konten passen, die ersten <ph id="1" equiv="most" disp="MOST_FOUND"/> gezeigt: Bitte suchen Sie genauer.</target>
+      </segment>
+    </unit>
     <unit id="1237774627445812591">
       <segment state="translated">
         <source>Cannot be analysed: the file is too large or too complex.</source>
@@ -625,6 +631,12 @@
         <target>Menü schließen</target>
       </segment>
     </unit>
+    <unit id="1570886710831935403">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="count"/> accounts fit.</source>
+        <target><ph id="0" equiv="count" disp="count"/> Konten passen.</target>
+      </segment>
+    </unit>
     <unit id="1574711309434112155">
       <segment state="translated">
         <source>Your copy of <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? &apos;&apos;)"/>. Your company does not use it; changes count once you use it.</source>
@@ -710,6 +722,12 @@
       <segment state="translated">
         <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action, and your company with its tax ids, chart of accounts, lines of business and sites.</source>
         <target>Was für <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> gilt: wann eine analysierte Rechnung Ihre Aktion braucht, und Ihre Firma mit Steuerdaten, Kontenrahmen, Branchen und Standorten.</target>
+      </segment>
+    </unit>
+    <unit id="9202092163044436906">
+      <segment state="translated">
+        <source>No accounts could be proposed for the positions. Please choose them under Edit.</source>
+        <target>Für die Positionen konnten keine Konten vorgeschlagen werden. Bitte wählen Sie sie unter Bearbeiten.</target>
       </segment>
     </unit>
     <unit id="9203473402906569759">
@@ -1019,6 +1037,12 @@
       <segment state="translated">
         <source>Cannot be analysed.</source>
         <target>Kann nicht analysiert werden.</target>
+      </segment>
+    </unit>
+    <unit id="1911324439315583867">
+      <segment state="translated">
+        <source>The accounts are chosen. The invoice can be checked.</source>
+        <target>Die Konten sind gewählt. Die Rechnung kann geprüft werden.</target>
       </segment>
     </unit>
     <unit id="1922413040861434195">
@@ -2357,12 +2381,6 @@
       <segment state="translated">
         <source>Never proposed for a position: booked by rules or from other entries, such as the bank, tax, depreciation or payroll.</source>
         <target>Nie für eine Position vorgeschlagen: gebucht nach Regeln oder aus anderen Buchungen, etwa Bank, Steuer, AfA oder Lohn.</target>
-      </segment>
-    </unit>
-    <unit id="3503282764763056882">
-      <segment state="translated">
-        <source>No account of your chart fits “<ph id="0" equiv="INTERPOLATION" disp="{{ query().trim() }}"/>”.</source>
-        <target>Kein Konto Ihres Kontenrahmens passt zu „<ph id="0" equiv="INTERPOLATION" disp="{{ query().trim() }}"/>“.</target>
       </segment>
     </unit>
     <unit id="9158659343199970953">
@@ -3928,6 +3946,12 @@
         <target>Vorname</target>
       </segment>
     </unit>
+    <unit id="5352540630581576885">
+      <segment state="translated">
+        <source>The position is saved, but not its account: <ph id="0" equiv="reason" disp="outcome.text"/></source>
+        <target>Die Position ist gespeichert, ihr Konto aber nicht: <ph id="0" equiv="reason" disp="outcome.text"/></target>
+      </segment>
+    </unit>
     <unit id="5353907124272192157">
       <segment state="translated">
         <source>The period ends before it starts.</source>
@@ -4189,6 +4213,12 @@
         <target>USt-IdNr.</target>
       </segment>
     </unit>
+    <unit id="4167347072335634055">
+      <segment state="translated">
+        <source>Choose the account first: the key goes with it.</source>
+        <target>Wählen Sie zuerst das Konto: Der Schlüssel gehört dazu.</target>
+      </segment>
+    </unit>
     <unit id="4169244586522473737">
       <segment state="translated">
         <source>The change could not be saved. Please try again in a few minutes.</source>
@@ -4271,6 +4301,12 @@
       <segment state="translated">
         <source>Loading the settings…</source>
         <target>Einstellungen werden geladen …</target>
+      </segment>
+    </unit>
+    <unit id="4254083778015266905">
+      <segment state="translated">
+        <source>No other account of your chart fits “<ph id="0" equiv="query" disp="query"/>”.</source>
+        <target>Kein weiteres Konto Ihres Kontenrahmens passt zu „<ph id="0" equiv="query" disp="query"/>“.</target>
       </segment>
     </unit>
     <unit id="4258500568871377211">
@@ -5681,6 +5717,12 @@
         <target>Kleinunternehmer</target>
       </segment>
     </unit>
+    <unit id="7444516685370788150">
+      <segment state="translated">
+        <source>No key is set: please choose one, unless the position owes no tax.</source>
+        <target>Kein Schlüssel gesetzt: Bitte wählen Sie einen, es sei denn, die Position ist steuerfrei.</target>
+      </segment>
+    </unit>
     <unit id="7454909008150139834">
       <segment state="translated">
         <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
@@ -6186,6 +6228,12 @@
       <segment state="translated">
         <source>I confirm: this file is no voucher that must be kept.</source>
         <target>Ich bestätige: Diese Datei ist kein Beleg, der aufbewahrt werden muss.</target>
+      </segment>
+    </unit>
+    <unit id="7945913106898016798">
+      <segment state="translated">
+        <source>1 account fits.</source>
+        <target>1 Konto passt.</target>
       </segment>
     </unit>
     <unit id="7949196974361149691">

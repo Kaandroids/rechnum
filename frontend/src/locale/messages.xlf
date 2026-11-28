@@ -119,6 +119,11 @@
         <source><ph id="0" equiv="name" disp="next.name"/> becomes the head office.</source>
       </segment>
     </unit>
+    <unit id="1233730228515602171">
+      <segment>
+        <source><ph id="0" equiv="count" disp="count"/> accounts fit, the first <ph id="1" equiv="most" disp="MOST_FOUND"/> shown: please search more precisely.</source>
+      </segment>
+    </unit>
     <unit id="1237774627445812591">
       <segment>
         <source>Cannot be analysed: the file is too large or too complex.</source>
@@ -526,6 +531,11 @@
         <source>Close menu</source>
       </segment>
     </unit>
+    <unit id="1570886710831935403">
+      <segment>
+        <source><ph id="0" equiv="count" disp="count"/> accounts fit.</source>
+      </segment>
+    </unit>
     <unit id="1574711309434112155">
       <segment>
         <source>Your copy of <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? &apos;&apos;)"/>. Your company does not use it; changes count once you use it.</source>
@@ -597,6 +607,11 @@
     <unit id="9201579143602392283">
       <segment>
         <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action, and your company with its tax ids, chart of accounts, lines of business and sites.</source>
+      </segment>
+    </unit>
+    <unit id="9202092163044436906">
+      <segment>
+        <source>No accounts could be proposed for the positions. Please choose them under Edit.</source>
       </segment>
     </unit>
     <unit id="9203473402906569759">
@@ -857,6 +872,11 @@
     <unit id="1909352455947053937">
       <segment>
         <source>Cannot be analysed.</source>
+      </segment>
+    </unit>
+    <unit id="1911324439315583867">
+      <segment>
+        <source>The accounts are chosen. The invoice can be checked.</source>
       </segment>
     </unit>
     <unit id="1922413040861434195">
@@ -1980,11 +2000,6 @@
     <unit id="9151589532122313171">
       <segment>
         <source>Never proposed for a position: booked by rules or from other entries, such as the bank, tax, depreciation or payroll.</source>
-      </segment>
-    </unit>
-    <unit id="3503282764763056882">
-      <segment>
-        <source>No account of your chart fits “<ph id="0" equiv="INTERPOLATION" disp="{{ query().trim() }}"/>”.</source>
       </segment>
     </unit>
     <unit id="9158659343199970953">
@@ -3302,6 +3317,11 @@
         <source>First name</source>
       </segment>
     </unit>
+    <unit id="5352540630581576885">
+      <segment>
+        <source>The position is saved, but not its account: <ph id="0" equiv="reason" disp="outcome.text"/></source>
+      </segment>
+    </unit>
     <unit id="5353907124272192157">
       <segment>
         <source>The period ends before it starts.</source>
@@ -3521,6 +3541,11 @@
         <source>VAT id</source>
       </segment>
     </unit>
+    <unit id="4167347072335634055">
+      <segment>
+        <source>Choose the account first: the key goes with it.</source>
+      </segment>
+    </unit>
     <unit id="4169244586522473737">
       <segment>
         <source>The change could not be saved. Please try again in a few minutes.</source>
@@ -3590,6 +3615,11 @@
     <unit id="4235471210141610852">
       <segment>
         <source>Loading the settings…</source>
+      </segment>
+    </unit>
+    <unit id="4254083778015266905">
+      <segment>
+        <source>No other account of your chart fits “<ph id="0" equiv="query" disp="query"/>”.</source>
       </segment>
     </unit>
     <unit id="4258500568871377211">
@@ -4777,6 +4807,11 @@
         <source>Small business</source>
       </segment>
     </unit>
+    <unit id="7444516685370788150">
+      <segment>
+        <source>No key is set: please choose one, unless the position owes no tax.</source>
+      </segment>
+    </unit>
     <unit id="7454909008150139834">
       <segment>
         <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
@@ -5202,6 +5237,11 @@
     <unit id="793787573772590877">
       <segment>
         <source>I confirm: this file is no voucher that must be kept.</source>
+      </segment>
+    </unit>
+    <unit id="7945913106898016798">
+      <segment>
+        <source>1 account fits.</source>
       </segment>
     </unit>
     <unit id="7949196974361149691">
