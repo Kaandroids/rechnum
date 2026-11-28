@@ -141,6 +141,7 @@ class BookingKeyingTest {
                 direction,
                 "RECHNUNG",
                 "Kaiser Bürobedarf GmbH",
+                null,
                 taxCase,
                 senderPlace,
                 onlyRate,

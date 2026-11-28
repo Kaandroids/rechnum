@@ -8,11 +8,11 @@
     "id" : 2,
     "account" : "0420",
     "confidence" : 90,
-    "reason" : "Büroeinrichtung über der GWG-Grenze wird auf Büroeinrichtung gebucht."
+    "reason" : "Ein Schreibtisch über der GWG-Grenze gehört zur Büroeinrichtung."
   }, {
     "id" : 3,
     "account" : "0420",
-    "confidence" : 75,
-    "reason" : "Montagekosten für Büromöbel gehören zu den Anschaffungsnebenkosten der Büroeinrichtung."
+    "confidence" : 80,
+    "reason" : "Montagekosten für Büromöbel sind Anschaffungsnebenkosten der Büroeinrichtung."
   } ]
 }

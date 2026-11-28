@@ -1,0 +1,18 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4945",
+    "confidence" : 90,
+    "reason" : "Fachliteratur und Bücher für die berufliche Fortbildung und Information gehören auf Fortbildungskosten."
+  }, {
+    "id" : 2,
+    "account" : "4945",
+    "confidence" : 90,
+    "reason" : "Fachliteratur und Bücher für die berufliche Fortbildung und Information gehören auf Fortbildungskosten."
+  }, {
+    "id" : 3,
+    "account" : "4910",
+    "confidence" : 90,
+    "reason" : "Porto- und Versandkosten für den Bezug von Fachliteratur sind Portokosten."
+  } ]
+}

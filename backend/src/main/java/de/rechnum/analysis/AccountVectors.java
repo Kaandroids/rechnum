@@ -1,6 +1,7 @@
 package de.rechnum.analysis;
 
 import de.rechnum.chart.StandardChart;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -256,6 +257,40 @@ class AccountVectors {
         if (categories.isEmpty() || most <= 0) {
             return List.of();
         }
+        return accounts(chart, copyId, ofTheCopy, unused, documentId, model, textHash, categories, null, most);
+    }
+
+    /**
+     * These accounts' distances from the description, as {@link #nearest} compares them: one without a vector, as of a
+     * category no invoice searches, is left out.
+     */
+    List<Near> of(
+            StandardChart chart,
+            @Nullable UUID copyId,
+            List<String> ofTheCopy,
+            List<String> unused,
+            UUID documentId,
+            String model,
+            String textHash,
+            List<String> numbers) {
+        if (numbers.isEmpty()) {
+            return List.of();
+        }
+        return accounts(chart, copyId, ofTheCopy, unused, documentId, model, textHash, null, numbers, numbers.size());
+    }
+
+    // The accounts of the chart in use, as nearest() and of() take them: by their categories or by their numbers.
+    private List<Near> accounts(
+            StandardChart chart,
+            @Nullable UUID copyId,
+            List<String> ofTheCopy,
+            List<String> unused,
+            UUID documentId,
+            String model,
+            String textHash,
+            @Nullable List<String> categories,
+            @Nullable List<String> numbers,
+            int most) {
         return jdbc.sql("""
                         with query as (
                             select embedding from position_description_vectors
@@ -264,25 +299,64 @@ class AccountVectors {
                             select s.number, s.embedding <=> q.embedding as distance
                             from standard_account_vectors s, query q
                             where s.chart = :chart and s.version = :version and s.model = :model
-                              and s.category = any(:categories) and not (s.number = any(:ofTheCopy))
+                              and (cast(:categories as text[]) is null or s.category = any(:categories))
+                              and (cast(:numbers as text[]) is null or s.number = any(:numbers))
+                              and not (s.number = any(:ofTheCopy))
                             union all
                             select c.number, c.embedding <=> q.embedding
                             from chart_copy_account_vectors c, query q
                             where c.copy_id = cast(:copy as uuid) and c.model = :model
-                              and c.category = any(:categories) and not (c.number = any(:unused))) candidates
+                              and (cast(:categories as text[]) is null or c.category = any(:categories))
+                              and (cast(:numbers as text[]) is null or c.number = any(:numbers))
+                              and not (c.number = any(:unused))) candidates
                         order by distance, number limit :most""")
                 .param("document", documentId)
                 .param("model", model)
                 .param("hash", textHash)
                 .param("chart", chart.name())
                 .param("version", chart.version())
-                .param("categories", categories.toArray(String[]::new))
+                .param("categories", categories == null ? null : categories.toArray(String[]::new))
+                .param("numbers", numbers == null ? null : numbers.toArray(String[]::new))
                 .param("ofTheCopy", ofTheCopy.toArray(String[]::new))
                 .param("copy", copyId)
                 .param("unused", unused.toArray(String[]::new))
                 .param("most", most)
                 .query((row, index) -> new Near(row.getString("number"), row.getDouble("distance")))
                 .list();
+    }
+
+    /**
+     * How alike each of these descriptions of the document is to the earlier positions' descriptions, each by its
+     * document and hash, in one query for the whole invoice: by the description's hash, the earlier position's index
+     * and its cosine similarity, 1 for the same. One whose vector is gone, or of another model, is left out.
+     */
+    Map<String, Map<Integer, Double>> likeness(
+            UUID documentId, String model, List<String> textHashes, List<UUID> documents, List<String> hashes) {
+        var likeness = new HashMap<String, Map<Integer, Double>>();
+        if (documents.isEmpty() || textHashes.isEmpty()) {
+            return likeness;
+        }
+        jdbc.sql("""
+                        with query as (
+                            select text_hash, embedding from position_description_vectors
+                            where document_id = :document and model = :model and text_hash = any(:queries)),
+                        earlier as (
+                            select * from unnest(cast(:documents as uuid[]), cast(:hashes as text[]))
+                                with ordinality as e(document_id, text_hash, place))
+                        select q.text_hash as query, e.place, 1 - (v.embedding <=> q.embedding) as similarity
+                        from earlier e
+                        join position_description_vectors v
+                            on v.document_id = e.document_id and v.text_hash = e.text_hash and v.model = :model,
+                            query q""")
+                .param("document", documentId)
+                .param("model", model)
+                .param("queries", textHashes.toArray(String[]::new))
+                .param("documents", documents.toArray(UUID[]::new))
+                .param("hashes", hashes.toArray(String[]::new))
+                .query((row, index) -> likeness.computeIfAbsent(row.getString("query"), query -> new HashMap<>())
+                        .put(row.getInt("place") - 1, row.getDouble("similarity")))
+                .list();
+        return likeness;
     }
 
     private static String[] numbers(Map<String, Text> texts) {

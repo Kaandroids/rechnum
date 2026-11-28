@@ -27,7 +27,7 @@
   }, {
     "id" : 6,
     "account" : "3800",
-    "confidence" : 100,
-    "reason" : "Lieferpauschalen für Büromaterial sind Bezugsnebenkosten."
+    "confidence" : 90,
+    "reason" : "Lieferpauschale für Bürobedarf sind Bezugsnebenkosten."
   } ]
 }

@@ -32,7 +32,7 @@ class AccountChoosing implements AnalysisStep {
     static final String PROMPT = "choose";
 
     // As for the other calls: the prompt, the schema, the step and its recorded answers share one version.
-    static final int VERSION = 1;
+    static final int VERSION = 2;
 
     /** The most positions one call chooses for (ADR 0053); more go in further calls. */
     static final int MOST_PER_CALL = 30;

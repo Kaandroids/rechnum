@@ -23,7 +23,7 @@ Where an invoice's account assignment stands (ADR 0053, 0056), from its last run
 | `WAITING` | no run, and the invoice is not checked and needs action: a person clears the reading's doubts first (#433) |
 | `NONE` | no run otherwise, as for an invoice checked before its assignment ran |
 
-Each position's account (`accounts`, ADR 0053) is listed with its place, the model's confidence, its reason in German, its doubts, and for "Warum?" how the analysis described the position (`description`) and the accounts it chose among, the nearest first, each with its similarity to the description in percent (`candidates`), while the position says what it said when the account was chosen: a position corrected since has none until a new run chooses again. `chosenByPerson` marks an account a person chose (below); its confidence and reason stay the analysis's of its own proposal.
+Each position's account (`accounts`, ADR 0053) is listed with its place, the model's confidence, its reason in German, its doubts, and for "Warum?" how the analysis described the position (`description`) and the accounts it chose among, the nearest first, each with its similarity to the description in percent and whether a person chose it for a similar position of the same counterparty before (`candidates`, `earlier`, ADR 0053), while the position says what it said when the account was chosen: a position corrected since has none until a new run chooses again. `chosenByPerson` marks an account a person chose (below); its confidence and reason stay the analysis's of its own proposal.
 
 A doubtful account makes the invoice need action (`status` `ACTION_NEEDED`, also in the list and its view), and the invoice is checked only once no position's account needs a person: none doubtful, none being chosen or waiting for the reading's doubts to be cleared (#433), none missing once the assignment ended (else 422). Decided on 2026-11-28; the organization is to set these conditions itself later (#492). In the list, an account kept for a position a person changed since counts until the assignment chose anew, which starts at once, and one of a position removed no longer does; a position the assignment left without an account, as when it failed, does not count there yet (#491).
 
@@ -61,13 +61,13 @@ sequenceDiagram
     Invoice->>Invoice: the key against the tax case:<br/>KEY_DOES_NOT_FIT where it does not fit, a check, not a refusal
     Invoice->>DB: the position's account, key and doubts, by the person (chosen_by),<br/>for the position as it says now,<br/>audit entry invoice.account_chosen<br/>(accounts, keys and confidences before and after, no reasons)
     Invoice-->>Person: 200 with the invoice as it now is
-    Note over Analysis,DB: an assignment's run that ends meanwhile waits for the lock,<br/>then leaves the person's account as it is
+    Note over Analysis,DB: an assignment's run that ends meanwhile waits for the lock,<br/>then leaves the person's account as it is,<br/>and gives it its description and candidates where it has none, for learning (#460)
 ```
 
 - The account is one of the chart in use the organization does not mark as unused (else 422); the position is one the invoice has now (else 404); a checked invoice keeps its accounts (409).
 - It stands: no later assignment overwrites it while the position says the same, and it is what learning uses (#460). Once a person changes the position, it was for what the position said, and a new proposal takes its place.
 - Only the key is judged then (`KEY_DOES_NOT_FIT` above, and `KEY_AUTOMATIC_WITHOUT_INPUT_TAX` for an automatic account), and again whenever the invoice is, as its tax case, kind or rates may change; the account is the person's, not the model's guess.
-- Chosen for a position the analysis proposed for as it said before, the person's account comes without that proposal's confidence, reason, description and candidates: they were for another text.
+- Chosen for a position the analysis proposed for as it said before, the person's account comes without that proposal's confidence, reason, description and candidates: they were for another text. The run the change started gives it its own description and candidates once it ends, which learning compares it by; confidence and reason stay empty.
 - Audit entry `invoice.account_chosen`, with each position's account, key and confidence before and after and the person who chose, never the reasons or descriptions, which may repeat what a position says.
 
 The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).

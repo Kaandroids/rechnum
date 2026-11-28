@@ -1211,8 +1211,8 @@ describe('InvoiceWindow', () => {
             reason: 'Verbrauchsmaterial fürs Büro.',
             description: 'Papier für Drucker und Kopierer.',
             candidates: [
-              { account: '4930', similarity: 71 },
-              { account: '4980', similarity: 55 },
+              { account: '4930', similarity: 71, earlier: false },
+              { account: '4980', similarity: 55, earlier: false },
             ],
             doubts: [],
             chosenByPerson: false,
@@ -1226,8 +1226,8 @@ describe('InvoiceWindow', () => {
             reason: 'Ein Arbeitsgerät <b>über 800 €</b> ist Anlagevermögen.',
             description: 'Ein Notebook für die Büroarbeit.',
             candidates: [
-              { account: '0420', similarity: 62 },
-              { account: '0490', similarity: 58 },
+              { account: '0420', similarity: 62, earlier: false },
+              { account: '0490', similarity: 58, earlier: false },
             ],
             doubts: ['LOW_CONFIDENCE'],
             chosenByPerson: false,

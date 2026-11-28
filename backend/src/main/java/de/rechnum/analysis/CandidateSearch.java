@@ -2,15 +2,18 @@ package de.rechnum.analysis;
 
 import de.rechnum.chart.StandardChart;
 import de.rechnum.chart.StandardCharts;
+import de.rechnum.invoice.PositionAccounts;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -34,6 +37,19 @@ class CandidateSearch implements AnalysisStep {
     /** How many of them come from the position's own category, at most. */
     static final int OF_THE_CATEGORY = 7;
 
+    /** How many accounts people chose for similar positions join them, at most (ADR 0053). */
+    static final int EARLIER = 3;
+
+    /**
+     * How alike two positions' descriptions are to count as the same kind of position, as cosine similarity. Measured
+     * on the samples' descriptions with the real model (#460): from 0.86 up, nearly every pair is booked to the same
+     * account (copy paper and office supplies 0.97, two electricians' services 0.87); below it, positions booked apart
+     * come close (an office chair over 800 euros and furniture under it 0.85, furniture and its assembly 0.80).
+     */
+    static final double ALIKE = 0.86;
+
+    private final PositionAccounts positionAccounts;
+
     private final AccountVectors vectors;
     private final EmbeddingCalls embeddings;
     private final StandardCharts standards;
@@ -44,6 +60,7 @@ class CandidateSearch implements AnalysisStep {
 
     CandidateSearch(
             AccountVectors vectors,
+            PositionAccounts positionAccounts,
             EmbeddingCalls embeddings,
             StandardCharts standards,
             ChartCopies copies,
@@ -51,6 +68,7 @@ class CandidateSearch implements AnalysisStep {
             PlatformTransactionManager transactions,
             JsonMapper json) {
         this.vectors = vectors;
+        this.positionAccounts = positionAccounts;
         this.embeddings = embeddings;
         this.standards = standards;
         this.copies = copies;
@@ -66,7 +84,7 @@ class CandidateSearch implements AnalysisStep {
 
     @Override
     public int version() {
-        return 1;
+        return 2;
     }
 
     @Override
@@ -74,11 +92,13 @@ class CandidateSearch implements AnalysisStep {
         return new StepDescription(
                 StepDescription.Kind.EXTERNAL_SERVICE,
                 "Finds the ten accounts of the chart in use nearest to each description: seven of its category, three of"
-                        + " the others the invoice offers",
+                        + " the others the invoice offers; and up to three a person chose for a similar position of the"
+                        + " same counterparty, read from the organization's other invoices",
                 List.of("take", "describe", "embed"),
                 List.of(
-                        "for each position: ten candidate accounts, nearest first, each with where it came from and its"
-                                + " similarity",
+                        "for each position: up to thirteen candidate accounts, the ten nearest first and up to three a"
+                                + " person chose for a similar position of the same counterparty, each with where it"
+                                + " came from and its similarity",
                         "the vectors of the chart's accounts, made once for each text"));
     }
 
@@ -112,6 +132,24 @@ class CandidateSearch implements AnalysisStep {
         embedded.positions().forEach(position -> hashes.put(position.place(), position.textHash()));
         var positions = new ArrayList<Candidates>();
         inTenant(context, () -> {
+            var earlier = positionAccounts.earlierChoices(
+                    context.organizationId(), context.documentId(), taken.counterpartyVatId(), taken.counterparty());
+            // Each description compared with every earlier one at once: one query for the invoice, not one a position.
+            var likeness = vectors.likeness(
+                    context.documentId(),
+                    model,
+                    List.copyOf(hashes.values()),
+                    earlier.stream()
+                            .map(PositionAccounts.EarlierChoice::documentId)
+                            .toList(),
+                    earlier.stream()
+                            .map(PositionAccounts.EarlierChoice::descriptionHash)
+                            .toList());
+            var standard = new HashSet<String>();
+            chart.accounts().forEach(account -> standard.add(account.number()));
+            // One the chart in use has and uses, whatever its category: a person may choose one no search finds.
+            Predicate<String> usable =
+                    number -> !unused.contains(number) && (standard.contains(number) || ofTheCopy.contains(number));
             for (var position : described.positions()) {
                 var hash = hashes.get(position.place());
                 if (hash == null || !vectors.hasDescription(context.documentId(), model, hash)) {
@@ -138,6 +176,17 @@ class CandidateSearch implements AnalysisStep {
                         others,
                         CANDIDATES - found.size())) {
                     found.add(candidate(near, Source.OTHER_CATEGORY));
+                }
+                var learnt = learnt(earlier, likeness.getOrDefault(hash, Map.of()), usable);
+                var distances = new HashMap<String, Double>();
+                vectors.of(chart, copyId, ofTheCopy, unused, context.documentId(), model, hash, learnt)
+                        .forEach(near -> distances.put(near.number(), near.distance()));
+                for (var number : learnt) {
+                    // Found by the search too: one candidate, marked as the earlier choice it also is. One of a
+                    // category no invoice searches has no vector: no similarity to show, offered all the same.
+                    found.removeIf(each -> each.number().equals(number));
+                    found.add(candidate(
+                            new AccountVectors.Near(number, distances.getOrDefault(number, 1.0)), Source.EARLIER));
                 }
                 positions.add(new Candidates(position.place(), found));
             }
@@ -201,6 +250,28 @@ class CandidateSearch implements AnalysisStep {
         }
     }
 
+    /**
+     * The accounts people chose for the positions most like this one, of the same counterparty and alike enough, that
+     * the chart in use has and uses: the most alike first, each once, at most {@link #EARLIER}.
+     *
+     * @param likeness each earlier position's similarity to this one's description, by its index in {@code earlier}
+     */
+    static List<String> learnt(
+            List<PositionAccounts.EarlierChoice> earlier, Map<Integer, Double> likeness, Predicate<String> usable) {
+        var best = new LinkedHashMap<String, Double>();
+        likeness.forEach((index, similarity) -> {
+            var account = earlier.get(index).account();
+            if (similarity >= ALIKE && usable.test(account)) {
+                best.merge(account, similarity, Math::max);
+            }
+        });
+        return best.entrySet().stream()
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+                .limit(EARLIER)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
     private static Candidate candidate(AccountVectors.Near near, Source source) {
         return new Candidate(
                 near.number(), source, BigDecimal.valueOf(1 - near.distance()).setScale(4, RoundingMode.HALF_UP));
@@ -220,7 +291,9 @@ class CandidateSearch implements AnalysisStep {
         /** One of the seven nearest of the position's own category. */
         CATEGORY,
         /** One of the nearest of the other categories the invoice offers. */
-        OTHER_CATEGORY
+        OTHER_CATEGORY,
+        /** One a person chose for a similar position of the same counterparty (ADR 0053). */
+        EARLIER
     }
 
     /** @param similarity the cosine similarity of the account and the description, 1 for the same */
