@@ -5,6 +5,7 @@ import {
   computed,
   ElementRef,
   inject,
+  Signal,
   signal,
 } from '@angular/core';
 import { AccountChoice, ChartAccount } from '../api';
@@ -58,8 +59,8 @@ export interface PositionAccountData {
   key: string | null;
   /** The analysis's proposals, the nearest first. */
   candidates: { number: string; name: string | null; similarity: number }[];
-  /** The accounts of the chart in use, to search; null when they could not be loaded. */
-  chart: ReadonlyMap<string, ChartAccount> | null;
+  /** The accounts of the chart in use, to search, also once they load; null until then, or when they could not be. */
+  chart: Signal<ReadonlyMap<string, ChartAccount> | null>;
 }
 
 /** Units German invoices print most, as they print them. */
@@ -237,7 +238,7 @@ const RATES = ['19 %', '7 %', '0 %'];
                   >
                     <input
                       type="radio"
-                      name="account"
+                      name="proposed-account"
                       class="accent-ink"
                       [value]="candidate.number"
                       [checked]="account() === candidate.number"
@@ -256,7 +257,7 @@ const RATES = ['19 %', '7 %', '0 %'];
                 }
               </div>
             }
-            @if (data.account.chart) {
+            @if (data.account.chart()) {
               <ui-form-field label="Another account" i18n-label>
                 <input
                   uiInput
@@ -268,6 +269,8 @@ const RATES = ['19 %', '7 %', '0 %'];
                   (input)="query.set($any($event.target).value)"
                 />
               </ui-form-field>
+              <!-- Always there, its words changing: so what a search finds is read out. -->
+              <p class="text-sm text-muted" aria-live="polite">{{ searchNote() }}</p>
               @if (query().trim()) {
                 @if (found().length > 0) {
                   <div
@@ -284,7 +287,7 @@ const RATES = ['19 %', '7 %', '0 %'];
                       >
                         <input
                           type="radio"
-                          name="account"
+                          name="chart-account"
                           class="accent-ink"
                           [value]="each.number"
                           [checked]="account() === each.number"
@@ -297,10 +300,6 @@ const RATES = ['19 %', '7 %', '0 %'];
                       </label>
                     }
                   </div>
-                } @else {
-                  <p class="text-sm text-muted" i18n>
-                    No account of your chart fits “{{ query().trim() }}”.
-                  </p>
                 }
               }
             }
@@ -310,7 +309,7 @@ const RATES = ['19 %', '7 %', '0 %'];
             <select
               uiSelect
               data-part="key"
-              [disabled]="automatic()"
+              [disabled]="automatic() || !account()"
               (change)="key.set($any($event.target).value)"
             >
               <option value="" [selected]="key() === ''" i18n>No key</option>
@@ -382,7 +381,7 @@ export class PositionDialog {
   /** An automatic account computes its tax itself: it takes no key (ADR 0053). */
   protected readonly automatic = computed(() => {
     const number = this.account();
-    return !!number && !!this.data.account?.chart?.get(number)?.automatic;
+    return !!number && !!this.data.account?.chart()?.get(number)?.automatic;
   });
   /**
    * The nearest proposals, and the account as it stands where it is none of them, as when the
@@ -405,7 +404,7 @@ export class PositionDialog {
       ? [
           {
             number: current,
-            name: standing.chart?.get(current)?.name ?? null,
+            name: standing.chart()?.get(current)?.name ?? null,
             similarity:
               standing.candidates.find((each) => each.number === current)?.similarity ?? null,
           },
@@ -415,36 +414,63 @@ export class PositionDialog {
   });
 
   /** Accounts of the chart in use the organization uses, by number first, then by name. */
-  protected readonly found = computed(() => {
+  // Every account that fits the search, the proposals left out: each account is offered once.
+  private readonly matches = computed(() => {
     const query = this.query().trim().toLowerCase();
-    const chart = this.data.account?.chart;
+    const chart = this.data.account?.chart();
     if (!query || !chart) {
       return [];
     }
-    const usable = [...chart.values()].filter((account) => !account.unused);
+    const proposed = new Set(this.proposals().map((each) => each.number));
+    const usable = [...chart.values()].filter(
+      (account) => !account.unused && !proposed.has(account.number),
+    );
     return [
       ...usable.filter((account) => account.number.startsWith(query)),
       ...usable.filter(
         (account) =>
           !account.number.startsWith(query) && account.name.toLowerCase().includes(query),
       ),
-    ].slice(0, MOST_FOUND);
+    ];
+  });
+  protected readonly found = computed(() => this.matches().slice(0, MOST_FOUND));
+  /** What the search found, said in words: so it is read out, and a list cut short says so. */
+  protected readonly searchNote = computed(() => {
+    const query = this.query().trim();
+    const count = this.matches().length;
+    if (!query) {
+      return '';
+    }
+    if (count === 0) {
+      return $localize`No other account of your chart fits “${query}:query:”.`;
+    }
+    if (count > MOST_FOUND) {
+      return $localize`${count}:count: accounts fit, the first ${MOST_FOUND}:most: shown: please search more precisely.`;
+    }
+    return count === 1 ? $localize`1 account fits.` : $localize`${count}:count: accounts fit.`;
   });
   protected readonly accountHint = computed(() => {
     const number = this.account();
     if (!number) {
       return $localize`Without a choice, the analysis proposes an account once the position is saved.`;
     }
-    const name = this.data.account?.chart?.get(number)?.name;
+    const name = this.data.account?.chart()?.get(number)?.name;
     return name
       ? $localize`Chosen: ${number}:number: ${name}:name:`
       : $localize`Chosen: ${number}:number:`;
   });
-  protected readonly keyHint = computed(() =>
-    this.automatic()
-      ? $localize`The account computes the input tax itself: it takes no key.`
-      : $localize`Set by rule from the tax case and the rate. A key that does not fit the tax case is marked for a check.`,
-  );
+  protected readonly keyHint = computed(() => {
+    if (!this.account()) {
+      return $localize`Choose the account first: the key goes with it.`;
+    }
+    if (this.automatic()) {
+      return $localize`The account computes the input tax itself: it takes no key.`;
+    }
+    // As after an automatic account, which had none: the rule set none for this one.
+    return this.key()
+      ? $localize`Set by rule from the tax case and the rate. A key that does not fit the tax case is marked for a check.`
+      : $localize`No key is set: please choose one, unless the position owes no tax.`;
+  });
   protected readonly failure = signal<string | null>(null);
 
   private readonly quantity = computed(() => decimal(this.texts().quantity));
@@ -512,7 +538,7 @@ export class PositionDialog {
 
   protected choose(number: string): void {
     this.account.set(number);
-    if (this.data.account?.chart?.get(number)?.automatic) {
+    if (this.data.account?.chart()?.get(number)?.automatic) {
       this.key.set('');
     }
   }

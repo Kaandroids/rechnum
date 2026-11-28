@@ -36,6 +36,14 @@ export function keyLabel(key: string): string {
   return known ? `${key} · ${known.label()}` : key;
 }
 
+/**
+ * Whether the invoice's positions show accounts: once an assignment ran, or a person chose one.
+ * One recorded before rechnum assigned accounts shows none.
+ */
+export function showsAccounts(invoice: InvoiceDetail): boolean {
+  return invoice.accountAssignment !== 'NONE' || (invoice.accounts ?? []).length > 0;
+}
+
 /** The accounts of the chart in use, by number. */
 export type Chart = ReadonlyMap<string, ChartAccount>;
 

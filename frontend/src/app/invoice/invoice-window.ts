@@ -14,6 +14,7 @@ import {
   LOCALE_ID,
   signal,
   TemplateRef,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -59,6 +60,7 @@ import {
   keyLabel,
   RowAccount,
   rowAccount,
+  showsAccounts,
 } from './position-accounts';
 import {
   changeNote,
@@ -537,7 +539,7 @@ function positionNumber(row: ValueRow): number {
                       @if (group.rows.length > 0 && hasAccounts()) {
                         <div
                           aria-hidden="true"
-                          class="hidden items-center gap-2.5 border-t border-subtle py-1.5 pr-[7.75rem] pl-3.5 font-mono text-[0.6875rem] tracking-wider text-muted uppercase @md:flex"
+                          class="hidden items-center gap-2.5 border-t border-subtle py-1.5 pr-31 pl-3.5 font-mono text-xs tracking-wider text-muted uppercase @md:flex"
                         >
                           <span class="flex-1" i18n>Description</span>
                           <span class="w-11" i18n>Account</span>
@@ -595,7 +597,7 @@ function positionNumber(row: ValueRow): number {
                                 </span>
                                 @if (row.account !== undefined) {
                                   <span
-                                    class="hidden w-11 shrink-0 font-mono text-[0.8125rem] font-medium @md:block"
+                                    class="hidden w-11 shrink-0 font-mono text-sm font-medium @md:block"
                                   >
                                     @if (row.account?.number; as number) {
                                       <span class="sr-only" i18n>Account</span> {{ number }}
@@ -612,7 +614,7 @@ function positionNumber(row: ValueRow): number {
                                     }
                                   </span>
                                 } @else if (row.computed && hasAccounts()) {
-                                  <span class="hidden w-[5.375rem] shrink-0 @md:block"></span>
+                                  <span class="hidden w-21.5 shrink-0 @md:block"></span>
                                 }
                                 <span class="shrink-0 text-sm font-bold tabular-nums">
                                   @if (row.value === null) {
@@ -684,19 +686,19 @@ function positionNumber(row: ValueRow): number {
                                   >
                                     <div class="flex flex-col gap-0.5 px-2.5 py-2">
                                       <dt
-                                        class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
                                         i18n
                                       >
                                         Description · Position {{ positionNumber(row) }}
                                       </dt>
-                                      <dd class="text-[0.9375rem] font-bold wrap-anywhere">
+                                      <dd class="text-base font-bold wrap-anywhere">
                                         {{ row.label }}
                                       </dd>
                                     </div>
                                   </dl>
                                   @if (row.doubts.length > 0) {
                                     <div
-                                      class="flex gap-2 rounded-md border border-attention-line bg-attention-surface px-2.5 py-2 text-[0.8125rem] font-semibold text-attention-ink"
+                                      class="flex gap-2 rounded-md border border-attention-line bg-attention-surface px-2.5 py-2 text-sm font-semibold text-attention-ink"
                                     >
                                       <span aria-hidden="true" class="text-attention-mark">◆</span>
                                       <ul class="flex flex-col gap-0.5">
@@ -711,7 +713,7 @@ function positionNumber(row: ValueRow): number {
                                   >
                                     <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                       <dt
-                                        class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
                                         i18n
                                       >
                                         Quantity
@@ -722,7 +724,7 @@ function positionNumber(row: ValueRow): number {
                                     </div>
                                     <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                       <dt
-                                        class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
                                         i18n
                                       >
                                         Unit price
@@ -733,7 +735,7 @@ function positionNumber(row: ValueRow): number {
                                     </div>
                                     <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                       <dt
-                                        class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
                                         i18n
                                       >
                                         VAT
@@ -751,12 +753,12 @@ function positionNumber(row: ValueRow): number {
                                       class="flex flex-col items-end gap-0.5 bg-surface px-2.5 py-2 text-right"
                                     >
                                       <dt
-                                        class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
                                       >
                                         {{ amountLabel() }}
                                       </dt>
                                       <dd
-                                        class="text-[0.9375rem] font-extrabold tabular-nums wrap-anywhere"
+                                        class="text-base font-extrabold tabular-nums wrap-anywhere"
                                       >
                                         {{ row.value ?? '–' }}
                                       </dd>
@@ -771,7 +773,7 @@ function positionNumber(row: ValueRow): number {
                                     >
                                       <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                         <dt
-                                          class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                          class="font-mono text-xs tracking-wider text-muted uppercase"
                                           i18n
                                         >
                                           Account
@@ -791,7 +793,7 @@ function positionNumber(row: ValueRow): number {
                                       </div>
                                       <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                         <dt
-                                          class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                          class="font-mono text-xs tracking-wider text-muted uppercase"
                                           i18n
                                         >
                                           Booking key
@@ -803,7 +805,7 @@ function positionNumber(row: ValueRow): number {
                                       <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                         @if (account.confidence === null) {
                                           <dt
-                                            class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
                                             i18n
                                           >
                                             Chosen
@@ -811,7 +813,7 @@ function positionNumber(row: ValueRow): number {
                                           <dd class="font-semibold" i18n>by you or your team</dd>
                                         } @else {
                                           <dt
-                                            class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
                                             i18n
                                           >
                                             Confidence
@@ -901,7 +903,7 @@ function positionNumber(row: ValueRow): number {
                                       @if (account.description) {
                                         <div class="flex flex-col gap-1 px-3 py-2.5">
                                           <h5
-                                            class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
                                             i18n
                                           >
                                             What is it?
@@ -916,7 +918,7 @@ function positionNumber(row: ValueRow): number {
                                           class="flex flex-col gap-1 border-t border-subtle px-3 py-2.5 first:border-t-0"
                                         >
                                           <h5
-                                            class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
                                             i18n
                                           >
                                             Reason
@@ -931,7 +933,7 @@ function positionNumber(row: ValueRow): number {
                                           class="flex flex-col gap-1 border-t border-subtle px-3 py-2.5 first:border-t-0"
                                         >
                                           <h5
-                                            class="font-mono text-[0.6875rem] tracking-wider text-muted uppercase"
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
                                             i18n
                                           >
                                             Accounts considered · {{ account.candidates.length }}
@@ -1354,10 +1356,12 @@ export class InvoiceWindow {
   /** Whether the positions show accounts: once an assignment ran or a person chose one. */
   protected readonly hasAccounts = computed(() => {
     const invoice = this.invoice();
-    return (
-      !!invoice && (invoice.accountAssignment !== 'NONE' || (invoice.accounts ?? []).length > 0)
-    );
+    return !!invoice && showsAccounts(invoice);
   });
+  /** How many answers set the invoice: a poll read before the last of them is dropped. */
+  private answers = 0;
+  /** Counted up to ask again while the accounts are being chosen, after a poll that did not set them. */
+  private readonly askAgain = signal(0);
   /** The position whose "Warum?" is open. */
   protected readonly why = signal<string | null>(null);
   /** Lines and amounts are gross or net, as the invoice prints them. */
@@ -1393,8 +1397,11 @@ export class InvoiceWindow {
       case 'WAITING':
         return $localize`The accounts are chosen once the values to check are cleared. Then the invoice can be checked.`;
     }
+    // As accountsNeedAction counts them: a missing account only once the assignment ended.
+    const ended = invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED';
     const open = rows.filter(
-      (row) => !row.account?.number || accountAt(invoice, row.parts!.place)?.doubts.length,
+      (row) =>
+        !!accountAt(invoice, row.parts!.place)?.doubts.length || (ended && !row.account?.number),
     ).length;
     return open === 1
       ? $localize`1 position needs your check before the invoice can be checked.`
@@ -1707,7 +1714,8 @@ export class InvoiceWindow {
         name,
         similarity,
       })),
-      chart,
+      // Read as it loads: a dialog opened before the chart came gets its search once it does.
+      chart: this.chart.asReadonly(),
     };
   }
 
@@ -1813,8 +1821,16 @@ export class InvoiceWindow {
         if (Object.keys(values).length > 0) {
           outcome = await this.send(this.api.changeInvoiceValues(invoice.id, { values }));
         }
+        const valuesSaved = outcome === 'saved' && Object.keys(values).length > 0;
         if (outcome === 'saved' && choice && !this.destroyRef.destroyed) {
           outcome = await this.send(this.api.choosePositionAccount(invoice.id, index, choice));
+          // The position's values stand: said, so trying again is for the account alone.
+          if (valuesSaved && outcome !== 'saved' && !outcome.ends) {
+            outcome = {
+              ...outcome,
+              text: $localize`The position is saved, but not its account: ${outcome.text}:reason:`,
+            };
+          }
         }
         this.saving.set(false);
         if (this.destroyRef.destroyed) {
@@ -1878,7 +1894,7 @@ export class InvoiceWindow {
     try {
       const saved = await firstValueFrom(request);
       if (!this.destroyRef.destroyed) {
-        this.invoice.set(saved);
+        this.show(saved);
         this.changed.set(true);
       }
       return 'saved';
@@ -1957,7 +1973,7 @@ export class InvoiceWindow {
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.invoice.set(answer);
+      this.show(answer);
       this.changed.set(true);
       this.announce(
         checking
@@ -2006,12 +2022,40 @@ export class InvoiceWindow {
     }
   }
 
+  /** Shows the invoice an answer gave; a poll read before it is then out of date. */
+  private show(invoice: InvoiceDetail): void {
+    this.answers++;
+    this.invoice.set(invoice);
+  }
+
+  /**
+   * Reads the invoice again while its accounts are being chosen. Dropped when another answer came
+   * meanwhile, as a save's, which is newer; asked again after one that failed, as the run may still
+   * end.
+   */
+  private async poll(id: string): Promise<void> {
+    const before = this.answers;
+    try {
+      const invoice = await firstValueFrom(this.api.getInvoice(id));
+      if (this.destroyRef.destroyed || before !== this.answers) {
+        return;
+      }
+      this.show(invoice);
+      return;
+    } catch {
+      // A failure now and then is no reason to stop: the next try may find the accounts.
+    }
+    if (!this.destroyRef.destroyed) {
+      this.askAgain.update((count) => count + 1);
+    }
+  }
+
   /** The invoice as it now is, after an answer says it changed meanwhile. */
   private async refresh(id: string): Promise<void> {
     try {
       const invoice = await firstValueFrom(this.api.getInvoice(id));
       if (!this.destroyRef.destroyed) {
-        this.invoice.set(invoice);
+        this.show(invoice);
         this.changed.set(true);
       }
     } catch {
@@ -2053,6 +2097,26 @@ export class InvoiceWindow {
   constructor() {
     // Typed values are not lost to a click beside the window: the edit is left through its bar.
     effect(() => (this.ref.disableClose = this.editing() !== null));
+    // Said once the accounts are chosen, or could not be, while the window is open: the line that
+    // said they are being chosen goes, and a screen reader hears what came instead.
+    let assignment: InvoiceDetail['accountAssignment'] | undefined;
+    effect(() => {
+      const now = this.invoice()?.accountAssignment;
+      if (assignment === 'RUNNING' && now === 'DONE') {
+        untracked(() =>
+          this.announce(
+            this.accountsBlock() ?? $localize`The accounts are chosen. The invoice can be checked.`,
+          ),
+        );
+      } else if (assignment === 'RUNNING' && now === 'FAILED') {
+        untracked(() =>
+          this.announce(
+            $localize`No accounts could be proposed for the positions. Please choose them under Edit.`,
+          ),
+        );
+      }
+      assignment = now;
+    });
     // While the accounts are chosen, the window asks again now and then, as the inbox does for a
     // document being read: they show once the assignment ends.
     effect((onCleanup) => {
@@ -2060,12 +2124,13 @@ export class InvoiceWindow {
       if (invoice?.accountAssignment !== 'RUNNING') {
         return;
       }
+      this.askAgain();
       const timer = setTimeout(() => {
         // Not over a change under way: its answer is newer than what this would read.
         if (!this.saving() && !this.checking()) {
-          void this.refresh(invoice.id);
+          void this.poll(invoice.id);
         } else {
-          this.invoice.set({ ...invoice });
+          this.askAgain.update((count) => count + 1);
         }
       }, ASK_AGAIN_MS);
       onCleanup(() => clearTimeout(timer));
@@ -2213,7 +2278,7 @@ export class InvoiceWindow {
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.invoice.set(invoice);
+      this.show(invoice);
       this.fileLoaded = this.loadFile(invoice.documentId);
     } catch (error) {
       if (this.destroyRef.destroyed) {

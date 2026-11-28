@@ -2,7 +2,7 @@ import { InvoiceDetail, InvoiceValue } from '../api';
 import { currencyOf, indices, ruleText } from './invoice-amounts';
 import { money } from './invoice-format';
 import type { ValueGroup, ValueRow } from './invoice-values';
-import { accountAt, Chart, rowAccount } from './position-accounts';
+import { accountAt, Chart, rowAccount, showsAccounts } from './position-accounts';
 import type { PositionTexts } from './position-dialog';
 
 /** The parts that mark a position's line on the document. */
@@ -37,6 +37,7 @@ export function positionsGroup(
   const currency = currencyOf(invoice);
   const changes = new Set((invoice.changes ?? []).map((change) => change.field));
   const lines = indices(invoice, 'positions');
+  const withAccounts = showsAccounts(invoice);
   const sum = computed.get('positionsSum');
   // The sum says call C read the document: also of none, so a person may add those it missed.
   if (lines.length === 0 && !sum) {
@@ -64,7 +65,7 @@ export function positionsGroup(
     // found none for (ADR 0053): the same words.
     const accountDoubts = kept
       ? kept.doubts
-      : invoice.accountAssignment === 'DONE'
+      : invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED'
         ? ['NO_ACCOUNT']
         : [];
     return {
@@ -111,13 +112,9 @@ export function positionsGroup(
         discount: printed(read, field('discount')),
         computedHow: madeAmount ? ruleText(madeAmount, read) : null,
       },
-      // None while an assignment has not run, as for an invoice recorded before rechnum assigned accounts.
-      account:
-        invoice.accountAssignment === 'NONE' && !kept
-          ? undefined
-          : kept
-            ? rowAccount(kept, chart)
-            : null,
+      // None while the invoice's positions have no accounts at all, as for one recorded before
+      // rechnum assigned accounts; once any has one, each shows its own or that it has none.
+      account: !withAccounts ? undefined : kept ? rowAccount(kept, chart) : null,
     };
   });
   // No item lines and nothing to check: no sum to show, the group says none was read.
