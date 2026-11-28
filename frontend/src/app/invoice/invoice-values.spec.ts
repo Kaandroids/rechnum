@@ -224,6 +224,35 @@ describe('doubtText', () => {
     ]);
     expect(say('A_NEW_REASON')).toBe('Please check this value.');
   });
+
+  // Of a position's account and booking key (ADR 0053, #463).
+  it('says why an account or its key is to be checked', () => {
+    const say = (code: string) => doubtText(code, invoice([]), 'en');
+
+    expect(
+      [
+        'NO_ACCOUNT',
+        'OUTSIDE_CANDIDATES',
+        'NOT_IN_CHART',
+        'KEY_TAX_CASE_UNCLEAR',
+        'KEY_REVERSE_CHARGE_KIND',
+        'KEY_RATE_ASSUMED',
+        'KEY_NOT_DERIVED',
+        'KEY_AUTOMATIC_WITHOUT_INPUT_TAX',
+        'KEY_DOES_NOT_FIT',
+      ].map(say),
+    ).toEqual([
+      'No proposed account fits: please choose one.',
+      'The analysis chose an account it was not offered: please compare it with the proposals.',
+      'Your chart of accounts has no such account to use: please choose another.',
+      'The tax case is unclear, so no booking key is set.',
+      'Reverse charge from a sender in Germany: the general key is set; please choose the kind of service.',
+      'The invoice prints no German rate: the key assumes 19 %.',
+      'No booking key follows from the rate: please choose one.',
+      'An automatic account claims input tax, which this invoice does not have.',
+      'The booking key does not fit the tax case of the invoice.',
+    ]);
+  });
 });
 
 describe('editing values (#352)', () => {

@@ -1,6 +1,37 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
+import { ChartAccount } from '../api';
 import { decimal, PositionDialog, PositionDialogData } from './position-dialog';
+
+function chartAccount(
+  number: string,
+  name: string,
+  details: Partial<ChartAccount> = {},
+): ChartAccount {
+  return {
+    number,
+    name,
+    automatic: false,
+    category: 'EXPENSE',
+    changed: false,
+    description: '',
+    fitsFor: [],
+    notFor: [],
+    own: false,
+    unused: false,
+    ...details,
+  };
+}
+
+const CHART = new Map(
+  [
+    chartAccount('3400', 'Wareneingang 19 % Vorsteuer', { automatic: true }),
+    chartAccount('4930', 'Bürobedarf'),
+    chartAccount('4931', 'Büromaterial alt', { unused: true }),
+    chartAccount('4980', 'Sonstiger Betriebsbedarf'),
+    chartAccount('6815', 'Bürobedarf (SKR 04)'),
+  ].map((account) => [account.number, account]),
+);
 
 describe('PositionDialog', () => {
   function open(details: Partial<PositionDialogData> = {}) {
@@ -55,6 +86,86 @@ describe('PositionDialog', () => {
     };
   }
 
+  describe('its account and booking key (#463)', () => {
+    const PROPOSED = [
+      { number: '4930', name: 'Bürobedarf', similarity: 71 },
+      { number: '4980', name: 'Sonstiger Betriebsbedarf', similarity: 55 },
+    ];
+
+    // Each account offered, as "4930 Bürobedarf".
+    function offered(element: HTMLElement): string[] {
+      return Array.from(element.querySelectorAll('[role=radiogroup] label')).map((label) =>
+        Array.from(label.querySelectorAll(':scope > span'))
+          .map((span) => span.textContent!.replace(/\s+/g, ' ').trim())
+          .join(' '),
+      );
+    }
+
+    function radio(element: HTMLElement, number: string): HTMLInputElement {
+      return element.querySelector<HTMLInputElement>(`input[type=radio][value="${number}"]`)!;
+    }
+
+    // An account the analysis chose outside its proposals shows among them, as chosen.
+    it('shows the account as it stands among the proposals, and a key rechnum does not name', () => {
+      const dialog = open({
+        account: { number: '6815', key: '999', candidates: PROPOSED, chart: CHART },
+      });
+
+      expect(radio(dialog.element, '6815').checked).toBe(true);
+      expect(offered(dialog.element)[0]).toBe('6815 Bürobedarf (SKR 04)');
+      expect(dialog.part('key').value).toBe('999');
+    });
+
+    it('searches by number first, then by name, never an account not used', () => {
+      const dialog = open({
+        account: { number: null, key: null, candidates: [], chart: CHART },
+      });
+      expect(dialog.text()).toContain(
+        'Without a choice, the analysis proposes an account once the position is saved.',
+      );
+
+      dialog.type('search', '49');
+      expect(offered(dialog.element)).toEqual(['4930 Bürobedarf', '4980 Sonstiger Betriebsbedarf']);
+      dialog.type('search', 'büro');
+      expect(offered(dialog.element)).toEqual(['4930 Bürobedarf', '6815 Bürobedarf (SKR 04)']);
+      dialog.type('search', 'nichts');
+      expect(dialog.text()).toContain('No account of your chart fits “nichts”.');
+    });
+
+    it('sends the account and key chosen, and none while they stand', async () => {
+      const dialog = open({
+        account: { number: '4930', key: '401', candidates: PROPOSED, chart: CHART },
+      });
+      await dialog.submit();
+      expect(dialog.save).toHaveBeenLastCalledWith({}, null);
+
+      radio(dialog.element, '4980').click();
+      await dialog.submit();
+      expect(dialog.save).toHaveBeenLastCalledWith({}, { account: '4980', bookingKey: '401' });
+    });
+
+    it('takes the key away for an automatic account', async () => {
+      const dialog = open({
+        account: { number: '4930', key: '401', candidates: PROPOSED, chart: CHART },
+      });
+      dialog.type('search', '3400');
+      radio(dialog.element, '3400').click();
+      await dialog.submit();
+
+      expect(dialog.save).toHaveBeenLastCalledWith({}, { account: '3400', bookingKey: null });
+    });
+
+    // Without the chart, the proposals stand alone: no search.
+    it('offers the proposals alone without the chart', () => {
+      const dialog = open({
+        account: { number: '4930', key: null, candidates: PROPOSED, chart: null },
+      });
+
+      expect(dialog.part('search')).toBeNull();
+      expect(dialog.text()).toContain('Chosen: 4930');
+    });
+  });
+
   // A lump sum prints only its amount: that stands until a quantity and a price are given, and a rate
   // printed otherwise than the three stays a choice as it stands.
   it('keeps a line without quantity and price as it stands, with its own rate', async () => {
@@ -70,7 +181,7 @@ describe('PositionDialog', () => {
     dialog.type('description', 'Anfahrtspauschale');
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrtspauschale' });
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrtspauschale' }, null);
     expect(dialog.close).toHaveBeenCalled();
   });
 
@@ -85,7 +196,10 @@ describe('PositionDialog', () => {
     expect(dialog.save).not.toHaveBeenCalled();
     dialog.type('unitPrice', '175');
     await dialog.submit();
-    expect(dialog.save).toHaveBeenCalledWith({ quantity: '1', unitPrice: '175', amount: null });
+    expect(dialog.save).toHaveBeenCalledWith(
+      { quantity: '1', unitPrice: '175', amount: null },
+      null,
+    );
   });
 
   // Said before it is saved, also to a screen reader: a new position needs them all.
@@ -131,7 +245,7 @@ describe('PositionDialog', () => {
     expect(dialog.text()).toContain('Please give the discount as a number, such as 10 or 5,00.');
     dialog.type('discount', '5,00');
     await dialog.submit();
-    expect(dialog.save).toHaveBeenCalledWith({ discount: '5,00', amount: null });
+    expect(dialog.save).toHaveBeenCalledWith({ discount: '5,00', amount: null }, null);
   });
 
   // "10%" as printed and "10 %" as given are the same discount: nothing to send.
@@ -151,7 +265,7 @@ describe('PositionDialog', () => {
     dialog.type('description', 'Monitor 27"');
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ description: 'Monitor 27"' });
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Monitor 27"' }, null);
   });
 
   // Nothing to compute it from: the printed amount stays.
@@ -172,7 +286,7 @@ describe('PositionDialog', () => {
     dialog.type('unitPrice', '');
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ quantity: null, unitPrice: null });
+    expect(dialog.save).toHaveBeenCalledWith({ quantity: null, unitPrice: null }, null);
   });
 
   it('offers common units, and takes any typed as printed', () => {
@@ -206,7 +320,7 @@ describe('PositionDialog', () => {
     dialog.type('discount', '');
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ discount: null, amount: null });
+    expect(dialog.save).toHaveBeenCalledWith({ discount: null, amount: null }, null);
   });
 
   it('names the price and the amount gross where the lines are', () => {
@@ -237,7 +351,7 @@ describe('PositionDialog', () => {
     dialog.part('rate').dispatchEvent(new Event('change'));
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ rate: null });
+    expect(dialog.save).toHaveBeenCalledWith({ rate: null }, null);
   });
 });
 
