@@ -33,6 +33,7 @@ import {
 } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
+import { currencyOf, grossOf } from '../invoice/invoice-amounts';
 import { money } from '../invoice/invoice-format';
 import { editFields, valueGroups } from '../invoice/invoice-values';
 import { openInvoiceWindow } from '../invoice/invoice-window';
@@ -56,7 +57,14 @@ import {
   UiStatus,
 } from '../ui';
 import { actionReasonText, analysisLine, repeatsInvoice, stoppedByAnalysis } from './analysis-line';
-import { confirmDeletion, fileSize, inDoubt, lastDayKept, personName } from './document-format';
+import {
+  confirmDeletion,
+  dateTimeFormat,
+  fileSize,
+  inDoubt,
+  lastDayKept,
+  personName,
+} from './document-format';
 import { PageToolbar } from './page-toolbar';
 import { PageZoom } from './page-zoom';
 import { PdfPages } from './pdf-pages';
@@ -215,7 +223,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
             i18n-label
             edge="end"
             class="w-80 max-w-[calc(100vw-2rem)] gap-2.5 p-4"
-            (closed)="copied.set(null)"
+            (closed)="checksumClosed()"
           >
             <p class="font-mono text-xs tracking-wider text-muted uppercase" i18n>
               Checksum (SHA-256)
@@ -643,7 +651,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                     <dd class="wrap-anywhere">{{ document.fileName }}</dd>
                     <dt class="text-xs text-muted" i18n>Size</dt>
                     <dd>{{ sizeFacts() }}</dd>
-                    @if (document.invoiceChecked) {
+                    @if (invoiceChecked()) {
                       <dt class="text-xs text-muted" i18n>Invoice</dt>
                       <dd i18n>Checked: the document stays until the check is taken back.</dd>
                     }
@@ -809,14 +817,9 @@ export class DocumentWindow {
   protected readonly newTitle = $localize`New file`;
   protected readonly existingTitle = $localize`Existing file`;
   /** With the year, as the archive gives the exact moment: such as 28.11.2026, 12:39. */
-  protected readonly uploadedAt = new Intl.DateTimeFormat(this.locale, {
-    timeZone: this.timezone,
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(this.document.uploadedAt));
+  protected readonly uploadedAt = dateTimeFormat(this.locale, this.timezone, true).format(
+    new Date(this.document.uploadedAt),
+  );
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
   protected readonly canDelete = computed(() => this.organizations.can('DELETE_DOCUMENTS'));
   protected readonly inDoubt = () => inDoubt(this.document);
@@ -911,19 +914,20 @@ export class DocumentWindow {
 
   /** The invoice the analysis made of it, for its amount and status; read when the window opens. */
   private readonly invoice = signal<InvoiceDetail | null>(null);
+  private invoiceReads = 0;
+  /** Whether its invoice is checked: as read since, such as after checking it from here, else as listed. */
+  protected readonly invoiceChecked = computed(() => {
+    const invoice = this.invoice();
+    return invoice ? invoice.checked != null : !!this.document.invoiceChecked;
+  });
 
   /** "Kaiser Bürobedarf GmbH · 291,88 €", as far as the invoice says it. */
   protected readonly invoiceFacts = computed(() => {
     const sender = this.result()?.invoice?.sender;
     const invoice = this.invoice();
-    const read = (field: string) =>
-      invoice?.values.find((value) => value.field === field)?.value ??
-      invoice?.computed.find((value) => value.field === field)?.value;
-    const gross = read('amounts.gross');
+    const gross = invoice ? grossOf(invoice) : null;
     const amount =
-      gross && !Number.isNaN(Number(gross))
-        ? money(Number(gross), read('amounts.currency'), this.locale)
-        : null;
+      invoice && gross !== null ? money(gross, currencyOf(invoice), this.locale) : null;
     return [sender, amount].filter(Boolean).join(' · ') || null;
   });
 
@@ -943,17 +947,14 @@ export class DocumentWindow {
 
   /** Whether copying the checksum worked, or it was selected to copy by hand. */
   protected readonly copied = signal<'copied' | 'selected' | null>(null);
+  private checksumClosings = 0;
 
-  protected readonly fileFacts = computed(() => {
-    const size = fileSize(this.document.size, this.locale);
-    const pages = this.pageCount();
-    if (pages === null) {
-      return $localize`PDF · ${size}:size:`;
-    }
-    return pages === 1
-      ? $localize`PDF · ${size}:size: · 1 page`
-      : $localize`PDF · ${size}:size: · ${pages}:pages: pages`;
-  });
+  protected checksumClosed(): void {
+    this.checksumClosings++;
+    this.copied.set(null);
+  }
+
+  protected readonly fileFacts = computed(() => `PDF · ${this.sizeFacts()}`);
 
   /** The decisions on this document, by its state and what the member may do. */
   protected readonly ownActions = computed<Action[]>(() => {
@@ -1022,10 +1023,7 @@ export class DocumentWindow {
    */
   protected readonly discardable = computed(
     () =>
-      this.canEdit() &&
-      !this.entering() &&
-      !this.document.discardedAt &&
-      !this.document.invoiceChecked,
+      this.canEdit() && !this.entering() && !this.document.discardedAt && !this.invoiceChecked(),
   );
 
   /** In the comparison, the decisions on the new file, named after the file, not a voucher. */
@@ -1034,7 +1032,7 @@ export class DocumentWindow {
     if (!this.canEdit() || (!repeats && !this.inDoubt())) {
       return [];
     }
-    const discard: Action[] = this.document.invoiceChecked
+    const discard: Action[] = this.invoiceChecked()
       ? []
       : [
           {
@@ -1141,9 +1139,12 @@ export class DocumentWindow {
 
   /** Its amount and status; without them the result names the invoice and its sender only. */
   private async loadInvoice(id: string): Promise<void> {
+    // Only the latest read counts: one from when the window opened may answer after the one made
+    // once the invoice was checked.
+    const read = ++this.invoiceReads;
     try {
       const invoice = await firstValueFrom(this.invoices.getInvoice(id));
-      if (!this.destroyRef.destroyed) {
+      if (!this.destroyRef.destroyed && read === this.invoiceReads) {
         this.invoice.set(invoice);
       }
     } catch {
@@ -1165,7 +1166,10 @@ export class DocumentWindow {
     });
     // Taken now: the CDK lets go of the component once the window closes.
     const window = ref.componentInstance;
+    // Closed with this one, as the inbox closes its windows on a sign-out or an organization switch.
+    const closeWithThis = this.destroyRef.onDestroy(() => ref.close());
     ref.closed.subscribe(() => {
+      closeWithThis();
       // A check or a correction changes what the list and the result say: both read it again.
       if (window?.changed() && !this.destroyRef.destroyed) {
         this.changed.set(true);
@@ -1177,13 +1181,16 @@ export class DocumentWindow {
   /** Copied to compare elsewhere; where the browser refuses, selected to copy by hand. */
   protected async copyChecksum(checksum: HTMLElement): Promise<void> {
     this.copied.set(null);
+    const closings = this.checksumClosings;
     try {
       await navigator.clipboard.writeText(this.document.sha256);
-      if (!this.destroyRef.destroyed) {
-        this.copied.set('copied');
+      // Not for a panel closed meanwhile: opened again, it would say so before anything was copied.
+      if (!this.destroyRef.destroyed && closings === this.checksumClosings) {
+        // After the empty line is drawn: the same words again are a change, so they are read out again.
+        afterNextRender(() => this.copied.set('copied'), { injector: this.injector });
       }
     } catch {
-      if (this.destroyRef.destroyed) {
+      if (this.destroyRef.destroyed || closings !== this.checksumClosings) {
         return;
       }
       this.page.getSelection()?.selectAllChildren(checksum);
