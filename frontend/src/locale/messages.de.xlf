@@ -4048,12 +4048,6 @@
         <target>Details zu Eintrag Nr. <ph id="0" equiv="position" disp="entry.position"/></target>
       </segment>
     </unit>
-    <unit id="5465358522137445711">
-      <segment state="translated">
-        <source>by you or your team</source>
-        <target>von Ihnen oder Ihrem Team</target>
-      </segment>
-    </unit>
     <unit id="546963519400965810">
       <segment state="translated">
         <source>Remove: <ph id="0" equiv="line" disp="own"/></source>
@@ -5729,12 +5723,6 @@
         <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> zurückziehen?</target>
       </segment>
     </unit>
-    <unit id="7461030055514182962">
-      <segment state="translated">
-        <source>Chosen</source>
-        <target>Gewählt</target>
-      </segment>
-    </unit>
     <unit id="7469379322474876687">
       <segment state="translated">
         <source>No documents yet</source>
@@ -6120,6 +6108,12 @@
       <segment state="translated">
         <source>Close</source>
         <target>Schließen</target>
+      </segment>
+    </unit>
+    <unit id="7832598225580316196">
+      <segment state="translated">
+        <source>Chosen before for a similar position of this supplier</source>
+        <target>Früher für eine ähnliche Position dieses Lieferanten gewählt</target>
       </segment>
     </unit>
     <unit id="7856474157053927633">

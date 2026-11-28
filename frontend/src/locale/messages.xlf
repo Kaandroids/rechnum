@@ -3402,11 +3402,6 @@
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
       </segment>
     </unit>
-    <unit id="5465358522137445711">
-      <segment>
-        <source>by you or your team</source>
-      </segment>
-    </unit>
     <unit id="546963519400965810">
       <segment>
         <source>Remove: <ph id="0" equiv="line" disp="own"/></source>
@@ -4817,11 +4812,6 @@
         <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
       </segment>
     </unit>
-    <unit id="7461030055514182962">
-      <segment>
-        <source>Chosen</source>
-      </segment>
-    </unit>
     <unit id="7469379322474876687">
       <segment>
         <source>No documents yet</source>
@@ -5146,6 +5136,11 @@
     <unit id="7819314041543176992">
       <segment>
         <source>Close</source>
+      </segment>
+    </unit>
+    <unit id="7832598225580316196">
+      <segment>
+        <source>Chosen before for a similar position of this supplier</source>
       </segment>
     </unit>
     <unit id="7856474157053927633">
