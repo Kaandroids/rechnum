@@ -31,6 +31,12 @@ Each position's account (`accounts`, ADR 0053) is listed with its place, the mod
 | `OUTSIDE_CANDIDATES` | the account is none of the position's candidates |
 | `NOT_IN_CHART` | the organization has no such account, or does not use it |
 | `LOW_CONFIDENCE` | the confidence is below the organization's minimum as it stood when the account was chosen; the confidences of accounts do not enter the invoice's average |
+| `KEY_TAX_CASE_UNCLEAR` | the invoice's tax case is unclear, so no booking key is set |
+| `KEY_REVERSE_CHARGE_KIND` | a reverse charge from a sender in Germany: the general key 501/502, as only the kind of service tells which |
+| `KEY_RATE_ASSUMED` | the position prints no rate the key could follow: taken as 19 % |
+| `KEY_NOT_DERIVED` | a rate the rule has no key for, such as 16 %: none set |
+
+Each account also has its booking key (`bookingKey`), DATEV's three-digit tax key, such as 401 for input tax at 19 %; none on an automatic account or where there is no input tax (ADR 0053).
 
 The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).
 
