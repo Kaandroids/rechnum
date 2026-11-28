@@ -1,30 +1,56 @@
-# rechnum
+<h1 align="center">rechnum</h1>
 
-**Invoice analysis for German businesses and their tax advisors: AI reads the documents, rules check them, people decide.**
+<p align="center">
+  Invoice analysis for German businesses and their tax advisors:<br>
+  AI reads the documents, rules check them, people decide.
+</p>
 
-[![CI](https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml)
-![Java 25](https://img.shields.io/badge/Java-25-007396)
-![Spring Boot 4.1](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F)
-![Angular 22](https://img.shields.io/badge/Angular-22-DD0031)
-![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1)
+<p align="center">
+  <a href="https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml"><img src="https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <img src="https://img.shields.io/badge/coverage-%E2%89%A5%2090%25%20gate-brightgreen" alt="Coverage gate of 90 %">
+  <img src="https://img.shields.io/badge/Java-25-007396?logo=openjdk&logoColor=white" alt="Java 25">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 4.1">
+  <img src="https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white" alt="Angular 22">
+  <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
+  <img src="https://img.shields.io/badge/Gemini-Google%20Cloud%20EU-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini on Google Cloud, EU">
+  <img src="https://img.shields.io/badge/GoBD%20%C2%B7%20GDPR-by%20design-0F1B2D" alt="GoBD and GDPR by design">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
 
-rechnum turns the documents a business receives into invoices its tax advisor can trust. A document is uploaded, the analysis reads it with Gemini, deterministic checks test every value, and the invoice is recorded with how certain each value is, why a value is doubtful and where it stands on the page. Organizations own their data; tax advisors work on it within a mandate. Data stays in the EU, and GoBD and GDPR shape the design.
+<p align="center">
+  <img src="docs/media/invoice-window.jpg" width="860" alt="An invoice beside its document: the positions with their accounts and booking keys, one asking for a look, its line highlighted on the page">
+</p>
 
-> **Status:** in active development, not deployed yet (target: Google Cloud Run, set up with Terraform in #86). The application runs locally with Docker.
+<table align="center">
+  <tr>
+    <td><img src="docs/media/inbox.jpg" width="420" alt="The inbox: uploaded documents, each with the invoice the analysis made of it"></td>
+    <td><img src="docs/media/invoices.jpg" width="420" alt="The invoices: sender, number, tax case, due date, amount and status"></td>
+  </tr>
+  <tr>
+    <td align="center">The inbox</td>
+    <td align="center">The invoices</td>
+  </tr>
+</table>
+
+rechnum turns the documents a business receives into invoices its tax advisor can trust. A document is uploaded, the analysis reads it with Gemini, deterministic checks test every value, and the invoice is recorded with how certain each value is, why a value is doubtful and where it stands on the page. Each position gets an account of the organization's chart of accounts (SKR03 for now) and a booking key. Organizations own their data; tax advisors work on it within a mandate. Data stays in the EU, and GoBD and GDPR shape the design.
+
+> **Status:** in active development, not deployed yet (target: Google Cloud Run, set up with Terraform in #86). The application runs locally with Docker. The screenshots show generated sample documents.
 
 ## What it does
 
 - **Accounts and organizations:** sign-up, sign-in, password reset; organizations with members, roles and invitations.
 - **Documents:** upload, warnings about possible duplicates, a trash; originals kept in Cloud Storage.
 - **Invoices from documents:** each document is analysed and becomes an invoice that is ready or asks for action. People correct what was read, enter an invoice by hand when the analysis cannot read a document, and mark invoices as checked.
+- **Account assignment:** each position gets an account of the organization's chart of accounts and a DATEV booking key, with the reason and the accounts considered; accounts people chose for similar positions of a supplier are offered again. How: [docs/flows/account-assignment.md](docs/flows/account-assignment.md) (ADR 0053, 0054, 0056, 0057).
 - **Audit log:** every change, by a person or the analysis, can be read, checked and exported.
 
-Next: changing call B's values on the invoice screen, then a second pipeline that analyses recorded invoices, such as their account assignment and legal checks.
+Next: a readable audit log for the bookkeeping entries, conditions for the check that each organization sets (#492), and further checks of recorded invoices in the second pipeline.
 
 ## Highlights
 
 - **AI that explains itself.** Every value the model read carries its confidence, its doubts and its place on the page, which the invoice screen highlights. A value below the organization's thresholds asks a person to act; nothing is decided silently (ADR 0039, 0041).
-- **Rules around the model, not instead of it.** Three model calls are wrapped by deterministic steps: opening the PDF safely, normalising dates, amounts and IBANs, finding each value in the page's text, checking that net, tax and gross add up and that the positions make them, spotting the same invoice uploaded twice and deriving the tax case with its reasons (ADR 0047, 0050, 0052).
+- **Rules around the model, not instead of it.** Three model calls read a document, wrapped by deterministic steps: opening the PDF safely, normalising dates, amounts and IBANs, finding each value in the page's text, checking that net, tax and gross add up and that the positions make them, spotting the same invoice uploaded twice and deriving the tax case with its reasons (ADR 0047, 0050, 0052).
+- **A second pipeline for the bookkeeping.** A recorded invoice's positions are described in a model call, embedded, and matched against the organization's chart of accounts and the accounts people chose before for that supplier; a last model call chooses among those candidates with a reason, and the booking key follows by rule. A choice it is not sure of asks a person, and the invoice cannot be marked as checked before (ADR 0053, 0054, 0056).
 - **Reproducible AI.** Every model call is recorded with its prompt version. Tests and local runs answer from recorded answers for generated sample documents, so CI never calls Google and a prompt change shows its effect as a diff (ADR 0038, 0039).
 - **Tenant isolation in two layers.** One schema, `tenant_id` on every row, enforced by Hibernate and by PostgreSQL row-level security under a role that cannot bypass it; a test fails for any table that is not covered (ADR 0003, 0020).
 - **An audit log that proves itself.** Every change to an organization's data writes a hash-chained entry in the same transaction, and the chain can be checked and exported from the app. Invoice values appear only as salted hashes, so the log proves what was recorded without keeping personal data longer than the document (ADR 0004, 0016, 0027, 0028, 0042).
@@ -161,3 +187,7 @@ The same checks run in CI on every pull request; `CI OK` must pass.
 - **Signed out after every reload:** the refresh cookie is `Secure`. Chrome and Firefox accept it on `http://localhost`, other browsers may not; use one of these two locally.
 
 </details>
+
+## License
+
+[MIT](LICENSE)
