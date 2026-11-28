@@ -79,7 +79,6 @@ import { standardName } from './chart-format';
                   class="flex items-center gap-4 px-4 py-3.5 hover:bg-subtle sm:px-5"
                   [class]="rowOutline"
                   [routerLink]="['/charts/standards', standard.chart]"
-                  [attr.aria-label]="viewLabel(name(standard.chart))"
                 >
                   <span
                     class="flex size-10 shrink-0 items-center justify-center rounded-md bg-subtle text-muted"
@@ -133,7 +132,6 @@ import { standardName } from './chart-format';
                   class="flex items-center gap-4 px-4 py-3.5 hover:bg-subtle sm:px-5"
                   [class]="rowOutline"
                   [routerLink]="['/charts/copies', copy.id]"
-                  [attr.aria-label]="(canEdit() ? adaptLabel : viewLabel)(copy.name)"
                 >
                   <span
                     class="flex size-10 shrink-0 items-center justify-center rounded-md bg-subtle text-muted"
@@ -255,13 +253,6 @@ export class Charts {
     const of = $localize`Copy of ${standardName(copy.standard)}:chart:`;
     return parts.length ? `${of} · ${parts.join(' · ')}` : `${of} · ${$localize`Not changed yet`}`;
   }
-
-  protected viewLabel(chart: string): string {
-    return $localize`View: ${chart}:chart:`;
-  }
-
-  protected readonly adaptLabel = (chart: string): string =>
-    $localize`View and adapt: ${chart}:chart:`;
 
   /** A copy of a standard chosen in the dialog, with a name of its own; then its page, to adapt it. */
   protected copy(): void {
