@@ -36,14 +36,27 @@ describe('Charts', () => {
     expect(text(fixture)).toContain('1,101 accounts, not changed.');
     expect(text(fixture)).toContain('Coming soon');
     expect(text(fixture)).toContain('Copy of SKR 03 · 1 changed · 1 of your own · 1 not used');
-    expect(button(fixture, 'View and adapt: SKR 03 Fahrradwerkstatt')?.getAttribute('href')).toBe(
-      '/charts/copies/copy-1',
+    expect(link(fixture, '/charts/copies/copy-1')?.textContent).toContain(
+      'SKR 03 Fahrradwerkstatt',
     );
-    expect(button(fixture, 'View: SKR 03')?.getAttribute('href')).toBe('/charts/standards/SKR03');
+    expect(link(fixture, '/charts/standards/SKR03')?.textContent).toContain('SKR 03');
+    // Not offered yet: no link to it.
+    expect(link(fixture, '/charts/standards/SKR04')).toBeNull();
     // SKR 04 has no standard yet: neither viewed nor copied.
-    expect(button(fixture, 'View: SKR 04')).toBeUndefined();
     const used = (fixture.nativeElement as HTMLElement).querySelectorAll('.bg-ink');
     expect(used.length).toBe(1);
+  });
+
+  // Each chart is one link, named by what it shows: which is in use is heard as well as seen.
+  it('names each chart link by its content, the one in use included', async () => {
+    const { fixture } = await loaded();
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'a[href="/charts/standards/SKR03"]',
+    )!;
+
+    expect(link.hasAttribute('aria-label')).toBe(false);
+    expect(link.textContent?.replace(/\s+/g, ' ')).toContain('SKR 03');
+    expect(link.textContent).toContain('In use');
   });
 
   it('says there is no copy yet', async () => {
@@ -151,8 +164,8 @@ describe('Charts', () => {
   it('offers a member who may not change them to view only', async () => {
     const { fixture } = await loaded({}, { chart: 'SKR03' }, VIEWER);
 
-    expect(button(fixture, 'Copy: SKR 03')).toBeUndefined();
-    expect(button(fixture, 'View: SKR 03 Fahrradwerkstatt')).toBeDefined();
+    expect(copyButton(fixture)).toBeNull();
+    expect(link(fixture, '/charts/copies/copy-1')).not.toBeNull();
   });
 
   it('says it when the charts cannot be loaded, and tries again', async () => {
@@ -218,4 +231,10 @@ describe('Charts', () => {
 
 function copyButton(fixture: ComponentFixture<unknown>): HTMLButtonElement {
   return (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#copy-chart')!;
+}
+
+function link(fixture: ComponentFixture<unknown>, href: string): HTMLAnchorElement | null {
+  return (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+    `a[href="${href}"]`,
+  );
 }

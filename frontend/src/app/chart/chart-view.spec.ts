@@ -86,10 +86,16 @@ describe('ChartView', () => {
     expect(button(fixture, 'Add an account')).toBeUndefined();
     expect(button(fixture, 'Actions: 4930 Bürobedarf')).toBeUndefined();
     expect(button(fixture, 'Use as chart of accounts')).toBeUndefined();
+    // The category is said in the line itself too, for a screen without its column.
+    expect(line(fixture, '4930').querySelector('.md\\:hidden')?.textContent?.trim()).toBe(
+      'Expense',
+    );
 
     line(fixture, '4930').click();
     await settle(fixture);
     expect(line(fixture, '4930').getAttribute('aria-expanded')).toBe('true');
+    // Its parts are headings under one of the account's own, below the page's.
+    expect(host(fixture).querySelector('#account-4930 h2')?.textContent).toBe('4930 Bürobedarf');
     const details = host(fixture).querySelector('#account-4930')!.textContent!.replace(/\s+/g, ' ');
     expect(details).toContain('Verbrauchsmaterial für das Büro.');
     expect(details).toContain('Papier');
@@ -279,6 +285,8 @@ describe('ChartView', () => {
     used.flush(account({ number: '4985', name: 'Werkzeuge' }));
     await settle(fixture);
     expect(text(fixture)).toContain('4985 is proposed again.');
+    // The button pressed stays, its words turned: focus stays on it.
+    expect(document.activeElement?.textContent?.trim()).toBe('Do not use');
 
     await act(fixture, '4930', 'Back to the standard');
     http.expectOne({ url: `${COPY}/accounts/4930/changes`, method: 'DELETE' }).flush(account());
