@@ -41,7 +41,7 @@ class PositionAccountsTest {
     }
 
     // Checked only once each account is right (ADR 0053): none doubtful, none missing once the assignment ended, and
-    // none being chosen still. Without an assignment, as for an invoice the reading's doubts hold back, none is asked.
+    // none being chosen still, or waiting for the reading's doubts. Without an assignment at all, none is asked.
     @Test
     void anInvoiceNeedsActionWhileAnAccountIsDoubtfulMissingOrBeingChosen() {
         var fine = account(0, "4930");
@@ -60,7 +60,7 @@ class PositionAccountsTest {
         assertThat(PositionAccounts.needAction(List.of(fine, account(1, "4980")), places, State.RUNNING))
                 .isTrue();
         assertThat(PositionAccounts.needAction(List.of(), places, State.WAITING))
-                .isFalse();
+                .isTrue();
         assertThat(PositionAccounts.needAction(List.of(), places, State.NONE)).isFalse();
     }
 

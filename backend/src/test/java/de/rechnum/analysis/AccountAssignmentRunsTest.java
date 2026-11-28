@@ -381,13 +381,21 @@ class AccountAssignmentRunsTest {
         assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("RUNNING");
     }
 
-    // Checked before its assignment ran: it keeps what was checked and says none ran, not that it waits for a person.
+    // Waiting for its accounts, it is not checked (#492); one checked before its assignment ran, as before that rule,
+    // keeps what was checked and says none ran, not that it waits for a person.
     @Test
     void anInvoiceCheckedBeforeItsAssignmentRanSaysNoneRan() throws IOException {
         var document = withoutAssignment();
         change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/invoices/{id}/check", invoiceId(document))
+                        .with(accountant.accessToken()))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 
-        post("/api/organizations/current/invoices/{id}/check", invoiceId(document));
+        superuser
+                .sql("update invoices set checked_at = now(), checked_by = ? where id = ?")
+                .params(accountant.userId(), invoiceId(document))
+                .update();
 
         assertThat(detail(document).get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(runs(document)).isEmpty();
