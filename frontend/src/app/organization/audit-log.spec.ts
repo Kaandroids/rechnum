@@ -218,6 +218,30 @@ describe('AuditLog', () => {
     ]);
   });
 
+  // At 320 px the meta wraps rather than being cut off; only an entry's number stays together.
+  it('lets the role and number after a sentence wrap, keeping the number together', async () => {
+    const { fixture, http } = await render();
+    const upload = (position: number) =>
+      entry(position, '2026-11-28T12:39:00Z', 'document.uploaded', {
+        targetId: `doc-${position}`,
+        newValue: { fileName: `${position}.pdf` },
+      });
+    list(http).flush({
+      entries: [entry(3, '2026-11-28T13:00:00Z', 'member.left'), upload(2), upload(1)],
+      next: null,
+    });
+    await settle(fixture);
+
+    const metas = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('li p > span.text-muted'),
+    );
+    expect(metas.map((meta) => meta.textContent?.trim())).toEqual([
+      '· Owner · no.\u00A03',
+      '· Owner · no.\u00A01–2',
+    ]);
+    metas.forEach((meta) => expect(meta.className).not.toContain('whitespace-nowrap'));
+  });
+
   it('says what happened to an invitation, and names an action this client does not know as recorded', async () => {
     const { fixture, http } = await render();
     list(http).flush({
