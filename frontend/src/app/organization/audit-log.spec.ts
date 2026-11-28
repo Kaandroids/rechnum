@@ -349,19 +349,24 @@ describe('AuditLog', () => {
       const { fixture, http } = await render();
       const upload = (position: number, name: string) =>
         entry(position, '2026-11-28T12:39:00Z', 'document.uploaded', {
+          targetId: `doc-${position}`,
           newValue: { fileName: name },
           about: { documentId: `doc-${position}`, fileName: name },
         });
+      const of = (document: string) => ({ ...SYSTEM, about: { ...KAISER, documentId: document } });
       list(http).flush({
         entries: [
-          entry(7, '2026-11-28T12:41:00Z', 'invoice.accounts_assigned', {
-            ...SYSTEM,
-            about: KAISER,
+          entry(7, '2026-11-28T12:41:00Z', 'invoice.accounts_assigned', of('doc-1')),
+          entry(6, '2026-11-28T12:40:00Z', 'invoice.created', of('doc-2')),
+          entry(5, '2026-11-28T12:40:00Z', 'invoice.created', of('doc-1')),
+          entry(4, '2026-11-28T12:39:00Z', 'document.analysed', {
+            ...of('doc-2'),
+            targetId: 'doc-2',
           }),
-          entry(6, '2026-11-28T12:40:00Z', 'invoice.created', { ...SYSTEM, about: KAISER }),
-          entry(5, '2026-11-28T12:40:00Z', 'invoice.created', { ...SYSTEM, about: KAISER }),
-          entry(4, '2026-11-28T12:39:00Z', 'document.analysed', { ...SYSTEM, about: KAISER }),
-          entry(3, '2026-11-28T12:39:00Z', 'document.analysed', { ...SYSTEM, about: KAISER }),
+          entry(3, '2026-11-28T12:39:00Z', 'document.analysed', {
+            ...of('doc-1'),
+            targetId: 'doc-1',
+          }),
           upload(2, 'a.pdf'),
           upload(1, 'b.pdf'),
         ],

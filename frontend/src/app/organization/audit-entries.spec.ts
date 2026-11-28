@@ -120,13 +120,17 @@ describe('audit entries', () => {
   // Another person's upload, or a step of its own, ends the line of the first person's uploads.
   it('bundles only the uploads of one person with what rechnum did after them', () => {
     const upload = (position: number, userId: string) =>
-      entry('document.uploaded', { position, actor: { userId, deleted: false } });
+      entry('document.uploaded', {
+        position,
+        targetId: `doc-${position}`,
+        actor: { userId, deleted: false },
+      });
     const shown = lines([
       entry('invoice.checked', { position: 6 }),
       upload(5, 'user-3'),
       upload(4, 'user-1'),
       upload(3, 'user-1'),
-      entry('document.analysed', { ...SYSTEM, position: 2 }),
+      entry('document.analysed', { ...SYSTEM, position: 2, targetId: 'doc-3' }),
       upload(1, 'user-1'),
     ]);
     expect(shown.map((line) => line.kind)).toEqual(['entry', 'entry', 'bundle']);
@@ -140,7 +144,7 @@ describe('audit entries', () => {
   it('tells people apart by their account, and a deleted account from everyone', () => {
     const deleted = { userId: null, email: null, deleted: true };
     const upload = (position: number, actor: AuditLogEntry['actor']) =>
-      entry('document.uploaded', { position, actor });
+      entry('document.uploaded', { position, targetId: `doc-${position}`, actor });
     const shown = lines([
       upload(4, deleted),
       upload(3, deleted),
@@ -151,5 +155,46 @@ describe('audit entries', () => {
     expect(shown[2].kind === 'bundle' && shown[2].entries.map((each) => each.position)).toEqual([
       2, 1,
     ]);
+  });
+
+  // Uploaded hours apart, or among another person's documents: not taken in together.
+  it('bundles uploads within ten minutes of each other, with only the steps about their documents', () => {
+    const at = (time: string) => `2026-11-28T${time}:00Z`;
+    const upload = (position: number, time: string, userId = 'user-1') =>
+      entry('document.uploaded', {
+        position,
+        occurredAt: at(time),
+        targetId: `doc-${position}`,
+        actor: { userId, deleted: false },
+      });
+    const step = (position: number, time: string, action: string, document: string) =>
+      entry(action, {
+        ...SYSTEM,
+        position,
+        occurredAt: at(time),
+        ...(action.startsWith('invoice.')
+          ? {
+              targetId: `inv-${position}`,
+              about: { invoiceId: `inv-${position}`, documentId: document },
+            }
+          : { targetId: document }),
+      });
+    const shown = lines([
+      step(10, '17:04', 'invoice.created', 'doc-4'),
+      step(9, '17:03', 'invoice.created', 'doc-5'),
+      step(8, '17:02', 'document.analysed', 'doc-7'),
+      upload(7, '17:00'),
+      step(6, '16:58', 'document.analysed', 'doc-4'),
+      upload(5, '16:55'),
+      upload(4, '16:50', 'user-3'),
+      step(3, '09:01', 'invoice.accounts_assigned', 'doc-1'),
+      upload(2, '09:00'),
+      upload(1, '08:59'),
+    ]);
+    expect(
+      shown.map((line) =>
+        line.kind === 'entry' ? line.entry.position : line.entries.map((each) => each.position),
+      ),
+    ).toEqual([10, [9, 8, 7, 5], 6, 4, [3, 2, 1]]);
   });
 });
