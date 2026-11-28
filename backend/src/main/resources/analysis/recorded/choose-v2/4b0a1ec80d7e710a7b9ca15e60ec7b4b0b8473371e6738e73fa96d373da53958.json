@@ -1,0 +1,63 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4909",
+    "confidence" : 90,
+    "reason" : "Zuschläge für handwerkliche Dienstleistungen externer Elektroinstallateure sind Fremdleistungen."
+  }, {
+    "id" : 2,
+    "account" : "4900",
+    "confidence" : 70,
+    "reason" : "Anfahrtskosten für Handwerker ohne spezifisches Kfz-Konto werden als sonstige betriebliche Aufwendungen gebucht."
+  }, {
+    "id" : 3,
+    "account" : "4805",
+    "confidence" : 90,
+    "reason" : "Ersatzteile für Reparaturen an Betriebs- und Geschäftsausstattung gehören auf Instandhaltungskonten."
+  }, {
+    "id" : 4,
+    "account" : "4980",
+    "confidence" : 90,
+    "reason" : "Leuchtmittel als Verbrauchsmaterial für den laufenden Betrieb sind sonstige Betriebsbedarfe."
+  }, {
+    "id" : 5,
+    "account" : "4260",
+    "confidence" : 85,
+    "reason" : "Installationsmaterial für die Gebäude- und Elektroinstallation ist Teil der Instandhaltung betrieblicher Räume."
+  }, {
+    "id" : 6,
+    "account" : "4909",
+    "confidence" : 90,
+    "reason" : "Fehlersuche an bestehenden Installationen durch einen externen Elektrofachbetrieb stellt eine Fremdleistung dar."
+  }, {
+    "id" : 7,
+    "account" : "4801",
+    "confidence" : 85,
+    "reason" : "Der Zählerschrank-Umbau ist eine Instandhaltungs- und Reparaturmaßnahme an baulichen Anlagen."
+  }, {
+    "id" : 8,
+    "account" : "4250",
+    "confidence" : 90,
+    "reason" : "Schlussreinigungen nach Handwerkerarbeiten sind Gebäudereinigungsaufwendungen."
+  }, {
+    "id" : 9,
+    "account" : "4909",
+    "confidence" : 85,
+    "reason" : "Abschlussbesprechungen vor Ort durch den externen Dienstleister gehören zu den Fremdleistungen."
+  }, {
+    "id" : 10,
+    "account" : "4909",
+    "confidence" : 75,
+    "reason" : "Garantieverlängerungen für verbaute Komponenten sind als externe Dienstleistungen auf Fremdleistungskonten zu erfassen."
+  }, {
+    "id" : 11,
+    "account" : "3800",
+    "confidence" : 85,
+    "reason" : "Fahrtkosten zur Materialbeschaffung sind als Bezugsnebenkosten direkt dem Materialbezug zuzuordnen."
+  }, {
+    "id" : 12,
+    "account" : "4980",
+    "confidence" : 90,
+    "reason" : "Prüfplaketten sind Kleinmaterial und Verbrauchsmaterial für den Betrieb und fallen unter den Betriebsbedarf."
+  } ]
+}

@@ -1,0 +1,18 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Kopierpapier ist Bürobedarf."
+  }, {
+    "id" : 2,
+    "account" : "0420",
+    "confidence" : 90,
+    "reason" : "Ein Schreibtisch über der GWG-Grenze gehört zur Büroeinrichtung."
+  }, {
+    "id" : 3,
+    "account" : "0420",
+    "confidence" : 80,
+    "reason" : "Montagekosten für Büromöbel sind Anschaffungsnebenkosten der Büroeinrichtung."
+  } ]
+}

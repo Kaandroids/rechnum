@@ -1,0 +1,13 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Kopierpapier ist Bürobedarf."
+  }, {
+    "id" : 2,
+    "account" : "4930",
+    "confidence" : 100,
+    "reason" : "Kugelschreiber sind Bürobedarf."
+  } ]
+}

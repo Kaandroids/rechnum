@@ -1,0 +1,18 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : "4650",
+    "confidence" : 100,
+    "reason" : "Mittagsmenü ist eine Bewirtung im Restaurant und gehört auf Bewirtungskosten."
+  }, {
+    "id" : 2,
+    "account" : "4650",
+    "confidence" : 95,
+    "reason" : "Getränke für eine Bewirtung gehören zusammen mit den Speisen auf Bewirtungskosten."
+  }, {
+    "id" : 3,
+    "account" : "4650",
+    "confidence" : 95,
+    "reason" : "Wein im Rahmen einer geschäftlichen Bewirtung wird auf Bewirtungskosten gebucht."
+  } ]
+}

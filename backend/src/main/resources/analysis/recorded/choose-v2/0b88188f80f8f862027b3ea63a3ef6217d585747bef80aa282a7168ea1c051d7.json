@@ -1,0 +1,8 @@
+{
+  "positions" : [ {
+    "id" : 1,
+    "account" : null,
+    "confidence" : 0,
+    "reason" : "Keiner der Konten passt zu einem SSL-Zertifikat für die IT-Infrastruktur."
+  } ]
+}
