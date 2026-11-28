@@ -1118,6 +1118,34 @@ describe('AuditLog', () => {
     expect(document.activeElement?.id).toBe('entries-empty');
   });
 
+  // Folded into a bundle, an entry has no line of its own: focus goes to the bundle's.
+  it('moves focus to the bundle that holds the entry, which stays unfolded as older ones join it', async () => {
+    const { fixture, http } = await render();
+    const upload = (position: number, time: string) =>
+      entry(position, `2026-11-28T${time}:00Z`, 'document.uploaded', {
+        targetId: `doc-${position}`,
+        newValue: { fileName: `${position}.pdf` },
+      });
+    list(http).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    clickButton(fixture, 'Try again');
+    await settle(fixture);
+    list(http).flush({ entries: [upload(4, '12:40'), upload(3, '12:39')], next: 3 });
+    await settle(fixture);
+    expect(document.activeElement?.id).toBe('bundle-4');
+
+    clickButton(fixture, 'Show the 2 entries one by one');
+    await settle(fixture);
+    clickButton(fixture, 'Load older entries');
+    await settle(fixture);
+    list(http).flush({ entries: [upload(2, '12:38'), upload(1, '12:37')], next: null });
+    await settle(fixture);
+
+    expect(document.activeElement?.id).toBe('bundle-4');
+    expect(findButton(fixture, 'Hide the single entries')).toBeDefined();
+    expect(entries(fixture)).toHaveLength(5);
+  });
+
   // Demoted meanwhile: the permissions are loaded again, so the navigation leaves the page out too.
   it('says so when the user may no longer read the log, after loading the permissions again', async () => {
     const { fixture, http } = await render();
