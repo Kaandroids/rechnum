@@ -16,11 +16,11 @@ import org.jspecify.annotations.Nullable;
  */
 public interface AuditSubjects {
 
-    /** The invoices among these ids that still exist, by their id. In the given organization. */
-    Map<UUID, Subject> ofInvoices(UUID organizationId, Set<UUID> invoiceIds);
-
-    /** The documents among these ids that still exist, in the trash too, by their id. In the given organization. */
-    Map<UUID, Subject> ofDocuments(UUID organizationId, Set<UUID> documentIds);
+    /**
+     * The targets of this type among these ids that still exist, by their id, in the given organization; none for a
+     * type this implementation does not name. The module that owns a type decides how its targets are named.
+     */
+    Map<UUID, Subject> name(UUID organizationId, String targetType, Set<UUID> ids);
 
     /**
      * What an entry is about.

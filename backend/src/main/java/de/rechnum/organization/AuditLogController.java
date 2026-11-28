@@ -19,9 +19,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ContentDisposition;
@@ -43,15 +45,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/organizations/current")
 class AuditLogController {
 
-    // The target types of the entries the module owning invoices and documents names (ADR 0059).
-    private static final String INVOICE = "invoice";
-    private static final String DOCUMENT = "document";
-
     // The organizations are German: the day of the file name is theirs.
     private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
     // One area or several, comma-separated, such as a page's tab that shows the settings (organization, analysis,
-    // audit_log) together; ten at most, more than the log has.
+    // audit_log) together. Ten at most: a bound on the query, not on what a tab may hold; the page's tabs hold three.
     private static final String AREAS = "[a-z_]{1,40}(,[a-z_]{1,40}){0,9}";
 
     private final AuditEntries entries;
@@ -99,8 +97,7 @@ class AuditLogController {
         var found = entries.page(organization.id(), new Filter(areas(area), actor, from, until), before, size + 1);
         var page = found.subList(0, Math.min(size, found.size()));
         var people = new HashSet<UUID>();
-        var invoices = new HashSet<UUID>();
-        var documents = new HashSet<UUID>();
+        var targets = new HashMap<String, Set<UUID>>();
         page.forEach(entry -> {
             if (entry.actorId() != null) {
                 people.add(entry.actorId());
@@ -108,11 +105,9 @@ class AuditLogController {
             if (isMember(entry)) {
                 people.add(entry.targetId());
             }
-            if (isAbout(entry, INVOICE)) {
-                invoices.add(entry.targetId());
-            }
-            if (isAbout(entry, DOCUMENT)) {
-                documents.add(entry.targetId());
+            if (entry.targetType() != null && entry.targetId() != null && !isMember(entry)) {
+                targets.computeIfAbsent(entry.targetType(), type -> new HashSet<>())
+                        .add(entry.targetId());
             }
         });
         // Asked once per page: an account missing here was deleted (ADR 0017).
@@ -120,26 +115,22 @@ class AuditLogController {
         // What an invoice or a document entry is about, named as it is now and never stored in the log (ADR 0059);
         // gone with a document deleted for good. Only for readers who may see invoices and documents themselves: the
         // log as a whole does not open them (ADR 0024).
-        var mayViewDocuments = organization.permissions().contains(Permission.VIEW_DOCUMENTS);
-        var aboutInvoices = mayViewDocuments
-                ? subjects.ofInvoices(organization.id(), invoices)
-                : Map.<UUID, AuditSubjects.Subject>of();
-        var aboutDocuments = mayViewDocuments
-                ? subjects.ofDocuments(organization.id(), documents)
-                : Map.<UUID, AuditSubjects.Subject>of();
+        var named = new HashMap<String, Map<UUID, AuditSubjects.Subject>>();
+        if (organization.permissions().contains(Permission.VIEW_DOCUMENTS)) {
+            targets.forEach((type, ids) -> named.put(type, subjects.name(organization.id(), type, ids)));
+        }
         return new AuditLogPage(
                 page.stream()
-                        .map(entry -> AuditLogEntry.of(entry, existing, about(entry, aboutInvoices, aboutDocuments)))
+                        .map(entry -> AuditLogEntry.of(entry, existing, about(entry, named)))
                         .toList(),
                 found.size() > size ? page.getLast().position() : null);
     }
 
     private static AuditSubjects.@Nullable Subject about(
-            Entry entry, Map<UUID, AuditSubjects.Subject> invoices, Map<UUID, AuditSubjects.Subject> documents) {
-        if (isAbout(entry, INVOICE)) {
-            return invoices.get(entry.targetId());
-        }
-        return isAbout(entry, DOCUMENT) ? documents.get(entry.targetId()) : null;
+            Entry entry, Map<String, Map<UUID, AuditSubjects.Subject>> named) {
+        return entry.targetType() == null || entry.targetId() == null
+                ? null
+                : named.getOrDefault(entry.targetType(), Map.of()).get(entry.targetId());
     }
 
     private static List<String> areas(@Nullable String area) {
