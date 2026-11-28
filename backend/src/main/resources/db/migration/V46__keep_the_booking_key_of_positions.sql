@@ -3,6 +3,6 @@
 -- which the position's doubts then say.
 alter table invoice_position_accounts add column booking_key text;
 alter table invoice_position_accounts add constraint invoice_position_accounts_booking_key_check
-    check (booking_key ~ '^[0-9]{3,4}$');
+    check (booking_key ~ '^[0-9]{3}$');
 -- Chosen again in its row, as the account is.
 grant update (booking_key) on invoice_position_accounts to rechnum_app;

@@ -51,9 +51,18 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
                         one.reason(),
                         one.outsideCandidates(),
                         one.inChart(),
-                        keys.get(one.place()).key(),
-                        keys.get(one.place()).doubts()))
+                        keyOf(keys, one.place()).key(),
+                        keyOf(keys, one.place()).doubts()))
                 .toList();
         accounts.assign(organizationId, documentId, runId, chosen);
+    }
+
+    // The key step keys every position chosen for: one missing is a bug, said as such, not an unexplained failure.
+    private static BookingKeying.Keyed keyOf(Map<Integer, BookingKeying.Keyed> keys, int place) {
+        var keyed = keys.get(place);
+        if (keyed == null) {
+            throw new IllegalStateException("No booking key for position " + place);
+        }
+        return keyed;
     }
 }
