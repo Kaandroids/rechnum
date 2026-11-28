@@ -13,6 +13,7 @@ import {
   TAX_NOTES,
 } from './invoice-amounts';
 import { positionsGroup } from './invoice-positions';
+import type { Chart, RowAccount } from './position-accounts';
 import { calendarDay, kindLabel } from './invoice-format';
 
 const NOT_PRINTED = () => $localize`This value is not printed on the document.`;
@@ -78,6 +79,25 @@ export interface ValueRow {
   changed: boolean;
   /** Computed by a rule from other values, not read (ADR 0050): marked "=". */
   computed: boolean;
+  /** A position's parts as printed, for its details; none for another value. */
+  parts?: PositionParts;
+  /**
+   * A position's account (ADR 0053); null while it has none, undefined for another value or while
+   * the invoice's positions get none.
+   */
+  account?: RowAccount | null;
+}
+
+/** A position's figures as its details show them, each as printed; null where it prints none. */
+export interface PositionParts {
+  /** Its place in call C's list. */
+  place: number;
+  quantity: string | null;
+  unitPrice: string | null;
+  rate: string | null;
+  discount: string | null;
+  /** How its amount was computed, where it was; null for one printed. */
+  computedHow: string | null;
 }
 
 export interface ValueGroup {
@@ -94,7 +114,11 @@ export interface ValueGroup {
  * the document, its identity, the sender and the recipient. A value the document does not print is
  * shown as such, so a person sees what is missing, not only what was read.
  */
-export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[] {
+export function valueGroups(
+  invoice: InvoiceDetail,
+  locale: string,
+  chart: Chart | null = null,
+): ValueGroup[] {
   const read = new Map(invoice.values.map((value) => [value.field, value]));
   const changes = new Set((invoice.changes ?? []).map((change) => change.field));
   const say = (codes: string[]) => codes.map((code) => doubtText(code, invoice, locale));
@@ -234,7 +258,7 @@ export function valueGroups(invoice: InvoiceDetail, locale: string): ValueGroup[
     },
     ...amountGroups(invoice, locale, row, say),
   ];
-  const positions = positionsGroup(invoice, locale, say);
+  const positions = positionsGroup(invoice, locale, say, chart);
   if (positions) {
     groups.push(positions);
   }
@@ -570,6 +594,24 @@ export function doubtText(code: string, invoice: InvoiceDetail, locale: string):
       return $localize`The document prints more positions than the analysis could read.`;
     case 'POSITION_WITHOUT_AMOUNT':
       return $localize`A position has no amount, so their sum cannot be checked.`;
+    case 'NO_ACCOUNT':
+      return $localize`No proposed account fits: please choose one.`;
+    case 'OUTSIDE_CANDIDATES':
+      return $localize`The analysis chose an account it was not offered: please compare it with the proposals.`;
+    case 'NOT_IN_CHART':
+      return $localize`Your chart of accounts has no such account to use: please choose another.`;
+    case 'KEY_TAX_CASE_UNCLEAR':
+      return $localize`The tax case is unclear, so no booking key is set.`;
+    case 'KEY_REVERSE_CHARGE_KIND':
+      return $localize`Reverse charge from a sender in Germany: the general key is set; please choose the kind of service.`;
+    case 'KEY_RATE_ASSUMED':
+      return $localize`The invoice prints no German rate: the key assumes 19 %.`;
+    case 'KEY_NOT_DERIVED':
+      return $localize`No booking key follows from the rate: please choose one.`;
+    case 'KEY_AUTOMATIC_WITHOUT_INPUT_TAX':
+      return $localize`An automatic account claims input tax, which this invoice does not have.`;
+    case 'KEY_DOES_NOT_FIT':
+      return $localize`The booking key does not fit the tax case of the invoice.`;
     default:
       // A reason the app does not know yet still says that the value is to be checked.
       return $localize`Please check this value.`;
