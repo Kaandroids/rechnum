@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -46,6 +47,8 @@ class BookingKeying implements AnalysisStep {
 
     static final String ACQUISITION_7 = "702";
 
+    private static final Set<TaxCases.Case> NO_INPUT_TAX =
+            Set.of(TaxCases.Case.SMALL_BUSINESS, TaxCases.Case.EXEMPT, TaxCases.Case.MARGIN_SCHEME);
     private static final BigDecimal NINETEEN = new BigDecimal("19");
     private static final BigDecimal SEVEN = new BigDecimal("7");
 
@@ -88,50 +91,59 @@ class BookingKeying implements AnalysisStep {
 
     /** The key of one position, by the rule; with why it is doubtful. */
     static Keyed key(InvoiceTaking.Taken taken, AccountChoosing.Chosen chosen, Map<String, String> parts) {
-        if (chosen.account() == null || chosen.automatic()) {
+        if (chosen.account() == null) {
             return new Keyed(chosen.place(), null, List.of());
         }
-        var rate = rate(parts.get("rate"));
+        var taxCase = taken.taxCase() == null ? TaxCases.Case.UNCLEAR : TaxCases.Case.valueOf(taken.taxCase());
         var doubts = new ArrayList<String>();
+        if (chosen.automatic()) {
+            // It computes input tax itself: on an invoice that has none to claim, it claims what is not there.
+            if (NO_INPUT_TAX.contains(taxCase)) {
+                doubts.add("KEY_AUTOMATIC_WITHOUT_INPUT_TAX");
+            }
+            return new Keyed(chosen.place(), null, doubts);
+        }
+        // A position that prints no rate is taxed at the invoice's, when it has one only.
+        var rate = rate(parts.getOrDefault("rate", taken.onlyRate()));
         String key;
         if (InvoiceTaking.OUTGOING.equals(taken.direction())) {
-            key = "REGULAR".equals(taken.taxCase()) ? byRate(rate, OUTPUT_TAX_19, OUTPUT_TAX_7) : null;
-        } else {
-            key = switch (taken.taxCase() == null ? "UNCLEAR" : taken.taxCase()) {
-                case "REGULAR" -> byRate(rate, INPUT_TAX_19, INPUT_TAX_7);
-                case "REVERSE_CHARGE" -> reverseCharge(taken.senderPlace(), rate, doubts);
-                case "INTRA_COMMUNITY_ACQUISITION" -> printedOrAssumed(rate, ACQUISITION_19, ACQUISITION_7, doubts);
-                // No input tax to claim: nothing for a key to compute.
-                case "SMALL_BUSINESS", "EXEMPT", "MARGIN_SCHEME" -> null;
-                default -> {
-                    doubts.add("KEY_TAX_CASE_UNCLEAR");
-                    yield null;
-                }
-            };
+            key = taxCase == TaxCases.Case.REGULAR ? byRate(rate, OUTPUT_TAX_19, OUTPUT_TAX_7, doubts) : null;
+            if (key == null && doubts.isEmpty()) {
+                doubts.add("KEY_NOT_DERIVED");
+            }
+            return new Keyed(chosen.place(), key, doubts);
         }
-        if (key == null && doubts.isEmpty() && !noTaxToClaim(taken) && !isZero(rate)) {
-            doubts.add("KEY_NOT_DERIVED");
-        }
+        key = switch (taxCase) {
+            case REGULAR -> byRate(rate, INPUT_TAX_19, INPUT_TAX_7, doubts);
+            case REVERSE_CHARGE -> reverseCharge(taken.senderPlace(), rate, doubts);
+            case INTRA_COMMUNITY_ACQUISITION -> germanRate(rate, ACQUISITION_19, ACQUISITION_7, doubts);
+            // No input tax to claim: nothing for a key to compute.
+            case SMALL_BUSINESS, EXEMPT, MARGIN_SCHEME -> null;
+            case UNCLEAR -> {
+                doubts.add("KEY_TAX_CASE_UNCLEAR");
+                yield null;
+            }
+        };
         return new Keyed(chosen.place(), key, doubts);
     }
 
-    // The country tells which § 13b case it is when the sender is abroad; at home it is one of several kinds
-    // (construction, cleaning, …) no rule can tell, so the general key, for a person to make it the right one.
+    // The country tells which § 13b case it is when the sender is abroad; at home, or where nothing tells where the
+    // sender is, it is one of several kinds (construction, cleaning, …) no rule can tell: the general key, for a
+    // person to make it the right one.
     private static String reverseCharge(@Nullable String senderPlace, @Nullable BigDecimal rate, List<String> doubts) {
         return switch (senderPlace == null ? "" : senderPlace) {
-            case "SENDER_IN_THE_EU" -> printedOrAssumed(rate, REVERSE_CHARGE_EU_19, REVERSE_CHARGE_EU_7, doubts);
-            case "SENDER_OUTSIDE_THE_EU" ->
-                printedOrAssumed(rate, REVERSE_CHARGE_ABROAD_19, REVERSE_CHARGE_ABROAD_7, doubts);
+            case "SENDER_IN_THE_EU" -> germanRate(rate, REVERSE_CHARGE_EU_19, REVERSE_CHARGE_EU_7, doubts);
+            case "SENDER_OUTSIDE_THE_EU" -> germanRate(rate, REVERSE_CHARGE_ABROAD_19, REVERSE_CHARGE_ABROAD_7, doubts);
             default -> {
                 doubts.add("KEY_REVERSE_CHARGE_KIND");
-                yield printedOrAssumed(rate, REVERSE_CHARGE_19, REVERSE_CHARGE_7, doubts);
+                yield germanRate(rate, REVERSE_CHARGE_19, REVERSE_CHARGE_7, doubts);
             }
         };
     }
 
-    // An invoice whose tax the recipient owes often prints no rate: the standard one, with a doubt.
-    private static String printedOrAssumed(
-            @Nullable BigDecimal rate, String nineteen, String seven, List<String> doubts) {
+    // The recipient owes the German tax, which such an invoice does not print (it prints none, or 0 %): 7 % when it
+    // says so, else the standard rate, said to be assumed.
+    private static String germanRate(@Nullable BigDecimal rate, String nineteen, String seven, List<String> doubts) {
         if (rate != null && rate.compareTo(SEVEN) == 0) {
             return seven;
         }
@@ -141,29 +153,30 @@ class BookingKeying implements AnalysisStep {
         return nineteen;
     }
 
-    private static @Nullable String byRate(@Nullable BigDecimal rate, String nineteen, String seven) {
-        if (rate == null) {
-            return null;
+    // The tax printed: 19 % and 7 % have keys, 0 % needs none; another rate, or none printed, the rule cannot key.
+    private static @Nullable String byRate(
+            @Nullable BigDecimal rate, String nineteen, String seven, List<String> doubts) {
+        if (rate != null && rate.compareTo(NINETEEN) == 0) {
+            return nineteen;
         }
-        return rate.compareTo(NINETEEN) == 0 ? nineteen : rate.compareTo(SEVEN) == 0 ? seven : null;
+        if (rate != null && rate.compareTo(SEVEN) == 0) {
+            return seven;
+        }
+        if (rate == null || rate.signum() != 0) {
+            doubts.add("KEY_NOT_DERIVED");
+        }
+        return null;
     }
 
-    private static boolean noTaxToClaim(InvoiceTaking.Taken taken) {
-        return List.of("SMALL_BUSINESS", "EXEMPT", "MARGIN_SCHEME").contains(taken.taxCase());
-    }
-
-    private static boolean isZero(@Nullable BigDecimal rate) {
-        return rate != null && rate.signum() == 0;
-    }
-
-    private static @Nullable BigDecimal rate(@Nullable String printed) {
-        if (printed == null) {
+    // As the amounts' normalisation keeps it: a plain decimal.
+    private static @Nullable BigDecimal rate(@Nullable String value) {
+        if (value == null) {
             return null;
         }
         try {
-            return new BigDecimal(printed.replace(',', '.').replace("%", "").strip());
+            return new BigDecimal(value);
         } catch (NumberFormatException e) {
-            // A rate that is no number tells nothing: the key is left to the rule's doubt.
+            // A rate that is no number tells nothing: the rule's doubt says so.
             return null;
         }
     }
@@ -176,7 +189,8 @@ class BookingKeying implements AnalysisStep {
      * @param key DATEV's three-digit tax key; null for an automatic account, an invoice without input tax, a rate of 0,
      *     or where the rule cannot tell, which a doubt then says
      * @param doubts why the key is doubtful: {@code KEY_TAX_CASE_UNCLEAR}, {@code KEY_REVERSE_CHARGE_KIND},
-     *     {@code KEY_RATE_ASSUMED}, {@code KEY_NOT_DERIVED}; empty if it is not
+     *     {@code KEY_RATE_ASSUMED}, {@code KEY_NOT_DERIVED}, {@code KEY_AUTOMATIC_WITHOUT_INPUT_TAX}; empty if it is
+     *     not
      */
     record Keyed(int place, @Nullable String key, List<String> doubts) {}
 }

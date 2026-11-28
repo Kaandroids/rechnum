@@ -94,6 +94,7 @@ class InvoiceTaking implements AnalysisStep {
                     inputs.counterparty(),
                     inputs.taxCase(),
                     inputs.senderPlace(),
+                    inputs.onlyRate(),
                     inputs.amountsAre(),
                     chart,
                     linesOfBusiness.read(context.organizationId()),
@@ -113,6 +114,7 @@ class InvoiceTaking implements AnalysisStep {
                 invoice.values().get("sender.name"),
                 invoice.taxCase(),
                 invoice.senderPlace(),
+                onlyRate(invoice.values()),
                 invoice.values().get("amountsAre"),
                 positions(invoice.values()));
     }
@@ -129,6 +131,15 @@ class InvoiceTaking implements AnalysisStep {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Every Java platform has SHA-256", e);
         }
+    }
+
+    // The invoice's rate when it has one only, which a position that prints none is taxed at, as the positions' checks
+    // take it (PositionNormalisation): a single-rate invoice often prints its rate in the totals alone.
+    private static @Nullable String onlyRate(Map<String, String> values) {
+        var rates = values.keySet().stream()
+                .filter(field -> field.matches("amounts\\.rates\\[\\d+]\\.rate"))
+                .toList();
+        return rates.size() == 1 ? values.get(rates.getFirst()) : null;
     }
 
     /** Each position by its place, with its parts as data; a removed one has none and is not among them. */
@@ -149,6 +160,7 @@ class InvoiceTaking implements AnalysisStep {
             @Nullable String counterparty,
             @Nullable String taxCase,
             @Nullable String senderPlace,
+            @Nullable String onlyRate,
             @Nullable String amountsAre,
             List<Position> positions) {}
 
@@ -159,6 +171,8 @@ class InvoiceTaking implements AnalysisStep {
      * @param taxCase as TaxCases names it; null without call B's values
      * @param senderPlace where the sender is for its tax, as the tax case's reason names it, which the booking key of a
      *     reverse charge follows; null without call B's values
+     * @param onlyRate the invoice's rate when it has one only, which a position that prints none is taxed at; null
+     *     otherwise
      * @param amountsAre whether the positions' amounts are {@code NET}, {@code GROSS} or {@code NOT_PRINTED}, as call C
      *     read it or a person corrected it; null without call C's values
      */
@@ -169,6 +183,7 @@ class InvoiceTaking implements AnalysisStep {
             @Nullable String counterparty,
             @Nullable String taxCase,
             @Nullable String senderPlace,
+            @Nullable String onlyRate,
             @Nullable String amountsAre,
             ChartSettings.OrganizationChart chart,
             LinesOfBusinessSettings.LinesOfBusiness linesOfBusiness,
