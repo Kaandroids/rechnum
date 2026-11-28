@@ -34,7 +34,8 @@ class PositionAccountsTest {
                 "501",
                 List.of("KEY_REVERSE_CHARGE_KIND"),
                 null,
-                List.of());
+                List.of(),
+                false);
 
         assertThat(PositionAccounts.doubts(keyed, 70)).containsExactly("KEY_REVERSE_CHARGE_KIND");
     }
@@ -70,6 +71,6 @@ class PositionAccountsTest {
 
     private static PositionAccounts.Chosen chosen(String account, int confidence, boolean outside, boolean inChart) {
         return new PositionAccounts.Chosen(
-                0, Map.of(), account, confidence, "Grund.", outside, inChart, null, List.of(), null, List.of());
+                0, Map.of(), account, confidence, "Grund.", outside, inChart, null, List.of(), null, List.of(), false);
     }
 }

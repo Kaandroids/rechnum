@@ -191,6 +191,83 @@ class PositionAccountChoiceTest {
         assertThat(check()).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
+    // The tax case may change after a person chose a key: the key is judged again with the invoice, both ways.
+    @Test
+    void aPersonsKeyIsJudgedAgainAsTheInvoiceChanges() {
+        choose(0, "{\"account\": \"4980\", \"bookingKey\": \"401\"}");
+        assertThat(account(detail(), 0).get("doubts").isEmpty()).isTrue();
+
+        changeValues(
+                "{\"values\": {\"taxNotes.smallBusiness\": \"Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.\"}}");
+
+        var detail = detail();
+        assertThat(detail.at("/taxCase/taxCase").asString()).isEqualTo("SMALL_BUSINESS");
+        assertThat(account(detail, 0).get("doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("KEY_DOES_NOT_FIT");
+
+        changeValues("{\"values\": {\"taxNotes.smallBusiness\": \"\"}}");
+
+        assertThat(account(detail(), 0).get("doubts").isEmpty()).isTrue();
+    }
+
+    // Chosen for a position a person changed: what the analysis said of what it said before is not shown with it.
+    @Test
+    void anAccountChosenForAChangedPositionDropsTheOldWhy() {
+        changeValues("{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
+
+        var account = account(
+                json.readTree(choose(0, "{\"account\": \"4930\", \"bookingKey\": \"401\"}")
+                        .getResponse()
+                        .getContentAsByteArray()),
+                0);
+
+        assertThat(account.get("account").asString()).isEqualTo("4930");
+        assertThat(account.get("description").isNull()).isTrue();
+        assertThat(account.get("candidates").isEmpty()).isTrue();
+        assertThat(account.get("confidence").asInt()).isZero();
+        assertThat(account.get("reason").asString()).isEmpty();
+    }
+
+    // A position the invoice no longer has keeps its row, as nothing is deleted, but not its say in the list.
+    @Test
+    void theDoubtOfAPositionNoLongerThereLeavesTheList() {
+        fixtures.accountsRight(document);
+        superuser
+                .sql("update invoice_position_accounts set doubts = '{NO_ACCOUNT}' where invoice_id = ? and place = 0")
+                .param(invoice)
+                .update();
+        assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
+
+        superuser
+                .sql("update invoice_fields set value = null where invoice_id = ? and field like 'positions[0].%'")
+                .param(invoice)
+                .update();
+
+        assertThat(list("ACTION_NEEDED")).doesNotContain(invoice.toString());
+    }
+
+    // Checked twice is checked already, whatever its accounts.
+    @Test
+    void aCheckedInvoiceIsCheckedAlreadyWhateverItsAccounts() {
+        fixtures.accountsRight(document);
+        assertThat(check()).hasStatusOk();
+        superuser
+                .sql("update invoice_position_accounts set doubts = '{LOW_CONFIDENCE}' where invoice_id = ?")
+                .param(invoice)
+                .update();
+
+        assertThat(check()).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    private void changeValues(String body) {
+        assertThat(mvc.patch()
+                        .uri("/api/organizations/current/invoices/{id}/values", invoice)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .with(accountant.accessToken()))
+                .hasStatusOk();
+    }
+
     @Test
     void anAccountOutsideTheChartInUseOrAPositionNotThereIsRefused() {
         // Not in SKR 03.
@@ -230,7 +307,7 @@ class PositionAccountChoiceTest {
                 .query(UUID.class)
                 .single();
         var chosen = new PositionAccounts.Chosen(
-                0, parts, account, 90, "Ein später Grund.", false, true, "401", List.of(), null, List.of());
+                0, parts, account, 90, "Ein später Grund.", false, true, "401", List.of(), null, List.of(), false);
         return transaction.execute(status -> rowLevelSecurity.inTenant(
                 accountant.organizationId(),
                 () -> positionAccounts.assign(accountant.organizationId(), document, run, List.of(chosen))));

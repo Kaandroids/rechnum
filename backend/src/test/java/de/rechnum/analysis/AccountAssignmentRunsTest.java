@@ -351,7 +351,7 @@ class AccountAssignmentRunsTest {
 
     private int assign(UUID document, UUID run, Map<String, String> parts, String account) {
         var chosen = new PositionAccounts.Chosen(
-                0, parts, account, 90, "Ein später Grund.", true, true, "401", List.of(), null, List.of());
+                0, parts, account, 90, "Ein später Grund.", true, true, "401", List.of(), null, List.of(), false);
         return transaction.execute(status -> rowLevelSecurity.inTenant(
                 accountant.organizationId(),
                 () -> positionAccounts.assign(accountant.organizationId(), document, run, List.of(chosen))));
