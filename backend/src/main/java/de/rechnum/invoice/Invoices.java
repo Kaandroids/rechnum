@@ -257,7 +257,10 @@ public class Invoices {
      */
     public Optional<Standing> standing(UUID organizationId, UUID documentId) {
         var invoice = jdbc.sql("""
-                        select id, status, checked_at is not null as checked, tax_case from invoices
+                        select id, status, checked_at is not null as checked, tax_case,
+                            (select reason ->> 'reason' from jsonb_array_elements(tax_case_reasons) reason
+                             where reason ->> 'reason' like 'SENDER\\_%' limit 1) as sender_place
+                        from invoices
                         where tenant_id = ? and document_id = ?""")
                 .params(organizationId, documentId)
                 .query((row, number) -> new Standing(
@@ -265,6 +268,7 @@ public class Invoices {
                         InvoiceStatus.valueOf(row.getString("status")),
                         row.getBoolean("checked"),
                         row.getString("tax_case"),
+                        row.getString("sender_place"),
                         Map.of()))
                 .optional();
         return invoice.map(found -> {
@@ -275,12 +279,15 @@ public class Invoices {
                     .params(organizationId, found.id())
                     .query((row, number) -> values.put(row.getString("field"), row.getString("value")))
                     .list();
-            return new Standing(found.id(), found.status(), found.checked(), found.taxCase(), values);
+            return new Standing(
+                    found.id(), found.status(), found.checked(), found.taxCase(), found.senderPlace(), values);
         });
     }
 
     /**
      * @param taxCase as TaxCases names it; null without call B's values
+     * @param senderPlace where the tax case found the sender, as its reason names it ({@code SENDER_IN_GERMANY},
+     *     {@code SENDER_IN_THE_EU}, {@code SENDER_OUTSIDE_THE_EU}, {@code SENDER_UNKNOWN}); null without a tax case
      * @param values each value that can be read as data, by field, in the fields' order; a field missing is not on the
      *     document, or cannot be read as what it should be
      */
@@ -289,6 +296,7 @@ public class Invoices {
             InvoiceStatus status,
             boolean checked,
             @Nullable String taxCase,
+            @Nullable String senderPlace,
             Map<String, String> values) {
 
         public Standing {
