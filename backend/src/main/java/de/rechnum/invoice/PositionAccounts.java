@@ -210,7 +210,9 @@ public class PositionAccounts {
 
     /**
      * Whether a position's account needs a person before the invoice can be checked (ADR 0053): one is doubtful, the
-     * assignment is still under way, or it ended and left a position without an account.
+     * assignment waits for the reading's doubts to be cleared (#433) or is still under way, or it ended and left a
+     * position without an account. Decided by the product owner on 2026-11-28; the organization is to set these
+     * conditions itself later (#492).
      *
      * @param accounts as {@link #of} gives them
      * @param places the places of the positions the invoice has now
@@ -220,7 +222,7 @@ public class PositionAccounts {
             return true;
         }
         return switch (state) {
-            case RUNNING -> true;
+            case WAITING, RUNNING -> true;
             case DONE, FAILED -> {
                 var assigned = accounts.stream()
                         .filter(account -> account.account() != null)
@@ -228,7 +230,8 @@ public class PositionAccounts {
                         .collect(Collectors.toSet());
                 yield !assigned.containsAll(places);
             }
-            case WAITING, NONE -> false;
+            // No assignment ran, as for an invoice recorded before every organization booked with a chart.
+            case NONE -> false;
         };
     }
 
