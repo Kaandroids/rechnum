@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { WritableSignal } from '@angular/core';
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -1737,6 +1738,64 @@ describe('DocumentWindow', () => {
       expect(card()!.querySelector('ui-status')!.textContent?.trim()).toBe('Checked');
     });
 
+    // Checked from here meanwhile: the trash goes as for a document listed as checked (ADR 0046).
+    it('offers no trash once the invoice read says it is checked, and says why', async () => {
+      const { http } = await open(ORIGINAL, OWNER, INVOICE);
+      file(http, 'doc-1');
+      expect(button('Put in the trash')).toBeDefined();
+      http.expectOne(`${INVOICES}/inv-1`).flush(
+        detail({
+          checked: { at: '2026-11-17T10:00:00Z', by: { firstName: 'Anna', lastName: 'Neumann' } },
+        } as Partial<InvoiceDetail>),
+      );
+      await settle();
+      await settle();
+
+      expect(button('Put in the trash')).toBeUndefined();
+      expect(text()).toContain('Checked: the document stays until the check is taken back.');
+    });
+
+    // Only the latest read counts: the one from opening may answer after the one from checking.
+    it('keeps the status read after the invoice window closed, though an older read answers later', async () => {
+      const { http } = await open(ORIGINAL, OWNER, INVOICE);
+      file(http, 'doc-1');
+      const first = http.expectOne(`${INVOICES}/inv-1`);
+
+      button('Open the invoice')!.click();
+      await settle();
+      const opened = TestBed.inject(Dialog).openDialogs.at(-1)!;
+      (opened.componentInstance as { changed: WritableSignal<boolean> }).changed.set(true);
+      opened.close();
+      await settle();
+      // The invoice window's own read, and the document window's second.
+      const reads = http.match(`${INVOICES}/inv-1`);
+      const checked = detail({
+        checked: { at: '2026-11-17T10:00:00Z', by: { firstName: 'Anna', lastName: 'Neumann' } },
+      } as Partial<InvoiceDetail>);
+      reads.forEach((read) => read.flush(checked));
+      await settle();
+      first.flush(detail());
+      await settle();
+      await settle();
+
+      expect(card()!.querySelector('ui-status')!.textContent?.trim()).toBe('Checked');
+    });
+
+    // As the inbox closes its windows on a sign-out or an organization switch.
+    it('closes the invoice window opened from it when it closes', async () => {
+      const { http } = await open(ORIGINAL, OWNER, INVOICE);
+      file(http, 'doc-1');
+      button('Open the invoice')!.click();
+      await settle();
+      expect(document.querySelector('app-invoice-window')).not.toBeNull();
+
+      TestBed.inject(Dialog).openDialogs[0].close();
+      await settle();
+
+      expect(document.querySelector('app-invoice-window')).toBeNull();
+      expect(TestBed.inject(Dialog).openDialogs).toEqual([]);
+    });
+
     it('still names and opens the invoice when its amount cannot be read', async () => {
       const { http } = await open(ORIGINAL, OWNER, { ...INVOICE, number: null });
       file(http, 'doc-1');
@@ -1823,6 +1882,23 @@ describe('DocumentWindow', () => {
       await settle();
       expect(panel.classList.contains('hidden')).toBe(true);
       expect(status.textContent?.trim()).toBe('');
+    });
+
+    it('says nothing of a copy that ends after the panel closed', async () => {
+      let done!: () => void;
+      clipboard(() => new Promise<void>((resolve) => (done = resolve)));
+      const { trigger, panel } = await openPanel();
+      (document.activeElement as HTMLButtonElement).click();
+      await settle();
+      trigger.click();
+      await settle();
+
+      done();
+      await settle();
+      trigger.click();
+      await settle();
+
+      expect(panel.querySelector('[role="status"]')!.textContent?.trim()).toBe('');
     });
 
     it('selects the checksum to copy by hand where the clipboard is refused', async () => {

@@ -289,8 +289,10 @@ describe('InvoiceWindow', () => {
     return document.getElementById(`head-${group}`) as HTMLButtonElement;
   }
 
+  /** A row's text: a value's button with what is said under it, or a position's line. */
   function row(key: string): string {
-    return text(document.getElementById(`value-${key}`)!);
+    const element = document.getElementById(`value-${key}`)!;
+    return text(element instanceof HTMLButtonElement ? element.parentElement! : element);
   }
 
   // Call C's positions (#451, design canvas version 177): one line each, opened to what they charge for.
@@ -773,7 +775,7 @@ describe('InvoiceWindow', () => {
     await settle();
     expect(row('discountAmount')).toBe(
       // Said once: the mark has no words of its own.
-      'Cash discount amount €30.94 computed: 2 % of 1.546,97 € =',
+      'Cash discount amount €30.94 = computed: 2 % of 1.546,97 €',
     );
     expect(row('method')).toContain('Transfer chosen from: Transfer');
 
@@ -888,7 +890,7 @@ describe('InvoiceWindow', () => {
     head('identity').click();
     await settle();
     expect(row('invoiceDate')).toBe(
-      'Invoice date 16.11.2026 The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026). ◆ 62 % sure, please check',
+      'Invoice date 16.11.2026 ◆ 62 % sure, please check The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026).',
     );
   });
 
@@ -913,7 +915,8 @@ describe('InvoiceWindow', () => {
 
     const dialog = document.querySelector('ui-inform-dialog')!;
     expect(text(dialog)).toContain('What the marks mean');
-    expect(text(dialog)).toContain('The value was found on the document.');
+    expect(text(dialog)).toContain('A double-click, or L on the value, goes there.');
+    expect(text(dialog)).not.toContain('found on the document');
     expect(text(dialog)).toContain('at least 70 % for each value, 85 % on average');
   });
 
@@ -1837,17 +1840,17 @@ describe('InvoiceWindow', () => {
       button('Identity').click();
       await settle();
 
+      // A button that says whether it holds, so Enter and Space do as a click, and it is read out.
+      expect(valueRow('invoiceNumber').getAttribute('aria-pressed')).toBe('false');
       valueRow('invoiceNumber').click();
       await settle();
       expect(marks()).toEqual([{ kind: 'held', left: 'calc(50% - 4px)', top: 'calc(20% - 2px)' }]);
+      expect(valueRow('invoiceNumber').getAttribute('aria-pressed')).toBe('true');
 
       valueRow('invoiceNumber').click();
       await settle();
       expect(marks()).toEqual([]);
-      // The row reached by "to check" holds its place with Enter, as with a click.
-      valueRow('invoiceNumber').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-      await settle();
-      expect(marks().map((mark) => mark.kind)).toEqual(['held']);
+      expect(valueRow('invoiceNumber').getAttribute('aria-pressed')).toBe('false');
     });
 
     it('goes to the place of a value and marks it strongly, from a double-click or L', async () => {
@@ -2030,6 +2033,50 @@ describe('InvoiceWindow', () => {
           .sort(),
       ).toEqual(['1', '2', '3', '4']);
       expect(marks().filter((kind) => kind === 'focus').length).toBe(1);
+    });
+
+    // Another tab would take the form away, and its Save with it (review of #498).
+    it('keeps the tab of the form while a group is edited', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      expect(tab('history').getAttribute('aria-disabled')).toBe('true');
+      expect(tab('values').getAttribute('aria-disabled')).toBeNull();
+      tab('history').click();
+      await settle();
+      tab('values').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      await settle();
+
+      expect(tab('values').getAttribute('aria-selected')).toBe('true');
+      expect(window().querySelector('form#group-identity')).not.toBeNull();
+      expect(button('Save')).toBeDefined();
+    });
+
+    // An invoice read again, here after a save that makes a value to check, keeps the tab shown.
+    it('stays on the tab shown when the invoice read again has a value to check', async () => {
+      const { http } = await editor();
+      expect(tab('values').getAttribute('aria-selected')).toBe('true');
+      button('Edit Identity').click();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
+      pick('WRONGLY_READ');
+      button('Save').click();
+      await settle();
+
+      const changed = detail({ status: 'ACTION_NEEDED' });
+      changed.values = changed.values.map((each) =>
+        each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'] } : each,
+      );
+      http.expectOne({ url: VALUES, method: 'PATCH' }).flush(changed);
+      await settle();
+      await settle();
+
+      expect(text(tab('check'))).toBe('Check ◆ 1');
+      expect(tab('values').getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement?.id).toBe('edit-identity');
     });
 
     it('saves what changed with the reason, and shows who changed it and why', async () => {
