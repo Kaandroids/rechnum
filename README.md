@@ -17,13 +17,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/invoice-window.png" width="860" alt="An invoice beside its document: the positions with their accounts and booking keys, one marked to check, its line highlighted on the page">
+  <img src="docs/media/invoice-window.jpg" width="860" alt="An invoice beside its document: the positions with their accounts and booking keys, one asking for a look, its line highlighted on the page">
 </p>
 
 <table align="center">
   <tr>
-    <td><img src="docs/media/inbox.png" width="420" alt="The inbox: uploaded documents, each with the invoice the analysis made of it"></td>
-    <td><img src="docs/media/invoices.png" width="420" alt="The invoices: sender, number, tax case, due date, amount and status"></td>
+    <td><img src="docs/media/inbox.jpg" width="420" alt="The inbox: uploaded documents, each with the invoice the analysis made of it"></td>
+    <td><img src="docs/media/invoices.jpg" width="420" alt="The invoices: sender, number, tax case, due date, amount and status"></td>
   </tr>
   <tr>
     <td align="center">The inbox</td>
@@ -40,13 +40,16 @@ rechnum turns the documents a business receives into invoices its tax advisor ca
 - **Accounts and organizations:** sign-up, sign-in, password reset; organizations with members, roles and invitations.
 - **Documents:** upload, warnings about possible duplicates, a trash; originals kept in Cloud Storage.
 - **Invoices from documents:** each document is analysed and becomes an invoice that is ready or asks for action. People correct what was read, enter an invoice by hand when the analysis cannot read a document, and mark invoices as checked.
-- **Account assignment:** each position gets an account of the organization's chart of accounts and a DATEV booking key, with the reason and the accounts considered; accounts people chose for similar positions of a supplier are offered again.
+- **Account assignment:** each position gets an account of the organization's chart of accounts and a DATEV booking key, with the reason and the accounts considered; accounts people chose for similar positions of a supplier are offered again. How: [docs/flows/account-assignment.md](docs/flows/account-assignment.md) (ADR 0053, 0054, 0056, 0057).
 - **Audit log:** every change, by a person or the analysis, can be read, checked and exported.
+
+Next: a readable audit log for the bookkeeping entries, conditions for the check that each organization sets (#492), and further checks of recorded invoices in the second pipeline.
 
 ## Highlights
 
 - **AI that explains itself.** Every value the model read carries its confidence, its doubts and its place on the page, which the invoice screen highlights. A value below the organization's thresholds asks a person to act; nothing is decided silently (ADR 0039, 0041).
-- **Rules around the model, not instead of it.** Three model calls are wrapped by deterministic steps: opening the PDF safely, normalising dates, amounts and IBANs, finding each value in the page's text, checking that net, tax and gross add up and that the positions make them, spotting the same invoice uploaded twice and deriving the tax case with its reasons (ADR 0047, 0050, 0052).
+- **Rules around the model, not instead of it.** Three model calls read a document, wrapped by deterministic steps: opening the PDF safely, normalising dates, amounts and IBANs, finding each value in the page's text, checking that net, tax and gross add up and that the positions make them, spotting the same invoice uploaded twice and deriving the tax case with its reasons (ADR 0047, 0050, 0052).
+- **A second pipeline for the bookkeeping.** A recorded invoice's positions are described in a model call, embedded, and matched against the organization's chart of accounts and the accounts people chose before for that supplier; a last model call chooses among those candidates with a reason, and the booking key follows by rule. A choice it is not sure of asks a person, and the invoice cannot be marked as checked before (ADR 0053, 0054, 0056).
 - **Reproducible AI.** Every model call is recorded with its prompt version. Tests and local runs answer from recorded answers for generated sample documents, so CI never calls Google and a prompt change shows its effect as a diff (ADR 0038, 0039).
 - **Tenant isolation in two layers.** One schema, `tenant_id` on every row, enforced by Hibernate and by PostgreSQL row-level security under a role that cannot bypass it; a test fails for any table that is not covered (ADR 0003, 0020).
 - **An audit log that proves itself.** Every change to an organization's data writes a hash-chained entry in the same transaction, and the chain can be checked and exported from the app. Invoice values appear only as salted hashes, so the log proves what was recorded without keeping personal data longer than the document (ADR 0004, 0016, 0027, 0028, 0042).
