@@ -437,14 +437,8 @@ interface Day {
                 <ng-container *ngTemplateOutlet="avatar; context: { $implicit: entry }" />
                 <p [id]="'sentence-' + entry.position" class="min-w-0 flex-1 leading-snug">
                   <span class="font-extrabold">{{ actorName(entry) }}</span>
-                  {{ ' ' }}
-                  @if (said.subject && said.text.includes(said.subject)) {
-                    {{ said.text.slice(0, said.text.indexOf(said.subject))
-                    }}<span class="font-bold">{{ said.subject }}</span
-                    >{{ said.text.slice(said.text.indexOf(said.subject) + said.subject.length) }}
-                  } @else {
-                    {{ said.text }}
-                  }
+                  {{ ' ' }}{{ said.before }}<span class="font-bold">{{ said.subject }}</span
+                  >{{ said.after }}
                   <span class="text-sm whitespace-nowrap text-muted"> · {{ meta(entry) }}</span>
                 </p>
                 <button
@@ -867,7 +861,11 @@ export class AuditLog {
   /** What happened, after the actor's name, with what it is about. */
   protected sentence(entry: AuditLogEntry): Sentence {
     return (
-      bookkeepingSentence(entry, this.locale) ?? { text: this.otherSentence(entry), subject: null }
+      bookkeepingSentence(entry, this.locale) ?? {
+        before: this.otherSentence(entry),
+        subject: null,
+        after: '',
+      }
     );
   }
 

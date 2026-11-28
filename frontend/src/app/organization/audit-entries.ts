@@ -9,11 +9,21 @@ import { fieldName, reasonLabel } from '../invoice/invoice-values';
  */
 export type About = AuditSubject;
 
-/** A sentence after the actor's name, with the thing it is about, which the list sets in bold. */
+/**
+ * A sentence after the actor's name, in its parts around the thing it is about, which the list sets
+ * in bold; none for a sentence about nothing in particular.
+ */
 export interface Sentence {
-  text: string;
+  before: string;
   subject: string | null;
+  after: string;
 }
+
+/**
+ * Where the subject stands in a sentence, wherever its translation puts it: a character no name or
+ * number has, so the sentence is split there and not where the subject's text first occurs.
+ */
+const SUBJECT = '\uE000';
 
 /** What rechnum does by itself with a document someone uploaded. */
 const INTAKE_STEPS = new Set(['document.analysed', 'invoice.created', 'invoice.accounts_assigned']);
@@ -82,39 +92,44 @@ export function bookkeepingSentence(entry: AuditLogEntry, locale: string): Sente
   // Gone with its document: named as such, where its sender and number would stand.
   const invoice =
     invoiceTitle(aboutOf(entry)) ?? $localize`:an invoice no longer there:(deleted since)`;
-  const of = (text: string, subject: string): Sentence => ({ text, subject });
+  const of = (text: string, subject: string): Sentence => {
+    const [before, after] = text.split(SUBJECT);
+    return after === undefined
+      ? { before: text, subject: null, after: '' }
+      : { before, subject, after };
+  };
   switch (entry.action) {
     case 'document.uploaded':
       return entry.newValue?.['duplicateOf']
         ? of(
-            $localize`uploaded ${document}:document:, possibly a copy of an earlier upload.`,
+            $localize`uploaded ${SUBJECT}:document:, possibly a copy of an earlier upload.`,
             document,
           )
-        : of($localize`uploaded ${document}:document:.`, document);
+        : of($localize`uploaded ${SUBJECT}:document:.`, document);
     case 'document.analysed':
-      return of($localize`read ${document}:document:.`, document);
+      return of($localize`read ${SUBJECT}:document:.`, document);
     case 'document.kept':
-      return of($localize`kept ${document}:document: as a document of its own.`, document);
+      return of($localize`kept ${SUBJECT}:document: as a document of its own.`, document);
     case 'document.discarded':
-      return of($localize`put ${document}:document: in the trash.`, document);
+      return of($localize`put ${SUBJECT}:document: in the trash.`, document);
     case 'document.restored':
-      return of($localize`restored ${document}:document: from the trash.`, document);
+      return of($localize`restored ${SUBJECT}:document: from the trash.`, document);
     case 'document.deleted':
-      return of($localize`deleted ${document}:document: for good.`, document);
+      return of($localize`deleted ${SUBJECT}:document: for good.`, document);
     case 'document.doubt_cleared':
       return of(
-        $localize`cleared the note on ${document}:document:, as the original was deleted.`,
+        $localize`cleared the note on ${SUBJECT}:document:, as the original was deleted.`,
         document,
       );
     case 'document.analysis_retried':
-      return of($localize`had ${document}:document: read again.`, document);
+      return of($localize`had ${SUBJECT}:document: read again.`, document);
     case 'document.taken_as_invoice':
-      return of($localize`took ${document}:document: as an invoice.`, document);
+      return of($localize`took ${SUBJECT}:document: as an invoice.`, document);
     case 'invoice.created':
-      return of($localize`made the invoice ${invoice}:invoice:.`, invoice);
+      return of($localize`made the invoice ${SUBJECT}:invoice:.`, invoice);
     case 'invoice.analysed_again':
       return of(
-        $localize`updated the invoice ${invoice}:invoice: after reading it again.`,
+        $localize`updated the invoice ${SUBJECT}:invoice: after reading it again.`,
         invoice,
       );
     case 'invoice.values_changed': {
@@ -122,37 +137,37 @@ export function bookkeepingSentence(entry: AuditLogEntry, locale: string): Sente
       const fields = Array.isArray(changed) ? changed.map(String) : [];
       if (fields.length === 1) {
         return of(
-          $localize`changed ${fieldName(fields[0], locale)}:field: of the invoice ${invoice}:invoice:.`,
+          $localize`changed ${fieldName(fields[0], locale)}:field: of the invoice ${SUBJECT}:invoice:.`,
           invoice,
         );
       }
       return of(
-        $localize`changed ${fields.length}:count: values of the invoice ${invoice}:invoice:.`,
+        $localize`changed ${fields.length}:count: values of the invoice ${SUBJECT}:invoice:.`,
         invoice,
       );
     }
     case 'invoice.accounts_assigned':
-      return of($localize`assigned accounts to the positions of ${invoice}:invoice:.`, invoice);
+      return of($localize`assigned accounts to the positions of ${SUBJECT}:invoice:.`, invoice);
     case 'invoice.account_chosen': {
       const { places, keysOnly } = changedPositions(entry);
       if (places.length === 1) {
         const position = places[0] + 1;
         return keysOnly
           ? of(
-              $localize`chose the booking key of position ${position}:position: of ${invoice}:invoice:.`,
+              $localize`chose the booking key of position ${position}:position: of ${SUBJECT}:invoice:.`,
               invoice,
             )
           : of(
-              $localize`chose the account of position ${position}:position: of ${invoice}:invoice:.`,
+              $localize`chose the account of position ${position}:position: of ${SUBJECT}:invoice:.`,
               invoice,
             );
       }
-      return of($localize`chose accounts of the positions of ${invoice}:invoice:.`, invoice);
+      return of($localize`chose accounts of the positions of ${SUBJECT}:invoice:.`, invoice);
     }
     case 'invoice.checked':
-      return of($localize`marked the invoice ${invoice}:invoice: as checked.`, invoice);
+      return of($localize`marked the invoice ${SUBJECT}:invoice: as checked.`, invoice);
     case 'invoice.check_withdrawn':
-      return of($localize`took back the check of the invoice ${invoice}:invoice:.`, invoice);
+      return of($localize`took back the check of the invoice ${SUBJECT}:invoice:.`, invoice);
     default:
       return null;
   }
