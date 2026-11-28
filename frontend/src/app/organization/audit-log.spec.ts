@@ -488,6 +488,12 @@ describe('AuditLog', () => {
       await settle(fixture);
 
       const panel = (fixture.nativeElement as HTMLElement).querySelector('#details-5')!;
+      // The chevron turns, unless motion is reduced.
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          'button[aria-describedby="sentence-5"] ui-icon',
+        )!.className,
+      ).toContain('motion-reduce:transition-none');
       expect(
         Array.from(panel.querySelectorAll('ul li')).map((item) => item.textContent?.trim()),
       ).toEqual([
