@@ -354,9 +354,7 @@ interface Day {
                               <span class="font-bold">{{ uploads(line) }} documents</span
                               >.</ng-container
                             >
-                            <span class="text-sm whitespace-nowrap text-muted">
-                              · {{ bundleMeta(line) }}</span
-                            >
+                            <span class="text-sm text-muted"> · {{ bundleMeta(line) }}</span>
                           </p>
                           <!-- None with the person filter on: rechnum's own steps are left out then. -->
                           @let steps = bundleSteps(line.entries);
@@ -437,7 +435,7 @@ interface Day {
                   <span class="font-extrabold">{{ actorName(entry) }}</span>
                   {{ ' ' }}{{ said.before }}<span class="font-bold">{{ said.subject }}</span
                   >{{ said.after }}
-                  <span class="text-sm whitespace-nowrap text-muted"> · {{ meta(entry) }}</span>
+                  <span class="text-sm text-muted"> · {{ meta(entry) }}</span>
                 </p>
                 <button
                   uiButton="icon"
@@ -827,7 +825,7 @@ export class AuditLog {
    * the role the actor had when it happened, not today's.
    */
   protected meta(entry: AuditLogEntry): string {
-    const number = $localize`no. ${entry.position}:position:`;
+    const number = unbroken($localize`no. ${entry.position}:position:`);
     if (bySystem(entry)) {
       return `${$localize`:done by rechnum itself:automatically`} · ${number}`;
     }
@@ -846,7 +844,9 @@ export class AuditLog {
   /** The role of who uploaded them, and the numbers of the entries the line holds. */
   protected bundleMeta(line: Line & { kind: 'bundle' }): string {
     const numbers = line.entries.map((entry) => entry.position);
-    const range = $localize`no. ${Math.min(...numbers)}:first:–${Math.max(...numbers)}:last:`;
+    const range = unbroken(
+      $localize`no. ${Math.min(...numbers)}:first:–${Math.max(...numbers)}:last:`,
+    );
     return line.upload.actorRole
       ? `${roleLabel(line.upload.actorRole as Member.RoleEnum)} · ${range}`
       : range;
@@ -1347,6 +1347,14 @@ export class AuditLog {
   private outdated(version: number): boolean {
     return this.destroyRef.destroyed || version !== this.version;
   }
+}
+
+/**
+ * An entry's number kept on one line: the meta around it wraps on a narrow screen (WCAG 1.4.10),
+ * "no." and its number stay together.
+ */
+function unbroken(text: string): string {
+  return text.replaceAll(' ', '\u00A0');
 }
 
 /** The start of the period in the user's time zone, or none for all entries. */
