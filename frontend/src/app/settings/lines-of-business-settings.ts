@@ -339,9 +339,7 @@ export class LinesOfBusinessSettings {
     this.changed($localize`${this.name(line)}:line: added.`);
   }
 
-  protected name(line: Line): string {
-    return lineName(line);
-  }
+  protected readonly name = lineName;
 
   protected removeLabel(own: string): string {
     return $localize`Remove ${own}:line:`;
