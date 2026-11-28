@@ -1,6 +1,7 @@
 import { AuditLogEntry } from '../api';
 import {
   bookkeepingSentence,
+  Sentence,
   bundleSteps,
   invoiceTitle,
   lines,
@@ -21,11 +22,16 @@ function entry(action: string, details: Partial<AuditLogEntry> = {}): AuditLogEn
 }
 
 const FILE = { newValue: { fileName: 'a.pdf' } };
+
+/** The sentence as it reads, subject and all. */
+function read(said: Sentence | null): string | undefined {
+  return said ? said.before + (said.subject ?? '') + said.after : undefined;
+}
 const SYSTEM = { actor: undefined, actorRole: null };
 
 describe('audit entries', () => {
   it('words each step on a document, by the file name it recorded', () => {
-    const said = (action: string) => bookkeepingSentence(entry(action, FILE), 'en-US')?.text;
+    const said = (action: string) => read(bookkeepingSentence(entry(action, FILE), 'en-US'));
     expect(said('document.kept')).toBe('kept “a.pdf” as a document of its own.');
     expect(said('document.discarded')).toBe('put “a.pdf” in the trash.');
     expect(said('document.restored')).toBe('restored “a.pdf” from the trash.');
@@ -35,7 +41,7 @@ describe('audit entries', () => {
     expect(said('document.analysis_retried')).toBe('had “a.pdf” read again.');
     expect(said('document.taken_as_invoice')).toBe('took “a.pdf” as an invoice.');
     // Neither the entry nor the backend knows its name any more.
-    expect(bookkeepingSentence(entry('document.analysed'), 'en-US')?.text).toBe(
+    expect(read(bookkeepingSentence(entry('document.analysed'), 'en-US'))).toBe(
       'read a deleted document.',
     );
     expect(bookkeepingSentence(entry('member.left'), 'en-US')).toBeNull();
@@ -47,9 +53,27 @@ describe('audit entries', () => {
     expect(invoiceTitle({ invoiceId: 'i', sender: 'Kaiser' })).toBe('Kaiser');
     expect(invoiceTitle({ invoiceId: 'i' })).toBe('an invoice without a number');
     expect(
-      bookkeepingSentence(entry('invoice.analysed_again', { about: { invoiceId: 'i' } }), 'en-US')
-        ?.text,
+      read(
+        bookkeepingSentence(
+          entry('invoice.analysed_again', { about: { invoiceId: 'i' } }),
+          'en-US',
+        ),
+      ),
     ).toBe('updated the invoice an invoice without a number after reading it again.');
+  });
+
+  // The invoice's number is the position's: the subject is where the sentence puts the invoice.
+  it('sets apart the subject where it stands, not where its text first occurs', () => {
+    const chosen = entry('invoice.account_chosen', {
+      about: { invoiceId: 'i', number: '1' },
+      oldValue: { '0': { account: '4930' } },
+      newValue: { '0': { account: '3400' } },
+    });
+    expect(bookkeepingSentence(chosen, 'en-US')).toEqual({
+      before: 'chose the account of position 1 of ',
+      subject: '1',
+      after: '.',
+    });
   });
 
   it('says accounts were chosen for several positions at once', () => {
@@ -57,7 +81,7 @@ describe('audit entries', () => {
       oldValue: { '0': { account: '1' }, '1': { account: '2' } },
       newValue: { '0': { account: '3' }, '1': { account: '4' } },
     });
-    expect(bookkeepingSentence(chosen, 'en-US')?.text).toBe(
+    expect(read(bookkeepingSentence(chosen, 'en-US'))).toBe(
       'chose accounts of the positions of (deleted since).',
     );
     expect(statements(chosen, 'en-US')).toEqual([

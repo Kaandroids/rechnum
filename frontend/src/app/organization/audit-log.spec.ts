@@ -340,6 +340,9 @@ describe('AuditLog', () => {
       expect(element.querySelector('#sentence-9 .font-bold')?.textContent).toBe(
         'Kaiser Bürobedarf GmbH · RE-2026-11-4711',
       );
+      expect(
+        element.querySelector('#sentence-6 .font-bold')?.previousSibling?.textContent?.trim(),
+      ).toBe('chose the account of position 1 of');
       expect(element.querySelector('#entry-9')!.className).toContain('shadow-');
       expect(element.querySelector('#entry-8')!.className).not.toContain('shadow-');
       expect(text(fixture)).not.toContain('Someone without an account');
