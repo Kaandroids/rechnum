@@ -37,11 +37,18 @@ import {
   UiMenuTrigger,
   UiSearchField,
   UiStatus,
+  UiTag,
   UiToast,
 } from '../ui';
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { AccountDialog, AccountDialogData, AccountTextsGiven } from './account-dialog';
-import { categoryApplies, categoryLabel, categoryTone, standardName } from './chart-format';
+import {
+  categoryApplies,
+  categoryLabel,
+  categoryTone,
+  copyName,
+  standardName,
+} from './chart-format';
 import { copyFailure } from './charts';
 import { CopyNameDialog, CopyNameData } from './copy-name-dialog';
 
@@ -71,6 +78,7 @@ type Filter = string;
     UiMenuTrigger,
     UiSearchField,
     UiStatus,
+    UiTag,
     UiToast,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -163,8 +171,7 @@ type Filter = string;
             i18n-label
             data-part="category-filter"
             [choices]="categoryChoices()"
-            [value]="selected()"
-            (valueChange)="selected.set($any($event))"
+            [(value)]="selected"
           />
         </ui-filter-menu>
         @if (selected() !== 'ALL') {
@@ -180,6 +187,8 @@ type Filter = string;
           <span class="w-12 shrink-0" i18n>Number</span>
           <span class="flex-1" i18n="the column of the accounts' names|">Designation</span>
           <span class="w-40 shrink-0" i18n>Category</span>
+          <!-- Where each line has the mark that opens it. -->
+          <span class="w-4 shrink-0"></span>
         </div>
         <ul class="flex flex-col" aria-label="Accounts" i18n-aria-label>
           @for (account of shown(); track account.number) {
@@ -210,11 +219,9 @@ type Filter = string;
                     >
                     <span class="flex flex-wrap gap-1.5">
                       <!-- Where the category has no column of its own, as on a phone. -->
-                      <span
-                        class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-bold md:hidden"
-                        [class]="categoryTone(account.category)"
-                        >{{ categoryLabel(account.category) }}</span
-                      >
+                      <ui-tag class="md:hidden" [tone]="categoryTone(account.category)">{{
+                        categoryLabel(account.category)
+                      }}</ui-tag>
                       @if (account.automatic) {
                         <ui-status i18n>Automatic</ui-status>
                       }
@@ -230,11 +237,9 @@ type Filter = string;
                     </span>
                   </span>
                   <span class="hidden w-40 shrink-0 md:inline">
-                    <span
-                      class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-bold"
-                      [class]="categoryTone(account.category)"
-                      >{{ categoryLabel(account.category) }}</span
-                    >
+                    <ui-tag [tone]="categoryTone(account.category)">{{
+                      categoryLabel(account.category)
+                    }}</ui-tag>
                   </span>
                   <ui-icon
                     name="expand"
@@ -677,7 +682,7 @@ export class ChartView {
     this.openName({
       mode: 'copy',
       of,
-      name: $localize`${of}:chart: – copy`,
+      name: copyName(of),
       save: async (name) => {
         try {
           const copy = await firstValueFrom(

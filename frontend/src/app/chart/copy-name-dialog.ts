@@ -1,6 +1,15 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ROUND_OVERLAY, UiAlert, UiButton, UiFormField, UiIcon, UiInput } from '../ui';
+import {
+  ROUND_OVERLAY,
+  UiAlert,
+  UiButton,
+  UiChoiceGroup,
+  UiFormField,
+  UiIcon,
+  UiInput,
+} from '../ui';
+import { copyName } from './chart-format';
 
 export interface CopyNameData {
   /** A copy of a chart, by its name, or a new name for a copy. */
@@ -20,7 +29,7 @@ export interface CopyNameData {
  */
 @Component({
   selector: 'app-copy-name-dialog',
-  imports: [UiAlert, UiButton, UiFormField, UiIcon, UiInput],
+  imports: [UiAlert, UiButton, UiChoiceGroup, UiFormField, UiIcon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
@@ -51,35 +60,14 @@ export interface CopyNameData {
         @if (failure(); as failure) {
           <ui-alert>{{ failure }}</ui-alert>
         }
-        @if (data.standards; as standards) {
-          <fieldset class="flex flex-col gap-2">
-            <legend class="mb-2 text-sm font-bold" i18n>Which chart do you copy?</legend>
-            @for (standard of standards; track standard.chart) {
-              <label
-                class="flex items-center gap-3 rounded-md border px-4 py-3"
-                [class.border-ink]="chosen() === standard.chart"
-                [class.border-line]="chosen() !== standard.chart"
-                [class.cursor-pointer]="standard.offered"
-                [class.bg-ground]="!standard.offered"
-              >
-                <input
-                  type="radio"
-                  name="standard"
-                  class="accent-ink"
-                  [value]="standard.chart"
-                  [checked]="chosen() === standard.chart"
-                  [disabled]="!standard.offered"
-                  (change)="choose(standard)"
-                />
-                <span class="flex-1 font-bold" [class.text-muted]="!standard.offered">{{
-                  standard.name
-                }}</span>
-                @if (!standard.offered) {
-                  <span class="text-xs font-bold text-muted" i18n>Coming soon</span>
-                }
-              </label>
-            }
-          </fieldset>
+        @if (standardChoices(); as choices) {
+          <ui-choice-group
+            label="Which chart do you copy?"
+            i18n-label
+            [choices]="choices"
+            [value]="chosen() ?? ''"
+            (valueChange)="choose($event)"
+          />
         }
         <ui-form-field label="Name" i18n-label [required]="true" [error]="error()">
           <input
@@ -129,12 +117,26 @@ export class CopyNameDialog {
   );
 
   /** Another standard: the name follows it while the person has not given one of their own. */
-  protected choose(standard: { chart: string; name: string }): void {
-    const before = this.data.standards?.find((each) => each.chart === this.chosen());
-    if (before && this.name() === $localize`${before.name}:chart: – copy`) {
-      this.name.set($localize`${standard.name}:chart: – copy`);
+  /** The standards as choices; one not offered yet is shown, not to be picked. */
+  protected readonly standardChoices = computed(() =>
+    this.data.standards?.map((standard) => ({
+      value: standard.chart,
+      label: standard.name,
+      disabled: !standard.offered,
+      hint: standard.offered ? undefined : $localize`Coming soon`,
+    })),
+  );
+
+  /** Another standard: the name follows it while it is the one proposed, not one of a person's own. */
+  protected choose(chart: string): void {
+    // Called from the standards' choices only, so each is one of them.
+    const nameOf = (each: string) =>
+      this.data.standards!.find((standard) => standard.chart === each)!.name;
+    const before = this.chosen();
+    if (before && this.name() === copyName(nameOf(before))) {
+      this.name.set(copyName(nameOf(chart)));
     }
-    this.chosen.set(standard.chart);
+    this.chosen.set(chart);
   }
 
   protected async submit(): Promise<void> {

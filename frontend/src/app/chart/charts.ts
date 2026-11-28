@@ -20,7 +20,7 @@ import { Organizations } from '../organization/organizations';
 import { ROUND_OVERLAY_PANE, UiAlert, UiButton, UiHeading, UiIcon, UiStatus } from '../ui';
 import { FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
 import { CopyNameDialog, CopyNameData } from './copy-name-dialog';
-import { standardName } from './chart-format';
+import { copyName, standardName } from './chart-format';
 
 /**
  * The charts of accounts (#457, ADR 0055, design canvas version 182, "Kontenrahmen · eigene Seite"): rechnum's
@@ -43,7 +43,7 @@ import { standardName } from './chart-format';
           rechnum's standards; copy one to adapt accounts.
         </p>
       </div>
-      @if (canEdit() && charts()) {
+      @if (canEdit() && offersOne()) {
         <button id="copy-chart" uiButton type="button" class="shrink-0" (click)="copy()">
           <ui-icon name="add" [size]="16" />
           <ng-container i18n>Copy a chart</ng-container>
@@ -86,7 +86,7 @@ import { standardName } from './chart-format';
                     <ui-icon name="chart" [size]="20" />
                   </span>
                   <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <strong class="font-bold">{{ name(standard.chart) }}</strong>
+                    <strong class="font-bold wrap-anywhere">{{ name(standard.chart) }}</strong>
                     <span class="text-sm text-muted">{{
                       describe(standard.chart, standard.accounts)
                     }}</span>
@@ -185,6 +185,10 @@ export class Charts {
   protected readonly chartInUse = signal<OrganizationChart | null>(null);
   protected readonly failed = signal(false);
   protected readonly name = standardName;
+  /** A standard can be copied: one at least is offered. */
+  protected readonly offersOne = computed(
+    () => this.charts()?.standards.some((standard) => standard.offered) ?? false,
+  );
   protected readonly rowOutline = FOCUS_OUTLINE_INSET;
 
   constructor() {
@@ -268,7 +272,7 @@ export class Charts {
     const data: CopyNameData = {
       mode: 'copy',
       of: first.name,
-      name: $localize`${first.name}:chart: – copy`,
+      name: copyName(first.name),
       standards,
       save: async (given, chart) => {
         try {
