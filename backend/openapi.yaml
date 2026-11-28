@@ -2184,11 +2184,14 @@ components:
       properties:
         account:
           type: string
+        earlier:
+          type: boolean
         similarity:
           type: integer
           format: int32
       required:
       - account
+      - earlier
       - similarity
     Category:
       type: object
