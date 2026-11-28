@@ -70,19 +70,32 @@ function quoted(name: string): string {
   return $localize`“${name}:name:”`;
 }
 
-/** The positions whose account or key an entry changed, by their number on the invoice. */
-function changedPositions(entry: AuditLogEntry): { places: number[]; keysOnly: boolean } {
+/**
+ * The positions an entry recorded, by their number on the invoice: those whose account or booking
+ * key it changed, and those a person confirmed, keeping both as they were. Other recorded fields,
+ * such as the analysis's confidence or who chose, say nothing of what is booked.
+ */
+function positions(entry: AuditLogEntry): {
+  changed: number[];
+  confirmed: number[];
+  keysOnly: boolean;
+} {
   const before = (entry.oldValue ?? {}) as Record<string, Record<string, unknown> | undefined>;
   const after = (entry.newValue ?? {}) as Record<string, Record<string, unknown> | undefined>;
   const places = [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter((place) => /^\d+$/.test(place))
-    .filter((place) => JSON.stringify(before[place]) !== JSON.stringify(after[place]))
-    .map(Number)
-    .sort((a, b) => a - b);
-  const keysOnly = places.every(
-    (place) => before[place]?.['account'] === after[place]?.['account'],
+    .sort((a, b) => Number(a) - Number(b));
+  const same = (place: string, part: string) => before[place]?.[part] === after[place]?.[part];
+  const changed = places.filter((place) => !same(place, 'account') || !same(place, 'bookingKey'));
+  const confirmed = places.filter(
+    (place) =>
+      !changed.includes(place) && JSON.stringify(before[place]) !== JSON.stringify(after[place]),
   );
-  return { places, keysOnly };
+  return {
+    changed: changed.map(Number),
+    confirmed: confirmed.map(Number),
+    keysOnly: changed.every((place) => same(place, 'account')),
+  };
 }
 
 /** What a document or invoice entry says happened; null for the others, which the page words itself. */
@@ -149,9 +162,15 @@ export function bookkeepingSentence(entry: AuditLogEntry, locale: string): Sente
     case 'invoice.accounts_assigned':
       return of($localize`assigned accounts to the positions of ${SUBJECT}:invoice:.`, invoice);
     case 'invoice.account_chosen': {
-      const { places, keysOnly } = changedPositions(entry);
-      if (places.length === 1) {
-        const position = places[0] + 1;
+      const { changed, confirmed, keysOnly } = positions(entry);
+      if (changed.length === 0 && confirmed.length === 1) {
+        return of(
+          $localize`confirmed the account of position ${confirmed[0] + 1}:position: of ${SUBJECT}:invoice:.`,
+          invoice,
+        );
+      }
+      if (changed.length === 1 && confirmed.length === 0) {
+        const position = changed[0] + 1;
         return keysOnly
           ? of(
               $localize`chose the booking key of position ${position}:position: of ${SUBJECT}:invoice:.`,
@@ -326,20 +345,30 @@ export function statements(entry: AuditLogEntry, locale: string): string[] {
         ? [$localize`Status of the invoice: ${statusText(after['status'])}:status:`]
         : [];
     case 'invoice.account_chosen':
-    case 'invoice.accounts_assigned':
-      return changedPositions(entry).places.map((place) => {
-        const was = (before[String(place)] ?? {}) as Record<string, unknown>;
-        const is = (after[String(place)] ?? {}) as Record<string, unknown>;
-        const account =
-          was['account'] === is['account']
-            ? $localize`account ${text(is['account'])}:account: unchanged`
-            : $localize`account ${text(was['account'])}:before: → ${text(is['account'])}:after:`;
-        const key =
-          was['bookingKey'] === is['bookingKey']
-            ? null
-            : $localize`booking key ${text(was['bookingKey'])}:before: → ${text(is['bookingKey'])}:after:`;
-        return `${$localize`Position ${place + 1}:position:`}: ${[account, key].filter((part) => part).join(', ')}`;
-      });
+    case 'invoice.accounts_assigned': {
+      const { changed, confirmed } = positions(entry);
+      // A run of the analysis records every position; only what it booked differently is news.
+      const kept = entry.action === 'invoice.account_chosen' ? confirmed : [];
+      return [...changed, ...kept]
+        .sort((a, b) => a - b)
+        .map((place) => {
+          const was = (before[String(place)] ?? {}) as Record<string, unknown>;
+          const is = (after[String(place)] ?? {}) as Record<string, unknown>;
+          const position = $localize`Position ${place + 1}:position:`;
+          if (kept.includes(place)) {
+            return `${position}: ${$localize`account ${text(is['account'])}:account: and booking key ${text(is['bookingKey'])}:key: confirmed`}`;
+          }
+          const account =
+            was['account'] === is['account']
+              ? $localize`account ${text(is['account'])}:account: unchanged`
+              : $localize`account ${text(was['account'])}:before: → ${text(is['account'])}:after:`;
+          const key =
+            was['bookingKey'] === is['bookingKey']
+              ? null
+              : $localize`booking key ${text(was['bookingKey'])}:before: → ${text(is['bookingKey'])}:after:`;
+          return `${position}: ${[account, key].filter((part) => part).join(', ')}`;
+        });
+    }
     default:
       return [];
   }
