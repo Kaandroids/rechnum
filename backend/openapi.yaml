@@ -282,7 +282,7 @@ paths:
           type:
           - string
           - "null"
-          pattern: "[a-z_]{1,40}"
+          pattern: "[a-z_]{1,40}(,[a-z_]{1,40}){0,9}"
       - in: query
         name: actor
         required: false
@@ -357,7 +357,7 @@ paths:
           type:
           - string
           - "null"
-          pattern: "[a-z_]{1,40}"
+          pattern: "[a-z_]{1,40}(,[a-z_]{1,40}){0,9}"
       - in: query
         name: actor
         required: false
@@ -2117,6 +2117,11 @@ components:
     AuditLogEntry:
       type: object
       properties:
+        about:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/AuditSubject"
         action:
           type: string
         actor:
@@ -2179,6 +2184,31 @@ components:
           format: int64
       required:
       - entries
+    AuditSubject:
+      type: object
+      properties:
+        documentId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        fileName:
+          type:
+          - string
+          - "null"
+        invoiceId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        number:
+          type:
+          - string
+          - "null"
+        sender:
+          type:
+          - string
+          - "null"
     Candidate:
       type: object
       properties:

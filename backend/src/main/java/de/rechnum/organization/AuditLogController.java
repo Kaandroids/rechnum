@@ -43,12 +43,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/organizations/current")
 class AuditLogController {
 
+    // The target types of the entries the module owning invoices and documents names (ADR 0059).
+    private static final String INVOICE = "invoice";
+    private static final String DOCUMENT = "document";
+
     // The organizations are German: the day of the file name is theirs.
     private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
+
+    // One area or several, comma-separated, such as a page's tab that shows the settings (organization, analysis,
+    // audit_log) together; ten at most, more than the log has.
+    private static final String AREAS = "[a-z_]{1,40}(,[a-z_]{1,40}){0,9}";
 
     private final AuditEntries entries;
     private final Accounts accounts;
     private final CurrentOrganization currentOrganization;
+    private final AuditSubjects subjects;
     private final RateLimiter rateLimiter;
     private final Clock clock;
 
@@ -56,23 +65,26 @@ class AuditLogController {
             AuditEntries entries,
             Accounts accounts,
             CurrentOrganization currentOrganization,
+            AuditSubjects subjects,
             RateLimiter rateLimiter,
             Clock clock) {
         this.entries = entries;
         this.accounts = accounts;
         this.currentOrganization = currentOrganization;
+        this.subjects = subjects;
         this.rateLimiter = rateLimiter;
         this.clock = clock;
     }
 
     /**
      * Newest first; pass {@code next} of a page as {@code before} for the one after it. The area is the part of the
-     * action before the dot, such as {@code member}.
+     * action before the dot, such as {@code member}; several are given comma-separated, and an entry in any of them is
+     * read.
      */
     @GetMapping("/audit-log")
     @RequiresPermission(Permission.VIEW_AUDIT_LOG)
     AuditLogPage listAuditLog(
-            @RequestParam(required = false) @Nullable @Pattern(regexp = "[a-z_]{1,40}") String area,
+            @RequestParam(required = false) @Nullable @Pattern(regexp = AREAS) String area,
             @RequestParam(required = false) @Nullable UUID actor,
             @RequestParam(required = false) @Nullable Instant from,
             @RequestParam(required = false) @Nullable Instant until,
@@ -83,10 +95,12 @@ class AuditLogController {
             return new AuditLogPage(List.of(), null);
         }
         // One more than asked tells whether another page follows.
-        var found =
-                entries.page(currentOrganization.get().id(), new Filter(area, actor, from, until), before, size + 1);
+        var organization = currentOrganization.get();
+        var found = entries.page(organization.id(), new Filter(areas(area), actor, from, until), before, size + 1);
         var page = found.subList(0, Math.min(size, found.size()));
         var people = new HashSet<UUID>();
+        var invoices = new HashSet<UUID>();
+        var documents = new HashSet<UUID>();
         page.forEach(entry -> {
             if (entry.actorId() != null) {
                 people.add(entry.actorId());
@@ -94,12 +108,42 @@ class AuditLogController {
             if (isMember(entry)) {
                 people.add(entry.targetId());
             }
+            if (isAbout(entry, INVOICE)) {
+                invoices.add(entry.targetId());
+            }
+            if (isAbout(entry, DOCUMENT)) {
+                documents.add(entry.targetId());
+            }
         });
         // Asked once per page: an account missing here was deleted (ADR 0017).
         var existing = accounts.profilesOf(people);
+        // What an invoice or a document entry is about, named as it is now and never stored in the log (ADR 0059);
+        // gone with a document deleted for good. Only for readers who may see invoices and documents themselves: the
+        // log as a whole does not open them (ADR 0024).
+        var mayViewDocuments = organization.permissions().contains(Permission.VIEW_DOCUMENTS);
+        var aboutInvoices = mayViewDocuments
+                ? subjects.ofInvoices(organization.id(), invoices)
+                : Map.<UUID, AuditSubjects.Subject>of();
+        var aboutDocuments = mayViewDocuments
+                ? subjects.ofDocuments(organization.id(), documents)
+                : Map.<UUID, AuditSubjects.Subject>of();
         return new AuditLogPage(
-                page.stream().map(entry -> AuditLogEntry.of(entry, existing)).toList(),
+                page.stream()
+                        .map(entry -> AuditLogEntry.of(entry, existing, about(entry, aboutInvoices, aboutDocuments)))
+                        .toList(),
                 found.size() > size ? page.getLast().position() : null);
+    }
+
+    private static AuditSubjects.@Nullable Subject about(
+            Entry entry, Map<UUID, AuditSubjects.Subject> invoices, Map<UUID, AuditSubjects.Subject> documents) {
+        if (isAbout(entry, INVOICE)) {
+            return invoices.get(entry.targetId());
+        }
+        return isAbout(entry, DOCUMENT) ? documents.get(entry.targetId()) : null;
+    }
+
+    private static List<String> areas(@Nullable String area) {
+        return area == null ? List.of() : List.of(area.split(","));
     }
 
     /**
@@ -112,7 +156,7 @@ class AuditLogController {
             content = @Content(mediaType = "text/csv", schema = @Schema(type = "string", format = "binary")))
     @RequiresPermission(Permission.VIEW_AUDIT_LOG)
     ResponseEntity<byte[]> exportAuditLog(
-            @RequestParam(required = false) @Nullable @Pattern(regexp = "[a-z_]{1,40}") String area,
+            @RequestParam(required = false) @Nullable @Pattern(regexp = AREAS) String area,
             @RequestParam(required = false) @Nullable UUID actor,
             @RequestParam(required = false) @Nullable Instant from,
             @RequestParam(required = false) @Nullable Instant until,
@@ -124,7 +168,7 @@ class AuditLogController {
                 AuditLogRateLimits.EXPORT_PER_ORGANIZATION, organization.id().toString());
         var export = entries.export(
                 organization.id(),
-                new Filter(area, actor, from, until),
+                new Filter(areas(area), actor, from, until),
                 userId,
                 organization.role().name());
         return ResponseEntity.ok()
@@ -164,7 +208,11 @@ class AuditLogController {
     }
 
     private static boolean isMember(Entry entry) {
-        return "member".equals(entry.targetType()) && entry.targetId() != null;
+        return isAbout(entry, "member");
+    }
+
+    private static boolean isAbout(Entry entry, String targetType) {
+        return targetType.equals(entry.targetType()) && entry.targetId() != null;
     }
 
     /**
@@ -204,6 +252,8 @@ class AuditLogController {
      * @param targetId null for a deleted account, which is not to be told apart from others by its id
      * @param subject the member the entry is about, for member entries; without name or address in entries written
      *     before those were kept
+     * @param about the invoice or document the entry is about, as it is now (ADR 0059); null for other entries, once it
+     *     is gone, or for a reader who may not see documents
      */
     record AuditLogEntry(
             long position,
@@ -220,11 +270,12 @@ class AuditLogController {
             UUID targetId,
 
             @Schema(types = {"object", "null"}) @Nullable Person subject,
+            @Schema(types = {"object", "null"}) AuditSubjects.@Nullable Subject about,
             @Schema(types = {"object", "null"}) @Nullable Map<String, Object> oldValue,
             @Schema(types = {"object", "null"}) @Nullable Map<String, Object> newValue,
             String hash) {
 
-        static AuditLogEntry of(Entry entry, Map<UUID, Profile> existing) {
+        static AuditLogEntry of(Entry entry, Map<UUID, Profile> existing, AuditSubjects.@Nullable Subject about) {
             var actor = entry.actorId() == null
                     ? null
                     : existing.containsKey(entry.actorId())
@@ -261,6 +312,7 @@ class AuditLogController {
                     entry.targetType(),
                     targetId,
                     subject,
+                    about,
                     entry.oldValue(),
                     entry.newValue(),
                     entry.hash());
