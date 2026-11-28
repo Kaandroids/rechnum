@@ -2753,6 +2753,8 @@ describe('InvoiceWindow', () => {
     });
 
     it('lists what people did, the latest first, with who, when and why', async () => {
+      // In the time zone the app shows times in, not the machine's.
+      TestBed.overrideProvider(DATE_PIPE_DEFAULT_OPTIONS, { useValue: { timezone: 'UTC' } });
       const { http } = await open();
       await loaded(
         http,
@@ -2796,12 +2798,12 @@ describe('InvoiceWindow', () => {
       expect(
         Array.from(window().querySelectorAll('[role=tabpanel] li')).map((each) => text(each)),
       ).toEqual([
-        'Marked as checked a deleted account · 11/26/26, 11:00 AM',
-        'Position 2 changed a deleted account · 11/25/26, 11:00 AM · Lieferschein geprüft',
-        'Identity · Invoice number changed Ben Kraus · 11/24/26, 11:00 AM · Wrongly read',
-        'Sender · Name entered by hand Ben Kraus · 11/23/26, 11:00 AM',
+        'Marked as checked a deleted account · 11/26/26, 10:00 AM',
+        'Position 2 changed a deleted account · 11/25/26, 10:00 AM · Lieferschein geprüft',
+        'Identity · Invoice number changed Ben Kraus · 11/24/26, 10:00 AM · Wrongly read',
+        'Sender · Name entered by hand Ben Kraus · 11/23/26, 10:00 AM',
         // A field the window no longer shows keeps its own name.
-        'notes.internal changed Ben Kraus · 11/22/26, 11:00 AM · Other reason',
+        'notes.internal changed Ben Kraus · 11/22/26, 10:00 AM · Other reason',
       ]);
     });
 
