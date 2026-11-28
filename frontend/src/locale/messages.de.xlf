@@ -294,12 +294,6 @@
         <target>Kontenrahmen · rechnum</target>
       </segment>
     </unit>
-    <unit id="1329595260287835421">
-      <segment state="translated">
-        <source>Proposals of the analysis</source>
-        <target>Vorschläge der Analyse</target>
-      </segment>
-    </unit>
     <unit id="1333153913306039026">
       <segment state="translated">
         <source>computed: <ph id="0" equiv="rate" disp="rate"/> of <ph id="1" equiv="gross" disp="gross"/></source>
@@ -4087,6 +4081,12 @@
         <target>Passwort vergessen?</target>
       </segment>
     </unit>
+    <unit id="2013522845448076575">
+      <segment state="translated">
+        <source>Proposals</source>
+        <target>Vorschläge</target>
+      </segment>
+    </unit>
     <unit id="2016572755544941530">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is no longer in the trash.</source>
@@ -7207,6 +7207,12 @@
       <segment state="translated">
         <source>Path</source>
         <target>Pfad</target>
+      </segment>
+    </unit>
+    <unit id="8926017408587014277">
+      <segment state="translated">
+        <source>Chosen before for a similar position of this customer</source>
+        <target>Früher für eine ähnliche Position dieses Kunden gewählt</target>
       </segment>
     </unit>
     <unit id="8928012760668964107">

@@ -247,11 +247,6 @@
         <source>Chart of accounts · rechnum</source>
       </segment>
     </unit>
-    <unit id="1329595260287835421">
-      <segment>
-        <source>Proposals of the analysis</source>
-      </segment>
-    </unit>
     <unit id="1333153913306039026">
       <segment>
         <source>computed: <ph id="0" equiv="rate" disp="rate"/> of <ph id="1" equiv="gross" disp="gross"/></source>
@@ -3435,6 +3430,11 @@
         <source>Forgot your password?</source>
       </segment>
     </unit>
+    <unit id="2013522845448076575">
+      <segment>
+        <source>Proposals</source>
+      </segment>
+    </unit>
     <unit id="2016572755544941530">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="document.fileName"/>” is no longer in the trash.</source>
@@ -6064,6 +6064,11 @@
     <unit id="8911059720204770105">
       <segment>
         <source>Path</source>
+      </segment>
+    </unit>
+    <unit id="8926017408587014277">
+      <segment>
+        <source>Chosen before for a similar position of this customer</source>
       </segment>
     </unit>
     <unit id="8928012760668964107">
