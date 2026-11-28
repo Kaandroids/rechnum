@@ -5,10 +5,18 @@ import {
   computed,
   ElementRef,
   inject,
+  Signal,
   signal,
 } from '@angular/core';
+import { AccountChoice, ChartAccount } from '../api';
 import { ROUND_OVERLAY, UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
 import { money } from './invoice-format';
+import { BOOKING_KEYS, keyLabel } from './position-accounts';
+
+/** The most accounts a search shows: more say to type more. */
+const MOST_FOUND = 8;
+/** The analysis's nearest proposals offered first; the others are a search away. */
+const MOST_PROPOSED = 5;
 
 /** The parts of a position a person gives in the dialog, as printed texts. */
 export interface PositionTexts {
@@ -31,13 +39,28 @@ export interface PositionDialogData {
   gross: boolean;
   currency: string | undefined;
   locale: string;
+  /** The position's account and booking key (ADR 0053); none while the invoice's positions get none. */
+  account?: PositionAccountData;
   /**
-   * Saves the parts that changed, by part; null where a part is not on the document. True once
-   * saved, or once saving can no longer help; otherwise what to say in the dialog.
+   * Saves the parts that changed, by part; null where a part is not on the document; and the account
+   * and key a person chose, null where they stand. True once saved, or once saving can no longer
+   * help; otherwise what to say in the dialog.
    */
   save: (
     parts: Partial<Record<keyof PositionTexts | 'amount', string | null>>,
+    choice: AccountChoice | null,
   ) => Promise<true | string>;
+}
+
+export interface PositionAccountData {
+  /** As it stands; null for none yet. */
+  number: string | null;
+  /** As it stands; null for none, as on an automatic account. */
+  key: string | null;
+  /** The analysis's proposals, the nearest first. */
+  candidates: { number: string; name: string | null; similarity: number }[];
+  /** The accounts of the chart in use, to search, also once they load; null until then, or when they could not be. */
+  chart: Signal<ReadonlyMap<string, ChartAccount> | null>;
 }
 
 /** Units German invoices print most, as they print them. */
@@ -189,6 +212,115 @@ const RATES = ['19 %', '7 %', '0 %'];
           <!-- Not live: read out at each keystroke, it would drown what is typed. -->
           <strong class="tabular-nums">{{ amount() ?? '–' }}</strong>
         </p>
+        @if (data.account) {
+          <!-- The analysis's proposals first, then any account of the chart in use (design canvas
+               version 191, "Position bearbeiten"). Native radios: arrows move among them. -->
+          <fieldset class="flex min-w-0 flex-col gap-2">
+            <legend class="mb-1.5 text-sm font-bold" i18n>Account</legend>
+            @if (proposals().length > 0) {
+              <p
+                id="proposals-label"
+                class="font-mono text-xs tracking-wider text-muted uppercase"
+                i18n
+              >
+                Proposals of the analysis
+              </p>
+              <div
+                role="radiogroup"
+                aria-labelledby="proposals-label"
+                class="flex flex-col gap-1.5"
+              >
+                @for (candidate of proposals(); track candidate.number) {
+                  <label
+                    class="flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                    [class.border-ink]="account() === candidate.number"
+                    [class.border-subtle]="account() !== candidate.number"
+                  >
+                    <input
+                      type="radio"
+                      name="proposed-account"
+                      class="accent-ink"
+                      [value]="candidate.number"
+                      [checked]="account() === candidate.number"
+                      (change)="choose(candidate.number)"
+                    />
+                    <span class="font-mono font-medium">{{ candidate.number }}</span>
+                    <span class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere">{{
+                      candidate.name ?? ''
+                    }}</span>
+                    @if (candidate.similarity !== null) {
+                      <span class="font-mono text-xs text-muted tabular-nums">
+                        <span class="sr-only" i18n>similarity</span> {{ candidate.similarity }} %
+                      </span>
+                    }
+                  </label>
+                }
+              </div>
+            }
+            @if (data.account.chart()) {
+              <ui-form-field label="Another account" i18n-label>
+                <input
+                  uiInput
+                  data-part="search"
+                  maxlength="100"
+                  placeholder="Number or name, such as 4930 or Büro"
+                  i18n-placeholder
+                  [value]="query()"
+                  (input)="query.set($any($event.target).value)"
+                />
+              </ui-form-field>
+              <!-- Always there, its words changing: so what a search finds is read out. -->
+              <p class="text-sm text-muted" aria-live="polite">{{ searchNote() }}</p>
+              @if (query().trim()) {
+                @if (found().length > 0) {
+                  <div
+                    role="radiogroup"
+                    aria-label="Accounts of your chart"
+                    i18n-aria-label
+                    class="flex flex-col gap-1.5"
+                  >
+                    @for (each of found(); track each.number) {
+                      <label
+                        class="flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                        [class.border-ink]="account() === each.number"
+                        [class.border-subtle]="account() !== each.number"
+                      >
+                        <input
+                          type="radio"
+                          name="chart-account"
+                          class="accent-ink"
+                          [value]="each.number"
+                          [checked]="account() === each.number"
+                          (change)="choose(each.number)"
+                        />
+                        <span class="font-mono font-medium">{{ each.number }}</span>
+                        <span class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere">{{
+                          each.name
+                        }}</span>
+                      </label>
+                    }
+                  </div>
+                }
+              }
+            }
+            <p class="text-sm text-muted" aria-live="polite">{{ accountHint() }}</p>
+          </fieldset>
+          <ui-form-field label="Booking key" i18n-label [hint]="keyHint()">
+            <select
+              uiSelect
+              data-part="key"
+              [disabled]="automatic() || !account()"
+              (change)="key.set($any($event.target).value)"
+            >
+              <option value="" [selected]="key() === ''" i18n>No key</option>
+              @for (option of keys; track option.key) {
+                <option [value]="option.key" [selected]="key() === option.key">
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </ui-form-field>
+        }
       </div>
       <div class="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-3.5">
         <button uiButton="secondary" type="button" (click)="ref.close()" i18n>Cancel</button>
@@ -233,6 +365,112 @@ export class PositionDialog {
   });
   protected readonly checked = signal(false);
   protected readonly saving = signal(false);
+
+  /** The account chosen in the dialog; as it stands to begin with. */
+  protected readonly account = signal(this.data.account?.number ?? null);
+  /** The booking key chosen, '' for none; as it stands to begin with. */
+  protected readonly key = signal(this.data.account?.key ?? '');
+  protected readonly query = signal('');
+  // A key rechnum does not name stays a choice as it stands.
+  protected readonly keys = [
+    ...BOOKING_KEYS.map(({ key }) => ({ key, label: keyLabel(key) })),
+    ...(this.data.account?.key && !BOOKING_KEYS.some(({ key }) => key === this.data.account?.key)
+      ? [{ key: this.data.account.key, label: this.data.account.key }]
+      : []),
+  ];
+  /** An automatic account computes its tax itself: it takes no key (ADR 0053). */
+  protected readonly automatic = computed(() => {
+    const number = this.account();
+    return !!number && !!this.data.account?.chart()?.get(number)?.automatic;
+  });
+  /**
+   * The nearest proposals, and the account as it stands where it is none of them, as when the
+   * analysis chose outside them or a person chose it: so it shows as chosen.
+   */
+  protected readonly proposals = computed(() => {
+    const standing = this.data.account;
+    if (!standing) {
+      return [];
+    }
+    const nearest = standing.candidates
+      .slice(0, MOST_PROPOSED)
+      .map(({ number, name, similarity }) => ({
+        number,
+        name,
+        similarity: similarity as number | null,
+      }));
+    const current = standing.number;
+    return current && !nearest.some((each) => each.number === current)
+      ? [
+          {
+            number: current,
+            name: standing.chart()?.get(current)?.name ?? null,
+            similarity:
+              standing.candidates.find((each) => each.number === current)?.similarity ?? null,
+          },
+          ...nearest,
+        ]
+      : nearest;
+  });
+
+  /** Accounts of the chart in use the organization uses, by number first, then by name. */
+  // Every account that fits the search, the proposals left out: each account is offered once.
+  private readonly matches = computed(() => {
+    const query = this.query().trim().toLowerCase();
+    const chart = this.data.account?.chart();
+    if (!query || !chart) {
+      return [];
+    }
+    const proposed = new Set(this.proposals().map((each) => each.number));
+    const usable = [...chart.values()].filter(
+      (account) => !account.unused && !proposed.has(account.number),
+    );
+    return [
+      ...usable.filter((account) => account.number.startsWith(query)),
+      ...usable.filter(
+        (account) =>
+          !account.number.startsWith(query) && account.name.toLowerCase().includes(query),
+      ),
+    ];
+  });
+  protected readonly found = computed(() => this.matches().slice(0, MOST_FOUND));
+  /** What the search found, said in words: so it is read out, and a list cut short says so. */
+  protected readonly searchNote = computed(() => {
+    const query = this.query().trim();
+    const count = this.matches().length;
+    if (!query) {
+      return '';
+    }
+    if (count === 0) {
+      return $localize`No other account of your chart fits “${query}:query:”.`;
+    }
+    if (count > MOST_FOUND) {
+      return $localize`${count}:count: accounts fit, the first ${MOST_FOUND}:most: shown: please search more precisely.`;
+    }
+    return count === 1 ? $localize`1 account fits.` : $localize`${count}:count: accounts fit.`;
+  });
+  protected readonly accountHint = computed(() => {
+    const number = this.account();
+    if (!number) {
+      return $localize`Without a choice, the analysis proposes an account once the position is saved.`;
+    }
+    const name = this.data.account?.chart()?.get(number)?.name;
+    return name
+      ? $localize`Chosen: ${number}:number: ${name}:name:`
+      : $localize`Chosen: ${number}:number:`;
+  });
+  protected readonly keyHint = computed(() => {
+    if (!this.account()) {
+      return $localize`Choose the account first: the key goes with it.`;
+    }
+    if (this.automatic()) {
+      return $localize`The account computes the input tax itself: it takes no key.`;
+    }
+    // As after an automatic account, which had none: the rule set none for this one.
+    return this.key()
+      ? $localize`Set by rule from the tax case and the rate. A key that does not fit the tax case is marked for a check.`
+      : $localize`No key is set: please choose one, unless the position owes no tax.`;
+  });
   protected readonly failure = signal<string | null>(null);
 
   private readonly quantity = computed(() => decimal(this.texts().quantity));
@@ -298,6 +536,13 @@ export class PositionDialog {
     return this.texts().quantity.trim() || this.texts().unitPrice.trim() ? null : this.data.amount;
   });
 
+  protected choose(number: string): void {
+    this.account.set(number);
+    if (this.data.account?.chart()?.get(number)?.automatic) {
+      this.key.set('');
+    }
+  }
+
   protected type(part: keyof PositionTexts, text: string): void {
     this.texts.update((texts) => ({ ...texts, [part]: text }));
   }
@@ -322,13 +567,27 @@ export class PositionDialog {
     }
     this.saving.set(true);
     this.failure.set(null);
-    const outcome = await this.data.save(this.changes());
+    const outcome = await this.data.save(this.changes(), this.choice());
     this.saving.set(false);
     if (outcome === true) {
       this.ref.close();
     } else {
       this.failure.set(outcome);
     }
+  }
+
+  // The account and key, once either is other than it stands; none without an account chosen.
+  private choice(): AccountChoice | null {
+    const account = this.account();
+    const standing = this.data.account;
+    if (!account || !standing) {
+      return null;
+    }
+    const key = this.automatic() ? '' : this.key();
+    if (account === standing.number && key === (standing.key ?? '')) {
+      return null;
+    }
+    return { account, bookingKey: key || null };
   }
 
   // A number where one is needed: both quantity and unit price for a new position, for the amount

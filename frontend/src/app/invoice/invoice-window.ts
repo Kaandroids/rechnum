@@ -14,16 +14,19 @@ import {
   LOCALE_ID,
   signal,
   TemplateRef,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import {
+  ChartAccount,
+  ChartsService,
   DocumentsService,
   InvoiceDetail,
   InvoicesService,
   InvoiceSummary,
+  SettingsService,
   ValueChange,
-  ValueChanges,
 } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { personName } from '../document/document-format';
@@ -51,6 +54,14 @@ import { calendarDay, kindLabel } from './invoice-format';
 import { currencyOf } from './invoice-amounts';
 import { nextPosition, POSITION_PARTS, positionTexts } from './invoice-positions';
 import { PositionDialog, PositionDialogData } from './position-dialog';
+import {
+  accountAt,
+  accountsNeedAction,
+  keyLabel,
+  RowAccount,
+  rowAccount,
+  showsAccounts,
+} from './position-accounts';
 import {
   changeNote,
   editFields,
@@ -99,6 +110,9 @@ const REASONS: ValueChange.ReasonEnum[] = [
   'OWN_ENTRY_CORRECTED',
   'OTHER',
 ];
+
+/** How long the window waits before it asks again while the accounts are being chosen. */
+const ASK_AGAIN_MS = 3000;
 
 // A position's number in the list, from its row: "position-2" is the third.
 function positionNumber(row: ValueRow): number {
@@ -486,12 +500,52 @@ function positionNumber(row: ValueRow): number {
                         }
                       </form>
                     } @else if (isOpen(group) && group.key === 'positions') {
-                      <!-- One line each, as on the document; a click marks it there and opens what it charges
-                           for (design canvas version 177). -->
+                      <!-- One line each, as on the document, with its account and booking key; a click
+                           marks it there and opens what it charges for (design canvas version 191,
+                           "Rechnung · Positionen und Konten"). -->
                       @if (group.rows.length === 0) {
                         <p class="border-t border-subtle px-3.5 py-2.5 text-sm text-muted" i18n>
                           The analysis read no positions.
                         </p>
+                      }
+                      @switch (invoice.accountAssignment) {
+                        @case ('RUNNING') {
+                          <p
+                            role="status"
+                            class="border-t border-subtle bg-info-surface px-3.5 py-2 text-sm font-semibold text-info-ink"
+                            i18n
+                          >
+                            The accounts are being chosen…
+                          </p>
+                        }
+                        @case ('WAITING') {
+                          <p
+                            class="border-t border-subtle bg-info-surface px-3.5 py-2 text-sm font-semibold text-info-ink"
+                            i18n
+                          >
+                            The accounts are chosen once the values to check are cleared.
+                          </p>
+                        }
+                        @case ('FAILED') {
+                          <p
+                            class="border-t border-danger-line bg-danger-surface px-3.5 py-2 text-sm font-semibold text-danger-ink"
+                            i18n
+                          >
+                            No accounts could be proposed for the positions. Please choose them
+                            under Edit.
+                          </p>
+                        }
+                      }
+                      @if (group.rows.length > 0 && hasAccounts()) {
+                        <div
+                          aria-hidden="true"
+                          class="hidden items-center gap-2.5 border-t border-subtle py-1.5 pr-31 pl-3.5 font-mono text-xs tracking-wider text-muted uppercase @md:flex"
+                        >
+                          <span class="flex-1" i18n>Description</span>
+                          <span class="w-11" i18n>Account</span>
+                          <span class="w-8 text-center" i18n>Key</span>
+                          <span i18n>Amount</span>
+                        </div>
                       }
                       <ul [id]="'group-' + group.key">
                         @for (row of group.rows; track row.key) {
@@ -518,12 +572,50 @@ function positionNumber(row: ValueRow): number {
                                 (blur)="hot.set(null)"
                                 (click)="hold(row)"
                               >
-                                <span
-                                  class="min-w-0 flex-1 truncate text-sm"
-                                  [class.font-semibold]="!row.computed"
-                                  [class.text-muted]="row.computed"
-                                  >{{ row.label }}</span
-                                >
+                                <span class="flex min-w-0 flex-1 flex-col">
+                                  <span
+                                    class="truncate text-sm"
+                                    [class.font-semibold]="!row.computed"
+                                    [class.text-muted]="row.computed"
+                                    >{{ row.label }}</span
+                                  >
+                                  <!-- Narrow, the account and key under the description; wide, in columns. -->
+                                  @if (row.account !== undefined) {
+                                    <span class="font-mono text-xs text-muted @md:hidden">
+                                      @if (row.account?.number; as number) {
+                                        <span class="sr-only" i18n>Account</span> {{ number }}
+                                      } @else {
+                                        <span aria-hidden="true">–</span>
+                                        <span class="sr-only" i18n>No account yet</span>
+                                      }
+                                      @if (row.account?.key; as key) {
+                                        <span aria-hidden="true">·</span>
+                                        <span class="sr-only" i18n>Booking key</span> {{ key }}
+                                      }
+                                    </span>
+                                  }
+                                </span>
+                                @if (row.account !== undefined) {
+                                  <span
+                                    class="hidden w-11 shrink-0 font-mono text-sm font-medium @md:block"
+                                  >
+                                    @if (row.account?.number; as number) {
+                                      <span class="sr-only" i18n>Account</span> {{ number }}
+                                    } @else {
+                                      <span aria-hidden="true" class="text-muted">–</span>
+                                      <span class="sr-only" i18n>No account yet</span>
+                                    }
+                                  </span>
+                                  <span
+                                    class="hidden w-8 shrink-0 text-center font-mono text-xs text-muted @md:block"
+                                  >
+                                    @if (row.account?.key; as key) {
+                                      <span class="sr-only" i18n>Booking key</span> {{ key }}
+                                    }
+                                  </span>
+                                } @else if (row.computed && hasAccounts()) {
+                                  <span class="hidden w-21.5 shrink-0 @md:block"></span>
+                                }
                                 <span class="shrink-0 text-sm font-bold tabular-nums">
                                   @if (row.value === null) {
                                     <span class="font-normal text-muted italic" i18n
@@ -582,47 +674,336 @@ function positionNumber(row: ValueRow): number {
                               </button>
                             </div>
                             @if (held() === row.key) {
-                              <div
-                                [id]="'details-' + row.key"
-                                class="flex flex-col gap-1.5 bg-ground px-3.5 pt-1 pb-3 text-sm"
-                              >
-                                @if (!row.computed) {
-                                  <span class="font-semibold wrap-anywhere">{{ row.label }}</span>
-                                }
-                                @if (row.derived) {
-                                  <span class="text-muted">{{ row.derived }}</span>
-                                }
-                                @for (doubt of row.doubts; track $index) {
-                                  <span class="text-xs font-semibold text-attention-ink">{{
-                                    doubt
-                                  }}</span>
-                                }
-                                @if (!row.computed && canEdit() && mayChangePositions()) {
-                                  <div class="flex justify-end gap-2 pt-1">
-                                    <button
-                                      uiButton="secondary"
-                                      size="small"
-                                      type="button"
-                                      [attr.aria-label]="positionLabel('edit', row)"
-                                      (click)="editPosition(row)"
-                                      i18n
+                              @if (row.parts; as parts) {
+                                <!-- Each fact in a labelled box, as the account page shows its own
+                                     (design canvas version 191). -->
+                                <div
+                                  [id]="'details-' + row.key"
+                                  class="flex flex-col gap-2.5 bg-ground px-3.5 pt-1 pb-3.5 text-sm"
+                                >
+                                  <dl
+                                    class="overflow-hidden rounded-md border border-subtle bg-surface"
+                                  >
+                                    <div class="flex flex-col gap-0.5 px-2.5 py-2">
+                                      <dt
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
+                                        i18n
+                                      >
+                                        Description · Position {{ positionNumber(row) }}
+                                      </dt>
+                                      <dd class="text-base font-bold wrap-anywhere">
+                                        {{ row.label }}
+                                      </dd>
+                                    </div>
+                                  </dl>
+                                  @if (row.doubts.length > 0) {
+                                    <div
+                                      class="flex gap-2 rounded-md border border-attention-line bg-attention-surface px-2.5 py-2 text-sm font-semibold text-attention-ink"
                                     >
-                                      Edit
-                                    </button>
-                                    <button
-                                      uiButton="secondary"
-                                      size="small"
-                                      type="button"
-                                      class="text-danger!"
-                                      [attr.aria-label]="positionLabel('remove', row)"
-                                      (click)="removePosition(row)"
-                                      i18n
+                                      <span aria-hidden="true" class="text-attention-mark">◆</span>
+                                      <ul class="flex flex-col gap-0.5">
+                                        @for (doubt of row.doubts; track $index) {
+                                          <li>{{ doubt }}</li>
+                                        }
+                                      </ul>
+                                    </div>
+                                  }
+                                  <dl
+                                    class="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-subtle bg-subtle @md:grid-cols-4"
+                                  >
+                                    <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
+                                      <dt
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
+                                        i18n
+                                      >
+                                        Quantity
+                                      </dt>
+                                      <dd class="font-semibold tabular-nums wrap-anywhere">
+                                        {{ parts.quantity ?? '–' }}
+                                      </dd>
+                                    </div>
+                                    <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
+                                      <dt
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
+                                        i18n
+                                      >
+                                        Unit price
+                                      </dt>
+                                      <dd class="font-semibold tabular-nums wrap-anywhere">
+                                        {{ parts.unitPrice ?? '–' }}
+                                      </dd>
+                                    </div>
+                                    <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
+                                      <dt
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
+                                        i18n
+                                      >
+                                        VAT
+                                      </dt>
+                                      <dd class="font-semibold tabular-nums wrap-anywhere">
+                                        {{ parts.rate ?? '–' }}
+                                        @if (parts.discount) {
+                                          <span class="block text-xs font-normal text-muted" i18n
+                                            >discount {{ parts.discount }}</span
+                                          >
+                                        }
+                                      </dd>
+                                    </div>
+                                    <div
+                                      class="flex flex-col items-end gap-0.5 bg-surface px-2.5 py-2 text-right"
                                     >
-                                      Remove
-                                    </button>
+                                      <dt
+                                        class="font-mono text-xs tracking-wider text-muted uppercase"
+                                      >
+                                        {{ amountLabel() }}
+                                      </dt>
+                                      <dd
+                                        class="text-base font-extrabold tabular-nums wrap-anywhere"
+                                      >
+                                        {{ row.value ?? '–' }}
+                                      </dd>
+                                    </div>
+                                  </dl>
+                                  @if (parts.computedHow) {
+                                    <span class="text-xs text-muted">{{ parts.computedHow }}</span>
+                                  }
+                                  @if (row.account; as account) {
+                                    <dl
+                                      class="grid gap-px overflow-hidden rounded-md border border-subtle bg-subtle @md:grid-cols-3"
+                                    >
+                                      <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
+                                        <dt
+                                          class="font-mono text-xs tracking-wider text-muted uppercase"
+                                          i18n
+                                        >
+                                          Account
+                                        </dt>
+                                        <dd class="font-semibold wrap-anywhere">
+                                          @if (account.number) {
+                                            <span class="font-mono font-medium">{{
+                                              account.number
+                                            }}</span>
+                                            {{ account.name }}
+                                          } @else {
+                                            <span class="font-normal text-muted italic" i18n
+                                              >none yet</span
+                                            >
+                                          }
+                                        </dd>
+                                      </div>
+                                      <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
+                                        <dt
+                                          class="font-mono text-xs tracking-wider text-muted uppercase"
+                                          i18n
+                                        >
+                                          Booking key
+                                        </dt>
+                                        <dd class="font-semibold wrap-anywhere">
+                                          {{ keyText(account) }}
+                                        </dd>
+                                      </div>
+                                      <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
+                                        @if (account.confidence === null) {
+                                          <dt
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
+                                            i18n
+                                          >
+                                            Chosen
+                                          </dt>
+                                          <dd class="font-semibold" i18n>by you or your team</dd>
+                                        } @else {
+                                          <dt
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
+                                            i18n
+                                          >
+                                            Confidence
+                                          </dt>
+                                          <dd class="font-semibold tabular-nums">
+                                            {{ account.confidence }} %
+                                            <span
+                                              aria-hidden="true"
+                                              class="mt-1 block h-1.5 overflow-hidden rounded-full bg-subtle"
+                                            >
+                                              <span
+                                                class="block h-full rounded-full"
+                                                [class.bg-attention-mark]="
+                                                  account.confidence <
+                                                  (invoice.minimumThreshold ?? 0)
+                                                "
+                                                [class.bg-success-mark]="
+                                                  account.confidence >=
+                                                  (invoice.minimumThreshold ?? 0)
+                                                "
+                                                [style.width.%]="account.confidence"
+                                              ></span>
+                                            </span>
+                                          </dd>
+                                        }
+                                      </div>
+                                    </dl>
+                                  } @else if (
+                                    row.account === null && invoice.accountAssignment === 'RUNNING'
+                                  ) {
+                                    <span class="text-muted" i18n
+                                      >The account is being chosen…</span
+                                    >
+                                  }
+                                  <div class="flex flex-wrap items-center gap-2">
+                                    @if (
+                                      row.account?.description || row.account?.candidates?.length
+                                    ) {
+                                      <button
+                                        uiButton="text"
+                                        size="small"
+                                        type="button"
+                                        [attr.aria-expanded]="why() === row.key"
+                                        [attr.aria-controls]="'why-' + row.key"
+                                        (click)="toggleWhy(row)"
+                                      >
+                                        <ng-container i18n>Why?</ng-container>
+                                        <ui-icon
+                                          name="expand"
+                                          [size]="12"
+                                          class="transition-transform motion-reduce:transition-none"
+                                          [class.rotate-180]="why() === row.key"
+                                        />
+                                      </button>
+                                    }
+                                    @if (!row.computed && canEdit() && mayChangePositions()) {
+                                      <div class="ml-auto flex gap-2">
+                                        <button
+                                          uiButton="danger-secondary"
+                                          size="small"
+                                          type="button"
+                                          [attr.aria-label]="positionLabel('remove', row)"
+                                          (click)="removePosition(row)"
+                                          i18n
+                                        >
+                                          Remove
+                                        </button>
+                                        <button
+                                          uiButton="primary"
+                                          size="small"
+                                          type="button"
+                                          [attr.aria-label]="positionLabel('edit', row)"
+                                          (click)="editPosition(row)"
+                                          i18n
+                                        >
+                                          Edit
+                                        </button>
+                                      </div>
+                                    }
                                   </div>
-                                }
-                              </div>
+                                  @if (why() === row.key && row.account; as account) {
+                                    <!-- What the model thought, as it said it: bound as text, never as markup. -->
+                                    <div
+                                      [id]="'why-' + row.key"
+                                      class="flex flex-col overflow-hidden rounded-md border border-subtle bg-surface"
+                                    >
+                                      @if (account.description) {
+                                        <div class="flex flex-col gap-1 px-3 py-2.5">
+                                          <h5
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
+                                            i18n
+                                          >
+                                            What is it?
+                                          </h5>
+                                          <p class="max-w-prose leading-relaxed wrap-anywhere">
+                                            {{ account.description }}
+                                          </p>
+                                        </div>
+                                      }
+                                      @if (account.reason) {
+                                        <div
+                                          class="flex flex-col gap-1 border-t border-subtle px-3 py-2.5 first:border-t-0"
+                                        >
+                                          <h5
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
+                                            i18n
+                                          >
+                                            Reason
+                                          </h5>
+                                          <p class="max-w-prose leading-relaxed wrap-anywhere">
+                                            {{ account.reason }}
+                                          </p>
+                                        </div>
+                                      }
+                                      @if (account.candidates.length > 0) {
+                                        <div
+                                          class="flex flex-col gap-1 border-t border-subtle px-3 py-2.5 first:border-t-0"
+                                        >
+                                          <h5
+                                            class="font-mono text-xs tracking-wider text-muted uppercase"
+                                            i18n
+                                          >
+                                            Accounts considered · {{ account.candidates.length }}
+                                          </h5>
+                                          <ol class="flex flex-col">
+                                            @for (
+                                              candidate of account.candidates;
+                                              track candidate.number
+                                            ) {
+                                              <li
+                                                class="flex items-center gap-2.5 rounded-sm px-2 py-1.5"
+                                                [class.bg-info-surface]="candidate.chosen"
+                                              >
+                                                <span class="w-10 shrink-0 font-mono font-medium">{{
+                                                  candidate.number
+                                                }}</span>
+                                                <span
+                                                  class="flex min-w-0 flex-1 flex-col font-semibold"
+                                                >
+                                                  <span class="wrap-anywhere">{{
+                                                    candidate.name ?? ''
+                                                  }}</span>
+                                                  @if (candidate.chosen) {
+                                                    <span
+                                                      class="text-xs font-extrabold text-accent"
+                                                      i18n
+                                                      >Chosen</span
+                                                    >
+                                                  }
+                                                </span>
+                                                <span
+                                                  aria-hidden="true"
+                                                  class="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-subtle"
+                                                >
+                                                  <span
+                                                    class="block h-full rounded-full"
+                                                    [class.bg-accent]="candidate.chosen"
+                                                    [class.bg-line-strong]="!candidate.chosen"
+                                                    [style.width.%]="candidate.similarity"
+                                                  ></span>
+                                                </span>
+                                                <span
+                                                  class="w-12 shrink-0 text-right font-mono text-xs text-muted tabular-nums"
+                                                >
+                                                  <span class="sr-only" i18n>similarity</span>
+                                                  {{ candidate.similarity }} %
+                                                </span>
+                                              </li>
+                                            }
+                                          </ol>
+                                        </div>
+                                      }
+                                    </div>
+                                  }
+                                </div>
+                              } @else {
+                                <div
+                                  [id]="'details-' + row.key"
+                                  class="flex flex-col gap-1.5 bg-ground px-3.5 pt-1 pb-3 text-sm"
+                                >
+                                  @if (row.derived) {
+                                    <span class="text-muted">{{ row.derived }}</span>
+                                  }
+                                  @for (doubt of row.doubts; track $index) {
+                                    <span class="text-xs font-semibold text-attention-ink">{{
+                                      doubt
+                                    }}</span>
+                                  }
+                                </div>
+                              }
                             }
                           </li>
                         }
@@ -778,13 +1159,17 @@ function positionNumber(row: ValueRow): number {
                 i18n-aria-label
                 class="z-10 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
               >
+                @if (!checked() && accountsBlock(); as block) {
+                  <p id="check-block" class="min-w-0 flex-1 text-sm text-muted">{{ block }}</p>
+                }
                 <button
                   id="check"
                   uiButton="primary"
                   size="small"
                   type="button"
                   class="ml-auto"
-                  [attr.aria-disabled]="checking() || null"
+                  [attr.aria-disabled]="checking() || (!checked() && !!accountsBlock()) || null"
+                  [attr.aria-describedby]="!checked() && accountsBlock() ? 'check-block' : null"
                   (click)="toggleCheck()"
                 >
                   @if (checked()) {
@@ -874,6 +1259,8 @@ export class InvoiceWindow {
   protected readonly round = ROUND_OVERLAY;
   protected readonly summary = inject<InvoiceWindowData>(DIALOG_DATA).invoice;
   private readonly api = inject(InvoicesService);
+  private readonly settings = inject(SettingsService);
+  private readonly charts = inject(ChartsService);
   private readonly documents = inject(DocumentsService);
   private readonly dialogs = inject(UiDialogs);
   private readonly dialog = inject(Dialog);
@@ -958,7 +1345,67 @@ export class InvoiceWindow {
 
   protected readonly groups = computed<ValueGroup[]>(() => {
     const invoice = this.invoice();
-    return invoice ? valueGroups(invoice, this.locale) : [];
+    return invoice ? valueGroups(invoice, this.locale, this.chart()) : [];
+  });
+
+  /**
+   * The accounts of the organization's chart in use, by number, for their names and the search in
+   * "Bearbeiten"; null until loaded, or when they could not be: the numbers then stand alone.
+   */
+  protected readonly chart = signal<ReadonlyMap<string, ChartAccount> | null>(null);
+  /** Whether the positions show accounts: once an assignment ran or a person chose one. */
+  protected readonly hasAccounts = computed(() => {
+    const invoice = this.invoice();
+    return !!invoice && showsAccounts(invoice);
+  });
+  /** How many answers set the invoice: a poll read before the last of them is dropped. */
+  private answers = 0;
+  /** Counted up to ask again while the accounts are being chosen, after a poll that did not set them. */
+  private readonly askAgain = signal(0);
+  /** The position whose "Warum?" is open. */
+  protected readonly why = signal<string | null>(null);
+  /** Lines and amounts are gross or net, as the invoice prints them. */
+  protected readonly amountLabel = computed(() =>
+    this.invoice()?.values.find((value) => value.field === 'amountsAre')?.value === 'GROSS'
+      ? $localize`Gross`
+      : $localize`Net`,
+  );
+  /**
+   * What keeps the invoice from being checked for its accounts (#490), as the bar says it; null when
+   * nothing does.
+   */
+  protected readonly accountsBlock = computed(() => {
+    const invoice = this.invoice();
+    if (!invoice || invoice.checked) {
+      return null;
+    }
+    const rows = this.groups()
+      .filter((group) => group.key === 'positions')
+      .flatMap((group) => group.rows)
+      .filter((row) => row.parts);
+    if (
+      !accountsNeedAction(
+        invoice,
+        rows.map((row) => row.parts!.place),
+      )
+    ) {
+      return null;
+    }
+    switch (invoice.accountAssignment) {
+      case 'RUNNING':
+        return $localize`The accounts are being chosen. The invoice can be checked once they are.`;
+      case 'WAITING':
+        return $localize`The accounts are chosen once the values to check are cleared. Then the invoice can be checked.`;
+    }
+    // As accountsNeedAction counts them: a missing account only once the assignment ended.
+    const ended = invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED';
+    const open = rows.filter(
+      (row) =>
+        !!accountAt(invoice, row.parts!.place)?.doubts.length || (ended && !row.account?.number),
+    ).length;
+    return open === 1
+      ? $localize`1 position needs your check before the invoice can be checked.`
+      : $localize`${open}:count: positions need your check before the invoice can be checked.`;
   });
 
   /** The values to check, in the order they are shown. */
@@ -1201,11 +1648,13 @@ export class InvoiceWindow {
     const session = this.editSession;
     // The invoice changed whatever the edit does now: the answer counts for the invoice.
     const current = () => !this.destroyRef.destroyed && session === this.editSession;
-    const outcome = await this.send(invoice.id, {
-      values,
-      reason: this.reason() || undefined,
-      reasonText: this.reason() === 'OTHER' ? words : undefined,
-    });
+    const outcome = await this.send(
+      this.api.changeInvoiceValues(invoice.id, {
+        values,
+        reason: this.reason() || undefined,
+        reasonText: this.reason() === 'OTHER' ? words : undefined,
+      }),
+    );
     this.saving.set(false);
     if (!current()) {
       return;
@@ -1231,6 +1680,47 @@ export class InvoiceWindow {
     } else {
       this.fail(outcome.text);
     }
+  }
+
+  protected positionNumber(row: ValueRow): number {
+    return positionNumber(row);
+  }
+
+  /** "401 · Input tax 19 %"; "A" says the automatic account computes the tax itself. */
+  protected keyText(account: RowAccount): string {
+    if (account.key === 'A') {
+      return $localize`A · automatic account, input tax in the account`;
+    }
+    return account.key ? keyLabel(account.key) : $localize`:booking key:none`;
+  }
+
+  /** The account part of "Bearbeiten", for a position the assignment gives accounts to. */
+  private accountData(
+    invoice: InvoiceDetail,
+    index: number,
+  ): PositionDialogData['account'] | undefined {
+    if (!this.hasAccounts()) {
+      return undefined;
+    }
+    const chart = this.chart();
+    const kept = accountAt(invoice, index);
+    const row = kept ? rowAccount(kept, chart) : null;
+    return {
+      number: row?.number ?? null,
+      // "A" is no key: the automatic account computes the tax itself.
+      key: row?.key && row.key !== 'A' ? row.key : null,
+      candidates: (row?.candidates ?? []).map(({ number, name, similarity }) => ({
+        number,
+        name,
+        similarity,
+      })),
+      // Read as it loads: a dialog opened before the chart came gets its search once it does.
+      chart: this.chart.asReadonly(),
+    };
+  }
+
+  protected toggleWhy(row: ValueRow): void {
+    this.why.set(this.why() === row.key ? null : row.key);
   }
 
   /** "Edit position 3: Kopierpapier A4" for a screen reader, which hears the buttons apart from the line. */
@@ -1276,7 +1766,7 @@ export class InvoiceWindow {
       POSITION_PARTS.map((part) => [`positions[${number - 1}].${part}`, '']),
     );
     this.saving.set(true);
-    const outcome = await this.send(invoice.id, { values });
+    const outcome = await this.send(this.api.changeInvoiceValues(invoice.id, { values }));
     this.saving.set(false);
     if (this.destroyRef.destroyed) {
       return;
@@ -1316,16 +1806,32 @@ export class InvoiceWindow {
       gross: invoice.values.find((value) => value.field === 'amountsAre')?.value === 'GROSS',
       currency: currencyOf(invoice),
       locale: this.locale,
-      save: async (parts) => {
+      account: this.accountData(invoice, index),
+      save: async (parts, choice) => {
         const values = Object.fromEntries(
           Object.entries(parts).map(([part, text]) => [`positions[${index}].${part}`, text ?? '']),
         );
-        if (Object.keys(values).length === 0) {
+        if (Object.keys(values).length === 0 && !choice) {
           this.toast().say($localize`Nothing has changed, so nothing was saved.`);
           return true;
         }
         this.saving.set(true);
-        const outcome = await this.send(invoice.id, { values });
+        // The values first: the account is chosen for the position as it then says (ADR 0053).
+        let outcome: Awaited<ReturnType<InvoiceWindow['send']>> = 'saved';
+        if (Object.keys(values).length > 0) {
+          outcome = await this.send(this.api.changeInvoiceValues(invoice.id, { values }));
+        }
+        const valuesSaved = outcome === 'saved' && Object.keys(values).length > 0;
+        if (outcome === 'saved' && choice && !this.destroyRef.destroyed) {
+          outcome = await this.send(this.api.choosePositionAccount(invoice.id, index, choice));
+          // The position's values stand: said, so trying again is for the account alone.
+          if (valuesSaved && outcome !== 'saved' && !outcome.ends) {
+            outcome = {
+              ...outcome,
+              text: $localize`The position is saved, but not its account: ${outcome.text}:reason:`,
+            };
+          }
+        }
         this.saving.set(false);
         if (this.destroyRef.destroyed) {
           return true;
@@ -1383,13 +1889,12 @@ export class InvoiceWindow {
    *
    */
   private async send(
-    id: string,
-    change: ValueChanges,
+    request: Observable<InvoiceDetail>,
   ): Promise<'saved' | { text: string; ends: boolean; checked?: boolean }> {
     try {
-      const saved = await firstValueFrom(this.api.changeInvoiceValues(id, change));
+      const saved = await firstValueFrom(request);
       if (!this.destroyRef.destroyed) {
-        this.invoice.set(saved);
+        this.show(saved);
         this.changed.set(true);
       }
       return 'saved';
@@ -1426,6 +1931,13 @@ export class InvoiceWindow {
           ends: false,
         };
       }
+      if (rejected(HttpStatusCode.UnprocessableEntity)) {
+        // The chart in use changed meanwhile: the account is gone from it, or marked as not used.
+        return {
+          text: $localize`Your chart of accounts has no such account to use: please choose another.`,
+          ends: false,
+        };
+      }
       return {
         text:
           failure.kind === 'rate-limited'
@@ -1446,6 +1958,12 @@ export class InvoiceWindow {
       return;
     }
     const checking = invoice.checked == null;
+    // Said beside the button already; a click says it again, to a screen reader too.
+    const block = this.accountsBlock();
+    if (checking && block) {
+      this.failCheck(block);
+      return;
+    }
     this.checking.set(true);
     this.checkFailure.set(null);
     try {
@@ -1455,7 +1973,7 @@ export class InvoiceWindow {
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.invoice.set(answer);
+      this.show(answer);
       this.changed.set(true);
       this.announce(
         checking
@@ -1476,6 +1994,12 @@ export class InvoiceWindow {
           this.toast().say($localize`You may no longer check invoices in this organization.`);
           this.focusSelector('[id^="head-"]');
         }
+      } else if (rejected(HttpStatusCode.UnprocessableEntity)) {
+        // An account changed meanwhile, as an assignment ended: shown as it now is, with what needs a look.
+        this.failCheck(
+          $localize`A position's account needs your check first. The invoice shows it as it is now.`,
+        );
+        await this.refresh(invoice.id);
       } else if (rejected(HttpStatusCode.Conflict)) {
         // Someone else checked it or took the check back meanwhile: shown as it now is.
         this.failCheck(
@@ -1498,12 +2022,40 @@ export class InvoiceWindow {
     }
   }
 
+  /** Shows the invoice an answer gave; a poll read before it is then out of date. */
+  private show(invoice: InvoiceDetail): void {
+    this.answers++;
+    this.invoice.set(invoice);
+  }
+
+  /**
+   * Reads the invoice again while its accounts are being chosen. Dropped when another answer came
+   * meanwhile, as a save's, which is newer; asked again after one that failed, as the run may still
+   * end.
+   */
+  private async poll(id: string): Promise<void> {
+    const before = this.answers;
+    try {
+      const invoice = await firstValueFrom(this.api.getInvoice(id));
+      if (this.destroyRef.destroyed || before !== this.answers) {
+        return;
+      }
+      this.show(invoice);
+      return;
+    } catch {
+      // A failure now and then is no reason to stop: the next try may find the accounts.
+    }
+    if (!this.destroyRef.destroyed) {
+      this.askAgain.update((count) => count + 1);
+    }
+  }
+
   /** The invoice as it now is, after an answer says it changed meanwhile. */
   private async refresh(id: string): Promise<void> {
     try {
       const invoice = await firstValueFrom(this.api.getInvoice(id));
       if (!this.destroyRef.destroyed) {
-        this.invoice.set(invoice);
+        this.show(invoice);
         this.changed.set(true);
       }
     } catch {
@@ -1545,6 +2097,53 @@ export class InvoiceWindow {
   constructor() {
     // Typed values are not lost to a click beside the window: the edit is left through its bar.
     effect(() => (this.ref.disableClose = this.editing() !== null));
+    // Said once the accounts are chosen, or could not be, while the window is open: the line that
+    // said they are being chosen goes, and a screen reader hears what came instead.
+    let assignment: InvoiceDetail['accountAssignment'] | undefined;
+    effect(() => {
+      const now = this.invoice()?.accountAssignment;
+      if (assignment === 'RUNNING' && now === 'DONE') {
+        untracked(() =>
+          this.announce(
+            this.accountsBlock() ?? $localize`The accounts are chosen. The invoice can be checked.`,
+          ),
+        );
+      } else if (assignment === 'RUNNING' && now === 'FAILED') {
+        untracked(() =>
+          this.announce(
+            $localize`No accounts could be proposed for the positions. Please choose them under Edit.`,
+          ),
+        );
+      }
+      assignment = now;
+    });
+    // While the accounts are chosen, the window asks again now and then, as the inbox does for a
+    // document being read: they show once the assignment ends.
+    effect((onCleanup) => {
+      const invoice = this.invoice();
+      if (invoice?.accountAssignment !== 'RUNNING') {
+        return;
+      }
+      this.askAgain();
+      const timer = setTimeout(() => {
+        // Not over a change under way: its answer is newer than what this would read.
+        if (!this.saving() && !this.checking()) {
+          void this.poll(invoice.id);
+        } else {
+          this.askAgain.update((count) => count + 1);
+        }
+      }, ASK_AGAIN_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+    // The chart's names once there are accounts to name, also when they come with an assignment
+    // that ends while the window is open; asked once.
+    let chartAsked = false;
+    effect(() => {
+      if (this.hasAccounts() && !chartAsked) {
+        chartAsked = true;
+        void this.loadChart();
+      }
+    });
     void this.load();
     this.destroyRef.onDestroy(() => clearTimeout(this.focusTimer));
   }
@@ -1679,7 +2278,7 @@ export class InvoiceWindow {
       if (this.destroyRef.destroyed) {
         return;
       }
-      this.invoice.set(invoice);
+      this.show(invoice);
       this.fileLoaded = this.loadFile(invoice.documentId);
     } catch (error) {
       if (this.destroyRef.destroyed) {
@@ -1705,6 +2304,23 @@ export class InvoiceWindow {
               ? apiFailureMessage(failure)
               : $localize`The invoice could not be loaded. Please try again in a few minutes.`,
       );
+    }
+  }
+
+  private async loadChart(): Promise<void> {
+    try {
+      const inUse = await firstValueFrom(this.settings.readChart());
+      const accounts = await firstValueFrom(
+        inUse.copy
+          ? this.charts.readCopyAccounts(inUse.copy.id)
+          : this.charts.readStandardAccounts(inUse.chart ?? 'SKR03'),
+      );
+      if (!this.destroyRef.destroyed) {
+        this.chart.set(new Map(accounts.map((account) => [account.number, account])));
+      }
+    } catch {
+      // The names are a help: without them the numbers stand alone, and "Bearbeiten" offers the
+      // analysis's proposals and a number typed in.
     }
   }
 

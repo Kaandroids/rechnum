@@ -22,4 +22,4 @@ The account assignment (ADR 0053) is the second pipeline: it runs on an invoice 
 - Following a run, a retry later, and recording every model call work for the assignment as they do for the reading, without a second copy of the worker.
 - Each query of the runs has to name its pipeline; one that does not would take an assignment for a document's reading.
 - Choosing a chart does not assign the invoices recorded before it; each is assigned when it next changes.
-- A failed assignment is not started again by itself; starting it from the invoice's window comes with #463.
+- A failed assignment is not started again by itself; a person chooses the positions' accounts in the invoice's window instead (#463). Starting it again from there is left for later.

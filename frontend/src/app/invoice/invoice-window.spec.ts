@@ -3,7 +3,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { InvoiceDetail, InvoiceSummary, InvoiceValue, Permission } from '../api';
+import { ChartAccount, InvoiceDetail, InvoiceSummary, InvoiceValue, Permission } from '../api';
 import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
 import { OpenedPdf, PdfRenderer } from '../document/pdf-renderer';
 import { Organizations } from '../organization/organizations';
@@ -310,7 +310,7 @@ describe('InvoiceWindow', () => {
 
       expect(line.getAttribute('aria-expanded')).toBe('true');
       expect(text(document.getElementById('details-position-0')!)).toBe(
-        'Kopierpapier A4, 80 g/m², 500 Blatt 10 Pak. × 4,29 € · VAT 19 %',
+        'Description · Position 1 Kopierpapier A4, 80 g/m², 500 Blatt Quantity 10 Pak. Unit price 4,29 € VAT 19 % Net 42,90 €',
       );
       // Its line by what tells it apart: description, unit price and amount (#466).
       expect(window().querySelectorAll('[data-mark][data-kind="held"]').length).toBe(3);
@@ -1165,6 +1165,547 @@ describe('InvoiceWindow', () => {
 
     expect(text()).not.toContain('Not sure enough on average');
     expect(text()).toContain('1 to check');
+  });
+
+  // Each position's account and booking key, why, and choosing another (#463, design canvas
+  // version 191, "Rechnung · Positionen und Konten").
+  describe('the accounts of the positions (#463)', () => {
+    const CHART = '/api/organizations/current/settings/chart';
+    const SKR03 = '/api/organizations/current/charts/standards/SKR03/accounts';
+    const VALUES = `${INVOICE}/values`;
+    const ACCOUNT = `${INVOICE}/positions/1/account`;
+
+    function chartAccount(number: string, name: string, automatic = false): ChartAccount {
+      return {
+        number,
+        name,
+        automatic,
+        category: 'EXPENSE',
+        changed: false,
+        description: '',
+        fitsFor: [],
+        notFor: [],
+        own: false,
+        unused: false,
+      };
+    }
+
+    const ACCOUNTS: ChartAccount[] = [
+      chartAccount('0420', 'Büroeinrichtung'),
+      chartAccount('0490', 'Sonstige Betriebs- und Geschäftsausstattung'),
+      chartAccount('3400', 'Wareneingang 19 % Vorsteuer', true),
+      chartAccount('4930', 'Bürobedarf'),
+      chartAccount('4980', 'Sonstiger Betriebsbedarf'),
+    ];
+
+    function accounted(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
+      return {
+        ...positions(),
+        accountAssignment: 'DONE',
+        accounts: [
+          {
+            place: 0,
+            account: '4930',
+            bookingKey: '401',
+            confidence: 96,
+            reason: 'Verbrauchsmaterial fürs Büro.',
+            description: 'Papier für Drucker und Kopierer.',
+            candidates: [
+              { account: '4930', similarity: 71 },
+              { account: '4980', similarity: 55 },
+            ],
+            doubts: [],
+            chosenByPerson: false,
+          },
+          {
+            place: 1,
+            account: '0420',
+            bookingKey: '401',
+            confidence: 68,
+            // The model's words are text, never markup.
+            reason: 'Ein Arbeitsgerät <b>über 800 €</b> ist Anlagevermögen.',
+            description: 'Ein Notebook für die Büroarbeit.',
+            candidates: [
+              { account: '0420', similarity: 62 },
+              { account: '0490', similarity: 58 },
+            ],
+            doubts: ['LOW_CONFIDENCE'],
+            chosenByPerson: false,
+          },
+        ],
+        ...details,
+      };
+    }
+
+    async function shown(invoice: InvoiceDetail = accounted(), permissions = ACCOUNTANT) {
+      const opened = await open(SUMMARY, permissions);
+      await loaded(opened.http, invoice);
+      opened.http.expectOne(CHART).flush({ chart: 'SKR03' });
+      await settle();
+      opened.http.expectOne(SKR03).flush(ACCOUNTS);
+      await settle();
+      head('positions').click();
+      await settle();
+      return opened;
+    }
+
+    async function openLine(index: number) {
+      document.querySelector<HTMLButtonElement>(`#value-position-${index} button`)!.click();
+      await settle();
+    }
+
+    function dialog(): HTMLElement | null {
+      return document.querySelector('app-position-dialog');
+    }
+
+    it('shows each line with its account and key, and a doubtful one to check', async () => {
+      await shown();
+
+      expect(row('position-0')).toContain('Account 4930');
+      expect(row('position-0')).toContain('Booking key 401');
+      expect(row('position-0')).not.toContain('Please check');
+      expect(row('position-1')).toContain('Account 0420');
+      expect(row('position-1')).toContain('Please check');
+    });
+
+    it('opens a position to its account, key and confidence, with the doubt said', async () => {
+      await shown();
+      await openLine(1);
+
+      const details = text(document.getElementById('details-position-1')!);
+      expect(details).toContain(
+        'Account: The analysis is not sure enough here: your organization asks for at least 70 %.',
+      );
+      expect(details).toContain('Account 0420 Büroeinrichtung');
+      expect(details).toContain('Booking key 401 · Input tax 19 %');
+      expect(details).toContain('Confidence 68 %');
+    });
+
+    it('says why: the description, the reason as text, and the accounts considered', async () => {
+      await shown();
+      await openLine(1);
+      const why = button('Why?');
+      expect(why.getAttribute('aria-expanded')).toBe('false');
+
+      why.click();
+      await settle();
+
+      expect(why.getAttribute('aria-expanded')).toBe('true');
+      const panel = document.getElementById('why-position-1')!;
+      expect(text(panel)).toContain('What is it? Ein Notebook für die Büroarbeit.');
+      expect(text(panel)).toContain(
+        'Reason Ein Arbeitsgerät <b>über 800 €</b> ist Anlagevermögen.',
+      );
+      expect(panel.querySelector('b')).toBeNull();
+      expect(text(panel)).toContain('Accounts considered · 2');
+      expect(text(panel)).toContain('0420 Büroeinrichtung Chosen similarity 62 %');
+      expect(text(panel)).toContain(
+        '0490 Sonstige Betriebs- und Geschäftsausstattung similarity 58 %',
+      );
+    });
+
+    it('closes why again, names amounts gross as printed, and says a position has no key', async () => {
+      const invoice = accounted();
+      await shown({
+        ...invoice,
+        values: [
+          ...invoice.values.filter((each) => each.field !== 'amountsAre'),
+          value('amountsAre', 'brutto', { value: 'GROSS' }),
+          value('positions[0].discount', '10 %', { value: '10' }),
+        ],
+        accounts: [{ ...invoice.accounts![0], bookingKey: null }, invoice.accounts![1]],
+      });
+      await openLine(0);
+
+      const details = text(document.getElementById('details-position-0')!);
+      expect(details).toContain('Gross');
+      expect(details).toContain('discount 10 %');
+      expect(details).toContain('Booking key none');
+      button('Why?').click();
+      await settle();
+      expect(document.getElementById('why-position-0')).not.toBeNull();
+      button('Why?').click();
+      await settle();
+      expect(document.getElementById('why-position-0')).toBeNull();
+    });
+
+    it('offers no proposals in Edit for a position without an account', async () => {
+      const invoice = accounted();
+      await shown({ ...invoice, accounts: [invoice.accounts![0]] });
+      await openLine(1);
+      button('Edit position 2: Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD').click();
+      await settle();
+
+      const dialog = document.querySelector('app-position-dialog')!;
+      expect(text(dialog)).not.toContain('Proposals of the analysis');
+      expect(text(dialog)).toContain(
+        'Without a choice, the analysis proposes an account once the position is saved.',
+      );
+    });
+
+    it('holds the check back while a position needs a look, and says so', async () => {
+      const { http } = await shown();
+      const check = button('Mark as checked');
+
+      expect(check.getAttribute('aria-disabled')).toBe('true');
+      expect(text(document.getElementById('check-block')!)).toBe(
+        '1 position needs your check before the invoice can be checked.',
+      );
+      expect(check.getAttribute('aria-describedby')).toBe('check-block');
+      check.click();
+      await settle();
+      await settle();
+      http.expectNone({ url: `${INVOICE}/check`, method: 'POST' });
+      expect(text()).toContain('1 position needs your check before the invoice can be checked.');
+    });
+
+    it('counts a position the assignment left without an account as one to check', async () => {
+      const invoice = accounted();
+      await shown({ ...invoice, accounts: [invoice.accounts![0]] });
+
+      expect(row('position-1')).toContain('No account yet');
+      expect(row('position-1')).toContain('Please check');
+      await openLine(1);
+      expect(text(document.getElementById('details-position-1')!)).toContain(
+        'Account: No proposed account fits: please choose one.',
+      );
+    });
+
+    it('shows a person’s account as chosen, and an automatic one with its A', async () => {
+      const invoice = accounted();
+      await shown({
+        ...invoice,
+        accounts: [
+          { ...invoice.accounts![0], account: '3400', bookingKey: null },
+          { ...invoice.accounts![1], doubts: [], chosenByPerson: true },
+        ],
+      });
+
+      expect(row('position-0')).toContain('Booking key A');
+      await openLine(0);
+      expect(text(document.getElementById('details-position-0')!)).toContain(
+        'Booking key A · automatic account, input tax in the account',
+      );
+      await openLine(1);
+      const details = text(document.getElementById('details-position-1')!);
+      expect(details).toContain('Chosen by you or your team');
+      expect(details).not.toContain('Confidence');
+      expect(button('Mark as checked').getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('says while the accounts are chosen, and asks again until they are', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, accounted({ accountAssignment: 'RUNNING', accounts: [] }));
+      opened.http.expectOne(CHART).flush({ chart: 'SKR03' });
+      await settle();
+      opened.http.expectOne(SKR03).flush(ACCOUNTS);
+      await settle();
+      head('positions').click();
+      await settle();
+
+      expect(text()).toContain('The accounts are being chosen…');
+      expect(text(document.getElementById('check-block')!)).toBe(
+        'The accounts are being chosen. The invoice can be checked once they are.',
+      );
+      expect(row('position-0')).not.toContain('Please check');
+
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      opened.http.expectOne(INVOICE).flush(accounted());
+      await settle();
+      await settle();
+      expect(row('position-0')).toContain('Account 4930');
+      expect(text()).not.toContain('The accounts are being chosen…');
+      // Said once they are there: the line that said they are being chosen is gone.
+      await settle();
+      expect(text(window().querySelector('p[role=status].sr-only')!)).toBe(
+        '1 position needs your check before the invoice can be checked.',
+      );
+    });
+
+    it('asks again after a read that failed while the accounts are chosen', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, accounted({ accountAssignment: 'RUNNING', accounts: [] }));
+      opened.http.expectOne(CHART).flush({ chart: 'SKR03' });
+      await settle();
+      opened.http.expectOne(SKR03).flush(ACCOUNTS);
+      await settle();
+
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      opened.http.expectOne(INVOICE).flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle();
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      opened.http.expectOne(INVOICE).flush(accounted());
+      await settle();
+      head('positions').click();
+      await settle();
+      expect(row('position-0')).toContain('Account 4930');
+    }, 10_000);
+
+    // A save answered while a poll was under way is newer than what the poll read.
+    it('drops a read from before a save that answered meanwhile', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      const running = accounted({ accountAssignment: 'RUNNING', accounts: [] });
+      await loaded(opened.http, running);
+      opened.http.expectOne(CHART).flush({ chart: 'SKR03' });
+      await settle();
+      opened.http.expectOne(SKR03).flush(ACCOUNTS);
+      await settle();
+      head('positions').click();
+      await settle();
+      await openLine(1);
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      const poll = opened.http.expectOne(INVOICE);
+
+      button('Remove position 2: Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD').click();
+      await settle();
+      Array.from(document.querySelector('ui-confirm-dialog')!.querySelectorAll('button'))
+        .find((each) => each.textContent?.trim() === 'Remove')!
+        .click();
+      await settle();
+      opened.http
+        .expectOne({ url: `${INVOICE}/values`, method: 'PATCH' })
+        .flush(accounted({ accountAssignment: 'DONE' }));
+      await settle();
+      await settle();
+      poll.flush(running);
+      await settle();
+      await settle();
+
+      expect(text()).not.toContain('The accounts are being chosen…');
+    });
+
+    it('says the accounts wait for the values to check, or that none could be proposed', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, accounted({ accountAssignment: 'WAITING', accounts: [] }));
+      opened.http.expectOne(CHART).flush({ chart: 'SKR03' });
+      await settle();
+      opened.http.expectOne(SKR03).flush(ACCOUNTS);
+      await settle();
+      head('positions').click();
+      await settle();
+      expect(text()).toContain('The accounts are chosen once the values to check are cleared.');
+      expect(text(document.getElementById('check-block')!)).toBe(
+        'The accounts are chosen once the values to check are cleared. Then the invoice can be checked.',
+      );
+    });
+
+    it('says when no accounts could be proposed', async () => {
+      await shown(accounted({ accountAssignment: 'FAILED', accounts: [] }));
+
+      expect(text()).toContain(
+        'No accounts could be proposed for the positions. Please choose them under Edit.',
+      );
+      expect(button('Mark as checked').getAttribute('aria-disabled')).toBe('true');
+      // Each position it left without one is to check, so the way to it is there.
+      expect(row('position-0')).toContain('Please check');
+      expect(text(document.getElementById('check-block')!)).toBe(
+        '2 positions need your check before the invoice can be checked.',
+      );
+    });
+
+    it('shows the numbers alone when the chart cannot be loaded', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, accounted());
+      opened.http.expectOne(CHART).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      head('positions').click();
+      await settle();
+      await openLine(1);
+
+      expect(text(document.getElementById('details-position-1')!)).toContain(
+        'Account 0420 Booking key',
+      );
+    });
+
+    it('reads a copy’s accounts where the organization uses a copy', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, accounted());
+      opened.http
+        .expectOne(CHART)
+        .flush({ chart: null, copy: { id: 'copy-1', name: 'Unser SKR' } });
+      await settle();
+      opened.http
+        .expectOne('/api/organizations/current/charts/copies/copy-1/accounts')
+        .flush([chartAccount('0420', 'Büromöbel')]);
+      await settle();
+      head('positions').click();
+      await settle();
+      await openLine(1);
+
+      expect(text(document.getElementById('details-position-1')!)).toContain('0420 Büromöbel');
+    });
+
+    describe('choosing another in Edit', () => {
+      async function edit() {
+        const opened = await shown();
+        await openLine(1);
+        button('Edit position 2: Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD').click();
+        await settle();
+        return opened;
+      }
+
+      function radio(number: string): HTMLInputElement {
+        return dialog()!.querySelector<HTMLInputElement>(`input[type=radio][value="${number}"]`)!;
+      }
+
+      function part(name: string): HTMLInputElement {
+        return dialog()!.querySelector<HTMLInputElement>(`[data-part="${name}"]`)!;
+      }
+
+      async function save() {
+        dialog()!.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+        await settle();
+      }
+
+      it('offers the proposals first, then any account of the chart, and saves the choice', async () => {
+        const { http } = await edit();
+
+        expect(radio('0420').checked).toBe(true);
+        expect(text(dialog()!)).toContain('Proposals of the analysis');
+        expect(text(dialog()!)).toContain(
+          '0490 Sonstige Betriebs- und Geschäftsausstattung similarity 58 %',
+        );
+        part('search').value = 'büro';
+        part('search').dispatchEvent(new Event('input'));
+        await settle();
+        expect(text(dialog()!)).toContain('4930 Bürobedarf');
+        radio('4930').click();
+        await settle();
+        expect(text(dialog()!)).toContain('Chosen: 4930 Bürobedarf');
+        await save();
+
+        http.expectNone(VALUES);
+        const request = http.expectOne({ url: ACCOUNT, method: 'PUT' });
+        expect(request.request.body).toEqual({ account: '4930', bookingKey: '401' });
+        const invoice = accounted();
+        request.flush({
+          ...invoice,
+          status: 'ANALYSED',
+          accounts: [
+            invoice.accounts![0],
+            { ...invoice.accounts![1], account: '4930', doubts: [], chosenByPerson: true },
+          ],
+        });
+        await settle();
+        await settle();
+        expect(dialog()).toBeNull();
+        expect(row('position-1')).toContain('Account 4930');
+        expect(button('Mark as checked').getAttribute('aria-disabled')).toBeNull();
+      });
+
+      it('sends the values first, then the account for the position as it then says', async () => {
+        const { http } = await edit();
+        part('description').value = 'Lenovo ThinkPad E14';
+        part('description').dispatchEvent(new Event('input'));
+        part('key').value = '402';
+        part('key').dispatchEvent(new Event('change'));
+        await settle();
+        await save();
+
+        http.expectNone({ url: ACCOUNT, method: 'PUT' });
+        http
+          .expectOne({ url: VALUES, method: 'PATCH' })
+          .flush(accounted({ accountAssignment: 'RUNNING' }));
+        await settle();
+        const request = http.expectOne({ url: ACCOUNT, method: 'PUT' });
+        expect(request.request.body).toEqual({ account: '0420', bookingKey: '402' });
+        request.flush(accounted());
+        await settle();
+        await settle();
+        expect(dialog()).toBeNull();
+      });
+
+      it('takes no key on an automatic account', async () => {
+        const { http } = await edit();
+        part('search').value = '3400';
+        part('search').dispatchEvent(new Event('input'));
+        await settle();
+        radio('3400').click();
+        await settle();
+
+        expect(part('key').disabled).toBe(true);
+        expect(text(dialog()!)).toContain(
+          'The account computes the input tax itself: it takes no key.',
+        );
+        await save();
+        expect(http.expectOne({ url: ACCOUNT, method: 'PUT' }).request.body).toEqual({
+          account: '3400',
+          bookingKey: null,
+        });
+      });
+
+      it('says when the chart no longer has the account, and keeps the dialog', async () => {
+        const { http } = await edit();
+        radio('0490').click();
+        await settle();
+        await save();
+
+        http
+          .expectOne({ url: ACCOUNT, method: 'PUT' })
+          .flush(null, { status: 422, statusText: 'Unprocessable Content' });
+        await settle();
+        await settle();
+        expect(text(dialog()!)).toContain(
+          'Your chart of accounts has no such account to use: please choose another.',
+        );
+      });
+
+      it('says when the position was saved but its account was not', async () => {
+        const { http } = await edit();
+        part('description').value = 'Lenovo';
+        part('description').dispatchEvent(new Event('input'));
+        radio('0490').click();
+        await settle();
+        await save();
+
+        http.expectOne({ url: VALUES, method: 'PATCH' }).flush(accounted());
+        await settle();
+        http
+          .expectOne({ url: ACCOUNT, method: 'PUT' })
+          .flush(null, { status: 422, statusText: 'Unprocessable Content' });
+        await settle();
+        await settle();
+        expect(text(dialog()!)).toContain(
+          'The position is saved, but not its account: Your chart of accounts has no such account to use: please choose another.',
+        );
+      });
+
+      it('saves nothing when nothing changed', async () => {
+        const { http } = await edit();
+        await save();
+        http.expectNone({ url: ACCOUNT, method: 'PUT' });
+        http.expectNone(VALUES);
+        expect(dialog()).toBeNull();
+      });
+    });
+
+    it('says when an account changed meanwhile as the invoice is checked', async () => {
+      const invoice = accounted();
+      const fine = {
+        ...invoice,
+        accounts: invoice.accounts!.map((each) => ({ ...each, doubts: [] })),
+      };
+      const { http } = await shown(fine);
+
+      button('Mark as checked').click();
+      await settle();
+      http
+        .expectOne({ url: `${INVOICE}/check`, method: 'POST' })
+        .flush(null, { status: 422, statusText: 'Unprocessable Content' });
+      await settle();
+      await settle();
+      http.expectOne(INVOICE).flush(invoice);
+      await settle();
+      await settle();
+
+      expect(text()).toContain(
+        'A position’s account needs your check first. The invoice shows it as it is now.'.replace(
+          '’',
+          "'",
+        ),
+      );
+      expect(row('position-1')).toContain('Please check');
+    });
   });
 
   describe('marks where a value stands on the document', () => {

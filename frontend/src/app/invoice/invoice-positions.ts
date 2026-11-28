@@ -2,6 +2,7 @@ import { InvoiceDetail, InvoiceValue } from '../api';
 import { currencyOf, indices, ruleText } from './invoice-amounts';
 import { money } from './invoice-format';
 import type { ValueGroup, ValueRow } from './invoice-values';
+import { accountAt, Chart, rowAccount, showsAccounts } from './position-accounts';
 import type { PositionTexts } from './position-dialog';
 
 /** The parts that mark a position's line on the document. */
@@ -29,12 +30,14 @@ export function positionsGroup(
   invoice: InvoiceDetail,
   locale: string,
   say: (codes: string[]) => string[],
+  chart: Chart | null = null,
 ): Omit<ValueGroup, 'doubts'> | null {
   const read = new Map(invoice.values.map((value) => [value.field, value]));
   const computed = new Map((invoice.computed ?? []).map((value) => [value.field, value]));
   const currency = currencyOf(invoice);
   const changes = new Set((invoice.changes ?? []).map((change) => change.field));
   const lines = indices(invoice, 'positions');
+  const withAccounts = showsAccounts(invoice);
   const sum = computed.get('positionsSum');
   // The sum says call C read the document: also of none, so a person may add those it missed.
   if (lines.length === 0 && !sum) {
@@ -57,6 +60,14 @@ export function positionsGroup(
       say(codes).map((text) => `${partLabel(part)}: ${text}`);
     const fields = POSITION_PARTS.map(field);
     const changed = fields.some((each) => changes.has(each));
+    const kept = accountAt(invoice, index);
+    // Once the assignment ended, a position it left without an account needs one as much as one it
+    // found none for (ADR 0053): the same words.
+    const accountDoubts = kept
+      ? kept.doubts
+      : invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED'
+        ? ['NO_ACCOUNT']
+        : [];
     return {
       key: `position-${index}`,
       label: read.get(field('description'))?.printed ?? $localize`Position ${index + 1}:number:`,
@@ -72,6 +83,9 @@ export function positionsGroup(
       doubts: [
         ...POSITION_PARTS.flatMap((part) => label(part, read.get(field(part))?.doubts ?? [])),
         ...label('amount', madeAmount?.doubts ?? []),
+        ...accountDoubts.flatMap((code) =>
+          label(code.startsWith('KEY_') ? 'bookingKey' : 'account', [code]),
+        ),
       ],
       found: values.length > 0 && values.every((value) => !!value.place),
       derived: details(read, field, madeAmount ? ruleText(madeAmount, read) : null),
@@ -87,6 +101,20 @@ export function positionsGroup(
       fields,
       changed,
       computed: false,
+      parts: {
+        place: index,
+        quantity:
+          [printed(read, field('quantity')), printed(read, field('unit'))]
+            .filter((part) => part)
+            .join(' ') || null,
+        unitPrice: printed(read, field('unitPrice')),
+        rate: printed(read, field('rate')),
+        discount: printed(read, field('discount')),
+        computedHow: madeAmount ? ruleText(madeAmount, read) : null,
+      },
+      // None while the invoice's positions have no accounts at all, as for one recorded before
+      // rechnum assigned accounts; once any has one, each shows its own or that it has none.
+      account: !withAccounts ? undefined : kept ? rowAccount(kept, chart) : null,
     };
   });
   // No item lines and nothing to check: no sum to show, the group says none was read.
@@ -162,8 +190,16 @@ function details(
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
+function printed(read: Map<string, InvoiceValue>, field: string): string | null {
+  return read.get(field)?.printed ?? null;
+}
+
 function partLabel(part: string): string {
   switch (part) {
+    case 'account':
+      return $localize`:part of a position:Account`;
+    case 'bookingKey':
+      return $localize`:part of a position:Booking key`;
     case 'description':
       return $localize`:part of a position:Description`;
     case 'quantity':

@@ -30,6 +30,12 @@
         <target>Eingangsrechnungen</target>
       </segment>
     </unit>
+    <unit id="1094967206500618287">
+      <segment state="translated">
+        <source>A · automatic account, input tax in the account</source>
+        <target>A · Automatikkonto, Vorsteuer im Konto</target>
+      </segment>
+    </unit>
     <unit id="1116292907767978556">
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="this.document.fileName"/>” is now a document of its own.</source>
@@ -84,6 +90,12 @@
         <target>Standards von rechnum</target>
       </segment>
     </unit>
+    <unit id="1173432969057147472">
+      <segment state="translated">
+        <source>Your chart of accounts has no such account to use: please choose another.</source>
+        <target>Ihr Kontenrahmen hat kein solches Konto zur Verwendung: Bitte wählen Sie ein anderes.</target>
+      </segment>
+    </unit>
     <unit id="1184703093680814278">
       <segment state="translated">
         <source>Pencil</source>
@@ -127,6 +139,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="next.name"/> becomes the head office.</source>
         <target><ph id="0" equiv="name" disp="next.name"/> wird der Hauptsitz.</target>
+      </segment>
+    </unit>
+    <unit id="1233730228515602171">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="count"/> accounts fit, the first <ph id="1" equiv="most" disp="MOST_FOUND"/> shown: please search more precisely.</source>
+        <target><ph id="0" equiv="count" disp="count"/> Konten passen, die ersten <ph id="1" equiv="most" disp="MOST_FOUND"/> gezeigt: Bitte suchen Sie genauer.</target>
       </segment>
     </unit>
     <unit id="1237774627445812591">
@@ -187,6 +205,12 @@
       <segment state="translated">
         <source>Name of the organization</source>
         <target>Name der Organisation</target>
+      </segment>
+    </unit>
+    <unit id="4972244659672922952">
+      <segment state="translated">
+        <source>Confidence</source>
+        <target>Sicherheit</target>
       </segment>
     </unit>
     <unit id="1275563020254788537">
@@ -270,6 +294,12 @@
         <target>Kontenrahmen · rechnum</target>
       </segment>
     </unit>
+    <unit id="1329595260287835421">
+      <segment state="translated">
+        <source>Proposals of the analysis</source>
+        <target>Vorschläge der Analyse</target>
+      </segment>
+    </unit>
     <unit id="1333153913306039026">
       <segment state="translated">
         <source>computed: <ph id="0" equiv="rate" disp="rate"/> of <ph id="1" equiv="gross" disp="gross"/></source>
@@ -286,6 +316,12 @@
       <segment state="translated">
         <source>Your copy</source>
         <target>Ihre Kopie</target>
+      </segment>
+    </unit>
+    <unit id="1356741160344441404">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="open"/> positions need your check before the invoice can be checked.</source>
+        <target><ph id="0" equiv="count" disp="open"/> Positionen brauchen Ihre Prüfung, bevor die Rechnung geprüft werden kann.</target>
       </segment>
     </unit>
     <unit id="1360476294497598848">
@@ -451,6 +487,15 @@
         <target>Die Rechnung ist vor ihrem eigenen Datum fällig.</target>
       </segment>
     </unit>
+    <unit id="1438702991820034204">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, real estate transfer tax, 19 %</source>
+        <target>§ 13b, Grunderwerbsteuergesetz, 19 %</target>
+      </segment>
+    </unit>
     <unit id="143968338945766486">
       <segment state="translated">
         <source>added a site.</source>
@@ -586,10 +631,22 @@
         <target>Menü schließen</target>
       </segment>
     </unit>
+    <unit id="1570886710831935403">
+      <segment state="translated">
+        <source><ph id="0" equiv="count" disp="count"/> accounts fit.</source>
+        <target><ph id="0" equiv="count" disp="count"/> Konten passen.</target>
+      </segment>
+    </unit>
     <unit id="1574711309434112155">
       <segment state="translated">
         <source>Your copy of <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? &apos;&apos;)"/>. Your company does not use it; changes count once you use it.</source>
         <target>Ihre Kopie von <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? &apos;&apos;)"/>. Ihre Firma verwendet sie nicht; Änderungen wirken erst, wenn Sie sie verwenden.</target>
+      </segment>
+    </unit>
+    <unit id="1574899352906946495">
+      <segment state="translated">
+        <source>Description · Position <ph id="0" equiv="INTERPOLATION" disp="{{ positionNumber(row) }}"/></source>
+        <target>Bezeichnung · Position <ph id="0" equiv="INTERPOLATION" disp="{{ positionNumber(row) }}"/></target>
       </segment>
     </unit>
     <unit id="1576629986224581328">
@@ -667,6 +724,12 @@
         <target>Was für <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> gilt: wann eine analysierte Rechnung Ihre Aktion braucht, und Ihre Firma mit Steuerdaten, Kontenrahmen, Branchen und Standorten.</target>
       </segment>
     </unit>
+    <unit id="9202092163044436906">
+      <segment state="translated">
+        <source>No accounts could be proposed for the positions. Please choose them under Edit.</source>
+        <target>Für die Positionen konnten keine Konten vorgeschlagen werden. Bitte wählen Sie sie unter Bearbeiten.</target>
+      </segment>
+    </unit>
     <unit id="9203473402906569759">
       <segment state="translated">
         <source>set an account of a copy back to the standard.</source>
@@ -707,6 +770,15 @@
       <segment state="translated">
         <source>Nothing has changed, so nothing was saved.</source>
         <target>Nichts geändert, also nichts gespeichert.</target>
+      </segment>
+    </unit>
+    <unit id="1682203900843014861">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, every case, 19 %</source>
+        <target>§ 13b, alle Steuertatbestände, 19 %</target>
       </segment>
     </unit>
     <unit id="1683919027751455363">
@@ -775,6 +847,18 @@
         <target>Protokoll filtern</target>
       </segment>
     </unit>
+    <unit id="1768758089831458728">
+      <segment state="translated">
+        <source>Accounts of your chart</source>
+        <target>Konten Ihres Kontenrahmens</target>
+      </segment>
+    </unit>
+    <unit id="1776433856223064883">
+      <segment state="translated">
+        <source>No accounts could be proposed for the positions. Please choose them under Edit.</source>
+        <target>Für die Positionen konnten keine Konten vorgeschlagen werden. Bitte wählen Sie sie unter Bearbeiten.</target>
+      </segment>
+    </unit>
     <unit id="1778341963222054573">
       <segment state="translated">
         <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.firstBroken }}"/> does not match its checksum or the entry before it.</source>
@@ -835,6 +919,15 @@
         <target>Eine Summe der Positionen steht nirgends: Sie wird aus ihnen berechnet.</target>
       </segment>
     </unit>
+    <unit id="1829782352666482715">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, other service from the EU, 19 %</source>
+        <target>§ 13b, sonstige EU-Leistung, 19 %</target>
+      </segment>
+    </unit>
     <unit id="1830060481833151980">
       <segment state="translated">
         <source>See the organization and its members.</source>
@@ -845,6 +938,12 @@
       <segment state="translated">
         <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
         <target>Einklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
+      </segment>
+    </unit>
+    <unit id="1835223962721227428">
+      <segment state="translated">
+        <source>Chosen: <ph id="0" equiv="number" disp="number"/></source>
+        <target>Gewählt: <ph id="0" equiv="number" disp="number"/></target>
       </segment>
     </unit>
     <unit id="1836325341458112664">
@@ -872,6 +971,12 @@
       <segment state="translated">
         <source>Please enter the name.</source>
         <target>Bitte geben Sie den Namen an.</target>
+      </segment>
+    </unit>
+    <unit id="1869618294535156127">
+      <segment state="translated">
+        <source>Why?</source>
+        <target>Warum?</target>
       </segment>
     </unit>
     <unit id="1875972505654568921">
@@ -922,10 +1027,22 @@
         <target>Nur Inhaber und Admins können die Einstellungen ändern. Sie sehen, was gilt.</target>
       </segment>
     </unit>
+    <unit id="1904277475616933456">
+      <segment state="translated">
+        <source>Number or name, such as 4930 or Büro</source>
+        <target>Nummer oder Bezeichnung, etwa 4930 oder Büro</target>
+      </segment>
+    </unit>
     <unit id="1909352455947053937">
       <segment state="translated">
         <source>Cannot be analysed.</source>
         <target>Kann nicht analysiert werden.</target>
+      </segment>
+    </unit>
+    <unit id="1911324439315583867">
+      <segment state="translated">
+        <source>The accounts are chosen. The invoice can be checked.</source>
+        <target>Die Konten sind gewählt. Die Rechnung kann geprüft werden.</target>
       </segment>
     </unit>
     <unit id="1922413040861434195">
@@ -962,6 +1079,12 @@
       <segment state="translated">
         <source>Uploading… <ph id="0" equiv="progress" disp="upload.progress"/> %</source>
         <target>Wird hochgeladen … <ph id="0" equiv="progress" disp="upload.progress"/> %</target>
+      </segment>
+    </unit>
+    <unit id="1960832085032092614">
+      <segment state="translated">
+        <source>The tax case is unclear, so no booking key is set.</source>
+        <target>Der Steuerfall ist unklar, daher ist kein BU-Schlüssel gesetzt.</target>
       </segment>
     </unit>
     <unit id="1964330608045385370">
@@ -1120,6 +1243,12 @@
         <target>Höchstens <ph id="0" equiv="most" disp="MOST"/> Branchen.</target>
       </segment>
     </unit>
+    <unit id="2176659033176029418">
+      <segment state="translated">
+        <source>Key</source>
+        <target>BU</target>
+      </segment>
+    </unit>
     <unit id="2177249520652655839">
       <segment state="translated">
         <source>A position has no amount, so their sum cannot be checked.</source>
@@ -1130,6 +1259,15 @@
       <segment state="translated">
         <source>Areas of the organization</source>
         <target>Bereiche der Organisation</target>
+      </segment>
+    </unit>
+    <unit id="2195133249315532010">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>Input tax 7 %</source>
+        <target>Vorsteuer 7 %</target>
       </segment>
     </unit>
     <unit id="2196459235779360083">
@@ -1262,6 +1400,18 @@
       <segment state="translated">
         <source>City</source>
         <target>Ort</target>
+      </segment>
+    </unit>
+    <unit id="2315650756279583543">
+      <segment state="translated">
+        <source>1 position needs your check before the invoice can be checked.</source>
+        <target>1 Position braucht Ihre Prüfung, bevor die Rechnung geprüft werden kann.</target>
+      </segment>
+    </unit>
+    <unit id="2317647761103672698">
+      <segment state="translated">
+        <source>Booking key</source>
+        <target>BU-Schlüssel</target>
       </segment>
     </unit>
     <unit id="2330577642930707695">
@@ -1417,6 +1567,15 @@
         <target>hat einen Standort entfernt.</target>
       </segment>
     </unit>
+    <unit id="2515720893394271584">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, every case, 7 %</source>
+        <target>§ 13b, alle Steuertatbestände, 7 %</target>
+      </segment>
+    </unit>
     <unit id="2516066070941730472">
       <segment state="translated">
         <source>Average of an invoice</source>
@@ -1558,6 +1717,12 @@
         <target>Diese Rechnung gibt es schon: gleicher Absender, gleiche Nummer, gleiches Datum</target>
       </segment>
     </unit>
+    <unit id="271939309149253053">
+      <segment state="translated">
+        <source>An automatic account claims input tax, which this invoice does not have.</source>
+        <target>Ein Automatikkonto zieht Vorsteuer, die diese Rechnung nicht hat.</target>
+      </segment>
+    </unit>
     <unit id="2723093998383429541">
       <segment state="translated">
         <source>Postcode and city</source>
@@ -1598,6 +1763,21 @@
       <segment state="translated">
         <source>Enter your email. We will send you a link to choose your password.</source>
         <target>Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie Ihr Passwort festlegen.</target>
+      </segment>
+    </unit>
+    <unit id="2782062399901142957">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>Intra-community acquisition 19 %</source>
+        <target>Innergemeinschaftlicher Erwerb 19 %</target>
+      </segment>
+    </unit>
+    <unit id="2792784922893514922">
+      <segment state="translated">
+        <source>Chosen: <ph id="0" equiv="number" disp="number"/> <ph id="1" equiv="name" disp="name"/></source>
+        <target>Gewählt: <ph id="0" equiv="number" disp="number"/> <ph id="1" equiv="name" disp="name"/></target>
       </segment>
     </unit>
     <unit id="2798807656507405918">
@@ -1705,6 +1885,12 @@
         <target>Die ersten <ph id="0" equiv="count" disp="page.invoices.length"/> Rechnungen angezeigt, weitere können geladen werden</target>
       </segment>
     </unit>
+    <unit id="2891611161593566560">
+      <segment state="translated">
+        <source>No proposed account fits: please choose one.</source>
+        <target>Kein vorgeschlagenes Konto passt: Bitte wählen Sie eines.</target>
+      </segment>
+    </unit>
     <unit id="7346198639162287455">
       <segment state="translated">
         <source>PDF · <ph id="0" equiv="size" disp="size"/> · 1 page</source>
@@ -1804,6 +1990,15 @@
         <target>Die Rechnung gibt es inzwischen nicht mehr, oder ihr Beleg liegt im Papierkorb.</target>
       </segment>
     </unit>
+    <unit id="3106225255586153666">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>Input tax 19 %</source>
+        <target>Vorsteuer 19 %</target>
+      </segment>
+    </unit>
     <unit id="310998195888338551">
       <segment state="translated">
         <source>Please say what the account is for.</source>
@@ -1897,6 +2092,12 @@
         <target>Hinweis auf Differenzbesteuerung</target>
       </segment>
     </unit>
+    <unit id="3219843412370129426">
+      <segment state="translated">
+        <source>Set by rule from the tax case and the rate. A key that does not fit the tax case is marked for a check.</source>
+        <target>Nach Regel aus Steuerfall und Steuersatz gesetzt. Ein Schlüssel, der nicht zum Steuerfall passt, wird zur Prüfung markiert.</target>
+      </segment>
+    </unit>
     <unit id="3221570373089175668">
       <segment state="translated">
         <source>Structured like the annual accounts; common in corporations.</source>
@@ -1960,6 +2161,12 @@
         <target>Neu hier? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/sign-up&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Konto erstellen</pc></target>
       </segment>
     </unit>
+    <unit id="32751115143218181">
+      <segment state="translated">
+        <source>The booking key does not fit the tax case of the invoice.</source>
+        <target>Der BU-Schlüssel passt nicht zum Steuerfall der Rechnung.</target>
+      </segment>
+    </unit>
     <unit id="3296548710142845692">
       <segment state="translated">
         <source>outgoing invoices</source>
@@ -1994,6 +2201,12 @@
       <segment state="translated">
         <source>Waiting…</source>
         <target>Wartet …</target>
+      </segment>
+    </unit>
+    <unit id="334541252039503429">
+      <segment state="translated">
+        <source>The account computes the input tax itself: it takes no key.</source>
+        <target>Das Konto rechnet die Vorsteuer selbst: Es braucht keinen Schlüssel.</target>
       </segment>
     </unit>
     <unit id="3363451579672023318">
@@ -2066,6 +2279,12 @@
       <segment state="translated">
         <source>German VAT has no such rate: please compare it with the document.</source>
         <target>Diesen Satz kennt die deutsche Umsatzsteuer nicht: Bitte vergleichen Sie ihn mit dem Beleg.</target>
+      </segment>
+    </unit>
+    <unit id="5775289131363089115">
+      <segment state="translated">
+        <source>The invoice prints no German rate: the key assumes 19 %.</source>
+        <target>Die Rechnung nennt keinen deutschen Steuersatz: Der Schlüssel nimmt 19 % an.</target>
       </segment>
     </unit>
     <unit id="5775346636203685655">
@@ -2152,6 +2371,12 @@
         <target>Brutto</target>
       </segment>
     </unit>
+    <unit id="9143363282559183905">
+      <segment state="translated">
+        <source>No key</source>
+        <target>Kein Schlüssel</target>
+      </segment>
+    </unit>
     <unit id="9151589532122313171">
       <segment state="translated">
         <source>Never proposed for a position: booked by rules or from other entries, such as the bank, tax, depreciation or payroll.</source>
@@ -2194,6 +2419,12 @@
         <target>Passwort speichern</target>
       </segment>
     </unit>
+    <unit id="3522344494468745271">
+      <segment state="translated">
+        <source>Another account</source>
+        <target>Anderes Konto</target>
+      </segment>
+    </unit>
     <unit id="353086299337938966">
       <segment state="translated">
         <source>Lines of business</source>
@@ -2216,6 +2447,15 @@
       <segment state="translated">
         <source>No</source>
         <target>Nein</target>
+      </segment>
+    </unit>
+    <unit id="354733559655718930">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, other service from the EU, 7 %</source>
+        <target>§ 13b, sonstige EU-Leistung, 7 %</target>
       </segment>
     </unit>
     <unit id="3552510858856007105">
@@ -2279,6 +2519,15 @@
       <segment state="translated">
         <source>Gross</source>
         <target>Brutto</target>
+      </segment>
+    </unit>
+    <unit id="3614936882711223007">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, gold, 19 %</source>
+        <target>§ 13b, Lieferung von Gold, 19 %</target>
       </segment>
     </unit>
     <unit id="3620188369327429839">
@@ -2443,6 +2692,15 @@
         <target>Von allen</target>
       </segment>
     </unit>
+    <unit id="653495294663682663">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>Output tax 19 %</source>
+        <target>Umsatzsteuer 19 %</target>
+      </segment>
+    </unit>
     <unit id="6538911721374470922">
       <segment state="translated">
         <source>This link no longer works</source>
@@ -2465,6 +2723,15 @@
       <segment state="translated">
         <source>In the inbox, but possibly a duplicate: <ph id="0" equiv="original" disp="upload.original"/> uploaded the same file.</source>
         <target>Im Eingang, aber vielleicht doppelt: dieselbe Datei hat <ph id="0" equiv="original" disp="upload.original"/> hochgeladen.</target>
+      </segment>
+    </unit>
+    <unit id="6571941850683887942">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, construction work, 7 %</source>
+        <target>§ 13b, Bauleistungen, 7 %</target>
       </segment>
     </unit>
     <unit id="6577620308005685178">
@@ -2567,6 +2834,9 @@
       </segment>
     </unit>
     <unit id="5734888861256751765">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
       <segment state="translated">
         <source>none</source>
         <target>keiner</target>
@@ -2632,6 +2902,12 @@
         <target>Rechnungen · rechnum</target>
       </segment>
     </unit>
+    <unit id="589312722891555227">
+      <segment state="translated">
+        <source>Without a choice, the analysis proposes an account once the position is saved.</source>
+        <target>Ohne Wahl schlägt die Analyse nach dem Speichern ein Konto vor.</target>
+      </segment>
+    </unit>
     <unit id="589785437537019299">
       <segment state="translated">
         <source><ph id="0" equiv="number" disp="account.number"/> is as the standard again.</source>
@@ -2654,6 +2930,15 @@
       <segment state="translated">
         <source>Currency: <ph id="0" equiv="currency" disp="this.currencyLabel(filters.currency)"/></source>
         <target>Währung: <ph id="0" equiv="currency" disp="this.currencyLabel(filters.currency)"/></target>
+      </segment>
+    </unit>
+    <unit id="5920102542684652643">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>Intra-community acquisition 7 %</source>
+        <target>Innergemeinschaftlicher Erwerb 7 %</target>
       </segment>
     </unit>
     <unit id="5920966038746311565">
@@ -2920,6 +3205,12 @@
         <target>hat ein Konto einer Kopie verwendet oder nicht mehr verwendet.</target>
       </segment>
     </unit>
+    <unit id="4544066756343169362">
+      <segment state="translated">
+        <source>Reverse charge from a sender in Germany: the general key is set; please choose the kind of service.</source>
+        <target>Reverse Charge eines Lieferanten in Deutschland: Der allgemeine Schlüssel ist gesetzt; bitte wählen Sie die Art der Leistung.</target>
+      </segment>
+    </unit>
     <unit id="4548403108876820243">
       <segment state="translated">
         <source>Only its name changes.</source>
@@ -2996,6 +3287,12 @@
       <segment state="translated">
         <source>Not sure enough on average: the analysis is at <ph id="0" equiv="average" disp="invoice.averageConfidence"/> %, your organization asks for <ph id="1" equiv="threshold" disp="invoice.averageThreshold"/> %. Please check the invoice as a whole.</source>
         <target>Im Schnitt nicht sicher genug: Die Analyse liegt bei <ph id="0" equiv="average" disp="invoice.averageConfidence"/> %, Ihre Organisation verlangt <ph id="1" equiv="threshold" disp="invoice.averageThreshold"/> %. Keine Angabe fällt allein auf; bitte prüfen Sie die Rechnung als Ganzes.</target>
+      </segment>
+    </unit>
+    <unit id="460769596304503399">
+      <segment state="translated">
+        <source>Account</source>
+        <target>Konto</target>
       </segment>
     </unit>
     <unit id="4627138648210714018">
@@ -3637,10 +3934,22 @@
         <target>Herstellung und Industrie</target>
       </segment>
     </unit>
+    <unit id="5340680726931296001">
+      <segment state="translated">
+        <source>The accounts are being chosen…</source>
+        <target>Die Konten werden gesucht …</target>
+      </segment>
+    </unit>
     <unit id="5342432350421167093">
       <segment state="translated">
         <source>First name</source>
         <target>Vorname</target>
+      </segment>
+    </unit>
+    <unit id="5352540630581576885">
+      <segment state="translated">
+        <source>The position is saved, but not its account: <ph id="0" equiv="reason" disp="outcome.text"/></source>
+        <target>Die Position ist gespeichert, ihr Konto aber nicht: <ph id="0" equiv="reason" disp="outcome.text"/></target>
       </segment>
     </unit>
     <unit id="5353907124272192157">
@@ -3737,6 +4046,12 @@
       <segment state="translated">
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
         <target>Details zu Eintrag Nr. <ph id="0" equiv="position" disp="entry.position"/></target>
+      </segment>
+    </unit>
+    <unit id="5465358522137445711">
+      <segment state="translated">
+        <source>by you or your team</source>
+        <target>von Ihnen oder Ihrem Team</target>
       </segment>
     </unit>
     <unit id="546963519400965810">
@@ -3848,6 +4163,9 @@
       </segment>
     </unit>
     <unit id="4086606389696938932">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
       <segment state="translated">
         <source>Account</source>
         <target>Konto</target>
@@ -3863,6 +4181,12 @@
       <segment state="translated">
         <source>due tomorrow</source>
         <target>morgen fällig</target>
+      </segment>
+    </unit>
+    <unit id="4099341288749264332">
+      <segment state="translated">
+        <source>Accounts considered · <ph id="0" equiv="INTERPOLATION" disp="{{ account.candidates.length }}"/></source>
+        <target>Geprüfte Konten · <ph id="0" equiv="INTERPOLATION" disp="{{ account.candidates.length }}"/></target>
       </segment>
     </unit>
     <unit id="4104344346701691918">
@@ -3889,6 +4213,12 @@
         <target>USt-IdNr.</target>
       </segment>
     </unit>
+    <unit id="4167347072335634055">
+      <segment state="translated">
+        <source>Choose the account first: the key goes with it.</source>
+        <target>Wählen Sie zuerst das Konto: Der Schlüssel gehört dazu.</target>
+      </segment>
+    </unit>
     <unit id="4169244586522473737">
       <segment state="translated">
         <source>The change could not be saved. Please try again in a few minutes.</source>
@@ -3899,6 +4229,12 @@
       <segment state="translated">
         <source>Show on the document</source>
         <target>Auf dem Beleg zeigen</target>
+      </segment>
+    </unit>
+    <unit id="4183176820506058844">
+      <segment state="translated">
+        <source>similarity</source>
+        <target>Ähnlichkeit</target>
       </segment>
     </unit>
     <unit id="4200082587767360976">
@@ -3967,6 +4303,12 @@
         <target>Einstellungen werden geladen …</target>
       </segment>
     </unit>
+    <unit id="4254083778015266905">
+      <segment state="translated">
+        <source>No other account of your chart fits “<ph id="0" equiv="query" disp="query"/>”.</source>
+        <target>Kein weiteres Konto Ihres Kontenrahmens passt zu „<ph id="0" equiv="query" disp="query"/>“.</target>
+      </segment>
+    </unit>
     <unit id="4258500568871377211">
       <segment state="translated">
         <source>Got it</source>
@@ -3992,6 +4334,12 @@
       <segment state="translated">
         <source>Intra-community acquisition</source>
         <target>Innergemeinschaftlicher Erwerb</target>
+      </segment>
+    </unit>
+    <unit id="4271903204445741746">
+      <segment state="translated">
+        <source>Chosen</source>
+        <target>Gewählt</target>
       </segment>
     </unit>
     <unit id="4273540718975580158">
@@ -4457,6 +4805,12 @@
         <target>Landwirtschaft</target>
       </segment>
     </unit>
+    <unit id="6320749797294128657">
+      <segment state="translated">
+        <source>The analysis chose an account it was not offered: please compare it with the proposals.</source>
+        <target>Die Analyse hat ein Konto gewählt, das ihr nicht vorgeschlagen war: Bitte vergleichen Sie es mit den Vorschlägen.</target>
+      </segment>
+    </unit>
     <unit id="6334029941761112237">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="site.name"/> is removed. The head office is now <ph id="1" equiv="headOffice" disp="headOffice.name"/>.</source>
@@ -4557,6 +4911,15 @@
       <segment state="translated">
         <source>Standard of rechnum</source>
         <target>Standard von rechnum</target>
+      </segment>
+    </unit>
+    <unit id="6488343987717952679">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, greenhouse gas certificates, 19 %</source>
+        <target>§ 13b, Treibhausgasemissionszertifikate, 19 %</target>
       </segment>
     </unit>
     <unit id="6494213865687834581">
@@ -4694,6 +5057,12 @@
         <target>Umsatzsteuer <ph id="0" equiv="rate" disp="rateText(rates[0])"/></target>
       </segment>
     </unit>
+    <unit id="6738201339832311130">
+      <segment state="translated">
+        <source>No booking key follows from the rate: please choose one.</source>
+        <target>Aus dem Steuersatz folgt kein BU-Schlüssel: Bitte wählen Sie einen.</target>
+      </segment>
+    </unit>
     <unit id="6738587054017049592">
       <segment state="translated">
         <source>The amounts are printed in more than one currency.</source>
@@ -4812,6 +5181,12 @@
       <segment state="translated">
         <source>Actions: <ph id="0" equiv="name" disp="site.name"/></source>
         <target>Aktionen: <ph id="0" equiv="name" disp="site.name"/></target>
+      </segment>
+    </unit>
+    <unit id="6871224674602368067">
+      <segment state="translated">
+        <source>VAT</source>
+        <target>USt</target>
       </segment>
     </unit>
     <unit id="6885374634273460495">
@@ -4982,6 +5357,18 @@
         <target>Diese Einladung gilt für <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ invitation.email }}"/></pc>. Sie sind als <pc id="2" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ current.email }}"/></pc> angemeldet.</target>
       </segment>
     </unit>
+    <unit id="7008142592651374000">
+      <segment state="translated">
+        <source>Quantity</source>
+        <target>Menge</target>
+      </segment>
+    </unit>
+    <unit id="7012451253923713084">
+      <segment state="translated">
+        <source>The accounts are chosen once the values to check are cleared. Then the invoice can be checked.</source>
+        <target>Die Konten werden gesucht, sobald die zu prüfenden Werte geklärt sind. Dann kann die Rechnung geprüft werden.</target>
+      </segment>
+    </unit>
     <unit id="7022070615528435141">
       <segment state="translated">
         <source>Delete</source>
@@ -5058,6 +5445,12 @@
       <segment state="translated">
         <source>Accounting</source>
         <target>Buchhaltung</target>
+      </segment>
+    </unit>
+    <unit id="5189454079972224076">
+      <segment state="translated">
+        <source>What is it?</source>
+        <target>Was ist das?</target>
       </segment>
     </unit>
     <unit id="7134401849199621198">
@@ -5189,6 +5582,21 @@
         <target>Kontonummer</target>
       </segment>
     </unit>
+    <unit id="7260873566822878599">
+      <segment state="translated">
+        <source>No account yet</source>
+        <target>Noch kein Konto</target>
+      </segment>
+    </unit>
+    <unit id="7268328057962768257">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, foreign business, 7 %</source>
+        <target>§ 13b, ausländischer Unternehmer, 7 %</target>
+      </segment>
+    </unit>
     <unit id="7274414473747018286">
       <segment state="translated">
         <source>The invoice date is after the day the document arrived (<ph id="0" equiv="day" disp="day"/>).</source>
@@ -5235,6 +5643,15 @@
       <segment state="translated">
         <source>You can now sign in with your email and password.</source>
         <target>Sie können sich jetzt mit Ihrer E-Mail-Adresse und Ihrem Passwort anmelden.</target>
+      </segment>
+    </unit>
+    <unit id="733117501764087687">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, scrap and waste, 19 %</source>
+        <target>§ 13b, Altmetall und Schrott, 19 %</target>
       </segment>
     </unit>
     <unit id="7335443597779485242">
@@ -5300,10 +5717,22 @@
         <target>Kleinunternehmer</target>
       </segment>
     </unit>
+    <unit id="7444516685370788150">
+      <segment state="translated">
+        <source>No key is set: please choose one, unless the position owes no tax.</source>
+        <target>Kein Schlüssel gesetzt: Bitte wählen Sie einen, es sei denn, die Position ist steuerfrei.</target>
+      </segment>
+    </unit>
     <unit id="7454909008150139834">
       <segment state="translated">
         <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
         <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> zurückziehen?</target>
+      </segment>
+    </unit>
+    <unit id="7461030055514182962">
+      <segment state="translated">
+        <source>Chosen</source>
+        <target>Gewählt</target>
       </segment>
     </unit>
     <unit id="7469379322474876687">
@@ -5322,6 +5751,15 @@
       <segment state="translated">
         <source>Create account</source>
         <target>Konto erstellen</target>
+      </segment>
+    </unit>
+    <unit id="7508774508721951730">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, gas and electricity from abroad, 19 %</source>
+        <target>§ 13b, Gas/Elektrizität ausländischer Unternehmer, 19 %</target>
       </segment>
     </unit>
     <unit id="7515942697881738784">
@@ -5483,6 +5921,12 @@
         <target><ph id="0" equiv="number" disp="account.number"/> wird wieder vorgeschlagen.</target>
       </segment>
     </unit>
+    <unit id="7684682780663696617">
+      <segment state="translated">
+        <source>The accounts are chosen once the values to check are cleared.</source>
+        <target>Die Konten werden gesucht, sobald die zu prüfenden Werte geklärt sind.</target>
+      </segment>
+    </unit>
     <unit id="7686101450727041562">
       <segment state="translated">
         <source>This chart of accounts does not exist, or it was deleted.</source>
@@ -5505,6 +5949,15 @@
       <segment state="translated">
         <source>No entries to check yet.</source>
         <target>Noch keine Einträge zu prüfen.</target>
+      </segment>
+    </unit>
+    <unit id="7697246231112017650">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, construction work, 19 %</source>
+        <target>§ 13b, Bauleistungen, 19 %</target>
       </segment>
     </unit>
     <unit id="7705349971775587079">
@@ -5547,6 +6000,12 @@
       <segment state="translated">
         <source>Cannot be analysed: the file has too many pages.</source>
         <target>Kann nicht analysiert werden: Die Datei hat zu viele Seiten.</target>
+      </segment>
+    </unit>
+    <unit id="77519831713007429">
+      <segment state="translated">
+        <source>The accounts are being chosen. The invoice can be checked once they are.</source>
+        <target>Die Konten werden gesucht. Danach kann die Rechnung geprüft werden.</target>
       </segment>
     </unit>
     <unit id="7760067706118112158">
@@ -5610,6 +6069,15 @@
       <segment state="translated">
         <source>Show password</source>
         <target>Passwort anzeigen</target>
+      </segment>
+    </unit>
+    <unit id="5566291996249383521">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, gas and electricity at home, 19 %</source>
+        <target>§ 13b, Gas/Elektrizität inländischer Unternehmer, 19 %</target>
       </segment>
     </unit>
     <unit id="5569016743992294704">
@@ -5760,6 +6228,12 @@
       <segment state="translated">
         <source>I confirm: this file is no voucher that must be kept.</source>
         <target>Ich bestätige: Diese Datei ist kein Beleg, der aufbewahrt werden muss.</target>
+      </segment>
+    </unit>
+    <unit id="7945913106898016798">
+      <segment state="translated">
+        <source>1 account fits.</source>
+        <target>1 Konto passt.</target>
       </segment>
     </unit>
     <unit id="7949196974361149691">
@@ -5927,6 +6401,12 @@
         <target>Als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, für <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</target>
       </segment>
     </unit>
+    <unit id="3586649753550722407">
+      <segment state="translated">
+        <source>Reason</source>
+        <target>Begründung</target>
+      </segment>
+    </unit>
     <unit id="8003074811814346569">
       <segment state="translated">
         <source>The analysis did not find this value on the document.</source>
@@ -5958,6 +6438,15 @@
       <segment state="translated">
         <source>Education</source>
         <target>Bildung</target>
+      </segment>
+    </unit>
+    <unit id="8032586696546335750">
+      <notes>
+        <note category="description">part of a position</note>
+      </notes>
+      <segment state="translated">
+        <source>Booking key</source>
+        <target>BU-Schlüssel</target>
       </segment>
     </unit>
     <unit id="8041263338123772136">
@@ -6092,6 +6581,15 @@
         <target>Onlinehandel</target>
       </segment>
     </unit>
+    <unit id="8205370578468552428">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, building cleaning, 19 %</source>
+        <target>§ 13b, Gebäudereinigung, 19 %</target>
+      </segment>
+    </unit>
     <unit id="8211733353755088775">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> uploaded the same file on <ph id="1" equiv="at" disp="at"/>. The original is in the trash.</source>
@@ -6189,6 +6687,12 @@
       <segment state="translated">
         <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
         <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8326354177622332743">
+      <segment state="translated">
+        <source>none yet</source>
+        <target>noch keines</target>
       </segment>
     </unit>
     <unit id="8327427010096017">
@@ -6329,6 +6833,12 @@
         <target>Reverse Charge</target>
       </segment>
     </unit>
+    <unit id="849402878448092909">
+      <segment state="translated">
+        <source>discount <ph id="0" equiv="INTERPOLATION" disp="{{ parts.discount }}"/></source>
+        <target>Rabatt <ph id="0" equiv="INTERPOLATION" disp="{{ parts.discount }}"/></target>
+      </segment>
+    </unit>
     <unit id="8501306318375758617">
       <segment state="translated">
         <source>No copy yet. Copy a standard to adapt accounts or add your own.</source>
@@ -6350,6 +6860,12 @@
         <target>einem gelöschten Konto</target>
       </segment>
     </unit>
+    <unit id="8513913388644318279">
+      <segment state="translated">
+        <source>Unit price</source>
+        <target>Einzelpreis</target>
+      </segment>
+    </unit>
     <unit id="8515334835666953329">
       <notes>
         <note category="description">category of accounts</note>
@@ -6363,6 +6879,21 @@
       <segment state="translated">
         <source>Due on</source>
         <target>Fällig am</target>
+      </segment>
+    </unit>
+    <unit id="8535205575576987617">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>§ 13b, foreign business, 19 %</source>
+        <target>§ 13b, ausländischer Unternehmer, 19 %</target>
+      </segment>
+    </unit>
+    <unit id="8538491984987654149">
+      <segment state="translated">
+        <source>The account is being chosen…</source>
+        <target>Das Konto wird gesucht …</target>
       </segment>
     </unit>
     <unit id="8539325943407755549">
@@ -6569,6 +7100,12 @@
         <target>Die Belege konnten nicht geladen werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="8787858963701722117">
+      <segment state="translated">
+        <source>A position&apos;s account needs your check first. The invoice shows it as it is now.</source>
+        <target>Ein Konto einer Position braucht zuerst Ihre Prüfung. Die Rechnung zeigt es so, wie es jetzt ist.</target>
+      </segment>
+    </unit>
     <unit id="8799652407390692146">
       <segment state="translated">
         <source>until <ph id="0" equiv="discount" disp="short(discount, locale)"/> · due <ph id="1" equiv="due" disp="short(invoice.dueDate, locale)"/></source>
@@ -6625,6 +7162,15 @@
       <segment state="translated">
         <source>In the inbox.</source>
         <target>Im Eingang.</target>
+      </segment>
+    </unit>
+    <unit id="8842363690313021348">
+      <notes>
+        <note category="description">booking key</note>
+      </notes>
+      <segment state="translated">
+        <source>Output tax 7 %</source>
+        <target>Umsatzsteuer 7 %</target>
       </segment>
     </unit>
     <unit id="8856905278208146821">
