@@ -3,7 +3,7 @@ import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { DocumentSummary, Permission, AnalysisResult } from '../api';
+import { DocumentSummary, Permission, AnalysisResult, InvoiceDetail } from '../api';
 import { accessToken, authPageProviders, settle, signIn } from '../auth/testing';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
@@ -157,14 +157,23 @@ describe('DocumentWindow', () => {
       'Download the original to read its text.',
     );
     expect(text()).toContain('Received PDF · 182 KB · 2 pages');
-    expect(text()).toContain('Uploaded by Anna Neumann On 11/16/26, 9:12 AM');
-    // Its ends tell it apart; the whole is in the audit log.
-    expect(text()).toContain('Checksum 9f2c41e8…b07d33a1');
-    expect(button('Put in the trash')).toBeDefined();
+    expect(text()).toContain(
+      'Archive Uploaded by Anna Neumann On 11/16/2026, 09:12 AM File RE-2026-11-4711.pdf Size 182 KB · 2 pages',
+    );
+    expect(text()).toContain('The original stays archived unchanged.');
+    // The checksum is behind its button, not in the list.
+    expect(window().querySelector('aside')!.textContent).not.toContain('9f2c41e8');
+    // Without an analysis, as the inbox shows no line then, nothing is said about a result.
+    expect(text()).not.toContain('Recognised from it');
+    // The file's actions in the header, the trash last before closing; no bar without a decision.
+    const header = window().firstElementChild!;
+    expect(
+      Array.from(header.querySelectorAll('button'))
+        .filter((each) => !each.closest('ui-popover'))
+        .map((each) => each.getAttribute('aria-label') ?? each.textContent?.trim()),
+    ).toEqual(['Checksum', 'Download the original', 'Put in the trash', 'Close']);
+    expect(window().querySelector('[role="group"][aria-label="Decisions"]')).toBeNull();
     expect(button('Restore')).toBeUndefined();
-    // The decisions are named as such, apart from the details about the document.
-    const decisions = window().querySelector('[role="group"][aria-label="Decisions"]')!;
-    expect(decisions.textContent?.trim()).toBe('Put in the trash');
     // The details scroll on their own: the keyboard reaches them to scroll.
     expect(window().querySelector('aside')!.getAttribute('tabindex')).toBe('0');
   });
@@ -1650,6 +1659,183 @@ describe('DocumentWindow', () => {
       expect(
         Array.from(window().querySelectorAll('canvas'), (canvas) => canvas.style.width),
       ).toEqual(['794px', '794px', '794px', '794px']);
+    });
+  });
+
+  // Design canvas "Eingang modal A": what the document became, first in the details.
+  describe('result', () => {
+    const INVOICE: AnalysisResult = {
+      documentId: 'doc-1',
+      state: 'INVOICE',
+      invoiceId: 'inv-1',
+      number: 'RE-2026-11-4711',
+      sender: 'Kaiser Bürobedarf GmbH',
+    };
+
+    function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
+      return {
+        id: 'inv-1',
+        documentId: 'doc-1',
+        fileName: 'RE-2026-11-4711.pdf',
+        arrivedAt: '2026-11-16T09:12:00Z',
+        status: 'ANALYSED',
+        averageConfidence: 0.95,
+        averageThreshold: 0.8,
+        minimumThreshold: 0.6,
+        values: [
+          { field: 'amounts.gross', value: '291.88', confidence: 0.98, doubts: [] },
+          { field: 'amounts.currency', value: 'EUR', confidence: 0.98, doubts: [] },
+        ],
+        changes: [],
+        computed: [],
+        accountAssignment: 'NONE',
+        accounts: [],
+        enteredByHand: false,
+        ...details,
+      };
+    }
+
+    function card(): HTMLElement | null {
+      return window().querySelector('section[aria-labelledby="result-title"]');
+    }
+
+    it('names the invoice with its sender, amount and status, and opens it', async () => {
+      const { http } = await open(ORIGINAL, OWNER, INVOICE);
+      file(http, 'doc-1');
+      // Named at once, from what the inbox knows.
+      expect(card()!.textContent).toContain('Invoice RE-2026-11-4711');
+      http.expectOne(`${INVOICES}/inv-1`).flush(detail());
+      await settle();
+      await settle();
+
+      expect(text()).toContain(
+        'Recognised from it Invoice RE-2026-11-4711 Kaiser Bürobedarf GmbH · €291.88 To check Open the invoice Archive',
+      );
+      // Beside the trash, no dark button asks first.
+      const open_ = button('Open the invoice')!;
+      expect(open_.className).toContain('border-line-strong');
+      expect(open_.getAttribute('aria-haspopup')).toBe('dialog');
+
+      open_.click();
+      await settle();
+
+      // Over this window, as the inbox's line opens it.
+      expect(document.querySelector('app-invoice-window')).not.toBeNull();
+      expect(window()).not.toBeNull();
+    });
+
+    it('says a checked invoice is checked', async () => {
+      const { http } = await open(ORIGINAL, OWNER, INVOICE);
+      file(http, 'doc-1');
+      http.expectOne(`${INVOICES}/inv-1`).flush(
+        detail({
+          checked: { at: '2026-11-17T10:00:00Z', by: { firstName: 'Anna', lastName: 'Neumann' } },
+        } as Partial<InvoiceDetail>),
+      );
+      await settle();
+      await settle();
+      expect(card()!.querySelector('ui-status')!.textContent?.trim()).toBe('Checked');
+    });
+
+    it('still names and opens the invoice when its amount cannot be read', async () => {
+      const { http } = await open(ORIGINAL, OWNER, { ...INVOICE, number: null });
+      file(http, 'doc-1');
+      http.expectOne(`${INVOICES}/inv-1`).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(card()!.textContent).toContain('Invoice without a number');
+      expect(card()!.textContent).toContain('Kaiser Bürobedarf GmbH');
+      expect(card()!.textContent).not.toContain('€');
+      expect(card()!.querySelector('ui-status')).toBeNull();
+      expect(button('Open the invoice')).toBeDefined();
+    });
+
+    it('says what the inbox says of a document that became no invoice, with nothing to open', async () => {
+      const { http } = await open(ORIGINAL, OWNER, { documentId: 'doc-1', state: 'ANALYSING' });
+      file(http, 'doc-1');
+      await settle();
+
+      http.expectNone(`${INVOICES}/inv-1`);
+      expect(card()!.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'Recognised from it Being analysed…',
+      );
+      expect(button('Open the invoice')).toBeUndefined();
+    });
+
+    // The alert above says it already, with what to do.
+    it('says nothing twice for a document the analysis stopped', async () => {
+      const { http } = await open({ ...ORIGINAL, actionReason: 'SEVERAL_DOCUMENTS' }, OWNER, {
+        documentId: 'doc-1',
+        state: 'SEVERAL_DOCUMENTS',
+      });
+      file(http, 'doc-1');
+      await settle();
+
+      expect(text()).toContain('Several documents in one file');
+      expect(card()).toBeNull();
+    });
+  });
+
+  describe('checksum', () => {
+    const SHA = '9f2c41e8' + '0'.repeat(48) + 'b07d33a1';
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    });
+
+    function clipboard(writeText: (text: string) => Promise<void>) {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    }
+
+    async function openPanel() {
+      const { http } = await open(ORIGINAL);
+      file(http, 'doc-1');
+      await settle();
+      const trigger = window().querySelector<HTMLButtonElement>('button[aria-label="Checksum"]')!;
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      trigger.click();
+      await settle();
+      const panel = document.querySelector<HTMLElement>('ui-popover[aria-label="Checksum"]')!;
+      return { trigger, panel };
+    }
+
+    it('shows the whole checksum behind its button, and copies it', async () => {
+      const writeText = vi.fn(() => Promise.resolve());
+      clipboard(writeText);
+      const { trigger, panel } = await openPanel();
+
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      expect(panel.classList.contains('hidden')).toBe(false);
+      expect(panel.textContent).toContain('Checksum (SHA-256)');
+      expect(panel.textContent).toContain(SHA);
+      const copy = document.activeElement as HTMLButtonElement;
+      expect(copy.textContent?.trim()).toBe('Copy the checksum');
+
+      copy.click();
+      await settle();
+
+      expect(writeText).toHaveBeenCalledWith(SHA);
+      const status = panel.querySelector('[role="status"]')!;
+      expect(status.textContent?.trim()).toBe('Copied');
+
+      // Said again the next time, not still standing from before.
+      trigger.click();
+      await settle();
+      expect(panel.classList.contains('hidden')).toBe(true);
+      expect(status.textContent?.trim()).toBe('');
+    });
+
+    it('selects the checksum to copy by hand where the clipboard is refused', async () => {
+      clipboard(() => Promise.reject(new DOMException('Denied', 'NotAllowedError')));
+      const { panel } = await openPanel();
+
+      (document.activeElement as HTMLButtonElement).click();
+      await settle();
+
+      expect(document.getSelection()?.toString()).toBe(SHA);
+      expect(panel.querySelector('[role="status"]')!.textContent?.trim()).toBe(
+        'The checksum is selected: copy it with the keyboard.',
+      );
     });
   });
 });
