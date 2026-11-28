@@ -57,8 +57,18 @@ export interface PositionAccountData {
   number: string | null;
   /** As it stands; null for none, as on an automatic account. */
   key: string | null;
-  /** The analysis's proposals, the nearest first. */
-  candidates: { number: string; name: string | null; similarity: number; earlier: boolean }[];
+  /**
+   * The analysis's proposals, the nearest first, and the accounts a person chose for a similar
+   * position before; similarity null where none is compared.
+   */
+  candidates: {
+    number: string;
+    name: string | null;
+    similarity: number | null;
+    earlier: boolean;
+  }[];
+  /** What an earlier choice says, of the supplier or the customer. */
+  earlierNote: string;
   /** The accounts of the chart in use, to search, also once they load; null until then, or when they could not be. */
   chart: Signal<ReadonlyMap<string, ChartAccount> | null>;
 }
@@ -223,7 +233,7 @@ const RATES = ['19 %', '7 %', '0 %'];
                 class="font-mono text-xs tracking-wider text-muted uppercase"
                 i18n
               >
-                Proposals of the analysis
+                Proposals
               </p>
               <div
                 role="radiogroup"
@@ -245,14 +255,17 @@ const RATES = ['19 %', '7 %', '0 %'];
                       (change)="choose(candidate.number)"
                     />
                     <span class="font-mono font-medium">{{ candidate.number }}</span>
-                    <span class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere">{{
-                      candidate.name ?? ''
-                    }}</span>
-                    @if (candidate.earlier) {
-                      <span class="text-xs font-semibold text-muted" i18n
-                        >Chosen before for a similar position of this supplier</span
-                      >
-                    }
+                    <!-- The note under the name, so a narrow row leaves the name its width. -->
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="text-sm font-semibold wrap-anywhere">{{
+                        candidate.name ?? ''
+                      }}</span>
+                      @if (candidate.earlier) {
+                        <span class="text-xs font-semibold text-muted">{{
+                          data.account.earlierNote
+                        }}</span>
+                      }
+                    </span>
                     @if (candidate.similarity !== null) {
                       <span class="font-mono text-xs text-muted tabular-nums">
                         <span class="sr-only" i18n>similarity</span> {{ candidate.similarity }} %
@@ -404,7 +417,7 @@ export class PositionDialog {
     ].map(({ number, name, similarity, earlier }) => ({
       number,
       name,
-      similarity: similarity as number | null,
+      similarity,
       earlier,
     }));
     const current = standing.number;
