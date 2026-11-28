@@ -247,11 +247,6 @@
         <source>Chart of accounts · rechnum</source>
       </segment>
     </unit>
-    <unit id="1329595260287835421">
-      <segment>
-        <source>Proposals of the analysis</source>
-      </segment>
-    </unit>
     <unit id="1333153913306039026">
       <segment>
         <source>computed: <ph id="0" equiv="rate" disp="rate"/> of <ph id="1" equiv="gross" disp="gross"/></source>
@@ -3402,11 +3397,6 @@
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
       </segment>
     </unit>
-    <unit id="5465358522137445711">
-      <segment>
-        <source>by you or your team</source>
-      </segment>
-    </unit>
     <unit id="546963519400965810">
       <segment>
         <source>Remove: <ph id="0" equiv="line" disp="own"/></source>
@@ -3438,6 +3428,11 @@
     <unit id="2012659005494284050">
       <segment>
         <source>Forgot your password?</source>
+      </segment>
+    </unit>
+    <unit id="2013522845448076575">
+      <segment>
+        <source>Proposals</source>
       </segment>
     </unit>
     <unit id="2016572755544941530">
@@ -4817,11 +4812,6 @@
         <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
       </segment>
     </unit>
-    <unit id="7461030055514182962">
-      <segment>
-        <source>Chosen</source>
-      </segment>
-    </unit>
     <unit id="7469379322474876687">
       <segment>
         <source>No documents yet</source>
@@ -5146,6 +5136,11 @@
     <unit id="7819314041543176992">
       <segment>
         <source>Close</source>
+      </segment>
+    </unit>
+    <unit id="7832598225580316196">
+      <segment>
+        <source>Chosen before for a similar position of this supplier</source>
       </segment>
     </unit>
     <unit id="7856474157053927633">
@@ -6069,6 +6064,11 @@
     <unit id="8911059720204770105">
       <segment>
         <source>Path</source>
+      </segment>
+    </unit>
+    <unit id="8926017408587014277">
+      <segment>
+        <source>Chosen before for a similar position of this customer</source>
       </segment>
     </unit>
     <unit id="8928012760668964107">

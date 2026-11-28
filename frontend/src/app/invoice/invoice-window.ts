@@ -768,8 +768,9 @@ function positionNumber(row: ValueRow): number {
                                     <span class="text-xs text-muted">{{ parts.computedHow }}</span>
                                   }
                                   @if (row.account; as account) {
+                                    <!-- As many columns as boxes shown: the confidence only of the analysis's account. -->
                                     <dl
-                                      class="grid gap-px overflow-hidden rounded-md border border-subtle bg-subtle @md:grid-cols-3"
+                                      class="grid gap-px overflow-hidden rounded-md border border-subtle bg-subtle @md:auto-cols-fr @md:grid-flow-col"
                                     >
                                       <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                         <dt
@@ -802,16 +803,9 @@ function positionNumber(row: ValueRow): number {
                                           {{ keyText(account) }}
                                         </dd>
                                       </div>
-                                      <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
-                                        @if (account.confidence === null) {
-                                          <dt
-                                            class="font-mono text-xs tracking-wider text-muted uppercase"
-                                            i18n
-                                          >
-                                            Chosen
-                                          </dt>
-                                          <dd class="font-semibold" i18n>by you or your team</dd>
-                                        } @else {
+                                      <!-- A person's account needs no line saying so: the log names who chose it. -->
+                                      @if (account.confidence !== null) {
+                                        <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                           <dt
                                             class="font-mono text-xs tracking-wider text-muted uppercase"
                                             i18n
@@ -838,8 +832,8 @@ function positionNumber(row: ValueRow): number {
                                               ></span>
                                             </span>
                                           </dd>
-                                        }
-                                      </div>
+                                        </div>
+                                      }
                                     </dl>
                                   } @else if (
                                     row.account === null && invoice.accountAssignment === 'RUNNING'
@@ -956,6 +950,12 @@ function positionNumber(row: ValueRow): number {
                                                   <span class="wrap-anywhere">{{
                                                     candidate.name ?? ''
                                                   }}</span>
+                                                  @if (candidate.earlier) {
+                                                    <span
+                                                      class="text-xs font-semibold text-muted"
+                                                      >{{ earlierNote() }}</span
+                                                    >
+                                                  }
                                                   @if (candidate.chosen) {
                                                     <span
                                                       class="text-xs font-extrabold text-accent"
@@ -966,20 +966,25 @@ function positionNumber(row: ValueRow): number {
                                                 </span>
                                                 <span
                                                   aria-hidden="true"
-                                                  class="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-subtle"
+                                                  class="h-1.5 w-14 shrink-0 overflow-hidden rounded-full"
+                                                  [class.bg-subtle]="candidate.similarity !== null"
                                                 >
-                                                  <span
-                                                    class="block h-full rounded-full"
-                                                    [class.bg-accent]="candidate.chosen"
-                                                    [class.bg-line-strong]="!candidate.chosen"
-                                                    [style.width.%]="candidate.similarity"
-                                                  ></span>
+                                                  @if (candidate.similarity !== null) {
+                                                    <span
+                                                      class="block h-full rounded-full"
+                                                      [class.bg-accent]="candidate.chosen"
+                                                      [class.bg-line-strong]="!candidate.chosen"
+                                                      [style.width.%]="candidate.similarity"
+                                                    ></span>
+                                                  }
                                                 </span>
                                                 <span
                                                   class="w-12 shrink-0 text-right font-mono text-xs text-muted tabular-nums"
                                                 >
-                                                  <span class="sr-only" i18n>similarity</span>
-                                                  {{ candidate.similarity }} %
+                                                  @if (candidate.similarity !== null) {
+                                                    <span class="sr-only" i18n>similarity</span>
+                                                    {{ candidate.similarity }} %
+                                                  }
                                                 </span>
                                               </li>
                                             }
@@ -1709,15 +1714,27 @@ export class InvoiceWindow {
       number: row?.number ?? null,
       // "A" is no key: the automatic account computes the tax itself.
       key: row?.key && row.key !== 'A' ? row.key : null,
-      candidates: (row?.candidates ?? []).map(({ number, name, similarity }) => ({
+      candidates: (row?.candidates ?? []).map(({ number, name, similarity, earlier }) => ({
         number,
         name,
         similarity,
+        earlier,
       })),
+      earlierNote: this.earlierNote(),
       // Read as it loads: a dialog opened before the chart came gets its search once it does.
       chart: this.chart.asReadonly(),
     };
   }
+
+  /**
+   * What an earlier choice says: the counterparty learning knows it by is the supplier, or the
+   * customer on a self-billing credit note (ADR 0053).
+   */
+  protected readonly earlierNote = computed(() =>
+    this.head().kind === 'GUTSCHRIFT'
+      ? $localize`Chosen before for a similar position of this customer`
+      : $localize`Chosen before for a similar position of this supplier`,
+  );
 
   protected toggleWhy(row: ValueRow): void {
     this.why.set(this.why() === row.key ? null : row.key);

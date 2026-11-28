@@ -61,7 +61,7 @@ describe('position accounts', () => {
     expect(shown.name).toBeNull();
     expect(shown.key).toBe('401');
     expect(shown.candidates).toEqual([
-      { number: '4930', name: null, similarity: 60, chosen: true },
+      { number: '4930', name: null, similarity: 60, chosen: true, earlier: false },
     ]);
   });
 });

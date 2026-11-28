@@ -62,7 +62,15 @@ export interface RowAccount {
   /** How the analysis described the position, for "Warum?". */
   description: string | null;
   reason: string;
-  candidates: { number: string; name: string | null; similarity: number; chosen: boolean }[];
+  candidates: {
+    number: string;
+    name: string | null;
+    /** Of the account to the description, in percent; null for an earlier choice no search compares. */
+    similarity: number | null;
+    chosen: boolean;
+    /** A person chose it for a similar position of the same supplier before (ADR 0053). */
+    earlier: boolean;
+  }[];
 }
 
 /** The account kept for a position's place, if it still stands for what the position says. */
@@ -84,11 +92,17 @@ export function rowAccount(account: PositionAccount, chart: Chart | null): RowAc
     chosenByPerson: account.chosenByPerson,
     description: account.description ?? null,
     reason: account.reason,
-    candidates: account.candidates.map((candidate) => ({
+    // A person's earlier choices first: how the organization books such a position; then the nearest.
+    candidates: [
+      ...account.candidates.filter((candidate) => candidate.earlier),
+      ...account.candidates.filter((candidate) => !candidate.earlier),
+    ].map((candidate) => ({
       number: candidate.account,
       name: chart?.get(candidate.account)?.name ?? null,
-      similarity: candidate.similarity,
+      // One of a category no search compares comes without a similarity, sent as 0 (#494).
+      similarity: candidate.earlier && candidate.similarity === 0 ? null : candidate.similarity,
       chosen: candidate.account === number,
+      earlier: candidate.earlier,
     })),
   };
 }
