@@ -232,7 +232,7 @@ interface Cursor {
       id="documents"
       tabindex="-1"
       [attr.aria-label]="listLabel()"
-      class="overflow-hidden rounded-lg border border-line bg-surface"
+      class="@container overflow-hidden rounded-lg border border-subtle bg-surface"
       [class]="focusOutline"
     >
       <!-- What a view or a further page brought, for those who cannot see the list change. -->
@@ -281,7 +281,7 @@ interface Cursor {
           <!-- What each column holds; the rows say it again to a screen reader in their own words. -->
           <div
             aria-hidden="true"
-            class="hidden gap-4 border-b border-subtle bg-ground px-5 py-2.5 font-mono text-xs tracking-wider text-muted uppercase sm:grid"
+            class="hidden gap-4 border-b border-subtle bg-ground px-5 py-2.5 font-mono text-xs tracking-wider text-muted uppercase @3xl:grid"
             [class]="columns()"
           >
             <span class="pl-13" i18n>Document · Result</span>
@@ -299,7 +299,7 @@ interface Cursor {
               <li
                 [id]="'document-' + document.id"
                 tabindex="-1"
-                class="flex flex-col gap-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 hover:bg-subtle sm:grid sm:items-center sm:gap-4 sm:px-5"
+                class="flex flex-col gap-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 hover:bg-subtle sm:px-5 @3xl:grid @3xl:items-center @3xl:gap-4"
                 [class]="focusOutline + ' ' + columns()"
               >
                 <!-- The line on the analysis sits under the name, outside the button: it holds a link and a
@@ -1145,11 +1145,12 @@ export class Inbox {
 
   protected readonly repeatsInvoice = repeatsInvoice;
 
-  /** The columns of the list on a wide screen, the same for its head and each row, so they line up. */
+  // The columns where the list is wide enough for them, the same for its head and each row, so they
+  // line up; narrower, as on a tablet or zoomed in, a row stacks instead of being squeezed.
   protected readonly columns = computed(() =>
     this.view() === 'TRASH'
-      ? 'sm:grid-cols-[minmax(0,1fr)_--spacing(64)_auto]'
-      : 'sm:grid-cols-[minmax(0,1fr)_--spacing(48)_--spacing(30)_--spacing(36)]',
+      ? '@3xl:grid-cols-[minmax(0,1fr)_--spacing(64)_auto]'
+      : '@3xl:grid-cols-[minmax(0,1fr)_--spacing(48)_--spacing(30)_--spacing(36)]',
   );
 
   protected duplicate(document: DocumentSummary): boolean {
