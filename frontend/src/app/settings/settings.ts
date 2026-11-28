@@ -9,6 +9,7 @@ import {
   linkedSignal,
   LOCALE_ID,
   signal,
+  Signal,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -33,12 +34,6 @@ interface Loaded {
 
 /** The sections that open on the page. */
 type Section = 'thresholds' | 'tax-ids' | 'lines' | 'sites';
-
-/** The steps a new organization may still miss, in the order the page offers them. */
-const STEPS: Section[] = ['tax-ids', 'lines', 'sites'];
-
-/** The thresholds, done from the start, and the three steps. */
-const ALL = 1 + STEPS.length;
 
 /**
  * What holds for the organization, as a setup with its progress (design canvas, "Einrichtung mit
@@ -341,7 +336,6 @@ export class Settings {
   private readonly linesCard = viewChild(LinesOfBusinessSettings);
   private readonly siteCard = viewChild(SiteSettings);
 
-  protected readonly all = ALL;
   protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
   /** As loaded: what each section starts from. */
   protected readonly loaded = signal<Loaded | null>(null);
@@ -360,22 +354,23 @@ export class Settings {
     () => (this.current()?.linesOfBusiness.lines.length ?? 0) > 0,
   );
   protected readonly sitesDone = computed(() => (this.current()?.sites.length ?? 0) > 0);
+  /** The steps a new organization may still miss, in the order the page offers them. */
+  private readonly steps: { section: Section; done: Signal<boolean> }[] = [
+    { section: 'tax-ids', done: this.taxIdsDone },
+    { section: 'lines', done: this.linesDone },
+    { section: 'sites', done: this.sitesDone },
+  ];
+  /** The thresholds, done from the start, and the three steps. */
+  protected readonly all = 1 + this.steps.length;
   // The thresholds are always done: rechnum's defaults are a valid choice.
-  protected readonly done = computed(
-    () => 1 + [this.taxIdsDone(), this.linesDone(), this.sitesDone()].filter(Boolean).length,
-  );
-  protected readonly percentDone = computed(() => (this.done() / ALL) * 100);
+  protected readonly done = computed(() => 1 + this.steps.filter((step) => step.done()).length);
+  protected readonly percentDone = computed(() => (this.done() / this.all) * 100);
   /** The first step still missing, offered to those who may take it. */
   protected readonly nextStep = computed<Section | null>(() => {
     if (!this.current() || !this.canEdit()) {
       return null;
     }
-    const done: Record<string, boolean> = {
-      'tax-ids': this.taxIdsDone(),
-      lines: this.linesDone(),
-      sites: this.sitesDone(),
-    };
-    return STEPS.find((step) => !done[step]) ?? null;
+    return this.steps.find((step) => !step.done())?.section ?? null;
   });
 
   protected readonly thresholdsSummary = computed(() => {
