@@ -103,4 +103,17 @@ describe('routes', () => {
     expect(await leave({ mayLeave: () => Promise.resolve(false) })).toBe(false);
     expect(await leave({ mayLeave: () => Promise.resolve(true) })).toBe(true);
   });
+
+  // Leaving the settings with changes not saved asks first, as a section does when another opens.
+  it('asks the settings page before leaving it, waiting for its answer', async () => {
+    const settings = routes
+      .flatMap((route) => route.children ?? [])
+      .find((route) => route.path === 'settings')!;
+    const leave = settings.canDeactivate![0] as (page: {
+      mayLeave: () => boolean | Promise<boolean>;
+    }) => boolean | Promise<boolean>;
+
+    expect(leave({ mayLeave: () => true })).toBe(true);
+    expect(await leave({ mayLeave: () => Promise.resolve(false) })).toBe(false);
+  });
 });
