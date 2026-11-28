@@ -38,6 +38,10 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
         var taken = json.treeToValue(given.get("take"), InvoiceTaking.Taken.class);
         var parts = new HashMap<Integer, Map<String, String>>();
         taken.positions().forEach(position -> parts.put(position.place(), position.parts()));
+        var keys = new HashMap<Integer, BookingKeying.Keyed>();
+        json.treeToValue(given.get(BookingKeying.ID), BookingKeying.Keys.class)
+                .positions()
+                .forEach(keyed -> keys.put(keyed.place(), keyed));
         var chosen = json.treeToValue(choices, AccountChoosing.Choices.class).positions().stream()
                 .map(one -> new PositionAccounts.Chosen(
                         one.place(),
@@ -46,7 +50,9 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
                         one.confidence(),
                         one.reason(),
                         one.outsideCandidates(),
-                        one.inChart()))
+                        one.inChart(),
+                        keys.get(one.place()).key(),
+                        keys.get(one.place()).doubts()))
                 .toList();
         accounts.assign(organizationId, documentId, runId, chosen);
     }

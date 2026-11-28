@@ -83,11 +83,12 @@ public class PositionAccounts {
             }
             jdbc.sql("""
                             insert into invoice_position_accounts
-                                (tenant_id, invoice_id, place, position_hash, account, confidence, reason, doubts,
-                                 minimum_threshold, run_id)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                (tenant_id, invoice_id, place, position_hash, account, booking_key, confidence, reason,
+                                 doubts, minimum_threshold, run_id)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             on conflict (invoice_id, place) do update set
                                 position_hash = excluded.position_hash, account = excluded.account,
+                                booking_key = excluded.booking_key,
                                 confidence = excluded.confidence, reason = excluded.reason, doubts = excluded.doubts,
                                 minimum_threshold = excluded.minimum_threshold, run_id = excluded.run_id,
                                 chosen_at = now()""")
@@ -97,6 +98,7 @@ public class PositionAccounts {
                             one.place(),
                             hash(now),
                             one.account(),
+                            one.bookingKey(),
                             one.confidence(),
                             one.reason(),
                             doubts(one, invoice.minimumThreshold()).toArray(String[]::new),
@@ -127,7 +129,7 @@ public class PositionAccounts {
         var standing = Invoices.positions(values);
         return jdbc
                 .sql("""
-                        select place, position_hash, account, confidence, reason, doubts
+                        select place, position_hash, account, booking_key, confidence, reason, doubts
                         from invoice_position_accounts where invoice_id = ? order by place""")
                 .param(invoiceId)
                 .query((row, number) -> {
@@ -137,6 +139,7 @@ public class PositionAccounts {
                             : new PositionAccount(
                                     row.getInt("place"),
                                     row.getString("account"),
+                                    row.getString("booking_key"),
                                     row.getInt("confidence"),
                                     row.getString("reason"),
                                     List.of((String[]) row.getArray("doubts").getArray()));
@@ -149,8 +152,9 @@ public class PositionAccounts {
 
     /**
      * Why an account is doubtful: there is none, it is none of the candidates, the organization has no such account to
-     * use, or the model is less sure of it than the organization's minimum (ADR 0041). Only the minimum judges it; the
-     * confidences of accounts do not enter the invoice's average.
+     * use, or the model is less sure of it than the organization's minimum (ADR 0041); and why its booking key is, as
+     * the rule that set it says. Only the minimum judges it; the confidences of accounts do not enter the invoice's
+     * average.
      */
     static List<String> doubts(Chosen chosen, int minimum) {
         if (chosen.account() == null) {
@@ -166,6 +170,7 @@ public class PositionAccounts {
         if (chosen.confidence() < minimum) {
             doubts.add("LOW_CONFIDENCE");
         }
+        doubts.addAll(chosen.keyDoubts());
         return doubts;
     }
 
@@ -178,16 +183,20 @@ public class PositionAccounts {
         return Invoices.positions(values);
     }
 
-    /** Each position's account, confidence and the run that chose it, by place, as the audit entry keeps them. */
+    /**
+     * Each position's account, booking key, confidence and the run that chose it, by place, as the audit entry keeps
+     * them.
+     */
     private Map<String, Object> accounts(UUID invoiceId) {
         var accounts = new LinkedHashMap<String, Object>();
         jdbc.sql("""
-                        select place, account, confidence, run_id from invoice_position_accounts
+                        select place, account, booking_key, confidence, run_id from invoice_position_accounts
                         where invoice_id = ? order by place""")
                 .param(invoiceId)
                 .query((row, number) -> {
                     var account = new LinkedHashMap<String, Object>();
                     account.put("account", row.getString("account"));
+                    account.put("bookingKey", row.getString("booking_key"));
                     account.put("confidence", row.getInt("confidence"));
                     account.put("run", row.getObject("run_id", UUID.class).toString());
                     return accounts.put(String.valueOf(row.getInt("place")), account);
@@ -222,6 +231,8 @@ public class PositionAccounts {
      * @param account null when none of the candidates fits
      * @param outsideCandidates the account is none of the position's candidates
      * @param inChart the account is one the organization uses
+     * @param bookingKey DATEV's tax key the rule set; null for none
+     * @param keyDoubts why the rule's key is doubtful, as it named it
      */
     public record Chosen(
             int place,
@@ -230,12 +241,21 @@ public class PositionAccounts {
             int confidence,
             String reason,
             boolean outsideCandidates,
-            boolean inChart) {}
+            boolean inChart,
+            @Nullable String bookingKey,
+            List<String> keyDoubts) {
+
+        public Chosen {
+            keyDoubts = List.copyOf(keyDoubts);
+        }
+    }
 
     /**
      * A position's account as the invoice window shows it.
      *
      * @param account null when none of the candidates fits
+     * @param bookingKey DATEV's three-digit tax key (Steuerschlüssel); null for an automatic account, an invoice
+     *     without input tax, or where the rule cannot tell, which a doubt then says
      * @param confidence the model's, from 0 to 100
      * @param reason why the model chose it, in German
      * @param doubts why it is doubtful; empty if it is not
@@ -243,6 +263,7 @@ public class PositionAccounts {
     record PositionAccount(
             int place,
             @Schema(types = {"string", "null"}) @Nullable String account,
+            @Schema(types = {"string", "null"}) @Nullable String bookingKey,
             int confidence,
             String reason,
             List<String> doubts) {}

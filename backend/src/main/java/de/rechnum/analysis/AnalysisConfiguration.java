@@ -66,7 +66,7 @@ class AnalysisConfiguration {
                 outcome);
     }
 
-    // The order of a run that assigns accounts to an invoice's positions (ADR 0053); the booking key follows (#462).
+    // The order of a run that assigns accounts to an invoice's positions, then their booking keys (ADR 0053).
     @Bean
     AnalysisPipeline accountsPipeline(
             InvoiceTaking taking,
@@ -74,8 +74,11 @@ class AnalysisConfiguration {
             DescriptionEmbedding embedding,
             CandidateSearch candidates,
             AccountChoosing choosing,
+            BookingKeying keying,
             AccountsOutcome outcome) {
         return new AnalysisPipeline(
-                AnalysisPipeline.Kind.ACCOUNTS, List.of(taking, describing, embedding, candidates, choosing), outcome);
+                AnalysisPipeline.Kind.ACCOUNTS,
+                List.of(taking, describing, embedding, candidates, choosing, keying),
+                outcome);
     }
 }

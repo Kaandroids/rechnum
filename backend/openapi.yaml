@@ -3359,6 +3359,10 @@ components:
           type:
           - string
           - "null"
+        bookingKey:
+          type:
+          - string
+          - "null"
         confidence:
           type: integer
           format: int32
