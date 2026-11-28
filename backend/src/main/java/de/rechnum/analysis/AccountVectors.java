@@ -285,6 +285,82 @@ class AccountVectors {
                 .list();
     }
 
+    /**
+     * These accounts' distances from the description, as {@link #nearest} compares them, of the ones the chart in use
+     * has and uses: one the copy does not use, or no longer has, is left out.
+     */
+    List<Near> of(
+            StandardChart chart,
+            @Nullable UUID copyId,
+            List<String> ofTheCopy,
+            List<String> unused,
+            UUID documentId,
+            String model,
+            String textHash,
+            List<String> numbers) {
+        if (numbers.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                        with query as (
+                            select embedding from position_description_vectors
+                            where document_id = :document and model = :model and text_hash = :hash limit 1)
+                        select number, distance from (
+                            select s.number, s.embedding <=> q.embedding as distance
+                            from standard_account_vectors s, query q
+                            where s.chart = :chart and s.version = :version and s.model = :model
+                              and s.number = any(:numbers) and not (s.number = any(:ofTheCopy))
+                            union all
+                            select c.number, c.embedding <=> q.embedding
+                            from chart_copy_account_vectors c, query q
+                            where c.copy_id = cast(:copy as uuid) and c.model = :model
+                              and c.number = any(:numbers) and not (c.number = any(:unused))) accounts
+                        order by distance, number""")
+                .param("document", documentId)
+                .param("model", model)
+                .param("hash", textHash)
+                .param("chart", chart.name())
+                .param("version", chart.version())
+                .param("numbers", numbers.toArray(String[]::new))
+                .param("ofTheCopy", ofTheCopy.toArray(String[]::new))
+                .param("copy", copyId)
+                .param("unused", unused.toArray(String[]::new))
+                .query((row, index) -> new Near(row.getString("number"), row.getDouble("distance")))
+                .list();
+    }
+
+    /**
+     * How alike the description is to these earlier positions' descriptions, each by its document and hash: 1 for the
+     * same, as cosine similarity. One whose vector is gone, or of another model, is left out.
+     */
+    Map<Integer, Double> likeness(
+            UUID documentId, String model, String textHash, List<UUID> documents, List<String> hashes) {
+        var likeness = new java.util.HashMap<Integer, Double>();
+        if (documents.isEmpty()) {
+            return likeness;
+        }
+        jdbc.sql("""
+                        with query as (
+                            select embedding from position_description_vectors
+                            where document_id = :document and model = :model and text_hash = :hash limit 1),
+                        earlier as (
+                            select * from unnest(cast(:documents as uuid[]), cast(:hashes as text[]))
+                                with ordinality as e(document_id, text_hash, place))
+                        select e.place, 1 - (v.embedding <=> q.embedding) as similarity
+                        from earlier e
+                        join position_description_vectors v
+                            on v.document_id = e.document_id and v.text_hash = e.text_hash and v.model = :model,
+                            query q""")
+                .param("document", documentId)
+                .param("model", model)
+                .param("hash", textHash)
+                .param("documents", documents.toArray(UUID[]::new))
+                .param("hashes", hashes.toArray(String[]::new))
+                .query((row, index) -> likeness.put(row.getInt("place") - 1, row.getDouble("similarity")))
+                .list();
+        return likeness;
+    }
+
     private static String[] numbers(Map<String, Text> texts) {
         return texts.keySet().toArray(String[]::new);
     }

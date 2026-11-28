@@ -89,6 +89,8 @@ class AccountChoices {
                                 then invoice_position_accounts.reason else '' end,
                             description = case when invoice_position_accounts.position_hash = excluded.position_hash
                                 then invoice_position_accounts.description end,
+                            description_hash = case when invoice_position_accounts.position_hash = excluded.position_hash
+                                then invoice_position_accounts.description_hash end,
                             candidates = case when invoice_position_accounts.position_hash = excluded.position_hash
                                 then invoice_position_accounts.candidates else '[]' end,
                             run_id = case when invoice_position_accounts.position_hash = excluded.position_hash

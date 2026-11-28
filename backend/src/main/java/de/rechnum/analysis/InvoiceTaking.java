@@ -57,7 +57,7 @@ class InvoiceTaking implements AnalysisStep {
 
     @Override
     public int version() {
-        return 4;
+        return 5;
     }
 
     @Override
@@ -92,6 +92,7 @@ class InvoiceTaking implements AnalysisStep {
                     direction(inputs.kind()),
                     inputs.kind(),
                     inputs.counterparty(),
+                    inputs.counterpartyVatId(),
                     inputs.taxCase(),
                     inputs.senderPlace(),
                     inputs.onlyRate(),
@@ -112,6 +113,7 @@ class InvoiceTaking implements AnalysisStep {
         return new Inputs(
                 invoice.values().get("document.kind"),
                 invoice.values().get("sender.name"),
+                invoice.values().get("sender.vatId"),
                 invoice.taxCase(),
                 invoice.senderPlace(),
                 onlyRate(invoice.values()),
@@ -158,6 +160,7 @@ class InvoiceTaking implements AnalysisStep {
     record Inputs(
             @Nullable String kind,
             @Nullable String counterparty,
+            @Nullable String counterpartyVatId,
             @Nullable String taxCase,
             @Nullable String senderPlace,
             @Nullable String onlyRate,
@@ -168,6 +171,7 @@ class InvoiceTaking implements AnalysisStep {
      * @param direction {@value #INCOMING} until rechnum knows it; {@value #OUTGOING} for a self-billing credit note
      * @param kind as call A read it, such as {@code RECHNUNG}; null if it read none
      * @param counterparty the sender of an incoming invoice, by name; null if it is not on the document
+     * @param counterpartyVatId its VAT ID as data, by which learning knows it first; null if it is not on the document
      * @param taxCase as TaxCases names it; null without call B's values
      * @param senderPlace where the sender is for its tax, as the tax case's reason names it, which the booking key of a
      *     reverse charge follows; null without call B's values
@@ -181,6 +185,7 @@ class InvoiceTaking implements AnalysisStep {
             String direction,
             @Nullable String kind,
             @Nullable String counterparty,
+            @Nullable String counterpartyVatId,
             @Nullable String taxCase,
             @Nullable String senderPlace,
             @Nullable String onlyRate,

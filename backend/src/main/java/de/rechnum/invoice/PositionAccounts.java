@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -93,14 +94,16 @@ public class PositionAccounts {
             taken += jdbc.sql("""
                             insert into invoice_position_accounts
                                 (tenant_id, invoice_id, place, position_hash, account, booking_key, confidence, reason,
-                                 doubts, minimum_threshold, run_id, description, candidates, automatic)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), ?)
+                                 doubts, minimum_threshold, run_id, description, description_hash, candidates,
+                                 automatic)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), ?)
                             on conflict (invoice_id, place) do update set
                                 position_hash = excluded.position_hash, account = excluded.account,
                                 booking_key = excluded.booking_key,
                                 confidence = excluded.confidence, reason = excluded.reason, doubts = excluded.doubts,
                                 minimum_threshold = excluded.minimum_threshold, run_id = excluded.run_id,
-                                description = excluded.description, candidates = excluded.candidates,
+                                description = excluded.description, description_hash = excluded.description_hash,
+                                candidates = excluded.candidates,
                                 automatic = excluded.automatic, chosen_by = null, chosen_at = now()
                             where invoice_position_accounts.chosen_by is null
                                 or invoice_position_accounts.position_hash <> excluded.position_hash""")
@@ -117,8 +120,24 @@ public class PositionAccounts {
                             invoice.minimumThreshold(),
                             runId,
                             one.description(),
+                            one.descriptionHash(),
                             json.writeValueAsString(one.candidates()),
                             one.automatic())
+                    .update();
+            // A person's account for the position as it says now stands; what the analysis thought of it is kept
+            // where it had none yet, as for one chosen right after a change: what learning compares it by.
+            jdbc.sql("""
+                            update invoice_position_accounts
+                            set description = ?, description_hash = ?, candidates = cast(? as jsonb)
+                            where invoice_id = ? and place = ? and chosen_by is not null and position_hash = ?
+                              and description is null""")
+                    .params(
+                            one.description(),
+                            one.descriptionHash(),
+                            json.writeValueAsString(one.candidates()),
+                            invoice.id(),
+                            one.place(),
+                            hash(now))
                     .update();
         }
         // The keys people chose, as their position stands, against the invoice the run took.
@@ -327,6 +346,7 @@ public class PositionAccounts {
      * @param bookingKey DATEV's tax key the rule set; null for none
      * @param keyDoubts why the rule's key is doubtful, as it named it
      * @param description how the analysis described the position; null where it gave none
+     * @param descriptionHash the hash its vector is kept by with the document; null where it gave none
      * @param candidates the accounts it chose among
      * @param automatic the account is an automatic one
      */
@@ -341,6 +361,7 @@ public class PositionAccounts {
             @Nullable String bookingKey,
             List<String> keyDoubts,
             @Nullable String description,
+            @Nullable String descriptionHash,
             List<Candidate> candidates,
             boolean automatic) {
 
@@ -351,11 +372,70 @@ public class PositionAccounts {
     }
 
     /**
+     * The accounts people chose themselves for positions of the same counterparty's other invoices (ADR 0053): what
+     * learning offers again for a similar position. Only a person's choice teaches; an invoice checked as the analysis
+     * proposed does not. The same counterparty is the same VAT ID where both invoices print one, and the same name,
+     * written alike, otherwise. In the caller's transaction and organization.
+     *
+     * @param documentId the document whose positions look for them: its own choices are not earlier ones
+     * @param vatId the counterparty's, as data; null where the invoice prints none
+     * @param name the counterparty's; null where the invoice prints none
+     * @return each with the document and description hash its position's vector is kept by
+     */
+    public List<EarlierChoice> earlierChoices(
+            UUID organizationId, UUID documentId, @Nullable String vatId, @Nullable String name) {
+        var vat = vatId == null ? null : vatId.replaceAll("\\s", "").toUpperCase(Locale.ROOT);
+        var written = name == null ? null : written(name);
+        if (vat == null && written == null) {
+            return List.of();
+        }
+        // An account a person chose for what a position said before stands until the new proposal, which the change
+        // starts at once, takes its place.
+        return jdbc.sql("""
+                        select i.document_id, a.description_hash, a.account
+                        from invoice_position_accounts a
+                        join invoices i on i.tenant_id = a.tenant_id and i.id = a.invoice_id
+                        join document_standing d on d.tenant_id = i.tenant_id and d.id = i.document_id
+                        left join invoice_fields v on v.tenant_id = i.tenant_id and v.invoice_id = i.id
+                            and v.field = 'sender.vatId'
+                        left join invoice_fields n on n.tenant_id = i.tenant_id and n.invoice_id = i.id
+                            and n.field = 'sender.name'
+                        where a.tenant_id = :organization and a.chosen_by is not null and a.account is not null
+                          and a.description_hash is not null and i.document_id <> :document
+                          and d.discarded_at is null
+                          and case when cast(:vat as text) is not null and v.value is not null
+                                   then upper(regexp_replace(v.value, '\\s', '', 'g')) = :vat
+                                   else lower(regexp_replace(btrim(n.value), '\\s+', ' ', 'g')) = :name end""")
+                .param("organization", organizationId)
+                .param("document", documentId)
+                .param("vat", vat)
+                .param("name", written)
+                .query((row, number) -> new EarlierChoice(
+                        row.getObject("document_id", UUID.class),
+                        row.getString("description_hash"),
+                        row.getString("account")))
+                .list();
+    }
+
+    // A name as written, whatever its case and spacing: "Kaiser  Bürobedarf GmbH" is "kaiser bürobedarf gmbh".
+    private static String written(String name) {
+        return name.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * An account a person chose for an earlier position.
+     *
+     * @param documentId the document of its invoice
+     * @param descriptionHash the hash of the position's description, by which its vector is kept with the document
+     */
+    public record EarlierChoice(UUID documentId, String descriptionHash, String account) {}
+
+    /**
      * An account the assignment chose among.
      *
      * @param similarity of the account and the position's description, in percent
      */
-    public record Candidate(String account, int similarity) {}
+    public record Candidate(String account, int similarity, boolean earlier) {}
 
     /**
      * A position's account as the invoice window shows it.

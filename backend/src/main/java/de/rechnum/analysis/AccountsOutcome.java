@@ -50,6 +50,10 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
         json.treeToValue(given.get("describe"), PositionDescribing.Descriptions.class)
                 .positions()
                 .forEach(described -> descriptions.put(described.place(), described.description()));
+        var hashes = new HashMap<Integer, String>();
+        json.treeToValue(given.get("embed"), DescriptionEmbedding.Embeddings.class)
+                .positions()
+                .forEach(embedded -> hashes.put(embedded.place(), embedded.textHash()));
         var candidates = new HashMap<Integer, List<PositionAccounts.Candidate>>();
         json.treeToValue(given.get("candidates"), CandidateSearch.Found.class)
                 .positions()
@@ -66,6 +70,7 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
                         keyOf(keys, one.place()).key(),
                         keyOf(keys, one.place()).doubts(),
                         descriptions.get(one.place()),
+                        hashes.get(one.place()),
                         candidates.getOrDefault(one.place(), List.of()),
                         one.automatic()))
                 .toList();
@@ -79,7 +84,8 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
                         .reversed())
                 .map(candidate -> new PositionAccounts.Candidate(
                         candidate.number(),
-                        candidate.similarity().multiply(BigDecimal.valueOf(100)).intValue()))
+                        candidate.similarity().multiply(BigDecimal.valueOf(100)).intValue(),
+                        candidate.source() == CandidateSearch.Source.EARLIER))
                 .toList();
     }
 
