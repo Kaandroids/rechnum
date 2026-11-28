@@ -249,12 +249,17 @@ export function amountGroups(
   ];
 }
 
-/** Whether the invoice is refunded rather than paid: its gross total, read or computed, is negative. */
-export function refund(invoice: InvoiceDetail): boolean {
+/** The gross total as data, read or computed; none where the invoice has no number for it. */
+export function grossOf(invoice: InvoiceDetail): number | null {
   const gross =
     invoice.values.find((value) => value.field === 'amounts.gross')?.value ??
     invoice.computed?.find((value) => value.field === 'amounts.gross')?.value;
-  return !!gross && Number(gross) < 0;
+  return gross && !Number.isNaN(Number(gross)) ? Number(gross) : null;
+}
+
+/** Whether the invoice is refunded rather than paid: its gross total, read or computed, is negative. */
+export function refund(invoice: InvoiceDetail): boolean {
+  return (grossOf(invoice) ?? 0) < 0;
 }
 
 // The rates a regular invoice is taxed at, as the backend names them: each once, only rates read

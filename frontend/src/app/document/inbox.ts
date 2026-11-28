@@ -53,7 +53,13 @@ import {
   repeatsInvoice,
   stoppedByAnalysis,
 } from './analysis-line';
-import { confirmDeletion, fileSize, lastDayKept, personName } from './document-format';
+import {
+  confirmDeletion,
+  dateTimeFormat,
+  fileSize,
+  lastDayKept,
+  personName,
+} from './document-format';
 import { DocumentWindow, DocumentWindowResult, openDocumentWindow } from './document-window';
 
 type View = 'INBOX' | 'ATTENTION' | 'TRASH';
@@ -1378,19 +1384,4 @@ function cursor(
   id: string | null | undefined,
 ): Cursor | null {
   return uploadedAt && id ? { uploadedAt, id } : null;
-}
-
-function dateTimeFormat(
-  locale: string,
-  timeZone: string | undefined,
-  withYear: boolean,
-): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(locale, {
-    timeZone,
-    day: '2-digit',
-    month: '2-digit',
-    ...(withYear ? { year: 'numeric' } : {}),
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
