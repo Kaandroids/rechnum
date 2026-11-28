@@ -32,6 +32,16 @@ public final class DocumentFixtures {
                 .single();
     }
 
+    /**
+     * Each account of the document's positions without doubt, as a person leaves them once right (ADR 0053): for tests
+     * of what else holds an invoice back than its accounts, whose samples the recorded model gives doubtful ones.
+     */
+    public void accountsRight(UUID documentId) {
+        superuser.sql("""
+                        update invoice_position_accounts a set doubts = '{}' from invoices i
+                        where i.id = a.invoice_id and i.document_id = ?""").param(documentId).update();
+    }
+
     public Member member(UUID organizationId, String role) {
         return member(organizationId, role, null, null);
     }

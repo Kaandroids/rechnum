@@ -269,6 +269,7 @@ class AccountAssignmentRunsTest {
         assertThat(assign(document, run, changed, "4980")).isZero();
         assertThat(assign(document, run, parts, "4980")).isOne();
 
+        accountsRight(document);
         post("/api/organizations/current/invoices/{id}/check", invoiceId(document));
         assertThat(assign(document, run, parts, "4985")).isZero();
         assertThat(detail(document).get("accounts").get(0).get("account").asString())
@@ -349,8 +350,8 @@ class AccountAssignmentRunsTest {
     }
 
     private int assign(UUID document, UUID run, Map<String, String> parts, String account) {
-        var chosen =
-                new PositionAccounts.Chosen(0, parts, account, 90, "Ein später Grund.", true, true, "401", List.of());
+        var chosen = new PositionAccounts.Chosen(
+                0, parts, account, 90, "Ein später Grund.", true, true, "401", List.of(), null, List.of());
         return transaction.execute(status -> rowLevelSecurity.inTenant(
                 accountant.organizationId(),
                 () -> positionAccounts.assign(accountant.organizationId(), document, run, List.of(chosen))));
@@ -446,19 +447,28 @@ class AccountAssignmentRunsTest {
         assertThat(runs(document)).containsExactly("DONE", "QUEUED");
     }
 
+    // An invoice is checked once its accounts are chosen (ADR 0053): a check while they are being chosen is refused and
+    // leaves the run, and taking a check back with nothing changed starts none.
     @Test
-    void checkingStopsItAndTakingTheCheckBackStartsItAgain() throws IOException {
+    void checkingWaitsForTheAccountsBeingChosen() throws IOException {
         var document = analysed();
-        change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
+        // A change the recordings answer, so the run reaches its end.
+        change(document, "{\"values\": {\"sender.name\": \"Kaiser Bürobedarf AG\"}}");
 
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/invoices/{id}/check", invoiceId(document))
+                        .with(accountant.accessToken()))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+
+        worker.work();
+        accountsRight(document);
         post("/api/organizations/current/invoices/{id}/check", invoiceId(document));
-        assertThat(runs(document)).containsExactly("DONE", "CANCELLED");
-
         assertThat(mvc.delete()
                         .uri("/api/organizations/current/invoices/{id}/check", invoiceId(document))
                         .with(accountant.accessToken()))
                 .hasStatus2xxSuccessful();
-        assertThat(runs(document)).containsExactly("DONE", "CANCELLED", "QUEUED");
+        assertThat(runs(document)).containsExactly("DONE", "DONE");
     }
 
     // Trash and restore are no way around the limit on runs started again, for the assignment as for the reading.
@@ -499,10 +509,22 @@ class AccountAssignmentRunsTest {
     private UUID withoutAssignment() throws IOException {
         var document = analysed();
         superuser
+                .sql("delete from invoice_position_accounts where invoice_id = ?")
+                .param(invoiceId(document))
+                .update();
+        superuser
                 .sql("delete from analysis_runs where document_id = ? and pipeline = 'ACCOUNTS'")
                 .param(document)
                 .update();
         return document;
+    }
+
+    // As a person leaves them, each account right: nothing holds the check back (ADR 0053).
+    private void accountsRight(UUID document) {
+        superuser
+                .sql("update invoice_position_accounts set doubts = '{}' where invoice_id = ?")
+                .param(invoiceId(document))
+                .update();
     }
 
     private UUID analysed(String sample) throws IOException {

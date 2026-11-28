@@ -2,8 +2,10 @@ package de.rechnum.invoice;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.rechnum.invoice.AccountAssignment.State;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Why a chosen account is doubtful (ADR 0041, 0053): by the organization's minimum alone. */
@@ -22,13 +24,52 @@ class PositionAccountsTest {
     @Test
     void theRulesDoubtOfTheBookingKeyIsTheAccountsToo() {
         var keyed = new PositionAccounts.Chosen(
-                0, Map.of(), "4930", 90, "Grund.", false, true, "501", List.of("KEY_REVERSE_CHARGE_KIND"));
+                0,
+                Map.of(),
+                "4930",
+                90,
+                "Grund.",
+                false,
+                true,
+                "501",
+                List.of("KEY_REVERSE_CHARGE_KIND"),
+                null,
+                List.of());
 
         assertThat(PositionAccounts.doubts(keyed, 70)).containsExactly("KEY_REVERSE_CHARGE_KIND");
     }
 
+    // Checked only once each account is right (ADR 0053): none doubtful, none missing once the assignment ended, and
+    // none being chosen still. Without an assignment, as for an invoice the reading's doubts hold back, none is asked.
+    @Test
+    void anInvoiceNeedsActionWhileAnAccountIsDoubtfulMissingOrBeingChosen() {
+        var fine = account(0, "4930");
+        var doubtful = new PositionAccounts.PositionAccount(
+                1, "4930", "401", 50, "Grund.", List.of("LOW_CONFIDENCE"), null, List.of(), false);
+        var places = Set.of(0, 1);
+
+        assertThat(PositionAccounts.needAction(List.of(fine, account(1, "4980")), places, State.DONE))
+                .isFalse();
+        assertThat(PositionAccounts.needAction(List.of(fine, doubtful), places, State.DONE))
+                .isTrue();
+        assertThat(PositionAccounts.needAction(List.of(fine), places, State.DONE))
+                .isTrue();
+        assertThat(PositionAccounts.needAction(List.of(fine, account(1, null)), places, State.FAILED))
+                .isTrue();
+        assertThat(PositionAccounts.needAction(List.of(fine, account(1, "4980")), places, State.RUNNING))
+                .isTrue();
+        assertThat(PositionAccounts.needAction(List.of(), places, State.WAITING))
+                .isFalse();
+        assertThat(PositionAccounts.needAction(List.of(), places, State.NONE)).isFalse();
+    }
+
+    private static PositionAccounts.PositionAccount account(int place, String account) {
+        return new PositionAccounts.PositionAccount(
+                place, account, "401", 90, "Grund.", List.of(), null, List.of(), false);
+    }
+
     private static PositionAccounts.Chosen chosen(String account, int confidence, boolean outside, boolean inChart) {
         return new PositionAccounts.Chosen(
-                0, Map.of(), account, confidence, "Grund.", outside, inChart, null, List.of());
+                0, Map.of(), account, confidence, "Grund.", outside, inChart, null, List.of(), null, List.of());
     }
 }

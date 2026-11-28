@@ -1,0 +1,287 @@
+package de.rechnum.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.rechnum.Superuser;
+import de.rechnum.TestcontainersConfiguration;
+import de.rechnum.document.DocumentFixtures;
+import de.rechnum.document.DocumentFixtures.Member;
+import de.rechnum.invoice.PositionAccounts;
+import de.rechnum.tenancy.RowLevelSecurity;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * What the invoice window shows of each position's account and what a person does with it (ADR 0053): "Warum?", a
+ * person's choice that stands, and the check that waits until every account is right.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class PositionAccountChoiceTest {
+
+    private static final String INVOICE = "Kaiser_RE-2026-11-4820_Skonto.pdf";
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private Superuser superuser;
+
+    @Autowired
+    private AnalysisWorker worker;
+
+    @Autowired
+    private JsonMapper json;
+
+    @Autowired
+    private PositionAccounts positionAccounts;
+
+    @Autowired
+    private TransactionTemplate transaction;
+
+    @Autowired
+    private RowLevelSecurity rowLevelSecurity;
+
+    private DocumentFixtures fixtures;
+    private Member accountant;
+    private Member viewer;
+    private UUID document;
+    private UUID invoice;
+
+    @BeforeEach
+    void analysed() throws IOException {
+        fixtures = new DocumentFixtures(mvc, superuser);
+        superuser.sql("delete from analysis_queue").update();
+        var organization = fixtures.organization();
+        accountant = fixtures.member(organization, "ACCOUNTANT");
+        viewer = fixtures.member(organization, "VIEWER");
+        document = fixtures.upload(
+                accountant, INVOICE, new ClassPathResource("analysis/samples/" + INVOICE).getContentAsByteArray());
+        worker.work();
+        invoice = superuser
+                .sql("select id from invoices where document_id = ?")
+                .param(document)
+                .query(UUID.class)
+                .single();
+    }
+
+    // "Warum?": how the analysis described the position and the accounts it chose among, the nearest first.
+    @Test
+    void eachAccountComesWithItsDescriptionAndCandidates() {
+        var accounts = detail().get("accounts");
+
+        assertThat(accounts.size()).isPositive();
+        for (var account : accounts) {
+            assertThat(account.get("description").asString()).isNotBlank();
+            assertThat(account.get("chosenByPerson").asBoolean()).isFalse();
+            var similarities = account.get("candidates")
+                    .valueStream()
+                    .map(candidate -> candidate.get("similarity").asInt())
+                    .toList();
+            assertThat(similarities).isNotEmpty().isSortedAccordingTo((a, b) -> b - a);
+            assertThat(similarities)
+                    .allSatisfy(similarity -> assertThat(similarity).isBetween(0, 100));
+        }
+    }
+
+    // A person's account stands: a later run's answer for the position as it says now is not applied, and the choice
+    // is audited with the person.
+    @Test
+    void aPersonsAccountStandsAgainstALaterRun() {
+        var chosen = choose(0, "{\"account\": \"4980\", \"bookingKey\": \"401\"}");
+
+        assertThat(chosen).hasStatusOk();
+        var account = account(json.readTree(chosen.getResponse().getContentAsByteArray()), 0);
+        assertThat(account.get("account").asString()).isEqualTo("4980");
+        assertThat(account.get("bookingKey").asString()).isEqualTo("401");
+        assertThat(account.get("chosenByPerson").asBoolean()).isTrue();
+        assertThat(account.get("doubts").isEmpty()).isTrue();
+        // The analysis's "Warum?" stays: what it thought, beside what the person chose.
+        assertThat(account.get("candidates").isEmpty()).isFalse();
+
+        assertThat(assign(parts(0), "4930")).isZero();
+        assertThat(account(detail(), 0).get("account").asString()).isEqualTo("4980");
+        assertThat(superuser
+                        .sql("""
+                                select count(*) from audit_log where tenant_id = ? and action = 'invoice.account_chosen'
+                                    and target_id = ? and actor_user_id = ?""")
+                        .params(accountant.organizationId(), invoice, accountant.userId())
+                        .query(Integer.class)
+                        .single())
+                .isOne();
+    }
+
+    // Once the position says otherwise, the person's account was for what it said: a new proposal takes its place.
+    @Test
+    void aChangedPositionTakesANewProposalOverAPersonsAccount() {
+        choose(0, "{\"account\": \"4980\", \"bookingKey\": \"401\"}");
+        var changed = new HashMap<>(parts(0));
+        changed.put("description", "Kopierpapier A4");
+        assertThat(mvc.patch()
+                        .uri("/api/organizations/current/invoices/{id}/values", invoice)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}")
+                        .with(accountant.accessToken()))
+                .hasStatusOk();
+
+        assertThat(assign(changed, "4930")).isOne();
+        var account = account(detail(), 0);
+        assertThat(account.get("account").asString()).isEqualTo("4930");
+        assertThat(account.get("chosenByPerson").asBoolean()).isFalse();
+    }
+
+    // A key against the tax case is a doubt, not a refusal (ADR 0050): the invoice needs action and is not checked
+    // until it is right.
+    @Test
+    void aKeyThatDoesNotFitNeedsActionAndHoldsTheCheckBack() {
+        choose(0, "{\"account\": \"4980\", \"bookingKey\": \"506\"}");
+
+        assertThat(account(detail(), 0).get("doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("KEY_DOES_NOT_FIT");
+        assertThat(detail().get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
+        assertThat(check()).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+
+        // An automatic account takes no key.
+        choose(0, "{\"account\": \"3400\", \"bookingKey\": \"401\"}");
+        assertThat(account(detail(), 0).get("doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("KEY_DOES_NOT_FIT");
+
+        for (var place : places()) {
+            assertThat(choose(place, "{\"account\": \"4980\", \"bookingKey\": \"401\"}"))
+                    .hasStatusOk();
+        }
+        assertThat(detail().get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(list("ACTION_NEEDED")).doesNotContain(invoice.toString());
+        assertThat(check()).hasStatusOk();
+        // A checked invoice keeps its accounts (ADR 0046).
+        assertThat(choose(0, "{\"account\": \"4930\", \"bookingKey\": \"401\"}"))
+                .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    // An account the doubts of the analysis named stays the invoice's to correct: it needs action, as the list says.
+    @Test
+    void aDoubtfulAccountNeedsAction() {
+        superuser
+                .sql("update invoice_position_accounts set doubts = '{LOW_CONFIDENCE}' where invoice_id = ?"
+                        + " and place = 0")
+                .param(invoice)
+                .update();
+
+        assertThat(detail().get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
+        assertThat(check()).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+    }
+
+    @Test
+    void anAccountOutsideTheChartInUseOrAPositionNotThereIsRefused() {
+        // Not in SKR 03.
+        assertThat(choose(0, "{\"account\": \"0001\"}")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(choose(99, "{\"account\": \"4980\"}")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(choose(0, "{\"account\": \"49\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(choose(0, "{\"account\": \"4980\", \"bookingKey\": \"9\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.put()
+                        .uri("/api/organizations/current/invoices/{id}/positions/0/account", invoice)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"account\": \"4980\"}")
+                        .with(viewer.accessToken()))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(account(detail(), 0).get("chosenByPerson").asBoolean()).isFalse();
+    }
+
+    private MvcTestResult choose(int place, String body) {
+        return mvc.put()
+                .uri("/api/organizations/current/invoices/{id}/positions/{place}/account", invoice, place)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .with(accountant.accessToken())
+                .exchange();
+    }
+
+    private MvcTestResult check() {
+        return mvc.post()
+                .uri("/api/organizations/current/invoices/{id}/check", invoice)
+                .with(accountant.accessToken())
+                .exchange();
+    }
+
+    private int assign(Map<String, String> parts, String account) {
+        var run = superuser
+                .sql("select id from analysis_runs where document_id = ? and pipeline = 'ACCOUNTS' limit 1")
+                .param(document)
+                .query(UUID.class)
+                .single();
+        var chosen = new PositionAccounts.Chosen(
+                0, parts, account, 90, "Ein später Grund.", false, true, "401", List.of(), null, List.of());
+        return transaction.execute(status -> rowLevelSecurity.inTenant(
+                accountant.organizationId(),
+                () -> positionAccounts.assign(accountant.organizationId(), document, run, List.of(chosen))));
+    }
+
+    private Map<String, String> parts(int place) {
+        var parts = new HashMap<String, String>();
+        superuser
+                .sql(
+                        "select field, value from invoice_fields where invoice_id = ? and field like ? and value is not null")
+                .params(invoice, "positions[" + place + "].%")
+                .query((row, number) -> parts.put(
+                        row.getString("field").replaceFirst("^positions\\[\\d+]\\.", ""), row.getString("value")))
+                .list();
+        return parts;
+    }
+
+    private List<Integer> places() {
+        return detail().get("accounts")
+                .valueStream()
+                .map(account -> account.get("place").asInt())
+                .toList();
+    }
+
+    private List<String> list(String view) {
+        return json.readTree(mvc.get()
+                        .uri("/api/organizations/current/invoices?view={view}", view)
+                        .with(accountant.accessToken())
+                        .exchange()
+                        .getResponse()
+                        .getContentAsByteArray())
+                .get("invoices")
+                .valueStream()
+                .map(each -> each.get("id").asString())
+                .toList();
+    }
+
+    private static JsonNode account(JsonNode detail, int place) {
+        return detail.get("accounts")
+                .valueStream()
+                .filter(each -> each.get("place").asInt() == place)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private JsonNode detail() {
+        return json.readTree(mvc.get()
+                .uri("/api/organizations/current/invoices/{id}", invoice)
+                .with(accountant.accessToken())
+                .exchange()
+                .getResponse()
+                .getContentAsByteArray());
+    }
+}
