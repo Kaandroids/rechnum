@@ -393,6 +393,26 @@ describe('AuditLog', () => {
       expect(entries(fixture).length).toBe(1);
     });
 
+    // Filtered by a person, rechnum's own steps are not in the list: the line says nothing of them.
+    it('says nothing of rechnum in a bundle without its steps', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [2, 1].map((position) =>
+          entry(position, '2026-11-28T12:39:00Z', 'document.uploaded', {
+            targetId: `doc-${position}`,
+            newValue: { fileName: `${position}.pdf` },
+          }),
+        ),
+        next: null,
+      });
+      await settle(fixture);
+
+      expect(entries(fixture)).toEqual([
+        '12:39 PM | AN | Anna Neumann uploaded 2 documents. · Owner · no. 1–2',
+      ]);
+      expect(text(fixture)).not.toContain('rechnum');
+    });
+
     // A single upload, or one among other steps, stays a line of its own.
     it('keeps a single upload as its own line', async () => {
       const { fixture, http } = await render();
