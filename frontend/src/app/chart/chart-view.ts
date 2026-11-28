@@ -209,6 +209,12 @@ type Filter = string;
                       >{{ account.name }}</span
                     >
                     <span class="flex flex-wrap gap-1.5">
+                      <!-- Where the category has no column of its own, as on a phone. -->
+                      <span
+                        class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-bold md:hidden"
+                        [class]="categoryTone(account.category)"
+                        >{{ categoryLabel(account.category) }}</span
+                      >
                       @if (account.automatic) {
                         <ui-status i18n>Automatic</ui-status>
                       }
@@ -246,6 +252,7 @@ type Filter = string;
                   [id]="'account-' + account.number"
                   class="mx-4 mb-4 overflow-hidden rounded-lg border border-subtle bg-surface shadow-xs md:ml-19"
                 >
+                  <h2 class="sr-only">{{ account.number }} {{ account.name }}</h2>
                   <div class="flex gap-3 border-b border-info-line bg-info-surface px-4 py-3">
                     <span
                       class="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-white"
@@ -381,6 +388,7 @@ type Filter = string;
                         size="small"
                         type="button"
                         [attr.aria-describedby]="'account-name-' + account.number"
+                        data-action="unused"
                         (click)="act(account, 'unused')"
                       >
                         @if (account.unused) {
@@ -750,6 +758,7 @@ export class ChartView {
       this.edit(account);
     } else if (action === 'unused') {
       void this.change(
+        action,
         () => this.api.useAccount(this.copyId()!, account.number, { unused: !account.unused }),
         account.unused
           ? $localize`${account.number}:number: is proposed again.`
@@ -757,6 +766,7 @@ export class ChartView {
       );
     } else if (action === 'reset') {
       void this.change(
+        action,
         () => this.api.resetAccount(this.copyId()!, account.number),
         $localize`${account.number}:number: is as the standard again.`,
       );
@@ -808,7 +818,11 @@ export class ChartView {
   }
 
   // Sends a change of an account; the answer is the account as the copy reads it now.
-  private async change(send: () => Observable<ChartAccount>, said: string): Promise<void> {
+  private async change(
+    action: string,
+    send: () => Observable<ChartAccount>,
+    said: string,
+  ): Promise<void> {
     const outdated = this.sending();
     try {
       const account = await firstValueFrom(send());
@@ -816,8 +830,13 @@ export class ChartView {
         return;
       }
       this.replace(account);
-      // A line the filter no longer shows takes its button with it.
-      this.focusFirst(`[data-account="${account.number}"]`, '#add-account');
+      // The button pressed, while it is still drawn; else its line, unless the filter no longer shows
+      // it either.
+      this.focusFirst(
+        `#account-${account.number} [data-action="${action}"]`,
+        `[data-account="${account.number}"]`,
+        '#add-account',
+      );
       this.toast().say(said);
     } catch (error) {
       if (!outdated()) {
