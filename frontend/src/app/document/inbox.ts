@@ -232,7 +232,7 @@ interface Cursor {
       id="documents"
       tabindex="-1"
       [attr.aria-label]="listLabel()"
-      class="overflow-hidden rounded-lg border border-subtle bg-surface"
+      class="overflow-hidden rounded-lg border border-line bg-surface"
       [class]="focusOutline"
     >
       <!-- What a view or a further page brought, for those who cannot see the list change. -->
@@ -278,17 +278,33 @@ interface Cursor {
             }
           </div>
         } @else {
+          <!-- What each column holds; the rows say it again to a screen reader in their own words. -->
+          <div
+            aria-hidden="true"
+            class="hidden gap-4 border-b border-subtle bg-ground px-5 py-2.5 font-mono text-xs tracking-wider text-muted uppercase sm:grid"
+            [class]="columns()"
+          >
+            <span class="pl-13" i18n>Document · Result</span>
+            @if (view() === 'TRASH') {
+              <span i18n>In the trash</span>
+              <span></span>
+            } @else {
+              <span i18n>Uploaded by</span>
+              <span i18n>Arrived</span>
+              <span i18n>Status</span>
+            }
+          </div>
           <ul>
             @for (document of documents; track document.id) {
               <li
                 [id]="'document-' + document.id"
                 tabindex="-1"
-                class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 even:bg-ground hover:bg-subtle sm:px-5"
-                [class]="focusOutline"
+                class="flex flex-col gap-2.5 border-t border-subtle px-4 py-3.5 first:border-t-0 hover:bg-subtle sm:grid sm:items-center sm:gap-4 sm:px-5"
+                [class]="focusOutline + ' ' + columns()"
               >
                 <!-- The line on the analysis sits under the name, outside the button: it holds a link and a
                      button of its own. -->
-                <div class="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+                <div class="flex min-w-0 flex-col gap-0.5">
                   <button
                     type="button"
                     aria-haspopup="dialog"
@@ -297,7 +313,7 @@ interface Cursor {
                     (click)="open(document)"
                   >
                     <span
-                      class="flex size-10 shrink-0 items-center justify-center rounded-md bg-info-surface text-accent"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-md bg-subtle text-muted"
                     >
                       <ui-icon name="document" [size]="20" />
                     </span>
@@ -374,7 +390,7 @@ interface Cursor {
                   }
                 </div>
                 @if (view() === 'TRASH') {
-                  <span class="flex min-w-0 basis-64 flex-col gap-0.5 text-sm text-muted">
+                  <span class="flex min-w-0 flex-col gap-0.5 text-sm text-muted">
                     <span i18n>Discarded on {{ document.discardedAt | date: 'mediumDate' }}</span>
                     <span class="wrap-anywhere">{{ discardedBy(document) }}</span>
                     <span class="font-semibold text-ink" i18n
@@ -382,7 +398,7 @@ interface Cursor {
                     >
                   </span>
                   @if (canEdit() || canDelete()) {
-                    <span class="flex flex-none flex-wrap gap-2">
+                    <span class="flex flex-none flex-wrap gap-2 sm:justify-end">
                       @if (canEdit()) {
                         <button
                           uiButton="secondary"
@@ -413,23 +429,16 @@ interface Cursor {
                     </span>
                   }
                 } @else {
-                  <span class="min-w-0 basis-48 text-sm wrap-anywhere">{{
-                    uploader(document)
-                  }}</span>
-                  <span class="shrink-0 basis-30 text-sm text-muted">{{
-                    uploadedAt(document)
-                  }}</span>
-                  <span class="shrink-0 basis-36">
+                  <span class="min-w-0 text-sm wrap-anywhere">{{ uploader(document) }}</span>
+                  <span class="text-sm text-muted">{{ uploadedAt(document) }}</span>
+                  <span>
                     <!-- A copy in doubt first: deciding on it may settle the rest. -->
-                    @if (
-                      document.state === 'NEEDS_ATTENTION' ||
-                      repeatsInvoice(document, analyses().get(document.id))
-                    ) {
+                    @if (duplicate(document)) {
                       <ui-status tone="attention" i18n>Duplicate</ui-status>
                     } @else if (needsAction(document)) {
                       <ui-status tone="attention" i18n>Action needed</ui-status>
                     } @else {
-                      <ui-status tone="info" i18n>Received</ui-status>
+                      <ui-status tone="success" i18n>Received</ui-status>
                     }
                   </span>
                 }
@@ -1135,6 +1144,20 @@ export class Inbox {
   }
 
   protected readonly repeatsInvoice = repeatsInvoice;
+
+  /** The columns of the list on a wide screen, the same for its head and each row, so they line up. */
+  protected readonly columns = computed(() =>
+    this.view() === 'TRASH'
+      ? 'sm:grid-cols-[minmax(0,1fr)_--spacing(64)_auto]'
+      : 'sm:grid-cols-[minmax(0,1fr)_--spacing(48)_--spacing(30)_--spacing(36)]',
+  );
+
+  protected duplicate(document: DocumentSummary): boolean {
+    return (
+      document.state === 'NEEDS_ATTENTION' ||
+      this.repeatsInvoice(document, this.analyses().get(document.id))
+    );
+  }
 
   /** A document the analysis stopped needs a person, also when the list was read before it did. */
   protected needsAction(document: DocumentSummary): boolean {
