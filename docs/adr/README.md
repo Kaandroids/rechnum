@@ -35,7 +35,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0025](0025-permissions-as-an-open-set.md) | Permissions as an open set in the API | Superseded by 0026 |
 | [0026](0026-permissions-from-their-own-schema.md) | Permissions typed from their own schema | Accepted |
 | [0027](0027-what-checking-the-audit-log-shows.md) | What checking the audit log shows | Accepted |
-| [0028](0028-exporting-the-audit-log.md) | Exporting the audit log | Accepted |
+| [0028](0028-exporting-the-audit-log.md) | Exporting the audit log | Accepted, no note on the page about opening the file by 0060 |
 | [0029](0029-screen-state-gallery.md) | A gallery of screen states | Superseded by 0032, then 0033 |
 | [0030](0030-storing-document-originals.md) | Storing document originals | Accepted, retention only at release by 0034, files deleted on a task by 0035 |
 | [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted, screens agreed as prototypes by 0033, files read on the server by 0040 |
@@ -67,3 +67,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0057](0057-skr03-from-datevs-chart.md) | rechnum's SKR 03 from DATEV's chart, in nine categories | Accepted |
 | [0058](0058-every-organization-books-with-a-chart.md) | Every organization books with a chart of accounts | Accepted |
 | [0059](0059-naming-what-an-audit-entry-is-about.md) | The audit log names what an entry is about by resolving it live | Accepted |
+| [0060](0060-no-export-warning-on-the-audit-log-page.md) | No export warning on the audit log page | Accepted |
