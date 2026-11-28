@@ -21,6 +21,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectReader;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -32,14 +34,23 @@ public class PositionAccounts {
 
     private static final TypeReference<List<Candidate>> CANDIDATES = new TypeReference<>() {};
 
+    /**
+     * How many of a counterparty's earlier choices learning compares, the latest first: enough for what an organization
+     * books from one supplier, and no more work for a supplier it has bought from for years.
+     */
+    static final int MOST_EARLIER = 500;
+
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
     private final JsonMapper json;
+    private final ObjectReader candidates;
 
     PositionAccounts(JdbcClient jdbc, ApplicationEventPublisher events, JsonMapper json) {
         this.jdbc = jdbc;
         this.events = events;
         this.json = json;
+        // Candidates kept before they said whether a person chose them before (#460) say nothing of it: none.
+        this.candidates = json.readerFor(CANDIDATES).without(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
     }
 
     /**
@@ -130,7 +141,7 @@ public class PositionAccounts {
                             update invoice_position_accounts
                             set description = ?, description_hash = ?, candidates = cast(? as jsonb)
                             where invoice_id = ? and place = ? and chosen_by is not null and position_hash = ?
-                              and description is null""")
+                              and description_hash is null""")
                     .params(
                             one.description(),
                             one.descriptionHash(),
@@ -180,7 +191,7 @@ public class PositionAccounts {
                                     row.getString("reason"),
                                     List.of((String[]) row.getArray("doubts").getArray()),
                                     row.getString("description"),
-                                    json.readValue(row.getString("candidates"), CANDIDATES),
+                                    candidates.readValue(row.getString("candidates")),
                                     row.getBoolean("by_a_person"));
                 })
                 .list()
@@ -405,11 +416,13 @@ public class PositionAccounts {
                           and d.discarded_at is null
                           and case when cast(:vat as text) is not null and v.value is not null
                                    then upper(regexp_replace(v.value, '\\s', '', 'g')) = :vat
-                                   else lower(regexp_replace(btrim(n.value), '\\s+', ' ', 'g')) = :name end""")
+                                   else lower(btrim(regexp_replace(n.value, '\\s+', ' ', 'g'))) = :name end
+                        order by a.chosen_at desc limit :most""")
                 .param("organization", organizationId)
                 .param("document", documentId)
                 .param("vat", vat)
                 .param("name", written)
+                .param("most", MOST_EARLIER)
                 .query((row, number) -> new EarlierChoice(
                         row.getObject("document_id", UUID.class),
                         row.getString("description_hash"),

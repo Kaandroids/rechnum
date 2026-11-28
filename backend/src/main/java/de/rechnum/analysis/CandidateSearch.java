@@ -8,10 +8,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -91,11 +93,12 @@ class CandidateSearch implements AnalysisStep {
                 StepDescription.Kind.EXTERNAL_SERVICE,
                 "Finds the ten accounts of the chart in use nearest to each description: seven of its category, three of"
                         + " the others the invoice offers; and up to three a person chose for a similar position of the"
-                        + " same counterparty",
+                        + " same counterparty, read from the organization's other invoices",
                 List.of("take", "describe", "embed"),
                 List.of(
-                        "for each position: ten candidate accounts, nearest first, each with where it came from and its"
-                                + " similarity",
+                        "for each position: up to thirteen candidate accounts, the ten nearest first and up to three a"
+                                + " person chose for a similar position of the same counterparty, each with where it"
+                                + " came from and its similarity",
                         "the vectors of the chart's accounts, made once for each text"));
     }
 
@@ -131,6 +134,22 @@ class CandidateSearch implements AnalysisStep {
         inTenant(context, () -> {
             var earlier = positionAccounts.earlierChoices(
                     context.organizationId(), context.documentId(), taken.counterpartyVatId(), taken.counterparty());
+            // Each description compared with every earlier one at once: one query for the invoice, not one a position.
+            var likeness = vectors.likeness(
+                    context.documentId(),
+                    model,
+                    List.copyOf(hashes.values()),
+                    earlier.stream()
+                            .map(PositionAccounts.EarlierChoice::documentId)
+                            .toList(),
+                    earlier.stream()
+                            .map(PositionAccounts.EarlierChoice::descriptionHash)
+                            .toList());
+            var standard = new HashSet<String>();
+            chart.accounts().forEach(account -> standard.add(account.number()));
+            // One the chart in use has and uses, whatever its category: a person may choose one no search finds.
+            Predicate<String> usable =
+                    number -> !unused.contains(number) && (standard.contains(number) || ofTheCopy.contains(number));
             for (var position : described.positions()) {
                 var hash = hashes.get(position.place());
                 if (hash == null || !vectors.hasDescription(context.documentId(), model, hash)) {
@@ -158,12 +177,16 @@ class CandidateSearch implements AnalysisStep {
                         CANDIDATES - found.size())) {
                     found.add(candidate(near, Source.OTHER_CATEGORY));
                 }
-                var learnt = learnt(earlier, context.documentId(), model, hash);
-                for (var near :
-                        vectors.of(chart, copyId, ofTheCopy, unused, context.documentId(), model, hash, learnt)) {
-                    // Found by the search too: one candidate, marked as the earlier choice it also is.
-                    found.removeIf(each -> each.number().equals(near.number()));
-                    found.add(candidate(near, Source.EARLIER));
+                var learnt = learnt(earlier, likeness.getOrDefault(hash, Map.of()), usable);
+                var distances = new HashMap<String, Double>();
+                vectors.of(chart, copyId, ofTheCopy, unused, context.documentId(), model, hash, learnt)
+                        .forEach(near -> distances.put(near.number(), near.distance()));
+                for (var number : learnt) {
+                    // Found by the search too: one candidate, marked as the earlier choice it also is. One of a
+                    // category no invoice searches has no vector: no similarity to show, offered all the same.
+                    found.removeIf(each -> each.number().equals(number));
+                    found.add(candidate(
+                            new AccountVectors.Near(number, distances.getOrDefault(number, 1.0)), Source.EARLIER));
                 }
                 positions.add(new Candidates(position.place(), found));
             }
@@ -228,23 +251,18 @@ class CandidateSearch implements AnalysisStep {
     }
 
     /**
-     * The accounts people chose for the positions most like this one, of the same counterparty and alike enough: the
-     * most alike first, each once, at most {@link #EARLIER}.
+     * The accounts people chose for the positions most like this one, of the same counterparty and alike enough, that
+     * the chart in use has and uses: the most alike first, each once, at most {@link #EARLIER}.
+     *
+     * @param likeness each earlier position's similarity to this one's description, by its index in {@code earlier}
      */
-    private List<String> learnt(
-            List<PositionAccounts.EarlierChoice> earlier, UUID documentId, String model, String hash) {
-        var likeness = vectors.likeness(
-                documentId,
-                model,
-                hash,
-                earlier.stream().map(PositionAccounts.EarlierChoice::documentId).toList(),
-                earlier.stream()
-                        .map(PositionAccounts.EarlierChoice::descriptionHash)
-                        .toList());
+    static List<String> learnt(
+            List<PositionAccounts.EarlierChoice> earlier, Map<Integer, Double> likeness, Predicate<String> usable) {
         var best = new LinkedHashMap<String, Double>();
         likeness.forEach((index, similarity) -> {
-            if (similarity >= ALIKE) {
-                best.merge(earlier.get(index).account(), similarity, Math::max);
+            var account = earlier.get(index).account();
+            if (similarity >= ALIKE && usable.test(account)) {
+                best.merge(account, similarity, Math::max);
             }
         });
         return best.entrySet().stream()

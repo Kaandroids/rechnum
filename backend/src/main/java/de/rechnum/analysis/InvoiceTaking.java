@@ -68,7 +68,7 @@ class InvoiceTaking implements AnalysisStep {
                 List.of(),
                 List.of(
                         "positions by their place, and whether their amounts are net or gross",
-                        "the kind of invoice, counterparty, tax case and where its sender is",
+                        "the kind of invoice, counterparty and its VAT ID, tax case and where its sender is",
                         "chart and lines of business"));
     }
 
