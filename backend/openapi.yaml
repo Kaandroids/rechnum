@@ -1504,6 +1504,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: The invoice is checked already
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "A position's account needs action first: it is doubtful, missing\
+            \ or still being chosen"
         "429":
           content:
             application/json:
@@ -1511,6 +1518,70 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Too many changes; see Retry-After
       summary: Check an invoice
+      tags:
+      - invoices
+  /api/organizations/current/invoices/{invoiceId}/positions/{place}/account:
+    put:
+      operationId: choosePositionAccount
+      parameters:
+      - in: path
+        name: invoiceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: place
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountChoice"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetail"
+          description: The invoice as it now is
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No account of four digits, or a booking key not of three"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such invoice in this organization, its document is in the\
+            \ trash, or it has no such position"
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The invoice is checked; take the check back first
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "The chart of accounts in use has no such account, or marks\
+            \ it as not used"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many changes; see Retry-After
+      summary: Choose a position's account and booking key
       tags:
       - invoices
   /api/organizations/current/invoices/{invoiceId}/values:
@@ -1925,6 +1996,19 @@ paths:
       - settings
 components:
   schemas:
+    AccountChoice:
+      type: object
+      properties:
+        account:
+          type: string
+          pattern: "[0-9]{4}"
+        bookingKey:
+          type:
+          - string
+          - "null"
+          pattern: "[0-9]{3}"
+      required:
+      - account
     AccountResponse:
       type: object
       properties:
@@ -2095,6 +2179,17 @@ components:
           format: int64
       required:
       - entries
+    Candidate:
+      type: object
+      properties:
+        account:
+          type: string
+        similarity:
+          type: integer
+          format: int32
+      required:
+      - account
+      - similarity
     Category:
       type: object
       properties:
@@ -3363,9 +3458,19 @@ components:
           type:
           - string
           - "null"
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/Candidate"
+        chosenByPerson:
+          type: boolean
         confidence:
           type: integer
           format: int32
+        description:
+          type:
+          - string
+          - "null"
         doubts:
           type: array
           items:
@@ -3376,6 +3481,8 @@ components:
         reason:
           type: string
       required:
+      - candidates
+      - chosenByPerson
       - confidence
       - doubts
       - place
