@@ -64,6 +64,7 @@ import {
 } from './position-accounts';
 import {
   changeNote,
+  changeReason,
   editFields,
   reasonLabel,
   ValueGroup,
@@ -317,7 +318,8 @@ function positionNumber(row: ValueRow): number {
                     role="tab"
                     [id]="'tab-' + each.key"
                     [attr.aria-selected]="tab() === each.key"
-                    [attr.aria-controls]="'panel-' + each.key"
+                    [attr.aria-controls]="tab() === each.key ? 'panel-' + each.key : null"
+                    [attr.aria-disabled]="editing() !== null && tab() !== each.key ? true : null"
                     [tabindex]="tab() === each.key ? 0 : -1"
                     class="-mb-px flex h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-2.5 text-sm font-bold"
                     [class]="insetOutline"
@@ -1111,38 +1113,42 @@ function positionNumber(row: ValueRow): number {
                             }
                           </ul>
                         } @else if (isOpen(group)) {
-                          <dl [id]="'group-' + group.key">
+                          <ul [id]="'group-' + group.key">
                             @for (row of group.rows; track row.key) {
                               <!-- Label over value, so the value has the column's width; how sure only where it
-                               is too little, and a person's change as a tag (design 5A). A double click, or L
-                               on the focused row, shows its place on the document. -->
-                              <div
-                                [id]="'value-' + row.key"
-                                tabindex="0"
-                                class="flex cursor-pointer items-start gap-3 border-t border-subtle px-3.5 py-2 hover:bg-subtle"
-                                [class]="insetOutline"
+                               is too little, and a person's change as a tag (design 5A). A click, Enter or a
+                               tap keeps its place marked; a double click, or L, goes there. -->
+                              <li
+                                class="flex flex-col border-t border-subtle"
                                 [class.bg-attention-surface]="row.doubts.length > 0"
-                                [class.shadow-[inset_3px_0_0_var(--color-attention-mark)]]="
-                                  row.doubts.length > 0
-                                "
-                                [class.bg-info-surface]="
-                                  held() === row.key && row.doubts.length === 0
-                                "
-                                [attr.aria-keyshortcuts]="row.places.length > 0 ? 'L' : null"
-                                (mouseenter)="hot.set(row.key)"
-                                (mouseleave)="hot.set(null)"
-                                (focusin)="hot.set(row.key)"
-                                (focusout)="hot.set(null)"
-                                (click)="hold(row)"
-                                (keydown.enter)="
-                                  $event.target === $event.currentTarget && hold(row)
-                                "
-                                (keydown.l)="$event.target === $event.currentTarget && locate(row)"
-                                (dblclick)="locate(row)"
                               >
-                                <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                                  <dt class="text-xs text-muted">{{ row.label }}</dt>
-                                  <dd class="min-w-0">
+                                <button
+                                  type="button"
+                                  [id]="'value-' + row.key"
+                                  class="flex w-full cursor-pointer items-start gap-3 px-3.5 py-2 text-left hover:bg-subtle"
+                                  [class]="insetOutline"
+                                  [class.shadow-[inset_3px_0_0_var(--color-attention-mark)]]="
+                                    row.doubts.length > 0 && held() !== row.key
+                                  "
+                                  [class.shadow-[inset_4px_0_0_var(--color-info-mark)]]="
+                                    held() === row.key
+                                  "
+                                  [class.bg-info-surface]="held() === row.key"
+                                  [attr.aria-pressed]="held() === row.key"
+                                  [attr.aria-describedby]="
+                                    row.derived || row.doubts.length > 0 ? 'about-' + row.key : null
+                                  "
+                                  [attr.aria-keyshortcuts]="row.places.length > 0 ? 'L' : null"
+                                  (mouseenter)="hot.set(row.key)"
+                                  (mouseleave)="hot.set(null)"
+                                  (focus)="hot.set(row.key)"
+                                  (blur)="hot.set(null)"
+                                  (click)="hold(row)"
+                                  (keydown.l)="locate(row)"
+                                  (dblclick)="locate(row)"
+                                >
+                                  <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span class="text-xs text-muted">{{ row.label }}</span>
                                     @if (row.value === null) {
                                       <span class="text-sm text-muted italic" i18n
                                         >— not on the document</span
@@ -1152,48 +1158,57 @@ function positionNumber(row: ValueRow): number {
                                         row.value
                                       }}</span>
                                     }
-                                  </dd>
-                                  @if (row.derived) {
-                                    <dd class="text-xs whitespace-pre-line text-muted">
-                                      {{ row.derived }}
-                                    </dd>
-                                  }
-                                  @for (doubt of row.doubts; track $index) {
-                                    <dd class="text-xs font-semibold text-attention-ink">
-                                      {{ doubt }}
-                                    </dd>
-                                  }
-                                </div>
-                                <dd class="flex shrink-0 items-center gap-1.5 pt-4">
-                                  @if (row.doubts.length > 0) {
-                                    <span
-                                      class="inline-flex h-6 items-center gap-1 rounded-full border border-attention-line bg-surface px-2 text-xs font-bold text-attention-ink"
-                                    >
-                                      <span aria-hidden="true" class="text-attention-mark">◆</span>
-                                      @if (row.confidence !== null) {
-                                        <span class="tabular-nums">{{ row.confidence }} %</span>
-                                        <span class="sr-only" i18n>sure, please check</span>
-                                      } @else {
-                                        <span class="sr-only" i18n>Please check</span>
-                                      }
-                                    </span>
-                                  } @else if (row.changed) {
-                                    <span
-                                      class="inline-flex h-6 items-center rounded-full border border-info-line bg-info-surface px-2 text-xs font-bold text-info-ink"
-                                      i18n
-                                      >changed</span
-                                    >
-                                  } @else if (row.computed) {
-                                    <span
-                                      class="text-sm font-extrabold text-muted"
-                                      aria-hidden="true"
-                                      >=</span
-                                    >
-                                  }
-                                </dd>
-                              </div>
+                                  </span>
+                                  <span class="flex shrink-0 items-center gap-1.5 pt-4">
+                                    @if (row.doubts.length > 0) {
+                                      <span
+                                        class="inline-flex h-6 items-center gap-1 rounded-full border border-attention-line bg-surface px-2 text-xs font-bold text-attention-ink"
+                                      >
+                                        <span aria-hidden="true" class="text-attention-mark"
+                                          >◆</span
+                                        >
+                                        @if (row.confidence !== null) {
+                                          <span class="tabular-nums">{{ row.confidence }} %</span>
+                                          <span class="sr-only" i18n>sure, please check</span>
+                                        } @else {
+                                          <span class="sr-only" i18n>Please check</span>
+                                        }
+                                      </span>
+                                    } @else if (row.changed) {
+                                      <span
+                                        class="inline-flex h-6 items-center rounded-full border border-info-line bg-info-surface px-2 text-xs font-bold text-info-ink"
+                                        i18n
+                                        >changed</span
+                                      >
+                                    } @else if (row.computed) {
+                                      <span
+                                        class="text-sm font-extrabold text-muted"
+                                        aria-hidden="true"
+                                        >=</span
+                                      >
+                                    }
+                                  </span>
+                                </button>
+                                @if (row.derived || row.doubts.length > 0) {
+                                  <div
+                                    [id]="'about-' + row.key"
+                                    class="flex flex-col gap-0.5 px-3.5 pb-2"
+                                  >
+                                    @if (row.derived) {
+                                      <span class="text-xs whitespace-pre-line text-muted">{{
+                                        row.derived
+                                      }}</span>
+                                    }
+                                    @for (doubt of row.doubts; track $index) {
+                                      <span class="text-xs font-semibold text-attention-ink">{{
+                                        doubt
+                                      }}</span>
+                                    }
+                                  </div>
+                                }
+                              </li>
                             }
-                          </dl>
+                          </ul>
                         }
                       </div>
                     }
@@ -1298,8 +1313,8 @@ function positionNumber(row: ValueRow): number {
 
     <ng-template #marks>
       <p class="mb-4 text-sm" i18n>
-        Point at a value to mark where it stands on the document; a click keeps it marked. The "Show
-        on the document" button next to it, or a double-click, goes there.
+        Point at a value to mark where it stands on the document; a click, a tap or Enter keeps it
+        marked. A double-click, or L on the value, goes there.
       </p>
       <dl class="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 text-sm">
         <dt class="flex justify-center">
@@ -1318,20 +1333,22 @@ function positionNumber(row: ValueRow): number {
           <span class="sr-only" i18n>Orange fill</span>
         </dt>
         <dd i18n>A value you clicked: it stays marked.</dd>
-        <dt class="text-center font-extrabold text-success-mark">
-          <span aria-hidden="true">✓</span><span class="sr-only" i18n>Tick</span>
-        </dt>
-        <dd i18n>The value was found on the document.</dd>
         <dt class="text-center font-extrabold text-attention-mark">
           <span aria-hidden="true">◆</span><span class="sr-only" i18n>Diamond</span>
         </dt>
         <dd i18n>Please check: the reason is under the value.</dd>
-        <dt class="text-center font-extrabold text-accent">
-          <span aria-hidden="true">✎</span><span class="sr-only" i18n>Pencil</span>
+        <dt class="flex flex-col items-center gap-1">
+          <span
+            class="inline-flex h-5 items-center rounded-full border border-info-line bg-info-surface px-1.5 text-xs font-bold text-info-ink"
+            i18n
+            >changed</span
+          >
+          <span class="font-extrabold text-accent" aria-hidden="true">✎</span>
+          <span class="sr-only" i18n>or a pencil on a position</span>
         </dt>
         <dd i18n>Changed by hand: the value no longer comes from the analysis.</dd>
         <dt class="text-center font-mono text-xs text-muted">98 %</dt>
-        <dd i18n>How sure the analysis is of this value.</dd>
+        <dd i18n>How sure the analysis is of this value, shown where it is too little.</dd>
       </dl>
       @if (invoice(); as invoice) {
         <p class="mt-4 border-t border-line pt-4 text-sm text-muted" i18n>
@@ -1554,11 +1571,7 @@ export class InvoiceWindow {
     const entries = (invoice.changes ?? []).map((change) => {
       const name = personName(change.changedBy) ?? $localize`:after "changed by":a deleted account`;
       const at = formatDate(change.changedAt, 'short', this.locale, this.timezone);
-      const reason = change.reason
-        ? change.reason === 'OTHER' && change.reasonText
-          ? change.reasonText
-          : reasonLabel(change.reason)
-        : null;
+      const reason = changeReason(change);
       return {
         at: Date.parse(change.changedAt),
         what: change.enteredByHand
@@ -2263,6 +2276,13 @@ export class InvoiceWindow {
   constructor() {
     // Typed values are not lost to a click beside the window: the edit is left through its bar.
     effect(() => (this.ref.disableClose = this.editing() !== null));
+    // The tab stays where the invoice opened, or where the person went: an invoice read again, after
+    // a save or while the accounts are chosen, does not move the column under them.
+    effect(() => {
+      if (this.invoice() && untracked(this.chosenTab) === null) {
+        this.chosenTab.set(untracked(this.tab));
+      }
+    });
     // Said once the accounts are chosen, or could not be, while the window is open: the line that
     // said they are being chosen goes, and a screen reader hears what came instead.
     let assignment: InvoiceDetail['accountAssignment'] | undefined;
@@ -2361,6 +2381,10 @@ export class InvoiceWindow {
   }
 
   protected selectTab(tab: Tab): void {
+    // The form being edited is on the tab shown: another would take it away, and its Save with it.
+    if (this.editing()) {
+      return;
+    }
     this.chosenTab.set(tab);
     // The positions are the tab's whole content: open on it.
     if (tab === 'positions') {
@@ -2370,6 +2394,9 @@ export class InvoiceWindow {
 
   /** Arrows move between the tabs, as a tab list does; Home and End to the first and the last. */
   protected tabKey(event: KeyboardEvent): void {
+    if (this.editing()) {
+      return;
+    }
     const keys = this.tabs().map((each) => each.key);
     const at = keys.indexOf(this.tab());
     const to =

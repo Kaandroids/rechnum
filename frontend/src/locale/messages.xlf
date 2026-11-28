@@ -81,11 +81,6 @@
         <source>Your chart of accounts has no such account to use: please choose another.</source>
       </segment>
     </unit>
-    <unit id="1184703093680814278">
-      <segment>
-        <source>Pencil</source>
-      </segment>
-    </unit>
     <unit id="1196383034362327871">
       <segment>
         <source>Cannot be analysed: the file is damaged.</source>
@@ -104,6 +99,11 @@
     <unit id="1218334388194408974">
       <segment>
         <source>Before</source>
+      </segment>
+    </unit>
+    <unit id="1220295576699908594">
+      <segment>
+        <source>Point at a value to mark where it stands on the document; a click, a tap or Enter keeps it marked. A double-click, or L on the value, goes there.</source>
       </segment>
     </unit>
     <unit id="1225939933221605555">
@@ -157,11 +157,6 @@
     <unit id="7471662460607121858">
       <segment>
         <source>Loading the invoice</source>
-      </segment>
-    </unit>
-    <unit id="7474872422942479084">
-      <segment>
-        <source>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
       </segment>
     </unit>
     <unit id="1267812371790492080">
@@ -1607,11 +1602,6 @@
         <source>No proposed account fits: please choose one.</source>
       </segment>
     </unit>
-    <unit id="7346198639162287455">
-      <segment>
-        <source>PDF · <ph id="0" equiv="size" disp="size"/> · 1 page</source>
-      </segment>
-    </unit>
     <unit id="3000432470224935270">
       <segment>
         <source>This address has no account yet. Create it now, and you join straight away.</source>
@@ -1658,11 +1648,6 @@
     <unit id="3063369406350791551">
       <segment>
         <source>You can enter the invoice by hand.</source>
-      </segment>
-    </unit>
-    <unit id="3070979385454887749">
-      <segment>
-        <source>How sure the analysis is of this value.</source>
       </segment>
     </unit>
     <unit id="3071051343671085363">
@@ -2610,11 +2595,6 @@
         <source>Partial invoice</source>
       </segment>
     </unit>
-    <unit id="4872281702963524315">
-      <segment>
-        <source>PDF · <ph id="0" equiv="size" disp="size"/></source>
-      </segment>
-    </unit>
     <unit id="4873149362496451858">
       <segment>
         <source>Last 7 days</source>
@@ -3155,6 +3135,11 @@
     <unit id="5089644285085340297">
       <segment>
         <source>Tax ids</source>
+      </segment>
+    </unit>
+    <unit id="5097778072440360147">
+      <segment>
+        <source>How sure the analysis is of this value, shown where it is too little.</source>
       </segment>
     </unit>
     <unit id="1002816278279400456">
@@ -4333,11 +4318,6 @@
         <source>Restore</source>
       </segment>
     </unit>
-    <unit id="6784127243475975829">
-      <segment>
-        <source>The value was found on the document.</source>
-      </segment>
-    </unit>
     <unit id="6790221365411285055">
       <segment>
         <source>Sign out and continue with the right address</source>
@@ -5311,6 +5291,11 @@
         <source>sent the invitation to <ph id="0" equiv="email" disp="email"/> again.</source>
       </segment>
     </unit>
+    <unit id="7937023943983796025">
+      <segment>
+        <source>or a pencil on a position</source>
+      </segment>
+    </unit>
     <unit id="793787573772590877">
       <segment>
         <source>I confirm: this file is no voucher that must be kept.</source>
@@ -5718,11 +5703,6 @@
         <source>none yet</source>
       </segment>
     </unit>
-    <unit id="8327427010096017">
-      <segment>
-        <source>Tick</source>
-      </segment>
-    </unit>
     <unit id="8328517383280237917">
       <segment>
         <source>From the standard <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? this.chart() ?? &apos;&apos;)"/></source>
@@ -5915,11 +5895,6 @@
       </notes>
       <segment>
         <source>Overdue</source>
-      </segment>
-    </unit>
-    <unit id="8547619146558246514">
-      <segment>
-        <source>Point at a value to mark where it stands on the document; a click keeps it marked. The &quot;Show on the document&quot; button next to it, or a double-click, goes there.</source>
       </segment>
     </unit>
     <unit id="8555249280807936920">

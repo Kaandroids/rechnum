@@ -96,12 +96,6 @@
         <target>Ihr Kontenrahmen hat kein solches Konto zur Verwendung: Bitte wählen Sie ein anderes.</target>
       </segment>
     </unit>
-    <unit id="1184703093680814278">
-      <segment state="translated">
-        <source>Pencil</source>
-        <target>Stift</target>
-      </segment>
-    </unit>
     <unit id="1196383034362327871">
       <segment state="translated">
         <source>Cannot be analysed: the file is damaged.</source>
@@ -124,6 +118,12 @@
       <segment state="translated">
         <source>Before</source>
         <target>Vorher</target>
+      </segment>
+    </unit>
+    <unit id="1220295576699908594">
+      <segment state="translated">
+        <source>Point at a value to mark where it stands on the document; a click, a tap or Enter keeps it marked. A double-click, or L on the value, goes there.</source>
+        <target>Zeigen Sie auf eine Angabe, um zu markieren, wo sie auf dem Beleg steht; ein Klick, ein Tippen oder die Eingabetaste hält die Markierung. Ein Doppelklick oder L auf der Angabe springt dorthin.</target>
       </segment>
     </unit>
     <unit id="1225939933221605555">
@@ -187,12 +187,6 @@
       <segment state="translated">
         <source>Loading the invoice</source>
         <target>Rechnung wird geladen</target>
-      </segment>
-    </unit>
-    <unit id="7474872422942479084">
-      <segment state="translated">
-        <source>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
-        <target>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> Seiten</target>
       </segment>
     </unit>
     <unit id="1267812371790492080">
@@ -1912,12 +1906,6 @@
         <target>Kein vorgeschlagenes Konto passt: Bitte wählen Sie eines.</target>
       </segment>
     </unit>
-    <unit id="7346198639162287455">
-      <segment state="translated">
-        <source>PDF · <ph id="0" equiv="size" disp="size"/> · 1 page</source>
-        <target>PDF · <ph id="0" equiv="size" disp="size"/> · 1 Seite</target>
-      </segment>
-    </unit>
     <unit id="3000432470224935270">
       <segment state="translated">
         <source>This address has no account yet. Create it now, and you join straight away.</source>
@@ -1973,12 +1961,6 @@
       <segment state="translated">
         <source>You can enter the invoice by hand.</source>
         <target>Sie können die Rechnung von Hand erfassen.</target>
-      </segment>
-    </unit>
-    <unit id="3070979385454887749">
-      <segment state="translated">
-        <source>How sure the analysis is of this value.</source>
-        <target>Wie sicher die Analyse bei dieser Angabe ist.</target>
       </segment>
     </unit>
     <unit id="3071051343671085363">
@@ -3104,12 +3086,6 @@
         <target>Abschlagsrechnung</target>
       </segment>
     </unit>
-    <unit id="4872281702963524315">
-      <segment state="translated">
-        <source>PDF · <ph id="0" equiv="size" disp="size"/></source>
-        <target>PDF · <ph id="0" equiv="size" disp="size"/></target>
-      </segment>
-    </unit>
     <unit id="4873149362496451858">
       <segment state="translated">
         <source>Last 7 days</source>
@@ -3753,6 +3729,12 @@
       <segment state="translated">
         <source>Tax ids</source>
         <target>Steuerdaten</target>
+      </segment>
+    </unit>
+    <unit id="5097778072440360147">
+      <segment state="translated">
+        <source>How sure the analysis is of this value, shown where it is too little.</source>
+        <target>Wie sicher die Analyse bei dieser Angabe ist, gezeigt, wo es zu wenig ist.</target>
       </segment>
     </unit>
     <unit id="1002816278279400456">
@@ -5151,12 +5133,6 @@
         <target>Zurückholen</target>
       </segment>
     </unit>
-    <unit id="6784127243475975829">
-      <segment state="translated">
-        <source>The value was found on the document.</source>
-        <target>Die Angabe wurde auf dem Beleg gefunden.</target>
-      </segment>
-    </unit>
     <unit id="6790221365411285055">
       <segment state="translated">
         <source>Sign out and continue with the right address</source>
@@ -6315,6 +6291,12 @@
         <target>hat die Einladung an <ph id="0" equiv="email" disp="email"/> erneut gesendet.</target>
       </segment>
     </unit>
+    <unit id="7937023943983796025">
+      <segment state="translated">
+        <source>or a pencil on a position</source>
+        <target>oder ein Stift bei einer Position</target>
+      </segment>
+    </unit>
     <unit id="793787573772590877">
       <segment state="translated">
         <source>I confirm: this file is no voucher that must be kept.</source>
@@ -6798,12 +6780,6 @@
         <target>noch keines</target>
       </segment>
     </unit>
-    <unit id="8327427010096017">
-      <segment state="translated">
-        <source>Tick</source>
-        <target>Haken</target>
-      </segment>
-    </unit>
     <unit id="8328517383280237917">
       <segment state="translated">
         <source>From the standard <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? this.chart() ?? &apos;&apos;)"/></source>
@@ -7030,12 +7006,6 @@
       <segment state="translated">
         <source>Overdue</source>
         <target>Überfällig</target>
-      </segment>
-    </unit>
-    <unit id="8547619146558246514">
-      <segment state="translated">
-        <source>Point at a value to mark where it stands on the document; a click keeps it marked. The &quot;Show on the document&quot; button next to it, or a double-click, goes there.</source>
-        <target>Zeigen Sie auf eine Angabe, um ihre Stelle auf dem Beleg zu markieren; ein Klick hält sie fest. Die Schaltfläche „Auf dem Beleg zeigen“ daneben oder ein Doppelklick springt dorthin.</target>
       </segment>
     </unit>
     <unit id="8555249280807936920">
