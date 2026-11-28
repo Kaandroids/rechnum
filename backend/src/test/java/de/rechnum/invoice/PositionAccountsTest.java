@@ -2,6 +2,7 @@ package de.rechnum.invoice;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,17 @@ class PositionAccountsTest {
                 .containsExactly("OUTSIDE_CANDIDATES", "NOT_IN_CHART");
     }
 
+    // A booking key the rule could not tell is a doubt of the position too.
+    @Test
+    void theRulesDoubtOfTheBookingKeyIsTheAccountsToo() {
+        var keyed = new PositionAccounts.Chosen(
+                0, Map.of(), "4930", 90, "Grund.", false, true, "501", List.of("KEY_REVERSE_CHARGE_KIND"));
+
+        assertThat(PositionAccounts.doubts(keyed, 70)).containsExactly("KEY_REVERSE_CHARGE_KIND");
+    }
+
     private static PositionAccounts.Chosen chosen(String account, int confidence, boolean outside, boolean inChart) {
-        return new PositionAccounts.Chosen(0, Map.of(), account, confidence, "Grund.", outside, inChart);
+        return new PositionAccounts.Chosen(
+                0, Map.of(), account, confidence, "Grund.", outside, inChart, null, List.of());
     }
 }

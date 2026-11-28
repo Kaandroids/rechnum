@@ -1,0 +1,118 @@
+package de.rechnum.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.rechnum.analysis.LinesOfBusinessSettings.LinesOfBusiness;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The booking key by rule (ADR 0053): DATEV's three-digit tax keys (Steuerschlüssel-Tabelle 2027, Dok.-Nr. 0907055),
+ * from the tax case, where the sender is, the rate and the account; no model.
+ */
+class BookingKeyingTest {
+
+    @Test
+    void aRegularInvoiceTakesTheInputTaxOfItsRate() {
+        assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "19")).isEqualTo(keyed("401"));
+        assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "7,00")).isEqualTo(keyed("402"));
+        // Nothing to claim at 0 %: no key, and nothing doubtful about it.
+        assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "0")).isEqualTo(keyed(null));
+        // A rate DATEV keys only for other years or countries: none, for a person to set.
+        assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "16")).isEqualTo(keyed(null, "KEY_NOT_DERIVED"));
+    }
+
+    // An automatic account computes its tax itself; a position without an account has nothing to key.
+    @Test
+    void anAutomaticAccountOrNoneTakesNoKey() {
+        var taken = incoming("REGULAR", "SENDER_IN_GERMANY");
+
+        assertThat(BookingKeying.key(taken, chosen("3400", true), Map.of("rate", "19")))
+                .isEqualTo(keyed(null));
+        assertThat(BookingKeying.key(taken, chosen(null, false), Map.of("rate", "19")))
+                .isEqualTo(keyed(null));
+    }
+
+    // Where the sender is tells which § 13b case it is when it is abroad; at home the kind of service would, which no
+    // rule can tell: the general key, for a person to make it the right one.
+    @Test
+    void aReverseChargeIsKeyedByWhereTheSenderIs() {
+        assertThat(key(incoming("REVERSE_CHARGE", "SENDER_IN_THE_EU"), "19")).isEqualTo(keyed("506"));
+        assertThat(key(incoming("REVERSE_CHARGE", "SENDER_IN_THE_EU"), "7")).isEqualTo(keyed("507"));
+        assertThat(key(incoming("REVERSE_CHARGE", "SENDER_OUTSIDE_THE_EU"), "19"))
+                .isEqualTo(keyed("511"));
+        assertThat(key(incoming("REVERSE_CHARGE", "SENDER_OUTSIDE_THE_EU"), "7"))
+                .isEqualTo(keyed("512"));
+        assertThat(key(incoming("REVERSE_CHARGE", "SENDER_IN_GERMANY"), "19"))
+                .isEqualTo(keyed("501", "KEY_REVERSE_CHARGE_KIND"));
+        assertThat(key(incoming("REVERSE_CHARGE", null), "7")).isEqualTo(keyed("502", "KEY_REVERSE_CHARGE_KIND"));
+    }
+
+    // Such an invoice often prints no rate: the standard one, said to be assumed.
+    @Test
+    void aRateNotPrintedIsAssumedStandard() {
+        assertThat(key(incoming("REVERSE_CHARGE", "SENDER_IN_THE_EU"), null))
+                .isEqualTo(keyed("506", "KEY_RATE_ASSUMED"));
+        assertThat(key(incoming("INTRA_COMMUNITY_ACQUISITION", "SENDER_IN_THE_EU"), "19"))
+                .isEqualTo(keyed("701"));
+        assertThat(key(incoming("INTRA_COMMUNITY_ACQUISITION", "SENDER_IN_THE_EU"), "7"))
+                .isEqualTo(keyed("702"));
+        assertThat(key(incoming("INTRA_COMMUNITY_ACQUISITION", "SENDER_IN_THE_EU"), "kein"))
+                .isEqualTo(keyed("701", "KEY_RATE_ASSUMED"));
+    }
+
+    // No input tax to claim: no key, and nothing doubtful; a case nothing tells is left to a person.
+    @Test
+    void anInvoiceWithoutInputTaxTakesNoKeyAnUnclearOneADoubt() {
+        for (var taxCase : List.of("SMALL_BUSINESS", "EXEMPT", "MARGIN_SCHEME")) {
+            assertThat(key(incoming(taxCase, "SENDER_IN_GERMANY"), "19"))
+                    .as(taxCase)
+                    .isEqualTo(keyed(null));
+        }
+        assertThat(key(incoming("UNCLEAR", "SENDER_IN_THE_EU"), "19")).isEqualTo(keyed(null, "KEY_TAX_CASE_UNCLEAR"));
+        assertThat(key(incoming(null, null), "19")).isEqualTo(keyed(null, "KEY_TAX_CASE_UNCLEAR"));
+    }
+
+    // A self-billing credit note is the organization's sale: output tax.
+    @Test
+    void anOutgoingInvoiceTakesTheOutputTaxOfItsRate() {
+        assertThat(key(taken(InvoiceTaking.OUTGOING, "REGULAR", "SENDER_IN_GERMANY"), "19"))
+                .isEqualTo(keyed("101"));
+        assertThat(key(taken(InvoiceTaking.OUTGOING, "REGULAR", "SENDER_IN_GERMANY"), "7"))
+                .isEqualTo(keyed("102"));
+        assertThat(key(taken(InvoiceTaking.OUTGOING, "UNCLEAR", null), "19")).isEqualTo(keyed(null, "KEY_NOT_DERIVED"));
+    }
+
+    private static BookingKeying.Keyed key(InvoiceTaking.Taken taken, @Nullable String rate) {
+        return BookingKeying.key(taken, chosen("4930", false), rate == null ? Map.of() : Map.of("rate", rate));
+    }
+
+    private static BookingKeying.Keyed keyed(@Nullable String key, String... doubts) {
+        return new BookingKeying.Keyed(0, key, List.of(doubts));
+    }
+
+    private static AccountChoosing.Chosen chosen(@Nullable String account, boolean automatic) {
+        return new AccountChoosing.Chosen(0, account, 90, "Grund.", false, true, automatic);
+    }
+
+    private static InvoiceTaking.Taken incoming(@Nullable String taxCase, @Nullable String senderPlace) {
+        return taken(InvoiceTaking.INCOMING, taxCase, senderPlace);
+    }
+
+    private static InvoiceTaking.Taken taken(String direction, @Nullable String taxCase, @Nullable String senderPlace) {
+        return new InvoiceTaking.Taken(
+                UUID.randomUUID(),
+                direction,
+                "RECHNUNG",
+                "Kaiser Bürobedarf GmbH",
+                taxCase,
+                senderPlace,
+                "NET",
+                new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
+                new LinesOfBusiness(List.of(), null),
+                List.of());
+    }
+}

@@ -140,7 +140,7 @@ class RecordChoices {
                     }
                     var read = json.readTree(answer.text());
                     // Checked as the run checks it: an answer the run would refuse is not recorded.
-                    AccountChoosing.chosen(read, call, accounts.keySet());
+                    AccountChoosing.chosen(read, call, accounts);
                     var recording = Path.of("src/main/resources/analysis/recorded/%s-v%d/%s.json"
                             .formatted(
                                     question.prompt(),

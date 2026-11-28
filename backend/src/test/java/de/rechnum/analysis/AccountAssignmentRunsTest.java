@@ -107,6 +107,9 @@ class AccountAssignmentRunsTest {
         assertThat(taken.get("counterparty").asString())
                 .isEqualTo(value(detail(document), "sender.name").get("value").asString());
         assertThat(taken.at("/chart/chart").asString()).isEqualTo("SKR03");
+        // The tax case and where its sender is, which the booking key follows.
+        assertThat(taken.get("taxCase").asString()).isEqualTo("REGULAR");
+        assertThat(taken.get("senderPlace").asString()).isEqualTo("SENDER_IN_GERMANY");
         var first = taken.at("/positions/0");
         assertThat(first.get("place").asInt()).isZero();
         assertThat(first.at("/parts/description").asString())
@@ -183,6 +186,7 @@ class AccountAssignmentRunsTest {
         var document = analysed();
 
         var chosen = output(document, "choose").get("positions");
+        var keys = output(document, "key").get("positions");
         var accounts = detail(document).get("accounts");
         assertThat(accounts.valueStream().map(account -> account.get("place").asInt()))
                 .containsExactlyElementsOf(chosen.valueStream()
@@ -201,7 +205,18 @@ class AccountAssignmentRunsTest {
             assertThat(account.get("reason").asString())
                     .isEqualTo(one.get("reason").asString());
             assertThat(account.get("doubts").isArray()).isTrue();
+            // And the booking key the rule set for it.
+            var keyed = keys.valueStream()
+                    .filter(each ->
+                            each.get("place").asInt() == one.get("place").asInt())
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(account.get("bookingKey")).isEqualTo(keyed.get("key"));
         }
+        // A regular invoice of 19 % on accounts not automatic: input tax 19 %.
+        assertThat(accounts.valueStream()
+                        .map(account -> account.get("bookingKey").asString("none")))
+                .contains("401");
         var entry = superuser
                 .sql("""
                         select new_value::text from audit_log
@@ -329,7 +344,8 @@ class AccountAssignmentRunsTest {
     }
 
     private int assign(UUID document, UUID run, Map<String, String> parts, String account) {
-        var chosen = new PositionAccounts.Chosen(0, parts, account, 90, "Ein später Grund.", true, true);
+        var chosen =
+                new PositionAccounts.Chosen(0, parts, account, 90, "Ein später Grund.", true, true, "401", List.of());
         return transaction.execute(status -> rowLevelSecurity.inTenant(
                 accountant.organizationId(),
                 () -> positionAccounts.assign(accountant.organizationId(), document, run, List.of(chosen))));
