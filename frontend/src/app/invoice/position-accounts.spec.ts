@@ -55,7 +55,7 @@ describe('position accounts', () => {
 
   it('shows an account without the chart by its number alone', () => {
     const shown = rowAccount(
-      account(0, { candidates: [{ account: '4930', similarity: 60 }] }),
+      account(0, { candidates: [{ account: '4930', similarity: 60, earlier: false }] }),
       null,
     );
     expect(shown.name).toBeNull();

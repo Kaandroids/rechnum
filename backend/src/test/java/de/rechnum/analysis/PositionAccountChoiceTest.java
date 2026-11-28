@@ -243,6 +243,39 @@ class PositionAccountChoiceTest {
                 .isEqualTo("hash-of-the-description");
     }
 
+    // Candidates kept before they said whether a person chose them before are read as not.
+    @Test
+    void candidatesKeptBeforeLearningAreStillRead() {
+        superuser.sql("""
+                        update invoice_position_accounts set candidates = '[{"account": "4930", "similarity": 71}]'
+                        where invoice_id = ? and place = 0""").param(invoice).update();
+
+        var candidate = account(detail(), 0).get("candidates").get(0);
+
+        assertThat(candidate.get("account").asString()).isEqualTo("4930");
+        assertThat(candidate.get("earlier").asBoolean()).isFalse();
+    }
+
+    // A person's account chosen before its description was kept by hash, as before learning: a run gives it one.
+    @Test
+    void aPersonsAccountWithoutTheHashOfItsDescriptionGetsIt() {
+        choose(0, "{\"account\": \"4980\", \"bookingKey\": \"401\"}");
+        superuser
+                .sql("update invoice_position_accounts set description_hash = null where invoice_id = ? and place = 0")
+                .param(invoice)
+                .update();
+
+        assertThat(assign(parts(0), "4930")).isZero();
+
+        assertThat(superuser
+                        .sql(
+                                "select description_hash from invoice_position_accounts where invoice_id = ? and place = 0")
+                        .param(invoice)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("hash-of-the-description");
+    }
+
     // A position the invoice no longer has keeps its row, as nothing is deleted, but not its say in the list.
     @Test
     void theDoubtOfAPositionNoLongerThereLeavesTheList() {

@@ -95,6 +95,36 @@ class LearningFromChoicesTest {
         assertThat(earlierOnes(later)).isEmpty();
     }
 
+    // A person may choose an account of a category no invoice searches: it has no vector, and learning offers it all
+    // the same.
+    @Test
+    void anAccountNoSearchFindsIsOfferedAgainToo() {
+        choose(earlier, "0005");
+        alike();
+
+        assignAgain(later);
+
+        assertThat(sources(later, "0005")).containsExactly("EARLIER");
+    }
+
+    // Without a VAT ID on either, the same name, whatever its case and spacing, is the same supplier.
+    @Test
+    void theSameNameWrittenOtherwiseIsTheSameSupplier() {
+        choose(earlier, "4980");
+        alike();
+        superuser
+                .sql("delete from invoice_fields where field = 'sender.vatId' and invoice_id in (?, ?)")
+                .params(invoiceId(earlier), invoiceId(later))
+                .update();
+        superuser.sql("""
+                        update invoice_fields set value = E'  KAISER   Bürobedarf GmbH\n'
+                        where field = 'sender.name' and invoice_id = ?""").param(invoiceId(earlier)).update();
+
+        assignAgain(later);
+
+        assertThat(sources(later, "4980")).containsExactly("EARLIER");
+    }
+
     // An account the organization marked as not used is never a candidate, also not as an earlier choice.
     @Test
     void anAccountNoLongerUsedIsNotOfferedAgain() {
