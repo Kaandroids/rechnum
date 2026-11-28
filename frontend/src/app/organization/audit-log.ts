@@ -46,8 +46,6 @@ import {
 import { FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { openInvoiceWindow } from '../invoice/invoice-window';
 import {
-  About,
-  aboutOf,
   aboutValues,
   bookkeepingSentence,
   bundleSteps,
@@ -526,7 +524,7 @@ interface Day {
                         >
                         but with the invoice (GDPR); the log proves them by a fingerprint.
                       </p>
-                      @if (about(entry)?.invoiceId) {
+                      @if (entry.about?.invoiceId) {
                         <button
                           uiButton="text"
                           size="small"
@@ -539,7 +537,7 @@ interface Day {
                         </button>
                       }
                     </div>
-                  } @else if (about(entry)?.invoiceId) {
+                  } @else if (entry.about?.invoiceId) {
                     <button
                       uiButton="text"
                       size="small"
@@ -869,10 +867,6 @@ export class AuditLog {
     );
   }
 
-  protected about(entry: AuditLogEntry): About | null {
-    return aboutOf(entry);
-  }
-
   /** About documents and invoices: worded in plain statements, with the stored data on request. */
   protected bookkeeping(entry: AuditLogEntry): boolean {
     return entry.action.startsWith('document.') || entry.action.startsWith('invoice.');
@@ -893,7 +887,7 @@ export class AuditLog {
 
   /** The invoice the entry is about, in its window over the log. */
   protected openInvoice(entry: AuditLogEntry): void {
-    const about = aboutOf(entry);
+    const { about } = entry;
     if (!about?.invoiceId || !about.documentId) {
       return;
     }

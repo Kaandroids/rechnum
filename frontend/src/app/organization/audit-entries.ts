@@ -3,13 +3,6 @@ import { fileSize } from '../document/document-format';
 import { fieldName, reasonLabel } from '../invoice/invoice-values';
 
 /**
- * What an entry is about, as the backend reads it when the page is read: the invoice and its
- * document as they are now, never kept in the log (GDPR). None for an entry about neither, or one
- * whose document was deleted for good.
- */
-export type About = AuditSubject;
-
-/**
  * A sentence after the actor's name, in its parts around the thing it is about, which the list sets
  * in bold; none for a sentence about nothing in particular.
  */
@@ -36,10 +29,6 @@ export type Line =
   | { kind: 'entry'; entry: AuditLogEntry }
   | { kind: 'bundle'; key: string; upload: AuditLogEntry; entries: AuditLogEntry[] };
 
-export function aboutOf(entry: AuditLogEntry): About | null {
-  return entry.about ?? null;
-}
-
 /**
  * Done by rechnum itself, such as the analysis and the account assignment: no person signed in, and
  * nobody was invited either. Only declining an invitation is done without an account by a person.
@@ -48,8 +37,12 @@ export function bySystem(entry: AuditLogEntry): boolean {
   return !entry.actor && entry.action !== 'invitation.declined';
 }
 
-/** An invoice by its sender and number, as the invoice window's head names it. */
-export function invoiceTitle(about: About | null): string | null {
+/**
+ * An invoice by its sender and number, as the invoice window's head names it. What an entry is
+ * about is read live when the page is read, never kept in the log (GDPR): none for an invoice gone
+ * with its document.
+ */
+export function invoiceTitle(about: AuditSubject | undefined): string | null {
   if (!about?.invoiceId) {
     return null;
   }
@@ -63,7 +56,7 @@ export function invoiceTitle(about: About | null): string | null {
  */
 function fileOf(entry: AuditLogEntry): string | null {
   const recorded = entry.newValue?.['fileName'] ?? entry.oldValue?.['fileName'];
-  return aboutOf(entry)?.fileName ?? (typeof recorded === 'string' ? recorded : null);
+  return entry.about?.fileName ?? (typeof recorded === 'string' ? recorded : null);
 }
 
 function quoted(name: string): string {
@@ -104,7 +97,7 @@ export function bookkeepingSentence(entry: AuditLogEntry, locale: string): Sente
   const document = file ? quoted(file) : $localize`a deleted document`;
   // Gone with its document: named as such, where its sender and number would stand.
   const invoice =
-    invoiceTitle(aboutOf(entry)) ?? $localize`:an invoice no longer there:(deleted since)`;
+    invoiceTitle(entry.about) ?? $localize`:an invoice no longer there:(deleted since)`;
   const of = (text: string, subject: string): Sentence => {
     const [before, after] = text.split(SUBJECT);
     return after === undefined
