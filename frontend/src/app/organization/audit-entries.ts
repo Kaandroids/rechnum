@@ -193,9 +193,10 @@ export function lines(entries: AuditLogEntry[]): Line[] {
     if (!members) {
       result.push({ kind: 'entry', entry });
     } else if (members[0] === entry) {
-      // The list is newest first: the earliest upload began it.
+      // The list is newest first: the earliest upload began it. Keyed by its newest entry, which
+      // stays when an older page brings more of it, so an unfolded bundle stays unfolded.
       const upload = members.filter((each) => each.action === 'document.uploaded').at(-1)!;
-      result.push({ kind: 'bundle', key: `bundle-${upload.position}`, upload, entries: members });
+      result.push({ kind: 'bundle', key: `bundle-${entry.position}`, upload, entries: members });
     }
   }
   return result;
