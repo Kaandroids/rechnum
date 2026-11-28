@@ -221,4 +221,39 @@ describe('audit entries', () => {
       ),
     ).toEqual([10, [9, 8, 7, 5], 6, 4, [3, 2, 1]]);
   });
+
+  // Choosing what the analysis proposed changes who chose, not what is booked.
+  it('says a person confirmed the account and key of a position they kept', () => {
+    const proposed = { account: '4930', bookingKey: '401', confidence: 92, run: 'run-1' };
+    const other = { account: '3400', bookingKey: null, confidence: 80, run: 'run-1' };
+    const confirmed = entry('invoice.account_chosen', {
+      about: { invoiceId: 'i', number: 'RE-1' },
+      oldValue: { '0': other, '1': { ...proposed, chosenBy: null } },
+      newValue: { '0': other, '1': { ...proposed, chosenBy: 'user-1', confidence: 0 } },
+    });
+    expect(read(bookkeepingSentence(confirmed, 'en-US'))).toBe(
+      'confirmed the account of position 2 of RE-1.',
+    );
+    expect(statements(confirmed, 'en-US')).toEqual([
+      'Position 2: account 4930 and booking key 401 confirmed',
+    ]);
+  });
+
+  // A run records each position anew, with its confidence and run: only a new account or key is news.
+  it('names only the positions whose account or key a new run changed', () => {
+    const assigned = entry('invoice.accounts_assigned', {
+      ...SYSTEM,
+      oldValue: {
+        '0': { account: '4930', bookingKey: '401', confidence: 70, run: 'run-1' },
+        '1': { account: '3400', bookingKey: null, confidence: 60, run: 'run-1' },
+      },
+      newValue: {
+        '0': { account: '4930', bookingKey: '401', confidence: 90, run: 'run-2' },
+        '1': { account: '3400', bookingKey: '402', confidence: 60, run: 'run-2' },
+      },
+    });
+    expect(statements(assigned, 'en-US')).toEqual([
+      'Position 2: account 3400 unchanged, booking key none → 402',
+    ]);
+  });
 });
