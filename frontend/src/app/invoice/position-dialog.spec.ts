@@ -88,6 +88,7 @@ describe('PositionDialog', () => {
   }
 
   describe('its account and booking key (#463)', () => {
+    const NOTE = 'Chosen before for a similar position of this supplier';
     const PROPOSED = [
       { number: '4930', name: 'Bürobedarf', similarity: 71, earlier: false },
       { number: '4980', name: 'Sonstiger Betriebsbedarf', similarity: 55, earlier: false },
@@ -96,7 +97,10 @@ describe('PositionDialog', () => {
     // Each account offered, as "4930 Bürobedarf".
     function offered(element: HTMLElement): string[] {
       return Array.from(element.querySelectorAll('[role=radiogroup] label')).map((label) =>
-        Array.from(label.querySelectorAll(':scope > span'))
+        // Each text once: a span that holds others is read through them.
+        Array.from(label.querySelectorAll('span'))
+          .filter((span) => !span.querySelector('span') || span.classList.contains('tabular-nums'))
+          .filter((span) => !span.classList.contains('sr-only'))
           .map((span) => span.textContent!.replace(/\s+/g, ' ').trim())
           .join(' '),
       );
@@ -109,7 +113,13 @@ describe('PositionDialog', () => {
     // An account the analysis chose outside its proposals shows among them, as chosen.
     it('shows the account as it stands among the proposals, and a key rechnum does not name', () => {
       const dialog = open({
-        account: { number: '6815', key: '999', candidates: PROPOSED, chart: signal(CHART) },
+        account: {
+          number: '6815',
+          key: '999',
+          candidates: PROPOSED,
+          chart: signal(CHART),
+          earlierNote: NOTE,
+        },
       });
 
       expect(radio(dialog.element, '6815').checked).toBe(true);
@@ -119,7 +129,13 @@ describe('PositionDialog', () => {
 
     it('searches by number first, then by name, never an account not used', () => {
       const dialog = open({
-        account: { number: null, key: null, candidates: [], chart: signal(CHART) },
+        account: {
+          number: null,
+          key: null,
+          candidates: [],
+          chart: signal(CHART),
+          earlierNote: NOTE,
+        },
       });
       expect(dialog.text()).toContain(
         'Without a choice, the analysis proposes an account once the position is saved.',
@@ -136,7 +152,13 @@ describe('PositionDialog', () => {
 
     it('sends the account and key chosen, and none while they stand', async () => {
       const dialog = open({
-        account: { number: '4930', key: '401', candidates: PROPOSED, chart: signal(CHART) },
+        account: {
+          number: '4930',
+          key: '401',
+          candidates: PROPOSED,
+          chart: signal(CHART),
+          earlierNote: NOTE,
+        },
       });
       await dialog.submit();
       expect(dialog.save).toHaveBeenLastCalledWith({}, null);
@@ -148,7 +170,13 @@ describe('PositionDialog', () => {
 
     it('takes the key away for an automatic account', async () => {
       const dialog = open({
-        account: { number: '4930', key: '401', candidates: PROPOSED, chart: signal(CHART) },
+        account: {
+          number: '4930',
+          key: '401',
+          candidates: PROPOSED,
+          chart: signal(CHART),
+          earlierNote: NOTE,
+        },
       });
       dialog.type('search', '3400');
       radio(dialog.element, '3400').click();
@@ -164,7 +192,13 @@ describe('PositionDialog', () => {
         many.set(String(number), chartAccount(String(number), `Konto ${number}`));
       }
       const dialog = open({
-        account: { number: '4930', key: '401', candidates: PROPOSED, chart: signal(many) },
+        account: {
+          number: '4930',
+          key: '401',
+          candidates: PROPOSED,
+          chart: signal(many),
+          earlierNote: NOTE,
+        },
       });
 
       dialog.type('search', 'büro');
@@ -201,23 +235,37 @@ describe('PositionDialog', () => {
           key: '401',
           candidates: [
             ...many,
-            { number: '4980', name: 'Sonstiger Betriebsbedarf', similarity: 0, earlier: true },
+            { number: '4980', name: 'Sonstiger Betriebsbedarf', similarity: null, earlier: true },
           ],
           chart: signal(CHART),
+          earlierNote: NOTE,
         },
       });
 
       const shown = offered(dialog.element);
       expect(shown[0]).toBe(
-        '4980 Sonstiger Betriebsbedarf Chosen before for a similar position of this supplier similarity 0 %',
+        '4980 Sonstiger Betriebsbedarf Chosen before for a similar position of this supplier',
       );
       expect(shown.length).toBe(1 + 5);
+      // Under the name, not beside it: a narrow row leaves the name its width (WCAG 1.4.10).
+      const note = Array.from(dialog.element.querySelectorAll('span')).find(
+        (span) =>
+          span.textContent?.trim() === 'Chosen before for a similar position of this supplier',
+      )!;
+      expect(note.parentElement!.classList).toContain('flex-col');
+      expect(note.parentElement!.textContent).toContain('Sonstiger Betriebsbedarf');
     });
 
     // A key goes with an account: none to choose before one is, and none set is said.
     it('asks for the account before the key, and says when no key is set', () => {
       const dialog = open({
-        account: { number: null, key: null, candidates: PROPOSED, chart: signal(CHART) },
+        account: {
+          number: null,
+          key: null,
+          candidates: PROPOSED,
+          chart: signal(CHART),
+          earlierNote: NOTE,
+        },
       });
       expect(dialog.part('key').disabled).toBe(true);
       expect(dialog.text()).toContain('Choose the account first: the key goes with it.');
@@ -234,7 +282,7 @@ describe('PositionDialog', () => {
     it('offers the search once the chart loads', () => {
       const chart = signal<ReadonlyMap<string, ChartAccount> | null>(null);
       const dialog = open({
-        account: { number: '4930', key: '401', candidates: PROPOSED, chart },
+        account: { number: '4930', key: '401', candidates: PROPOSED, chart, earlierNote: NOTE },
       });
       expect(dialog.part('search')).toBeNull();
 
@@ -246,7 +294,13 @@ describe('PositionDialog', () => {
     // Without the chart, the proposals stand alone: no search.
     it('offers the proposals alone without the chart', () => {
       const dialog = open({
-        account: { number: '4930', key: null, candidates: PROPOSED, chart: signal(null) },
+        account: {
+          number: '4930',
+          key: null,
+          candidates: PROPOSED,
+          chart: signal(null),
+          earlierNote: NOTE,
+        },
       });
 
       expect(dialog.part('search')).toBeNull();

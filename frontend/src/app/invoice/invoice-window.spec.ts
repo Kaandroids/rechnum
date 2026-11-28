@@ -1338,12 +1338,13 @@ describe('InvoiceWindow', () => {
       await settle();
 
       const dialog = document.querySelector('app-position-dialog')!;
-      expect(text(dialog)).not.toContain('Proposals of the analysis');
+      expect(text(dialog)).not.toContain('Proposals');
       expect(text(dialog)).toContain(
         'Without a choice, the analysis proposes an account once the position is saved.',
       );
     });
 
+    // A person's earlier choice first, saying so; one no search compares shows no made-up similarity.
     it('marks an account a person chose before for a similar position of the supplier', async () => {
       const invoice = accounted();
       await shown({
@@ -1353,7 +1354,7 @@ describe('InvoiceWindow', () => {
             ...invoice.accounts![0],
             candidates: [
               { account: '4930', similarity: 71, earlier: false },
-              { account: '4980', similarity: 40, earlier: true },
+              { account: '4980', similarity: 0, earlier: true },
             ],
           },
           invoice.accounts![1],
@@ -1363,8 +1364,37 @@ describe('InvoiceWindow', () => {
       button('Why?').click();
       await settle();
 
-      expect(text(document.getElementById('why-position-0')!)).toContain(
+      const items = Array.from(document.querySelectorAll('#why-position-0 li')).map((item) =>
+        text(item),
+      );
+      expect(items).toEqual([
         '4980 Sonstiger Betriebsbedarf Chosen before for a similar position of this supplier',
+        '4930 Bürobedarf Chosen similarity 71 %',
+      ]);
+    });
+
+    // On a self-billing credit note the counterparty learning knows is the customer.
+    it('says customer for an earlier choice on a credit note', async () => {
+      const invoice = accounted();
+      await shown({
+        ...invoice,
+        values: invoice.values.map((each) =>
+          each.field === 'document.kind' ? { ...each, value: 'GUTSCHRIFT' } : each,
+        ),
+        accounts: [
+          {
+            ...invoice.accounts![0],
+            candidates: [{ account: '4980', similarity: 64, earlier: true }],
+          },
+          invoice.accounts![1],
+        ],
+      });
+      await openLine(0);
+      button('Why?').click();
+      await settle();
+
+      expect(text(document.getElementById('why-position-0')!)).toContain(
+        'Chosen before for a similar position of this customer similarity 64 %',
       );
     });
 
@@ -1587,7 +1617,7 @@ describe('InvoiceWindow', () => {
         const { http } = await edit();
 
         expect(radio('0420').checked).toBe(true);
-        expect(text(dialog()!)).toContain('Proposals of the analysis');
+        expect(text(dialog()!)).toContain('Proposals 0420');
         expect(text(dialog()!)).toContain(
           '0490 Sonstige Betriebs- und Geschäftsausstattung similarity 58 %',
         );
