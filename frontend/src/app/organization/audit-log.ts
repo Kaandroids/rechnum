@@ -360,10 +360,14 @@ interface Day {
                               · {{ bundleMeta(line) }}</span
                             >
                           </p>
-                          <p class="text-sm text-muted">
-                            <span class="font-bold text-ink">rechnum</span>
-                            · {{ bundleSteps(line.entries) }}
-                          </p>
+                          <!-- None with the person filter on: rechnum's own steps are left out then. -->
+                          @let steps = bundleSteps(line.entries);
+                          @if (steps) {
+                            <p class="text-sm text-muted">
+                              <span class="font-bold text-ink">rechnum</span>
+                              · {{ steps }}
+                            </p>
+                          }
                           <button
                             uiButton="text"
                             size="small"
