@@ -630,6 +630,19 @@ export function doubtText(code: string, invoice: InvoiceDetail, locale: string):
  * show keeps its own name.
  */
 export function fieldName(field: string, locale: string): string {
+  const key = `${locale} ${field}`;
+  let name = FIELD_NAMES.get(key);
+  if (name === undefined) {
+    name = nameOf(field, locale);
+    FIELD_NAMES.set(key, name);
+  }
+  return name;
+}
+
+// Each name built once per locale and field: building it lays out all of the window's groups.
+const FIELD_NAMES = new Map<string, string>();
+
+function nameOf(field: string, locale: string): string {
   const position = /^positions\[(\d+)]\.(\w+)$/.exec(field);
   if (position) {
     return `${$localize`Position ${Number(position[1]) + 1}:number:`} · ${partLabel(position[2])}`;
