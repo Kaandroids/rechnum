@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
   <img src="https://img.shields.io/badge/Gemini-Google%20Cloud%20EU-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini on Google Cloud, EU">
   <img src="https://img.shields.io/badge/GoBD%20%C2%B7%20GDPR-by%20design-0F1B2D" alt="GoBD and GDPR by design">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -186,3 +187,7 @@ The same checks run in CI on every pull request; `CI OK` must pass.
 - **Signed out after every reload:** the refresh cookie is `Secure`. Chrome and Firefox accept it on `http://localhost`, other browsers may not; use one of these two locally.
 
 </details>
+
+## License
+
+[MIT](LICENSE)
