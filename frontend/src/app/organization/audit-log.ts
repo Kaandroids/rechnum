@@ -1138,7 +1138,7 @@ export class AuditLog {
       if (this.next() === null) {
         const entries = this.entries() ?? [];
         const target = entries[shown] ?? entries.at(-1);
-        this.focus(target ? `entry-${target.position}` : 'entries-empty');
+        this.focus(target ? this.lineId(target) : 'entries-empty');
       }
     } catch (error) {
       if (!this.outdated(version)) {
@@ -1158,8 +1158,21 @@ export class AuditLog {
     await this.reload();
     if (!this.failed() && !this.destroyRef.destroyed) {
       const first = this.entries()?.[0];
-      this.focus(first ? `entry-${first.position}` : 'entries-empty');
+      this.focus(first ? this.lineId(first) : 'entries-empty');
     }
+  }
+
+  /** The line that shows an entry: its own, or the bundle's, which holds it folded away. */
+  private lineId(entry: AuditLogEntry): string {
+    for (const line of this.days()?.flatMap((day) => day.lines) ?? []) {
+      if (line.kind === 'entry' && line.entry === entry) {
+        return `entry-${entry.position}`;
+      }
+      if (line.kind === 'bundle' && line.entries.includes(entry)) {
+        return line.key;
+      }
+    }
+    return 'entries';
   }
 
   /** Recomputes the chain on request: each check counts towards an hourly limit (ADR 0027). */
