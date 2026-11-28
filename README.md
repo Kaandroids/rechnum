@@ -1,25 +1,47 @@
-# rechnum
+<h1 align="center">rechnum</h1>
 
-**Invoice analysis for German businesses and their tax advisors: AI reads the documents, rules check them, people decide.**
+<p align="center">
+  Invoice analysis for German businesses and their tax advisors:<br>
+  AI reads the documents, rules check them, people decide.
+</p>
 
-[![CI](https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml)
-![Java 25](https://img.shields.io/badge/Java-25-007396)
-![Spring Boot 4.1](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F)
-![Angular 22](https://img.shields.io/badge/Angular-22-DD0031)
-![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1)
+<p align="center">
+  <a href="https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml"><img src="https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <img src="https://img.shields.io/badge/coverage-%E2%89%A5%2090%25%20gate-brightgreen" alt="Coverage gate of 90 %">
+  <img src="https://img.shields.io/badge/Java-25-007396?logo=openjdk&logoColor=white" alt="Java 25">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 4.1">
+  <img src="https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white" alt="Angular 22">
+  <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
+  <img src="https://img.shields.io/badge/Gemini-Google%20Cloud%20EU-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini on Google Cloud, EU">
+  <img src="https://img.shields.io/badge/GoBD%20%C2%B7%20GDPR-by%20design-0F1B2D" alt="GoBD and GDPR by design">
+</p>
 
-rechnum turns the documents a business receives into invoices its tax advisor can trust. A document is uploaded, the analysis reads it with Gemini, deterministic checks test every value, and the invoice is recorded with how certain each value is, why a value is doubtful and where it stands on the page. Organizations own their data; tax advisors work on it within a mandate. Data stays in the EU, and GoBD and GDPR shape the design.
+<p align="center">
+  <img src="docs/media/invoice-window.png" width="860" alt="An invoice beside its document: the positions with their accounts and booking keys, one marked to check, its line highlighted on the page">
+</p>
 
-> **Status:** in active development, not deployed yet (target: Google Cloud Run, set up with Terraform in #86). The application runs locally with Docker.
+<table align="center">
+  <tr>
+    <td><img src="docs/media/inbox.png" width="420" alt="The inbox: uploaded documents, each with the invoice the analysis made of it"></td>
+    <td><img src="docs/media/invoices.png" width="420" alt="The invoices: sender, number, tax case, due date, amount and status"></td>
+  </tr>
+  <tr>
+    <td align="center">The inbox</td>
+    <td align="center">The invoices</td>
+  </tr>
+</table>
+
+rechnum turns the documents a business receives into invoices its tax advisor can trust. A document is uploaded, the analysis reads it with Gemini, deterministic checks test every value, and the invoice is recorded with how certain each value is, why a value is doubtful and where it stands on the page. Each position gets an account of the organization's chart of accounts (SKR03 for now) and a booking key. Organizations own their data; tax advisors work on it within a mandate. Data stays in the EU, and GoBD and GDPR shape the design.
+
+> **Status:** in active development, not deployed yet (target: Google Cloud Run, set up with Terraform in #86). The application runs locally with Docker. The screenshots show generated sample documents.
 
 ## What it does
 
 - **Accounts and organizations:** sign-up, sign-in, password reset; organizations with members, roles and invitations.
 - **Documents:** upload, warnings about possible duplicates, a trash; originals kept in Cloud Storage.
 - **Invoices from documents:** each document is analysed and becomes an invoice that is ready or asks for action. People correct what was read, enter an invoice by hand when the analysis cannot read a document, and mark invoices as checked.
+- **Account assignment:** each position gets an account of the organization's chart of accounts and a DATEV booking key, with the reason and the accounts considered; accounts people chose for similar positions of a supplier are offered again.
 - **Audit log:** every change, by a person or the analysis, can be read, checked and exported.
-
-Next: changing call B's values on the invoice screen, then a second pipeline that analyses recorded invoices, such as their account assignment and legal checks.
 
 ## Highlights
 
