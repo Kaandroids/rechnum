@@ -46,6 +46,24 @@ Each account also has its booking key (`bookingKey`), DATEV's three-digit tax ke
 
 A member who may edit documents (`EDIT_DOCUMENTS`) chooses a position's account and booking key in the invoice window's "Bearbeiten" (ADR 0053): `PUT …/invoices/{id}/positions/{place}/account` with the account's number and the key, or none. At most 600 changes an hour per member (429), as for values.
 
+```mermaid
+sequenceDiagram
+    actor Person as Accountant, admin or owner
+    participant Invoice as Invoice module
+    participant Analysis as Analysis module
+    participant DB as PostgreSQL
+    Person->>Invoice: PUT /api/organizations/current/invoices/{id}/positions/{place}/account<br/>(the account's number, the booking key or none)
+    Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>four digits and three, else 400<br/>at most 600 changes an hour per member, else 429
+    Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
+    Invoice->>DB: the position as it says now (else 404)
+    Invoice->>Analysis: an account of the chart in use, not marked unused? (UsableAccounts)
+    Analysis-->>Invoice: it, and whether it is automatic (else 422)
+    Invoice->>Invoice: the key against the tax case:<br/>KEY_DOES_NOT_FIT where it does not fit, a check, not a refusal
+    Invoice->>DB: the position's account, key and doubts, by the person (chosen_by),<br/>for the position as it says now; audit entry invoice.account_chosen<br/>(accounts, keys and confidences before and after, no reasons)
+    Invoice-->>Person: 200 with the invoice as it now is
+    Note over Analysis,DB: an assignment's run that ends meanwhile waits for the lock,<br/>then leaves the person's account as it is
+```
+
 - The account is one of the chart in use the organization does not mark as unused (else 422); the position is one the invoice has now (else 404); a checked invoice keeps its accounts (409).
 - It stands: no later assignment overwrites it while the position says the same, and it is what learning uses (#460). Once a person changes the position, it was for what the position said, and a new proposal takes its place.
 - Only the key is judged then (`KEY_DOES_NOT_FIT` above); the account is the person's, not the model's guess.

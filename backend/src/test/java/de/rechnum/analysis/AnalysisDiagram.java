@@ -148,14 +148,14 @@ final class AnalysisDiagram {
         page.append("    ")
                 .append(node(steps.size()))
                 .append(
-                        " --> done([Run done<br/>each position still as it was taken gets its account<br/>and booking key, unless the invoice is checked meanwhile,<br/>with the audit entry invoice.accounts_assigned])\n");
+                        " --> done([Run done<br/>each position still as it was taken gets its account<br/>and booking key, unless a person chose one for it as it stands,<br/>with the audit entry invoice.accounts_assigned])\n");
         page.append(
                 "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
         page.append(
-                "    steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])\n");
+                "    steps -.->|the document is put in the trash, the invoice gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])\n");
         page.append("    queued -.->|the same| cancelled\n");
         page.append(
-                "    cancelled -.->|the document is restored, the check taken back,<br/>the doubt cleared, or for what changed: a new run| queued\n");
+                "    cancelled -.->|the document is restored, the doubt cleared, or for what changed: a new run| queued\n");
         page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
         page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
         page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");
