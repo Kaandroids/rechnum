@@ -21,14 +21,29 @@
         <source>computed: the only rate, so the totals are its own</source>
       </segment>
     </unit>
+    <unit id="1047506859877888798">
+      <segment>
+        <source>Size: <ph id="0" equiv="size" disp="fileSize(after[&apos;size&apos;], locale)"/></source>
+      </segment>
+    </unit>
     <unit id="1051557871781492997">
       <segment>
         <source>incoming invoices</source>
       </segment>
     </unit>
+    <unit id="1090931066884126989">
+      <segment>
+        <source>a deleted document</source>
+      </segment>
+    </unit>
     <unit id="1094967206500618287">
       <segment>
         <source>A · automatic account, input tax in the account</source>
+      </segment>
+    </unit>
+    <unit id="109586607650108258">
+      <segment>
+        <source>booking key <ph id="0" equiv="before" disp="text(was[&apos;bookingKey&apos;])"/> → <ph id="1" equiv="after" disp="text(is[&apos;bookingKey&apos;])"/></source>
       </segment>
     </unit>
     <unit id="1116292907767978556">
@@ -46,9 +61,9 @@
         <source>Structured by how the business runs; common in small and medium-sized companies. <ph id="0" equiv="accounts" disp="count"/> accounts, not changed.</source>
       </segment>
     </unit>
-    <unit id="1123425601515438065">
+    <unit id="1141503922103208951">
       <segment>
-        <source>as <ph id="0" equiv="role" disp="roleLabel(entry.actorRole as Member.RoleEnum)"/></source>
+        <source><ph id="0" equiv="average" disp="thresholds.average"/> % on average, <ph id="1" equiv="minimum" disp="thresholds.minimum"/> % for each value</source>
       </segment>
     </unit>
     <unit id="1144722711335201698">
@@ -76,6 +91,11 @@
         <source>Standards of rechnum</source>
       </segment>
     </unit>
+    <unit id="116905816215095062">
+      <segment>
+        <source>Show the stored data</source>
+      </segment>
+    </unit>
     <unit id="1173432969057147472">
       <segment>
         <source>Your chart of accounts has no such account to use: please choose another.</source>
@@ -84,6 +104,11 @@
     <unit id="1196383034362327871">
       <segment>
         <source>Cannot be analysed: the file is damaged.</source>
+      </segment>
+    </unit>
+    <unit id="1198429881709927968">
+      <segment>
+        <source>Reason: <ph id="0" equiv="reason" disp="reasonLabel(after[&apos;reason&apos;] as ValueChange.ReasonEnum)"/></source>
       </segment>
     </unit>
     <unit id="1205693122660708551">
@@ -179,6 +204,11 @@
         <source>Confidence</source>
       </segment>
     </unit>
+    <unit id="4973289259673496960">
+      <segment>
+        <source>Position <ph id="0" equiv="position" disp="place + 1"/></source>
+      </segment>
+    </unit>
     <unit id="1275563020254788537">
       <segment>
         <source>No open invitations.</source>
@@ -257,11 +287,6 @@
         <source>Send invitation</source>
       </segment>
     </unit>
-    <unit id="1354522491544887201">
-      <segment>
-        <source>Your copy</source>
-      </segment>
-    </unit>
     <unit id="1356741160344441404">
       <segment>
         <source><ph id="0" equiv="count" disp="open"/> positions need your check before the invoice can be checked.</source>
@@ -317,6 +342,11 @@
     <unit id="1393116467788791821">
       <segment>
         <source>Charts of accounts</source>
+      </segment>
+    </unit>
+    <unit id="1395442203646598133">
+      <segment>
+        <source>uploaded <pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-bold&quot;&gt;" dispEnd="&lt;/span &gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ uploads(line) }}"/> documents</pc>.</source>
       </segment>
     </unit>
     <unit id="1402579729059041118">
@@ -375,6 +405,11 @@
     <unit id="8978841337109272981">
       <segment>
         <source>No file name in “<ph id="0" equiv="view" disp="view"/>” contains “<ph id="1" equiv="query" disp="query"/>”. The other views show their matches in their counts.</source>
+      </segment>
+    </unit>
+    <unit id="8981392061253349616">
+      <segment>
+        <source>Keep editing</source>
       </segment>
     </unit>
     <unit id="8990769651805334695">
@@ -594,11 +629,6 @@
         <source>This is not an amount rechnum can read.</source>
       </segment>
     </unit>
-    <unit id="9201579143602392283">
-      <segment>
-        <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>: when an analysed invoice needs your action, and your company with its tax ids, chart of accounts, lines of business and sites.</source>
-      </segment>
-    </unit>
     <unit id="9202092163044436906">
       <segment>
         <source>No accounts could be proposed for the positions. Please choose them under Edit.</source>
@@ -622,6 +652,11 @@
     <unit id="1641204016855550550">
       <segment>
         <source>renamed a copy of a chart of accounts.</source>
+      </segment>
+    </unit>
+    <unit id="16569632001304061">
+      <segment>
+        <source>no. <ph id="0" equiv="first" disp="Math.min(...numbers)"/>–<ph id="1" equiv="last" disp="Math.max(...numbers)"/></source>
       </segment>
     </unit>
     <unit id="1671447972875761969">
@@ -652,6 +687,11 @@
         <source>Please give a four-digit account number.</source>
       </segment>
     </unit>
+    <unit id="1698989071064321491">
+      <segment>
+        <source>Set up</source>
+      </segment>
+    </unit>
     <unit id="1701067091138811265">
       <segment>
         <source>Something went wrong on our side. Please try again in a few minutes.</source>
@@ -677,11 +717,6 @@
         <source>This invoice no longer exists, or its document is in the trash.</source>
       </segment>
     </unit>
-    <unit id="6417158740861407774">
-      <segment>
-        <source>The confidence each single value must at least have. Default: <ph id="0" equiv="default" disp="this.thresholds().defaultMinimum"/> %.</source>
-      </segment>
-    </unit>
     <unit id="175191926882662585">
       <segment>
         <source>What the account is for</source>
@@ -695,6 +730,11 @@
     <unit id="1753252252074342396">
       <segment>
         <source>From the standard, changed by you</source>
+      </segment>
+    </unit>
+    <unit id="1759785955512593556">
+      <segment>
+        <source>took back the check of the invoice <ph id="0" equiv="invoice" disp="invoice"/>.</source>
       </segment>
     </unit>
     <unit id="176582944453303482">
@@ -715,6 +755,11 @@
     <unit id="1778341963222054573">
       <segment>
         <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ check()?.firstBroken }}"/> does not match its checksum or the entry before it.</source>
+      </segment>
+    </unit>
+    <unit id="1780637162762243346">
+      <segment>
+        <source>rechnum&apos;s default</source>
       </segment>
     </unit>
     <unit id="1781767094944410504">
@@ -799,6 +844,9 @@
       </segment>
     </unit>
     <unit id="1839697879671741549">
+      <notes>
+        <note category="description">audit log area</note>
+      </notes>
       <segment>
         <source>Chart of accounts</source>
       </segment>
@@ -819,6 +867,11 @@
       </notes>
       <segment>
         <source>History</source>
+      </segment>
+    </unit>
+    <unit id="1862386315333767776">
+      <segment>
+        <source>deleted <ph id="0" equiv="document" disp="document"/> for good.</source>
       </segment>
     </unit>
     <unit id="1869618294535156127">
@@ -892,6 +945,11 @@
         <source>Enter by hand</source>
       </segment>
     </unit>
+    <unit id="1924776437300644321">
+      <segment>
+        <source>Result: <ph id="0" equiv="status" disp="statusText(after[&apos;status&apos;])"/></source>
+      </segment>
+    </unit>
     <unit id="1929090931055755726">
       <segment>
         <source>This is not a number of days rechnum can read.</source>
@@ -927,6 +985,11 @@
         <source>Add a position</source>
       </segment>
     </unit>
+    <unit id="1982087446271305040">
+      <segment>
+        <source>chose the account of position <ph id="0" equiv="position" disp="position"/> of <ph id="1" equiv="invoice" disp="invoice"/>.</source>
+      </segment>
+    </unit>
     <unit id="1987974907371853924">
       <segment>
         <source>The chart in use cannot be deleted.</source>
@@ -955,6 +1018,11 @@
     <unit id="2055707355125564600">
       <segment>
         <source>For your security, we have signed you out on all devices. Sign in with your new password.</source>
+      </segment>
+    </unit>
+    <unit id="206297213971570611">
+      <segment>
+        <source>uploaded <ph id="0" equiv="document" disp="document"/>, possibly a copy of an earlier upload.</source>
       </segment>
     </unit>
     <unit id="2069702306640814015">
@@ -1010,6 +1078,11 @@
     <unit id="2120500577302841689">
       <segment>
         <source>Discount as</source>
+      </segment>
+    </unit>
+    <unit id="2122803221506595743">
+      <segment>
+        <source>Below one of these values an invoice needs your check.</source>
       </segment>
     </unit>
     <unit id="2142685285244172873">
@@ -1109,11 +1182,6 @@
         <source>Crafts</source>
       </segment>
     </unit>
-    <unit id="2214598898330491050">
-      <segment>
-        <source>To the charts of accounts: choose, copy, adapt</source>
-      </segment>
-    </unit>
     <unit id="2222784219255971268">
       <segment>
         <source>Fit width</source>
@@ -1127,6 +1195,11 @@
     <unit id="2261096544907218082">
       <segment>
         <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
+      </segment>
+    </unit>
+    <unit id="7484614059925376312">
+      <segment>
+        <source>missing</source>
       </segment>
     </unit>
     <unit id="749658669781279678">
@@ -1215,6 +1288,11 @@
     <unit id="2337659827790349963">
       <segment>
         <source>Open the existing file</source>
+      </segment>
+    </unit>
+    <unit id="2338184211914365517">
+      <segment>
+        <source>· <ph id="0" equiv="count" disp="day.entries.length"/> entries</source>
       </segment>
     </unit>
     <unit id="2346281038556869714">
@@ -1504,6 +1582,11 @@
         <source>Intra-community acquisition 19 %</source>
       </segment>
     </unit>
+    <unit id="2784794935903693923">
+      <segment>
+        <source>changed <ph id="0" equiv="count" disp="fields.length"/> values of the invoice <ph id="1" equiv="invoice" disp="invoice"/>.</source>
+      </segment>
+    </unit>
     <unit id="2792784922893514922">
       <segment>
         <source>Chosen: <ph id="0" equiv="number" disp="number"/> <ph id="1" equiv="name" disp="name"/></source>
@@ -1547,6 +1630,11 @@
         <source>Cash discount amount</source>
       </segment>
     </unit>
+    <unit id="2840970468111070870">
+      <segment>
+        <source>kept <ph id="0" equiv="document" disp="document"/> as a document of its own.</source>
+      </segment>
+    </unit>
     <unit id="28504337634862035">
       <segment>
         <source>The position is removed.</source>
@@ -1577,7 +1665,7 @@
         <source>Leave anyway</source>
       </segment>
     </unit>
-    <unit id="2875036969488657884">
+    <unit id="3255888265324841457">
       <segment>
         <source>No line of business chosen: the analysis then assigns without one.</source>
       </segment>
@@ -1623,6 +1711,16 @@
     <unit id="3009430959155898399">
       <segment>
         <source>Newest entry then</source>
+      </segment>
+    </unit>
+    <unit id="3030738660050420136">
+      <segment>
+        <source><ph id="0" equiv="count" disp="read"/> read</source>
+      </segment>
+    </unit>
+    <unit id="3036315839711072862">
+      <segment>
+        <source>Status of the invoice: <ph id="0" equiv="status" disp="statusText(after[&apos;status&apos;])"/></source>
       </segment>
     </unit>
     <unit id="304360023230847944">
@@ -1804,6 +1902,14 @@
         <source>Street and number</source>
       </segment>
     </unit>
+    <unit id="5599447928452522644">
+      <notes>
+        <note category="description">done by rechnum itself</note>
+      </notes>
+      <segment>
+        <source>automatically</source>
+      </segment>
+    </unit>
     <unit id="3249513483374643425">
       <segment>
         <source>Add</source>
@@ -1824,6 +1930,11 @@
         <source>The booking key does not fit the tax case of the invoice.</source>
       </segment>
     </unit>
+    <unit id="3283889793936785482">
+      <segment>
+        <source>made the invoice <ph id="0" equiv="invoice" disp="invoice"/>.</source>
+      </segment>
+    </unit>
     <unit id="3296548710142845692">
       <segment>
         <source>outgoing invoices</source>
@@ -1832,6 +1943,11 @@
     <unit id="3302103006859407247">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> loses access to <ph id="1" equiv="organization" disp="organization"/> at once. As an owner, <ph id="2" equiv="name" disp="name"/> gets an email about it.</source>
+      </segment>
+    </unit>
+    <unit id="3313030133476544250">
+      <segment>
+        <source>accounts assigned for <ph id="0" equiv="count" disp="assigned"/></source>
       </segment>
     </unit>
     <unit id="3319622416410005872">
@@ -1902,11 +2018,6 @@
     <unit id="7982607155521959690">
       <segment>
         <source>select</source>
-      </segment>
-    </unit>
-    <unit id="7992244993643023209">
-      <segment>
-        <source>Invitations</source>
       </segment>
     </unit>
     <unit id="799485662157076328">
@@ -2050,11 +2161,6 @@
         <source>Another account</source>
       </segment>
     </unit>
-    <unit id="353086299337938966">
-      <segment>
-        <source>Lines of business</source>
-      </segment>
-    </unit>
     <unit id="3533125939501264106">
       <segment>
         <source>The document cannot be shown here. Download the original to open it.</source>
@@ -2099,6 +2205,11 @@
     <unit id="3565945316550033944">
       <segment>
         <source>Restore</source>
+      </segment>
+    </unit>
+    <unit id="3568486323219549077">
+      <segment>
+        <source>Average of an invoice at least</source>
       </segment>
     </unit>
     <unit id="3577593060997190514">
@@ -2212,6 +2323,11 @@
         <source>1 invoice</source>
       </segment>
     </unit>
+    <unit id="3729897673345641435">
+      <segment>
+        <source>had <ph id="0" equiv="document" disp="document"/> read again.</source>
+      </segment>
+    </unit>
     <unit id="3733054067539595982">
       <segment>
         <source>Decline invitation</source>
@@ -2240,6 +2356,11 @@
     <unit id="3759225409402161942">
       <segment>
         <source>Cash discount until <ph id="0" equiv="day" disp="day(discount)"/></source>
+      </segment>
+    </unit>
+    <unit id="3768927257183755959">
+      <segment>
+        <source>Save</source>
       </segment>
     </unit>
     <unit id="3784686510196217831">
@@ -2373,6 +2494,11 @@
         <source>Try again</source>
       </segment>
     </unit>
+    <unit id="5718756315834593734">
+      <segment>
+        <source>Changed: <ph id="0" equiv="fields" disp="changed.map((field) =&gt; fieldName(field, locale)).join(&apos;, &apos;)"/></source>
+      </segment>
+    </unit>
     <unit id="5719190754205604037">
       <segment>
         <source>Exporting…</source>
@@ -2386,11 +2512,6 @@
     <unit id="5725365996591994374">
       <segment>
         <source>Send link</source>
-      </segment>
-    </unit>
-    <unit id="5731587122718356613">
-      <segment>
-        <source>The analysis says how sure it is of each value. Below one of these, an invoice needs your action: you check it before it goes on.</source>
       </segment>
     </unit>
     <unit id="5731972491580424912">
@@ -2466,6 +2587,11 @@
         <source>Without a choice, the analysis proposes an account once the position is saved.</source>
       </segment>
     </unit>
+    <unit id="5895487254784732937">
+      <segment>
+        <source>Without them the analysis proposes accounts with no regard to your business.</source>
+      </segment>
+    </unit>
     <unit id="589785437537019299">
       <segment>
         <source><ph id="0" equiv="number" disp="account.number"/> is as the standard again.</source>
@@ -2504,6 +2630,11 @@
         <source>Cash discount</source>
       </segment>
     </unit>
+    <unit id="5963488994746192724">
+      <segment>
+        <source>Reason: another reason, in the words kept with the invoice</source>
+      </segment>
+    </unit>
     <unit id="596678619983023999">
       <segment>
         <source>sure, please check</source>
@@ -2512,6 +2643,11 @@
     <unit id="5968132631442328843">
       <segment>
         <source>Results</source>
+      </segment>
+    </unit>
+    <unit id="5969941246467186425">
+      <segment>
+        <source>uploaded <ph id="0" equiv="document" disp="document"/>.</source>
       </segment>
     </unit>
     <unit id="5995290232205047270">
@@ -2633,14 +2769,14 @@
         <source>Export</source>
       </segment>
     </unit>
+    <unit id="4385911913231143876">
+      <segment>
+        <source>See the values and their history at the invoice</source>
+      </segment>
+    </unit>
     <unit id="4393907152675838900">
       <segment>
         <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
-      </segment>
-    </unit>
-    <unit id="4423253549935469768">
-      <segment>
-        <source>Details</source>
       </segment>
     </unit>
     <unit id="4430714593186874614">
@@ -2651,11 +2787,6 @@
     <unit id="4437192881082642318">
       <segment>
         <source>In the inbox, but possibly a duplicate: the same file was uploaded before.</source>
-      </segment>
-    </unit>
-    <unit id="4441875640535431654">
-      <segment>
-        <source>What your company earns its money with. The analysis needs it to assign invoices to the right account (SKR 03 or 04). Choose all that apply.</source>
       </segment>
     </unit>
     <unit id="4447710294047022445">
@@ -2686,6 +2817,11 @@
         <source>withdrew the invitation for <ph id="0" equiv="email" disp="email"/>.</source>
       </segment>
     </unit>
+    <unit id="4481228904560822548">
+      <segment>
+        <source>“<ph id="0" equiv="name" disp="name"/>”</source>
+      </segment>
+    </unit>
     <unit id="4495533182573765040">
       <segment>
         <source>derived: from the service period</source>
@@ -2701,9 +2837,9 @@
         <source>Go to the inbox</source>
       </segment>
     </unit>
-    <unit id="4510799178479087611">
+    <unit id="4515452763852701722">
       <segment>
-        <source>To the charts of accounts</source>
+        <source>What holds for <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>, and what is still missing.</source>
       </segment>
     </unit>
     <unit id="4527014578217524707">
@@ -2736,9 +2872,19 @@
         <source>Sign up again</source>
       </segment>
     </unit>
+    <unit id="4554485134705104079">
+      <segment>
+        <source>Read with <ph id="0" equiv="model" disp="after[&apos;model&apos;]"/>, prompt version <ph id="1" equiv="version" disp="String(after[&apos;promptVersion&apos;] ?? &apos;&apos;)"/></source>
+      </segment>
+    </unit>
     <unit id="4554665306290697434">
       <segment>
         <source>Load more documents</source>
+      </segment>
+    </unit>
+    <unit id="4560079693478546624">
+      <segment>
+        <source>The more complete your details, the better the analysis assigns your invoices.</source>
       </segment>
     </unit>
     <unit id="4560232598052857759">
@@ -2781,6 +2927,11 @@
         <source>Search sender or number</source>
       </segment>
     </unit>
+    <unit id="4586503149164109361">
+      <segment>
+        <source>read <ph id="0" equiv="document" disp="document"/>.</source>
+      </segment>
+    </unit>
     <unit id="4594081229982666725">
       <segment>
         <source>Document · Result</source>
@@ -2799,6 +2950,11 @@
     <unit id="4627138648210714018">
       <segment>
         <source>You have joined <ph id="0" equiv="organization" disp="organization.name"/>, but we could not open it. <ph id="1" equiv="message" disp="message"/></source>
+      </segment>
+    </unit>
+    <unit id="4633666270399383983">
+      <segment>
+        <source>Add the head office</source>
       </segment>
     </unit>
     <unit id="4640172093652474645">
@@ -2841,6 +2997,11 @@
         <source>A tax number has 10, 11 or 13 digits; for example 37/123/45678.</source>
       </segment>
     </unit>
+    <unit id="4706110951231967751">
+      <segment>
+        <source>changed <ph id="0" equiv="field" disp="fieldName(fields[0], locale)"/> of the invoice <ph id="1" equiv="invoice" disp="invoice"/>.</source>
+      </segment>
+    </unit>
     <unit id="4713642194937656576">
       <segment>
         <source>Use at least 12 characters. A short sentence is easy to remember and hard to guess.</source>
@@ -2872,6 +3033,19 @@
     <unit id="4732813507229734904">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> is then no longer an owner of <ph id="1" equiv="organization" disp="organization"/> and gets an email about it.</source>
+      </segment>
+    </unit>
+    <unit id="4733307402565258070">
+      <notes>
+        <note category="description">audit log area</note>
+      </notes>
+      <segment>
+        <source>Documents</source>
+      </segment>
+    </unit>
+    <unit id="4749401430665602336">
+      <segment>
+        <source>Choose lines of business</source>
       </segment>
     </unit>
     <unit id="4757507927002475818">
@@ -2913,6 +3087,11 @@
       </notes>
       <segment>
         <source>Discount</source>
+      </segment>
+    </unit>
+    <unit id="4813486325400136842">
+      <segment>
+        <source>In order</source>
       </segment>
     </unit>
     <unit id="4814285799071780083">
@@ -2973,6 +3152,11 @@
         <source>Load older entries</source>
       </segment>
     </unit>
+    <unit id="4880945012488630816">
+      <segment>
+        <source>account <ph id="0" equiv="before" disp="text(was[&apos;account&apos;])"/> → <ph id="1" equiv="after" disp="text(is[&apos;account&apos;])"/></source>
+      </segment>
+    </unit>
     <unit id="4886804862632753427">
       <segment>
         <source>This sign stands for more than one currency: please compare it with the document.</source>
@@ -3014,6 +3198,11 @@
         <source>Description</source>
       </segment>
     </unit>
+    <unit id="4905035129764263281">
+      <segment>
+        <source>no. <ph id="0" equiv="INTERPOLATION" disp="{{ entry.position }}"/></source>
+      </segment>
+    </unit>
     <unit id="4908668018643294167">
       <segment>
         <source>Payment term in days</source>
@@ -3022,6 +3211,11 @@
     <unit id="4908932208058171785">
       <segment>
         <source>We could not load the members. Please try again.</source>
+      </segment>
+    </unit>
+    <unit id="4909386172501760743">
+      <segment>
+        <source>cleared the note on <ph id="0" equiv="document" disp="document"/>, as the original was deleted.</source>
       </segment>
     </unit>
     <unit id="4910329107823370366">
@@ -3132,6 +3326,11 @@
         <source><ph id="0" equiv="name" disp="name"/> is now <ph id="1" equiv="role" disp="roleLabel(role)"/>.</source>
       </segment>
     </unit>
+    <unit id="5064456723644885153">
+      <segment>
+        <source>chose accounts of the positions of <ph id="0" equiv="invoice" disp="invoice"/>.</source>
+      </segment>
+    </unit>
     <unit id="5089644285085340297">
       <segment>
         <source>Tax ids</source>
@@ -3150,6 +3349,11 @@
     <unit id="1010483813445982792">
       <segment>
         <source>Keep: a document of its own</source>
+      </segment>
+    </unit>
+    <unit id="1013952859933246943">
+      <segment>
+        <source>restored <ph id="0" equiv="document" disp="document"/> from the trash.</source>
       </segment>
     </unit>
     <unit id="5127983649195267662">
@@ -3233,6 +3437,11 @@
     <unit id="5207635742003539443">
       <segment>
         <source>Sign in</source>
+      </segment>
+    </unit>
+    <unit id="5211995495020098117">
+      <segment>
+        <source>an invoice without a number</source>
       </segment>
     </unit>
     <unit id="5220449289255914732">
@@ -3364,6 +3573,11 @@
         <source>The period ends before it starts.</source>
       </segment>
     </unit>
+    <unit id="535531606723705010">
+      <segment>
+        <source>Enter the tax ids</source>
+      </segment>
+    </unit>
     <unit id="536122034635056043">
       <segment>
         <source>The same invoice as one in the trash</source>
@@ -3414,6 +3628,11 @@
         <source>No entries found</source>
       </segment>
     </unit>
+    <unit id="5428454702447505852">
+      <segment>
+        <source>Missing</source>
+      </segment>
+    </unit>
     <unit id="5429743833143988298">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="at" disp="at"/></source>
@@ -3439,9 +3658,9 @@
         <source>Details of entry no. <ph id="0" equiv="position" disp="entry.position"/></source>
       </segment>
     </unit>
-    <unit id="546963519400965810">
+    <unit id="7361012967604247211">
       <segment>
-        <source>Remove: <ph id="0" equiv="line" disp="own"/></source>
+        <source>Remove <ph id="0" equiv="line" disp="own"/></source>
       </segment>
     </unit>
     <unit id="5495986996692194124">
@@ -3553,6 +3772,11 @@
         <source>due tomorrow</source>
       </segment>
     </unit>
+    <unit id="4099001795028227348">
+      <segment>
+        <source>assigned accounts to the positions of <ph id="0" equiv="invoice" disp="invoice"/>.</source>
+      </segment>
+    </unit>
     <unit id="4099341288749264332">
       <segment>
         <source>Accounts considered · <ph id="0" equiv="INTERPOLATION" disp="{{ account.candidates.length }}"/></source>
@@ -3561,6 +3785,11 @@
     <unit id="4104344346701691918">
       <segment>
         <source>Please give the name.</source>
+      </segment>
+    </unit>
+    <unit id="4109831585145405516">
+      <segment>
+        <source>account <ph id="0" equiv="account" disp="text(is[&apos;account&apos;])"/> unchanged</source>
       </segment>
     </unit>
     <unit id="4145496584631696119">
@@ -3598,6 +3827,11 @@
         <source>similarity</source>
       </segment>
     </unit>
+    <unit id="4190541399967214459">
+      <segment>
+        <source>1 further site</source>
+      </segment>
+    </unit>
     <unit id="4200082587767360976">
       <segment>
         <source>No invoices yet</source>
@@ -3621,11 +3855,6 @@
     <unit id="4222373497082956370">
       <segment>
         <source>No account fits this search.</source>
-      </segment>
-    </unit>
-    <unit id="4224142150469679608">
-      <segment>
-        <source>Checking the analysis</source>
       </segment>
     </unit>
     <unit id="4226302628773109831">
@@ -3755,6 +3984,11 @@
         <source>Name (as on invoices to you)</source>
       </segment>
     </unit>
+    <unit id="5679286991090392981">
+      <segment>
+        <source>Higher values: more invoices come to you, fewer mistakes go unnoticed.</source>
+      </segment>
+    </unit>
     <unit id="5683764122721956978">
       <segment>
         <source>Such as 19 %</source>
@@ -3785,11 +4019,6 @@
     <unit id="6036999295637245636">
       <segment>
         <source>Renew</source>
-      </segment>
-    </unit>
-    <unit id="6039004743472009366">
-      <segment>
-        <source>Entry no. <ph id="0" equiv="INTERPOLATION" disp="{{ entry.position }}"/> · <ph id="1" equiv="INTERPOLATION_1" disp="{{ entry.occurredAt | date: &apos;full&apos; }}"/> · Checksum <ph id="2" equiv="INTERPOLATION_2" disp="{{ entry.hash }}"/></source>
       </segment>
     </unit>
     <unit id="6041115344061899387">
@@ -3840,9 +4069,9 @@
         <source>Use as chart of accounts</source>
       </segment>
     </unit>
-    <unit id="6073785941826478679">
+    <unit id="6073384344073003627">
       <segment>
-        <source>Check now</source>
+        <source><ph id="0" equiv="count" disp="made"/> invoices made</source>
       </segment>
     </unit>
     <unit id="6077379510753579256">
@@ -3893,6 +4122,11 @@
     <unit id="6152709909783723177">
       <segment>
         <source>Search file names</source>
+      </segment>
+    </unit>
+    <unit id="615326988674399181">
+      <segment>
+        <source>Your changes to when you check an invoice are not saved yet.</source>
       </segment>
     </unit>
     <unit id="6613896939472627108">
@@ -3956,11 +4190,6 @@
         <source>Remembered it? <pc id="0" equivStart="START_LINK" equivEnd="CLOSE_LINK" type="link" dispStart="&lt;a routerLink=&quot;/login&quot; uiLink&gt;" dispEnd="&lt;/a&gt;">Sign in</pc></source>
       </segment>
     </unit>
-    <unit id="6216852151761328511">
-      <segment>
-        <source>The chart of accounts your company books with. The analysis proposes accounts from it.</source>
-      </segment>
-    </unit>
     <unit id="6218065185245901276">
       <segment>
         <source>We have sent an invitation to <ph id="0" equiv="email" disp="email"/>.</source>
@@ -3982,6 +4211,11 @@
     <unit id="6252996507091047627">
       <segment>
         <source>The analysis takes this document for the same invoice as <ph id="0" equiv="number" disp="repeated"/>. Only take it if it is an invoice of its own, or it is booked twice.</source>
+      </segment>
+    </unit>
+    <unit id="6254537531508470204">
+      <segment>
+        <source>took <ph id="0" equiv="document" disp="document"/> as an invoice.</source>
       </segment>
     </unit>
     <unit id="6256550833968056563">
@@ -4098,6 +4332,14 @@
         <source>Existing file</source>
       </segment>
     </unit>
+    <unit id="6352046175155283150">
+      <notes>
+        <note category="meaning">threshold field</note>
+      </notes>
+      <segment>
+        <source>At least for each value</source>
+      </segment>
+    </unit>
     <unit id="6356868354221815627">
       <segment>
         <source>Typed by a person: the position has no place on the document.</source>
@@ -4163,17 +4405,17 @@
         <source>Checked by <ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="date" disp="at"/></source>
       </segment>
     </unit>
-    <unit id="6484167658959038589">
-      <segment>
-        <source>Standard of rechnum</source>
-      </segment>
-    </unit>
     <unit id="6488343987717952679">
       <notes>
         <note category="description">booking key</note>
       </notes>
       <segment>
         <source>§ 13b, greenhouse gas certificates, 19 %</source>
+      </segment>
+    </unit>
+    <unit id="6492831808763156510">
+      <segment>
+        <source>Setup</source>
       </segment>
     </unit>
     <unit id="6494213865687834581">
@@ -4211,6 +4453,11 @@
         <source>These values were not accepted: whole numbers from 1 to 100, the minimum not above the average.</source>
       </segment>
     </unit>
+    <unit id="6608890834230007808">
+      <segment>
+        <source>done</source>
+      </segment>
+    </unit>
     <unit id="6644465440274384349">
       <notes>
         <note category="description">kind of document</note>
@@ -4234,9 +4481,19 @@
         <source>You are signed in as <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-words&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ name }}"/></pc>. Once you accept, you work in <ph id="2" equiv="INTERPOLATION_1" disp="{{ invitation.organizationName }}"/> straight away.</source>
       </segment>
     </unit>
+    <unit id="6696551258377229416">
+      <segment>
+        <source>Your changes to the lines of business are not saved yet.</source>
+      </segment>
+    </unit>
     <unit id="6699916527561474963">
       <segment>
         <source>No site yet</source>
+      </segment>
+    </unit>
+    <unit id="6701669110166149884">
+      <segment>
+        <source>Status of the invoice: <ph id="0" equiv="before" disp="statusText(String(before[&apos;status&apos;]))"/> → <ph id="1" equiv="after" disp="statusText(after[&apos;status&apos;])"/></source>
       </segment>
     </unit>
     <unit id="6704791554179160879">
@@ -4252,6 +4509,11 @@
     <unit id="6715427768585686995">
       <segment>
         <source>Enter the name of the organization.</source>
+      </segment>
+    </unit>
+    <unit id="6721990731116033031">
+      <segment>
+        <source>Unsaved changes</source>
       </segment>
     </unit>
     <unit id="6724068091681985852">
@@ -4331,6 +4593,16 @@
     <unit id="5317743180926238597">
       <segment>
         <source>Your copies</source>
+      </segment>
+    </unit>
+    <unit id="6816705509274451292">
+      <segment>
+        <source>Add at least your head office.</source>
+      </segment>
+    </unit>
+    <unit id="6819165526569047923">
+      <segment>
+        <source>Your changes to the sites are not saved yet.</source>
       </segment>
     </unit>
     <unit id="6822700569885031032">
@@ -4421,9 +4693,19 @@
         <source>An account of your own.</source>
       </segment>
     </unit>
+    <unit id="6908446859926571957">
+      <segment>
+        <source>Setup: <ph id="0" equiv="INTERPOLATION" disp="{{ done() }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ all }}"/> done</source>
+      </segment>
+    </unit>
     <unit id="692769135412248457">
       <segment>
         <source>Advance payment <ph id="0" equiv="number" disp="number"/>: VAT</source>
+      </segment>
+    </unit>
+    <unit id="6930813401554178636">
+      <segment>
+        <source>Your changes to the tax ids are not saved yet.</source>
       </segment>
     </unit>
     <unit id="6932865105766151309">
@@ -4545,6 +4827,11 @@
     <unit id="7012451253923713084">
       <segment>
         <source>The accounts are chosen once the values to check are cleared. Then the invoice can be checked.</source>
+      </segment>
+    </unit>
+    <unit id="7013877806004328834">
+      <segment>
+        <source>Checksum of the file (SHA-256): <ph id="0" equiv="hash" disp="after[&apos;sha256&apos;]"/></source>
       </segment>
     </unit>
     <unit id="7022070615528435141">
@@ -4710,9 +4997,9 @@
         <source>rechnum cannot check VAT IDs of this country yet.</source>
       </segment>
     </unit>
-    <unit id="7219258592730342246">
+    <unit id="7408768501264313848">
       <segment>
-        <source>A change holds for invoices analysed afterwards. Invoices analysed before keep their status.</source>
+        <source>Holds for invoices analysed after saving. Invoices analysed before keep their status.</source>
       </segment>
     </unit>
     <unit id="7224836355808592611">
@@ -4728,6 +5015,14 @@
     <unit id="7242011095909687577">
       <segment>
         <source>Save the role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
+      </segment>
+    </unit>
+    <unit id="7242759602611839806">
+      <notes>
+        <note category="description">an invoice no longer there</note>
+      </notes>
+      <segment>
+        <source>(deleted since)</source>
       </segment>
     </unit>
     <unit id="7260306813464832559">
@@ -4852,6 +5147,11 @@
     <unit id="7444516685370788150">
       <segment>
         <source>No key is set: please choose one, unless the position owes no tax.</source>
+      </segment>
+    </unit>
+    <unit id="7447520477516805911">
+      <segment>
+        <source>· 1 entry</source>
       </segment>
     </unit>
     <unit id="7454909008150139834">
@@ -4986,11 +5286,6 @@
         <source>Unit price</source>
       </segment>
     </unit>
-    <unit id="7610458044025548809">
-      <segment>
-        <source>Chart of accounts</source>
-      </segment>
-    </unit>
     <unit id="7621166630086361628">
       <segment>
         <source>Analysed: <ph id="0" equiv="count" disp="settled.length"/> documents.</source>
@@ -5014,6 +5309,11 @@
     <unit id="7650559998002705496">
       <segment>
         <source>Not changed yet</source>
+      </segment>
+    </unit>
+    <unit id="7671175631328265491">
+      <segment>
+        <source><ph id="0" equiv="count" disp="further"/> further sites</source>
       </segment>
     </unit>
     <unit id="7673645852929007654">
@@ -5079,6 +5379,11 @@
         <source>Invoices come about by themselves: upload documents in the inbox, rechnum analyses them and records each invoice it finds.</source>
       </segment>
     </unit>
+    <unit id="7728891415104488817">
+      <segment>
+        <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-bold text-ink&quot; &gt;" dispEnd="&lt;/span &gt;">The values themselves are not in the audit log</pc> but with the invoice (GDPR); the log proves them by a fingerprint.</source>
+      </segment>
+    </unit>
     <unit id="7743010655493676762">
       <segment>
         <source>Reset search and filters</source>
@@ -5097,6 +5402,11 @@
     <unit id="77519831713007429">
       <segment>
         <source>The accounts are being chosen. The invoice can be checked once they are.</source>
+      </segment>
+    </unit>
+    <unit id="7752933397708603599">
+      <segment>
+        <source>Check the chain</source>
       </segment>
     </unit>
     <unit id="7760067706118112158">
@@ -5147,6 +5457,11 @@
         <source>You may no longer change roles in this organization.</source>
       </segment>
     </unit>
+    <unit id="5539102139398381855">
+      <segment>
+        <source>Entry</source>
+      </segment>
+    </unit>
     <unit id="5554528553553249088">
       <segment>
         <source>Show password</source>
@@ -5195,6 +5510,11 @@
         <source>cash discount in <ph id="0" equiv="days" disp="days"/> days</source>
       </segment>
     </unit>
+    <unit id="7816161874344780856">
+      <segment>
+        <source>chose the booking key of position <ph id="0" equiv="position" disp="position"/> of <ph id="1" equiv="invoice" disp="invoice"/>.</source>
+      </segment>
+    </unit>
     <unit id="7819314041543176992">
       <segment>
         <source>Close</source>
@@ -5210,7 +5530,7 @@
         <source>Please check this value.</source>
       </segment>
     </unit>
-    <unit id="7856641377555693087">
+    <unit id="5128721323221017337">
       <segment>
         <source>Check whether every entry still matches its checksum and the entry before it.</source>
       </segment>
@@ -5274,6 +5594,11 @@
     <unit id="7924912164252500969">
       <segment>
         <source>Withdraw</source>
+      </segment>
+    </unit>
+    <unit id="7925693130085564405">
+      <segment>
+        <source>updated the invoice <ph id="0" equiv="invoice" disp="invoice"/> after reading it again.</source>
       </segment>
     </unit>
     <unit id="7927073582775061981">
@@ -5576,9 +5901,9 @@
         <source>Your company&apos;s tax numbers, as they stand on invoices to you. From them rechnum will tell whether an invoice is addressed to your company.</source>
       </segment>
     </unit>
-    <unit id="817278425526768575">
+    <unit id="3199607859919656083">
       <segment>
-        <source>Every change to <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>, who made it and when. Entries cannot be changed or deleted.</source>
+        <source>Who changed what in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/>, and when. Entries cannot be changed or deleted.</source>
       </segment>
     </unit>
     <unit id="8177023686037789423">
@@ -5653,6 +5978,11 @@
         <source>Create account and join</source>
       </segment>
     </unit>
+    <unit id="8252923940671383195">
+      <segment>
+        <source>Without them rechnum cannot tell whether an invoice is addressed to your company.</source>
+      </segment>
+    </unit>
     <unit id="827200100431249089">
       <segment>
         <source>Expand sidebar</source>
@@ -5708,11 +6038,6 @@
         <source>From the standard <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? this.chart() ?? &apos;&apos;)"/></source>
       </segment>
     </unit>
-    <unit id="9027245592715558317">
-      <segment>
-        <source>The mean confidence over all values of an invoice. Default: <ph id="0" equiv="default" disp="this.thresholds().defaultAverage"/> %.</source>
-      </segment>
-    </unit>
     <unit id="8342716146070314044">
       <notes>
         <note category="description">tax tag</note>
@@ -5731,6 +6056,11 @@
         <source>Automatic account</source>
       </segment>
     </unit>
+    <unit id="8347348806440023876">
+      <segment>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ lines().length }}"/> chosen</source>
+      </segment>
+    </unit>
     <unit id="8350876957095042871">
       <segment>
         <source>Email or password is wrong.</source>
@@ -5747,6 +6077,11 @@
       </notes>
       <segment>
         <source>Transfer</source>
+      </segment>
+    </unit>
+    <unit id="8407386001746820402">
+      <segment>
+        <source>File: <ph id="0" equiv="name" disp="after[&apos;fileName&apos;]"/></source>
       </segment>
     </unit>
     <unit id="8422997027677061157">
@@ -5787,6 +6122,11 @@
         <source>One example a line: what is easily mixed up with it but not booked here, without an account number, such as „Printer over 800 €“.</source>
       </segment>
     </unit>
+    <unit id="8461842260159597706">
+      <segment>
+        <source>Show</source>
+      </segment>
+    </unit>
     <unit id="8462417627724236320">
       <segment>
         <source>This year</source>
@@ -5812,6 +6152,11 @@
         <source>computed: the days printed, counted from the delivery date</source>
       </segment>
     </unit>
+    <unit id="8473199650051261292">
+      <segment>
+        <source>Net total, <ph id="0" equiv="CONFIDENCE" disp="{{ EXAMPLE // i18n(ph=&quot;confidence&quot;) }}"/> % sure</source>
+      </segment>
+    </unit>
     <unit id="8481357976346612872">
       <notes>
         <note category="description">tax case</note>
@@ -5823,6 +6168,11 @@
     <unit id="849402878448092909">
       <segment>
         <source>discount <ph id="0" equiv="INTERPOLATION" disp="{{ parts.discount }}"/></source>
+      </segment>
+    </unit>
+    <unit id="8497528947328199741">
+      <segment>
+        <source>Time</source>
       </segment>
     </unit>
     <unit id="8501306318375758617">
@@ -5965,6 +6315,11 @@
         <source>Enter your email. We will send you a link to choose a new password.</source>
       </segment>
     </unit>
+    <unit id="8634190498731735152">
+      <segment>
+        <source>Discard changes</source>
+      </segment>
+    </unit>
     <unit id="8638404328634468816">
       <segment>
         <source>More invoices loaded: <ph id="0" equiv="count" disp="page.invoices.length"/>.</source>
@@ -6003,6 +6358,11 @@
         <source>New site</source>
       </segment>
     </unit>
+    <unit id="86663209780218220">
+      <segment>
+        <source>Show the <ph id="0" equiv="INTERPOLATION" disp="{{ line.entries.length }}"/> entries one by one</source>
+      </segment>
+    </unit>
     <unit id="867559605450995914">
       <segment>
         <source>A copy you adapt. Corrections of rechnum reach the accounts you do not change.</source>
@@ -6021,19 +6381,29 @@
         <source>Other</source>
       </segment>
     </unit>
+    <unit id="8701391805411187241">
+      <segment>
+        <source>put <ph id="0" equiv="document" disp="document"/> in the trash.</source>
+      </segment>
+    </unit>
     <unit id="8702227600273897668">
       <segment>
         <source>Exactly this file was uploaded before.</source>
       </segment>
     </unit>
-    <unit id="8710196465373591300">
-      <segment>
-        <source>The entries shown, as a CSV file for audit tools. Import it rather than opening it by double-click.</source>
-      </segment>
-    </unit>
     <unit id="8711599621915997246">
       <segment>
         <source>Amount payable</source>
+      </segment>
+    </unit>
+    <unit id="8720165760255390430">
+      <segment>
+        <source>Default: <ph id="0" equiv="default" disp="value"/> %</source>
+      </segment>
+    </unit>
+    <unit id="8744406096218539598">
+      <segment>
+        <source>marked the invoice <ph id="0" equiv="invoice" disp="invoice"/> as checked.</source>
       </segment>
     </unit>
     <unit id="8783719746917465199">
@@ -6128,6 +6498,11 @@
         <source>Use at most <ph id="0" equiv="max" disp="MAX_LENGTH"/> characters.</source>
       </segment>
     </unit>
+    <unit id="8888901298684350999">
+      <segment>
+        <source>Hide the single entries</source>
+      </segment>
+    </unit>
     <unit id="8905412918591177838">
       <segment>
         <source>Invited by</source>
@@ -6136,6 +6511,11 @@
     <unit id="8911059720204770105">
       <segment>
         <source>Path</source>
+      </segment>
+    </unit>
+    <unit id="8923635656485686246">
+      <segment>
+        <source>no. <ph id="0" equiv="position" disp="entry.position"/></source>
       </segment>
     </unit>
     <unit id="8926017408587014277">
@@ -6240,6 +6620,11 @@
     <unit id="9041078670559726454">
       <segment>
         <source>Check</source>
+      </segment>
+    </unit>
+    <unit id="9047841287759165090">
+      <segment>
+        <source>When you check an invoice</source>
       </segment>
     </unit>
     <unit id="1444218700546317190">
