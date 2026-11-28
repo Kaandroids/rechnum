@@ -769,7 +769,12 @@ function positionNumber(row: ValueRow): number {
                                   }
                                   @if (row.account; as account) {
                                     <dl
-                                      class="grid gap-px overflow-hidden rounded-md border border-subtle bg-subtle @md:grid-cols-3"
+                                      class="grid gap-px overflow-hidden rounded-md border border-subtle bg-subtle"
+                                      [class]="
+                                        account.confidence === null
+                                          ? '@md:grid-cols-2'
+                                          : '@md:grid-cols-3'
+                                      "
                                     >
                                       <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                         <dt
@@ -802,16 +807,9 @@ function positionNumber(row: ValueRow): number {
                                           {{ keyText(account) }}
                                         </dd>
                                       </div>
-                                      <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
-                                        @if (account.confidence === null) {
-                                          <dt
-                                            class="font-mono text-xs tracking-wider text-muted uppercase"
-                                            i18n
-                                          >
-                                            Chosen
-                                          </dt>
-                                          <dd class="font-semibold" i18n>by you or your team</dd>
-                                        } @else {
+                                      <!-- A person's account needs no line saying so: the log names who chose it. -->
+                                      @if (account.confidence !== null) {
+                                        <div class="flex flex-col gap-0.5 bg-surface px-2.5 py-2">
                                           <dt
                                             class="font-mono text-xs tracking-wider text-muted uppercase"
                                             i18n
@@ -838,8 +836,8 @@ function positionNumber(row: ValueRow): number {
                                               ></span>
                                             </span>
                                           </dd>
-                                        }
-                                      </div>
+                                        </div>
+                                      }
                                     </dl>
                                   } @else if (
                                     row.account === null && invoice.accountAssignment === 'RUNNING'
@@ -956,6 +954,14 @@ function positionNumber(row: ValueRow): number {
                                                   <span class="wrap-anywhere">{{
                                                     candidate.name ?? ''
                                                   }}</span>
+                                                  @if (candidate.earlier) {
+                                                    <span
+                                                      class="text-xs font-semibold text-muted"
+                                                      i18n
+                                                      >Chosen before for a similar position of this
+                                                      supplier</span
+                                                    >
+                                                  }
                                                   @if (candidate.chosen) {
                                                     <span
                                                       class="text-xs font-extrabold text-accent"
@@ -1709,10 +1715,11 @@ export class InvoiceWindow {
       number: row?.number ?? null,
       // "A" is no key: the automatic account computes the tax itself.
       key: row?.key && row.key !== 'A' ? row.key : null,
-      candidates: (row?.candidates ?? []).map(({ number, name, similarity }) => ({
+      candidates: (row?.candidates ?? []).map(({ number, name, similarity, earlier }) => ({
         number,
         name,
         similarity,
+        earlier,
       })),
       // Read as it loads: a dialog opened before the chart came gets its search once it does.
       chart: this.chart.asReadonly(),

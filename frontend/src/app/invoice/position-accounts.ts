@@ -62,7 +62,14 @@ export interface RowAccount {
   /** How the analysis described the position, for "Warum?". */
   description: string | null;
   reason: string;
-  candidates: { number: string; name: string | null; similarity: number; chosen: boolean }[];
+  candidates: {
+    number: string;
+    name: string | null;
+    similarity: number;
+    chosen: boolean;
+    /** A person chose it for a similar position of the same supplier before (ADR 0053). */
+    earlier: boolean;
+  }[];
 }
 
 /** The account kept for a position's place, if it still stands for what the position says. */
@@ -89,6 +96,7 @@ export function rowAccount(account: PositionAccount, chart: Chart | null): RowAc
       name: chart?.get(candidate.account)?.name ?? null,
       similarity: candidate.similarity,
       chosen: candidate.account === number,
+      earlier: candidate.earlier,
     })),
   };
 }

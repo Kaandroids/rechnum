@@ -58,7 +58,7 @@ export interface PositionAccountData {
   /** As it stands; null for none, as on an automatic account. */
   key: string | null;
   /** The analysis's proposals, the nearest first. */
-  candidates: { number: string; name: string | null; similarity: number }[];
+  candidates: { number: string; name: string | null; similarity: number; earlier: boolean }[];
   /** The accounts of the chart in use, to search, also once they load; null until then, or when they could not be. */
   chart: Signal<ReadonlyMap<string, ChartAccount> | null>;
 }
@@ -248,6 +248,11 @@ const RATES = ['19 %', '7 %', '0 %'];
                     <span class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere">{{
                       candidate.name ?? ''
                     }}</span>
+                    @if (candidate.earlier) {
+                      <span class="text-xs font-semibold text-muted" i18n
+                        >Chosen before for a similar position of this supplier</span
+                      >
+                    }
                     @if (candidate.similarity !== null) {
                       <span class="font-mono text-xs text-muted tabular-nums">
                         <span class="sr-only" i18n>similarity</span> {{ candidate.similarity }} %
@@ -392,13 +397,16 @@ export class PositionDialog {
     if (!standing) {
       return [];
     }
-    const nearest = standing.candidates
-      .slice(0, MOST_PROPOSED)
-      .map(({ number, name, similarity }) => ({
-        number,
-        name,
-        similarity: similarity as number | null,
-      }));
+    // A person's earlier choices first, whatever their similarity: how the organization books such a position.
+    const nearest = [
+      ...standing.candidates.filter((each) => each.earlier),
+      ...standing.candidates.filter((each) => !each.earlier).slice(0, MOST_PROPOSED),
+    ].map(({ number, name, similarity, earlier }) => ({
+      number,
+      name,
+      similarity: similarity as number | null,
+      earlier,
+    }));
     const current = standing.number;
     return current && !nearest.some((each) => each.number === current)
       ? [
@@ -407,6 +415,7 @@ export class PositionDialog {
             name: standing.chart()?.get(current)?.name ?? null,
             similarity:
               standing.candidates.find((each) => each.number === current)?.similarity ?? null,
+            earlier: false,
           },
           ...nearest,
         ]
