@@ -110,6 +110,11 @@ class AccountAssignmentRunsTest {
         // The tax case and where its sender is, which the booking key follows.
         assertThat(taken.get("taxCase").asString()).isEqualTo("REGULAR");
         assertThat(taken.get("senderPlace").asString()).isEqualTo("SENDER_IN_GERMANY");
+        // Its only rate, which a position that prints none is taxed at.
+        assertThat(taken.get("onlyRate").asString())
+                .isEqualTo(value(detail(document), "amounts.rates[0].rate")
+                        .get("value")
+                        .asString());
         var first = taken.at("/positions/0");
         assertThat(first.get("place").asInt()).isZero();
         assertThat(first.at("/parts/description").asString())

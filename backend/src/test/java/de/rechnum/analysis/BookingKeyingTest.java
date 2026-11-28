@@ -18,11 +18,33 @@ class BookingKeyingTest {
     @Test
     void aRegularInvoiceTakesTheInputTaxOfItsRate() {
         assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "19")).isEqualTo(keyed("401"));
-        assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "7,00")).isEqualTo(keyed("402"));
+        assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "7.00")).isEqualTo(keyed("402"));
         // Nothing to claim at 0 %: no key, and nothing doubtful about it.
         assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "0")).isEqualTo(keyed(null));
         // A rate DATEV keys only for other years or countries: none, for a person to set.
         assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), "16")).isEqualTo(keyed(null, "KEY_NOT_DERIVED"));
+    }
+
+    // A single-rate invoice often prints its rate in the totals alone: a position without one is taxed at it.
+    @Test
+    void aPositionWithoutARateTakesTheInvoicesOnlyOne() {
+        var taken = taken(InvoiceTaking.INCOMING, "REGULAR", "SENDER_IN_GERMANY", "7");
+
+        assertThat(BookingKeying.key(taken, chosen("4930", false), Map.of())).isEqualTo(keyed("402"));
+        // Its own rate, where it prints one, goes first.
+        assertThat(BookingKeying.key(taken, chosen("4930", false), Map.of("rate", "19")))
+                .isEqualTo(keyed("401"));
+        assertThat(key(incoming("REGULAR", "SENDER_IN_GERMANY"), null)).isEqualTo(keyed(null, "KEY_NOT_DERIVED"));
+    }
+
+    // An automatic account claims input tax itself: on an invoice without any, that is a doubt.
+    @Test
+    void anAutomaticAccountOnAnInvoiceWithoutInputTaxIsADoubt() {
+        for (var taxCase : List.of("SMALL_BUSINESS", "EXEMPT", "MARGIN_SCHEME")) {
+            assertThat(BookingKeying.key(incoming(taxCase, "SENDER_IN_GERMANY"), chosen("3400", true), Map.of()))
+                    .as(taxCase)
+                    .isEqualTo(keyed(null, "KEY_AUTOMATIC_WITHOUT_INPUT_TAX"));
+        }
     }
 
     // An automatic account computes its tax itself; a position without an account has nothing to key.
@@ -49,12 +71,18 @@ class BookingKeyingTest {
         assertThat(key(incoming("REVERSE_CHARGE", "SENDER_IN_GERMANY"), "19"))
                 .isEqualTo(keyed("501", "KEY_REVERSE_CHARGE_KIND"));
         assertThat(key(incoming("REVERSE_CHARGE", null), "7")).isEqualTo(keyed("502", "KEY_REVERSE_CHARGE_KIND"));
+        // Nothing tells where the sender is: the same, as only a person can tell.
+        assertThat(key(incoming("REVERSE_CHARGE", "SENDER_UNKNOWN"), "19"))
+                .isEqualTo(keyed("501", "KEY_REVERSE_CHARGE_KIND"));
     }
 
     // Such an invoice often prints no rate: the standard one, said to be assumed.
     @Test
     void aRateNotPrintedIsAssumedStandard() {
         assertThat(key(incoming("REVERSE_CHARGE", "SENDER_IN_THE_EU"), null))
+                .isEqualTo(keyed("506", "KEY_RATE_ASSUMED"));
+        // As one that prints 0 %, as such an invoice often does: the German rate is not on it.
+        assertThat(key(incoming("REVERSE_CHARGE", "SENDER_IN_THE_EU"), "0"))
                 .isEqualTo(keyed("506", "KEY_RATE_ASSUMED"));
         assertThat(key(incoming("INTRA_COMMUNITY_ACQUISITION", "SENDER_IN_THE_EU"), "19"))
                 .isEqualTo(keyed("701"));
@@ -103,6 +131,11 @@ class BookingKeyingTest {
     }
 
     private static InvoiceTaking.Taken taken(String direction, @Nullable String taxCase, @Nullable String senderPlace) {
+        return taken(direction, taxCase, senderPlace, null);
+    }
+
+    private static InvoiceTaking.Taken taken(
+            String direction, @Nullable String taxCase, @Nullable String senderPlace, @Nullable String onlyRate) {
         return new InvoiceTaking.Taken(
                 UUID.randomUUID(),
                 direction,
@@ -110,6 +143,7 @@ class BookingKeyingTest {
                 "Kaiser Bürobedarf GmbH",
                 taxCase,
                 senderPlace,
+                onlyRate,
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(), null),

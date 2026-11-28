@@ -140,6 +140,7 @@ class AskTheModel {
                 sender.isString() ? sender.asString() : null,
                 null,
                 null,
+                null,
                 amountsAre,
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusinessSettings.LinesOfBusiness(List.of(), null),
