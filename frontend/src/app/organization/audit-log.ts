@@ -370,7 +370,9 @@ interface Day {
                             type="button"
                             class="self-start"
                             [attr.aria-expanded]="unfolded().has(line.key)"
-                            [attr.aria-controls]="'within-' + line.key"
+                            [attr.aria-controls]="
+                              unfolded().has(line.key) ? 'within-' + line.key : null
+                            "
                             (click)="unfold(line.key)"
                           >
                             @if (unfolded().has(line.key)) {
