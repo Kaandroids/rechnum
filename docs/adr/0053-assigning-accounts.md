@@ -30,11 +30,11 @@ An organization books each position of an invoice to an account of its chart of 
 **What a person does**
 
 - The invoice window lists each position in one line: mark, description, account, booking key ("A" on an automatic account), net. Opened, it shows the details; "Warum?" shows the description, the reason and the candidates as numbers with their confidence, so a person sees what the model thought. "Bearbeiten" changes the position, its account and its booking key in one dialog; "Entfernen" asks first; "+" adds a position.
-- An account a person chose stands and is what learning uses; a position changed without a chosen account gets a new proposal.
-- **No step of its own to confirm:** checking the invoice ("Als geprüft markieren", ADR 0046) takes its accounts as they are, and is possible once no position needs action. This adds a condition to checking an invoice.
+- An account a person chose stands and is what learning uses; a position changed without a chosen account gets a new proposal. Its booking key is then judged against the tax case alone: a key that does not fit is a check (#463).
+- **No step of its own to confirm:** checking the invoice ("Als geprüft markieren", ADR 0046) takes its accounts as they are, and is possible once no position needs action: none doubtful, none being chosen, none missing once the assignment ended. This adds a condition to checking an invoice, and a doubtful account makes the invoice need action (#463).
 
 ## Consequences
 
 - An invoice costs two text calls and one embedding request more, whatever its length up to 30 positions.
-- The candidates, the choice and the reason of every position are kept, so a wrong account can be traced to the description, the search or the choice.
+- The description, the candidates with their similarity, the choice and the reason of every position are kept with its account, so a wrong account can be traced to the description, the search or the choice.
 - Learning needs no training: a person's earlier choices are found again by searching the positions' vectors.
