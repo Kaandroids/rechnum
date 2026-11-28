@@ -1,4 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChartAccount } from '../api';
 import { decimal, PositionDialog, PositionDialogData } from './position-dialog';
@@ -108,7 +109,7 @@ describe('PositionDialog', () => {
     // An account the analysis chose outside its proposals shows among them, as chosen.
     it('shows the account as it stands among the proposals, and a key rechnum does not name', () => {
       const dialog = open({
-        account: { number: '6815', key: '999', candidates: PROPOSED, chart: CHART },
+        account: { number: '6815', key: '999', candidates: PROPOSED, chart: signal(CHART) },
       });
 
       expect(radio(dialog.element, '6815').checked).toBe(true);
@@ -118,7 +119,7 @@ describe('PositionDialog', () => {
 
     it('searches by number first, then by name, never an account not used', () => {
       const dialog = open({
-        account: { number: null, key: null, candidates: [], chart: CHART },
+        account: { number: null, key: null, candidates: [], chart: signal(CHART) },
       });
       expect(dialog.text()).toContain(
         'Without a choice, the analysis proposes an account once the position is saved.',
@@ -128,13 +129,14 @@ describe('PositionDialog', () => {
       expect(offered(dialog.element)).toEqual(['4930 Bürobedarf', '4980 Sonstiger Betriebsbedarf']);
       dialog.type('search', 'büro');
       expect(offered(dialog.element)).toEqual(['4930 Bürobedarf', '6815 Bürobedarf (SKR 04)']);
+      expect(dialog.text()).toContain('2 accounts fit.');
       dialog.type('search', 'nichts');
-      expect(dialog.text()).toContain('No account of your chart fits “nichts”.');
+      expect(dialog.text()).toContain('No other account of your chart fits “nichts”.');
     });
 
     it('sends the account and key chosen, and none while they stand', async () => {
       const dialog = open({
-        account: { number: '4930', key: '401', candidates: PROPOSED, chart: CHART },
+        account: { number: '4930', key: '401', candidates: PROPOSED, chart: signal(CHART) },
       });
       await dialog.submit();
       expect(dialog.save).toHaveBeenLastCalledWith({}, null);
@@ -146,7 +148,7 @@ describe('PositionDialog', () => {
 
     it('takes the key away for an automatic account', async () => {
       const dialog = open({
-        account: { number: '4930', key: '401', candidates: PROPOSED, chart: CHART },
+        account: { number: '4930', key: '401', candidates: PROPOSED, chart: signal(CHART) },
       });
       dialog.type('search', '3400');
       radio(dialog.element, '3400').click();
@@ -155,10 +157,68 @@ describe('PositionDialog', () => {
       expect(dialog.save).toHaveBeenLastCalledWith({}, { account: '3400', bookingKey: null });
     });
 
+    // Each account once: a proposal is not found again, the two lists are two groups.
+    it('leaves the proposals out of what a search finds, and says a list cut short', () => {
+      const many = new Map(CHART);
+      for (let number = 4900; number < 4912; number++) {
+        many.set(String(number), chartAccount(String(number), `Konto ${number}`));
+      }
+      const dialog = open({
+        account: { number: '4930', key: '401', candidates: PROPOSED, chart: signal(many) },
+      });
+
+      dialog.type('search', 'büro');
+      expect(offered(dialog.element)).toEqual([
+        '4930 Bürobedarf similarity 71 %',
+        '4980 Sonstiger Betriebsbedarf similarity 55 %',
+        '6815 Bürobedarf (SKR 04)',
+      ]);
+      expect(dialog.text()).toContain('1 account fits.');
+      const names = Array.from(
+        dialog.element.querySelectorAll<HTMLInputElement>('input[type=radio]'),
+      ).map((each) => each.name);
+      expect(new Set(names)).toEqual(new Set(['proposed-account', 'chart-account']));
+
+      dialog.type('search', '49');
+      expect(dialog.text()).toContain(
+        '12 accounts fit, the first 8 shown: please search more precisely.',
+      );
+      expect(offered(dialog.element).length).toBe(2 + 8);
+    });
+
+    // A key goes with an account: none to choose before one is, and none set is said.
+    it('asks for the account before the key, and says when no key is set', () => {
+      const dialog = open({
+        account: { number: null, key: null, candidates: PROPOSED, chart: signal(CHART) },
+      });
+      expect(dialog.part('key').disabled).toBe(true);
+      expect(dialog.text()).toContain('Choose the account first: the key goes with it.');
+
+      radio(dialog.element, '4980').click();
+      dialog.type('search', '');
+      expect(dialog.part('key').disabled).toBe(false);
+      expect(dialog.text()).toContain(
+        'No key is set: please choose one, unless the position owes no tax.',
+      );
+    });
+
+    // A dialog opened before the chart came gets its search once it does.
+    it('offers the search once the chart loads', () => {
+      const chart = signal<ReadonlyMap<string, ChartAccount> | null>(null);
+      const dialog = open({
+        account: { number: '4930', key: '401', candidates: PROPOSED, chart },
+      });
+      expect(dialog.part('search')).toBeNull();
+
+      chart.set(CHART);
+      dialog.type('key', '401');
+      expect(dialog.part('search')).not.toBeNull();
+    });
+
     // Without the chart, the proposals stand alone: no search.
     it('offers the proposals alone without the chart', () => {
       const dialog = open({
-        account: { number: '4930', key: null, candidates: PROPOSED, chart: null },
+        account: { number: '4930', key: null, candidates: PROPOSED, chart: signal(null) },
       });
 
       expect(dialog.part('search')).toBeNull();

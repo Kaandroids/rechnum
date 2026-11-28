@@ -1415,6 +1415,63 @@ describe('InvoiceWindow', () => {
       await settle();
       expect(row('position-0')).toContain('Account 4930');
       expect(text()).not.toContain('The accounts are being chosen…');
+      // Said once they are there: the line that said they are being chosen is gone.
+      await settle();
+      expect(text(window().querySelector('p[role=status].sr-only')!)).toBe(
+        '1 position needs your check before the invoice can be checked.',
+      );
+    });
+
+    it('asks again after a read that failed while the accounts are chosen', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, accounted({ accountAssignment: 'RUNNING', accounts: [] }));
+      opened.http.expectOne(CHART).flush({ chart: 'SKR03' });
+      await settle();
+      opened.http.expectOne(SKR03).flush(ACCOUNTS);
+      await settle();
+
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      opened.http.expectOne(INVOICE).flush(null, { status: 503, statusText: 'Unavailable' });
+      await settle();
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      opened.http.expectOne(INVOICE).flush(accounted());
+      await settle();
+      head('positions').click();
+      await settle();
+      expect(row('position-0')).toContain('Account 4930');
+    }, 10_000);
+
+    // A save answered while a poll was under way is newer than what the poll read.
+    it('drops a read from before a save that answered meanwhile', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      const running = accounted({ accountAssignment: 'RUNNING', accounts: [] });
+      await loaded(opened.http, running);
+      opened.http.expectOne(CHART).flush({ chart: 'SKR03' });
+      await settle();
+      opened.http.expectOne(SKR03).flush(ACCOUNTS);
+      await settle();
+      head('positions').click();
+      await settle();
+      await openLine(1);
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      const poll = opened.http.expectOne(INVOICE);
+
+      button('Remove position 2: Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD').click();
+      await settle();
+      Array.from(document.querySelector('ui-confirm-dialog')!.querySelectorAll('button'))
+        .find((each) => each.textContent?.trim() === 'Remove')!
+        .click();
+      await settle();
+      opened.http
+        .expectOne({ url: `${INVOICE}/values`, method: 'PATCH' })
+        .flush(accounted({ accountAssignment: 'DONE' }));
+      await settle();
+      await settle();
+      poll.flush(running);
+      await settle();
+      await settle();
+
+      expect(text()).not.toContain('The accounts are being chosen…');
     });
 
     it('says the accounts wait for the values to check, or that none could be proposed', async () => {
@@ -1439,6 +1496,11 @@ describe('InvoiceWindow', () => {
         'No accounts could be proposed for the positions. Please choose them under Edit.',
       );
       expect(button('Mark as checked').getAttribute('aria-disabled')).toBe('true');
+      // Each position it left without one is to check, so the way to it is there.
+      expect(row('position-0')).toContain('Please check');
+      expect(text(document.getElementById('check-block')!)).toBe(
+        '2 positions need your check before the invoice can be checked.',
+      );
     });
 
     it('shows the numbers alone when the chart cannot be loaded', async () => {
@@ -1585,6 +1647,26 @@ describe('InvoiceWindow', () => {
         await settle();
         expect(text(dialog()!)).toContain(
           'Your chart of accounts has no such account to use: please choose another.',
+        );
+      });
+
+      it('says when the position was saved but its account was not', async () => {
+        const { http } = await edit();
+        part('description').value = 'Lenovo';
+        part('description').dispatchEvent(new Event('input'));
+        radio('0490').click();
+        await settle();
+        await save();
+
+        http.expectOne({ url: VALUES, method: 'PATCH' }).flush(accounted());
+        await settle();
+        http
+          .expectOne({ url: ACCOUNT, method: 'PUT' })
+          .flush(null, { status: 422, statusText: 'Unprocessable Content' });
+        await settle();
+        await settle();
+        expect(text(dialog()!)).toContain(
+          'The position is saved, but not its account: Your chart of accounts has no such account to use: please choose another.',
         );
       });
 
