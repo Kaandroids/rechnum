@@ -72,3 +72,24 @@ function kindName(kind: Category.KindsEnum): string {
       return $localize`:kind of invoice:invoice correction`;
   }
 }
+
+/**
+ * The colour of a category's tag, by the side of the books it is on: money coming in green, going out orange, assets
+ * blue; the rest neutral. A hint only: the tag always says the category in words.
+ */
+export function categoryTone(category: string): string {
+  switch (category) {
+    case 'REVENUE':
+    case 'PREPAYMENT_RECEIVED':
+      return 'border-success-line bg-success-surface text-success-ink';
+    case 'EXPENSE':
+    case 'PREPAYMENT_MADE':
+      return 'border-attention-line bg-attention-surface text-attention-ink';
+    case 'FIXED_ASSET':
+      return 'border-info-line bg-info-surface text-info-ink';
+    case 'NOT_FOR_POSITIONS':
+      return 'border-subtle bg-surface text-muted';
+    default:
+      return 'border-line bg-ground text-ink';
+  }
+}
