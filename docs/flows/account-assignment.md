@@ -7,7 +7,7 @@ How the positions of a recorded invoice get their accounts: the second pipeline 
 ```mermaid
 flowchart TD
     judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|the reading has doubts,<br/>or the invoice is checked| none([No run])
-    judged -->|its last run had the same kind,<br/>positions, counterparty and tax case| none
+    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case and place of its sender| none
     judged --> queued[Run queued<br/>in the invoice's transaction]
     queued --> step1
     subgraph steps ["Steps, each tried up to 3 times"]
@@ -23,7 +23,7 @@ flowchart TD
         step6["6 · key v1<br/>Sets each position's booking key by rule, from the tax case, where the sender is, the rate and the account"]:::code
         step5 --> step6
     end
-    step6 --> done([Run done<br/>each position still as it was taken gets its account,<br/>unless the invoice is checked meanwhile,<br/>with the audit entry invoice.accounts_assigned])
+    step6 --> done([Run done<br/>each position still as it was taken gets its account<br/>and booking key, unless the invoice is checked meanwhile,<br/>with the audit entry invoice.accounts_assigned])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
     steps -.->|the document is put in the trash, the invoice is checked or gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
     queued -.->|the same| cancelled

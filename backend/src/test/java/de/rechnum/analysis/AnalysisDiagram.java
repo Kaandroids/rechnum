@@ -140,14 +140,15 @@ final class AnalysisDiagram {
     private static void accountsFrame(StringBuilder page, List<AnalysisStep> steps) {
         page.append(
                 "    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|the reading has doubts,<br/>or the invoice is checked| none([No run])\n");
-        page.append("    judged -->|its last run had the same kind,<br/>positions, counterparty and tax case| none\n");
+        page.append(
+                "    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case and place of its sender| none\n");
         page.append("    judged --> queued[Run queued<br/>in the invoice's transaction]\n");
         page.append("    queued --> ").append(node(1)).append('\n');
         subgraph(page, steps);
         page.append("    ")
                 .append(node(steps.size()))
                 .append(
-                        " --> done([Run done<br/>each position still as it was taken gets its account,<br/>unless the invoice is checked meanwhile,<br/>with the audit entry invoice.accounts_assigned])\n");
+                        " --> done([Run done<br/>each position still as it was taken gets its account<br/>and booking key, unless the invoice is checked meanwhile,<br/>with the audit entry invoice.accounts_assigned])\n");
         page.append(
                 "    steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])\n");
         page.append(
