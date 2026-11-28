@@ -9,6 +9,7 @@ import {
   Injector,
   input,
   linkedSignal,
+  output,
   signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -29,88 +30,76 @@ import { saveFailure } from './save-failure';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section
-      aria-labelledby="tax-ids-heading"
-      class="flex flex-col rounded-lg border border-subtle bg-surface"
+    <form
+      id="tax-ids"
+      class="flex flex-col gap-5"
+      novalidate
+      (submit)="$event.preventDefault(); save()"
     >
-      <div class="flex flex-col gap-1 border-b border-subtle px-5 py-4 sm:px-6">
-        <h2 id="tax-ids-heading" class="font-display text-xl font-extrabold" i18n>Tax ids</h2>
-        <p class="max-w-2xl text-sm text-muted" i18n>
-          Your company's tax numbers, as they stand on invoices to you. From them rechnum will tell
-          whether an invoice is addressed to your company.
-        </p>
-      </div>
-      <form
-        id="tax-ids"
-        class="flex flex-col gap-5 px-5 py-5 sm:px-6"
-        (submit)="$event.preventDefault(); save()"
-      >
-        <div class="grid gap-5 sm:grid-cols-2 sm:gap-7">
-          @if (canEdit()) {
-            <ui-form-field label="VAT id" i18n-label [error]="vatIdError()">
-              <input
-                uiInput
-                data-field="vat-id"
-                class="max-w-80"
-                maxlength="20"
-                autocomplete="off"
-                placeholder="For example DE123456788"
-                i18n-placeholder
-                [value]="vatId()"
-                (input)="vatId.set($any($event.target).value); saved.set(false)"
-              />
-            </ui-form-field>
-            <ui-form-field label="Tax number" i18n-label [error]="taxNumberError()">
-              <input
-                uiInput
-                data-field="tax-number"
-                class="max-w-80"
-                maxlength="40"
-                autocomplete="off"
-                placeholder="For example 37/123/45678"
-                i18n-placeholder
-                [value]="taxNumber()"
-                (input)="taxNumber.set($any($event.target).value); saved.set(false)"
-              />
-            </ui-form-field>
-          } @else {
-            <div class="flex flex-col gap-1">
-              <span class="font-bold" i18n>VAT id</span>
-              <span class="text-sm font-bold break-words">{{ shown(taxIds().vatId) }}</span>
-            </div>
-            <div class="flex flex-col gap-1">
-              <span class="font-bold" i18n>Tax number</span>
-              <span class="text-sm font-bold break-words">{{ shown(taxIds().taxNumber) }}</span>
-            </div>
-          }
-        </div>
-        <!-- Here, not by Save: it stays when a refusal turns the page read-only. -->
-        @if (failure(); as message) {
-          <ui-alert id="tax-ids-failure" tabindex="-1">{{ message }}</ui-alert>
+      <p class="max-w-2xl text-sm text-muted" i18n>
+        Your company's tax numbers, as they stand on invoices to you. From them rechnum will tell
+        whether an invoice is addressed to your company.
+      </p>
+      <div class="grid gap-5 sm:grid-cols-2 sm:gap-7">
+        @if (canEdit()) {
+          <ui-form-field label="VAT id" i18n-label [error]="vatIdError()">
+            <input
+              uiInput
+              data-field="vat-id"
+              class="max-w-80"
+              maxlength="20"
+              autocomplete="off"
+              placeholder="For example DE123456788"
+              i18n-placeholder
+              [value]="vatId()"
+              (input)="vatId.set($any($event.target).value); saved.set(false)"
+              (blur)="vatIdLeft.set(true)"
+            />
+          </ui-form-field>
+          <ui-form-field label="Tax number" i18n-label [error]="taxNumberError()">
+            <input
+              uiInput
+              data-field="tax-number"
+              class="max-w-80"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="For example 37/123/45678"
+              i18n-placeholder
+              [value]="taxNumber()"
+              (input)="taxNumber.set($any($event.target).value); saved.set(false)"
+              (blur)="taxNumberLeft.set(true)"
+            />
+          </ui-form-field>
+        } @else {
+          <div class="flex flex-col gap-1">
+            <span class="font-bold" i18n>VAT id</span>
+            <span class="text-sm font-bold break-words">{{ shown(taxIds().vatId) }}</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="font-bold" i18n>Tax number</span>
+            <span class="text-sm font-bold break-words">{{ shown(taxIds().taxNumber) }}</span>
+          </div>
         }
-      </form>
+      </div>
+      <!-- Here, not by Save: it stays when a refusal turns the page read-only. -->
+      @if (failure(); as message) {
+        <ui-alert id="tax-ids-failure" tabindex="-1">{{ message }}</ui-alert>
+      }
       @if (canEdit()) {
-        <div
-          class="flex flex-wrap items-center justify-end gap-3 rounded-b-lg border-t border-subtle bg-ground px-5 py-3 sm:px-6"
-        >
+        <div class="flex flex-wrap items-center justify-end gap-3">
           <!-- There from the start, so what comes is read out. -->
           <span role="status" class="text-sm text-muted">
             @if (saved()) {
               <ng-container i18n>Saved.</ng-container>
             }
           </span>
-          <button
-            uiButton
-            type="submit"
-            form="tax-ids"
-            [attr.aria-disabled]="!canSave() || null"
-            i18n
-          >
+          <button uiButton="secondary" type="button" (click)="cancelled.emit()" i18n>Cancel</button>
+          <button uiButton type="submit" [attr.aria-disabled]="!dirty() || saving() || null" i18n>
             Save
           </button>
         </div>
       }
-    </section>
+    </form>
   `,
 })
 export class TaxIdSettings {
@@ -122,6 +111,10 @@ export class TaxIdSettings {
 
   /** As the server holds them when the page loaded. */
   readonly initial = input.required<OrganizationTaxIds>();
+  /** The tax ids as saved, after each save. */
+  readonly updated = output<OrganizationTaxIds>();
+  /** Cancel pressed: the page closes the section, asking first while something is unsaved. */
+  readonly cancelled = output();
 
   protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
   protected readonly taxIds = linkedSignal(() => this.initial());
@@ -130,42 +123,58 @@ export class TaxIdSettings {
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly failure = signal<string | null>(null);
-  // Errors show once the person tried to save, not on every keystroke, as in the sites' form.
+  // Errors show once the person left the field or tried to save, not on every keystroke.
   private readonly tried = signal(false);
+  protected readonly vatIdLeft = signal(false);
+  protected readonly taxNumberLeft = signal(false);
 
   private readonly vatIdWrong = computed(() => !germanVatId(this.vatId()));
   private readonly taxNumberWrong = computed(() => !germanTaxNumber(this.taxNumber()));
   protected readonly vatIdError = computed(() =>
-    !this.tried() || !this.vatIdWrong()
+    !(this.tried() || this.vatIdLeft()) || !this.vatIdWrong()
       ? null
       : $localize`A VAT id is not built like this; for example DE123456788.`,
   );
   protected readonly taxNumberError = computed(() =>
-    !this.tried() || !this.taxNumberWrong()
+    !(this.tried() || this.taxNumberLeft()) || !this.taxNumberWrong()
       ? null
       : $localize`A tax number has 10, 11 or 13 digits; for example 37/123/45678.`,
   );
-  private readonly unchanged = computed(
+  /** Whether what is typed differs from what is saved: leaving it then asks first. */
+  readonly dirty = computed(
     () =>
-      written(this.vatId()).toUpperCase() === (this.taxIds().vatId ?? '') &&
-      this.taxNumber().trim() === (this.taxIds().taxNumber ?? ''),
+      written(this.vatId()).toUpperCase() !== (this.taxIds().vatId ?? '') ||
+      this.taxNumber().trim() !== (this.taxIds().taxNumber ?? ''),
   );
-  protected readonly canSave = computed(
-    () => !this.unchanged() && !this.vatIdWrong() && !this.taxNumberWrong() && !this.saving(),
-  );
+
+  /** Back to what is saved: what was typed goes, and with it what was said about it. */
+  reset(): void {
+    this.vatId.set(this.taxIds().vatId ?? '');
+    this.taxNumber.set(this.taxIds().taxNumber ?? '');
+    this.forget();
+    this.saved.set(false);
+    this.failure.set(null);
+  }
+
+  // What comes next is typed afresh, its errors again once a field is left or saving is tried.
+  private forget(): void {
+    this.tried.set(false);
+    this.vatIdLeft.set(false);
+    this.taxNumberLeft.set(false);
+  }
 
   protected shown(value: string | null | undefined): string {
     return value || $localize`Not given`;
   }
 
   protected async save(): Promise<void> {
-    if (!this.canSave()) {
+    if (!this.dirty() || this.saving()) {
+      return;
+    }
+    // A wrong value is said where it is: the field with it takes focus and reads its error out.
+    if (this.vatIdWrong() || this.taxNumberWrong()) {
       this.tried.set(true);
-      if (this.vatIdWrong()) {
-        this.focus('[data-field="vat-id"]');
-      } else if (this.taxNumberWrong()) {
-        this.focus('[data-field="tax-number"]');
-      }
+      this.focus(this.vatIdWrong() ? '[data-field="vat-id"]' : '[data-field="tax-number"]');
       return;
     }
     this.saving.set(true);
@@ -182,8 +191,8 @@ export class TaxIdSettings {
       }
       this.taxIds.set(taxIds);
       this.saved.set(true);
-      // Saved: what comes next is typed afresh, its errors again once saving is tried.
-      this.tried.set(false);
+      this.forget();
+      this.updated.emit(taxIds);
     } catch (error) {
       const { message, refused } = await saveFailure(error, this.organizations, {
         [HttpStatusCode.BadRequest]: $localize`These tax ids were not accepted: a German VAT id and a German tax number.`,

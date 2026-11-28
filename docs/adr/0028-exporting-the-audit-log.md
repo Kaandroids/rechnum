@@ -1,6 +1,6 @@
 # 0028. Exporting the audit log
 
-- Status: Accepted
+- Status: Accepted (no note on the page about opening the file, by [0060](0060-no-export-warning-on-the-audit-log-page.md))
 - Date: 2026-11-15
 
 ## Context

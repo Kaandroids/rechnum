@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -127,13 +128,15 @@ describe('AuditLog', () => {
       );
   }
 
+  /** Each line as it reads: time, avatar, then the sentence with who, role and number. */
   function entries(fixture: ComponentFixture<unknown>): string[] {
     const clean = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('li')).map((item) =>
-      Array.from(item.children)
+      Array.from(item.firstElementChild?.children ?? [])
         // The details button and panel are checked on their own.
-        .filter((part) => part.tagName !== 'BUTTON' && !part.id.startsWith('details-'))
+        .filter((part) => part.tagName !== 'BUTTON')
         .flatMap((part) => (part.tagName === 'DIV' ? Array.from(part.children) : [part]))
+        .filter((part) => part.tagName !== 'BUTTON')
         .map(clean)
         .join(' | '),
     );
@@ -146,7 +149,7 @@ describe('AuditLog', () => {
 
   function days(fixture: ComponentFixture<unknown>): string[] {
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h3')).map(
-      (day) => day.textContent?.trim() ?? '',
+      (day) => day.textContent?.replace(/\s+/g, ' ').trim() ?? '',
     );
   }
 
@@ -204,12 +207,39 @@ describe('AuditLog', () => {
     });
     await settle(fixture);
 
-    expect(days(fixture)).toEqual(['Friday, November 13, 2026', 'Thursday, November 12, 2026']);
-    expect(entries(fixture)).toEqual([
-      '2:05 PM | AN | Anna Neumann changed the role of Lea Koch from Accountant to Administrator. | as Owner | Members',
-      '9:15 AM | AN | Anna Neumann invited m.schulz@muster.de. | as Owner | Invitations',
-      '10:02 AM | AN | Anna Neumann created Muster GmbH. | as Owner | Organization',
+    expect(days(fixture)).toEqual([
+      'Friday, November 13, 2026 · 2 entries',
+      'Thursday, November 12, 2026 · 1 entry',
     ]);
+    expect(entries(fixture)).toEqual([
+      '2:05 PM | AN | Anna Neumann changed the role of Lea Koch from Accountant to Administrator. · Owner · no. 3',
+      '9:15 AM | AN | Anna Neumann invited m.schulz@muster.de. · Owner · no. 2',
+      '10:02 AM | AN | Anna Neumann created Muster GmbH. · Owner · no. 1',
+    ]);
+  });
+
+  // At 320 px the meta wraps rather than being cut off; only an entry's number stays together.
+  it('lets the role and number after a sentence wrap, keeping the number together', async () => {
+    const { fixture, http } = await render();
+    const upload = (position: number) =>
+      entry(position, '2026-11-28T12:39:00Z', 'document.uploaded', {
+        targetId: `doc-${position}`,
+        newValue: { fileName: `${position}.pdf` },
+      });
+    list(http).flush({
+      entries: [entry(3, '2026-11-28T13:00:00Z', 'member.left'), upload(2), upload(1)],
+      next: null,
+    });
+    await settle(fixture);
+
+    const metas = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('li p > span.text-muted'),
+    );
+    expect(metas.map((meta) => meta.textContent?.trim())).toEqual([
+      '· Owner · no.\u00A03',
+      '· Owner · no.\u00A01–2',
+    ]);
+    metas.forEach((meta) => expect(meta.className).not.toContain('whitespace-nowrap'));
   });
 
   it('says what happened to an invitation, and names an action this client does not know as recorded', async () => {
@@ -230,11 +260,11 @@ describe('AuditLog', () => {
     await settle(fixture);
 
     expect(entries(fixture)).toEqual([
-      '4:00 PM | AN | Anna Neumann renewed the invitation for m.schulz@muster.de. | as Owner | Invitations',
-      '3:00 PM | AN | Anna Neumann sent the invitation to m.schulz@muster.de again. | as Owner | Invitations',
-      '2:00 PM | AN | Anna Neumann left the organization. | as Owner | Members',
+      '4:00 PM | AN | Anna Neumann renewed the invitation for m.schulz@muster.de. · Owner · no. 4',
+      '3:00 PM | AN | Anna Neumann sent the invitation to m.schulz@muster.de again. · Owner · no. 3',
+      '2:00 PM | AN | Anna Neumann left the organization. · Owner · no. 2',
       // Shown by its name rather than hidden: the log keeps every entry (GoBD).
-      '1:00 PM | AN | Anna Neumann example.future | as Owner | example',
+      '1:00 PM | AN | Anna Neumann example.future · Owner · no. 1',
     ]);
   });
 
@@ -260,10 +290,308 @@ describe('AuditLog', () => {
     await settle(fixture);
 
     expect(entries(fixture)).toEqual([
-      '9:15 AM | ? | extern@steuer-beispiel.de declined the invitation. | invited person, without an account | Invitations',
-      '4:30 PM | ? | A deleted account removed a deleted account. | as Administrator | Members',
+      '9:15 AM | ? | extern@steuer-beispiel.de declined the invitation. · invited person, without an account · no. 2',
+      '4:30 PM | ? | A deleted account removed a deleted account. · Administrator · no. 1',
     ]);
     expect(text(fixture)).not.toContain('Anna');
+  });
+
+  // Design canvas "Protokoll", options A and A: sentences with what they are about, rechnum as
+  // itself, and a batch of documents as one line.
+  describe('documents and invoices', () => {
+    const KAISER = {
+      invoiceId: 'inv-1',
+      documentId: 'doc-1',
+      sender: 'Kaiser Bürobedarf GmbH',
+      number: 'RE-2026-11-4711',
+      fileName: 'RE-2026-11-4711.pdf',
+    };
+    const SYSTEM = { actor: undefined, actorRole: null };
+
+    it('says what happened to which invoice, with rechnum as who did it by itself', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(9, '2026-11-28T13:20:00Z', 'invoice.check_withdrawn', { about: KAISER }),
+          entry(8, '2026-11-28T13:15:00Z', 'invoice.checked', { about: KAISER }),
+          entry(7, '2026-11-28T13:08:00Z', 'invoice.account_chosen', {
+            about: KAISER,
+            oldValue: { '2': { account: '4930', bookingKey: null }, '0': { account: '4930' } },
+            newValue: { '2': { account: '4930', bookingKey: '401' }, '0': { account: '4930' } },
+          }),
+          entry(6, '2026-11-28T13:05:00Z', 'invoice.account_chosen', {
+            about: KAISER,
+            oldValue: { '0': { account: '4930' } },
+            newValue: { '0': { account: '3400' } },
+          }),
+          entry(5, '2026-11-28T13:00:00Z', 'invoice.values_changed', {
+            about: KAISER,
+            newValue: { changed: ['positions[3].quantity'], reason: 'WRONGLY_READ' },
+          }),
+          entry(4, '2026-11-28T12:55:00Z', 'invoice.values_changed', {
+            about: undefined,
+            newValue: { changed: ['identity.invoiceDate', 'sender.name'] },
+          }),
+          entry(3, '2026-11-28T12:40:00Z', 'invoice.accounts_assigned', {
+            ...SYSTEM,
+            about: KAISER,
+          }),
+          entry(2, '2026-11-28T12:39:00Z', 'invoice.created', { ...SYSTEM, about: KAISER }),
+          entry(1, '2026-11-28T12:38:00Z', 'document.deleted', {
+            about: undefined,
+            newValue: { fileName: 'Alt.pdf', size: 2048, sha256: 'b'.repeat(64) },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      expect(entries(fixture)).toEqual([
+        '1:20 PM | AN | Anna Neumann took back the check of the invoice Kaiser Bürobedarf GmbH · RE-2026-11-4711. · Owner · no. 9',
+        '1:15 PM | AN | Anna Neumann marked the invoice Kaiser Bürobedarf GmbH · RE-2026-11-4711 as checked. · Owner · no. 8',
+        '1:08 PM | AN | Anna Neumann chose the booking key of position 3 of Kaiser Bürobedarf GmbH · RE-2026-11-4711. · Owner · no. 7',
+        '1:05 PM | AN | Anna Neumann chose the account of position 1 of Kaiser Bürobedarf GmbH · RE-2026-11-4711. · Owner · no. 6',
+        '1:00 PM | AN | Anna Neumann changed Position 4 · Quantity of the invoice Kaiser Bürobedarf GmbH · RE-2026-11-4711. · Owner · no. 5',
+        // Gone with its document: no name to show, and none kept in the log (GDPR).
+        '12:55 PM | AN | Anna Neumann changed 2 values of the invoice (deleted since). · Owner · no. 4',
+        '12:40 PM |  | rechnum assigned accounts to the positions of Kaiser Bürobedarf GmbH · RE-2026-11-4711. · automatically · no. 3',
+        '12:39 PM |  | rechnum made the invoice Kaiser Bürobedarf GmbH · RE-2026-11-4711. · automatically · no. 2',
+        // The file name the entry kept, after the document was deleted for good (GoBD).
+        '12:38 PM | AN | Anna Neumann deleted “Alt.pdf” for good. · Owner · no. 1',
+      ]);
+      const element = fixture.nativeElement as HTMLElement;
+      // What it is about stands out; so do the rare steps with consequences.
+      expect(element.querySelector('#sentence-9 .font-bold')?.textContent).toBe(
+        'Kaiser Bürobedarf GmbH · RE-2026-11-4711',
+      );
+      expect(
+        element.querySelector('#sentence-6 .font-bold')?.previousSibling?.textContent?.trim(),
+      ).toBe('chose the account of position 1 of');
+      expect(element.querySelector('#entry-9')!.className).toContain('shadow-');
+      expect(element.querySelector('#entry-8')!.className).not.toContain('shadow-');
+      expect(text(fixture)).not.toContain('Someone without an account');
+    });
+
+    it('shows documents one person uploaded together as one line, entry by entry on request', async () => {
+      const { fixture, http } = await render();
+      const upload = (position: number, name: string) =>
+        entry(position, '2026-11-28T12:39:00Z', 'document.uploaded', {
+          targetId: `doc-${position}`,
+          newValue: { fileName: name },
+          about: { documentId: `doc-${position}`, fileName: name },
+        });
+      const of = (document: string) => ({ ...SYSTEM, about: { ...KAISER, documentId: document } });
+      list(http).flush({
+        entries: [
+          entry(7, '2026-11-28T12:41:00Z', 'invoice.accounts_assigned', of('doc-1')),
+          entry(6, '2026-11-28T12:40:00Z', 'invoice.created', of('doc-2')),
+          entry(5, '2026-11-28T12:40:00Z', 'invoice.created', of('doc-1')),
+          entry(4, '2026-11-28T12:39:00Z', 'document.analysed', {
+            ...of('doc-2'),
+            targetId: 'doc-2',
+          }),
+          entry(3, '2026-11-28T12:39:00Z', 'document.analysed', {
+            ...of('doc-1'),
+            targetId: 'doc-1',
+          }),
+          upload(2, 'a.pdf'),
+          upload(1, 'b.pdf'),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      expect(entries(fixture)).toEqual([
+        '12:39 PM | AN | Anna Neumann uploaded 2 documents. · Owner · no. 1–7 | rechnum · 2 read · 2 invoices made · accounts assigned for 1',
+      ]);
+      const toggle = findButton(fixture, 'Show the 7 entries one by one')!;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      // It controls the single entries only while they are there.
+      expect(toggle.hasAttribute('aria-controls')).toBe(false);
+
+      toggle.click();
+      await settle(fixture);
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(
+        globalThis.document.getElementById(toggle.getAttribute('aria-controls')!)?.tagName,
+      ).toBe('OL');
+      expect(entries(fixture).length).toBe(8);
+      expect(entries(fixture)[7]).toBe(
+        '12:39 PM | AN | Anna Neumann uploaded “b.pdf”. · Owner · no. 1',
+      );
+
+      clickButton(fixture, 'Hide the single entries');
+      await settle(fixture);
+      expect(entries(fixture).length).toBe(1);
+    });
+
+    // Filtered by a person, rechnum's own steps are not in the list: the line says nothing of them.
+    it('says nothing of rechnum in a bundle without its steps', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [2, 1].map((position) =>
+          entry(position, '2026-11-28T12:39:00Z', 'document.uploaded', {
+            targetId: `doc-${position}`,
+            newValue: { fileName: `${position}.pdf` },
+          }),
+        ),
+        next: null,
+      });
+      await settle(fixture);
+
+      expect(entries(fixture)).toEqual([
+        '12:39 PM | AN | Anna Neumann uploaded 2 documents. · Owner · no. 1–2',
+      ]);
+      expect(text(fixture)).not.toContain('rechnum');
+    });
+
+    // A single upload, or one among other steps, stays a line of its own.
+    it('keeps a single upload as its own line', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(2, '2026-11-28T12:40:00Z', 'document.analysed', {
+            ...SYSTEM,
+            about: { documentId: 'doc-1', fileName: 'a.pdf' },
+          }),
+          entry(1, '2026-11-28T12:39:00Z', 'document.uploaded', {
+            newValue: { fileName: 'a.pdf', duplicateOf: 'doc-0' },
+            about: { documentId: 'doc-1', fileName: 'a.pdf' },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      expect(entries(fixture)).toEqual([
+        '12:40 PM |  | rechnum read “a.pdf”. · automatically · no. 2',
+        '12:39 PM | AN | Anna Neumann uploaded “a.pdf”, possibly a copy of an earlier upload. · Owner · no. 1',
+      ]);
+    });
+
+    it('says what changed in plain words, that the values are with the invoice, and opens it', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(5, '2026-11-28T13:00:00Z', 'invoice.values_changed', {
+            about: KAISER,
+            oldValue: { status: 'ACTION_NEEDED' },
+            newValue: {
+              status: 'ANALYSED',
+              changed: ['positions[3].quantity'],
+              reason: 'WRONGLY_READ',
+              reasonTextHash: null,
+            },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('button[aria-describedby="sentence-5"]')!
+        .click();
+      await settle(fixture);
+
+      const panel = (fixture.nativeElement as HTMLElement).querySelector('#details-5')!;
+      // The chevron turns, unless motion is reduced.
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          'button[aria-describedby="sentence-5"] ui-icon',
+        )!.className,
+      ).toContain('motion-reduce:transition-none');
+      expect(
+        Array.from(panel.querySelectorAll('ul li')).map((item) => item.textContent?.trim()),
+      ).toEqual([
+        'Changed: Position 4 · Quantity',
+        'Reason: Wrongly read',
+        'Status of the invoice: Action needed → To check',
+      ]);
+      // No table of internal fields: what was stored only on request.
+      expect(panel.querySelector('table')).toBeNull();
+      expect(panel.textContent).toContain('The values themselves are not in the audit log');
+      expect(panel.querySelector('details pre')?.textContent).toContain('"reasonTextHash": null');
+
+      clickButton(fixture, 'See the values and their history at the invoice');
+      await settle(fixture);
+      expect(globalThis.document.querySelector('app-invoice-window')).not.toBeNull();
+      TestBed.inject(Dialog).closeAll();
+    });
+
+    it('names the positions whose account or key was chosen, and offers no invoice that is gone', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(2, '2026-11-28T13:08:00Z', 'invoice.account_chosen', {
+            about: undefined,
+            oldValue: { '2': { account: '4930', bookingKey: null }, '0': { account: '4930' } },
+            newValue: { '2': { account: '3400', bookingKey: '401' }, '0': { account: '4930' } },
+          }),
+          entry(1, '2026-11-28T12:39:00Z', 'document.uploaded', {
+            newValue: { fileName: 'a.pdf', size: 2048, sha256: 'c'.repeat(64) },
+          }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('button[aria-describedby="sentence-2"]')!
+        .click();
+      await settle(fixture);
+      const element = fixture.nativeElement as HTMLElement;
+      expect(
+        Array.from(element.querySelectorAll('#details-2 ul li')).map((item) =>
+          item.textContent?.trim(),
+        ),
+      ).toEqual(['Position 3: account 4930 → 3400, booking key none → 401']);
+      expect(
+        findButton(fixture, 'See the values and their history at the invoice'),
+      ).toBeUndefined();
+      // An account is in the log as it is: no note that it is kept elsewhere.
+      expect(element.querySelector('#details-2')!.textContent).not.toContain(
+        'not in the audit log',
+      );
+
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('button[aria-describedby="sentence-1"]')!
+        .click();
+      await settle(fixture);
+      expect(
+        Array.from(element.querySelectorAll('#details-1 ul li')).map((item) =>
+          item.textContent?.trim(),
+        ),
+      ).toEqual(['File: a.pdf', 'Size: 2 KB', `Checksum of the file (SHA-256): ${'c'.repeat(64)}`]);
+      // A document entry is not about an invoice's values.
+      expect(element.querySelector('#details-1')!.textContent).not.toContain(
+        'not in the audit log',
+      );
+    });
+  });
+
+  it('opens the invoice an account was chosen for, and closes it with the page', async () => {
+    const { fixture, http } = await render();
+    list(http).flush({
+      entries: [
+        entry(1, '2026-11-28T13:08:00Z', 'invoice.account_chosen', {
+          about: { invoiceId: 'inv-1', documentId: 'doc-1', number: 'RE-1', sender: 'Kaiser' },
+          oldValue: { '0': { account: '4930' } },
+          newValue: { '0': { account: '3400' } },
+        }),
+      ],
+      next: null,
+    });
+    await settle(fixture);
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('button[aria-describedby="sentence-1"]')!
+      .click();
+    await settle(fixture);
+
+    clickButton(fixture, 'Open the invoice');
+    await settle(fixture);
+    expect(globalThis.document.querySelector('app-invoice-window')).not.toBeNull();
+    // The window goes with the page, so no invoice of another organization stays on screen.
+    fixture.destroy();
+    await settle();
+    expect(globalThis.document.querySelector('app-invoice-window')).toBeNull();
   });
 
   describe('details', () => {
@@ -317,9 +645,19 @@ describe('AuditLog', () => {
       expect(shown.button.getAttribute('aria-expanded')).toBe('true');
       expect(shown.button.getAttribute('aria-controls')).toBe('details-6');
       expect(shown.rows).toEqual([['Role', 'Accountant', 'Administrator']]);
-      expect(shown.panel?.textContent?.replace(/\s+/g, ' ')).toContain(
-        `Entry no. 6 · Friday, November 13, 2026, 2:05:00 PM GMT+00:00 · Checksum ${'3f9a'.padEnd(64, '0')}`,
-      );
+      // Each term with its value, as a screen reader reads the list.
+      expect(
+        Array.from(shown.panel?.querySelectorAll('dt, dd') ?? []).map((cell) =>
+          cell.textContent?.replace(/\s+/g, ' ').trim(),
+        ),
+      ).toEqual([
+        'Entry',
+        'no. 6',
+        'Time',
+        'Friday, November 13, 2026, 2:05:00 PM GMT+00:00',
+        'Checksum',
+        '3f9a'.padEnd(64, '0'),
+      ]);
 
       shown.button.click();
       await settle(fixture);
@@ -646,14 +984,14 @@ describe('AuditLog', () => {
       clickButton(fixture, 'Members');
       await settle(fixture);
       const byArea = list(http);
-      expect(param(byArea, 'area')).toBe('member');
+      expect(param(byArea, 'area')).toBe('member,invitation');
       expect(findButton(fixture, 'Members')!.getAttribute('aria-pressed')).toBe('true');
       byArea.flush({ entries: [], next: null });
 
       await choose(fixture, 'Person', 'Lea Koch');
       const byPerson = list(http);
       expect(param(byPerson, 'actor')).toBe('user-3');
-      expect(param(byPerson, 'area')).toBe('member');
+      expect(param(byPerson, 'area')).toBe('member,invitation');
       byPerson.flush({ entries: [], next: null });
 
       await choose(fixture, 'Period', 'Any time');
@@ -763,7 +1101,7 @@ describe('AuditLog', () => {
     const { fixture, http } = await render();
     const stale = list(http);
 
-    clickButton(fixture, 'Invitations');
+    clickButton(fixture, 'Settings');
     await settle(fixture);
     const current = list(http);
     current.flush({
@@ -821,6 +1159,34 @@ describe('AuditLog', () => {
     expect(document.activeElement?.id).toBe('entries-empty');
   });
 
+  // Folded into a bundle, an entry has no line of its own: focus goes to the bundle's.
+  it('moves focus to the bundle that holds the entry, which stays unfolded as older ones join it', async () => {
+    const { fixture, http } = await render();
+    const upload = (position: number, time: string) =>
+      entry(position, `2026-11-28T${time}:00Z`, 'document.uploaded', {
+        targetId: `doc-${position}`,
+        newValue: { fileName: `${position}.pdf` },
+      });
+    list(http).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle(fixture);
+    clickButton(fixture, 'Try again');
+    await settle(fixture);
+    list(http).flush({ entries: [upload(4, '12:40'), upload(3, '12:39')], next: 3 });
+    await settle(fixture);
+    expect(document.activeElement?.id).toBe('bundle-4');
+
+    clickButton(fixture, 'Show the 2 entries one by one');
+    await settle(fixture);
+    clickButton(fixture, 'Load older entries');
+    await settle(fixture);
+    list(http).flush({ entries: [upload(2, '12:38'), upload(1, '12:37')], next: null });
+    await settle(fixture);
+
+    expect(document.activeElement?.id).toBe('bundle-4');
+    expect(findButton(fixture, 'Hide the single entries')).toBeDefined();
+    expect(entries(fixture)).toHaveLength(5);
+  });
+
   // Demoted meanwhile: the permissions are loaded again, so the navigation leaves the page out too.
   it('says so when the user may no longer read the log, after loading the permissions again', async () => {
     const { fixture, http } = await render();
@@ -845,7 +1211,7 @@ describe('AuditLog', () => {
 
     http.expectNone((request) => request.url.startsWith(LIST));
     expect(text(fixture)).toContain('Only owners and administrators read the audit log.');
-    expect(text(fixture)).not.toContain('Check now');
+    expect(text(fixture)).not.toContain('Check the chain');
   });
 
   it('says what a filter brought, for those who cannot see the list change', async () => {
@@ -910,7 +1276,7 @@ describe('AuditLog', () => {
     await settle(fixture);
     const older = list(http);
 
-    clickButton(fixture, 'Invitations');
+    clickButton(fixture, 'Settings');
     await settle(fixture);
     list(http).flush({
       entries: [
@@ -934,7 +1300,7 @@ describe('AuditLog', () => {
       http.expectNone(`${LIST}/check`);
       expect(text(fixture)).toContain('Check whether every entry still matches its checksum');
 
-      clickButton(fixture, 'Check now');
+      clickButton(fixture, 'Check the chain');
       await settle(fixture);
       expect(text(fixture)).toContain('Checking the entries…');
       http.expectOne(`${LIST}/check`).flush({
@@ -955,7 +1321,7 @@ describe('AuditLog', () => {
       const { fixture, http } = await render();
       list(http).flush({ entries: [], next: null });
 
-      clickButton(fixture, 'Check now');
+      clickButton(fixture, 'Check the chain');
       await settle(fixture);
       http.expectOne(`${LIST}/check`).flush({
         checkedAt: '2026-11-13T14:10:00Z',
@@ -973,7 +1339,7 @@ describe('AuditLog', () => {
       const { fixture, http } = await render();
       list(http).flush({ entries: [], next: null });
 
-      clickButton(fixture, 'Check now');
+      clickButton(fixture, 'Check the chain');
       await settle(fixture);
       http.expectOne(`${LIST}/check`).flush({
         checkedAt: '2026-11-13T14:10:00Z',
@@ -989,7 +1355,7 @@ describe('AuditLog', () => {
       const { fixture, http } = await render();
       list(http).flush({ entries: [], next: null });
 
-      clickButton(fixture, 'Check now');
+      clickButton(fixture, 'Check the chain');
       await settle(fixture);
       http
         .expectOne(`${LIST}/check`)
@@ -1021,7 +1387,7 @@ describe('AuditLog', () => {
     it('exports with the filters shown, under the name the backend gives, then shows its entry', async () => {
       const { fixture, http } = await render();
       list(http).flush({ entries: [], next: null });
-      clickButton(fixture, 'Invitations');
+      clickButton(fixture, 'Settings');
       await settle(fixture);
       list(http).flush({ entries: [], next: null });
 
@@ -1029,7 +1395,7 @@ describe('AuditLog', () => {
       await settle(fixture);
       const exported = http.expectOne((request) => request.url === `${LIST}/export`);
       expect(exported.request.method).toBe('POST');
-      expect(param(exported, 'area')).toBe('invitation');
+      expect(param(exported, 'area')).toBe('organization,analysis,audit_log');
       expect(param(exported, 'from') !== null).toBe(true);
       exported.flush(new Blob(['id,tenant_id\r\n']), {
         headers: {
@@ -1040,7 +1406,7 @@ describe('AuditLog', () => {
 
       expect(links.map((link) => link.download)).toEqual(['audit-log-2026-11-16-up-to-42.csv']);
       const newest = list(http);
-      expect(param(newest, 'area')).toBe('invitation');
+      expect(param(newest, 'area')).toBe('organization,analysis,audit_log');
       expect(param(newest, 'before')).toBeNull();
     });
 
@@ -1076,9 +1442,9 @@ describe('AuditLog', () => {
       await settle(fixture);
 
       expect(entries(fixture).map((shown) => shown.split(' | ')[2])).toEqual([
-        'Anna Neumann exported the audit log.',
-        'Anna Neumann left the organization.',
-        'Anna Neumann created Muster GmbH.',
+        'Anna Neumann exported the audit log. · Owner · no. 3',
+        'Anna Neumann left the organization. · Owner · no. 2',
+        'Anna Neumann created Muster GmbH. · Owner · no. 1',
       ]);
     });
 

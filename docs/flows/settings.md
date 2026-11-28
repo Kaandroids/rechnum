@@ -1,12 +1,12 @@
 # Settings
 
-What holds for an organization, on one page (`/settings`): the thresholds the analysis judges invoices by (#386), the tax ids (#442), the chart of accounts and the lines of business (#445) and the sites (#442). Every member reads them (`VIEW_ORGANIZATION`); owners and admins change them (`UPDATE_ORGANIZATION`). The page loads them together and shows all of them or says it could not; each section saves on its own. Every change writes an audit entry in its transaction (ADR 0016); the same values again are no change and write nothing.
+What holds for an organization, on one page (`/settings`): the thresholds the analysis judges invoices by (#386), the tax ids (#442), the lines of business (#445) and the sites (#442). The chart of accounts in use is shown and chosen on the charts page (`/charts`, through `PUT /settings/chart`; see [Charts of accounts](#charts-of-accounts)). Every member reads them (`VIEW_ORGANIZATION`); owners and admins change them (`UPDATE_ORGANIZATION`). The page loads them together and shows all of them or says it could not; each section saves on its own. One section is open at a time: before unsaved changes of a topic are lost, on opening another topic, on Cancel and on leaving the page, the page asks whether to discard them. Every change writes an audit entry in its transaction (ADR 0016); the same values again are no change and write nothing.
 
 | Section | Endpoints under `/api/organizations/current/settings` | Audit entries |
 |---------|--------------------------------------------------------|---------------|
 | Thresholds | `GET /thresholds`, `PUT /thresholds` | `analysis.thresholds_changed` (both values before and after) |
 | Tax ids | `GET /tax-ids`, `PUT /tax-ids` (a German VAT id with its check digit, a tax number with the digits of a German one; blank is none) | `organization.tax_ids_changed` |
-| Chart of accounts in use | `GET /chart`, `PUT /chart` (a standard, SKR 03 only until rechnum has a standard SKR 04, or one of the organization's copies; SKR 03 until another is chosen; ADR 0055, 0058) | `organization.chart_changed` |
+| Chart of accounts in use (shown and chosen on the charts page) | `GET /chart`, `PUT /chart` (a standard, SKR 03 only until rechnum has a standard SKR 04, or one of the organization's copies; SKR 03 until another is chosen; ADR 0055, 0058) | `organization.chart_changed` |
 | Lines of business | `GET /lines-of-business`, `PUT /lines-of-business` (from rechnum's list by code or in own words of up to 80 characters, each once whatever the case, at most 30; with any, one is the main: the one named, else the first) | `organization.lines_of_business_changed` |
 | Sites | `GET /sites`, `POST /sites`, `PUT /sites/{id}`, `POST /sites/{id}/head-office`, `DELETE /sites/{id}` | `organization.site_added`, `site_changed`, `site_removed`, `head_office_changed` |
 
@@ -50,7 +50,7 @@ sequenceDiagram
 
 ## Charts of accounts
 
-rechnum's standards are used as they are and never changed; an organization copies a standard, or one of its copies, into copies with names of their own and adapts those (ADR 0055, #456). A copy keeps only what differs from its standard (changed accounts, own accounts, accounts not used); every other account is the standard's and follows a new version of it. Every member reads the charts on the page "Kontenrahmen" (`/charts`, #457); owners and admins copy, rename and delete copies and change their accounts, under `/api/organizations/current/charts`. The settings page shows only the chart in use and leads there:
+rechnum's standards are used as they are and never changed; an organization copies a standard, or one of its copies, into copies with names of their own and adapts those (ADR 0055, #456). A copy keeps only what differs from its standard (changed accounts, own accounts, accounts not used); every other account is the standard's and follows a new version of it. Every member reads the charts on the page "Kontenrahmen" (`/charts`, #457); owners and admins copy, rename and delete copies and change their accounts, under `/api/organizations/current/charts`. The charts page also shows the chart in use, and owners and admins choose it there (`PUT /api/organizations/current/settings/chart`):
 
 | What | Endpoints | Audit entries |
 |------|-----------|---------------|

@@ -12,7 +12,7 @@ import {
   refund,
   TAX_NOTES,
 } from './invoice-amounts';
-import { positionsGroup } from './invoice-positions';
+import { partLabel, positionsGroup } from './invoice-positions';
 import type { Chart, RowAccount } from './position-accounts';
 import { calendarDay, kindLabel } from './invoice-format';
 
@@ -622,4 +622,53 @@ export function doubtText(code: string, invoice: InvoiceDetail, locale: string):
       // A reason the app does not know yet still says that the value is to be checked.
       return $localize`Please check this value.`;
   }
+}
+
+/**
+ * A field of an invoice as the window names it, such as "Identity · Invoice number" or "Position 4 ·
+ * Quantity", for where only the field is known, as in the audit log. A field the window does not
+ * show keeps its own name.
+ */
+export function fieldName(field: string, locale: string): string {
+  const key = `${locale} ${field}`;
+  let name = FIELD_NAMES.get(key);
+  if (name === undefined) {
+    name = nameOf(field, locale);
+    FIELD_NAMES.set(key, name);
+  }
+  return name;
+}
+
+// Each name built once per locale and field: building it lays out all of the window's groups.
+const FIELD_NAMES = new Map<string, string>();
+
+function nameOf(field: string, locale: string): string {
+  const position = /^positions\[(\d+)]\.(\w+)$/.exec(field);
+  if (position) {
+    return `${$localize`Position ${Number(position[1]) + 1}:number:`} · ${partLabel(position[2])}`;
+  }
+  // The window's groups for an invoice with this one value: the row that shows it names it.
+  const one: InvoiceDetail = {
+    id: '',
+    documentId: '',
+    fileName: '',
+    arrivedAt: '1970-01-01T00:00:00Z',
+    status: 'ANALYSED',
+    averageConfidence: 100,
+    averageThreshold: 0,
+    minimumThreshold: 0,
+    values: [{ field, printed: '', value: '', confidence: 100, doubts: [] }],
+    changes: [],
+    computed: [],
+    accountAssignment: 'NONE',
+    accounts: [],
+    enteredByHand: false,
+  };
+  for (const group of valueGroups(one, locale)) {
+    const row = group.rows.find((each) => each.fields.includes(field));
+    if (row) {
+      return `${group.label} · ${row.label}`;
+    }
+  }
+  return field;
 }

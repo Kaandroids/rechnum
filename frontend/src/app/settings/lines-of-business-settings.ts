@@ -10,6 +10,7 @@ import {
   Injector,
   input,
   linkedSignal,
+  output,
   signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -54,79 +55,43 @@ function written(lines: Line[]): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section
-      aria-labelledby="lines-heading"
-      class="flex flex-col rounded-lg border border-subtle bg-surface"
-    >
-      <div class="flex flex-col gap-1 border-b border-subtle px-5 py-4 sm:px-6">
-        <h2 id="lines-heading" class="font-display text-xl font-extrabold" i18n>
-          Lines of business
-        </h2>
-        <p class="max-w-2xl text-sm text-muted" i18n>
-          What your company earns its money with. The analysis needs it to assign invoices to the
-          right account (SKR 03 or 04). Choose all that apply.
-        </p>
-      </div>
-      <div class="flex flex-col gap-5 px-5 py-5 sm:px-6">
-        @if (canEdit()) {
-          <div role="group" aria-labelledby="lines-heading" class="flex flex-wrap gap-2">
-            @for (code of codes; track code) {
-              <button
-                type="button"
-                class="inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1 text-left text-sm font-semibold"
-                [class]="chipOutline"
+    <div class="flex flex-col gap-5">
+      @if (canEdit()) {
+        <!-- rechnum's list as tiles of one width in columns, so it reads as a list to choose from. -->
+        <div
+          role="group"
+          aria-labelledby="lines-heading"
+          class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          @for (code of codes; track code) {
+            <button
+              type="button"
+              class="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md border bg-surface px-3 py-2 text-left text-sm font-semibold hover:bg-ground"
+              [class]="tileOutline"
+              [class.border-line]="!chosen(code)"
+              [class.border-ink]="chosen(code)"
+              [attr.aria-pressed]="chosen(code)"
+              [attr.data-code]="code"
+              (click)="toggle(code)"
+            >
+              <!-- The box of a checkbox: empty, or filled with a tick. -->
+              <span
+                aria-hidden="true"
+                class="flex size-5 shrink-0 items-center justify-center rounded-sm border"
                 [class.border-line-strong]="!chosen(code)"
-                [class.bg-surface]="!chosen(code)"
                 [class.border-ink]="chosen(code)"
                 [class.bg-ink]="chosen(code)"
                 [class.text-white]="chosen(code)"
-                [attr.aria-pressed]="chosen(code)"
-                [attr.data-code]="code"
-                (click)="toggle(code)"
               >
                 @if (chosen(code)) {
                   <ui-icon name="check" [size]="14" />
                 }
-                {{ label(code) }}
-              </button>
-            }
-            @for (line of ownLines(); track line.own; let index = $index) {
-              <span
-                class="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-ink bg-ink py-1 pr-1 pl-3.5 text-sm font-semibold text-white"
-              >
-                <ui-icon class="shrink-0" name="check" [size]="14" />
-                <span class="wrap-anywhere">{{ line.own }}</span>
-                <button
-                  type="button"
-                  class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-night-raised"
-                  [class]="chipOutline"
-                  [attr.aria-label]="removeLabel(line.own ?? '')"
-                  [attr.data-remove]="index"
-                  (click)="remove(line, index)"
-                >
-                  <ui-icon name="close" [size]="14" />
-                </button>
               </span>
-            }
-          </div>
-          <!-- With several, one is the main: the analysis weighs it first. With one, that one is it. -->
-          @if (lines().length > 1) {
-            <ui-form-field
-              class="max-w-sm"
-              label="Main line of business"
-              i18n-label
-              hint="What your company earns most with. The analysis weighs it first."
-              i18n-hint
-            >
-              <select uiSelect data-field="main" (change)="main.set($any($event.target).value)">
-                @for (line of lines(); track key(line)) {
-                  <option [value]="key(line)" [selected]="key(line) === mainKey()">
-                    {{ name(line) }}
-                  </option>
-                }
-              </select>
-            </ui-form-field>
+              <span class="min-w-0 wrap-anywhere">{{ label(code) }}</span>
+            </button>
           }
+        </div>
+        <div class="flex flex-col gap-3 border-t border-subtle pt-5">
           <form class="flex max-w-xl flex-col gap-2" (submit)="$event.preventDefault(); addOwn()">
             <ui-form-field
               label="Other line of business"
@@ -149,35 +114,83 @@ function written(lines: Line[]): string {
               </div>
             </ui-form-field>
           </form>
-        } @else if (saved().lines.length > 0) {
-          <ul class="flex flex-wrap gap-2">
-            @for (line of saved().lines; track key(line); let index = $index) {
-              <li
-                class="inline-flex min-h-6 max-w-full items-center rounded-full border border-info-line bg-info-surface px-2.5 text-sm font-bold text-info-ink"
-              >
-                <span class="wrap-anywhere">
+          @if (ownLines().length > 0) {
+            <ul class="flex max-w-xl flex-col gap-2">
+              @for (line of ownLines(); track line.own; let index = $index) {
+                <li
+                  class="flex min-h-12 items-center gap-3 rounded-md border border-ink bg-surface py-1 pr-1 pl-3 text-sm font-semibold"
+                >
+                  <ui-icon class="shrink-0" name="check" [size]="14" />
+                  <span class="min-w-0 flex-1 wrap-anywhere">{{ line.own }}</span>
+                  <button
+                    uiButton="icon"
+                    size="small"
+                    type="button"
+                    [attr.aria-label]="removeLabel(line.own ?? '')"
+                    [attr.data-remove]="index"
+                    (click)="remove(line, index)"
+                  >
+                    <ui-icon name="close" />
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+        <!-- With several, one is the main: the analysis weighs it first. With one, that one is it. -->
+        @if (lines().length > 1) {
+          <ui-form-field
+            class="max-w-sm"
+            label="Main line of business"
+            i18n-label
+            hint="What your company earns most with. The analysis weighs it first."
+            i18n-hint
+          >
+            <select uiSelect data-field="main" (change)="main.set($any($event.target).value)">
+              @for (line of lines(); track key(line)) {
+                <option [value]="key(line)" [selected]="key(line) === mainKey()">
                   {{ name(line) }}
-                  @if (index === saved().main && saved().lines.length > 1) {
-                    · <ng-container i18n>Main line of business</ng-container>
-                  }
-                </span>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="text-sm text-muted" i18n>No line of business given yet.</p>
+                </option>
+              }
+            </select>
+          </ui-form-field>
         }
-        @if (failure(); as message) {
-          <ui-alert id="lines-failure" tabindex="-1">{{ message }}</ui-alert>
-        }
-        <!-- The field's error, said at once: focus is on the field already, so its description is not
-             read again. -->
-        <span class="sr-only" role="alert">{{ ownError() }}</span>
-      </div>
+      } @else if (saved().lines.length > 0) {
+        <ul class="flex flex-wrap gap-2">
+          @for (line of saved().lines; track key(line); let index = $index) {
+            <li
+              class="inline-flex min-h-6 max-w-full items-center rounded-full border border-info-line bg-info-surface px-2.5 text-sm font-bold text-info-ink"
+            >
+              <span class="wrap-anywhere">
+                {{ name(line) }}
+                @if (index === saved().main && saved().lines.length > 1) {
+                  · <ng-container i18n>Main line of business</ng-container>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-sm text-muted" i18n>No line of business given yet.</p>
+      }
+      @if (failure(); as message) {
+        <ui-alert id="lines-failure" tabindex="-1">{{ message }}</ui-alert>
+      }
+      <!-- The field's error, said at once: focus is on the field already, so its description is not
+           read again. -->
+      <span class="sr-only" role="alert">{{ ownError() }}</span>
       @if (canEdit()) {
-        <div
-          class="flex flex-wrap items-center justify-end gap-3 rounded-b-lg border-t border-subtle bg-ground px-5 py-3 sm:px-6"
-        >
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <!-- How many are chosen, on the left; none says what follows from that. -->
+          <span class="mr-auto text-sm text-muted" data-chosen>
+            @if (lines().length > 0) {
+              <ng-container i18n>{{ lines().length }} chosen</ng-container>
+            } @else {
+              <ng-container i18n
+                >No line of business chosen: the analysis then assigns without one.</ng-container
+              >
+            }
+          </span>
           <span role="status" class="text-sm text-muted">
             @if (justSaved()) {
               <ng-container i18n>Saved.</ng-container>
@@ -185,11 +198,7 @@ function written(lines: Line[]): string {
               <span class="sr-only">{{ announcement }}</span>
             }
           </span>
-          @if (lines().length === 0 && !justSaved()) {
-            <span class="mr-auto text-sm text-muted" i18n>
-              No line of business chosen: the analysis then assigns without one.
-            </span>
-          }
+          <button uiButton="secondary" type="button" (click)="cancelled.emit()" i18n>Cancel</button>
           <button
             id="lines-save"
             uiButton
@@ -202,7 +211,7 @@ function written(lines: Line[]): string {
           </button>
         </div>
       }
-    </section>
+    </div>
   `,
 })
 export class LinesOfBusinessSettings {
@@ -214,11 +223,15 @@ export class LinesOfBusinessSettings {
 
   /** As the server holds them when the page loaded. */
   readonly initial = input.required<LinesOfBusiness>();
+  /** The lines of business as saved, after each save. */
+  readonly updated = output<LinesOfBusiness>();
+  /** Cancel pressed: the page closes the section, asking first while something is unsaved. */
+  readonly cancelled = output();
 
   protected readonly codes = CODES;
   protected readonly key = key;
   protected readonly label = label;
-  protected readonly chipOutline = FOCUS_OUTLINE;
+  protected readonly tileOutline = FOCUS_OUTLINE;
   protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
   protected readonly saved = linkedSignal(() => this.initial());
   protected readonly lines = linkedSignal<Line[]>(() => this.saved().lines);
@@ -244,6 +257,19 @@ export class LinesOfBusinessSettings {
       this.mainKey() === mainKeyOf(this.saved()),
   );
   protected readonly canSave = computed(() => !this.unchanged() && !this.saving());
+  /** Whether something is chosen or typed that is not saved: leaving it then asks first. */
+  readonly dirty = computed(() => !this.unchanged() || this.ownDraft().trim() !== '');
+
+  /** Back to what is saved: what was chosen or typed goes, and with it what was said about it. */
+  reset(): void {
+    this.lines.set(this.saved().lines);
+    this.main.set(mainKeyOf(this.saved()));
+    this.ownDraft.set('');
+    this.ownError.set(null);
+    this.announced.set(null);
+    this.justSaved.set(false);
+    this.failure.set(null);
+  }
 
   protected chosen(code: Code): boolean {
     return this.lines().some((line) => line.code === code);
@@ -313,12 +339,10 @@ export class LinesOfBusinessSettings {
     this.changed($localize`${this.name(line)}:line: added.`);
   }
 
-  protected name(line: Line): string {
-    return line.code ? label(line.code) : (line.own ?? '');
-  }
+  protected readonly name = lineName;
 
   protected removeLabel(own: string): string {
-    return $localize`Remove: ${own}:line:`;
+    return $localize`Remove ${own}:line:`;
   }
 
   protected async save(): Promise<void> {
@@ -349,6 +373,7 @@ export class LinesOfBusinessSettings {
         this.main.set(editedMain);
       }
       this.justSaved.set(!again);
+      this.updated.emit(saved);
     } catch (error) {
       const { message, refused } = await saveFailure(error, this.organizations, {
         [HttpStatusCode.BadRequest]: $localize`These lines of business were not accepted: each at most once, in up to 80 characters.`,
@@ -364,6 +389,11 @@ export class LinesOfBusinessSettings {
       this.saving.set(false);
     }
   }
+}
+
+/** A line of business in the user's language: rechnum's name for a listed one, else as written. */
+export function lineName(line: Line): string {
+  return line.code ? label(line.code) : (line.own ?? '');
 }
 
 /** A listed line of business in the user's language. */

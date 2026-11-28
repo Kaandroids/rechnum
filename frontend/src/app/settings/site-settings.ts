@@ -9,6 +9,7 @@ import {
   Injector,
   input,
   linkedSignal,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -30,7 +31,7 @@ import {
   UiStatus,
   UiToast,
 } from '../ui';
-import { focusOnceDrawn } from '../ui/focus';
+import { FOCUS_OUTLINE, focusOnceDrawn } from '../ui/focus';
 import { saveFailure } from './save-failure';
 
 /** A site being added (no id) or changed, as typed. */
@@ -65,181 +66,189 @@ interface Draft {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section
-      aria-labelledby="sites-heading"
-      class="flex flex-col rounded-lg border border-subtle bg-surface"
-    >
-      <div class="flex flex-col gap-1 border-b border-subtle px-5 py-4 sm:px-6">
-        <h2 id="sites-heading" class="font-display text-xl font-extrabold" i18n>Sites</h2>
-        <p class="max-w-2xl text-sm text-muted" i18n>
-          Every address of your company invoices may be sent to: the head office and other sites. An
-          invoice to one of them will count as addressed to your company.
-        </p>
-      </div>
-      <div class="flex flex-col gap-4 px-5 py-5 sm:px-6">
-        @if (sites().length === 0 && !draft()) {
-          <div class="flex flex-col gap-1">
-            <strong i18n>No site yet</strong>
-            <span class="text-sm text-muted">
-              @if (canEdit()) {
-                <ng-container i18n
-                  >Add your company's address as it stands on invoices to you. The first one becomes
-                  the head office.</ng-container
-                >
-              } @else {
-                <ng-container i18n
-                  >Owners and administrators can enter your company's addresses here.</ng-container
-                >
-              }
-            </span>
-          </div>
-        }
-        <ul
-          class="flex flex-col gap-3"
-          [attr.aria-labelledby]="sites().length ? 'sites-heading' : null"
-        >
-          @for (site of sites(); track site.id) {
-            <li class="flex flex-wrap items-start gap-3 rounded-md border border-subtle px-4 py-3">
-              <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
-                <span class="flex flex-wrap items-center gap-2">
-                  <strong class="break-words">{{ site.name }}</strong>
-                  @if (site.headOffice) {
-                    <ui-status tone="info" i18n>Head office</ui-status>
-                  }
-                </span>
-                @if (site.street) {
-                  <span class="text-sm break-words">{{ site.street }}</span>
-                }
-                @if (site.postcode || site.city) {
-                  <span class="text-sm break-words">{{ site.postcode }} {{ site.city }}</span>
-                }
-                <span class="text-sm text-muted" i18n>Germany</span>
-              </div>
-              @if (canEdit()) {
-                <!-- One quiet button per site, its actions in a menu (design canvas version 165). -->
-                <button
-                  [id]="'site-actions-' + site.id"
-                  uiButton="icon"
-                  size="small"
-                  type="button"
-                  class="border border-line bg-surface"
-                  [attr.aria-label]="actionsLabel(site)"
-                  [uiMenuTrigger]="actions"
-                >
-                  <ui-icon name="more" />
-                </button>
-                <ui-menu #actions="ngMenu" edge="end" (itemSelected)="act(site, $event)">
-                  <button uiMenuItem type="button" value="edit" i18n>Edit</button>
-                  @if (!site.headOffice) {
-                    <button uiMenuItem type="button" value="head-office" i18n>
-                      Make head office
-                    </button>
-                  }
-                  <hr uiMenuSeparator />
-                  <button uiMenuItem type="button" value="remove" class="text-danger!" i18n>
-                    Remove
-                  </button>
-                </ui-menu>
-              }
-            </li>
-          }
-        </ul>
-        @if (draft(); as draft) {
-          <!-- The page says what is missing, in its words and where it is, not the browser. -->
-          <form
-            novalidate
-            class="flex flex-col gap-4 rounded-md border border-subtle bg-ground px-4 py-4"
-            [attr.aria-labelledby]="'site-form-heading'"
-            (submit)="$event.preventDefault(); saveDraft()"
-          >
-            <h3 id="site-form-heading" class="font-bold">
-              @if (draft.id) {
-                <ng-container i18n>Edit site</ng-container>
-              } @else {
-                <ng-container i18n>New site</ng-container>
-              }
-            </h3>
-            <div class="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
-              <ui-form-field
-                class="sm:col-span-2"
-                label="Name (as on invoices to you)"
-                i18n-label
-                [required]="true"
-                [error]="nameError()"
+    <div class="flex flex-col gap-4">
+      <p class="max-w-2xl text-sm text-muted" i18n>
+        Every address of your company invoices may be sent to: the head office and other sites. An
+        invoice to one of them will count as addressed to your company.
+      </p>
+      @if (sites().length === 0 && !draft()) {
+        <div class="flex flex-col gap-1">
+          <strong i18n>No site yet</strong>
+          <span class="text-sm text-muted">
+            @if (canEdit()) {
+              <ng-container i18n
+                >Add your company's address as it stands on invoices to you. The first one becomes
+                the head office.</ng-container
               >
-                <input
-                  uiInput
-                  data-field="site-name"
-                  maxlength="200"
-                  aria-required="true"
-                  autocomplete="organization"
-                  [value]="draft.name"
-                  (input)="type('name', $event)"
-                />
-              </ui-form-field>
-              <ui-form-field class="sm:col-span-2" label="Street and number" i18n-label>
-                <input
-                  uiInput
-                  data-field="site-street"
-                  maxlength="200"
-                  autocomplete="address-line1"
-                  [value]="draft.street"
-                  (input)="type('street', $event)"
-                />
-              </ui-form-field>
-              <ui-form-field label="Postcode" i18n-label [error]="postcodeError()">
-                <input
-                  uiInput
-                  data-field="site-postcode"
-                  inputmode="numeric"
-                  maxlength="5"
-                  autocomplete="postal-code"
-                  [value]="draft.postcode"
-                  (input)="type('postcode', $event)"
-                />
-              </ui-form-field>
-              <ui-form-field label="City" i18n-label>
-                <input
-                  uiInput
-                  data-field="site-city"
-                  maxlength="100"
-                  autocomplete="address-level2"
-                  [value]="draft.city"
-                  (input)="type('city', $event)"
-                />
-              </ui-form-field>
-              <!-- Germany only for now: rechnum keeps German books; a site abroad comes when it is needed. -->
-              <div class="flex flex-col gap-1 sm:col-span-2">
-                <span class="text-sm font-bold" i18n>Country</span>
-                <span class="text-sm font-bold" i18n>Germany</span>
-                <span class="text-sm text-muted" i18n
-                  >rechnum keeps the books of German companies: sites are in Germany.</span
-                >
-              </div>
-            </div>
-            <div class="flex flex-wrap justify-end gap-3">
-              <button uiButton="secondary" type="button" (click)="cancel()" i18n>Cancel</button>
-              <button uiButton type="submit" [attr.aria-disabled]="busy() || null" i18n>
-                Save
-              </button>
-            </div>
-          </form>
-        }
-        <!-- Stays when a refusal turns the page read-only. -->
-        @if (failure(); as message) {
-          <ui-alert id="sites-failure" tabindex="-1">{{ message }}</ui-alert>
-        }
-        @if (canEdit() && !draft()) {
-          <div>
-            <button id="sites-add" uiButton="secondary" type="button" (click)="add()">
+            } @else {
+              <ng-container i18n
+                >Owners and administrators can enter your company's addresses here.</ng-container
+              >
+            }
+          </span>
+        </div>
+      }
+      <!-- Cards of one size, the head office first as the server lists it, and adding as the last
+           tile. The list keeps its role: a list laid out by its grid parent is no list to Safari. -->
+      @if (sites().length > 0) {
+        <div class="grid gap-3 sm:grid-cols-2">
+          <ul role="list" class="contents" aria-labelledby="sites-heading">
+            @for (site of sites(); track site.id) {
+              <li
+                class="flex items-start gap-3 rounded-md border border-subtle bg-surface px-4 py-3"
+              >
+                <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <strong class="break-words">{{ site.name }}</strong>
+                    @if (site.headOffice) {
+                      <ui-status tone="info" i18n>Head office</ui-status>
+                    }
+                  </span>
+                  @if (site.street) {
+                    <span class="text-sm break-words">{{ site.street }}</span>
+                  }
+                  @if (site.postcode || site.city) {
+                    <span class="text-sm break-words">{{ site.postcode }} {{ site.city }}</span>
+                  }
+                  <span class="text-sm text-muted" i18n>Germany</span>
+                </div>
+                @if (canEdit()) {
+                  <!-- One quiet button per site, its actions in a menu (design canvas version 165). -->
+                  <button
+                    [id]="'site-actions-' + site.id"
+                    uiButton="icon"
+                    size="small"
+                    type="button"
+                    class="border border-line bg-surface"
+                    [attr.aria-label]="actionsLabel(site)"
+                    [uiMenuTrigger]="actions"
+                  >
+                    <ui-icon name="more" />
+                  </button>
+                  <ui-menu #actions="ngMenu" edge="end" (itemSelected)="act(site, $event)">
+                    <button uiMenuItem type="button" value="edit" i18n>Edit</button>
+                    @if (!site.headOffice) {
+                      <button uiMenuItem type="button" value="head-office" i18n>
+                        Make head office
+                      </button>
+                    }
+                    <hr uiMenuSeparator />
+                    <button uiMenuItem type="button" value="remove" class="text-danger!" i18n>
+                      Remove
+                    </button>
+                  </ui-menu>
+                }
+              </li>
+            }
+          </ul>
+          @if (canEdit() && !draft()) {
+            <button
+              id="sites-add"
+              type="button"
+              class="flex min-h-28 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-line-strong bg-surface px-4 py-3 text-sm font-bold text-ink hover:bg-ground"
+              [class]="tileOutline"
+              (click)="add()"
+            >
               <ui-icon name="add" />
               <ng-container i18n>Add site</ng-container>
             </button>
+          }
+        </div>
+      }
+      @if (draft(); as draft) {
+        <!-- The page says what is missing, in its words and where it is, not the browser. -->
+        <form
+          novalidate
+          class="flex flex-col gap-4 rounded-md border border-subtle bg-ground px-4 py-4"
+          [attr.aria-labelledby]="'site-form-heading'"
+          (submit)="$event.preventDefault(); saveDraft()"
+        >
+          <h3 id="site-form-heading" class="font-bold">
+            @if (draft.id) {
+              <ng-container i18n>Edit site</ng-container>
+            } @else {
+              <ng-container i18n>New site</ng-container>
+            }
+          </h3>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <ui-form-field
+              class="sm:col-span-3"
+              label="Name (as on invoices to you)"
+              i18n-label
+              [required]="true"
+              [error]="nameError()"
+            >
+              <input
+                uiInput
+                data-field="site-name"
+                maxlength="200"
+                aria-required="true"
+                autocomplete="organization"
+                [value]="draft.name"
+                (input)="type('name', $event)"
+              />
+            </ui-form-field>
+            <ui-form-field class="sm:col-span-3" label="Street and number" i18n-label>
+              <input
+                uiInput
+                data-field="site-street"
+                maxlength="200"
+                autocomplete="address-line1"
+                [value]="draft.street"
+                (input)="type('street', $event)"
+              />
+            </ui-form-field>
+            <ui-form-field label="Postcode" i18n-label [error]="postcodeError()">
+              <input
+                uiInput
+                data-field="site-postcode"
+                inputmode="numeric"
+                maxlength="5"
+                autocomplete="postal-code"
+                [value]="draft.postcode"
+                (input)="type('postcode', $event)"
+                (blur)="postcodeLeft.set(true)"
+              />
+            </ui-form-field>
+            <ui-form-field class="sm:col-span-2" label="City" i18n-label>
+              <input
+                uiInput
+                data-field="site-city"
+                maxlength="100"
+                autocomplete="address-level2"
+                [value]="draft.city"
+                (input)="type('city', $event)"
+              />
+            </ui-form-field>
+            <!-- Germany only for now: rechnum keeps German books; a site abroad comes when it is needed. -->
+            <div class="flex flex-col gap-1 sm:col-span-3">
+              <span class="text-sm font-bold" i18n>Country</span>
+              <span class="text-sm font-bold" i18n>Germany</span>
+              <span class="text-sm text-muted" i18n
+                >rechnum keeps the books of German companies: sites are in Germany.</span
+              >
+            </div>
           </div>
-        }
-      </div>
+          <div class="flex flex-wrap justify-end gap-3">
+            <button uiButton="secondary" type="button" (click)="cancel()" i18n>Cancel</button>
+            <button uiButton type="submit" [attr.aria-disabled]="busy() || null" i18n>Save</button>
+          </div>
+        </form>
+      }
+      <!-- Stays when a refusal turns the page read-only. -->
+      @if (failure(); as message) {
+        <ui-alert id="sites-failure" tabindex="-1">{{ message }}</ui-alert>
+      }
+      @if (canEdit() && !draft() && sites().length === 0) {
+        <div>
+          <button id="sites-add" uiButton="secondary" type="button" (click)="add()">
+            <ui-icon name="add" />
+            <ng-container i18n>Add site</ng-container>
+          </button>
+        </div>
+      }
       <ui-toast />
-    </section>
+    </div>
   `,
 })
 export class SiteSettings {
@@ -253,12 +262,17 @@ export class SiteSettings {
 
   /** As the server holds them when the page loaded, the head office first. */
   readonly initial = input.required<Site[]>();
+  /** All sites as the server now holds them, after each change. */
+  readonly updated = output<Site[]>();
 
+  protected readonly tileOutline = FOCUS_OUTLINE;
   protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
   protected readonly sites = linkedSignal(() => this.initial());
   protected readonly draft = signal<Draft | null>(null);
-  // Errors show once the person tried to save, not while they start typing.
+  // Errors show once the person tried to save, not while they start typing; a wrong postcode also
+  // once its field is left. A missing name only then: it is missing while the form is new.
   private readonly tried = signal(false);
+  protected readonly postcodeLeft = signal(false);
   protected readonly busy = signal(false);
   protected readonly failure = signal<string | null>(null);
 
@@ -267,10 +281,28 @@ export class SiteSettings {
   );
   protected readonly postcodeError = computed(() => {
     const postcode = this.draft()?.postcode.trim() ?? '';
-    return this.tried() && postcode && !/^\d{5}$/.test(postcode)
+    return (this.tried() || this.postcodeLeft()) && postcode && !/^\d{5}$/.test(postcode)
       ? $localize`A German postcode has five digits.`
       : null;
   });
+
+  /** Whether a site's form holds what is not saved: leaving it then asks first. */
+  readonly dirty = computed(() => {
+    const draft = this.draft();
+    if (!draft) {
+      return false;
+    }
+    const before = this.sites().find((site) => site.id === draft.id);
+    return (['name', 'street', 'postcode', 'city'] as const).some(
+      (part) => draft[part] !== (before?.[part] ?? ''),
+    );
+  });
+
+  /** Back to the list as saved: a form open goes, and with it what was said about it. */
+  reset(): void {
+    this.draft.set(null);
+    this.failure.set(null);
+  }
 
   protected actionsLabel(site: Site): string {
     return $localize`Actions: ${site.name}:name:`;
@@ -290,7 +322,12 @@ export class SiteSettings {
     }
   }
 
-  protected add(): void {
+  /** Opens the form for a new site; one open already keeps what is typed in it and takes focus. */
+  add(): void {
+    if (this.draft()) {
+      this.focus('[data-field="site-name"]');
+      return;
+    }
     this.open({ name: '', street: '', postcode: '', city: '' });
   }
 
@@ -387,6 +424,7 @@ export class SiteSettings {
   private open(draft: Draft): void {
     this.draft.set(draft);
     this.tried.set(false);
+    this.postcodeLeft.set(false);
     this.failure.set(null);
     this.focus('[data-field="site-name"]');
   }
@@ -404,6 +442,7 @@ export class SiteSettings {
         return false;
       }
       this.sites.set(sites);
+      this.updated.emit(sites);
       return true;
     } catch (error) {
       const { message, refused } = await saveFailure(error, this.organizations, {
@@ -439,6 +478,7 @@ export class SiteSettings {
       const sites = await firstValueFrom(this.api.listSites());
       if (!this.destroyRef.destroyed) {
         this.sites.set(sites);
+        this.updated.emit(sites);
       }
     } catch {
       // The failure above already says something went wrong; the list stays as it was.

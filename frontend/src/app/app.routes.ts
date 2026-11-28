@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './auth/guards';
 import type { Upload } from './document/upload';
+import type { Settings } from './settings/settings';
 import { PATH_LABEL } from './shell/page-path';
 
 export const routes: Routes = [
@@ -131,6 +132,8 @@ export const routes: Routes = [
         title: $localize`Settings · rechnum`,
         data: { [PATH_LABEL]: $localize`Settings` },
         loadComponent: () => import('./settings/settings').then((m) => m.Settings),
+        // Leaving drops changes not saved yet: the page asks first, as the upload page does.
+        canDeactivate: [(settings: Settings) => settings.mayLeave()],
       },
     ],
   },

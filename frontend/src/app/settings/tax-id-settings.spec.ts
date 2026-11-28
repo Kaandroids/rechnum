@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture } from '@angular/core/testing';
 import { settle, text } from '../auth/testing';
 import { organization, VIEWER } from '../organization/testing';
-import { answerLoad, field, renderSettings, saveOf, TAX_IDS, type } from './testing';
+import { answerLoad, field, openSection, renderSettings, saveOf, TAX_IDS, type } from './testing';
 
 describe('TaxIdSettings', () => {
   const save = (fixture: ComponentFixture<unknown>) => saveOf(fixture, 'tax-ids-heading');
@@ -18,6 +18,7 @@ describe('TaxIdSettings', () => {
   it('shows both side by side, nothing to save until one changes', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'tax-ids');
 
     expect(field(fixture, 'vat-id').value).toBe('DE123456788');
     expect(field(fixture, 'tax-number').value).toBe('37/123/45678');
@@ -27,6 +28,7 @@ describe('TaxIdSettings', () => {
   it('saves them as written, and says so', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http, { taxIds: { vatId: null, taxNumber: null } });
+    await openSection(fixture, 'tax-ids');
 
     await type(fixture, 'vat-id', 'de 811 111 113');
     await type(fixture, 'tax-number', ' 2893081508152 ');
@@ -46,6 +48,7 @@ describe('TaxIdSettings', () => {
   it('says what is wrong before anything is sent, where it is', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'tax-ids');
 
     await type(fixture, 'vat-id', 'DE123456789');
     await type(fixture, 'tax-number', '12345');
@@ -64,10 +67,32 @@ describe('TaxIdSettings', () => {
     expect(document.activeElement).toBe(field(fixture, 'tax-number'));
   });
 
+  // Said once the person goes on, not while they type; Save stays to be pressed with it.
+  it('says a wrong one once its field is left', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http, { taxIds: { vatId: null, taxNumber: null } });
+    await openSection(fixture, 'tax-ids');
+
+    await type(fixture, 'vat-id', 'DE1');
+    expect(section(fixture)).not.toContain('A VAT id is not built like this');
+    expect(save(fixture).hasAttribute('aria-disabled')).toBe(false);
+    field(fixture, 'vat-id').dispatchEvent(new Event('blur'));
+    await settle(fixture);
+    expect(section(fixture)).toContain('A VAT id is not built like this');
+    expect(field(fixture, 'vat-id').getAttribute('aria-invalid')).toBe('true');
+    // The other field is not judged before it is left.
+    await type(fixture, 'tax-number', '12');
+    expect(section(fixture)).not.toContain('A tax number has');
+    field(fixture, 'tax-number').dispatchEvent(new Event('blur'));
+    await settle(fixture);
+    expect(section(fixture)).toContain('A tax number has 10, 11 or 13 digits');
+  });
+
   // Saved: what is typed next shows its errors again only once saving is tried.
   it('starts afresh after a save', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http, { taxIds: { vatId: null, taxNumber: null } });
+    await openSection(fixture, 'tax-ids');
 
     await type(fixture, 'vat-id', 'DE1');
     save(fixture).click();
@@ -88,6 +113,7 @@ describe('TaxIdSettings', () => {
   it('takes one away when it is emptied', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'tax-ids');
 
     await type(fixture, 'vat-id', ' ');
     save(fixture).click();
@@ -101,6 +127,7 @@ describe('TaxIdSettings', () => {
   it('says what the server refused, and why a refusal for want of the right', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
+    await openSection(fixture, 'tax-ids');
 
     await type(fixture, 'tax-number', '3712345679');
     save(fixture).click();
@@ -122,6 +149,7 @@ describe('TaxIdSettings', () => {
   it('shows them as text, or that none is given, to a member who may not change them', async () => {
     const { fixture, http } = await renderSettings(VIEWER);
     await answerLoad(fixture, http, { taxIds: { vatId: 'DE123456788', taxNumber: null } });
+    await openSection(fixture, 'tax-ids');
 
     expect(section(fixture)).toContain('DE123456788');
     expect(section(fixture)).toContain('Not given');

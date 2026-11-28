@@ -1,5 +1,5 @@
 import { InvoiceDetail, InvoiceValue, ValueChange } from '../api';
-import { changeNote, doubtText, editFields, valueGroups } from './invoice-values';
+import { changeNote, doubtText, editFields, fieldName, valueGroups } from './invoice-values';
 
 function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): InvoiceDetail {
   return {
@@ -366,5 +366,30 @@ describe('editing values (#352)', () => {
     expect(changeNote(group(changed, 'sender'), changed)).toBe(
       'Changed by hand by Anna Neumann · Reason: Wrongly read',
     );
+  });
+});
+
+// Where only the field is known, as in the audit log: named as the window names it.
+describe('fieldName', () => {
+  it('names a value by its group and row, and a position part by the position', () => {
+    expect(fieldName('identity.invoiceNumber', 'en-US')).toBe('Identity · Invoice number');
+    expect(fieldName('sender.city', 'en-US')).toBe('Sender · Postcode and city');
+    expect(fieldName('positions[0].unitPrice', 'en-US')).toBe('Position 1 · Unit price');
+    expect(fieldName('example.future', 'en-US')).toBe('example.future');
+  });
+
+  // The audit log names fields as it draws: the window's groups are laid out once per field.
+  it('builds the name of a field once', () => {
+    expect(fieldName('recipient.name', 'en-US')).toBe('Recipient · Name');
+    const localize = vi.spyOn(
+      globalThis as unknown as { $localize: typeof $localize },
+      '$localize',
+    );
+    try {
+      expect(fieldName('recipient.name', 'en-US')).toBe('Recipient · Name');
+      expect(localize).not.toHaveBeenCalled();
+    } finally {
+      localize.mockRestore();
+    }
   });
 });

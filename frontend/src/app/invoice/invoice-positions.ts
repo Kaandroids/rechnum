@@ -194,7 +194,7 @@ function printed(read: Map<string, InvoiceValue>, field: string): string | null 
   return read.get(field)?.printed ?? null;
 }
 
-function partLabel(part: string): string {
+export function partLabel(part: string): string {
   switch (part) {
     case 'account':
       return $localize`:part of a position:Account`;
