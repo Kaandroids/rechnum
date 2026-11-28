@@ -195,6 +195,12 @@
         <target>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> Seiten</target>
       </segment>
     </unit>
+    <unit id="1267812371790492080">
+      <segment state="translated">
+        <source>Marked as checked</source>
+        <target>Als geprüft markiert</target>
+      </segment>
+    </unit>
     <unit id="1269946983345336783">
       <segment state="translated">
         <source>Reset filters</source>
@@ -500,12 +506,6 @@
       <segment state="translated">
         <source><ph id="0" equiv="chart" disp="of"/> – copy</source>
         <target><ph id="0" equiv="chart" disp="of"/> – Kopie</target>
-      </segment>
-    </unit>
-    <unit id="146511234532655197">
-      <segment state="translated">
-        <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
-        <target>Auf dem Beleg zeigen: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</target>
       </segment>
     </unit>
     <unit id="1467636851698284615">
@@ -877,6 +877,12 @@
         <target>Belege werden geladen …</target>
       </segment>
     </unit>
+    <unit id="1790106018092279624">
+      <segment state="translated">
+        <source>changed</source>
+        <target>geändert</target>
+      </segment>
+    </unit>
     <unit id="1800562465958892909">
       <segment state="translated">
         <source>Your copy of <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? &apos;&apos;)"/>. Your company uses it: what you change here holds for invoices assigned afterwards.</source>
@@ -967,6 +973,15 @@
         <target>Bitte geben Sie den Namen an.</target>
       </segment>
     </unit>
+    <unit id="186236568870281953">
+      <notes>
+        <note category="description">tab</note>
+      </notes>
+      <segment state="translated">
+        <source>History</source>
+        <target>Verlauf</target>
+      </segment>
+    </unit>
     <unit id="1869618294535156127">
       <segment state="translated">
         <source>Why?</source>
@@ -1031,6 +1046,12 @@
       <segment state="translated">
         <source>Cannot be analysed.</source>
         <target>Kann nicht analysiert werden.</target>
+      </segment>
+    </unit>
+    <unit id="1910227132918837305">
+      <segment state="translated">
+        <source>Archive</source>
+        <target>Archiv</target>
       </segment>
     </unit>
     <unit id="1911324439315583867">
@@ -1177,16 +1198,16 @@
         <target>Bitte geben Sie eine gültige E-Mail-Adresse ein.</target>
       </segment>
     </unit>
+    <unit id="2115592966120408375">
+      <segment state="translated">
+        <source>Copied</source>
+        <target>Kopiert</target>
+      </segment>
+    </unit>
     <unit id="2120500577302841689">
       <segment state="translated">
         <source>Discount as</source>
         <target>Rabatt als</target>
-      </segment>
-    </unit>
-    <unit id="3887041830181187239">
-      <segment state="translated">
-        <source><ph id="0" equiv="count" disp="count"/> to check: go to the next value</source>
-        <target><ph id="0" equiv="count" disp="count"/> zu prüfen: zur nächsten Angabe</target>
       </segment>
     </unit>
     <unit id="2142685285244172873">
@@ -1315,6 +1336,12 @@
         <target>Breite anpassen</target>
       </segment>
     </unit>
+    <unit id="2229459922996965233">
+      <segment state="translated">
+        <source>No person has changed or checked this invoice yet.</source>
+        <target>Noch hat niemand diese Rechnung geändert oder geprüft.</target>
+      </segment>
+    </unit>
     <unit id="2261096544907218082">
       <segment state="translated">
         <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
@@ -1325,6 +1352,12 @@
       <segment state="translated">
         <source>The analysis did not read this document as an invoice. If you take it, it is analysed as one.</source>
         <target>Die Analyse hat diesen Beleg nicht als Rechnung gelesen. Wenn Sie ihn übernehmen, wird er als Rechnung analysiert.</target>
+      </segment>
+    </unit>
+    <unit id="7497808840398875546">
+      <segment state="translated">
+        <source>Copy the checksum</source>
+        <target>Prüfsumme kopieren</target>
       </segment>
     </unit>
     <unit id="2273088133016853024">
@@ -1598,12 +1631,6 @@
       <segment state="translated">
         <source>Several documents in one file: please upload them one by one</source>
         <target>Mehrere Belege in einer Datei: bitte einzeln hochladen</target>
-      </segment>
-    </unit>
-    <unit id="2562402067504176977">
-      <segment state="translated">
-        <source>Found on the document</source>
-        <target>Auf dem Beleg gefunden</target>
       </segment>
     </unit>
     <unit id="2569801261387041734">
@@ -2365,10 +2392,22 @@
         <target>Brutto</target>
       </segment>
     </unit>
+    <unit id="3455348224185060287">
+      <segment state="translated">
+        <source>Open the invoice</source>
+        <target>Rechnung öffnen</target>
+      </segment>
+    </unit>
     <unit id="9143363282559183905">
       <segment state="translated">
         <source>No key</source>
         <target>Kein Schlüssel</target>
+      </segment>
+    </unit>
+    <unit id="9145093719256972418">
+      <segment state="translated">
+        <source><ph id="0" equiv="field" disp="named(change.field)"/> changed</source>
+        <target><ph id="0" equiv="field" disp="named(change.field)"/> geändert</target>
       </segment>
     </unit>
     <unit id="9151589532122313171">
@@ -2785,6 +2824,16 @@
         <target>Die Einstellungen konnten nicht geladen werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="5712691682606609520">
+      <notes>
+        <note category="description">The tab of what to check first</note>
+        <note category="meaning">tab</note>
+      </notes>
+      <segment state="translated">
+        <source>Check</source>
+        <target>Prüfen</target>
+      </segment>
+    </unit>
     <unit id="5717355661357017349">
       <segment state="translated">
         <source>Try again</source>
@@ -2945,6 +2994,12 @@
       <segment state="translated">
         <source>Cash discount</source>
         <target>Skonto</target>
+      </segment>
+    </unit>
+    <unit id="596678619983023999">
+      <segment state="translated">
+        <source>sure, please check</source>
+        <target>sicher, bitte prüfen</target>
       </segment>
     </unit>
     <unit id="5968132631442328843">
@@ -3265,6 +3320,12 @@
         <target>berechnet: Menge mal Einzelpreis, abzüglich Rabatt</target>
       </segment>
     </unit>
+    <unit id="45739481977493163">
+      <segment state="translated">
+        <source>Size</source>
+        <target>Größe</target>
+      </segment>
+    </unit>
     <unit id="4576668647335064640">
       <segment state="translated">
         <source>Search sender or number</source>
@@ -3329,6 +3390,12 @@
       <segment state="translated">
         <source>Members</source>
         <target>Mitglieder</target>
+      </segment>
+    </unit>
+    <unit id="469190793327733632">
+      <segment state="translated">
+        <source>Nothing open. You can mark the invoice as checked.</source>
+        <target>Nichts offen. Sie können die Rechnung als geprüft markieren.</target>
       </segment>
     </unit>
     <unit id="4692350232734667934">
@@ -3883,7 +3950,7 @@
         <target>kein Fälligkeitsdatum</target>
       </segment>
     </unit>
-    <unit id="8088802831666839985">
+    <unit id="5280167502256832498">
       <segment state="translated">
         <source>Put in the trash</source>
         <target>In den Papierkorb</target>
@@ -4219,10 +4286,10 @@
         <target>Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
       </segment>
     </unit>
-    <unit id="4174804589938101937">
+    <unit id="689284214937414187">
       <segment state="translated">
-        <source>Show on the document</source>
-        <target>Auf dem Beleg zeigen</target>
+        <source>— not on the document</source>
+        <target>— nicht auf dem Beleg</target>
       </segment>
     </unit>
     <unit id="4183176820506058844">
@@ -4391,6 +4458,12 @@
       <segment state="translated">
         <source>Delete for good?</source>
         <target>Endgültig löschen?</target>
+      </segment>
+    </unit>
+    <unit id="5653387494806364909">
+      <segment state="translated">
+        <source><ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
+        <target><ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> Seiten</target>
       </segment>
     </unit>
     <unit id="5662883353637133508">
@@ -4817,12 +4890,6 @@
         <target>Vorhandene Datei</target>
       </segment>
     </unit>
-    <unit id="6345406316178111865">
-      <segment state="translated">
-        <source>1 to check: go to it</source>
-        <target>1 zu prüfen: zu ihr</target>
-      </segment>
-    </unit>
     <unit id="6356868354221815627">
       <segment state="translated">
         <source>Typed by a person: the position has no place on the document.</source>
@@ -5126,7 +5193,7 @@
         <target>Vergleich</target>
       </segment>
     </unit>
-    <unit id="6835658388850938359">
+    <unit id="8573898283286344782">
       <segment state="translated">
         <source>No reason</source>
         <target>Kein Grund</target>
@@ -5399,6 +5466,12 @@
         <target>Bis</target>
       </segment>
     </unit>
+    <unit id="7070358564259600743">
+      <segment state="translated">
+        <source><ph id="0" equiv="field" disp="named(change.field)"/> entered by hand</source>
+        <target><ph id="0" equiv="field" disp="named(change.field)"/> von Hand erfasst</target>
+      </segment>
+    </unit>
     <unit id="7072732013786514489">
       <segment state="translated">
         <source>Decisions</source>
@@ -5439,6 +5512,12 @@
       <segment state="translated">
         <source>Accounting</source>
         <target>Buchhaltung</target>
+      </segment>
+    </unit>
+    <unit id="7117331803053046672">
+      <segment state="translated">
+        <source>The original stays archived unchanged.</source>
+        <target>Das Original bleibt unverändert archiviert.</target>
       </segment>
     </unit>
     <unit id="5189454079972224076">
@@ -5780,6 +5859,12 @@
         <target>Steuerfall: <ph id="0" equiv="taxCase" disp="taxCaseLabel(filters.taxCase)"/></target>
       </segment>
     </unit>
+    <unit id="7539777555326474532">
+      <segment state="translated">
+        <source>The checksum is selected: copy it with the keyboard.</source>
+        <target>Die Prüfsumme ist markiert: Kopieren Sie sie mit der Tastatur.</target>
+      </segment>
+    </unit>
     <unit id="7540362555229643348">
       <notes>
         <note category="description">currency filter</note>
@@ -5811,6 +5896,12 @@
       <segment state="translated">
         <source>Origin</source>
         <target>Herkunft</target>
+      </segment>
+    </unit>
+    <unit id="758213497592152304">
+      <segment state="translated">
+        <source><ph id="0" equiv="size" disp="size"/> · 1 page</source>
+        <target><ph id="0" equiv="size" disp="size"/> · 1 Seite</target>
       </segment>
     </unit>
     <unit id="7585826646011739428">
@@ -6074,6 +6165,12 @@
         <target>Die Position gilt dann als nicht auf der Rechnung. Die Summe der Positionen wird mit der Rechnung neu verglichen.</target>
       </segment>
     </unit>
+    <unit id="5569719243301437685">
+      <segment state="translated">
+        <source>The invoice is checked.</source>
+        <target>Die Rechnung ist geprüft.</target>
+      </segment>
+    </unit>
     <unit id="5575883328535931514">
       <segment state="translated">
         <source>Reset search</source>
@@ -6148,8 +6245,8 @@
     </unit>
     <unit id="7876339772967795866">
       <segment state="translated">
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/> to check</source>
-        <target><ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/> zu prüfen</target>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ group.doubts }}"/> to check</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ group.doubts }}"/> zu prüfen</target>
       </segment>
     </unit>
     <unit id="787798817533231355">
@@ -6515,6 +6612,12 @@
         <target>Marketing und Medien</target>
       </segment>
     </unit>
+    <unit id="8140045970267472019">
+      <segment state="translated">
+        <source>Recognised from it</source>
+        <target>Daraus erkannt</target>
+      </segment>
+    </unit>
     <unit id="8152074387055742062">
       <segment state="translated">
         <source>The analysis proposes accounts from the chart your company uses. You do not change rechnum&apos;s standards; copy one to adapt accounts.</source>
@@ -6683,6 +6786,12 @@
         <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</target>
       </segment>
     </unit>
+    <unit id="8313531771011577661">
+      <segment state="translated">
+        <source>Checksum (SHA-256)</source>
+        <target>Prüfsumme (SHA-256)</target>
+      </segment>
+    </unit>
     <unit id="8326354177622332743">
       <segment state="translated">
         <source>none yet</source>
@@ -6780,6 +6889,12 @@
       <segment state="translated">
         <source>Recipient</source>
         <target>Empfänger</target>
+      </segment>
+    </unit>
+    <unit id="8455204924704616723">
+      <segment state="translated">
+        <source>File</source>
+        <target>Datei</target>
       </segment>
     </unit>
     <unit id="8461797538245248695">
@@ -7370,6 +7485,12 @@
       <segment state="translated">
         <source>Incompletely read</source>
         <target>Unvollständig erkannt</target>
+      </segment>
+    </unit>
+    <unit id="9082208993501951346">
+      <segment state="translated">
+        <source>Parts of the invoice</source>
+        <target>Teile der Rechnung</target>
       </segment>
     </unit>
     <unit id="9086210765829449546">

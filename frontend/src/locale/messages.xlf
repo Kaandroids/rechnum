@@ -164,6 +164,11 @@
         <source>PDF · <ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
       </segment>
     </unit>
+    <unit id="1267812371790492080">
+      <segment>
+        <source>Marked as checked</source>
+      </segment>
+    </unit>
     <unit id="1269946983345336783">
       <segment>
         <source>Reset filters</source>
@@ -421,11 +426,6 @@
     <unit id="1463549607092887825">
       <segment>
         <source><ph id="0" equiv="chart" disp="of"/> – copy</source>
-      </segment>
-    </unit>
-    <unit id="146511234532655197">
-      <segment>
-        <source>Show on the document: <ph id="0" equiv="label" disp="row.label"/> (<ph id="1" equiv="group" disp="group.label"/>)</source>
       </segment>
     </unit>
     <unit id="1467636851698284615">
@@ -737,6 +737,11 @@
         <source>Loading documents…</source>
       </segment>
     </unit>
+    <unit id="1790106018092279624">
+      <segment>
+        <source>changed</source>
+      </segment>
+    </unit>
     <unit id="1800562465958892909">
       <segment>
         <source>Your copy of <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? &apos;&apos;)"/>. Your company uses it: what you change here holds for invoices assigned afterwards.</source>
@@ -813,6 +818,14 @@
         <source>Please enter the name.</source>
       </segment>
     </unit>
+    <unit id="186236568870281953">
+      <notes>
+        <note category="description">tab</note>
+      </notes>
+      <segment>
+        <source>History</source>
+      </segment>
+    </unit>
     <unit id="1869618294535156127">
       <segment>
         <source>Why?</source>
@@ -867,6 +880,11 @@
     <unit id="1909352455947053937">
       <segment>
         <source>Cannot be analysed.</source>
+      </segment>
+    </unit>
+    <unit id="1910227132918837305">
+      <segment>
+        <source>Archive</source>
       </segment>
     </unit>
     <unit id="1911324439315583867">
@@ -989,14 +1007,14 @@
         <source>Enter a valid email address.</source>
       </segment>
     </unit>
+    <unit id="2115592966120408375">
+      <segment>
+        <source>Copied</source>
+      </segment>
+    </unit>
     <unit id="2120500577302841689">
       <segment>
         <source>Discount as</source>
-      </segment>
-    </unit>
-    <unit id="3887041830181187239">
-      <segment>
-        <source><ph id="0" equiv="count" disp="count"/> to check: go to the next value</source>
       </segment>
     </unit>
     <unit id="2142685285244172873">
@@ -1106,6 +1124,11 @@
         <source>Fit width</source>
       </segment>
     </unit>
+    <unit id="2229459922996965233">
+      <segment>
+        <source>No person has changed or checked this invoice yet.</source>
+      </segment>
+    </unit>
     <unit id="2261096544907218082">
       <segment>
         <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
@@ -1114,6 +1137,11 @@
     <unit id="749658669781279678">
       <segment>
         <source>The analysis did not read this document as an invoice. If you take it, it is analysed as one.</source>
+      </segment>
+    </unit>
+    <unit id="7497808840398875546">
+      <segment>
+        <source>Copy the checksum</source>
       </segment>
     </unit>
     <unit id="2273088133016853024">
@@ -1343,11 +1371,6 @@
     <unit id="2547486955585569345">
       <segment>
         <source>Several documents in one file: please upload them one by one</source>
-      </segment>
-    </unit>
-    <unit id="2562402067504176977">
-      <segment>
-        <source>Found on the document</source>
       </segment>
     </unit>
     <unit id="2569801261387041734">
@@ -1987,9 +2010,19 @@
         <source>Total</source>
       </segment>
     </unit>
+    <unit id="3455348224185060287">
+      <segment>
+        <source>Open the invoice</source>
+      </segment>
+    </unit>
     <unit id="9143363282559183905">
       <segment>
         <source>No key</source>
+      </segment>
+    </unit>
+    <unit id="9145093719256972418">
+      <segment>
+        <source><ph id="0" equiv="field" disp="named(change.field)"/> changed</source>
       </segment>
     </unit>
     <unit id="9151589532122313171">
@@ -2341,6 +2374,15 @@
         <source>The settings could not be loaded. Please try again in a few minutes.</source>
       </segment>
     </unit>
+    <unit id="5712691682606609520">
+      <notes>
+        <note category="description">The tab of what to check first</note>
+        <note category="meaning">tab</note>
+      </notes>
+      <segment>
+        <source>Check</source>
+      </segment>
+    </unit>
     <unit id="5717355661357017349">
       <segment>
         <source>Try again</source>
@@ -2475,6 +2517,11 @@
     <unit id="594858713261754300">
       <segment>
         <source>Cash discount</source>
+      </segment>
+    </unit>
+    <unit id="596678619983023999">
+      <segment>
+        <source>sure, please check</source>
       </segment>
     </unit>
     <unit id="5968132631442328843">
@@ -2744,6 +2791,11 @@
         <source>computed: quantity times unit price, less the discount</source>
       </segment>
     </unit>
+    <unit id="45739481977493163">
+      <segment>
+        <source>Size</source>
+      </segment>
+    </unit>
     <unit id="4576668647335064640">
       <segment>
         <source>Search sender or number</source>
@@ -2797,6 +2849,11 @@
     <unit id="4691887509600985309">
       <segment>
         <source>Members</source>
+      </segment>
+    </unit>
+    <unit id="469190793327733632">
+      <segment>
+        <source>Nothing open. You can mark the invoice as checked.</source>
       </segment>
     </unit>
     <unit id="4692350232734667934">
@@ -3264,7 +3321,7 @@
         <source>no due date</source>
       </segment>
     </unit>
-    <unit id="8088802831666839985">
+    <unit id="5280167502256832498">
       <segment>
         <source>Put in the trash</source>
       </segment>
@@ -3546,9 +3603,9 @@
         <source>The change could not be saved. Please try again in a few minutes.</source>
       </segment>
     </unit>
-    <unit id="4174804589938101937">
+    <unit id="689284214937414187">
       <segment>
-        <source>Show on the document</source>
+        <source>— not on the document</source>
       </segment>
     </unit>
     <unit id="4183176820506058844">
@@ -3691,6 +3748,11 @@
     <unit id="5652696139680236656">
       <segment>
         <source>Delete for good?</source>
+      </segment>
+    </unit>
+    <unit id="5653387494806364909">
+      <segment>
+        <source><ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> pages</source>
       </segment>
     </unit>
     <unit id="5662883353637133508">
@@ -4051,11 +4113,6 @@
         <source>Existing file</source>
       </segment>
     </unit>
-    <unit id="6345406316178111865">
-      <segment>
-        <source>1 to check: go to it</source>
-      </segment>
-    </unit>
     <unit id="6356868354221815627">
       <segment>
         <source>Typed by a person: the position has no place on the document.</source>
@@ -4311,7 +4368,7 @@
         <source>Comparison</source>
       </segment>
     </unit>
-    <unit id="6835658388850938359">
+    <unit id="8573898283286344782">
       <segment>
         <source>No reason</source>
       </segment>
@@ -4540,6 +4597,11 @@
         <source>Until</source>
       </segment>
     </unit>
+    <unit id="7070358564259600743">
+      <segment>
+        <source><ph id="0" equiv="field" disp="named(change.field)"/> entered by hand</source>
+      </segment>
+    </unit>
     <unit id="7072732013786514489">
       <segment>
         <source>Decisions</source>
@@ -4573,6 +4635,11 @@
     <unit id="7109470277803457115">
       <segment>
         <source>Accounting</source>
+      </segment>
+    </unit>
+    <unit id="7117331803053046672">
+      <segment>
+        <source>The original stays archived unchanged.</source>
       </segment>
     </unit>
     <unit id="5189454079972224076">
@@ -4860,6 +4927,11 @@
         <source>Tax case: <ph id="0" equiv="taxCase" disp="taxCaseLabel(filters.taxCase)"/></source>
       </segment>
     </unit>
+    <unit id="7539777555326474532">
+      <segment>
+        <source>The checksum is selected: copy it with the keyboard.</source>
+      </segment>
+    </unit>
     <unit id="7540362555229643348">
       <notes>
         <note category="description">currency filter</note>
@@ -4886,6 +4958,11 @@
     <unit id="7572093154955776756">
       <segment>
         <source>Origin</source>
+      </segment>
+    </unit>
+    <unit id="758213497592152304">
+      <segment>
+        <source><ph id="0" equiv="size" disp="size"/> · 1 page</source>
       </segment>
     </unit>
     <unit id="7585826646011739428">
@@ -5108,6 +5185,11 @@
         <source>The position then counts as not on the invoice. The sum of the positions is compared with the invoice again.</source>
       </segment>
     </unit>
+    <unit id="5569719243301437685">
+      <segment>
+        <source>The invoice is checked.</source>
+      </segment>
+    </unit>
     <unit id="5575883328535931514">
       <segment>
         <source>Reset search</source>
@@ -5170,7 +5252,7 @@
     </unit>
     <unit id="7876339772967795866">
       <segment>
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/> to check</source>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ group.doubts }}"/> to check</source>
       </segment>
     </unit>
     <unit id="787798817533231355">
@@ -5479,6 +5561,11 @@
         <source>Marketing and media</source>
       </segment>
     </unit>
+    <unit id="8140045970267472019">
+      <segment>
+        <source>Recognised from it</source>
+      </segment>
+    </unit>
     <unit id="8152074387055742062">
       <segment>
         <source>The analysis proposes accounts from the chart your company uses. You do not change rechnum&apos;s standards; copy one to adapt accounts.</source>
@@ -5621,6 +5708,11 @@
         <source>because: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</source>
       </segment>
     </unit>
+    <unit id="8313531771011577661">
+      <segment>
+        <source>Checksum (SHA-256)</source>
+      </segment>
+    </unit>
     <unit id="8326354177622332743">
       <segment>
         <source>none yet</source>
@@ -5703,6 +5795,11 @@
       </notes>
       <segment>
         <source>Recipient</source>
+      </segment>
+    </unit>
+    <unit id="8455204924704616723">
+      <segment>
+        <source>File</source>
       </segment>
     </unit>
     <unit id="8461797538245248695">
@@ -6203,6 +6300,11 @@
       </notes>
       <segment>
         <source>Incompletely read</source>
+      </segment>
+    </unit>
+    <unit id="9082208993501951346">
+      <segment>
+        <source>Parts of the invoice</source>
       </segment>
     </unit>
     <unit id="9086210765829449546">
