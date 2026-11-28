@@ -1299,6 +1299,7 @@ describe('InvoiceWindow', () => {
       expect(panel.querySelector('b')).toBeNull();
       expect(text(panel)).toContain('Accounts considered · 2');
       expect(text(panel)).toContain('0420 Büroeinrichtung Chosen similarity 62 %');
+      expect(text(panel)).not.toContain('Chosen before');
       expect(text(panel)).toContain(
         '0490 Sonstige Betriebs- und Geschäftsausstattung similarity 58 %',
       );
@@ -1340,6 +1341,30 @@ describe('InvoiceWindow', () => {
       expect(text(dialog)).not.toContain('Proposals of the analysis');
       expect(text(dialog)).toContain(
         'Without a choice, the analysis proposes an account once the position is saved.',
+      );
+    });
+
+    it('marks an account a person chose before for a similar position of the supplier', async () => {
+      const invoice = accounted();
+      await shown({
+        ...invoice,
+        accounts: [
+          {
+            ...invoice.accounts![0],
+            candidates: [
+              { account: '4930', similarity: 71, earlier: false },
+              { account: '4980', similarity: 40, earlier: true },
+            ],
+          },
+          invoice.accounts![1],
+        ],
+      });
+      await openLine(0);
+      button('Why?').click();
+      await settle();
+
+      expect(text(document.getElementById('why-position-0')!)).toContain(
+        '4980 Sonstiger Betriebsbedarf Chosen before for a similar position of this supplier',
       );
     });
 
@@ -1388,7 +1413,8 @@ describe('InvoiceWindow', () => {
       );
       await openLine(1);
       const details = text(document.getElementById('details-position-1')!);
-      expect(details).toContain('Chosen by you or your team');
+      // Who chose it is in the log: the details show the account and key alone.
+      expect(details).not.toContain('Chosen');
       expect(details).not.toContain('Confidence');
       expect(button('Mark as checked').getAttribute('aria-disabled')).toBeNull();
     });

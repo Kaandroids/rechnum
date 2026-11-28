@@ -89,8 +89,8 @@ describe('PositionDialog', () => {
 
   describe('its account and booking key (#463)', () => {
     const PROPOSED = [
-      { number: '4930', name: 'Bürobedarf', similarity: 71 },
-      { number: '4980', name: 'Sonstiger Betriebsbedarf', similarity: 55 },
+      { number: '4930', name: 'Bürobedarf', similarity: 71, earlier: false },
+      { number: '4980', name: 'Sonstiger Betriebsbedarf', similarity: 55, earlier: false },
     ];
 
     // Each account offered, as "4930 Bürobedarf".
@@ -184,6 +184,34 @@ describe('PositionDialog', () => {
         '12 accounts fit, the first 8 shown: please search more precisely.',
       );
       expect(offered(dialog.element).length).toBe(2 + 8);
+    });
+
+    // A person's earlier choice for a similar position of the supplier comes first, whatever its similarity, and
+    // says so; the other proposals follow, the nearest five.
+    it('offers a person’s earlier choice first, saying so', () => {
+      const many = Array.from({ length: 6 }, (_, index) => ({
+        number: String(4900 + index),
+        name: `Konto ${4900 + index}`,
+        similarity: 70 - index,
+        earlier: false,
+      }));
+      const dialog = open({
+        account: {
+          number: '4900',
+          key: '401',
+          candidates: [
+            ...many,
+            { number: '4980', name: 'Sonstiger Betriebsbedarf', similarity: 0, earlier: true },
+          ],
+          chart: signal(CHART),
+        },
+      });
+
+      const shown = offered(dialog.element);
+      expect(shown[0]).toBe(
+        '4980 Sonstiger Betriebsbedarf Chosen before for a similar position of this supplier similarity 0 %',
+      );
+      expect(shown.length).toBe(1 + 5);
     });
 
     // A key goes with an account: none to choose before one is, and none set is said.
