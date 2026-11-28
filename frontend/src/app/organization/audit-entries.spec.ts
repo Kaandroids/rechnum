@@ -48,7 +48,7 @@ describe('audit entries', () => {
   });
 
   it('names an invoice by what it has of sender and number', () => {
-    expect(invoiceTitle(null)).toBeNull();
+    expect(invoiceTitle(undefined)).toBeNull();
     expect(invoiceTitle({ invoiceId: 'i', number: 'RE-1' })).toBe('RE-1');
     expect(invoiceTitle({ invoiceId: 'i', sender: 'Kaiser' })).toBe('Kaiser');
     expect(invoiceTitle({ invoiceId: 'i' })).toBe('an invoice without a number');
