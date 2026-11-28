@@ -119,20 +119,37 @@ describe('audit entries', () => {
 
   // Another person's upload, or a step of its own, ends the line of the first person's uploads.
   it('bundles only the uploads of one person with what rechnum did after them', () => {
-    const upload = (position: number, email: string) =>
-      entry('document.uploaded', { position, actor: { email, deleted: false } });
+    const upload = (position: number, userId: string) =>
+      entry('document.uploaded', { position, actor: { userId, deleted: false } });
     const shown = lines([
       entry('invoice.checked', { position: 6 }),
-      upload(5, 'lea@muster.de'),
-      upload(4, 'anna@muster.de'),
-      upload(3, 'anna@muster.de'),
+      upload(5, 'user-3'),
+      upload(4, 'user-1'),
+      upload(3, 'user-1'),
       entry('document.analysed', { ...SYSTEM, position: 2 }),
-      upload(1, 'anna@muster.de'),
+      upload(1, 'user-1'),
     ]);
     expect(shown.map((line) => line.kind)).toEqual(['entry', 'entry', 'bundle']);
     expect(shown[2].kind === 'bundle' && shown[2].entries.map((each) => each.position)).toEqual([
       4, 3, 2, 1,
     ]);
     expect(bundleSteps([entry('document.analysed', SYSTEM)])).toBe('1 read');
+  });
+
+  // A deleted account has no address: it is not taken for whoever uploaded next to it.
+  it('tells people apart by their account, and a deleted account from everyone', () => {
+    const deleted = { userId: null, email: null, deleted: true };
+    const upload = (position: number, actor: AuditLogEntry['actor']) =>
+      entry('document.uploaded', { position, actor });
+    const shown = lines([
+      upload(4, deleted),
+      upload(3, deleted),
+      upload(2, { userId: 'user-1', deleted: false }),
+      upload(1, { userId: 'user-1', email: 'anna@muster.de', deleted: false }),
+    ]);
+    expect(shown.map((line) => line.kind)).toEqual(['entry', 'entry', 'bundle']);
+    expect(shown[2].kind === 'bundle' && shown[2].entries.map((each) => each.position)).toEqual([
+      2, 1,
+    ]);
   });
 });
