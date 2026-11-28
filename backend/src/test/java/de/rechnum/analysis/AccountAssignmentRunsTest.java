@@ -169,7 +169,8 @@ class AccountAssignmentRunsTest {
         });
         assertThat(superuser.sql("""
                                 select c.prompt from analysis_model_calls c join analysis_runs r on r.id = c.run_id
-                                where r.document_id = ? and r.pipeline = 'ACCOUNTS'""").param(document).query(String.class).list())
+                                where r.document_id = ? and r.pipeline = 'ACCOUNTS'
+                                order by c.created_at, c.id""").param(document).query(String.class).list())
                 .containsExactly("describe", "choose");
         // Each described position gets the model's choice, with its confidence and reason.
         var chosen = output(document, "choose").get("positions");
