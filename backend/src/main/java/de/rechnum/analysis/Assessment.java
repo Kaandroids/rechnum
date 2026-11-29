@@ -112,10 +112,9 @@ class Assessment implements AnalysisStep {
                         "the average confidence, and the thresholds and day of arrival judged by",
                         "for each of call B's values: the model's confidence and why it is doubtful, and the checks of"
                                 + " its amounts and dates that failed",
-                        "the values § 14 UStG, or § 33 UStDV for a small invoice, requires that the document does not"
-                                + " show",
-                        "each doubt found with its value, and the doubts people confirmed when continuing the invoice"
-                                + " despite them, judged by",
+                        "each doubt found with its value, among them each value § 14 UStG, or § 33 UStDV for a small"
+                                + " invoice, requires that the document does not show, and the doubts people confirmed"
+                                + " when continuing the invoice despite them, judged by",
                         "the invoice's status: analysed, or action needed for a doubt that stops it"));
     }
 
@@ -233,9 +232,9 @@ class Assessment implements AnalysisStep {
             }
         }
         // Where a value the law requires belongs: a doubt of a value that is not there (ADR 0062).
-        var missing = RequiredValues.missing(read, normalised, amounts);
-        missing.forEach(field -> found.add(new ValueDoubt(field, Doubt.REQUIRED_MISSING.name(), null)));
-        // Rounded down, so the average shown is below the threshold exactly when the invoice is held to be.
+        RequiredValues.missing(read, normalised, amounts)
+                .forEach(field -> found.add(new ValueDoubt(field, Doubt.REQUIRED_MISSING.name(), null)));
+        // Rounded down, so the average shown is below the threshold exactly when it is marked as below: it only marks.
         var confidences = judgedValues.stream()
                 .mapToInt(Judged::confidence)
                 .filter(confidence -> confidence >= 0)
@@ -246,7 +245,6 @@ class Assessment implements AnalysisStep {
         result.put("average", average);
         result.put("thresholds", thresholds);
         result.put("arrivedOn", arrivedOn.toString());
-        result.put("missing", missing);
         result.put("doubts", found);
         result.put(
                 "confirmed",
