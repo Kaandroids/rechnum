@@ -3203,6 +3203,11 @@
         <source>Email</source>
       </segment>
     </unit>
+    <unit id="4784064479120049611">
+      <segment>
+        <source>Accounts follow once what holds the invoice is cleared.</source>
+      </segment>
+    </unit>
     <unit id="4794895193593843195">
       <segment>
         <source>The organization needs at least one owner: make another member an owner before the last one leaves.</source>
@@ -4826,6 +4831,11 @@
         <source>No reason</source>
       </segment>
     </unit>
+    <unit id="6836876896546026459">
+      <segment>
+        <source>Account follows once what holds the invoice is cleared</source>
+      </segment>
+    </unit>
     <unit id="6841372136250909193">
       <segment>
         <source>Checked: the document stays until the check is taken back.</source>
@@ -5532,11 +5542,6 @@
         <source>You no longer have access to the organization this tab worked in. You are now working in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</source>
       </segment>
     </unit>
-    <unit id="7649915669429183385">
-      <segment>
-        <source>Accounts follow once ◆ is cleared.</source>
-      </segment>
-    </unit>
     <unit id="7650559998002705496">
       <segment>
         <source>Not changed yet</source>
@@ -6125,11 +6130,6 @@
     <unit id="8140045970267472019">
       <segment>
         <source>Recognised from it</source>
-      </segment>
-    </unit>
-    <unit id="8150780795745703884">
-      <segment>
-        <source>Account follows once ◆ is cleared</source>
       </segment>
     </unit>
     <unit id="8152074387055742062">

@@ -914,7 +914,9 @@ function positionNumber(row: ValueRow): number {
                                     <span i18n>The account is being chosen…</span>
                                   }
                                   @case ('WAITING') {
-                                    <span i18n>Account follows once ◆ is cleared</span>
+                                    <span i18n
+                                      >Account follows once what holds the invoice is cleared</span
+                                    >
                                   }
                                   @default {
                                     <span i18n>No account yet</span>
@@ -1988,7 +1990,7 @@ export class InvoiceWindow {
         return $localize`The accounts are being chosen. The invoice can be checked once they are.`;
       case 'WAITING':
         // Short, as the bar is small; what holds the invoice is on the tab of what to check.
-        return $localize`Accounts follow once ◆ is cleared.`;
+        return $localize`Accounts follow once what holds the invoice is cleared.`;
     }
     // As accountsNeedAction counts them: a missing account only once the assignment ended.
     const ended = invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED';

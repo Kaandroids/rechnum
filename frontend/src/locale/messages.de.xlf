@@ -3810,6 +3810,12 @@
         <target>E-Mail</target>
       </segment>
     </unit>
+    <unit id="4784064479120049611">
+      <segment state="translated">
+        <source>Accounts follow once what holds the invoice is cleared.</source>
+        <target>Konten folgen, sobald geklärt ist, was die Rechnung aufhält.</target>
+      </segment>
+    </unit>
     <unit id="4794895193593843195">
       <segment state="translated">
         <source>The organization needs at least one owner: make another member an owner before the last one leaves.</source>
@@ -5738,6 +5744,12 @@
         <target>Kein Grund</target>
       </segment>
     </unit>
+    <unit id="6836876896546026459">
+      <segment state="translated">
+        <source>Account follows once what holds the invoice is cleared</source>
+        <target>Konto folgt, sobald geklärt ist, was die Rechnung aufhält</target>
+      </segment>
+    </unit>
     <unit id="6841372136250909193">
       <segment state="translated">
         <source>Checked: the document stays until the check is taken back.</source>
@@ -6578,12 +6590,6 @@
         <target>Sie haben keinen Zugriff mehr auf die Organisation, in der Sie in diesem Tab gearbeitet haben. Sie arbeiten jetzt in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</target>
       </segment>
     </unit>
-    <unit id="7649915669429183385">
-      <segment state="translated">
-        <source>Accounts follow once ◆ is cleared.</source>
-        <target>Konten folgen, sobald ◆ geklärt ist.</target>
-      </segment>
-    </unit>
     <unit id="7650559998002705496">
       <segment state="translated">
         <source>Not changed yet</source>
@@ -7284,12 +7290,6 @@
       <segment state="translated">
         <source>Recognised from it</source>
         <target>Daraus erkannt</target>
-      </segment>
-    </unit>
-    <unit id="8150780795745703884">
-      <segment state="translated">
-        <source>Account follows once ◆ is cleared</source>
-        <target>Konto folgt, sobald ◆ geklärt ist</target>
       </segment>
     </unit>
     <unit id="8152074387055742062">
