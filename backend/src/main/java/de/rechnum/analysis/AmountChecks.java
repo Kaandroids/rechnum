@@ -43,7 +43,10 @@ final class AmountChecks {
 
     private AmountChecks() {}
 
-    /** Why a check failed; shown to the person who checks the invoice, with what it found. */
+    /**
+     * Why a check failed; shown to the person who checks the invoice, with what it found. Which stops it,
+     * {@link de.rechnum.invoice.Doubts} says.
+     */
     enum Failed {
         /** A rate's net amount times the rate is not its tax, beyond rounding. */
         RATE_AND_TAX_DO_NOT_FIT,

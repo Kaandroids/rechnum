@@ -16,6 +16,8 @@ import org.jspecify.annotations.Nullable;
  * @param taxCase what the invoice says about its tax, as a hint; null without call B's values
  * @param openDoubts the reading's doubts that make it need action and that no continuation confirmed (ADR 0061), each
  *     with its value: what a person who continues it now confirms
+ * @param missing the fields of the values the law requires that the document does not show (ADR 0062), each a stopping
+ *     doubt {@code REQUIRED_MISSING} where its value belongs
  */
 public record AnalysedInvoice(
         UUID organizationId,
@@ -28,12 +30,14 @@ public record AnalysedInvoice(
         List<Value> values,
         List<Computed> computed,
         @Nullable TaxCase taxCase,
-        List<Invoices.ValueDoubt> openDoubts) {
+        List<Invoices.ValueDoubt> openDoubts,
+        List<String> missing) {
 
     public AnalysedInvoice {
         values = List.copyOf(values);
         computed = List.copyOf(computed);
         openDoubts = List.copyOf(openDoubts);
+        missing = List.copyOf(missing);
     }
 
     /**

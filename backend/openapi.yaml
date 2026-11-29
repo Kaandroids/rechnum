@@ -2446,6 +2446,10 @@ components:
             type: string
         rule:
           type: string
+        stops:
+          type: array
+          items:
+            type: string
         value:
           type: string
       required:
@@ -2453,6 +2457,7 @@ components:
       - field
       - from
       - rule
+      - stops
       - value
     Continuation:
       type: object
@@ -2941,6 +2946,10 @@ components:
         minimumThreshold:
           type: integer
           format: int32
+        missing:
+          type: array
+          items:
+            type: string
         openDoubts:
           type: array
           items:
@@ -2977,6 +2986,7 @@ components:
       - fileName
       - id
       - minimumThreshold
+      - missing
       - openDoubts
       - status
       - values
@@ -3220,6 +3230,10 @@ components:
           type:
           - string
           - "null"
+        stops:
+          type: array
+          items:
+            type: string
         value:
           type:
           - string
@@ -3228,6 +3242,7 @@ components:
       - confidence
       - doubts
       - field
+      - stops
     Line:
       type: object
       properties:
@@ -3620,6 +3635,10 @@ components:
           format: int32
         reason:
           type: string
+        stops:
+          type: array
+          items:
+            type: string
       required:
       - candidates
       - chosenByPerson
@@ -3627,6 +3646,7 @@ components:
       - doubts
       - place
       - reason
+      - stops
     ProblemDetail:
       type: object
       properties:
