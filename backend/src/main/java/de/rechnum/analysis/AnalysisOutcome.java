@@ -291,13 +291,7 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 computed,
                 taxCase,
                 Assessment.open(found, confirmed),
-                // Among the doubts, where the values belong; none in an output from before they were looked for (ADR
-                // 0062).
-                found.stream()
-                        .filter(doubt -> doubt.doubt().equals(Assessment.Doubt.REQUIRED_MISSING.name()))
-                        .map(ValueDoubt::field)
-                        .distinct()
-                        .toList());
+                Assessment.missing(found));
     }
 
     // Each reason's keys in one order: a run's step outputs come back from jsonb in its own order, and the same

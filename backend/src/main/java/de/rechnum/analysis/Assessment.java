@@ -280,6 +280,18 @@ class Assessment implements AnalysisStep {
                 .toList();
     }
 
+    /**
+     * The values the law requires that the document does not show, by the fields where they belong, each once: among
+     * the doubts found (ADR 0062); none in an output from before they were looked for.
+     */
+    static List<String> missing(List<ValueDoubt> found) {
+        return found.stream()
+                .filter(doubt -> doubt.doubt().equals(Doubt.REQUIRED_MISSING.name()))
+                .map(ValueDoubt::field)
+                .distinct()
+                .toList();
+    }
+
     /** Every doubt an assessment's output found, with its value; none in an output from before they were named. */
     static List<ValueDoubt> found(JsonNode assessed) {
         return assessed.path("doubts")
