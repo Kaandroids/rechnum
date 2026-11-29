@@ -95,11 +95,9 @@ final class RequiredValues {
             missing.add("supply.description");
         }
         var noTax = NO_TAX_NOTES.stream().anyMatch(note -> printed(values, note));
-        if (small) {
-            if (gross(values) == null) {
-                missing.add("amounts.gross");
-            }
-        } else if (!printed(values, "amounts.net")
+        // A small invoice is one whose gross amount is there (§ 33 Nr. 4 UStDV): one without is held to the full list.
+        if (!small
+                && !printed(values, "amounts.net")
                 && !anyPrinted(values, "amounts\\.rates\\[\\d+]\\.net")
                 // Where no tax is charged, the one total printed is the Entgelt itself (§ 14 (4) Nr. 7 UStG).
                 && !(noTax && printed(values, "amounts.gross"))) {
