@@ -704,13 +704,22 @@ describe('InvoiceWindow', () => {
         expect(document.getElementById('details-position-0')).toBeNull();
       });
 
-      it('changes a position from its details too', async () => {
+      // One way to edit a position, its pencil: a second in its details would say the same twice.
+      it('edits a position from the pencil in its head alone', async () => {
         await editor();
         await openLine(0);
 
-        Array.from(document.getElementById('details-position-0')!.querySelectorAll('button'))
-          .find((each) => each.textContent?.trim() === 'Edit')!
-          .click();
+        const edits = Array.from(window().querySelectorAll('button')).filter(
+          (each) =>
+            each.getAttribute('aria-label') ===
+            'Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt',
+        );
+        expect(edits.length).toBe(1);
+        expect(document.getElementById('details-position-0')!.contains(edits[0])).toBe(false);
+        expect(
+          text(document.getElementById('details-position-0')!.querySelector('.ml-auto')!),
+        ).toBe('Remove');
+        edits[0].click();
         await settle();
 
         expect(text(dialog()!)).toContain('Change position 1');
