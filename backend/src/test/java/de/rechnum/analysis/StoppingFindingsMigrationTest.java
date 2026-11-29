@@ -91,6 +91,20 @@ class StoppingFindingsMigrationTest {
                 .isZero();
     }
 
+    // V49 kept no open doubts for a checked invoice: an empty list there says nothing, and it stays as it is.
+    @Test
+    void aCheckedInvoiceIsLeftAsItIs() throws IOException {
+        var checked = analysed(SOUND);
+        superuser.sql("""
+                        update invoices set status = 'ACTION_NEEDED', open_doubts = '[]', checked_at = now(),
+                            checked_by = gen_random_uuid()
+                        where document_id = ?""").param(checked).update();
+
+        migrate();
+
+        assertThat(status(checked)).isEqualTo("ACTION_NEEDED");
+    }
+
     // The migration's updates, between lifting row-level security and restoring it.
     private void migrate() throws IOException {
         var migration = new ClassPathResource("db/migration/V50__only_certain_findings_stop_an_invoice.sql")
