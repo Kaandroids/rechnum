@@ -19,8 +19,8 @@ This supersedes the gating of ADR 0041: which doubts make an invoice need action
 
   | § 14 (4) UStG | Field | Full invoice | Up to 250 € (§ 33 UStDV) |
   | --- | --- | --- | --- |
-  | Nr. 1 supplier's full name and address | `sender.name`, `.street`, `.postcode`, `.city` | required | required |
-  | Nr. 1 recipient's full name and address | `recipient.name`, `.street`, `.postcode`, `.city` | required | – |
+  | Nr. 1 supplier's full name and address | `sender.name`, `.street`, `.city`, and `.postcode` for an address in Germany | required | required |
+  | Nr. 1 recipient's full name and address | `recipient.name`, `.street`, `.city`, and `.postcode` for an address in Germany | required | – |
   | Nr. 2 supplier's tax number or VAT id | `sender.taxNumber` or `sender.vatId` (either; both marked when neither is there) | required | – |
   | Nr. 3 invoice date | `identity.invoiceDate` | required | required |
   | Nr. 4 invoice number | `identity.invoiceNumber` | required | – |
@@ -32,10 +32,11 @@ This supersedes the gating of ADR 0041: which doubts make an invoice need action
   | § 33 Nr. 4 gross amount | `amounts.gross`, printed or computed from what is | – | required |
 
   - The shorter list applies to an invoice of at most 250 € gross whose amounts are in euros (or name no currency) and that is neither a reverse charge nor an intra-community supply (§ 33 sentence 3 UStDV). An invoice whose gross amount cannot be read, or in another currency, is held to the full list.
+  - The postcode is required only of an address in Germany: abroad, name, street and city suffice, as not every country has postcodes (product owner, 2026-11-29). A party is abroad when its country, or else its VAT id, names another country than Germany; one the document places nowhere is taken as in Germany.
   - A note why no tax is charged is any of call B's tax notes but self-billing: reverse charge, intra-community supply, small business, exemption, margin scheme, travel services, triangular trade.
   - The quantity is not checked on its own: a service's extent stands in its words, and a lump sum names none; the kind of what was supplied is.
   - A missing Leistungsdatum stops nothing, as the product owner decided; the invoice still says when the service was provided, or that the document does not say.
-  - A correction (Rechnungskorrektur) and a credit note (Gutschrift) are not held to these lists: a correction need only refer to the invoice it corrects (§ 31 (5) UStDV), a commercial credit note is no invoice, and a self-billing one names the organization as the supplier, whose tax number rechnum does not read.
+  - A correction (Rechnungskorrektur) and a credit note (Gutschrift) are not held to these lists: a correction need only refer to the invoice it corrects (§ 31 (5) UStDV), a commercial credit note is no invoice, and a self-billing one names the organization as the supplier, whose tax number rechnum does not read. Whether a self-billing credit note is to be held to the list is a question for later.
   - An invoice without call B's values, such as one entered by hand without amounts, is asked only for call A's values.
   - The missing fields are kept with the invoice (`invoices.missing`) and named by the invoice detail (`missing`), as a field without a value has no row among the values.
 - **Accounts are sought unless a stopping doubt is open** (refines ADR 0056): an invoice whose reading has only information gets its account assignment as one without doubt.
