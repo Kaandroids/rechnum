@@ -457,11 +457,7 @@ class AssessmentTest {
 
     private record Value(String text, int confidence) {}
 
-    // The values the law requires that the document does not show: among the doubts, where they belong.
     private static List<String> missing(JsonNode assessed) {
-        return Assessment.found(assessed).stream()
-                .filter(doubt -> doubt.doubt().equals("REQUIRED_MISSING"))
-                .map(ValueDoubt::field)
-                .toList();
+        return Assessment.missing(Assessment.found(assessed));
     }
 }
