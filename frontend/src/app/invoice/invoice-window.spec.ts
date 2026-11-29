@@ -2082,7 +2082,7 @@ describe('InvoiceWindow', () => {
       await settle();
 
       const strip = document.getElementById('account-position-0')!;
-      expect(text(strip)).toBe('Account follows once ◆ is cleared');
+      expect(text(strip)).toBe('Account follows once what holds the invoice is cleared');
       expect(strip.className).toContain('bg-ground');
     });
 
@@ -2453,7 +2453,7 @@ describe('InvoiceWindow', () => {
       await settle();
       // Short and small at the bottom: what the doubts are is on the tab of what to check.
       const block = document.getElementById('check-block')!;
-      expect(text(block)).toBe('Accounts follow once ◆ is cleared.');
+      expect(text(block)).toBe('Accounts follow once what holds the invoice is cleared.');
       expect(block.className).toContain('text-xs');
     });
 
