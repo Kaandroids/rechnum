@@ -46,12 +46,13 @@ public final class Doubts {
             "POSITION_WITHOUT_AMOUNT",
             "NEGATIVE_ON_AN_INVOICE",
             // A position without an account it can be booked to (AccountDoubt).
-            "NO_ACCOUNT",
-            "NOT_IN_CHART");
+            AccountDoubt.NO_ACCOUNT.name(),
+            AccountDoubt.NOT_IN_CHART.name());
 
     /** The doubts that are information only. */
     public static final Set<String> INFORMING = Set.of(
-            // Evidence that may be fine: the thresholds only mark (Assessment.Doubt).
+            // Evidence that may be fine: the thresholds only mark (Assessment.Doubt, and AccountDoubt by the same
+            // name).
             "LOW_CONFIDENCE",
             "NOT_ON_THE_DOCUMENT",
             "AFTER_THE_DOCUMENT_ARRIVED",
@@ -70,13 +71,13 @@ public final class Doubts {
             "DUE_BEFORE_THE_INVOICE_DATE",
             "DISCOUNT_AFTER_THE_DUE_DATE",
             // An account's proposal and its booking key, which a person may know better (AccountDoubt).
-            "OUTSIDE_CANDIDATES",
-            "KEY_AUTOMATIC_WITHOUT_INPUT_TAX",
-            "KEY_NOT_DERIVED",
-            "KEY_TAX_CASE_UNCLEAR",
-            "KEY_REVERSE_CHARGE_KIND",
-            "KEY_RATE_ASSUMED",
-            "KEY_DOES_NOT_FIT");
+            AccountDoubt.OUTSIDE_CANDIDATES.name(),
+            AccountDoubt.KEY_AUTOMATIC_WITHOUT_INPUT_TAX.name(),
+            AccountDoubt.KEY_NOT_DERIVED.name(),
+            AccountDoubt.KEY_TAX_CASE_UNCLEAR.name(),
+            AccountDoubt.KEY_REVERSE_CHARGE_KIND.name(),
+            AccountDoubt.KEY_RATE_ASSUMED.name(),
+            AccountDoubt.KEY_DOES_NOT_FIT.name());
 
     private static final Logger log = LoggerFactory.getLogger(Doubts.class);
 
