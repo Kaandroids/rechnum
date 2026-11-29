@@ -88,6 +88,31 @@ class RequiredValuesTest {
         assertThat(missing(read, amounts("250.01"))).contains("recipient.name", "identity.invoiceNumber");
     }
 
+    // Information about the gross amount or the currency may be right (ADR 0062): a 49 euro receipt read with little
+    // confidence, or whose total locate did not find, is still a small invoice.
+    @Test
+    void informationAboutTheGrossAmountKeepsTheShorterList() {
+        var read = read("QUITTUNG");
+        ((ObjectNode) read.get("recipient")).putNull("name");
+        ((ObjectNode) read.get("identity")).putNull("invoiceNumber");
+        for (var doubt : List.of("LOW_CONFIDENCE", "NOT_ON_THE_DOCUMENT")) {
+            var gross = amounts("49.00");
+            values(gross).get("amounts.gross").put("doubts", List.of(doubt));
+            var currency = amounts("49.00");
+            values(currency).get("amounts.currency").put("doubts", List.of(doubt));
+
+            assertThat(missing(read, gross)).isEmpty();
+            assertThat(missing(read, currency)).isEmpty();
+        }
+        // A gross amount that cannot be read, or a currency, holds the invoice to the full list.
+        var unreadable = amounts("49.00");
+        values(unreadable).get("amounts.gross").put("doubts", List.of("NOT_AN_AMOUNT"));
+        var unknown = amounts("49.00");
+        values(unknown).get("amounts.currency").put("doubts", List.of("UNKNOWN_CURRENCY"));
+        assertThat(missing(read, unreadable)).containsExactly("recipient.name", "identity.invoiceNumber");
+        assertThat(missing(read, unknown)).containsExactly("recipient.name", "identity.invoiceNumber");
+    }
+
     @Test
     void theShorterListStillAsksForItsValues() {
         var read = read("RECHNUNG");
