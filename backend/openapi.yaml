@@ -2941,6 +2941,10 @@ components:
         minimumThreshold:
           type: integer
           format: int32
+        openDoubts:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldDoubt"
         service:
           type:
           - object
@@ -2973,6 +2977,7 @@ components:
       - fileName
       - id
       - minimumThreshold
+      - openDoubts
       - status
       - values
     InvoiceEntry:

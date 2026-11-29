@@ -14,6 +14,8 @@ import org.jspecify.annotations.Nullable;
  * @param service when the service was provided; null if the document does not say
  * @param computed values a rule computed from others, where the document leaves them out (ADR 0050)
  * @param taxCase what the invoice says about its tax, as a hint; null without call B's values
+ * @param openDoubts the reading's doubts that make it need action and that no continuation confirmed (ADR 0061), each
+ *     with its value: what a person who continues it now confirms
  */
 public record AnalysedInvoice(
         UUID organizationId,
@@ -25,11 +27,13 @@ public record AnalysedInvoice(
         @Nullable Service service,
         List<Value> values,
         List<Computed> computed,
-        @Nullable TaxCase taxCase) {
+        @Nullable TaxCase taxCase,
+        List<Invoices.ValueDoubt> openDoubts) {
 
     public AnalysedInvoice {
         values = List.copyOf(values);
         computed = List.copyOf(computed);
+        openDoubts = List.copyOf(openDoubts);
     }
 
     /**
