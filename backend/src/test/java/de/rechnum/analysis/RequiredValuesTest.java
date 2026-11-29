@@ -152,6 +152,23 @@ class RequiredValuesTest {
         assertThat(missing(read("RECHNUNG"), amounts)).isEmpty();
     }
 
+    // Without tax, the one total such an invoice prints is the Entgelt: it is the net amount (§ 14 (4) Nr. 7 UStG).
+    @Test
+    void withoutTaxTheTotalPrintedIsTheNetAmount() {
+        var amounts = amounts("1000.00");
+        values(amounts).remove("amounts.net");
+        values(amounts).remove("amounts.tax");
+        values(amounts).remove("amounts.rates[0].rate");
+        values(amounts)
+                .put("taxNotes.smallBusiness", printedValue("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
+        assertThat(missing(read("RECHNUNG"), amounts)).isEmpty();
+
+        // With tax charged, the total is not the net amount.
+        var taxed = amounts("1190.00");
+        values(taxed).remove("amounts.net");
+        assertThat(missing(read("RECHNUNG"), taxed)).containsExactly("amounts.net");
+    }
+
     // A position's description says what was supplied as well as a summary does.
     @Test
     void aPositionsDescriptionNamesWhatWasSupplied() {
