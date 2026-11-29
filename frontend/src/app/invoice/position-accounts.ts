@@ -109,12 +109,12 @@ export function rowAccount(account: PositionAccount, chart: Chart | null): RowAc
 
 /**
  * Whether a position's account keeps the invoice from being checked, as the backend judges it
- * (PositionAccounts.needAction, #490): one is doubtful, the assignment waits for the reading or is
- * under way, or it ended and left a position without an account.
+ * (PositionAccounts.needAction, #490): one has a doubt that stops it (ADR 0062), the assignment waits
+ * for the reading or is under way, or it ended and left a position without an account.
  */
 export function accountsNeedAction(invoice: InvoiceDetail, places: number[]): boolean {
   const accounts = invoice.accounts ?? [];
-  if (accounts.some((account) => account.doubts.length > 0)) {
+  if (accounts.some((account) => account.stops.length > 0)) {
     return true;
   }
   switch (invoice.accountAssignment) {

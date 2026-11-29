@@ -11,6 +11,11 @@
         <source>changed the tax ids.</source>
       </segment>
     </unit>
+    <unit id="1026363861355149329">
+      <segment>
+        <source>An invoice must state this (§ 14 UStG). Please ask the sender for a corrected invoice, or add the value.</source>
+      </segment>
+    </unit>
     <unit id="1026675581331992258">
       <segment>
         <source>Action needed</source>
@@ -99,6 +104,11 @@
     <unit id="116905816215095062">
       <segment>
         <source>Show the stored data</source>
+      </segment>
+    </unit>
+    <unit id="1170970285517193294">
+      <segment>
+        <source>For information · <ph id="0" equiv="INTERPOLATION" disp="{{ notesCount() }}"/></source>
       </segment>
     </unit>
     <unit id="1172866303261737245">
@@ -506,6 +516,11 @@
         <source>Net total and VAT do not add up to the gross total: one of them is misread or miscalculated.</source>
       </segment>
     </unit>
+    <unit id="1509889630620248973">
+      <segment>
+        <source>sure, for information</source>
+      </segment>
+    </unit>
     <unit id="1517119719794463172">
       <segment>
         <source>The standard of rechnum cannot be changed. It is updated with rechnum&apos;s corrections. Copy it to adapt accounts or add your own.</source>
@@ -733,11 +748,6 @@
     <unit id="1728323424162362283">
       <segment>
         <source>This invoice no longer exists, or its document is in the trash.</source>
-      </segment>
-    </unit>
-    <unit id="1729887315200432456">
-      <segment>
-        <source>Account follows once the doubts are cleared</source>
       </segment>
     </unit>
     <unit id="175191926882662585">
@@ -1198,6 +1208,11 @@
       </notes>
       <segment>
         <source>Crafts</source>
+      </segment>
+    </unit>
+    <unit id="2219048442594130631">
+      <segment>
+        <source>Required by § 14 UStG</source>
       </segment>
     </unit>
     <unit id="2222784219255971268">
@@ -2163,11 +2178,6 @@
         <source>Total</source>
       </segment>
     </unit>
-    <unit id="3453482184505753267">
-      <segment>
-        <source>Accounts follow once the doubts are cleared.</source>
-      </segment>
-    </unit>
     <unit id="3455348224185060287">
       <segment>
         <source>Open the invoice</source>
@@ -2512,6 +2522,11 @@
     <unit id="4054490722343329362">
       <segment>
         <source>VAT shown</source>
+      </segment>
+    </unit>
+    <unit id="6583894697234947098">
+      <segment>
+        <source>Missing on the document</source>
       </segment>
     </unit>
     <unit id="6584931221257161258">
@@ -2876,6 +2891,11 @@
         <source>In the inbox, but possibly a duplicate: the same file was uploaded before.</source>
       </segment>
     </unit>
+    <unit id="4446305273348503402">
+      <segment>
+        <source>Notes do not hold the invoice back.</source>
+      </segment>
+    </unit>
     <unit id="4447710294047022445">
       <notes>
         <note category="description">category of accounts</note>
@@ -3024,11 +3044,6 @@
         <source>Document · Result</source>
       </segment>
     </unit>
-    <unit id="4606629647656527166">
-      <segment>
-        <source>Not sure enough on average: the analysis is at <ph id="0" equiv="average" disp="invoice.averageConfidence"/> %, your organization asks for <ph id="1" equiv="threshold" disp="invoice.averageThreshold"/> %. Please check the invoice as a whole.</source>
-      </segment>
-    </unit>
     <unit id="460769596304503399">
       <segment>
         <source>Account</source>
@@ -3138,6 +3153,11 @@
     <unit id="4737005203054779420">
       <segment>
         <source>Continue anyway</source>
+      </segment>
+    </unit>
+    <unit id="4745120477007109345">
+      <segment>
+        <source>Nothing holds the invoice back.</source>
       </segment>
     </unit>
     <unit id="4749401430665602336">
@@ -4323,6 +4343,11 @@
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. “<ph id="1" equiv="copy" disp="this.document.fileName"/>” is now a document of its own.</source>
       </segment>
     </unit>
+    <unit id="6190870743109408935">
+      <segment>
+        <source>Read with only <ph id="0" equiv="INTERPOLATION" disp="{{ item.row.confidence }}"/> % confidence.</source>
+      </segment>
+    </unit>
     <unit id="6195145639963313026">
       <segment>
         <source>Remove <ph id="0" equiv="name" disp="displayName(member)"/></source>
@@ -5015,6 +5040,11 @@
         <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
       </segment>
     </unit>
+    <unit id="7044144391148465737">
+      <segment>
+        <source>Must be cleared · <ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/></source>
+      </segment>
+    </unit>
     <unit id="7057515418327990054">
       <segment>
         <source>changed the lines of business.</source>
@@ -5272,6 +5302,11 @@
         <source>Not uploaded: you may no longer upload documents in this organization.</source>
       </segment>
     </unit>
+    <unit id="6113333395508853610">
+      <segment>
+        <source>{VAR_PLURAL, plural, =1 {1 note} other {<ph id="0" equiv="INTERPOLATION"/> notes}}</source>
+      </segment>
+    </unit>
     <unit id="6114177037184002117">
       <segment>
         <source>Download the original</source>
@@ -5475,6 +5510,11 @@
     <unit id="764951444943161748">
       <segment>
         <source>You no longer have access to the organization this tab worked in. You are now working in <ph id="0" equiv="INTERPOLATION" disp="{{ current.name }}"/>.</source>
+      </segment>
+    </unit>
+    <unit id="7649915669429183385">
+      <segment>
+        <source>Accounts follow once ◆ is cleared.</source>
       </segment>
     </unit>
     <unit id="7650559998002705496">
@@ -6067,6 +6107,11 @@
         <source>Recognised from it</source>
       </segment>
     </unit>
+    <unit id="8150780795745703884">
+      <segment>
+        <source>Account follows once ◆ is cleared</source>
+      </segment>
+    </unit>
     <unit id="8152074387055742062">
       <segment>
         <source>The analysis proposes accounts from the chart your company uses. You do not change rechnum&apos;s standards; copy one to adapt accounts.</source>
@@ -6139,6 +6184,11 @@
     <unit id="8215809916755206157">
       <segment>
         <source>computed: gross total less net total</source>
+      </segment>
+    </unit>
+    <unit id="8221649342306469494">
+      <segment>
+        <source>missing on the document</source>
       </segment>
     </unit>
     <unit id="8222944238757802324">
@@ -6410,6 +6460,11 @@
     <unit id="8526356285331611191">
       <segment>
         <source>Due on</source>
+      </segment>
+    </unit>
+    <unit id="8527541291504263907">
+      <segment>
+        <source>Read with only <ph id="0" equiv="average" disp="invoice.averageConfidence"/> % confidence on average.</source>
       </segment>
     </unit>
     <unit id="8535205575576987617">
@@ -6932,9 +6987,6 @@
       </segment>
     </unit>
     <unit id="9118198560791281180">
-      <notes>
-        <note category="description">part of a position</note>
-      </notes>
       <segment>
         <source>VAT rate</source>
       </segment>

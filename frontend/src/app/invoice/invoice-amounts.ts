@@ -1,12 +1,12 @@
 import { ComputedValue, InvoiceDetail, InvoiceValue, TaxReason } from '../api';
 import { calendarDay, money } from './invoice-format';
-import type { ValueGroup, ValueRow } from './invoice-values';
+import { informing, unsure, type ValueGroup, type ValueRow } from './invoice-values';
 
 /** Builds the row of a value read, by its fields, as the other groups do. */
 export type RowOf = (key: string, label: string, ...fields: string[]) => ValueRow;
 
 /** The fields of call B a group shows, read or computed (ADR 0050). */
-type AmountGroup = Omit<ValueGroup, 'doubts'>;
+type AmountGroup = Omit<ValueGroup, 'doubts' | 'notes'>;
 
 /** At most this many rates: the three of German VAT (0, 7 and 19 %), as the backend takes them. */
 export const RATES = 3;
@@ -91,7 +91,9 @@ export function amountGroups(
     return {
       ...row(key, label, 'none'),
       value: shown(field, made.value, currency, locale),
-      doubts: say(made.doubts),
+      doubts: say(made.stops),
+      notes: say(informing(made)),
+      unsure: unsure(made),
       derived: ruleText(made, read),
       computed: true,
       places,
@@ -124,6 +126,8 @@ export function amountGroups(
     return {
       ...shownRow,
       doubts: [...new Set([...shownRow.doubts, ...extra.flatMap((each) => each.doubts)])],
+      notes: [...new Set([...shownRow.notes, ...extra.flatMap((each) => each.notes)])],
+      unsure: shownRow.unsure || extra.some((each) => each.unsure),
       fields: [...shownRow.fields, ...parts],
       changed: shownRow.changed || extra.some((each) => each.changed),
     };
@@ -150,6 +154,9 @@ export function amountGroups(
                   : $localize`${net.value ?? '–'}:net: · VAT ${tax.value ?? '–'}:tax:`,
               confidence: lowest(net.confidence, tax.confidence),
               doubts: [...new Set([...net.doubts, ...tax.doubts])],
+              notes: [...new Set([...net.notes, ...tax.notes])],
+              unsure: net.unsure || tax.unsure,
+              missing: net.missing || tax.missing,
               found: net.found && tax.found,
               places: [...net.places, ...tax.places],
               fields: [...net.fields, ...tax.fields],
@@ -175,6 +182,10 @@ export function amountGroups(
           `amounts.rates[${rates[0]}].tax`,
         )
       : first('tax', $localize`VAT`, 'amounts.tax'),
+    // Neither a rate nor a note why no tax is charged: where the rate belongs (ADR 0062).
+    ...(rates.length === 0 && (invoice.missing ?? []).includes('amounts.rates[0].rate')
+      ? [row('rate', $localize`VAT rate`, 'amounts.rates[0].rate')]
+      : []),
     first('gross', $localize`Gross total`, 'amounts.gross'),
     ...advances.map((index) => {
       const advance = first(
