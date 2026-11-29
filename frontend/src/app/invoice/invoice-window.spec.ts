@@ -60,6 +60,7 @@ function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
     computed: [],
     accountAssignment: 'NONE',
     accounts: [],
+    openDoubts: [],
     enteredByHand: false,
     service: { date: null, from: '2026-11-02', to: '2026-11-13', rule: 'PERIOD' },
     values: [
@@ -3527,6 +3528,17 @@ describe('InvoiceWindow', () => {
     const CONTINUE = `${INVOICE}/continue`;
     const BY = { firstName: 'Anna', lastName: 'Neumann' };
 
+    /** The invoice with call B's wrong sum, its doubts open to confirm as the backend names them. */
+    function doubtful(): InvoiceDetail {
+      const invoice = amounts();
+      return {
+        ...invoice,
+        openDoubts: invoice.values.flatMap((value) =>
+          value.doubts.map((doubt) => ({ field: value.field, doubt })),
+        ),
+      };
+    }
+
     function continueButton(): HTMLButtonElement | null {
       return document.getElementById('continue') as HTMLButtonElement | null;
     }
@@ -3570,7 +3582,7 @@ describe('InvoiceWindow', () => {
 
     async function asking() {
       const opened = await open(SUMMARY, ACCOUNTANT);
-      await loaded(opened.http, amounts());
+      await loaded(opened.http, doubtful());
       continueButton()!.focus();
       continueButton()!.click();
       await settle();
@@ -3579,7 +3591,7 @@ describe('InvoiceWindow', () => {
 
     it('offers to continue an invoice that needs action for its reading, to members who may edit', async () => {
       const { http } = await open(SUMMARY, ACCOUNTANT);
-      await loaded(http, amounts());
+      await loaded(http, doubtful());
 
       expect(text(continueButton()!)).toBe('Continue anyway');
       expect(continueButton()!.getAttribute('aria-haspopup')).toBe('dialog');
@@ -3588,28 +3600,25 @@ describe('InvoiceWindow', () => {
       expect(document.getElementById('check')!.className).not.toContain('ml-auto');
     });
 
-    // Needing action for an account afterwards is no reason to continue again: the reading is confirmed.
-    it('offers no continuing again once every doubt of the reading is confirmed, and again for a new one', async () => {
-      const invoice = amounts();
-      const all = invoice.values.flatMap((value) =>
-        value.doubts.map((doubt) => ({ field: value.field, doubt })),
-      );
+    // The backend names the doubts no one confirmed: once all are, nothing is left to continue for.
+    it('offers no continuing again once every doubt is confirmed, and again for a new one', async () => {
       const { http } = await open(SUMMARY, ACCOUNTANT);
-      await loaded(http, { ...continued({ doubts: all }), status: 'ACTION_NEEDED' });
+      await loaded(http, { ...continued(), status: 'ACTION_NEEDED' });
       expect(continueButton()).toBeNull();
       TestBed.resetTestingModule();
 
       const again = await open(SUMMARY, ACCOUNTANT);
       await loaded(again.http, {
-        ...continued({ doubts: all.slice(1) }),
+        ...continued(),
         status: 'ACTION_NEEDED',
+        openDoubts: [{ field: 'amounts.net', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' }],
       });
       expect(continueButton()).not.toBeNull();
     });
 
     it('offers no continuing to a member who may only see', async () => {
       const { http } = await open(SUMMARY, VIEWER);
-      await loaded(http, amounts());
+      await loaded(http, doubtful());
 
       expect(continueButton()).toBeNull();
     });
@@ -3913,7 +3922,7 @@ describe('InvoiceWindow', () => {
 
     it('says nothing of continuing on an invoice no one continued', async () => {
       const { http } = await open(SUMMARY, ACCOUNTANT);
-      await loaded(http, amounts());
+      await loaded(http, doubtful());
 
       expect(document.getElementById('continued')).toBeNull();
     });
