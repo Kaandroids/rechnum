@@ -18,6 +18,74 @@ import { calendarDay, kindLabel } from './invoice-format';
 
 const NOT_PRINTED = () => $localize`This value is not printed on the document.`;
 
+/** A value the law requires that the document does not show (ADR 0062). */
+export const REQUIRED = 'REQUIRED_MISSING';
+
+/** Why a value missing from the document holds the invoice, as its row says it. */
+function requiredText(): string {
+  return $localize`Required by § 14 UStG`;
+}
+
+/** A value the law requires that the document does not show (ADR 0062), in words. */
+export interface Missing {
+  /** What is missing, as the check tab heads it: the value, or the part of the row that is. */
+  what: string;
+  /** Why it holds the invoice, as the row says it under its value. */
+  why: string;
+  /** What a person can do, as the check tab says it. */
+  ask: string;
+  /** The finding's name in the check tab where it is one of several rows; none for the row's own. */
+  label?: string;
+  /** False for a row whose finding the check tab lists at another row, so it is listed once. */
+  listed: boolean;
+}
+
+/** Whether a row shows what stops the invoice (◆): a doubt that stops, or a value missing. */
+export function stops(row: ValueRow): boolean {
+  return row.doubts.length > 0 || row.missing !== null;
+}
+
+/** Whether the check tab lists a row as a finding of its own, and its group counts it. */
+export function listed(row: ValueRow): boolean {
+  return row.doubts.length > 0 || (row.missing?.listed ?? false);
+}
+
+// What a row says of the fields it shows that the law requires and the document lacks: of a part,
+// such as the postcode beside a city printed, which part it is.
+function missingOf(absent: string[], fields: string[]): Missing | null {
+  if (absent.length === 0) {
+    return null;
+  }
+  const part = absent.length < fields.length ? PART_LABELS[absent[0]]?.() : undefined;
+  return {
+    what: part
+      ? $localize`${part}:part: missing on the document`
+      : $localize`Missing on the document`,
+    why: requiredText(),
+    ask: $localize`An invoice must state this (§ 14 UStG). Please ask the sender for a corrected invoice, or add the value.`,
+    listed: true,
+  };
+}
+
+// The VAT ID and the tax number: either is enough (§ 14 Abs. 4 Nr. 2 UStG), so where the document
+// shows neither, both rows are marked and the check tab lists them as one finding.
+function eitherOf(vatId: ValueRow, taxNumber: ValueRow): ValueRow[] {
+  if (!vatId.missing || !taxNumber.missing) {
+    return [vatId, taxNumber];
+  }
+  const missing: Missing = {
+    what: $localize`Missing on the document`,
+    why: $localize`Required by § 14 UStG: the VAT ID or the tax number, either is enough`,
+    ask: $localize`An invoice must state its sender's VAT ID or tax number (§ 14 UStG); either is enough. Please ask the sender for a corrected invoice, or add one of them.`,
+    label: $localize`VAT ID or tax number`,
+    listed: true,
+  };
+  return [
+    { ...vatId, missing },
+    { ...taxNumber, missing: { ...missing, listed: false } },
+  ];
+}
+
 // Pieces closer than this, in shares of the page's width, are one stretch of text, as a word apart.
 const NEAR = 0.03;
 
@@ -55,6 +123,24 @@ function placeless(values: InvoiceValue[]): string {
     : $localize`The analysis did not find this value on the document.`;
 }
 
+/**
+ * A value's doubts that are information only (ADR 0062): those the backend does not name among its
+ * `stops`. A confidence below the minimum is left out: the row marks it by its confidence instead.
+ */
+export function informing(value: { doubts: string[]; stops: string[] }): string[] {
+  return information(value).filter((code) => code !== 'LOW_CONFIDENCE');
+}
+
+/** All of a value's doubts that are information only, a confidence below the minimum among them. */
+export function information(value: { doubts: string[]; stops: string[] }): string[] {
+  return value.doubts.filter((code) => !value.stops.includes(code));
+}
+
+/** Whether a value is read with less confidence than the minimum, as information only (ADR 0062). */
+export function unsure(value: { doubts: string[]; stops: string[] }): boolean {
+  return value.doubts.includes('LOW_CONFIDENCE') && !value.stops.includes('LOW_CONFIDENCE');
+}
+
 /** A value as the window shows it. */
 export interface ValueRow {
   key: string;
@@ -63,8 +149,17 @@ export interface ValueRow {
   value: string | null;
   /** The model's own, in percent; null for what is not printed or derived. */
   confidence: number | null;
-  /** Why the value is to be checked, each in words; empty if it is not. */
+  /**
+   * Why the value keeps the invoice from going on (◆), each in words; empty if nothing does. A value
+   * missing is said by `missing`, not here.
+   */
   doubts: string[];
+  /** What is only for information about it (ⓘ), each in words, as the backend tells them apart. */
+  notes: string[];
+  /** Read with less confidence than the minimum: information, shown by its confidence. */
+  unsure: boolean;
+  /** A value the law requires that the document does not show (ADR 0062); null if none is. */
+  missing: Missing | null;
   /** Found on the document: the evidence that it is printed. */
   found: boolean;
   /** How a derived value came about, such as from the delivery date; null for a value read. */
@@ -86,8 +181,10 @@ export interface ValueRow {
    * the invoice's positions get none.
    */
   account?: RowAccount | null;
-  /** Of a position, why its account or booking key is to be checked, also in `doubts`. */
+  /** Of a position, why its account or booking key keeps the invoice from going on, also in `doubts`. */
   accountDoubts?: string[];
+  /** Of a position, what is only for information about its account or booking key, also in `notes`. */
+  accountNotes?: string[];
 }
 
 /** A position's figures as its details show them, each as printed; null where it prints none. */
@@ -107,8 +204,10 @@ export interface ValueGroup {
     'document' | 'identity' | 'sender' | 'recipient' | 'amounts' | 'payment' | 'tax' | 'positions';
   label: string;
   rows: ValueRow[];
-  /** How many of its values are to be checked, shown while the group is closed. */
+  /** How many findings among its values keep the invoice from going on (◆). */
   doubts: number;
+  /** How many of its values have information only (ⓘ). */
+  notes: number;
 }
 
 /**
@@ -124,16 +223,29 @@ export function valueGroups(
   const read = new Map(invoice.values.map((value) => [value.field, value]));
   const changes = new Set((invoice.changes ?? []).map((change) => change.field));
   const say = (codes: string[]) => codes.map((code) => doubtText(code, invoice, locale));
+  // Where a value the law requires belongs, though the document does not show it (ADR 0062).
+  const missing = new Set(invoice.missing ?? []);
   const row = (key: string, label: string, ...fields: string[]): ValueRow => {
     const values = fields.map((field) => read.get(field)).filter((value) => value !== undefined);
     const changed = fields.some((field) => changes.has(field));
+    const required = missingOf(
+      fields.filter((field) => missing.has(field)),
+      fields,
+    );
+    // A value missing is said by the row's `missing`, from the backend's list of them.
+    const stops = [
+      ...new Set(values.flatMap((value) => value.stops).filter((code) => code !== REQUIRED)),
+    ];
     if (values.length === 0) {
       return {
         key,
         label,
         value: null,
         confidence: null,
-        doubts: [],
+        doubts: say(stops),
+        notes: [],
+        unsure: false,
+        missing: required,
         found: false,
         derived: null,
         places: [],
@@ -150,7 +262,10 @@ export function valueGroups(
       value: values.map((value) => value.printed ?? '').join(key === 'servicePeriod' ? ' – ' : ' '),
       // A person's value is no model's guess: no confidence to show (ADR 0045).
       confidence: changed ? null : Math.min(...values.map((value) => value.confidence)),
-      doubts: say([...new Set(values.flatMap((value) => value.doubts))]),
+      doubts: say(stops),
+      notes: say([...new Set(values.flatMap(informing))]),
+      unsure: values.some(unsure),
+      missing: required,
       found: values.every((value) => !!value.place),
       derived: null,
       places,
@@ -187,7 +302,7 @@ export function valueGroups(
   const optional = (key: string, label: string, field: string) =>
     read.has(field) ? [row(key, label, field)] : [];
 
-  const groups: Omit<ValueGroup, 'doubts'>[] = [
+  const groups: Omit<ValueGroup, 'doubts' | 'notes'>[] = [
     {
       key: 'document',
       label: $localize`:group of values:Document`,
@@ -243,8 +358,10 @@ export function valueGroups(
         row('senderStreet', $localize`Street`, 'sender.street'),
         row('senderPlace', $localize`Postcode and city`, 'sender.postcode', 'sender.city'),
         row('senderCountry', $localize`Country`, 'sender.country'),
-        row('senderVatId', $localize`VAT ID`, 'sender.vatId'),
-        row('senderTaxNumber', $localize`Tax number`, 'sender.taxNumber'),
+        ...eitherOf(
+          row('senderVatId', $localize`VAT ID`, 'sender.vatId'),
+          row('senderTaxNumber', $localize`Tax number`, 'sender.taxNumber'),
+        ),
       ],
     },
     {
@@ -266,7 +383,8 @@ export function valueGroups(
   }
   return groups.map((group) => ({
     ...group,
-    doubts: group.rows.filter((each) => each.doubts.length > 0).length,
+    doubts: group.rows.filter(listed).length,
+    notes: group.rows.filter((each) => each.notes.length > 0 || each.unsure).length,
   }));
 }
 
@@ -301,6 +419,9 @@ function service(
     value,
     confidence: null,
     doubts: [],
+    notes: [],
+    unsure: false,
+    missing: null,
     found: false,
     derived: value === null ? null : ruleText(found?.rule),
     places,
@@ -538,6 +659,8 @@ export function doubtText(code: string, invoice: InvoiceDetail, locale: string):
       const day = formatDate(invoice.arrivedAt, 'mediumDate', locale);
       return $localize`The invoice date is after the day the document arrived (${day}:day:).`;
     }
+    case REQUIRED:
+      return requiredText();
     case 'NOT_A_DATE':
       return $localize`This is not a valid date.`;
     case 'IMPLAUSIBLE_DATE':

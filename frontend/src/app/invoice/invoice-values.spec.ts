@@ -1,5 +1,6 @@
 import { InvoiceDetail, InvoiceValue, ValueChange } from '../api';
 import { changeNote, doubtText, editFields, fieldName, valueGroups } from './invoice-values';
+import { stopsOf } from './testing';
 
 function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): InvoiceDetail {
   return {
@@ -33,8 +34,8 @@ const read = (
   value: printed,
   confidence: 95,
   doubts: [],
-  stops: [],
   ...details,
+  stops: details.stops ?? stopsOf(details.doubts ?? []),
 });
 
 function rows(detail: InvoiceDetail) {
@@ -85,7 +86,7 @@ describe('valueGroups', () => {
   it('joins a value printed in parts, with the least confidence and all reasons', () => {
     const shown = rows(
       invoice([
-        read('sender.postcode', '20095', { confidence: 90 }),
+        read('sender.postcode', '20095', { confidence: 90, doubts: ['NOT_A_NUMBER'] }),
         read('sender.city', 'Hambrug', { confidence: 60, doubts: ['LOW_CONFIDENCE'] }),
       ]),
     );
@@ -94,10 +95,65 @@ describe('valueGroups', () => {
       expect.objectContaining({
         value: '20095 Hambrug',
         confidence: 60,
-        doubts: ['The analysis is not sure enough here: your organization asks for at least 70 %.'],
+        doubts: ['This is not a number rechnum can read.'],
+        // Below the minimum is information, shown by the confidence (ADR 0062).
+        notes: [],
+        unsure: true,
         found: false,
       }),
     );
+  });
+
+  // The backend says which doubts stop (ADR 0062): the others are information, counted apart.
+  it('tells what stops from what is for information, as the backend names them', () => {
+    const shown = rows(
+      invoice([
+        read('sender.vatId', 'DE811111114', { doubts: ['LOW_CONFIDENCE', 'VAT_ID_CHECK_DIGIT'] }),
+        read('identity.invoiceDate', '31.02.2026', { doubts: ['NOT_A_DATE'] }),
+      ]),
+    );
+
+    expect(shown.get('senderVatId')).toMatchObject({
+      doubts: [],
+      notes: ['The check digit of this VAT ID does not fit: please compare it with the document.'],
+      unsure: true,
+    });
+    expect(shown.get('invoiceDate')).toMatchObject({
+      doubts: ['This is not a valid date.'],
+      notes: [],
+      unsure: false,
+    });
+    // Whatever the code, the backend decides: a doubt it names among the stops stops.
+    expect(
+      rows(
+        invoice([
+          read('sender.vatId', 'DE1', { doubts: ['NOT_A_VAT_ID'], stops: ['NOT_A_VAT_ID'] }),
+        ]),
+      ).get('senderVatId')!.doubts,
+    ).toEqual(['A VAT ID is not built like this.']);
+  });
+
+  // § 14 UStG (ADR 0062): a value the law requires that the document does not show, at its row.
+  it('marks where a value the law requires is missing, also for a rate without a row', () => {
+    const shown = rows(
+      invoice([read('identity.invoiceNumber', 'RE-1')], {
+        missing: ['recipient.name', 'recipient.postcode', 'amounts.rates[0].rate'],
+      }),
+    );
+
+    expect(shown.get('recipientName')).toMatchObject({
+      value: null,
+      missing: { what: 'Missing on the document', why: 'Required by § 14 UStG', listed: true },
+      doubts: [],
+    });
+    expect(shown.get('recipientPlace')!.missing?.why).toBe('Required by § 14 UStG');
+    expect(shown.get('rate')).toMatchObject({
+      label: 'VAT rate',
+      missing: { why: 'Required by § 14 UStG' },
+      doubts: [],
+    });
+    expect(shown.get('recipientStreet')).toMatchObject({ missing: null, doubts: [] });
+    expect(rows(invoice([])).has('rate')).toBe(false);
   });
 
   it('says by which rule the service date was found', () => {
@@ -117,11 +173,13 @@ describe('valueGroups', () => {
       invoice([
         read('sender.vatId', 'DE811111114', { doubts: ['VAT_ID_CHECK_DIGIT'] }),
         read('sender.taxNumber', '12/34', { doubts: ['NOT_A_TAX_NUMBER'] }),
+        read('recipient.name', 'Muster GmbH', { doubts: ['PAGE_WITHOUT_TEXT'] }),
       ]),
       'en',
     );
 
-    expect(groups.map((group) => group.doubts)).toEqual([0, 0, 2, 0, 0, 0, 0]);
+    expect(groups.map((group) => group.doubts)).toEqual([0, 0, 0, 1, 0, 0, 0]);
+    expect(groups.map((group) => group.notes)).toEqual([0, 0, 2, 0, 0, 0, 0]);
   });
 });
 

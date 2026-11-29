@@ -1,7 +1,7 @@
 import { InvoiceDetail, InvoiceValue } from '../api';
 import { currencyOf, indices, ruleText } from './invoice-amounts';
 import { money } from './invoice-format';
-import type { ValueGroup, ValueRow } from './invoice-values';
+import { information, informing, type ValueGroup, type ValueRow } from './invoice-values';
 import { accountAt, Chart, rowAccount, showsAccounts } from './position-accounts';
 import type { PositionTexts } from './position-dialog';
 
@@ -31,7 +31,7 @@ export function positionsGroup(
   locale: string,
   say: (codes: string[]) => string[],
   chart: Chart | null = null,
-): Omit<ValueGroup, 'doubts'> | null {
+): Omit<ValueGroup, 'doubts' | 'notes'> | null {
   const read = new Map(invoice.values.map((value) => [value.field, value]));
   const computed = new Map((invoice.computed ?? []).map((value) => [value.field, value]));
   const currency = currencyOf(invoice);
@@ -64,13 +64,15 @@ export function positionsGroup(
     // Once the assignment ended, a position it left without an account needs one as much as one it
     // found none for (ADR 0053): the same words.
     const accountCodes = kept
-      ? kept.doubts
+      ? kept.stops
       : invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED'
         ? ['NO_ACCOUNT']
         : [];
-    const accountDoubts = accountCodes.flatMap((code) =>
-      label(code.startsWith('KEY_') ? 'bookingKey' : 'account', [code]),
-    );
+    const ofAccount = (codes: string[]) =>
+      codes.flatMap((code) => label(code.startsWith('KEY_') ? 'bookingKey' : 'account', [code]));
+    const accountDoubts = ofAccount(accountCodes);
+    // An account chosen with little confidence says so too: information, as its bar shows it (ADR 0062).
+    const accountNotes = ofAccount(kept ? information(kept) : []);
     return {
       key: `position-${index}`,
       label: read.get(field('description'))?.printed ?? $localize`Position ${index + 1}:number:`,
@@ -84,11 +86,23 @@ export function positionsGroup(
       confidence:
         !changed && values.length > 0 ? Math.min(...values.map((value) => value.confidence)) : null,
       doubts: [
-        ...POSITION_PARTS.flatMap((part) => label(part, read.get(field(part))?.doubts ?? [])),
-        ...label('amount', madeAmount?.doubts ?? []),
+        ...POSITION_PARTS.flatMap((part) => label(part, read.get(field(part))?.stops ?? [])),
+        ...label('amount', madeAmount?.stops ?? []),
         ...accountDoubts,
       ],
+      // A part read with little confidence says so in words: a position shows no confidence of its own.
+      notes: [
+        ...POSITION_PARTS.flatMap((part) => {
+          const value = read.get(field(part));
+          return label(part, value ? information(value) : []);
+        }),
+        ...label('amount', madeAmount ? informing(madeAmount) : []),
+        ...accountNotes,
+      ],
+      unsure: false,
+      missing: null,
       accountDoubts,
+      accountNotes,
       found: values.length > 0 && values.every((value) => !!value.place),
       derived: details(read, field, madeAmount ? ruleText(madeAmount, read) : null),
       places,
@@ -129,11 +143,14 @@ export function positionsGroup(
       value: total,
       confidence: null,
       // Off the invoice's amounts: by how much is plain from the sum beside the amounts.
-      doubts: sum.doubts.map((code) =>
+      doubts: sum.stops.map((code) =>
         code === 'POSITIONS_DO_NOT_ADD_UP'
           ? $localize`The positions add up to ${total}:sum:, which does not make the invoice's amounts: a line may be missing or misread.`
           : say([code])[0],
       ),
+      notes: say(informing(sum)),
+      unsure: false,
+      missing: null,
       found: false,
       derived: ruleText(sum, read),
       places: amounts.flatMap((value) => (value.place ? [value.place] : [])),

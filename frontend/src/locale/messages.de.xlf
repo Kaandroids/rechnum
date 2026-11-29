@@ -12,6 +12,12 @@
         <target>hat die Steuerdaten geändert.</target>
       </segment>
     </unit>
+    <unit id="1026363861355149329">
+      <segment state="translated">
+        <source>An invoice must state this (§ 14 UStG). Please ask the sender for a corrected invoice, or add the value.</source>
+        <target>Eine Rechnung muss diese Angabe enthalten (§ 14 UStG). Bitte fordern Sie beim Absender eine berichtigte Rechnung an oder ergänzen Sie den Wert.</target>
+      </segment>
+    </unit>
     <unit id="1026675581331992258">
       <segment state="translated">
         <source>Action needed</source>
@@ -118,6 +124,12 @@
       <segment state="translated">
         <source>Show the stored data</source>
         <target>Gespeicherte Daten anzeigen</target>
+      </segment>
+    </unit>
+    <unit id="1170970285517193294">
+      <segment state="translated">
+        <source>For information · <ph id="0" equiv="INTERPOLATION" disp="{{ notesCount() }}"/></source>
+        <target>Zur Info · <ph id="0" equiv="INTERPOLATION" disp="{{ notesCount() }}"/></target>
       </segment>
     </unit>
     <unit id="1172866303261737245">
@@ -601,6 +613,12 @@
         <target>Summe netto und USt ergeben nicht die Summe brutto: Eine der Angaben ist falsch gelesen oder falsch gerechnet.</target>
       </segment>
     </unit>
+    <unit id="1509889630620248973">
+      <segment state="translated">
+        <source>sure, for information</source>
+        <target>sicher, zur Info</target>
+      </segment>
+    </unit>
     <unit id="1517119719794463172">
       <segment state="translated">
         <source>The standard of rechnum cannot be changed. It is updated with rechnum&apos;s corrections. Copy it to adapt accounts or add your own.</source>
@@ -872,12 +890,6 @@
       <segment state="translated">
         <source>This invoice no longer exists, or its document is in the trash.</source>
         <target>Diese Rechnung gibt es nicht mehr, oder ihr Beleg liegt im Papierkorb.</target>
-      </segment>
-    </unit>
-    <unit id="1729887315200432456">
-      <segment state="translated">
-        <source>Account follows once the doubts are cleared</source>
-        <target>Konto folgt, sobald die Hinweise geklärt sind</target>
       </segment>
     </unit>
     <unit id="175191926882662585">
@@ -1198,6 +1210,12 @@
         <target>Position hinzufügen</target>
       </segment>
     </unit>
+    <unit id="1973762714181449568">
+      <segment state="translated">
+        <source>Required by § 14 UStG: the VAT ID or the tax number, either is enough</source>
+        <target>Pflichtangabe nach § 14 UStG: USt-IdNr. oder Steuernummer, eine davon genügt</target>
+      </segment>
+    </unit>
     <unit id="1982087446271305040">
       <segment state="translated">
         <source>chose the account of position <ph id="0" equiv="position" disp="position"/> of <ph id="1" equiv="invoice" disp="SUBJECT"/>.</source>
@@ -1424,6 +1442,12 @@
       <segment state="translated">
         <source>Crafts</source>
         <target>Handwerk</target>
+      </segment>
+    </unit>
+    <unit id="2219048442594130631">
+      <segment state="translated">
+        <source>Required by § 14 UStG</source>
+        <target>Pflichtangabe nach § 14 UStG</target>
       </segment>
     </unit>
     <unit id="2222784219255971268">
@@ -2573,12 +2597,6 @@
         <target>Brutto</target>
       </segment>
     </unit>
-    <unit id="3453482184505753267">
-      <segment state="translated">
-        <source>Accounts follow once the doubts are cleared.</source>
-        <target>Konten folgen, sobald die Hinweise geklärt sind.</target>
-      </segment>
-    </unit>
     <unit id="3455348224185060287">
       <segment state="translated">
         <source>Open the invoice</source>
@@ -2990,6 +3008,12 @@
         <target>USt ausgewiesen</target>
       </segment>
     </unit>
+    <unit id="6583894697234947098">
+      <segment state="translated">
+        <source>Missing on the document</source>
+        <target>Fehlt auf dem Beleg</target>
+      </segment>
+    </unit>
     <unit id="6584931221257161258">
       <segment state="translated">
         <source>Advance payment <ph id="0" equiv="number" disp="number"/>: net amount</source>
@@ -3112,6 +3136,12 @@
       <segment state="translated">
         <source>Loading documents…</source>
         <target>Belege werden geladen …</target>
+      </segment>
+    </unit>
+    <unit id="5808993184726838514">
+      <segment state="translated">
+        <source><ph id="0" equiv="part" disp="part"/> missing on the document</source>
+        <target><ph id="0" equiv="part" disp="part"/> fehlt auf dem Beleg</target>
       </segment>
     </unit>
     <unit id="5824687338843931431">
@@ -3420,6 +3450,12 @@
         <target>Im Eingang, aber vielleicht doppelt: dieselbe Datei wurde schon hochgeladen.</target>
       </segment>
     </unit>
+    <unit id="4446305273348503402">
+      <segment state="translated">
+        <source>Notes do not hold the invoice back.</source>
+        <target>Hinweise halten die Rechnung nicht auf.</target>
+      </segment>
+    </unit>
     <unit id="4447710294047022445">
       <notes>
         <note category="description">category of accounts</note>
@@ -3597,12 +3633,6 @@
         <target>Beleg · Ergebnis</target>
       </segment>
     </unit>
-    <unit id="4606629647656527166">
-      <segment state="translated">
-        <source>Not sure enough on average: the analysis is at <ph id="0" equiv="average" disp="invoice.averageConfidence"/> %, your organization asks for <ph id="1" equiv="threshold" disp="invoice.averageThreshold"/> %. Please check the invoice as a whole.</source>
-        <target>Im Schnitt nicht sicher genug: Die Analyse liegt bei <ph id="0" equiv="average" disp="invoice.averageConfidence"/> %, Ihre Organisation verlangt <ph id="1" equiv="threshold" disp="invoice.averageThreshold"/> %. Keine Angabe fällt allein auf; bitte prüfen Sie die Rechnung als Ganzes.</target>
-      </segment>
-    </unit>
     <unit id="460769596304503399">
       <segment state="translated">
         <source>Account</source>
@@ -3735,6 +3765,12 @@
         <target>Trotzdem fortsetzen</target>
       </segment>
     </unit>
+    <unit id="4745120477007109345">
+      <segment state="translated">
+        <source>Nothing holds the invoice back.</source>
+        <target>Nichts hält die Rechnung auf.</target>
+      </segment>
+    </unit>
     <unit id="4749401430665602336">
       <segment state="translated">
         <source>Choose lines of business</source>
@@ -3772,6 +3808,12 @@
       <segment state="translated">
         <source>Email</source>
         <target>E-Mail</target>
+      </segment>
+    </unit>
+    <unit id="4784064479120049611">
+      <segment state="translated">
+        <source>Accounts follow once what holds the invoice is cleared.</source>
+        <target>Konten folgen, sobald geklärt ist, was die Rechnung aufhält.</target>
       </segment>
     </unit>
     <unit id="4794895193593843195">
@@ -4642,6 +4684,12 @@
         <target>Vollbild</target>
       </segment>
     </unit>
+    <unit id="409279814708625632">
+      <segment state="translated">
+        <source>Something holds the invoice back that this window cannot show yet.</source>
+        <target>Etwas hält die Rechnung auf, das dieses Fenster noch nicht zeigen kann.</target>
+      </segment>
+    </unit>
     <unit id="4094506062269246925">
       <segment state="translated">
         <source>due tomorrow</source>
@@ -4682,6 +4730,12 @@
       <segment state="translated">
         <source>computed: the sum of the positions&apos; amounts</source>
         <target>berechnet: Summe der Beträge der Positionen</target>
+      </segment>
+    </unit>
+    <unit id="415346594201759413">
+      <segment state="translated">
+        <source>An invoice must state its sender&apos;s VAT ID or tax number (§ 14 UStG); either is enough. Please ask the sender for a corrected invoice, or add one of them.</source>
+        <target>Eine Rechnung muss die USt-IdNr. oder die Steuernummer des Absenders enthalten (§ 14 UStG); eine davon genügt. Bitte fordern Sie beim Absender eine berichtigte Rechnung an oder ergänzen Sie eine davon.</target>
       </segment>
     </unit>
     <unit id="4154667212675710805">
@@ -5139,6 +5193,12 @@
       <segment state="translated">
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. “<ph id="1" equiv="copy" disp="this.document.fileName"/>” is now a document of its own.</source>
         <target>„<ph id="0" equiv="fileName" disp="original.fileName"/>“ wurde endgültig gelöscht. „<ph id="1" equiv="copy" disp="this.document.fileName"/>“ ist jetzt ein eigener Beleg.</target>
+      </segment>
+    </unit>
+    <unit id="6190870743109408935">
+      <segment state="translated">
+        <source>Read with only <ph id="0" equiv="INTERPOLATION" disp="{{ item.row.confidence }}"/> % confidence.</source>
+        <target>Nur zu <ph id="0" equiv="INTERPOLATION" disp="{{ item.row.confidence }}"/> % sicher gelesen.</target>
       </segment>
     </unit>
     <unit id="6195145639963313026">
@@ -5684,6 +5744,12 @@
         <target>Kein Grund</target>
       </segment>
     </unit>
+    <unit id="6836876896546026459">
+      <segment state="translated">
+        <source>Account follows once what holds the invoice is cleared</source>
+        <target>Konto folgt, sobald geklärt ist, was die Rechnung aufhält</target>
+      </segment>
+    </unit>
     <unit id="6841372136250909193">
       <segment state="translated">
         <source>Checked: the document stays until the check is taken back.</source>
@@ -5961,6 +6027,12 @@
       <segment state="translated">
         <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
         <target>Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
+      </segment>
+    </unit>
+    <unit id="7044144391148465737">
+      <segment state="translated">
+        <source>Must be cleared · <ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/></source>
+        <target>Muss geklärt werden · <ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/></target>
       </segment>
     </unit>
     <unit id="7057515418327990054">
@@ -6267,6 +6339,12 @@
       <segment state="translated">
         <source>Not uploaded: you may no longer upload documents in this organization.</source>
         <target>Nicht hochgeladen: Sie dürfen in dieser Organisation keine Belege mehr hochladen.</target>
+      </segment>
+    </unit>
+    <unit id="6113333395508853610">
+      <segment state="translated">
+        <source>{VAR_PLURAL, plural, =1 {1 note} other {<ph id="0" equiv="INTERPOLATION"/> notes}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 Hinweis} other {<ph id="0" equiv="INTERPOLATION"/> Hinweise}}</target>
       </segment>
     </unit>
     <unit id="6114177037184002117">
@@ -7301,6 +7379,12 @@
         <target>berechnet: Summe brutto abzüglich Summe netto</target>
       </segment>
     </unit>
+    <unit id="8221649342306469494">
+      <segment state="translated">
+        <source>missing on the document</source>
+        <target>fehlt auf dem Beleg</target>
+      </segment>
+    </unit>
     <unit id="8222944238757802324">
       <segment state="translated">
         <source>Create organization</source>
@@ -7472,6 +7556,12 @@
         <target>Datei: <ph id="0" equiv="name" disp="after[&apos;fileName&apos;]"/></target>
       </segment>
     </unit>
+    <unit id="8411773561814472985">
+      <segment state="translated">
+        <source>VAT ID or tax number</source>
+        <target>USt-IdNr. oder Steuernummer</target>
+      </segment>
+    </unit>
     <unit id="8422997027677061157">
       <segment state="translated">
         <source>Switch organization</source>
@@ -7482,6 +7572,12 @@
       <segment state="translated">
         <source>This month</source>
         <target>Diesen Monat</target>
+      </segment>
+    </unit>
+    <unit id="843412849545473555">
+      <segment state="translated">
+        <source><ph id="0" equiv="value" disp="text"/>, <ph id="1" equiv="rule" disp="ruleText(made, read)"/></source>
+        <target><ph id="0" equiv="value" disp="text"/>, <ph id="1" equiv="rule" disp="ruleText(made, read)"/></target>
       </segment>
     </unit>
     <unit id="8436913839331013691">
@@ -7616,10 +7712,22 @@
         <target>Geleistete Anzahlungen</target>
       </segment>
     </unit>
+    <unit id="8517979424923802461">
+      <segment state="translated">
+        <source>Something holds the invoice back that this window cannot show yet: <ph id="0" equiv="INTERPOLATION" disp="{{ openFields().join(&apos;, &apos;) }}"/>.</source>
+        <target>Etwas hält die Rechnung auf, das dieses Fenster noch nicht zeigen kann: <ph id="0" equiv="INTERPOLATION" disp="{{ openFields().join(&apos;, &apos;) }}"/>.</target>
+      </segment>
+    </unit>
     <unit id="8526356285331611191">
       <segment state="translated">
         <source>Due on</source>
         <target>Fällig am</target>
+      </segment>
+    </unit>
+    <unit id="8527541291504263907">
+      <segment state="translated">
+        <source>Read with only <ph id="0" equiv="average" disp="invoice.averageConfidence"/> % confidence on average.</source>
+        <target>Im Durchschnitt nur zu <ph id="0" equiv="average" disp="invoice.averageConfidence"/> % sicher gelesen.</target>
       </segment>
     </unit>
     <unit id="8535205575576987617">
@@ -8237,9 +8345,6 @@
       </segment>
     </unit>
     <unit id="9118198560791281180">
-      <notes>
-        <note category="description">part of a position</note>
-      </notes>
       <segment state="translated">
         <source>VAT rate</source>
         <target>USt-Satz</target>
