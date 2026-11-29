@@ -3933,6 +3933,11 @@
         <source>Full screen</source>
       </segment>
     </unit>
+    <unit id="409279814708625632">
+      <segment>
+        <source>Something holds the invoice back that this window cannot show yet.</source>
+      </segment>
+    </unit>
     <unit id="4094506062269246925">
       <segment>
         <source>due tomorrow</source>
@@ -6480,6 +6485,11 @@
       </notes>
       <segment>
         <source>Prepayments made</source>
+      </segment>
+    </unit>
+    <unit id="8517979424923802461">
+      <segment>
+        <source>Something holds the invoice back that this window cannot show yet: <ph id="0" equiv="INTERPOLATION" disp="{{ openFields().join(&apos;, &apos;) }}"/>.</source>
       </segment>
     </unit>
     <unit id="8526356285331611191">

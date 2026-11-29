@@ -4678,6 +4678,12 @@
         <target>Vollbild</target>
       </segment>
     </unit>
+    <unit id="409279814708625632">
+      <segment state="translated">
+        <source>Something holds the invoice back that this window cannot show yet.</source>
+        <target>Etwas hält die Rechnung auf, das dieses Fenster noch nicht zeigen kann.</target>
+      </segment>
+    </unit>
     <unit id="4094506062269246925">
       <segment state="translated">
         <source>due tomorrow</source>
@@ -7704,6 +7710,12 @@
       <segment state="translated">
         <source>Prepayments made</source>
         <target>Geleistete Anzahlungen</target>
+      </segment>
+    </unit>
+    <unit id="8517979424923802461">
+      <segment state="translated">
+        <source>Something holds the invoice back that this window cannot show yet: <ph id="0" equiv="INTERPOLATION" disp="{{ openFields().join(&apos;, &apos;) }}"/>.</source>
+        <target>Etwas hält die Rechnung auf, das dieses Fenster noch nicht zeigen kann: <ph id="0" equiv="INTERPOLATION" disp="{{ openFields().join(&apos;, &apos;) }}"/>.</target>
       </segment>
     </unit>
     <unit id="8526356285331611191">

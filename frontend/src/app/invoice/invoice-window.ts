@@ -600,6 +600,25 @@ function positionNumber(row: ValueRow): number {
                       </li>
                     }
                   </ul>
+                } @else if (stopped() && !checked()) {
+                  <!-- The backend says something stops the invoice that no row shows: never read as
+                       nothing (ADR 0062). -->
+                  <p
+                    class="flex items-start gap-2 rounded-md border border-attention-line bg-attention-surface px-3 py-2.5 text-sm font-semibold text-attention-ink"
+                  >
+                    <span aria-hidden="true" class="text-attention-mark">◆</span>
+                    @if (openFields().length > 0) {
+                      <ng-container i18n
+                        >Something holds the invoice back that this window cannot show yet:
+                        {{ openFields().join(', ') }}.</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n
+                        >Something holds the invoice back that this window cannot show
+                        yet.</ng-container
+                      >
+                    }
+                  </p>
                 } @else {
                   <p
                     class="flex items-start gap-2 rounded-md border border-success-line bg-success-surface px-3 py-2.5 text-sm font-semibold text-success-ink"
@@ -1542,7 +1561,7 @@ function positionNumber(row: ValueRow): number {
               >
                 @if (!checked() && accountsBlock(); as block) {
                   <p id="check-block" class="min-w-0 flex-1 text-xs text-muted">{{ block }}</p>
-                } @else if (!checked() && notesCount() > 0 && toCheck().length === 0) {
+                } @else if (!checked() && notesCount() > 0 && !stopped()) {
                   <p class="min-w-0 flex-1 text-xs text-muted" i18n>
                     Notes do not hold the invoice back.
                   </p>
@@ -1998,6 +2017,28 @@ export class InvoiceWindow {
     () => this.toNote().length + (this.lowAverage() ? 1 : 0),
   );
   /**
+   * Whether anything stops the invoice (ADR 0062), as the backend says it, not only as the rows the
+   * window maps show it: its status, the stopping doubts no one confirmed, which include the values
+   * missing, and the accounts' stopping doubts.
+   */
+  protected readonly stopped = computed(() => {
+    const invoice = this.invoice();
+    return (
+      !!invoice &&
+      (this.toCheck().length > 0 ||
+        invoice.status === 'ACTION_NEEDED' ||
+        invoice.openDoubts.length > 0 ||
+        (invoice.accounts ?? []).some((account) => account.stops.length > 0))
+    );
+  });
+  /** The values the open stopping doubts are of, each named once, as a continuation confirms them. */
+  protected readonly openFields = computed(() => [
+    ...new Set(
+      (this.invoice()?.openDoubts ?? []).map(({ field }) => fieldName(field, this.locale)),
+    ),
+  ]);
+
+  /**
    * Whether the invoice may go on despite its doubts (ADR 0061): while its reading has doubts no one
    * confirmed, which the backend names. Offered in the bar of the check, which only members who may
    * edit documents have.
@@ -2026,8 +2067,7 @@ export class InvoiceWindow {
   /** The part of the invoice the right column shows (design 4B); what to check first while anything is open. */
   private readonly chosenTab = signal<Tab | null>(null);
   protected readonly tab = computed<Tab>(
-    () =>
-      this.chosenTab() ?? (this.toCheck().length > 0 || this.notesCount() > 0 ? 'check' : 'values'),
+    () => this.chosenTab() ?? (this.stopped() || this.notesCount() > 0 ? 'check' : 'values'),
   );
   protected readonly tabs = computed(() => {
     const positions = this.positions();
@@ -2614,7 +2654,7 @@ export class InvoiceWindow {
     const opener = this.page.activeElement as HTMLElement | null;
     const data: ContinueDialogData = {
       // Exactly the doubts a continuation now confirms, each value named once.
-      doubts: [...new Set(invoice.openDoubts.map(({ field }) => fieldName(field, this.locale)))],
+      doubts: this.openFields(),
       send: async (note) => {
         try {
           const continued = await firstValueFrom(this.api.continueInvoice(invoice.id, { note }));
