@@ -1,5 +1,6 @@
 package de.rechnum.analysis;
 
+import de.rechnum.invoice.Doubts;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,7 +127,7 @@ final class RequiredValues {
     private static boolean small(Map<String, Map<String, Object>> values) {
         var gross = gross(values);
         var currency = values.get("amounts.currency");
-        var euro = currency == null || (undoubted(currency) && "EUR".equals(currency.get("value")));
+        var euro = currency == null || (readable(currency) && "EUR".equals(currency.get("value")));
         return gross != null
                 && euro
                 && gross.abs().compareTo(SMALL_INVOICE) <= 0
@@ -137,14 +138,17 @@ final class RequiredValues {
     // The gross amount as data, printed or computed from what is: what the invoice comes to.
     private static @Nullable BigDecimal gross(Map<String, Map<String, Object>> values) {
         var gross = values.get("amounts.gross");
-        if (gross == null || !undoubted(gross) || !(gross.get("value") instanceof String amount)) {
+        if (gross == null || !readable(gross) || !(gross.get("value") instanceof String amount)) {
             return null;
         }
         return new BigDecimal(amount);
     }
 
-    private static boolean undoubted(Map<String, Object> value) {
-        return ((List<?>) value.get("doubts")).isEmpty();
+    // Only a stopping doubt, such as an amount that cannot be read or does not add up, puts the value in question
+    // here: one read with little confidence, or not found on the document, is information and may be right (ADR 0062).
+    @SuppressWarnings("unchecked")
+    private static boolean readable(Map<String, Object> value) {
+        return Doubts.stopping((List<String>) value.get("doubts")).isEmpty();
     }
 
     private static void require(JsonNode read, String field, List<String> missing) {
