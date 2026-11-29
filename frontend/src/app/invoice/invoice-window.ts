@@ -1538,7 +1538,7 @@ function positionNumber(row: ValueRow): number {
               >
                 @if (!checked() && accountsBlock(); as block) {
                   <p id="check-block" class="min-w-0 flex-1 text-xs text-muted">{{ block }}</p>
-                } @else if (!checked() && notesCount() > 0) {
+                } @else if (!checked() && notesCount() > 0 && toCheck().length === 0) {
                   <p class="min-w-0 flex-1 text-xs text-muted" i18n>
                     Notes do not hold the invoice back.
                   </p>
