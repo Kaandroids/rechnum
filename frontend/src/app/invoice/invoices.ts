@@ -43,7 +43,7 @@ import {
   taxCaseLabel,
   taxTag,
 } from './invoice-list';
-import { InvoiceWindow, openInvoiceWindow } from './invoice-window';
+import { InvoiceWindow, InvoiceWindowResult, openInvoiceWindow } from './invoice-window';
 
 type View = 'ALL' | 'ACTION_NEEDED';
 type Currency = 'EUR' | 'OTHER';
@@ -492,7 +492,7 @@ export class Invoices {
   private version = 0;
   private countsVersion = 0;
 
-  private window: DialogRef<void, InvoiceWindow> | null = null;
+  private window: DialogRef<InvoiceWindowResult, InvoiceWindow> | null = null;
 
   constructor() {
     void this.reload();
@@ -508,12 +508,16 @@ export class Invoices {
     const ref = (this.window = openInvoiceWindow(this.dialog, invoice));
     // Taken now: the CDK lets go of the component once the window closes.
     const window = ref.componentInstance;
-    ref.closed.subscribe(() => {
+    ref.closed.subscribe((done) => {
       this.window = null;
       // A value changed in it may change its status, number or sender here (#352).
       if (window?.changed() && !this.destroyRef.destroyed) {
         void this.loadCounts();
         void this.reload();
+        if (done?.discarded) {
+          // Its row, where focus came back, goes with the reload: focus waits on the list.
+          this.focus('invoices');
+        }
       }
     });
   }

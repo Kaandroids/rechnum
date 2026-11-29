@@ -139,6 +139,52 @@ describe('audit entries', () => {
   it('sets apart what is rare and has consequences', () => {
     expect(weighty(entry('document.deleted'))).toBe(true);
     expect(weighty(entry('document.uploaded'))).toBe(false);
+    // Doubts let stand that no correction cleared (ADR 0061).
+    expect(weighty(entry('invoice.continued'))).toBe(true);
+    expect(weighty(entry('invoice.checked'))).toBe(false);
+  });
+
+  // ADR 0061: a person continued an invoice despite its doubts, confirming them as printed.
+  describe('a continuation', () => {
+    const KAISER = { invoiceId: 'i', number: 'RE-1' };
+    const confirmed = [
+      { field: 'amounts.net', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' },
+      { field: 'amounts.gross', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' },
+      { field: 'amounts.gross', doubt: 'LOW_CONFIDENCE' },
+    ];
+
+    it('says how many doubts the invoice was continued despite', () => {
+      const said = (newValue: Record<string, unknown>) =>
+        read(bookkeepingSentence(entry('invoice.continued', { about: KAISER, newValue }), 'en-US'));
+
+      expect(said({ confirmed })).toBe('continued the invoice RE-1 despite 3 doubts.');
+      expect(said({ confirmed: confirmed.slice(0, 1) })).toBe(
+        'continued the invoice RE-1 despite 1 doubt.',
+      );
+      expect(bookkeepingSentence(entry('invoice.continued', { about: KAISER }), 'en-US')).toEqual({
+        before: 'continued the invoice ',
+        subject: 'RE-1',
+        after: ' despite 0 doubts.',
+      });
+    });
+
+    it('names the values confirmed, each once, and the note only as kept as a fingerprint', () => {
+      expect(
+        statements(
+          entry('invoice.continued', { newValue: { confirmed, noteHash: 'b'.repeat(64) } }),
+          'en-US',
+        ),
+      ).toEqual([
+        'Confirmed as on the document: Amounts · Net total, Amounts · Gross total',
+        'Note: kept as a fingerprint',
+      ]);
+      expect(
+        statements(
+          entry('invoice.continued', { newValue: { confirmed, noteHash: null } }),
+          'en-US',
+        ),
+      ).toEqual(['Confirmed as on the document: Amounts · Net total, Amounts · Gross total']);
+    });
   });
 
   // Another person's upload, or a step of its own, ends the line of the first person's uploads.

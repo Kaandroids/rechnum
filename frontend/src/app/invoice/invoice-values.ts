@@ -86,6 +86,8 @@ export interface ValueRow {
    * the invoice's positions get none.
    */
   account?: RowAccount | null;
+  /** Of a position, why its account or booking key is to be checked, also in `doubts`. */
+  accountDoubts?: string[];
 }
 
 /** A position's figures as its details show them, each as printed; null where it prints none. */

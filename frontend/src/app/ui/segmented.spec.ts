@@ -27,6 +27,16 @@ class Host {
 })
 class Hidden {}
 
+@Component({
+  imports: [UiSegment, UiSegmented],
+  template: `
+    <ui-segmented label="Part" [hideLabel]="true" size="small">
+      <button [uiSegment]="true">Invoice</button>
+    </ui-segmented>
+  `,
+})
+class Small {}
+
 describe('UiSegmented', () => {
   function render() {
     const fixture = TestBed.createComponent(Host);
@@ -67,5 +77,16 @@ describe('UiSegmented', () => {
     // Filled in ink, far apart from the others (WCAG 1.4.11).
     expect(buttons[1].className).toContain('bg-ink');
     expect(buttons[0].className).not.toContain('bg-ink');
+  });
+
+  it('is smaller and framed when small, still big enough to tap', () => {
+    const fixture = TestBed.createComponent(Small);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[role="group"]')!.className).toContain('border-subtle');
+    expect(element.querySelector('button')!.className).toContain('h-8');
+    const { buttons } = render();
+    expect(buttons[0].className).toContain('h-10');
   });
 });

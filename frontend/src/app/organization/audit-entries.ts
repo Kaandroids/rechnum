@@ -180,6 +180,16 @@ export function bookkeepingSentence(entry: AuditLogEntry, locale: string): Sente
       return of($localize`marked the invoice ${SUBJECT}:invoice: as checked.`, invoice);
     case 'invoice.check_withdrawn':
       return of($localize`took back the check of the invoice ${SUBJECT}:invoice:.`, invoice);
+    case 'invoice.continued': {
+      // Each doubt confirmed counts, as the invoice counts them (ADR 0061).
+      const count = confirmedDoubts(entry).length;
+      return count === 1
+        ? of($localize`continued the invoice ${SUBJECT}:invoice: despite 1 doubt.`, invoice)
+        : of(
+            $localize`continued the invoice ${SUBJECT}:invoice: despite ${count}:count: doubts.`,
+            invoice,
+          );
+    }
     default:
       return null;
   }
@@ -190,6 +200,8 @@ export function weighty(entry: AuditLogEntry): boolean {
   return [
     'document.deleted',
     'invoice.check_withdrawn',
+    // A person let doubts stand that no correction cleared (ADR 0061).
+    'invoice.continued',
     'member.removed',
     'member.role_changed',
     'audit_log.exported',
@@ -332,6 +344,18 @@ export function statements(entry: AuditLogEntry, locale: string): string[] {
       }
       return said;
     }
+    case 'invoice.continued': {
+      // The values by name, each once though it had several doubts; the note only as its hash
+      // (ADR 0042): its words may name people, and are kept with the invoice.
+      const fields = [...new Set(confirmedDoubts(entry).map((doubt) => doubt.field))];
+      const said = [
+        $localize`Confirmed as on the document: ${fields.map((field) => fieldName(field, locale)).join(', ')}:fields:`,
+      ];
+      if (typeof after['noteHash'] === 'string') {
+        said.push($localize`Note: kept as a fingerprint`);
+      }
+      return said;
+    }
     case 'invoice.created':
     case 'invoice.analysed_again':
       return typeof after['status'] === 'string'
@@ -375,6 +399,17 @@ export function aboutValues(entry: AuditLogEntry): boolean {
   return ['invoice.created', 'invoice.analysed_again', 'invoice.values_changed'].includes(
     entry.action,
   );
+}
+
+/** The doubts a continuation confirmed, each with its field (ADR 0061). */
+function confirmedDoubts(entry: AuditLogEntry): { field: string; doubt: string }[] {
+  const confirmed = entry.newValue?.['confirmed'];
+  return Array.isArray(confirmed)
+    ? confirmed.map((each: Record<string, unknown>) => ({
+        field: String(each['field']),
+        doubt: String(each['doubt']),
+      }))
+    : [];
 }
 
 function text(value: unknown): string {

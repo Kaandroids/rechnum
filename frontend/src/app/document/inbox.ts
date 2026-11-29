@@ -45,7 +45,7 @@ import {
 } from '../ui';
 import { FOCUS_OUTLINE, FOCUS_OUTLINE_INSET } from '../ui/focus';
 import { Organizations } from '../organization/organizations';
-import { InvoiceWindow, openInvoiceWindow } from '../invoice/invoice-window';
+import { InvoiceWindow, InvoiceWindowResult, openInvoiceWindow } from '../invoice/invoice-window';
 import {
   AnalysisLine,
   analysisLine,
@@ -672,7 +672,7 @@ export class Inbox {
   private version = 0;
   private window: DialogRef<DocumentWindowResult, DocumentWindow> | null = null;
   // Closed with the page, as the document window is: it shows this organization's invoice.
-  private invoiceWindow: DialogRef<void, InvoiceWindow> | null = null;
+  private invoiceWindow: DialogRef<InvoiceWindowResult, InvoiceWindow> | null = null;
   private countsVersion = 0;
 
   constructor() {
@@ -1183,11 +1183,16 @@ export class Inbox {
       }));
       // Taken now: the CDK lets go of the component once the window closes.
       const window = ref.componentInstance;
-      ref.closed.subscribe(() => {
+      ref.closed.subscribe((done) => {
         // A check changes whether its document may go to the trash (ADR 0046), a correction what
         // the line under it says: read again, or a decision acts on what is no longer so.
         if (window?.changed() && !this.destroyRef.destroyed) {
           void this.reload();
+          if (done?.discarded) {
+            // Its document's row, where focus came back, goes with the reload: focus waits on the
+            // list.
+            this.focus('documents');
+          }
         }
       });
     }

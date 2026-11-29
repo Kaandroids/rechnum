@@ -36,6 +36,12 @@
         <target>Eingangsrechnungen</target>
       </segment>
     </unit>
+    <unit id="1078968197625861258">
+      <segment state="translated">
+        <source>Put the invoice and its document in the trash?</source>
+        <target>Rechnung und Beleg in den Papierkorb legen?</target>
+      </segment>
+    </unit>
     <unit id="1090931066884126989">
       <segment state="translated">
         <source>a deleted document</source>
@@ -112,6 +118,15 @@
       <segment state="translated">
         <source>Show the stored data</source>
         <target>Gespeicherte Daten anzeigen</target>
+      </segment>
+    </unit>
+    <unit id="1172866303261737245">
+      <notes>
+        <note category="description">button that adds a position</note>
+      </notes>
+      <segment state="translated">
+        <source>Position</source>
+        <target>Position</target>
       </segment>
     </unit>
     <unit id="1173432969057147472">
@@ -631,6 +646,12 @@
         <target>Seite <ph id="0" equiv="INTERPOLATION" disp="{{ visiblePage() }}"/> von <ph id="1" equiv="INTERPOLATION_1" disp="{{ count }}"/></target>
       </segment>
     </unit>
+    <unit id="645737836858994346">
+      <segment state="translated">
+        <source>Gross sum</source>
+        <target>Summe brutto</target>
+      </segment>
+    </unit>
     <unit id="6465470404561056916">
       <segment state="translated">
         <source>Last changed by <ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="day" disp="day"/></source>
@@ -851,6 +872,12 @@
       <segment state="translated">
         <source>This invoice no longer exists, or its document is in the trash.</source>
         <target>Diese Rechnung gibt es nicht mehr, oder ihr Beleg liegt im Papierkorb.</target>
+      </segment>
+    </unit>
+    <unit id="1729887315200432456">
+      <segment state="translated">
+        <source>Account follows once the doubts are cleared</source>
+        <target>Konto folgt, sobald die Hinweise geklärt sind</target>
       </segment>
     </unit>
     <unit id="175191926882662585">
@@ -1339,12 +1366,6 @@
         <target>Höchstens <ph id="0" equiv="most" disp="MOST"/> Branchen.</target>
       </segment>
     </unit>
-    <unit id="2176659033176029418">
-      <segment state="translated">
-        <source>Key</source>
-        <target>BU</target>
-      </segment>
-    </unit>
     <unit id="2177249520652655839">
       <segment state="translated">
         <source>A position has no amount, so their sum cannot be checked.</source>
@@ -1522,6 +1543,12 @@
         <target>BU-Schlüssel</target>
       </segment>
     </unit>
+    <unit id="2325586300555977299">
+      <segment state="translated">
+        <source>Someone else changed the document meanwhile. The invoice shows it as it is now.</source>
+        <target>Jemand anderes hat den Beleg inzwischen geändert. Die Rechnung wird so gezeigt, wie sie jetzt ist.</target>
+      </segment>
+    </unit>
     <unit id="2330577642930707695">
       <segment state="translated">
         <source>Cancel</source>
@@ -1550,6 +1577,12 @@
       <segment state="translated">
         <source>Make owner</source>
         <target>Zum Inhaber ernennen</target>
+      </segment>
+    </unit>
+    <unit id="2360220653981186247">
+      <segment state="translated">
+        <source>The positions written off over several years will show here, with their useful life.</source>
+        <target>Hier stehen bald die Positionen, die über mehrere Jahre abgeschrieben werden, mit ihrer Nutzungsdauer.</target>
       </segment>
     </unit>
     <unit id="2363158409383485440">
@@ -1771,6 +1804,16 @@
         <target>Von Hand geändert von <ph id="0" equiv="name" disp="name"/> · ohne Grund</target>
       </segment>
     </unit>
+    <unit id="2625429605899164521">
+      <notes>
+        <note category="description">Depreciation for wear and tear (AfA)</note>
+        <note category="meaning">tab</note>
+      </notes>
+      <segment state="translated">
+        <source>Depreciation</source>
+        <target>AfA</target>
+      </segment>
+    </unit>
     <unit id="2634265024545519524">
       <segment state="translated">
         <source>(current)</source>
@@ -1847,6 +1890,12 @@
       <segment state="translated">
         <source>Standard of rechnum. Your company uses it: the analysis proposes accounts from this list.</source>
         <target>Standard von rechnum. Ihre Firma verwendet ihn: Die Analyse schlägt Konten aus dieser Liste vor.</target>
+      </segment>
+    </unit>
+    <unit id="2725512568919831938">
+      <segment state="translated">
+        <source>Positions shown</source>
+        <target>Gezeigte Positionen</target>
       </segment>
     </unit>
     <unit id="2729678062329141215">
@@ -1955,6 +2004,12 @@
       <segment state="translated">
         <source>Yes, the VAT is in the account</source>
         <target>Ja, die Umsatzsteuer steckt im Konto</target>
+      </segment>
+    </unit>
+    <unit id="2856792359039868261">
+      <segment state="translated">
+        <source>Net sum</source>
+        <target>Summe netto</target>
       </segment>
     </unit>
     <unit id="2863141005483155272">
@@ -2320,6 +2375,18 @@
         <target>Konten für <ph id="0" equiv="count" disp="assigned"/> zugeordnet</target>
       </segment>
     </unit>
+    <unit id="3315505057682588129">
+      <segment state="translated">
+        <source>Such as: the sender miscalculated, credit note requested</source>
+        <target>Etwa: Rechnungssteller hat sich verrechnet, Gutschrift angefragt</target>
+      </segment>
+    </unit>
+    <unit id="331583681749755996">
+      <segment state="translated">
+        <source>by <ph id="0" equiv="name" disp="name"/> on <ph id="1" equiv="date" disp="date"/>, <ph id="2" equiv="time" disp="time"/></source>
+        <target>von <ph id="0" equiv="name" disp="name"/> am <ph id="1" equiv="date" disp="date"/>, <ph id="2" equiv="time" disp="time"/></target>
+      </segment>
+    </unit>
     <unit id="3319622416410005872">
       <segment state="translated">
         <source>Saved.</source>
@@ -2504,6 +2571,12 @@
       <segment state="translated">
         <source>Total</source>
         <target>Brutto</target>
+      </segment>
+    </unit>
+    <unit id="3453482184505753267">
+      <segment state="translated">
+        <source>Accounts follow once the doubts are cleared.</source>
+        <target>Konten folgen, sobald die Hinweise geklärt sind.</target>
       </segment>
     </unit>
     <unit id="3455348224185060287">
@@ -2824,6 +2897,12 @@
         <target>Bitte beschreiben Sie die Branche.</target>
       </segment>
     </unit>
+    <unit id="379738606662123481">
+      <segment state="translated">
+        <source>Without account</source>
+        <target>Ohne Konto</target>
+      </segment>
+    </unit>
     <unit id="6500061599200357251">
       <segment state="translated">
         <source>Zoom in</source>
@@ -3011,6 +3090,12 @@
         <target>keiner</target>
       </segment>
     </unit>
+    <unit id="573501550867984347">
+      <segment state="translated">
+        <source>“<ph id="0" equiv="note" disp="continued.note"/>”</source>
+        <target>„<ph id="0" equiv="note" disp="continued.note"/>“</target>
+      </segment>
+    </unit>
     <unit id="5781558253792588344">
       <segment state="translated">
         <source>One example a line.</source>
@@ -3039,6 +3124,12 @@
       <segment state="translated">
         <source>You may no longer change invoices in this organization.</source>
         <target>Sie dürfen in dieser Organisation keine Rechnungen mehr ändern.</target>
+      </segment>
+    </unit>
+    <unit id="5840395985447264951">
+      <segment state="translated">
+        <source>The invoice has been checked meanwhile.</source>
+        <target>Die Rechnung wurde inzwischen geprüft.</target>
       </segment>
     </unit>
     <unit id="5847035505117481597">
@@ -3194,6 +3285,12 @@
         <target>Auf Seite <ph id="0" equiv="page" disp="pages"/> markiert.</target>
       </segment>
     </unit>
+    <unit id="4307624390662723105">
+      <segment state="translated">
+        <source>continued the invoice <ph id="0" equiv="invoice" disp="SUBJECT"/> despite <ph id="1" equiv="count" disp="count"/> doubts.</source>
+        <target>hat die Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> trotz <ph id="1" equiv="count" disp="count"/> Hinweisen fortgesetzt.</target>
+      </segment>
+    </unit>
     <unit id="4309398768245488083">
       <segment state="translated">
         <source>Last changed on <ph id="0" equiv="day" disp="day"/> by an account that no longer exists</source>
@@ -3303,6 +3400,12 @@
       <segment state="translated">
         <source>You are already a member of <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</source>
         <target>Sie sind bereits Mitglied von <ph id="0" equiv="organization" disp="this.preview()?.organizationName"/>.</target>
+      </segment>
+    </unit>
+    <unit id="4399948304352968424">
+      <segment state="translated">
+        <source>Note: kept as a fingerprint</source>
+        <target>Anmerkung: als Fingerabdruck gespeichert</target>
       </segment>
     </unit>
     <unit id="4430714593186874614">
@@ -3566,6 +3669,12 @@
         <target>Eine Steuernummer hat 10, 11 oder 13 Ziffern, etwa 37/123/45678.</target>
       </segment>
     </unit>
+    <unit id="4704031995349204615">
+      <segment state="translated">
+        <source>Values <ph id="0" equiv="share" disp="share"/> % wide</source>
+        <target>Angaben <ph id="0" equiv="share" disp="share"/> % breit</target>
+      </segment>
+    </unit>
     <unit id="4706110951231967751">
       <segment state="translated">
         <source>changed <ph id="0" equiv="field" disp="fieldName(fields[0], locale)"/> of the invoice <ph id="1" equiv="invoice" disp="SUBJECT"/>.</source>
@@ -3620,6 +3729,12 @@
         <target>Belege</target>
       </segment>
     </unit>
+    <unit id="4737005203054779420">
+      <segment state="translated">
+        <source>Continue anyway</source>
+        <target>Trotzdem fortsetzen</target>
+      </segment>
+    </unit>
     <unit id="4749401430665602336">
       <segment state="translated">
         <source>Choose lines of business</source>
@@ -3645,6 +3760,12 @@
       <segment state="translated">
         <source>Consulting</source>
         <target>Beratung</target>
+      </segment>
+    </unit>
+    <unit id="4768126644754707335">
+      <segment state="translated">
+        <source>Every position has an account.</source>
+        <target>Alle Positionen haben ein Konto.</target>
       </segment>
     </unit>
     <unit id="4768749765465246664">
@@ -3920,6 +4041,12 @@
         <target>Konten</target>
       </segment>
     </unit>
+    <unit id="5023002817163688578">
+      <segment state="translated">
+        <source>Confirmed as on the document: <ph id="0" equiv="fields" disp="fields.map((field) =&gt; fieldName(field, locale)).join(&apos;, &apos;)"/></source>
+        <target>Wie auf dem Beleg bestätigt: <ph id="0" equiv="fields" disp="fields.map((field) =&gt; fieldName(field, locale)).join(&apos;, &apos;)"/></target>
+      </segment>
+    </unit>
     <unit id="5029244883907487277">
       <segment state="translated">
         <source>Enter your first name.</source>
@@ -3956,10 +4083,26 @@
         <target><ph id="0" equiv="name" disp="name"/> hat jetzt die Rolle <ph id="1" equiv="role" disp="roleLabel(role)"/>.</target>
       </segment>
     </unit>
+    <unit id="5062037478453345214">
+      <segment state="translated">
+        <source>Continued. The accounts are being sought.</source>
+        <target>Fortgesetzt. Die Konten werden gesucht.</target>
+      </segment>
+    </unit>
     <unit id="5064456723644885153">
       <segment state="translated">
         <source>chose accounts of the positions of <ph id="0" equiv="invoice" disp="SUBJECT"/>.</source>
         <target>hat Konten der Positionen der Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> gewählt.</target>
+      </segment>
+    </unit>
+    <unit id="5084781972474383513">
+      <notes>
+        <note category="description">All positions, not only those without an account</note>
+        <note category="meaning">positions shown</note>
+      </notes>
+      <segment state="translated">
+        <source>All</source>
+        <target>Alle</target>
       </segment>
     </unit>
     <unit id="5089644285085340297">
@@ -4103,6 +4246,12 @@
         <target>Das ist kein Steuersatz, den rechnum lesen kann.</target>
       </segment>
     </unit>
+    <unit id="5226188057117876452">
+      <segment state="translated">
+        <source>Someone else put the document in the trash meanwhile, with its invoice.</source>
+        <target>Jemand anderes hat den Beleg inzwischen mit seiner Rechnung in den Papierkorb gelegt.</target>
+      </segment>
+    </unit>
     <unit id="5240157043716703007">
       <segment state="translated">
         <source>Invoice without a number</source>
@@ -4113,6 +4262,12 @@
       <segment state="translated">
         <source>What the account is for</source>
         <target>Wofür das Konto ist</target>
+      </segment>
+    </unit>
+    <unit id="5250149255644238520">
+      <segment state="translated">
+        <source>Note (optional)</source>
+        <target>Anmerkung (optional)</target>
       </segment>
     </unit>
     <unit id="5253352473623357119">
@@ -4179,6 +4334,12 @@
       <segment state="translated">
         <source>no due date</source>
         <target>kein Fälligkeitsdatum</target>
+      </segment>
+    </unit>
+    <unit id="8088802831666839985">
+      <segment state="translated">
+        <source>Put in the trash</source>
+        <target>In den Papierkorb legen</target>
       </segment>
     </unit>
     <unit id="5280167502256832498">
@@ -4541,6 +4702,12 @@
         <target>Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es in einigen Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="4174090553582092499">
+      <segment state="translated">
+        <source>Continued despite <ph id="0" equiv="count" disp="count"/> doubts</source>
+        <target>Fortgesetzt trotz <ph id="0" equiv="count" disp="count"/> Hinweisen</target>
+      </segment>
+    </unit>
     <unit id="689284214937414187">
       <segment state="translated">
         <source>— not on the document</source>
@@ -4662,6 +4829,12 @@
       <segment state="translated">
         <source>Any time</source>
         <target>Gesamter Zeitraum</target>
+      </segment>
+    </unit>
+    <unit id="4279623324824707719">
+      <segment state="translated">
+        <source>Someone else marked the invoice as checked meanwhile, so it stays with its document.</source>
+        <target>Jemand anderes hat die Rechnung inzwischen als geprüft markiert, daher bleibt sie mit ihrem Beleg.</target>
       </segment>
     </unit>
     <unit id="4290620860169736265">
@@ -4837,6 +5010,12 @@
       <segment state="translated">
         <source>Use as chart of accounts</source>
         <target>Als Kontenrahmen verwenden</target>
+      </segment>
+    </unit>
+    <unit id="6071562488411757485">
+      <segment state="translated">
+        <source>At most <ph id="0" equiv="INTERPOLATION" disp="{{ noteLength }}"/> characters.</source>
+        <target>Höchstens <ph id="0" equiv="INTERPOLATION" disp="{{ noteLength }}"/> Zeichen.</target>
       </segment>
     </unit>
     <unit id="6073384344073003627">
@@ -5463,6 +5642,12 @@
         <target>Ihre Kopien</target>
       </segment>
     </unit>
+    <unit id="680888975334276926">
+      <segment state="translated">
+        <source>continued the invoice <ph id="0" equiv="invoice" disp="SUBJECT"/> despite 1 doubt.</source>
+        <target>hat die Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> trotz 1 Hinweis fortgesetzt.</target>
+      </segment>
+    </unit>
     <unit id="6816705509274451292">
       <segment state="translated">
         <source>Add at least your head office.</source>
@@ -5493,7 +5678,7 @@
         <target>Vergleich</target>
       </segment>
     </unit>
-    <unit id="8573898283286344782">
+    <unit id="6835658388850938359">
       <segment state="translated">
         <source>No reason</source>
         <target>Kein Grund</target>
@@ -5742,10 +5927,10 @@
         <target>Menge</target>
       </segment>
     </unit>
-    <unit id="7012451253923713084">
+    <unit id="701169034740135136">
       <segment state="translated">
-        <source>The accounts are chosen once the values to check are cleared. Then the invoice can be checked.</source>
-        <target>Die Konten werden gesucht, sobald die zu prüfenden Werte geklärt sind. Dann kann die Rechnung geprüft werden.</target>
+        <source>Continued despite 1 doubt</source>
+        <target>Fortgesetzt trotz 1 Hinweis</target>
       </segment>
     </unit>
     <unit id="7013877806004328834">
@@ -6102,6 +6287,12 @@
         <target>Kontenrahmen</target>
       </segment>
     </unit>
+    <unit id="7401732932440608074">
+      <segment state="translated">
+        <source>The document “<ph id="0" equiv="fileName" disp="invoice.fileName"/>” and the invoice read from it go to the trash. You can restore them there.</source>
+        <target>Der Beleg „<ph id="0" equiv="fileName" disp="invoice.fileName"/>“ und die daraus gelesene Rechnung kommen in den Papierkorb. Dort können Sie sie wiederherstellen.</target>
+      </segment>
+    </unit>
     <unit id="7409756179032566831">
       <segment state="translated">
         <source>not on the document</source>
@@ -6243,6 +6434,12 @@
         <target><ph id="0" equiv="size" disp="size"/> · 1 Seite</target>
       </segment>
     </unit>
+    <unit id="7584679490946693957">
+      <segment state="translated">
+        <source>The invoice has no doubts any more that need confirming.</source>
+        <target>Die Rechnung hat keine Hinweise mehr, die bestätigt werden müssen.</target>
+      </segment>
+    </unit>
     <unit id="7585826646011739428">
       <segment state="translated">
         <source>Edit</source>
@@ -6339,12 +6536,6 @@
         <target><ph id="0" equiv="number" disp="account.number"/> wird wieder vorgeschlagen.</target>
       </segment>
     </unit>
-    <unit id="7684682780663696617">
-      <segment state="translated">
-        <source>The accounts are chosen once the values to check are cleared.</source>
-        <target>Die Konten werden gesucht, sobald die zu prüfenden Werte geklärt sind.</target>
-      </segment>
-    </unit>
     <unit id="7686101450727041562">
       <segment state="translated">
         <source>This chart of accounts does not exist, or it was deleted.</source>
@@ -6406,6 +6597,12 @@
       <segment state="translated">
         <source><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-bold text-ink&quot; &gt;" dispEnd="&lt;/span &gt;">The values themselves are not in the audit log</pc> but with the invoice (GDPR); the log proves them by a fingerprint.</source>
         <target><pc id="0" equivStart="START_TAG_SPAN" equivEnd="CLOSE_TAG_SPAN" type="other" dispStart="&lt;span class=&quot;font-bold text-ink&quot; &gt;" dispEnd="&lt;/span &gt;">Die Werte selbst stehen nicht im Protokoll</pc>, sondern bei der Rechnung (DSGVO); das Protokoll belegt sie mit einem Fingerabdruck.</target>
+      </segment>
+    </unit>
+    <unit id="7738888122797178254">
+      <segment state="translated">
+        <source>Resize the values column</source>
+        <target>Breite der Angaben ändern</target>
       </segment>
     </unit>
     <unit id="7743010655493676762">
@@ -6487,6 +6684,12 @@
       <segment state="translated">
         <source>No invoice in this view matches the search and the filters.</source>
         <target>Zu dieser Suche und diesen Filtern gibt es in dieser Ansicht keine Rechnung.</target>
+      </segment>
+    </unit>
+    <unit id="5525258452328031028">
+      <segment state="translated">
+        <source>Depreciation follows</source>
+        <target>Abschreibungen folgen</target>
       </segment>
     </unit>
     <unit id="5535679608577687264">
@@ -6608,8 +6811,8 @@
     </unit>
     <unit id="7876339772967795866">
       <segment state="translated">
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ group.doubts }}"/> to check</source>
-        <target><ph id="0" equiv="INTERPOLATION" disp="{{ group.doubts }}"/> zu prüfen</target>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ each.count }}"/> to check</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ each.count }}"/> zu prüfen</target>
       </segment>
     </unit>
     <unit id="787798817533231355">
@@ -6939,6 +7142,12 @@
         <target>Angezeigte Einträge: <ph id="0" equiv="count" disp="page.entries.length"/>.</target>
       </segment>
     </unit>
+    <unit id="8065721982148652101">
+      <segment state="translated">
+        <source>More on the invoice</source>
+        <target>Mehr zur Rechnung</target>
+      </segment>
+    </unit>
     <unit id="8067537011964257975">
       <segment state="translated">
         <source>Coming soon</source>
@@ -6976,6 +7185,12 @@
       <segment state="translated">
         <source>Decline</source>
         <target>Ablehnen</target>
+      </segment>
+    </unit>
+    <unit id="8120064023053218277">
+      <segment state="translated">
+        <source>Please confirm that you compared the values with the document.</source>
+        <target>Bitte bestätigen Sie, dass Sie die Angaben mit dem Beleg verglichen haben.</target>
       </segment>
     </unit>
     <unit id="8136643284940302055">
@@ -7173,6 +7388,12 @@
         <target>weil: <ph id="0" equiv="reasons" disp="reasons.join(&apos; · &apos;)"/>.</target>
       </segment>
     </unit>
+    <unit id="2245959316191113053">
+      <segment state="translated">
+        <source>Put in the trash with its document</source>
+        <target>Mit Beleg in den Papierkorb legen</target>
+      </segment>
+    </unit>
     <unit id="8313531771011577661">
       <segment state="translated">
         <source>Checksum (SHA-256)</source>
@@ -7189,6 +7410,12 @@
       <segment state="translated">
         <source>From the standard <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? this.chart() ?? &apos;&apos;)"/></source>
         <target>Aus dem Standard <ph id="0" equiv="chart" disp="standardName(this.copyStandard() ?? this.chart() ?? &apos;&apos;)"/></target>
+      </segment>
+    </unit>
+    <unit id="8338942972802905241">
+      <segment state="translated">
+        <source>Values shown</source>
+        <target>Gezeigte Angaben</target>
       </segment>
     </unit>
     <unit id="8342716146070314044">
@@ -7461,6 +7688,12 @@
         <target>Aktion nötig heißt: Mindestens eine Angabe ist zu prüfen, oder die Analyse ist im Schnitt unsicherer, als Ihre Organisation erlaubt (mindestens <ph id="0" equiv="INTERPOLATION" disp="{{ invoice.minimumThreshold }}"/> % je Angabe, <ph id="1" equiv="INTERPOLATION_1" disp="{{ invoice.averageThreshold }}"/> % im Schnitt).</target>
       </segment>
     </unit>
+    <unit id="8576352882545706237">
+      <segment state="translated">
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ note().length }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ noteLength }}"/> characters</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ note().length }}"/> von <ph id="1" equiv="INTERPOLATION_1" disp="{{ noteLength }}"/> Zeichen</target>
+      </segment>
+    </unit>
     <unit id="8582436636671362639">
       <segment state="translated">
         <source>An invitation is valid for 7 days and can be used once. It may have been withdrawn or accepted already. Ask the person who invited you for a new invitation.</source>
@@ -7581,6 +7814,12 @@
         <target>Eine Kopie, die Sie anpassen. Korrekturen von rechnum erreichen die Konten, die Sie nicht ändern.</target>
       </segment>
     </unit>
+    <unit id="8688341878866075533">
+      <segment state="translated">
+        <source>These doubts stay open. The accounts are sought all the same, and the invoice can be checked afterwards.</source>
+        <target>Diese Hinweise bleiben offen. Die Konten werden trotzdem gesucht, und die Rechnung kann danach geprüft werden.</target>
+      </segment>
+    </unit>
     <unit id="8691920320483720007">
       <segment state="translated">
         <source>Received</source>
@@ -7606,6 +7845,12 @@
       <segment state="translated">
         <source>Exactly this file was uploaded before.</source>
         <target>Genau diese Datei wurde schon hochgeladen.</target>
+      </segment>
+    </unit>
+    <unit id="871008762429139370">
+      <segment state="translated">
+        <source>I compared these values with the document. They stand so on the document.</source>
+        <target>Ich habe diese Angaben mit dem Beleg verglichen. Sie stehen so auf dem Beleg.</target>
       </segment>
     </unit>
     <unit id="8711599621915997246">
@@ -7816,6 +8061,12 @@
         <target>Richten Sie Ihre <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Organisation ein.</pc></target>
       </segment>
     </unit>
+    <unit id="7397372062650349332">
+      <segment state="translated">
+        <source>Continue anyway?</source>
+        <target>Trotzdem fortsetzen?</target>
+      </segment>
+    </unit>
     <unit id="9007256541292982583">
       <segment state="translated">
         <source>Enter your last name.</source>
@@ -7852,7 +8103,7 @@
         <target>Keine Belege passen zu diesen Filtern.</target>
       </segment>
     </unit>
-    <unit id="9034155375228338907">
+    <unit id="2659866037492171823">
       <segment state="translated">
         <source>The analysis read no positions.</source>
         <target>Die Analyse hat keine Positionen gelesen.</target>

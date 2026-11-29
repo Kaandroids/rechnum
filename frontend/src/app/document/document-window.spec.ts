@@ -1782,6 +1782,26 @@ describe('DocumentWindow', () => {
       expect(card()!.querySelector('ui-status')!.textContent?.trim()).toBe('Checked');
     });
 
+    // Its document went to the trash with the invoice: nothing is left here to decide on (review of
+    // #505).
+    it('closes as its own trash does once the invoice window put the invoice in the trash', async () => {
+      const { http, closed } = await open(ORIGINAL, OWNER, INVOICE);
+      file(http, 'doc-1');
+      button('Open the invoice')!.click();
+      await settle();
+      const discarded = { ...ORIGINAL, discardedAt: '2026-11-29T10:00:00Z' };
+
+      TestBed.inject(Dialog).openDialogs.at(-1)!.close({ discarded });
+      await settle();
+
+      await expect(closed).resolves.toEqual({
+        notice: `“${ORIGINAL.fileName}” is in the trash.`,
+        discarded: ORIGINAL,
+        document: discarded,
+      });
+      expect(TestBed.inject(Dialog).openDialogs).toEqual([]);
+    });
+
     // As the inbox closes its windows on a sign-out or an organization switch.
     it('closes the invoice window opened from it when it closes', async () => {
       const { http } = await open(ORIGINAL, OWNER, INVOICE);

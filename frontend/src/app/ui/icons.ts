@@ -47,6 +47,8 @@ export const ICONS = {
   chart: 'M2.5 3.5h11v9h-11z M2.5 6.5h11 M6 6.5v6',
   document: 'M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6 8.5h5 M6 11h3.5',
   folder: 'M2.5 4.5h4l1.5 1.5h5.5v7h-11z',
+  // A calendar: what runs over time, such as depreciation over the years.
+  calendar: 'M2.5 3.5h11v10h-11z M2.5 6.5h11 M5.5 2v3 M10.5 2v3',
 
   // Tones, each in its own shape: red and green look alike with deuteranopia.
   info: `${CIRCLE} M8 7.5v4M8 4.5V5`,
