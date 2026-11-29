@@ -1,6 +1,6 @@
 # 0041. Judging an invoice's values by two thresholds of its organization
 
-- Status: Accepted
+- Status: Accepted (which doubts make an invoice need action superseded by [0062](0062-only-certain-findings-stop-an-invoice.md))
 - Date: 2026-11-22
 
 ## Context

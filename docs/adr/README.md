@@ -48,7 +48,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0038](0038-ai-provider-and-data-location.md) | AI provider and where documents are processed | Accepted |
 | [0039](0039-the-analysis-pipeline.md) | The analysis pipeline | Accepted, thresholds and which values count refined by 0041; call B and when the invoice is recorded by 0050 |
 | [0040](0040-reading-document-files-on-the-server.md) | Reading document files on the server | Accepted |
-| [0041](0041-judging-values-by-two-thresholds.md) | Judging an invoice's values by two thresholds of its organization | Accepted |
+| [0041](0041-judging-values-by-two-thresholds.md) | Judging an invoice's values by two thresholds of its organization | Accepted, which doubts make an invoice need action superseded by 0062 |
 | [0042](0042-recording-invoices-at-a-runs-end.md) | Invoices as a module of their own, recorded at a run's end | Accepted |
 | [0043](0043-documents-the-analysis-stopped.md) | Documents the analysis stopped ask for action | Accepted |
 | [0044](0044-reading-another-modules-rows-through-a-view.md) | Reading another module's rows through a view it publishes | Accepted |
@@ -63,9 +63,10 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0053](0053-assigning-accounts.md) | Assigning accounts to an invoice's positions | Accepted, runs for every organization since 0058 |
 | [0054](0054-embeddings-and-vector-search.md) | Embeddings and vector search | Accepted |
 | [0055](0055-charts-of-accounts.md) | Charts of accounts: rechnum's standard and each organization's copy | Accepted, the standard rebuilt on DATEV's chart and its categories replaced by 0057; a chart always in use since 0058 |
-| [0056](0056-the-second-pipelines-runs.md) | The second pipeline's runs | Accepted |
+| [0056](0056-the-second-pipelines-runs.md) | The second pipeline's runs | Accepted, waits only for stopping doubts since 0062 |
 | [0057](0057-skr03-from-datevs-chart.md) | rechnum's SKR 03 from DATEV's chart, in nine categories | Accepted |
 | [0058](0058-every-organization-books-with-a-chart.md) | Every organization books with a chart of accounts | Accepted |
 | [0059](0059-naming-what-an-audit-entry-is-about.md) | The audit log names what an entry is about by resolving it live | Accepted |
 | [0060](0060-no-export-warning-on-the-audit-log-page.md) | No export warning on the audit log page | Accepted |
-| [0061](0061-continuing-despite-doubts-no-correction-clears.md) | Continuing despite doubts no correction clears | Accepted |
+| [0061](0061-continuing-despite-doubts-no-correction-clears.md) | Continuing despite doubts no correction clears | Accepted, only stopping doubts since 0062 |
+| [0062](0062-only-certain-findings-stop-an-invoice.md) | Only certain findings stop an invoice | Accepted |
