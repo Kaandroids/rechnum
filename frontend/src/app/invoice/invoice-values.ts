@@ -659,12 +659,13 @@ function nameOf(field: string, locale: string): string {
     averageConfidence: 100,
     averageThreshold: 0,
     minimumThreshold: 0,
-    values: [{ field, printed: '', value: '', confidence: 100, doubts: [] }],
+    values: [{ field, printed: '', value: '', confidence: 100, doubts: [], stops: [] }],
     changes: [],
     computed: [],
     accountAssignment: 'NONE',
     accounts: [],
     openDoubts: [],
+    missing: [],
     enteredByHand: false,
   };
   for (const group of valueGroups(one, locale)) {
