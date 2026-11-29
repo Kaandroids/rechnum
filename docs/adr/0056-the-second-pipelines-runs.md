@@ -1,6 +1,6 @@
 # 0056. The second pipeline's runs
 
-- Status: Accepted
+- Status: Accepted (waits only for stopping doubts since [0062](0062-only-certain-findings-stop-an-invoice.md))
 - Date: 2026-11-27
 
 ## Context

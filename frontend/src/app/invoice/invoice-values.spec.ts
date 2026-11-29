@@ -17,6 +17,7 @@ function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): 
     accountAssignment: 'NONE',
     accounts: [],
     openDoubts: [],
+    missing: [],
     enteredByHand: false,
     ...details,
   };
@@ -32,6 +33,7 @@ const read = (
   value: printed,
   confidence: 95,
   doubts: [],
+  stops: [],
   ...details,
 });
 

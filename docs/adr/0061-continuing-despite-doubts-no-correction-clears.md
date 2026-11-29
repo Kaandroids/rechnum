@@ -1,6 +1,6 @@
 # 0061. Continuing despite doubts no correction clears
 
-- Status: Accepted
+- Status: Accepted (only stopping doubts are continued since [0062](0062-only-certain-findings-stop-an-invoice.md))
 - Date: 2026-11-29
 
 ## Context

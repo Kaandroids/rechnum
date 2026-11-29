@@ -148,17 +148,17 @@ class PositionAccountChoiceTest {
         assertThat(account.get("chosenByPerson").asBoolean()).isFalse();
     }
 
-    // A key against the tax case is a doubt, not a refusal (ADR 0050): the invoice needs action and is not checked
-    // until it is right.
+    // A key against the tax case is a doubt, not a refusal (ADR 0050), and information: a person may know better, as
+    // for a reverse charge whose kind no rule tells (ADR 0062).
     @Test
-    void aKeyThatDoesNotFitNeedsActionAndHoldsTheCheckBack() {
+    void aKeyThatDoesNotFitIsMarkedAndStopsNothing() {
         choose(0, "{\"account\": \"4980\", \"bookingKey\": \"506\"}");
 
         assertThat(account(detail(), 0).get("doubts").valueStream().map(JsonNode::asString))
                 .containsExactly("KEY_DOES_NOT_FIT");
-        assertThat(detail().get("status").asString()).isEqualTo("ACTION_NEEDED");
-        assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
-        assertThat(check()).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(account(detail(), 0).get("stops").isEmpty()).isTrue();
+        assertThat(detail().get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(list("ACTION_NEEDED")).doesNotContain(invoice.toString());
 
         // An automatic account takes no key.
         choose(0, "{\"account\": \"3400\", \"bookingKey\": \"401\"}");
@@ -177,18 +177,30 @@ class PositionAccountChoiceTest {
                 .hasStatus(HttpStatus.CONFLICT);
     }
 
-    // An account the doubts of the analysis named stays the invoice's to correct: it needs action, as the list says.
+    // An account the organization does not use cannot be booked to: it needs action, as the list says, and holds the
+    // check back. One chosen with little confidence is information (ADR 0062).
     @Test
-    void aDoubtfulAccountNeedsAction() {
-        superuser
-                .sql("update invoice_position_accounts set doubts = '{LOW_CONFIDENCE}' where invoice_id = ?"
-                        + " and place = 0")
-                .param(invoice)
-                .update();
+    void onlyAnAccountThatStopsNeedsAction() {
+        doubtsOfTheFirstAccount("{NOT_IN_CHART}");
 
+        assertThat(account(detail(), 0).get("stops").toString()).isEqualTo("[\"NOT_IN_CHART\"]");
         assertThat(detail().get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
         assertThat(check()).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+
+        doubtsOfTheFirstAccount("{LOW_CONFIDENCE,OUTSIDE_CANDIDATES}");
+
+        assertThat(account(detail(), 0).get("stops").isEmpty()).isTrue();
+        assertThat(detail().get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(list("ACTION_NEEDED")).doesNotContain(invoice.toString());
+        assertThat(check()).hasStatusOk();
+    }
+
+    private void doubtsOfTheFirstAccount(String doubts) {
+        superuser
+                .sql("update invoice_position_accounts set doubts = ?::text[] where invoice_id = ? and place = 0")
+                .params(doubts, invoice)
+                .update();
     }
 
     // The tax case may change after a person chose a key: the key is judged again with the invoice, both ways.

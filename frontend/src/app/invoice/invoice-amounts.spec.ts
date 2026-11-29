@@ -19,6 +19,7 @@ function invoice(values: InvoiceValue[], details: Partial<InvoiceDetail> = {}): 
     accountAssignment: 'NONE',
     accounts: [],
     openDoubts: [],
+    missing: [],
     enteredByHand: false,
     ...details,
   };
@@ -35,6 +36,7 @@ const read = (
   value,
   confidence: 95,
   doubts: [],
+  stops: [],
   place: { ...PLACE, y: field.length / 100 },
   ...details,
 });
@@ -45,7 +47,7 @@ const computed = (
   rule: string,
   from: string[],
   doubts: string[] = [],
-): ComputedValue => ({ field, value, rule, from, doubts });
+): ComputedValue => ({ field, value, rule, from, doubts, stops: [] });
 
 const ONE_RATE = [
   read('amounts.currency', '€', 'EUR'),

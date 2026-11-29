@@ -20,7 +20,10 @@ record Normalised(@Nullable String value, @Nullable Doubt doubt) {
         return new Normalised(value, doubt);
     }
 
-    /** Why a printed value is not taken as it is; shown to the person who checks the invoice. */
+    /**
+     * Why a printed value is not taken as it is; shown to the person who checks the invoice. Which stops it,
+     * {@link de.rechnum.invoice.Doubts} says.
+     */
     enum Doubt {
         /** Not a date in any notation rechnum reads, or a day that does not exist. */
         NOT_A_DATE,

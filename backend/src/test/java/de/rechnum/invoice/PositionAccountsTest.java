@@ -41,18 +41,41 @@ class PositionAccountsTest {
         assertThat(PositionAccounts.doubts(keyed, 70)).containsExactly("KEY_REVERSE_CHARGE_KIND");
     }
 
-    // Checked only once each account is right (ADR 0053): none doubtful, none missing once the assignment ended, and
-    // none being chosen still, or waiting for the reading's doubts. Without an assignment at all, none is asked.
+    // Checked only once each account is right (ADR 0053, 0062): none with a doubt that stops it, none missing once
+    // the assignment ended, and none being chosen still, or waiting for the reading's doubts. An account chosen with
+    // little confidence is information only. Without an assignment at all, none is asked.
     @Test
-    void anInvoiceNeedsActionWhileAnAccountIsDoubtfulMissingOrBeingChosen() {
+    void anInvoiceNeedsActionWhileAnAccountStopsItIsMissingOrBeingChosen() {
         var fine = account(0, "4930");
-        var doubtful = new PositionAccounts.PositionAccount(
-                1, "4930", "401", 50, "Grund.", List.of("LOW_CONFIDENCE"), null, List.of(), false);
+        var unsure = new PositionAccounts.PositionAccount(
+                1,
+                "4930",
+                "401",
+                50,
+                "Grund.",
+                List.of("LOW_CONFIDENCE", "OUTSIDE_CANDIDATES"),
+                List.of(),
+                null,
+                List.of(),
+                false);
+        var unusable = new PositionAccounts.PositionAccount(
+                1,
+                "4931",
+                "401",
+                90,
+                "Grund.",
+                List.of("NOT_IN_CHART"),
+                List.of("NOT_IN_CHART"),
+                null,
+                List.of(),
+                false);
         var places = Set.of(0, 1);
 
         assertThat(PositionAccounts.needAction(List.of(fine, account(1, "4980")), places, State.DONE))
                 .isFalse();
-        assertThat(PositionAccounts.needAction(List.of(fine, doubtful), places, State.DONE))
+        assertThat(PositionAccounts.needAction(List.of(fine, unsure), places, State.DONE))
+                .isFalse();
+        assertThat(PositionAccounts.needAction(List.of(fine, unusable), places, State.DONE))
                 .isTrue();
         assertThat(PositionAccounts.needAction(List.of(fine), places, State.DONE))
                 .isTrue();
@@ -67,7 +90,7 @@ class PositionAccountsTest {
 
     private static PositionAccounts.PositionAccount account(int place, String account) {
         return new PositionAccounts.PositionAccount(
-                place, account, "401", 90, "Grund.", List.of(), null, List.of(), false);
+                place, account, "401", 90, "Grund.", List.of(), List.of(), null, List.of(), false);
     }
 
     private static PositionAccounts.Chosen chosen(String account, int confidence, boolean outside, boolean inChart) {

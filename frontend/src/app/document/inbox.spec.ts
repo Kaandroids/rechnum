@@ -1592,6 +1592,7 @@ describe('Inbox', () => {
         values: [],
         changes: [],
         openDoubts: [],
+        missing: [],
       };
       http.expectOne(INVOICE).flush(detail);
       await settle(fixture);

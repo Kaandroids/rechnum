@@ -266,6 +266,8 @@ class InvoiceListing {
                         row.getString("value"),
                         row.getInt("confidence"),
                         Arrays.asList((String[]) row.getArray("doubts").getArray()),
+                        Doubts.stopping(
+                                Arrays.asList((String[]) row.getArray("doubts").getArray())),
                         row.getObject("page", Integer.class) == null
                                 ? null
                                 : new Place(
@@ -287,7 +289,9 @@ class InvoiceListing {
                         row.getString("value"),
                         row.getString("computed_rule"),
                         Arrays.asList((String[]) row.getArray("computed_from").getArray()),
-                        Arrays.asList((String[]) row.getArray("doubts").getArray())))
+                        Arrays.asList((String[]) row.getArray("doubts").getArray()),
+                        Doubts.stopping(
+                                Arrays.asList((String[]) row.getArray("doubts").getArray()))))
                 .list();
         // Read together with the values, in one transaction: the run that rewrites them commits both or neither.
         return jdbc.sql("""
@@ -295,6 +299,7 @@ class InvoiceListing {
                                i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
                                i.service_to, i.service_rule, i.checked_at, i.checked_by, i.tax_case,
                                i.tax_case_reasons::text as tax_case_reasons, i.open_doubts::text as open_doubts,
+                               i.missing,
                                exists (select 1 from invoice_value_changes c
                                        where c.tenant_id = i.tenant_id and c.invoice_id = i.id
                                          and c.entered_by_hand) as entered_by_hand
@@ -328,6 +333,7 @@ class InvoiceListing {
                                 null,
                                 null,
                                 json.readValue(row.getString("open_doubts"), FIELD_DOUBTS),
+                                List.of((String[]) row.getArray("missing").getArray()),
                                 row.getBoolean("entered_by_hand"),
                                 AccountAssignment.State.NONE,
                                 List.<PositionAccounts.PositionAccount>of()),
@@ -391,6 +397,7 @@ class InvoiceListing {
                                                     .toList()),
                             // A checked invoice is not continued.
                             checkedBy == null ? detail.openDoubts() : List.of(),
+                            detail.missing(),
                             detail.enteredByHand(),
                             state,
                             accounts);
@@ -704,7 +711,10 @@ class InvoiceListing {
      * @param continued who continued it last despite its doubts, and which they confirmed; null if no one did (ADR
      *     0061)
      * @param openDoubts the reading's doubts that make it need action and that no continuation confirmed: what
-     *     continuing it now confirms; empty when it is checked or none is open (ADR 0061)
+     *     continuing it now confirms; empty when it is checked or none is open (ADR 0061). Only doubts that stop the
+     *     invoice (ADR 0062)
+     * @param missing the fields of the values the law requires that the document does not show, each with the stopping
+     *     doubt {@code REQUIRED_MISSING} (ADR 0062): where a value belongs that is not among the values
      * @param enteredByHand whether a person entered it, as the analysis could not read its document (ADR 0049)
      * @param accountAssignment where the assignment of its positions' accounts stands (ADR 0053)
      * @param accounts the account of each position that has one for what it says now, by place
@@ -726,6 +736,7 @@ class InvoiceListing {
             @Schema(types = {"object", "null"}) @Nullable Check checked,
             @Schema(types = {"object", "null"}) @Nullable Continuation continued,
             List<Invoices.FieldDoubt> openDoubts,
+            List<String> missing,
             boolean enteredByHand,
             AccountAssignment.State accountAssignment,
             List<PositionAccounts.PositionAccount> accounts) {}
@@ -737,8 +748,10 @@ class InvoiceListing {
      * @param rule which rule, such as {@code TAX_IN_GROSS}
      * @param from the fields it comes from, whose places are its own on the document
      * @param doubts why it is doubtful, as the checks of the amounts found; empty if it is not
+     * @param stops those of its doubts that stop the invoice (ADR 0062); the others are information
      */
-    record ComputedValue(String field, String value, String rule, List<String> from, List<String> doubts) {}
+    record ComputedValue(
+            String field, String value, String rule, List<String> from, List<String> doubts, List<String> stops) {}
 
     /**
      * What the invoice says about its tax, as a hint (ADR 0050): not changed by hand, and no action asked for.
@@ -854,6 +867,7 @@ class InvoiceListing {
      *     as what it should be
      * @param confidence the model's own, in percent
      * @param doubts why the value is to be checked; empty if it is not
+     * @param stops those of its doubts that stop the invoice (ADR 0062); the others are information
      * @param place where it stands on the document; null unless it was found there
      */
     record InvoiceValue(
@@ -862,6 +876,7 @@ class InvoiceListing {
             @Schema(types = {"string", "null"}) @Nullable String value,
             int confidence,
             List<String> doubts,
+            List<String> stops,
             @Schema(types = {"object", "null"}) @Nullable Place place) {}
 
     /**

@@ -282,7 +282,7 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
         return new AnalysedInvoice(
                 organizationId,
                 documentId,
-                Assessment.status(found, confirmed, assessed.get("average").asInt(), thresholds),
+                Assessment.status(found, confirmed),
                 assessed.get("average").asInt(),
                 thresholds.average(),
                 thresholds.minimum(),
@@ -290,7 +290,9 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                 values,
                 computed,
                 taxCase,
-                Assessment.open(found, confirmed));
+                Assessment.open(found, confirmed),
+                // None in an output from before the law's values were looked for (ADR 0062).
+                assessed.path("missing").valueStream().map(JsonNode::asString).toList());
     }
 
     // Each reason's keys in one order: a run's step outputs come back from jsonb in its own order, and the same

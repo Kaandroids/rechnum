@@ -1684,14 +1684,15 @@ describe('DocumentWindow', () => {
         averageThreshold: 0.8,
         minimumThreshold: 0.6,
         values: [
-          { field: 'amounts.gross', value: '291.88', confidence: 0.98, doubts: [] },
-          { field: 'amounts.currency', value: 'EUR', confidence: 0.98, doubts: [] },
+          { field: 'amounts.gross', value: '291.88', confidence: 0.98, doubts: [], stops: [] },
+          { field: 'amounts.currency', value: 'EUR', confidence: 0.98, doubts: [], stops: [] },
         ],
         changes: [],
         computed: [],
         accountAssignment: 'NONE',
         accounts: [],
         openDoubts: [],
+        missing: [],
         enteredByHand: false,
         ...details,
       };

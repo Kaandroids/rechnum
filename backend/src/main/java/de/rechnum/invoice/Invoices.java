@@ -94,8 +94,8 @@ public class Invoices {
                             insert into invoices
                                 (tenant_id, document_id, status, average_confidence, average_threshold,
                                  minimum_threshold, service_date, service_from, service_to, service_rule,
-                                 values_salt, values_hash, tax_case, tax_case_reasons, open_doubts)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb) returning id""")
+                                 values_salt, values_hash, tax_case, tax_case_reasons, open_doubts, missing)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?) returning id""")
                     .params(
                             invoice.organizationId(),
                             invoice.documentId(),
@@ -111,7 +111,8 @@ public class Invoices {
                             hash,
                             invoice.taxCase() == null ? null : invoice.taxCase().taxCase(),
                             invoice.taxCase() == null ? null : invoice.taxCase().reasons(),
-                            openDoubts(invoice))
+                            openDoubts(invoice),
+                            invoice.missing().toArray(String[]::new))
                     .query(UUID.class)
                     .single();
             writeValues(id, invoice);
@@ -153,7 +154,7 @@ public class Invoices {
                             set status = ?, average_confidence = ?, average_threshold = ?, minimum_threshold = ?,
                                 service_date = ?, service_from = ?, service_to = ?, service_rule = ?,
                                 values_hash = ?, tax_case = ?, tax_case_reasons = ?::jsonb,
-                                open_doubts = ?::jsonb, updated_at = now()
+                                open_doubts = ?::jsonb, missing = ?, updated_at = now()
                             where id = ?""")
                 .params(
                         invoice.status().name(),
@@ -168,6 +169,7 @@ public class Invoices {
                         invoice.taxCase() == null ? null : invoice.taxCase().taxCase(),
                         invoice.taxCase() == null ? null : invoice.taxCase().reasons(),
                         openDoubts(invoice),
+                        invoice.missing().toArray(String[]::new),
                         id)
                 .update();
         jdbc.sql("delete from invoice_fields where invoice_id = ?").param(id).update();
@@ -559,8 +561,8 @@ public class Invoices {
             UUID id, @Nullable String number, @Nullable String sender) {}
 
     /**
-     * The invoice as an audit entry keeps it: its document, its status, what it was judged by, and for each value the
-     * model's confidence and why it is doubtful.
+     * The invoice as an audit entry keeps it: its document, its status, what it was judged by, for each value the
+     * model's confidence and why it is doubtful, and the fields of the values the law requires that are missing.
      *
      * <p>Never the values themselves (GDPR Art. 17, ADR 0042): names, addresses and tax ids are personal data, the
      * audit log cannot be changed, and a document deleted for good takes its content with it. The entry keeps the hash
@@ -570,7 +572,7 @@ public class Invoices {
         var invoice = new LinkedHashMap<String, Object>();
         jdbc.sql("""
                         select document_id, status, average_confidence, average_threshold, minimum_threshold,
-                               values_hash
+                               values_hash, missing
                         from invoices where id = ?""")
                 .param(id)
                 .query((row, number) -> {
@@ -580,6 +582,9 @@ public class Invoices {
                     invoice.put("averageThreshold", row.getInt("average_threshold"));
                     invoice.put("minimumThreshold", row.getInt("minimum_threshold"));
                     invoice.put("valuesHash", row.getString("values_hash"));
+                    // Which fields, never what: a missing value has none (ADR 0062).
+                    invoice.put("missing", List.of((String[])
+                            row.getArray("missing").getArray()));
                     return invoice;
                 })
                 .single();

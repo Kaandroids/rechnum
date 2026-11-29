@@ -369,7 +369,11 @@ class EnteringInvoicesTest {
         var invoice =
                 json.readTree(enter(KAISER.formatted(locked)).getResponse().getContentAsByteArray());
 
-        assertThat(invoice.get("status").asString()).isEqualTo("ANALYSED");
+        // The addresses the law requires are not entered (ADR 0062); no amount is asked for, as none was entered.
+        assertThat(invoice.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(invoice.get("missing").valueStream().map(JsonNode::asString))
+                .contains("sender.street", "recipient.name")
+                .noneMatch(field -> field.startsWith("amounts.") || field.startsWith("supply."));
         // Nor a tax case: nothing on the invoice as entered tells.
         assertThat(invoice.get("taxCase").isNull()).isTrue();
         assertThat(invoice.get("values")

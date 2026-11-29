@@ -3,6 +3,7 @@ package de.rechnum.analysis;
 import de.rechnum.analysis.Normalisation.NotAsCallAGivesIt;
 import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.document.Documents;
+import de.rechnum.invoice.Doubts;
 import de.rechnum.invoice.InvoiceStatus;
 import de.rechnum.invoice.Invoices;
 import de.rechnum.invoice.Invoices.ValueDoubt;
@@ -30,14 +31,15 @@ import tools.jackson.databind.JsonNode;
  * found on the document, when it could not be read as what it should be, or when it is an invoice date after the day
  * the document arrived. The model's confidence is one input among these and never decides alone.
  *
- * <p>The invoice needs action when any of its values is doubtful, whichever it is, or when the average confidence over
- * all of them is below the organization's threshold: every doubtful value is to reach a person, not only those of a
- * chosen set of fields.
+ * <p>The invoice needs action only for a doubt that stops it (ADR 0062, {@link Doubts}): a value the law requires that
+ * the document does not show ({@link RequiredValues}), a value that cannot be read, amounts that do not add up. Every
+ * other doubt, such as a value below the organization's minimum, is found, kept and shown, and stops nothing; the
+ * average confidence below its threshold only marks the invoice too.
  *
- * <p>A person who continued the invoice despite its doubts confirmed them, each for the value it had (ADR 0061): while
- * every doubt found is among those, for the same value, the invoice counts as having none, and its average is no longer
- * held against it either, as the person compared its values with the document. A doubt not confirmed, such as one a
- * later correction brought, or a confirmed one whose value a correction changed, needs action again.
+ * <p>A person who continued the invoice despite its stopping doubts confirmed them, each for the value it had (ADR
+ * 0061): while every stopping doubt found is among those, for the same value, the invoice counts as having none. A
+ * doubt not confirmed, such as one a later correction brought, or a confirmed one whose value a correction changed,
+ * needs action again.
  *
  * <p>The output names every doubt found with its value, and the thresholds, the day of arrival and the confirmed doubts
  * it judged by, so a result can be traced after an organization changed its thresholds: those count for invoices
@@ -80,7 +82,8 @@ class Assessment implements AnalysisStep {
         // 4: their values count as call B's do, now that a person can correct them (#452).
         // 5: the doubts a person confirmed by continuing the invoice count as none (ADR 0061).
         // 6: each doubt found is named with its value, and a confirmation counts for that value only (ADR 0061).
-        return 6;
+        // 7: only stopping doubts need action, and a value the law requires that is missing is one (ADR 0062).
+        return 7;
     }
 
     // The thresholds and the day of arrival come from the database, not from the steps before: an earlier run's
@@ -94,7 +97,8 @@ class Assessment implements AnalysisStep {
     public StepDescription description() {
         return new StepDescription(
                 Kind.CODE,
-                "Judges each value by its evidence and the organization's thresholds: does the invoice need action?",
+                "Judges each value by its evidence, marks it by the organization's thresholds and looks for the values"
+                        + " the law requires: does a finding stop the invoice?",
                 List.of(
                         "read",
                         "normalise",
@@ -108,9 +112,11 @@ class Assessment implements AnalysisStep {
                         "the average confidence, and the thresholds and day of arrival judged by",
                         "for each of call B's values: the model's confidence and why it is doubtful, and the checks of"
                                 + " its amounts and dates that failed",
+                        "the values § 14 UStG, or § 33 UStDV for a small invoice, requires that the document does not"
+                                + " show",
                         "each doubt found with its value, and the doubts people confirmed when continuing the invoice"
                                 + " despite them, judged by",
-                        "the invoice's status: analysed, or action needed"));
+                        "the invoice's status: analysed, or action needed for a doubt that stops it"));
     }
 
     /**
@@ -226,6 +232,9 @@ class Assessment implements AnalysisStep {
                 doubts.forEach(doubt -> found.add(new ValueDoubt(judged.getKey(), doubt, asSeen)));
             }
         }
+        // Where a value the law requires belongs: a doubt of a value that is not there (ADR 0062).
+        var missing = RequiredValues.missing(read, normalised, amounts);
+        missing.forEach(field -> found.add(new ValueDoubt(field, Doubt.REQUIRED_MISSING.name(), null)));
         // Rounded down, so the average shown is below the threshold exactly when the invoice is held to be.
         var confidences = judgedValues.stream()
                 .mapToInt(Judged::confidence)
@@ -233,10 +242,11 @@ class Assessment implements AnalysisStep {
                 .toArray();
         var average = java.util.Arrays.stream(confidences).sum() / confidences.length;
         var result = new LinkedHashMap<String, Object>();
-        result.put("status", status(found, confirmed, average, thresholds));
+        result.put("status", status(found, confirmed));
         result.put("average", average);
         result.put("thresholds", thresholds);
         result.put("arrivedOn", arrivedOn.toString());
+        result.put("missing", missing);
         result.put("doubts", found);
         result.put(
                 "confirmed",
@@ -253,18 +263,20 @@ class Assessment implements AnalysisStep {
     }
 
     /**
-     * Whether an invoice needs action, by the doubts found and those confirmed (ADR 0041, ADR 0061): the one rule, for
-     * a judgement and for its recording, which reads the confirmed doubts afresh.
+     * Whether an invoice needs action, by the doubts found and those confirmed (ADR 0062, ADR 0061): the one rule, for
+     * a judgement and for its recording, which reads the confirmed doubts afresh. The thresholds only mark.
      */
-    static InvoiceStatus status(List<ValueDoubt> found, Set<ValueDoubt> confirmed, int average, Thresholds thresholds) {
-        // A continued invoice's values were compared with the document (ADR 0061): its average no longer holds it.
-        var unsure = average < thresholds.average() && confirmed.isEmpty();
-        return !open(found, confirmed).isEmpty() || unsure ? InvoiceStatus.ACTION_NEEDED : InvoiceStatus.ANALYSED;
+    static InvoiceStatus status(List<ValueDoubt> found, Set<ValueDoubt> confirmed) {
+        return open(found, confirmed).isEmpty() ? InvoiceStatus.ANALYSED : InvoiceStatus.ACTION_NEEDED;
     }
 
-    /** The doubts found that no one confirmed for the value they are about, each once: what a continuation confirms. */
+    /**
+     * The stopping doubts found that no one confirmed for the value they are about, each once: what a continuation
+     * confirms (ADR 0061, 0062).
+     */
     static List<ValueDoubt> open(List<ValueDoubt> found, Set<ValueDoubt> confirmed) {
         return found.stream()
+                .filter(doubt -> Doubts.stops(doubt.doubt()))
                 .filter(doubt -> !confirmed.contains(doubt))
                 .distinct()
                 .toList();
@@ -465,8 +477,13 @@ class Assessment implements AnalysisStep {
         static final Thresholds DEFAULT = new Thresholds(85, 70);
     }
 
-    /** Why a value is doubtful, besides what the normalisation found; shown to the person who checks the invoice. */
+    /**
+     * Why a value is doubtful, besides what the normalisation found; shown to the person who checks the invoice. Which
+     * stops it, {@link Doubts} says.
+     */
     enum Doubt {
+        /** A value the law requires is not on the document (ADR 0062): it has no value, only its field. */
+        REQUIRED_MISSING,
         /** The model's confidence is below the organization's minimum. */
         LOW_CONFIDENCE,
         /** Every page carries text, and none holds the value: the model misread it, or made it up. */

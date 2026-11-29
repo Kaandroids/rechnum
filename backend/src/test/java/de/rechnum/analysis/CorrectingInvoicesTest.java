@@ -118,13 +118,21 @@ class CorrectingInvoicesTest {
                 .isEqualTo("2026-11-01");
         assertThat(detail.at("/service/rule").asString()).isEqualTo("DELIVERY_DATE");
         assertThat(detail.at("/service/date").asString()).isEqualTo("2026-11-01");
-        // A VAT id with a wrong check digit stays doubtful whoever typed it, and the invoice needs action.
+        // A VAT id with a wrong check digit stays doubtful whoever typed it, as information (ADR 0062).
         assertThat(value(detail, "sender.vatId").get("doubts").get(0).asString())
                 .isEqualTo("VAT_ID_CHECK_DIGIT");
-        assertThat(detail.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(value(detail, "sender.vatId").get("stops").isEmpty()).isTrue();
+        assertThat(detail.get("status").asString()).isEqualTo("ANALYSED");
+        // A date that cannot be read stops.
+        var unreadable = body(change("""
+                {"values": {"identity.deliveryDate": "Anfang November"}}"""));
+        assertThat(value(unreadable, "identity.deliveryDate").get("stops").toString())
+                .isEqualTo("[\"NOT_A_DATE\"]");
+        assertThat(unreadable.get("status").asString()).isEqualTo("ACTION_NEEDED");
 
         var fixed = body(change("""
-                {"values": {"sender.vatId": "DE811111113"}, "reason": "OWN_ENTRY_CORRECTED"}"""));
+                {"values": {"sender.vatId": "DE811111113", "identity.deliveryDate": "1.11.2026"},
+                 "reason": "OWN_ENTRY_CORRECTED"}"""));
 
         assertThat(value(fixed, "sender.vatId").get("doubts").isEmpty()).isTrue();
         assertThat(fixed.get("status").asString()).isEqualTo("ANALYSED");

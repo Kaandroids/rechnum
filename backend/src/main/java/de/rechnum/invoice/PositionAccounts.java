@@ -190,6 +190,8 @@ public class PositionAccounts {
                                     row.getInt("confidence"),
                                     row.getString("reason"),
                                     List.of((String[]) row.getArray("doubts").getArray()),
+                                    Doubts.stopping(List.of(
+                                            (String[]) row.getArray("doubts").getArray())),
                                     row.getString("description"),
                                     candidates.readValue(row.getString("candidates")),
                                     row.getBoolean("by_a_person"));
@@ -239,16 +241,17 @@ public class PositionAccounts {
     }
 
     /**
-     * Whether a position's account needs a person before the invoice can be checked (ADR 0053): one is doubtful, the
-     * assignment waits for the reading's doubts to be cleared (#433) or is still under way, or it ended and left a
-     * position without an account. Decided by the product owner on 2026-11-28; the organization is to set these
-     * conditions itself later (#492).
+     * Whether a position's account needs a person before the invoice can be checked (ADR 0053, 0062): one has a doubt
+     * that stops it, such as no account or one the organization does not use, the assignment waits for the reading's
+     * doubts to be cleared (#433) or is still under way, or it ended and left a position without an account. Decided by
+     * the product owner on 2026-11-28; the organization is to set these conditions itself later (#492).
      *
      * @param accounts as {@link #of} gives them
      * @param places the places of the positions the invoice has now
      */
     static boolean needAction(List<PositionAccount> accounts, Set<Integer> places, AccountAssignment.State state) {
-        if (accounts.stream().anyMatch(account -> !account.doubts().isEmpty())) {
+        // An account chosen with little confidence, or none of the candidates, is information only (ADR 0062).
+        if (accounts.stream().anyMatch(account -> !account.stops().isEmpty())) {
             return true;
         }
         return switch (state) {
@@ -459,6 +462,7 @@ public class PositionAccounts {
      * @param confidence the model's, from 0 to 100
      * @param reason why the model chose it, in German
      * @param doubts why it is doubtful; empty if it is not
+     * @param stops those of its doubts that stop the invoice (ADR 0062); the others are information
      * @param description how the analysis described the position, for "Warum?"; null where it gave none
      * @param candidates the accounts it chose among, the nearest first; none for an account a person chose alone
      * @param chosenByPerson a person chose the account and key: it stands, and the confidence and reason are the
@@ -471,6 +475,7 @@ public class PositionAccounts {
             int confidence,
             String reason,
             List<String> doubts,
+            List<String> stops,
             @Schema(types = {"string", "null"}) @Nullable String description,
             List<Candidate> candidates,
             boolean chosenByPerson) {}

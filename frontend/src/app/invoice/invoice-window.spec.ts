@@ -43,7 +43,16 @@ function value(
           ...PLACE,
           y: 0.3 + ([...field].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 60) / 100,
         };
-  return { field, printed, value: printed, confidence: 98, doubts: [], place, ...details };
+  return {
+    field,
+    printed,
+    value: printed,
+    confidence: 98,
+    doubts: [],
+    stops: [],
+    place,
+    ...details,
+  };
 }
 
 function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
@@ -61,6 +70,7 @@ function detail(details: Partial<InvoiceDetail> = {}): InvoiceDetail {
     accountAssignment: 'NONE',
     accounts: [],
     openDoubts: [],
+    missing: [],
     enteredByHand: false,
     service: { date: null, from: '2026-11-02', to: '2026-11-13', rule: 'PERIOD' },
     values: [
@@ -95,6 +105,7 @@ function amounts(): InvoiceDetail {
         rule: 'DISCOUNT_OF_TOTAL',
         from: ['payment.discountRate', 'amounts.gross'],
         doubts: [],
+        stops: [],
       },
     ],
     taxCase: {
@@ -155,6 +166,7 @@ function positions(sumDoubts: string[] = []): InvoiceDetail {
         rule: 'QUANTITY_TIMES_PRICE',
         from: ['positions[1].quantity', 'positions[1].unitPrice'],
         doubts: [],
+        stops: [],
       },
       {
         field: 'positionsSum',
@@ -162,6 +174,7 @@ function positions(sumDoubts: string[] = []): InvoiceDetail {
         rule: 'SUM_OF_POSITIONS',
         from: ['positions[0].amount', 'positions[1].amount'],
         doubts: sumDoubts,
+        stops: [],
       },
     ],
   };
@@ -809,6 +822,7 @@ describe('InvoiceWindow', () => {
               rule: 'SUM_OF_POSITIONS',
               from: [],
               doubts: [],
+              stops: [],
             },
           ],
         });
@@ -1740,6 +1754,7 @@ describe('InvoiceWindow', () => {
               { account: '4980', similarity: 55, earlier: false },
             ],
             doubts: [],
+            stops: [],
             chosenByPerson: false,
           },
           {
@@ -1755,6 +1770,7 @@ describe('InvoiceWindow', () => {
               { account: '0490', similarity: 58, earlier: false },
             ],
             doubts: ['LOW_CONFIDENCE'],
+            stops: [],
             chosenByPerson: false,
           },
         ],
@@ -3656,6 +3672,7 @@ describe('InvoiceWindow', () => {
             reason: '',
             candidates: [],
             doubts: ['LOW_CONFIDENCE'],
+            stops: [],
             chosenByPerson: false,
           },
           {
@@ -3666,6 +3683,7 @@ describe('InvoiceWindow', () => {
             reason: '',
             candidates: [],
             doubts: ['KEY_DOES_NOT_FIT'],
+            stops: [],
             chosenByPerson: false,
           },
         ],

@@ -368,15 +368,48 @@ class AccountAssignmentRunsTest {
         assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("WAITING");
     }
 
+    // Information stops nothing (ADR 0062): an invoice whose every value is below its organization's thresholds, and
+    // whose IBAN's check digits do not fit, is analysed and gets its accounts.
+    @Test
+    void anInvoiceWithOnlyInformationIsAnalysedAndGetsItsAccounts() throws IOException {
+        superuser
+                .sql("insert into analysis_thresholds (tenant_id, average, minimum) values (?, 100, 100)")
+                .param(accountant.organizationId())
+                .update();
+        var document = analysed();
+
+        var invoice = detail(document);
+        var marked = invoice.get("values")
+                .valueStream()
+                .filter(value -> value.get("doubts").toString().contains("LOW_CONFIDENCE"))
+                .toList();
+        assertThat(marked).isNotEmpty().allMatch(value -> value.get("stops").isEmpty());
+        assertThat(invoice.get("averageConfidence").asInt())
+                .isLessThan(invoice.get("averageThreshold").asInt());
+        assertThat(invoice.get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(invoice.get("openDoubts").isEmpty()).isTrue();
+        assertThat(runs(document)).containsExactly("DONE");
+
+        // Without an assignment yet, an IBAN whose check digits do not fit holds its first one back no more.
+        forgetAssignment(document);
+        var unassigned = document;
+        change(unassigned, "{\"values\": {\"payment.iban\": \"DE89370400440532013001\"}}");
+
+        assertThat(value(detail(unassigned), "payment.iban").get("doubts").toString())
+                .contains("IBAN_CHECK_DIGITS");
+        assertThat(detail(unassigned).get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(runs(unassigned)).containsExactly("QUEUED");
+    }
+
     // An invoice that has no assignment yet, its reading's doubt cleared: its first run starts.
     @Test
     void clearingTheDoubtOfAnInvoiceWithoutAnAssignmentStartsItsFirst() throws IOException {
         var document = withoutAssignment();
-        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+        change(document, "{\"values\": {\"identity.invoiceDate\": \"Mitte November\"}}");
         assertThat(runs(document)).isEmpty();
         assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("WAITING");
 
-        change(document, "{\"values\": {\"sender.vatId\": \"DE811111113\"}}");
+        change(document, "{\"values\": {\"identity.invoiceDate\": \"16.11.2026\"}}");
 
         assertThat(runs(document)).containsExactly("QUEUED");
         assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("RUNNING");
@@ -387,7 +420,7 @@ class AccountAssignmentRunsTest {
     @Test
     void anInvoiceCheckedBeforeItsAssignmentRanSaysNoneRan() throws IOException {
         var document = withoutAssignment();
-        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+        change(document, "{\"values\": {\"identity.invoiceDate\": \"Mitte November\"}}");
         assertThat(mvc.post()
                         .uri("/api/organizations/current/invoices/{id}/check", invoiceId(document))
                         .with(accountant.accessToken()))
@@ -423,11 +456,11 @@ class AccountAssignmentRunsTest {
     @Test
     void aPositionChangedWhileInDoubtIsAssignedOnceTheDoubtIsCleared() throws IOException {
         var document = analysed();
-        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+        change(document, "{\"values\": {\"identity.invoiceDate\": \"Mitte November\"}}");
         change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
         assertThat(runs(document)).containsExactly("DONE");
 
-        change(document, "{\"values\": {\"sender.vatId\": \"DE811111113\"}}");
+        change(document, "{\"values\": {\"identity.invoiceDate\": \"16.11.2026\"}}");
 
         assertThat(runs(document)).containsExactly("DONE", "QUEUED");
         worker.work();
@@ -440,7 +473,7 @@ class AccountAssignmentRunsTest {
         var document = analysed();
         change(document, "{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
 
-        change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}");
+        change(document, "{\"values\": {\"identity.invoiceDate\": \"Mitte November\"}}");
 
         assertThat(runs(document)).containsExactly("DONE", "CANCELLED");
         assertThat(detail(document).get("accountAssignment").asString()).isEqualTo("DONE");
@@ -517,6 +550,11 @@ class AccountAssignmentRunsTest {
     // An invoice recorded without an assignment run, as one recorded before every organization booked with a chart.
     private UUID withoutAssignment() throws IOException {
         var document = analysed();
+        forgetAssignment(document);
+        return document;
+    }
+
+    private void forgetAssignment(UUID document) {
         superuser
                 .sql("delete from invoice_position_accounts where invoice_id = ?")
                 .param(invoiceId(document))
@@ -525,7 +563,6 @@ class AccountAssignmentRunsTest {
                 .sql("delete from analysis_runs where document_id = ? and pipeline = 'ACCOUNTS'")
                 .param(document)
                 .update();
-        return document;
     }
 
     // As a person leaves them, each account right: nothing holds the check back (ADR 0053).

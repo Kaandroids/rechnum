@@ -117,9 +117,11 @@ class InvoiceAmountsTest {
         // After the printed due date of 18.12.2026.
         change(cashDiscount, "identity.invoiceDate", "20.12.2026");
         var invoice = detail(cashDiscount);
-        assertThat(invoice.get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(value(invoice, "payment.dueDate").get("doubts").valueStream().map(JsonNode::asString))
                 .contains("DUE_BEFORE_THE_INVOICE_DATE");
+        // A due date may be set so: information (ADR 0062).
+        assertThat(value(invoice, "payment.dueDate").get("stops").isEmpty()).isTrue();
+        assertThat(invoice.get("status").asString()).isEqualTo("ANALYSED");
     }
 
     // Call B lies between the repeat step and the run's end: another run of the same invoice may record it meanwhile.

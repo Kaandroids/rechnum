@@ -233,6 +233,7 @@ class AuditLogSubjectsTest {
                         values,
                         List.of(),
                         null,
+                        List.of(),
                         List.of()))));
     }
 }
