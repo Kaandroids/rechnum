@@ -1543,6 +1543,12 @@
         <target>BU-Schlüssel</target>
       </segment>
     </unit>
+    <unit id="2325586300555977299">
+      <segment state="translated">
+        <source>Someone else changed the document meanwhile. The invoice shows it as it is now.</source>
+        <target>Jemand anderes hat den Beleg inzwischen geändert. Die Rechnung wird so gezeigt, wie sie jetzt ist.</target>
+      </segment>
+    </unit>
     <unit id="2330577642930707695">
       <segment state="translated">
         <source>Cancel</source>
@@ -4232,6 +4238,12 @@
       <segment state="translated">
         <source>This is not a rate rechnum can read.</source>
         <target>Das ist kein Steuersatz, den rechnum lesen kann.</target>
+      </segment>
+    </unit>
+    <unit id="5226188057117876452">
+      <segment state="translated">
+        <source>Someone else put the document in the trash meanwhile, with its invoice.</source>
+        <target>Jemand anderes hat den Beleg inzwischen mit seiner Rechnung in den Papierkorb gelegt.</target>
       </segment>
     </unit>
     <unit id="5240157043716703007">

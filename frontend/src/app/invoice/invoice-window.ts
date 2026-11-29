@@ -1,6 +1,6 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { DATE_PIPE_DEFAULT_OPTIONS, DOCUMENT, formatDate, NgTemplateOutlet } from '@angular/common';
-import { HttpResponse, HttpStatusCode } from '@angular/common/http';
+import { HttpErrorResponse, HttpResponse, HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -21,10 +21,12 @@ import { firstValueFrom, Observable } from 'rxjs';
 import {
   ChartAccount,
   ChartsService,
+  DocumentResponse,
   DocumentsService,
   InvoiceDetail,
   InvoicesService,
   InvoiceSummary,
+  ProblemDetail,
   SettingsService,
   ValueChange,
 } from '../api';
@@ -91,14 +93,23 @@ export interface InvoiceWindowData {
 }
 
 /**
+ * What the window did that its opener must follow: put the invoice in the trash with its document,
+ * as the answer gives the document. Closed otherwise, it has no result; `changed` says whether the
+ * opener should read the invoice again.
+ */
+export interface InvoiceWindowResult {
+  discarded: DocumentResponse;
+}
+
+/**
  * Opens an invoice in its window, from wherever it is listed. Focus goes into the window and comes
  * back to what opened it; Esc and a click outside close it.
  */
 export function openInvoiceWindow(
   dialog: Dialog,
   invoice: InvoiceOpening,
-): DialogRef<void, InvoiceWindow> {
-  return dialog.open<void, InvoiceWindowData, InvoiceWindow>(InvoiceWindow, {
+): DialogRef<InvoiceWindowResult, InvoiceWindow> {
+  return dialog.open<InvoiceWindowResult, InvoiceWindowData, InvoiceWindow>(InvoiceWindow, {
     data: { invoice },
     ariaModal: true,
     ariaLabelledBy: 'invoice-window-title',
@@ -190,6 +201,15 @@ function writeColumn(width: number): void {
   } catch {
     // The width then lasts as long as the window.
   }
+}
+
+/** The conflicts a discard answers with, by the detail the backend gives them (DocumentDecisions). */
+const DISCARDED = 'Already in the trash';
+const INVOICE_CHECKED = 'Its invoice is checked';
+
+function problemDetail(error: HttpErrorResponse): string | undefined {
+  const problem = error.error as ProblemDetail | null;
+  return typeof problem?.detail === 'string' ? problem.detail : undefined;
 }
 
 /** How long the window waits before it asks again while the accounts are being chosen. */
@@ -328,6 +348,7 @@ function positionNumber(row: ValueRow): number {
         type="button"
         aria-label="Close"
         i18n-aria-label
+        id="invoice-window-close"
         (click)="ref.close()"
       >
         <ui-icon name="close" />
@@ -1639,7 +1660,7 @@ function positionNumber(row: ValueRow): number {
   `,
 })
 export class InvoiceWindow {
-  protected readonly ref = inject<DialogRef<void>>(DialogRef);
+  protected readonly ref = inject<DialogRef<InvoiceWindowResult>>(DialogRef);
   protected readonly round = ROUND_OVERLAY;
   protected readonly summary = inject<InvoiceWindowData>(DIALOG_DATA).invoice;
   private readonly api = inject(InvoicesService);
@@ -3075,20 +3096,44 @@ export class InvoiceWindow {
       return;
     }
     try {
-      await firstValueFrom(this.documents.discardDocument(invoice.documentId));
+      const discarded = await firstValueFrom(this.documents.discardDocument(invoice.documentId));
       if (!this.destroyRef.destroyed) {
         this.changed.set(true);
-        this.ref.close();
+        this.ref.close({ discarded });
       }
     } catch (error) {
       if (this.destroyRef.destroyed) {
         return;
       }
       const failure = apiFailure(error);
-      if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
-        // Checked by someone else meanwhile: its document stays (ADR 0046), shown as it now is.
+      const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
+      // TODO(#39): tell the conflicts apart by their stable error codes once the API sends them.
+      const detail = error instanceof HttpErrorResponse ? problemDetail(error) : undefined;
+      if (
+        rejected(HttpStatusCode.NotFound) ||
+        (rejected(HttpStatusCode.Conflict) && detail === DISCARDED)
+      ) {
+        // In the trash already, or gone: nothing is left here to look at or decide on. The list
+        // that opened the window reads again once it closes.
+        this.changed.set(true);
+        this.gone.set(true);
+        this.invoice.set(null);
+        this.failure.set(
+          rejected(HttpStatusCode.NotFound)
+            ? $localize`This invoice no longer exists, or its document is in the trash.`
+            : $localize`Someone else put the document in the trash meanwhile, with its invoice.`,
+        );
+        // The menu went with the invoice: focus waits on the window's close button.
+        this.focusSelector('#invoice-window-close');
+        return;
+      }
+      if (rejected(HttpStatusCode.Conflict)) {
+        // Checked by someone else meanwhile, and its document stays (ADR 0046); or changed by
+        // someone else in the same moment: either way shown as it now is.
         this.toast().say(
-          $localize`Someone else marked the invoice as checked meanwhile, so it stays with its document.`,
+          detail === INVOICE_CHECKED
+            ? $localize`Someone else marked the invoice as checked meanwhile, so it stays with its document.`
+            : $localize`Someone else changed the document meanwhile. The invoice shows it as it is now.`,
         );
         await this.refresh(invoice.id);
       } else {

@@ -1298,6 +1298,11 @@
         <source>Booking key</source>
       </segment>
     </unit>
+    <unit id="2325586300555977299">
+      <segment>
+        <source>Someone else changed the document meanwhile. The invoice shows it as it is now.</source>
+      </segment>
+    </unit>
     <unit id="2330577642930707695">
       <segment>
         <source>Cancel</source>
@@ -3558,6 +3563,11 @@
     <unit id="5220449289255914732">
       <segment>
         <source>This is not a rate rechnum can read.</source>
+      </segment>
+    </unit>
+    <unit id="5226188057117876452">
+      <segment>
+        <source>Someone else put the document in the trash meanwhile, with its invoice.</source>
       </segment>
     </unit>
     <unit id="5240157043716703007">

@@ -1168,8 +1168,18 @@ export class DocumentWindow {
     const window = ref.componentInstance;
     // Closed with this one, as the inbox closes its windows on a sign-out or an organization switch.
     const closeWithThis = this.destroyRef.onDestroy(() => ref.close());
-    ref.closed.subscribe(() => {
+    ref.closed.subscribe((done) => {
       closeWithThis();
+      if (done?.discarded && !this.destroyRef.destroyed) {
+        // Its document went to the trash with it: this window has nothing left to decide on, and
+        // closes as its own discard does, for the list to read again and offer to undo it.
+        this.ref.close({
+          notice: $localize`“${this.document.fileName}:fileName:” is in the trash.`,
+          discarded: this.document,
+          document: this.now(done.discarded),
+        });
+        return;
+      }
       // A check or a correction changes what the list and the result say: both read it again.
       if (window?.changed() && !this.destroyRef.destroyed) {
         this.changed.set(true);
