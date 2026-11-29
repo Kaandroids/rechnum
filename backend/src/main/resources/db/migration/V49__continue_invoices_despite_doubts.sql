@@ -37,3 +37,20 @@ grant select, insert on invoice_continuations to rechnum_app;
 alter table invoices add column open_doubts jsonb not null default '[]';
 
 grant update (open_doubts) on invoices to rechnum_app;
+
+-- An invoice judged before this column has no open doubts written yet. Those its values carry stand in until it is
+-- judged again: a continuation judges it afresh and confirms what that finds.
+alter table invoices no force row level security;
+alter table invoice_fields no force row level security;
+
+update invoices i
+   set open_doubts = coalesce((
+           select jsonb_agg(jsonb_build_object('field', f.field, 'doubt', d) order by f.field, d)
+             from invoice_fields f, unnest(f.doubts) d
+            where f.invoice_id = i.id),
+           '[]')
+ where i.status = 'ACTION_NEEDED'
+   and i.checked_at is null;
+
+alter table invoice_fields force row level security;
+alter table invoices force row level security;
