@@ -19,17 +19,17 @@ enum InvoiceView {
      */
     static final String JUDGED = judged();
 
-    // No percent sign: the lists build their SQL with String.format. A method, as the views' conditions are built
-    // before the fields of their enum.
+    // Any doubt but information stops, one no longer known too, as Doubts.stops has it. No percent sign: the lists
+    // build their SQL with String.format. A method, as the views' conditions are built before the fields of their enum.
     private static String judged() {
         return """
             case when i.status = 'ACTION_NEEDED' or exists (
                 select 1 from invoice_position_accounts a
-                where a.tenant_id = i.tenant_id and a.invoice_id = i.id and a.doubts && array[%s]::text[]
+                where a.tenant_id = i.tenant_id and a.invoice_id = i.id and not a.doubts <@ array[%s]::text[]
                   and exists (select 1 from invoice_fields f
                               where f.tenant_id = a.tenant_id and f.invoice_id = a.invoice_id
                                 and starts_with(f.field, 'positions[' || a.place || '].') and f.value is not null))
-            then 'ACTION_NEEDED' else i.status end""".formatted(Doubts.STOPPING.stream()
+            then 'ACTION_NEEDED' else i.status end""".formatted(Doubts.INFORMING.stream()
                 .sorted()
                 .map(doubt -> "'" + doubt + "'")
                 .collect(Collectors.joining(", ")));

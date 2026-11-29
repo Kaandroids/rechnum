@@ -1,25 +1,31 @@
 package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.rechnum.invoice.AccountDoubt;
 import de.rechnum.invoice.Doubts;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-// Every doubt the analysis names is placed as stopping or informing (ADR 0062): a new one fails here until it is.
+// Every doubt the analysis and the accounts name is placed as stopping or informing (ADR 0062): a new one fails here
+// until it is.
 class DoubtClassesTest {
 
     @Test
-    void everyDoubtTheAnalysisNamesIsPlaced() {
-        var named = Stream.of(Assessment.Doubt.values(), Normalised.Doubt.values(), AmountChecks.Failed.values())
+    void everyDoubtTheCodeNamesIsPlaced() {
+        var named = Stream.of(
+                        Assessment.Doubt.values(),
+                        Normalised.Doubt.values(),
+                        AmountChecks.Failed.values(),
+                        AccountDoubt.values())
                 .flatMap(Stream::of)
                 .map(Enum::name)
                 .toList();
 
-        // Throws for one placed in neither class.
-        assertThat(named).allSatisfy(Doubts::stops);
+        assertThat(Doubts.placed()).containsAll(named);
+        // And no class holds a doubt no code names any more.
+        assertThat(named).containsAll(Doubts.placed());
     }
 
     @Test
@@ -46,12 +52,5 @@ class DoubtClassesTest {
                         "POSITIONS_CUT_OFF",
                         "PAGE_WITHOUT_TEXT",
                         "NO_ACCOUNT");
-    }
-
-    @Test
-    void aDoubtPlacedNowhereFailsVisibly() {
-        assertThatThrownBy(() -> Doubts.stops("SOMETHING_NEW"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("SOMETHING_NEW");
     }
 }

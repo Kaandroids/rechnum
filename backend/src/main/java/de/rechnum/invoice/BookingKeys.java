@@ -39,15 +39,15 @@ final class BookingKeys {
         if (automatic) {
             // As the rule says it of its own proposal (BookingKeying).
             if (key == null && taxCase != null && WITHOUT_INPUT_TAX.contains(taxCase)) {
-                return List.of("KEY_AUTOMATIC_WITHOUT_INPUT_TAX");
+                return List.of(AccountDoubt.KEY_AUTOMATIC_WITHOUT_INPUT_TAX.name());
             }
-            return key == null ? List.of() : List.of("KEY_DOES_NOT_FIT");
+            return key == null ? List.of() : List.of(AccountDoubt.KEY_DOES_NOT_FIT.name());
         }
         // A self-billing credit note is the organization's sale; a position that prints no rate is taxed at the
         // invoice's, when it has one only: as the assignment takes them (InvoiceTaking).
         var outgoing = "GUTSCHRIFT".equals(values.get("document.kind"));
         var rate = values.getOrDefault("positions[" + place + "].rate", onlyRate(values));
-        return fits(outgoing, taxCase, rate, key) ? List.of() : List.of("KEY_DOES_NOT_FIT");
+        return fits(outgoing, taxCase, rate, key) ? List.of() : List.of(AccountDoubt.KEY_DOES_NOT_FIT.name());
     }
 
     /**

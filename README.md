@@ -48,9 +48,9 @@ Next: a readable audit log for the bookkeeping entries, conditions for the check
 
 ## Highlights
 
-- **AI that explains itself.** Every value the model read carries its confidence, its doubts and its place on the page, which the invoice screen highlights. A value below the organization's thresholds asks a person to act; nothing is decided silently (ADR 0039, 0041).
+- **AI that explains itself.** Every value the model read carries its confidence, its doubts and its place on the page, which the invoice screen highlights. The organization's thresholds mark what is doubtful; only certain findings (a value the law requires that is missing, a value that cannot be read, amounts that do not add up) ask a person to act, and nothing is decided silently (ADR 0039, 0041, 0062).
 - **Rules around the model, not instead of it.** Three model calls read a document, wrapped by deterministic steps: opening the PDF safely, normalising dates, amounts and IBANs, finding each value in the page's text, checking that net, tax and gross add up and that the positions make them, spotting the same invoice uploaded twice and deriving the tax case with its reasons (ADR 0047, 0050, 0052).
-- **A second pipeline for the bookkeeping.** A recorded invoice's positions are described in a model call, embedded, and matched against the organization's chart of accounts and the accounts people chose before for that supplier; a last model call chooses among those candidates with a reason, and the booking key follows by rule. A choice it is not sure of asks a person, and the invoice cannot be marked as checked before (ADR 0053, 0054, 0056).
+- **A second pipeline for the bookkeeping.** A recorded invoice's positions are described in a model call, embedded, and matched against the organization's chart of accounts and the accounts people chose before for that supplier; a last model call chooses among those candidates with a reason, and the booking key follows by rule. A position without an account it can be booked to asks a person, and the invoice cannot be marked as checked before (ADR 0053, 0054, 0056).
 - **Reproducible AI.** Every model call is recorded with its prompt version. Tests and local runs answer from recorded answers for generated sample documents, so CI never calls Google and a prompt change shows its effect as a diff (ADR 0038, 0039).
 - **Tenant isolation in two layers.** One schema, `tenant_id` on every row, enforced by Hibernate and by PostgreSQL row-level security under a role that cannot bypass it; a test fails for any table that is not covered (ADR 0003, 0020).
 - **An audit log that proves itself.** Every change to an organization's data writes a hash-chained entry in the same transaction, and the chain can be checked and exported from the app. Invoice values appear only as salted hashes, so the log proves what was recorded without keeping personal data longer than the document (ADR 0004, 0016, 0027, 0028, 0042).
@@ -73,8 +73,8 @@ flowchart TD
     normaliseB --> callC[Call C<br/>positions, item line by item line]
     callC --> normaliseC[Normalise the positions<br/>compute missing line amounts]
     normaliseC --> locate[Locate each value on the page]
-    locate --> assess[Check sums, rates and dates,<br/>judge against the thresholds]
-    assess --> invoice([Invoice recorded:<br/>analysed, or action needed])
+    locate --> assess[Check sums, rates, dates and required values,<br/>mark values below the thresholds]
+    assess --> invoice([Invoice recorded: analysed, or action needed<br/>for a missing, unreadable or not adding up value])
     classDef model fill:#fff4e5,stroke:#b45309,color:#3b2100
     class callA,callB,callC model
 ```

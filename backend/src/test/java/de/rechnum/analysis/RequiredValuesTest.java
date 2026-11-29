@@ -88,6 +88,52 @@ class RequiredValuesTest {
         assertThat(missing(read, amounts("250.01"))).contains("recipient.name", "identity.invoiceNumber");
     }
 
+    // Information about the gross amount or the currency may be right (ADR 0062): a 49 euro receipt read with little
+    // confidence, or whose total locate did not find, is still a small invoice.
+    @Test
+    void informationAboutTheGrossAmountKeepsTheShorterList() {
+        var read = read("QUITTUNG");
+        ((ObjectNode) read.get("recipient")).putNull("name");
+        ((ObjectNode) read.get("identity")).putNull("invoiceNumber");
+        for (var doubt : List.of("LOW_CONFIDENCE", "NOT_ON_THE_DOCUMENT")) {
+            var gross = amounts("49.00");
+            values(gross).get("amounts.gross").put("doubts", List.of(doubt));
+            var currency = amounts("49.00");
+            values(currency).get("amounts.currency").put("doubts", List.of(doubt));
+
+            assertThat(missing(read, gross)).isEmpty();
+            assertThat(missing(read, currency)).isEmpty();
+        }
+        // A gross amount that cannot be read, or a currency, holds the invoice to the full list (ADR 0063).
+        var unreadable = amounts("49.00");
+        values(unreadable).get("amounts.gross").put("doubts", List.of("NOT_AN_AMOUNT"));
+        var unknown = amounts("49.00");
+        values(unknown).get("amounts.currency").put("doubts", List.of("UNKNOWN_CURRENCY"));
+        assertThat(missing(read, unreadable)).containsExactly("recipient.name", "identity.invoiceNumber");
+        assertThat(missing(read, unknown)).containsExactly("recipient.name", "identity.invoiceNumber");
+    }
+
+    // A scanned receipt, or sums that do not add up, stop the invoice as findings of their own (ADR 0063): they do not
+    // make its total unreadable, nor a 49 euro receipt one that lacks the full list's values.
+    @Test
+    void findingsOtherThanAnUnreadableTotalKeepTheShorterList() {
+        var read = read("QUITTUNG");
+        ((ObjectNode) read.get("recipient")).putNull("name");
+        ((ObjectNode) read.get("identity")).putNull("invoiceNumber");
+        for (var doubt : List.of(
+                "PAGE_WITHOUT_TEXT",
+                "NET_AND_TAX_ARE_NOT_GROSS",
+                "POSITIONS_DO_NOT_ADD_UP",
+                "NEGATIVE_ON_AN_INVOICE",
+                "RATES_DO_NOT_ADD_UP")) {
+            var amounts = amounts("49.00");
+            values(amounts).get("amounts.gross").put("doubts", List.of(doubt));
+            values(amounts).get("amounts.currency").put("doubts", List.of(doubt));
+
+            assertThat(missing(read, amounts)).as(doubt).isEmpty();
+        }
+    }
+
     @Test
     void theShorterListStillAsksForItsValues() {
         var read = read("RECHNUNG");
@@ -125,6 +171,44 @@ class RequiredValuesTest {
                 .put("taxNotes.smallBusiness", printedValue("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
 
         assertThat(missing(read("RECHNUNG"), amounts)).isEmpty();
+    }
+
+    // Without tax, the one total such an invoice prints is the Entgelt: it is the net amount (§ 14 (4) Nr. 7 UStG).
+    @Test
+    void withoutTaxTheTotalPrintedIsTheNetAmount() {
+        var amounts = amounts("1000.00");
+        values(amounts).remove("amounts.net");
+        values(amounts).remove("amounts.tax");
+        values(amounts).remove("amounts.rates[0].rate");
+        values(amounts)
+                .put("taxNotes.smallBusiness", printedValue("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
+        assertThat(missing(read("RECHNUNG"), amounts)).isEmpty();
+
+        // With tax charged, the total is not the net amount.
+        var taxed = amounts("1190.00");
+        values(taxed).remove("amounts.net");
+        assertThat(missing(read("RECHNUNG"), taxed)).containsExactly("amounts.net");
+    }
+
+    // An exemption on one position does not make the total of a taxed invoice its net amount (ADR 0063); a rate of
+    // zero charges no tax.
+    @Test
+    void aTotalWithTaxChargedBesidesAnExemptionIsNotTheNetAmount() {
+        var mixed = amounts("1190.00");
+        values(mixed).remove("amounts.net");
+        values(mixed).remove("amounts.tax");
+        values(mixed).remove("amounts.rates[0].rate");
+        values(mixed).put("taxNotes.exemption", printedValue("Steuerfrei nach § 4 Nr. 14 UStG"));
+        values(mixed).put("positions[0].rate", printedValue("19"));
+        values(mixed).put("positions[1].rate", printedValue("0"));
+        assertThat(missing(read("RECHNUNG"), mixed)).containsExactly("amounts.net");
+
+        var exempt = amounts("1000.00");
+        values(exempt).remove("amounts.net");
+        values(exempt).remove("amounts.tax");
+        values(exempt).put("amounts.rates[0].rate", printedValue("0"));
+        values(exempt).put("taxNotes.exemption", printedValue("Steuerfrei nach § 4 Nr. 14 UStG"));
+        assertThat(missing(read("RECHNUNG"), exempt)).isEmpty();
     }
 
     // A position's description says what was supplied as well as a summary does.
