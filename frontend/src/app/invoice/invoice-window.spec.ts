@@ -3816,6 +3816,31 @@ describe('InvoiceWindow', () => {
       expect(document.activeElement?.id).toBe('check');
     });
 
+    it('loads the permissions again when continuing is no longer allowed, and closes the dialog', async () => {
+      const { http } = await asking();
+      await tickBox();
+      submit().click();
+      await settle();
+
+      http.expectOne(CONTINUE).flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle();
+      http
+        .expectOne('/api/organizations')
+        .flush([{ ...organization('org-1', 'Muster GmbH'), permissions: VIEWER }]);
+      await settle();
+      await settle();
+      await settle();
+
+      expect(dialog()).toBeNull();
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'You may no longer change invoices in this organization.',
+      );
+      // The bar went with the right, the button that opened the dialog with it: focus waits on the tab.
+      expect(continueButton()).toBeNull();
+      expect(document.getElementById('check')).toBeNull();
+      expect(document.activeElement?.id).toBe('tab-check');
+    });
+
     it('says when continuing fails otherwise, and keeps the dialog to try again', async () => {
       const { http } = await asking();
       await tickBox();
