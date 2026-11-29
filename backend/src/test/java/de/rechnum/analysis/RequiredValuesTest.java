@@ -104,13 +104,34 @@ class RequiredValuesTest {
             assertThat(missing(read, gross)).isEmpty();
             assertThat(missing(read, currency)).isEmpty();
         }
-        // A gross amount that cannot be read, or a currency, holds the invoice to the full list.
+        // A gross amount that cannot be read, or a currency, holds the invoice to the full list (ADR 0063).
         var unreadable = amounts("49.00");
         values(unreadable).get("amounts.gross").put("doubts", List.of("NOT_AN_AMOUNT"));
         var unknown = amounts("49.00");
         values(unknown).get("amounts.currency").put("doubts", List.of("UNKNOWN_CURRENCY"));
         assertThat(missing(read, unreadable)).containsExactly("recipient.name", "identity.invoiceNumber");
         assertThat(missing(read, unknown)).containsExactly("recipient.name", "identity.invoiceNumber");
+    }
+
+    // A scanned receipt, or sums that do not add up, stop the invoice as findings of their own (ADR 0063): they do not
+    // make its total unreadable, nor a 49 euro receipt one that lacks the full list's values.
+    @Test
+    void findingsOtherThanAnUnreadableTotalKeepTheShorterList() {
+        var read = read("QUITTUNG");
+        ((ObjectNode) read.get("recipient")).putNull("name");
+        ((ObjectNode) read.get("identity")).putNull("invoiceNumber");
+        for (var doubt : List.of(
+                "PAGE_WITHOUT_TEXT",
+                "NET_AND_TAX_ARE_NOT_GROSS",
+                "POSITIONS_DO_NOT_ADD_UP",
+                "NEGATIVE_ON_AN_INVOICE",
+                "RATES_DO_NOT_ADD_UP")) {
+            var amounts = amounts("49.00");
+            values(amounts).get("amounts.gross").put("doubts", List.of(doubt));
+            values(amounts).get("amounts.currency").put("doubts", List.of(doubt));
+
+            assertThat(missing(read, amounts)).as(doubt).isEmpty();
+        }
     }
 
     @Test
