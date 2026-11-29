@@ -144,8 +144,9 @@ class InvoiceFromAnalysisTest {
         assertThat(analysed.at("/new_value/amountsPromptVersion").asInt()).isEqualTo(AmountReading.VERSION);
     }
 
+    // An invoice date after its arrival may be a date written ahead: marked, it stops nothing (ADR 0062).
     @Test
-    void anInvoiceWithADoubtfulValueNeedsActionAndNamesTheValue() throws IOException {
+    void anInvoiceWithADoubtfulValueNamesTheValue() throws IOException {
         var document = upload(INVOICE);
         // As if it had arrived before the day it is dated.
         superuser
@@ -160,11 +161,11 @@ class InvoiceFromAnalysisTest {
                         .param(document)
                         .query(String.class)
                         .single())
-                .isEqualTo("ACTION_NEEDED");
+                .isEqualTo("ANALYSED");
         assertThat(field(document, "identity.invoiceDate"))
                 .startsWith("16.11.2026|2026-11-16|100|{AFTER_THE_DOCUMENT_ARRIVED}|");
         assertThat(entry("document.analysed").at("/new_value/status").asString())
-                .isEqualTo("ACTION_NEEDED");
+                .isEqualTo("ANALYSED");
     }
 
     @Test

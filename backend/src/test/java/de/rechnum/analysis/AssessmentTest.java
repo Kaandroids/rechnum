@@ -26,7 +26,7 @@ class AssessmentTest {
 
     @Test
     void anInvoiceWhoseValuesAllHoldIsAnalysed() {
-        var assessed = assess(read(
+        var assessed = assess(invoice(
                 100,
                 Map.of(
                         "identity.invoiceNumber", new Value("RE-2026-11-4711", 96),
@@ -34,18 +34,19 @@ class AssessmentTest {
                         "sender.name", new Value("Kaiser Bürobedarf GmbH", 99))));
 
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
-        // (100 + 100 + 96 + 90 + 99) / 5.
-        assertThat(assessed.get("average").asInt()).isEqualTo(97);
+        assertThat(assessed.get("missing").isEmpty()).isTrue();
+        // (10 × 100 + 96 + 90 + 99) / 13, rounded down.
+        assertThat(assessed.get("average").asInt()).isEqualTo(98);
         assertThat(assessed.at("/identity/invoiceNumber").toString()).isEqualTo("{\"confidence\":96,\"doubts\":[]}");
         assertThat(assessed.at("/document/kind").toString()).isEqualTo("{\"confidence\":100,\"doubts\":[]}");
         assertThat(assessed.get("thresholds").toString()).isEqualTo("{\"average\":85,\"minimum\":70}");
         assertThat(assessed.get("arrivedOn").asString()).isEqualTo("2026-11-18");
     }
 
-    // Every doubtful value is to reach a person: an order number counts as the invoice number does.
+    // The thresholds only mark (ADR 0062): a value below the minimum is information, and stops nothing.
     @Test
-    void anyValueBelowTheMinimumAsksForAction() {
-        var assessed = assess(read(
+    void aValueBelowTheMinimumIsMarkedAndStopsNothing() {
+        var assessed = assess(invoice(
                 100,
                 Map.of(
                         "identity.invoiceNumber", new Value("RE-2026-11-4711", 100),
@@ -53,21 +54,22 @@ class AssessmentTest {
 
         assertThat(assessed.at("/identity/orderNumber/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
         assertThat(assessed.at("/identity/invoiceNumber/doubts").isEmpty()).isTrue();
-        assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(Assessment.open(Assessment.found(assessed), Set.of())).isEmpty();
     }
 
     @Test
     void aValueAtTheMinimumHolds() {
-        var assessed = assess(read(100, Map.of("identity.orderNumber", new Value("B-77", 70))));
+        var assessed = assess(invoice(100, Map.of("identity.orderNumber", new Value("B-77", 70))));
 
         assertThat(assessed.at("/identity/orderNumber/doubts").isEmpty()).isTrue();
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
     }
 
-    // No single value is doubtful, and still the model was unsure of the invoice as a whole.
+    // The model was unsure of the invoice as a whole: shown with the invoice, it stops nothing (ADR 0062).
     @Test
-    void anAverageBelowItsThresholdAsksForActionThoughEveryValueHolds() {
-        var assessed = assess(read(
+    void anAverageBelowItsThresholdOnlyMarks() {
+        var assessed = assess(invoice(
                 84,
                 Map.of(
                         "identity.invoiceNumber", new Value("RE-2026-11-4711", 85),
@@ -75,46 +77,48 @@ class AssessmentTest {
 
         assertThat(assessed.get("average").asInt()).isEqualTo(84);
         assertThat(assessed.findValues("doubts")).allMatch(JsonNode::isEmpty);
-        assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
     }
 
-    // A doubtful one means the gate may have decided wrongly.
+    // A doubtful one means the gate may have decided wrongly: marked, as any value (ADR 0062).
     @Test
-    void whatTheGateDecidedByCountsAsValues() {
-        var assessed = assess(read(60, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 100))));
+    void whatTheGateDecidedByIsJudgedAsAValue() {
+        var assessed = assess(invoice(60, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 100))));
 
         assertThat(assessed.at("/document/kind/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
         assertThat(assessed.at("/document/severalDocuments/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
-        assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
     }
 
-    // A person continued the invoice despite its doubts (ADR 0061): those they confirmed no longer hold it, nor its
-    // average, which the same confidences make; one they did not confirm still does.
+    // A person continued the invoice despite its stopping doubts (ADR 0061): those they confirmed no longer hold it;
+    // one they did not confirm still does. Information is no open doubt to confirm (ADR 0062).
     @Test
     void confirmedDoubtsCountAsNoneAndOthersStill() {
-        var read = read(
+        var read = invoice(
                 100,
                 Map.of(
-                        "identity.invoiceNumber", new Value("RE-2026-11-4711", 40),
-                        "sender.name", new Value("Kaiser Bürobedarf GmbH", 50)));
-        var number = new ValueDoubt("identity.invoiceNumber", "LOW_CONFIDENCE", "RE-2026-11-4711");
-        var name = new ValueDoubt("sender.name", "LOW_CONFIDENCE", "Kaiser Bürobedarf GmbH");
+                        "identity.invoiceDate", new Value("Mitte Oktober", 100),
+                        "identity.deliveryDate", new Value("Mitte November", 100),
+                        "identity.orderNumber", new Value("B-77", 40)));
+        var date = new ValueDoubt("identity.invoiceDate", "NOT_A_DATE", "Mitte Oktober");
+        var delivery = new ValueDoubt("identity.deliveryDate", "NOT_A_DATE", "Mitte November");
+        var order = new ValueDoubt("identity.orderNumber", "LOW_CONFIDENCE", "B-77");
 
-        var both = assess(read, places(read), Thresholds.DEFAULT, ARRIVED, Set.of(number, name));
-        var one = assess(read, places(read), Thresholds.DEFAULT, ARRIVED, Set.of(number));
+        var both = assess(read, places(read), Thresholds.DEFAULT, ARRIVED, Set.of(date, delivery));
+        var one = assess(read, places(read), Thresholds.DEFAULT, ARRIVED, Set.of(date));
 
-        // Every doubt found, with the value it is about: what a person confirms.
-        assertThat(Assessment.found(assess(read, places(read), Thresholds.DEFAULT, ARRIVED)))
-                .containsExactlyInAnyOrder(number, name);
-        assertThat(both.get("average").asInt()).isLessThan(Thresholds.DEFAULT.average());
+        // Every doubt found, with the value it is about; only the stopping ones are open to confirm.
+        var found = Assessment.found(assess(read, places(read), Thresholds.DEFAULT, ARRIVED));
+        assertThat(found).containsExactlyInAnyOrder(date, delivery, order);
+        assertThat(Assessment.open(found, Set.of())).containsExactlyInAnyOrder(date, delivery);
         assertThat(both.get("status").asString()).isEqualTo("ANALYSED");
         // The doubts stay on the values, and the output names what it was judged by.
-        assertThat(both.at("/identity/invoiceNumber/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
+        assertThat(both.at("/identity/invoiceDate/doubts").toString()).isEqualTo("[\"NOT_A_DATE\"]");
         assertThat(both.get("confirmed").toString())
-                .isEqualTo("[{\"field\":\"identity.invoiceNumber\",\"doubt\":\"LOW_CONFIDENCE\","
-                        + "\"value\":\"RE-2026-11-4711\"},"
-                        + "{\"field\":\"sender.name\",\"doubt\":\"LOW_CONFIDENCE\","
-                        + "\"value\":\"Kaiser Bürobedarf GmbH\"}]");
+                .isEqualTo("[{\"field\":\"identity.deliveryDate\",\"doubt\":\"NOT_A_DATE\","
+                        + "\"value\":\"Mitte November\"},"
+                        + "{\"field\":\"identity.invoiceDate\",\"doubt\":\"NOT_A_DATE\","
+                        + "\"value\":\"Mitte Oktober\"}]");
         assertThat(one.get("status").asString()).isEqualTo("ACTION_NEEDED");
         // Of another field, a confirmation covers nothing.
         assertThat(assess(
@@ -122,7 +126,7 @@ class AssessmentTest {
                                 places(read),
                                 Thresholds.DEFAULT,
                                 ARRIVED,
-                                Set.of(number, new ValueDoubt("sender.vatId", "LOW_CONFIDENCE", null)))
+                                Set.of(date, new ValueDoubt("sender.vatId", "NOT_A_DATE", null)))
                         .get("status")
                         .asString())
                 .isEqualTo("ACTION_NEEDED");
@@ -132,47 +136,50 @@ class AssessmentTest {
     // another wrong one or a new reading brings, is not what they compared with the document.
     @Test
     void aConfirmationOfAnotherValueCoversNothing() {
-        var read = read(100, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 40)));
+        var read = invoice(100, Map.of("identity.invoiceDate", new Value("Mitte Oktober", 100)));
 
         var assessed = assess(
                 read,
                 places(read),
                 Thresholds.DEFAULT,
                 ARRIVED,
-                Set.of(new ValueDoubt("identity.invoiceNumber", "LOW_CONFIDENCE", "RE-2026-11-4712")));
+                Set.of(new ValueDoubt("identity.invoiceDate", "NOT_A_DATE", "Mitte November")));
 
         assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
     }
 
     @Test
-    void anOrganizationsOwnThresholdsDecide() {
-        var read = read(100, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 80)));
+    void anOrganizationsOwnThresholdsMark() {
+        var read = invoice(100, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 80)));
 
         var strict = assess(read, places(read), new Thresholds(95, 90), ARRIVED);
         var lenient = assess(read, places(read), new Thresholds(50, 50), ARRIVED);
 
         assertThat(strict.at("/identity/invoiceNumber/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
         assertThat(strict.get("thresholds").toString()).isEqualTo("{\"average\":95,\"minimum\":90}");
-        assertThat(lenient.get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(lenient.at("/identity/invoiceNumber/doubts").isEmpty()).isTrue();
+        // Marked, not stopped (ADR 0062).
+        assertThat(strict.get("status").asString()).isEqualTo("ANALYSED");
     }
 
     // The model's confidence never decides alone: a value it is sure of and that stands nowhere is made up or misread.
     @Test
     void aValueThatIsNotOnTheDocumentIsDoubtfulHoweverSureTheModelIs() {
-        var read = read(100, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4117", 100)));
+        var read = invoice(100, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4117", 100)));
         var places = places(read);
         ((ObjectNode) places.at("/identity/invoiceNumber")).put("status", "NOT_FOUND");
 
         var assessed = assess(read, places, Thresholds.DEFAULT, ARRIVED);
 
         assertThat(assessed.at("/identity/invoiceNumber/doubts").toString()).isEqualTo("[\"NOT_ON_THE_DOCUMENT\"]");
-        assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        // It may stand where the search did not find it: information (ADR 0062).
+        assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
     }
 
     // Until scans are read (#353), nothing shows that their values are printed.
     @Test
     void aValueOnAPageWithoutTextIsDoubtful() {
-        var read = read(100, Map.of("sender.name", new Value("Kaiser Bürobedarf GmbH", 100)));
+        var read = invoice(100, Map.of("sender.name", new Value("Kaiser Bürobedarf GmbH", 100)));
         var places = places(read);
         ((ObjectNode) places.at("/sender/name")).put("status", "NO_TEXT");
 
@@ -183,8 +190,8 @@ class AssessmentTest {
     }
 
     @Test
-    void aValueThatCannotBeReadAsWhatItShouldBeIsDoubtfulWithTheReason() {
-        var assessed = assess(read(
+    void aValueThatCannotBeReadAsWhatItShouldBeStops() {
+        var assessed = assess(invoice(
                 100,
                 Map.of(
                         "identity.deliveryDate", new Value("Mitte November", 100),
@@ -197,19 +204,28 @@ class AssessmentTest {
         assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
     }
 
+    // The supplier may have printed it so, and the invoice stands: information (ADR 0062).
+    @Test
+    void aCheckDigitThatDoesNotFitStopsNothing() {
+        var assessed = assess(invoice(100, Map.of("sender.vatId", new Value("DE811111114", 100))));
+
+        assertThat(assessed.at("/sender/vatId/doubts").toString()).isEqualTo("[\"VAT_ID_CHECK_DIGIT\"]");
+        assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
+    }
+
     @Test
     void anInvoiceDatedAfterTheDocumentArrivedIsDoubtful() {
-        var assessed = assess(read(100, Map.of("identity.invoiceDate", new Value("19.11.2026", 100))));
+        var assessed = assess(invoice(100, Map.of("identity.invoiceDate", new Value("19.11.2026", 100))));
 
         assertThat(assessed.at("/identity/invoiceDate/doubts").toString())
                 .isEqualTo("[\"AFTER_THE_DOCUMENT_ARRIVED\"]");
-        assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
     }
 
     // An invoice sent by email arrives on the day it was written; one in advance names a delivery still to come.
     @Test
     void anInvoiceDatedOnTheDayOfArrivalAndADeliveryAheadHold() {
-        var assessed = assess(read(
+        var assessed = assess(invoice(
                 100,
                 Map.of(
                         "identity.invoiceDate", new Value("18.11.2026", 100),
@@ -219,7 +235,7 @@ class AssessmentTest {
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
     }
 
-    // Whether an invoice lacks something it has to say is a check of its content, not of what was read.
+    // A value not printed has no confidence to judge; one the law requires is missing where it belongs (ADR 0062).
     @Test
     void aValueThatIsNotPrintedIsNotJudgedAndLeavesTheAverageAlone() {
         var assessed = assess(read(100, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 90))));
@@ -228,6 +244,37 @@ class AssessmentTest {
         assertThat(assessed.at("/recipient/name").isNull()).isTrue();
         // (100 + 100 + 90) / 3, rounded down.
         assertThat(assessed.get("average").asInt()).isEqualTo(96);
+        assertThat(assessed.get("missing").toString()).contains("\"identity.invoiceDate\"", "\"recipient.name\"");
+    }
+
+    // § 14 (4) UStG (ADR 0062): a value the law requires that the document does not show stops the invoice, as a doubt
+    // of its field without a value, which a continuation confirms as any other.
+    @Test
+    void aMissingRequiredValueStopsWhereItBelongs() {
+        var read = invoice(100, Map.of());
+        ((ObjectNode) read.get("identity")).putNull("invoiceNumber");
+        var places = places(read);
+
+        var assessed = assess(read, places, Thresholds.DEFAULT, ARRIVED);
+        var missing = new ValueDoubt("identity.invoiceNumber", "REQUIRED_MISSING", null);
+
+        assertThat(assessed.get("missing").toString()).isEqualTo("[\"identity.invoiceNumber\"]");
+        assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(Assessment.open(Assessment.found(assessed), Set.of())).containsExactly(missing);
+        assertThat(assess(read, places, Thresholds.DEFAULT, ARRIVED, Set.of(missing))
+                        .get("status")
+                        .asString())
+                .isEqualTo("ANALYSED");
+    }
+
+    // Nr. 6 is information only, as the product owner decided (ADR 0062).
+    @Test
+    void aMissingDateOfTheSupplyStopsNothing() {
+        var assessed = assess(invoice(100, Map.of()));
+
+        assertThat(assessed.at("/identity/deliveryDate").isNull()).isTrue();
+        assertThat(assessed.at("/identity/servicePeriodStart").isNull()).isTrue();
+        assertThat(assessed.get("missing").isEmpty()).isTrue();
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
     }
 
@@ -235,7 +282,7 @@ class AssessmentTest {
     @Test
     void aDoubtAboutAPeriodsEndReadFromItsStartIsADoubtAboutTheStart() {
         var assessed =
-                assess(read(100, Map.of("identity.servicePeriodStart", new Value("30.11.2026 - 01.11.2026", 100))));
+                assess(invoice(100, Map.of("identity.servicePeriodStart", new Value("30.11.2026 - 01.11.2026", 100))));
 
         assertThat(assessed.at("/identity/servicePeriodStart/doubts").toString())
                 .isEqualTo("[\"PERIOD_ENDS_BEFORE_IT_STARTS\"]");
@@ -346,6 +393,29 @@ class AssessmentTest {
         return places;
     }
 
+    /**
+     * A reading with every value of call A that § 14 (4) UStG requires, each as sure as the gate unless given: an
+     * invoice that the check of the required values lets through.
+     */
+    private ObjectNode invoice(int confidence, Map<String, Value> printed) {
+        var complete = new java.util.HashMap<String, Value>();
+        Map.of(
+                        "identity.invoiceNumber", "RE-2026-11-4711",
+                        "identity.invoiceDate", "16.11.2026",
+                        "sender.name", "Kaiser Bürobedarf GmbH",
+                        "sender.street", "Lindenstraße 4",
+                        "sender.postcode", "10969",
+                        "sender.city", "Berlin",
+                        "sender.vatId", "DE811111113",
+                        "recipient.name", "Muster GmbH",
+                        "recipient.street", "Hauptstraße 1",
+                        "recipient.postcode", "80331")
+                .forEach((field, text) -> complete.put(field, new Value(text, confidence)));
+        complete.put("recipient.city", new Value("München", confidence));
+        complete.putAll(printed);
+        return read(confidence, complete);
+    }
+
     /** @param gateConfidence the model's confidence in the kind and in the file holding one document */
     private ObjectNode read(int gateConfidence, Map<String, Value> printed) {
         var read = json.createObjectNode();
@@ -361,8 +431,8 @@ class AssessmentTest {
                                 "servicePeriodStart",
                                 "servicePeriodEnd",
                                 "orderNumber"),
-                "sender", List.of("name", "vatId"),
-                "recipient", List.of("name"));
+                "sender", List.of("name", "street", "postcode", "city", "vatId", "taxNumber"),
+                "recipient", List.of("name", "street", "postcode", "city"));
         groups.forEach((group, fields) -> {
             var node = read.putObject(group);
             for (var field : fields) {

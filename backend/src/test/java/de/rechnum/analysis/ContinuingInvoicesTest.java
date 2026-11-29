@@ -122,16 +122,40 @@ class ContinuingInvoicesTest {
                 .hasStatusOk();
         assertThat(detail(document).get("status").asString()).isEqualTo("ANALYSED");
 
-        // A VAT id with a wrong check digit.
-        assertThat(change(document, "{\"values\": {\"sender.vatId\": \"DE811111112\"}}"))
+        // A date that cannot be read stops (ADR 0062).
+        assertThat(change(document, "{\"values\": {\"identity.invoiceDate\": \"Mitte November\"}}"))
                 .hasStatusOk();
 
         var changed = detail(document);
         assertThat(changed.get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(changed.get("continued").isNull()).isFalse();
-        assertThat(pairs(changed.get("openDoubts"))).isNotEmpty().allMatch(doubt -> doubt.startsWith("sender.vatId "));
+        assertThat(pairs(changed.get("openDoubts")))
+                .isNotEmpty()
+                .allMatch(doubt -> doubt.startsWith("identity.invoiceDate "));
         assertThat(runs(document)).doesNotContain("QUEUED", "RUNNING");
         assertThat(changed.get("accountAssignment").asString()).isEqualTo("WAITING");
+    }
+
+    // Only what stops the invoice is offered and confirmed (ADR 0062): information holds nothing to go on from, and
+    // stays on its value.
+    @Test
+    void onlyStoppingDoubtsAreOfferedAndConfirmed() throws IOException {
+        var document = analysed(WRONG_SUM);
+        assertThat(change(document, "{\"values\": {\"payment.iban\": \"DE89370400440532013001\"}}"))
+                .hasStatusOk();
+        var before = detail(document);
+        assertThat(doubts(before)).contains("payment.iban IBAN_CHECK_DIGITS");
+        assertThat(pairs(before.get("openDoubts")))
+                .isNotEmpty()
+                .noneMatch(doubt -> doubt.startsWith("payment.iban "))
+                .contains("amounts.gross NET_AND_TAX_ARE_NOT_GROSS");
+
+        var continued = body(proceed(document, "{\"note\": null}"));
+
+        assertThat(continued.get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(pairs(continued.at("/continued/doubts")))
+                .containsExactlyInAnyOrderElementsOf(pairs(before.get("openDoubts")));
+        assertThat(doubts(continued)).contains("payment.iban IBAN_CHECK_DIGITS");
     }
 
     // A doubt the judgement finds about no single value the invoice keeps, such as the rates as a whole that do not

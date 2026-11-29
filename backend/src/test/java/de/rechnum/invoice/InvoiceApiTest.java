@@ -175,10 +175,10 @@ class InvoiceApiTest {
                         "sender.vatId");
         assertThat(values.get("identity.invoiceDate")).isEqualTo(json.readTree("""
                         {"field":"identity.invoiceDate","printed":"16.11.2026","value":"2026-11-16","confidence":98,
-                         "doubts":[],"place":{"page":1,"x":0.5,"y":0.2,"width":0.1,"height":0.01}}"""));
+                         "doubts":[],"stops":[],"place":{"page":1,"x":0.5,"y":0.2,"width":0.1,"height":0.01}}"""));
         assertThat(values.get("sender.vatId")).isEqualTo(json.readTree("""
                         {"field":"sender.vatId","printed":"DE811111114","value":"DE811111114","confidence":60,
-                         "doubts":["LOW_CONFIDENCE","VAT_ID_CHECK_DIGIT"],"place":null}"""));
+                         "doubts":["LOW_CONFIDENCE","VAT_ID_CHECK_DIGIT"],"stops":[],"place":null}"""));
         // Not printed as a value: the model's answer, and no place.
         assertThat(values.get("document.kind").get("printed").isNull()).isTrue();
         assertThat(values.get("document.kind").get("value").asString()).isEqualTo("RECHNUNG");
@@ -342,7 +342,18 @@ class InvoiceApiTest {
         return transaction.execute(state -> rowLevelSecurity.inTenant(
                 organization,
                 () -> invoices.record(new AnalysedInvoice(
-                        organization, document, status, 92, 85, 70, service, values, List.of(), null, List.of()))));
+                        organization,
+                        document,
+                        status,
+                        92,
+                        85,
+                        70,
+                        service,
+                        values,
+                        List.of(),
+                        null,
+                        List.of(),
+                        List.of()))));
     }
 
     // How many each view holds, as "all actionNeeded".

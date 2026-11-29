@@ -1,0 +1,211 @@
+package de.rechnum.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+// § 14 (4) UStG and § 33 UStDV as the assessment holds an invoice to them (ADR 0062).
+class RequiredValuesTest {
+
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    @Test
+    void anInvoiceThatShowsEveryRequiredValueLacksNone() {
+        assertThat(RequiredValues.missing(read("RECHNUNG"), amounts("1190.00"))).isEmpty();
+    }
+
+    @Test
+    void anInvoiceOver250EurosIsHeldToTheFullList() {
+        var read = read("RECHNUNG");
+        for (var field : List.of("recipient.name", "identity.invoiceNumber", "sender.vatId")) {
+            ((ObjectNode) read.get(field.split("\\.")[0])).putNull(field.split("\\.")[1]);
+        }
+        var amounts = amounts("1190.00");
+        values(amounts).remove("amounts.net");
+        values(amounts).remove("amounts.tax");
+
+        assertThat(RequiredValues.missing(read, amounts))
+                .containsExactly(
+                        "recipient.name",
+                        "sender.vatId",
+                        "sender.taxNumber",
+                        "identity.invoiceNumber",
+                        "amounts.net",
+                        "amounts.tax");
+    }
+
+    // Either the tax number or the VAT id: where neither is, both are where one belongs.
+    @Test
+    void theSuppliersTaxNumberOrVatIdIsRequired() {
+        var read = read("RECHNUNG");
+        ((ObjectNode) read.get("sender")).putNull("vatId");
+
+        assertThat(RequiredValues.missing(read, amounts("1190.00")))
+                .containsExactly("sender.vatId", "sender.taxNumber");
+        ((ObjectNode) read.get("sender")).set("taxNumber", printed("27/123/45678"));
+        assertThat(RequiredValues.missing(read, amounts("1190.00"))).isEmpty();
+    }
+
+    // § 33 UStDV: the supplier, the date, what was supplied, the gross amount and the rate are enough.
+    @Test
+    void anInvoiceOfAtMost250EurosNeedsOnlyTheShorterList() {
+        var read = read("QUITTUNG");
+        for (var field : List.of("name", "street", "postcode", "city")) {
+            ((ObjectNode) read.get("recipient")).putNull(field);
+        }
+        ((ObjectNode) read.get("identity")).putNull("invoiceNumber");
+        ((ObjectNode) read.get("sender")).putNull("vatId");
+        var amounts = amounts("250.00");
+        values(amounts).remove("amounts.net");
+        values(amounts).remove("amounts.tax");
+
+        assertThat(RequiredValues.missing(read, amounts)).isEmpty();
+        // One cent more, and the full list applies.
+        assertThat(RequiredValues.missing(read, amounts("250.01")))
+                .contains("recipient.name", "identity.invoiceNumber");
+    }
+
+    @Test
+    void theShorterListStillAsksForItsValues() {
+        var read = read("RECHNUNG");
+        ((ObjectNode) read.get("sender")).putNull("city");
+        ((ObjectNode) read.get("identity")).putNull("invoiceDate");
+        var amounts = amounts("100.00");
+        values(amounts).remove("supply.description");
+        values(amounts).remove("amounts.rates[0].rate");
+
+        assertThat(RequiredValues.missing(read, amounts))
+                .containsExactly("sender.city", "identity.invoiceDate", "supply.description", "amounts.rates[0].rate");
+    }
+
+    // § 33 sentence 3 UStDV: not for a reverse charge; and 250 euros are not 250 of another currency.
+    @Test
+    void aReverseChargeOrAnotherCurrencyIsHeldToTheFullList() {
+        var read = read("RECHNUNG");
+        ((ObjectNode) read.get("recipient")).putNull("name");
+        var reverse = amounts("100.00");
+        values(reverse).put("taxNotes.reverseCharge", printedValue("Steuerschuldnerschaft des Leistungsempfängers"));
+        var dollars = amounts("100.00");
+        values(dollars).put("amounts.currency", printedValue("USD"));
+
+        assertThat(RequiredValues.missing(read, reverse)).containsExactly("recipient.name");
+        assertThat(RequiredValues.missing(read, dollars)).containsExactly("recipient.name");
+    }
+
+    // A note why no tax is charged stands for the rate and the tax (§ 14 (4) Nr. 8 UStG).
+    @Test
+    void aNoteOfExemptionStandsForTheRateAndTheTax() {
+        var amounts = amounts("1000.00");
+        values(amounts).remove("amounts.tax");
+        values(amounts).remove("amounts.rates[0].rate");
+        values(amounts)
+                .put("taxNotes.smallBusiness", printedValue("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
+
+        assertThat(RequiredValues.missing(read("RECHNUNG"), amounts)).isEmpty();
+    }
+
+    // A position's description says what was supplied as well as a summary does.
+    @Test
+    void aPositionsDescriptionNamesWhatWasSupplied() {
+        var amounts = amounts("1190.00");
+        values(amounts).remove("supply.description");
+        values(amounts).put("positions[0].description", printedValue("Toner schwarz"));
+
+        assertThat(RequiredValues.missing(read("RECHNUNG"), amounts)).isEmpty();
+    }
+
+    // Nr. 6 stops nothing (ADR 0062); a correction and a credit note are not held to the lists.
+    @Test
+    void theDateOfTheSupplyIsNotRequiredNorAreCorrectionsAndCreditNotesHeld() {
+        var read = read("RECHNUNG");
+        ((ObjectNode) read.get("identity")).putNull("deliveryDate");
+        assertThat(RequiredValues.missing(read, amounts("1190.00"))).isEmpty();
+
+        var empty = amounts("1190.00");
+        values(empty).clear();
+        for (var kind : List.of("RECHNUNGSKORREKTUR", "GUTSCHRIFT")) {
+            var other = read(kind);
+            ((ObjectNode) other.get("sender")).putNull("name");
+            assertThat(RequiredValues.missing(other, empty)).isEmpty();
+        }
+    }
+
+    // A value printed counts as there, readable or not: one that cannot be read is a doubt of its own.
+    @Test
+    void anUnreadableValueIsNotMissing() {
+        var read = read("RECHNUNG");
+        ((ObjectNode) read.get("identity")).set("invoiceDate", printed("Mitte November"));
+        var amounts = amounts("1190.00");
+        values(amounts).get("amounts.gross").put("doubts", List.of("NOT_AN_AMOUNT"));
+
+        assertThat(RequiredValues.missing(read, amounts)).isEmpty();
+    }
+
+    // Without call B's values, such as an invoice entered by hand without amounts, only call A's are asked for.
+    @Test
+    void withoutAmountsOnlyCallAsValuesAreAskedFor() {
+        var read = read("RECHNUNG");
+        ((ObjectNode) read.get("recipient")).putNull("city");
+
+        assertThat(RequiredValues.missing(read, null)).containsExactly("recipient.city");
+    }
+
+    private ObjectNode read(String kind) {
+        var read = json.createObjectNode();
+        read.putObject("document").putObject("kind").put("value", kind).put("confidence", 100);
+        var identity = read.putObject("identity");
+        identity.set("invoiceNumber", printed("RE-4711"));
+        identity.set("invoiceDate", printed("16.11.2026"));
+        identity.set("deliveryDate", printed("12.11.2026"));
+        var sender = read.putObject("sender");
+        sender.set("name", printed("Kaiser Bürobedarf GmbH"));
+        sender.set("street", printed("Lindenstraße 4"));
+        sender.set("postcode", printed("10969"));
+        sender.set("city", printed("Berlin"));
+        sender.set("vatId", printed("DE811111113"));
+        sender.putNull("taxNumber");
+        var recipient = read.putObject("recipient");
+        recipient.set("name", printed("Muster GmbH"));
+        recipient.set("street", printed("Hauptstraße 1"));
+        recipient.set("postcode", printed("80331"));
+        recipient.set("city", printed("München"));
+        return read;
+    }
+
+    private ObjectNode printed(String text) {
+        return json.createObjectNode().put("text", text).put("confidence", 100);
+    }
+
+    /** Call B's values as the assessment judged them, of an invoice at 19 % that prints every amount. */
+    private static Map<String, Object> amounts(String gross) {
+        var values = new LinkedHashMap<String, Map<String, Object>>();
+        values.put("amounts.currency", printedValue("EUR"));
+        values.put("amounts.rates[0].rate", printedValue("19"));
+        values.put("amounts.net", printedValue("1000.00"));
+        values.put("amounts.tax", printedValue("190.00"));
+        values.put("amounts.gross", printedValue(gross));
+        values.put("supply.description", printedValue("Büromaterial"));
+        var amounts = new HashMap<String, Object>();
+        amounts.put("values", values);
+        return amounts;
+    }
+
+    private static Map<String, Object> printedValue(String value) {
+        var judged = new HashMap<String, Object>();
+        judged.put("confidence", 100);
+        judged.put("doubts", List.of());
+        judged.put("value", value);
+        return judged;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Map<String, Object>> values(Map<String, Object> amounts) {
+        return (Map<String, Map<String, Object>>) amounts.get("values");
+    }
+}
