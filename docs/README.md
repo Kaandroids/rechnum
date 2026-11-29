@@ -10,7 +10,7 @@
   - [Invitations](flows/invitations.md)
   - [Members](flows/members.md): changing a role, removing a member, leaving an organization
   - [Documents](flows/documents.md): uploading, possible duplicates, the trash
-  - [Invoices](flows/invoices.md): reading them, correcting their values, checking them
+  - [Invoices](flows/invoices.md): reading them, correcting their values, continuing them despite doubts, checking them
   - [Settings](flows/settings.md): the thresholds, the tax ids, the chart of accounts, the lines of business and the sites, and the head office
   - [Analysis](flows/analysis.md): the steps of a document's analysis. Never edited: its steps are generated from the code, and a test fails when they are out of date and names the command that rewrites the page. The frame around the steps (how a run starts, ends and fails) is written in the generator and changes there.
   - [Account assignment](flows/account-assignment.md): the steps of the second pipeline, which assigns accounts to an invoice's positions. Generated like the analysis page, by the same test.

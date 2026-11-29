@@ -223,6 +223,16 @@ class AuditLogSubjectsTest {
         return transaction.execute(state -> rowLevelSecurity.inTenant(
                 organization,
                 () -> invoices.record(new AnalysedInvoice(
-                        organization, document, InvoiceStatus.ANALYSED, 92, 85, 70, null, values, List.of(), null))));
+                        organization,
+                        document,
+                        InvoiceStatus.ANALYSED,
+                        92,
+                        85,
+                        70,
+                        null,
+                        values,
+                        List.of(),
+                        null,
+                        List.of()))));
     }
 }

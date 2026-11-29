@@ -104,12 +104,12 @@ sequenceDiagram
     Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
     Invoice->>DB: a row in invoice_value_changes per value that changes:<br/>field, text before and after, reason, author
     Invoice->>Analysis: judge the invoice with every correction (InvoiceJudge)
-    Analysis->>DB: the outputs read, locate and assess of the document's last judged run,<br/>or, if no run judged it, an empty reading with the organization's thresholds<br/>and the day the document arrived (ADR 0049)
-    Analysis->>Analysis: each correction replaces call A's, call B's or call C's text of its field<br/>(a position by its place in call C's list: added at the next one,<br/>removed with every part not on the document, ADR 0052)<br/>(a choice such as the payment method: one of its options, else 400),<br/>with confidence 100 and no place to look for,<br/>normalise and assess again: computed values, the tax case<br/>and the checks follow, without the model (ADR 0050)<br/>(a field neither call reads, the gate decided by,<br/>a computed value or the tax case: 400)
+    Analysis->>DB: the outputs read, locate and assess of the document's last judged run,<br/>or, if no run judged it, an empty reading with the organization's thresholds<br/>and the day the document arrived (ADR 0049),<br/>and the doubts people confirmed by continuing the invoice (ADR 0061)
+    Analysis->>Analysis: each correction replaces call A's, call B's or call C's text of its field<br/>(a position by its place in call C's list: added at the next one,<br/>removed with every part not on the document, ADR 0052)<br/>(a choice such as the payment method: one of its options, else 400),<br/>with confidence 100 and no place to look for,<br/>normalise and assess again: computed values, the tax case<br/>and the checks follow, without the model (ADR 0050)<br/>(a field neither call reads, the gate decided by,<br/>a computed value or the tax case: 400),<br/>a doubt confirmed for the value it still has counts as none
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
     Invoice->>Analysis: the invoice changed (InvoiceChanged)
-    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt stops a run under way,<br/>one without gets a new run when its kind, positions,<br/>counterparty, tax case or where its sender is are others<br/>than its last run's, stopping one under way
+    Analysis->>DB: account assignment (ADR 0056): an invoice with a doubt no one confirmed stops a run under way,<br/>one without gets a new run when its kind, positions,<br/>counterparty, tax case or where its sender is are others<br/>than its last run's, stopping one under way
     Invoice-->>Person: 200 with the invoice as it now is
 ```
 
@@ -118,7 +118,7 @@ sequenceDiagram
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it.
 - A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
-- A change of the kind of invoice, a position, the counterparty, the tax case or where its sender is (which sets a reverse charge's booking key), or one that clears the reading's last doubt, starts the account assignment of the invoice; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
+- A change of the kind of invoice, a position, the counterparty, the tax case or where its sender is (which sets a reverse charge's booking key), or one that clears the reading's last doubt no one confirmed, starts the account assignment of the invoice; a change that brings a doubt no one confirmed stops a run under way (see [Account assignment](account-assignment.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
 
 ## Continuing despite doubts
@@ -134,10 +134,12 @@ sequenceDiagram
     Person->>Invoice: POST /api/organizations/current/invoices/{id}/continue<br/>(an optional note)
     Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>a note of at most 500 characters, else 400, a blank one is none<br/>at most 600 changes an hour per member, else 429
     Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
-    Invoice->>Invoice: its reading needs action and a value has a doubt, else 422
-    Invoice->>DB: who, when, the note and every doubt of its values<br/>(field and reason) kept with the invoice
     Invoice->>Analysis: judge the invoice with every correction (InvoiceJudge)
-    Analysis->>DB: the confirmed doubts, read afresh as the thresholds are
+    Analysis-->>Invoice: its open doubts: those that make its reading need action<br/>and that no continuation confirmed for their value,<br/>a computed value's or a list's as a whole too
+    Invoice->>Invoice: at least one open doubt, else 422
+    Invoice->>DB: a row in invoice_continuations: who, when, the note<br/>and each open doubt (field, reason and the value it is about),<br/>beside the earlier continuations
+    Invoice->>Analysis: judge the invoice again (InvoiceJudge)
+    Analysis->>DB: the confirmed doubts of every continuation, read afresh from the invoice,<br/>while the thresholds stay the run's
     Analysis-->>Invoice: the invoice as judged: no doubt but confirmed ones,<br/>so analysed ("Zu prüfen"),<br/>the doubts staying on the values
     Invoice->>DB: status rewritten,<br/>audit entry invoice.continued (author, the confirmed doubts,<br/>hash of the note, invoice before and after, no values)
     Invoice->>Analysis: the invoice changed (InvoiceChanged)
@@ -145,7 +147,8 @@ sequenceDiagram
     Invoice-->>Person: 200 with the invoice as it now is
 ```
 
-- The invoice counts as having no doubt while each doubt it is judged to have is among those confirmed; its average confidence no longer holds it either, as the person compared its values with the document. A correction or a new analysis judges it again as always: a doubt not confirmed, such as a new one a correction brought, needs action again, a run under way is stopped, and the invoice waits for its accounts until the doubt is cleared or confirmed by continuing it again, which replaces the earlier confirmation.
+- The invoice counts as having no doubt while each doubt it is judged to have is among those confirmed, for the value it still has; its average confidence no longer holds it either, as the person compared its values with the document. A correction or a new analysis judges it again as always: a doubt not confirmed, such as a new one a correction brought, or a confirmed one whose value changed, needs action again, a run under way is stopped, and the invoice waits for its accounts until the doubt is cleared or confirmed by continuing it again. Each continuation is kept beside the earlier ones, and what they confirmed counts as much; the invoice shows the latest.
+- The invoice names its open doubts (`openDoubts`): exactly what continuing it now confirms, empty once it is checked or none is open. "Trotzdem fortsetzen" is offered while there is one.
 - Nothing is read again and the model is not asked. There is no taking back.
 - The note goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps its hash with the invoice's salt only (ADR 0042).
 - What may be missing at the check stays as decided for #490: a continued invoice is checked once its positions have their accounts.

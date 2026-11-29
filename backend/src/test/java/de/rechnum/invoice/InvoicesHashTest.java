@@ -93,6 +93,7 @@ class InvoicesHashTest {
                 null,
                 List.of(NUMBER, DATE),
                 computed,
-                taxCase);
+                taxCase,
+                List.of());
     }
 }

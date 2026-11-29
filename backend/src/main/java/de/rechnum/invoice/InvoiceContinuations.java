@@ -3,8 +3,6 @@ package de.rechnum.invoice;
 import de.rechnum.audit.AuditEvent;
 import de.rechnum.organization.CurrentMember;
 import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -15,8 +13,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A person continues an invoice despite doubts no correction clears (ADR 0061): they confirm that the values stand so
- * on the document. The invoice keeps who, when, their note and the doubts as they stood; judged again, it counts as
- * having none while each doubt it has is among those, and its account assignment starts as after a correction (ADR
+ * on the document. Each continuation is kept beside the earlier ones, with who, when, their note and the doubts it
+ * confirmed, each with its value as it stood; judged again, the invoice counts as having none while each doubt it has
+ * is among those of any continuation, for the same value, and its account assignment starts as after a correction (ADR
  * 0056).
  */
 @Component
@@ -45,21 +44,23 @@ class InvoiceContinuations {
     }
 
     /**
-     * Confirms every doubt the invoice's values have now. Not taken back: a correction or a new analysis judges the
-     * invoice again, and a doubt not confirmed then needs action again, to be cleared or confirmed in turn.
+     * Confirms every doubt that makes the invoice's reading need action now and that no one confirmed yet, as the
+     * judgement finds them: also those of no single value kept, such as a check of the advances as a whole. Not taken
+     * back: a correction or a new analysis judges the invoice again, and a doubt not confirmed then, or one whose value
+     * changed, needs action again, to be cleared or confirmed in turn.
      *
      * @param note the person's own words; null for none
      * @throws InvoiceNotFoundException if the organization has no such invoice outside the trash
      * @throws InvoiceCheckedException if the invoice is checked
-     * @throws NoReadingDoubtException if its reading needs no action, or no value of it has a doubt
+     * @throws NoReadingDoubtException if no doubt of its reading is open
      */
     @Transactional
     void proceed(UUID invoiceId, @Nullable String note, UUID userId) {
         var organizationId = member.organizationId();
-        // Held while it is judged again, as a change holds it (InvoiceChanges): a change or a check at the same moment
-        // waits for this one, or is seen by it.
+        // Held while it is judged again, as a change holds it (InvoiceChanges): a change, a check or a run's end at the
+        // same moment waits for this one, or is seen by it.
         var invoice = jdbc.sql("""
-                        select i.document_id, i.values_salt, i.status, i.checked_at is not null as checked
+                        select i.document_id, i.values_salt, i.checked_at is not null as checked
                         from invoices i
                         join document_standing d on d.tenant_id = i.tenant_id and d.id = i.document_id
                         where i.tenant_id = ? and i.id = ? and d.discarded_at is null
@@ -68,31 +69,33 @@ class InvoiceContinuations {
                 .query((row, number) -> new Held(
                         row.getObject("document_id", UUID.class),
                         row.getString("values_salt"),
-                        InvoiceStatus.valueOf(row.getString("status")),
                         row.getBoolean("checked")))
                 .optional()
                 .orElseThrow(InvoiceNotFoundException::new);
         if (invoice.checked()) {
             throw new InvoiceCheckedException("The invoice is checked");
         }
-        // The stored status is the reading's: an account's doubt is the accounts' to clear, not this.
-        var doubts = invoices.doubts(invoiceId);
-        if (invoice.status() != InvoiceStatus.ACTION_NEEDED || doubts.isEmpty()) {
+        // Judged as a correction judges it, so whatever holds its reading can be confirmed: a doubt of a computed
+        // value,
+        // or of a list as a whole, as much as one of a value kept. An account's doubt is the accounts' to clear.
+        var corrections = invoices.corrections(organizationId, invoice.documentId());
+        var open =
+                judge.judge(organizationId, invoice.documentId(), corrections).openDoubts();
+        if (open.isEmpty()) {
             throw new NoReadingDoubtException();
         }
         jdbc.sql("""
-                        update invoices
-                        set continued_at = now(), continued_by = ?, continued_note = ?,
-                            continued_doubts = ?::jsonb, updated_at = now()
-                        where tenant_id = ? and id = ?""")
-                .params(userId, note, json.writeValueAsString(doubts), organizationId, invoiceId)
+                        insert into invoice_continuations (tenant_id, invoice_id, continued_by, note, doubts)
+                        values (?, ?, ?, ?, ?::jsonb)""")
+                .params(organizationId, invoiceId, userId, note, json.writeValueAsString(open))
                 .update();
         var before = invoices.recorded(invoiceId);
-        var judged = judge.judge(
-                organizationId, invoice.documentId(), invoices.corrections(organizationId, invoice.documentId()));
-        invoices.judgedAgain(invoiceId, invoice.salt(), judged);
+        invoices.judgedAgain(invoiceId, invoice.salt(), judge.judge(organizationId, invoice.documentId(), corrections));
         var after = new LinkedHashMap<>(invoices.recorded(invoiceId));
-        after.put("confirmed", confirmed(doubts));
+        // By field and doubt: the values confirmed are those the entry's hash proves, never written out (ADR 0042).
+        after.put(
+                "confirmed",
+                open.stream().map(Invoices.ValueDoubt::withoutValue).distinct().toList());
         // The person's own words may name people: proven by their hash, kept with the document (ADR 0042, 0061).
         after.put("noteHash", note == null ? null : Invoices.hash(invoice.salt(), note));
         events.publishEvent(new AuditEvent(
@@ -106,11 +109,5 @@ class InvoiceContinuations {
         events.publishEvent(new InvoiceChanged(organizationId, invoice.documentId()));
     }
 
-    private static List<Map<String, String>> confirmed(List<Invoices.FieldDoubt> doubts) {
-        return doubts.stream()
-                .map(doubt -> Map.of("field", doubt.field(), "doubt", doubt.doubt()))
-                .toList();
-    }
-
-    private record Held(UUID documentId, String salt, InvoiceStatus status, boolean checked) {}
+    private record Held(UUID documentId, String salt, boolean checked) {}
 }

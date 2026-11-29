@@ -6,10 +6,13 @@ import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import de.rechnum.document.DocumentFixtures.Member;
+import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -51,6 +55,15 @@ class ContinuingInvoicesTest {
     @Autowired
     private JsonMapper json;
 
+    @Autowired
+    private AnalysisOutcome outcome;
+
+    @Autowired
+    private TransactionTemplate transaction;
+
+    @Autowired
+    private RowLevelSecurity rowLevelSecurity;
+
     private DocumentFixtures fixtures;
     private UUID organization;
     private Member accountant;
@@ -70,6 +83,8 @@ class ContinuingInvoicesTest {
         var before = detail(document);
         assertThat(before.get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(before.get("continued").isNull()).isTrue();
+        // What continuing it would confirm: here every doubt of its values.
+        assertThat(pairs(before.get("openDoubts"))).containsExactlyInAnyOrderElementsOf(doubts(before));
         assertThat(runs(document)).isEmpty();
 
         var continued = body(proceed(document, "{\"note\": \"  " + NOTE + "  \"}"));
@@ -83,6 +98,7 @@ class ContinuingInvoicesTest {
         assertThat(confirmed.isEmpty()).isFalse();
         assertThat(pairs(confirmed)).containsExactlyInAnyOrderElementsOf(doubts(before));
         assertThat(doubts(continued)).isEqualTo(doubts(before));
+        assertThat(continued.get("openDoubts").isEmpty()).isTrue();
         assertThat(runs(document)).containsExactly("QUEUED");
         assertThat(continued.get("accountAssignment").asString()).isEqualTo("RUNNING");
 
@@ -113,8 +129,106 @@ class ContinuingInvoicesTest {
         var changed = detail(document);
         assertThat(changed.get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(changed.get("continued").isNull()).isFalse();
+        assertThat(pairs(changed.get("openDoubts"))).isNotEmpty().allMatch(doubt -> doubt.startsWith("sender.vatId "));
         assertThat(runs(document)).doesNotContain("QUEUED", "RUNNING");
         assertThat(changed.get("accountAssignment").asString()).isEqualTo("WAITING");
+    }
+
+    // A doubt the judgement finds about no single value the invoice keeps, such as the rates as a whole that do not
+    // make the net amount, holds the invoice as much as any: it is confirmed too, or the invoice could never go on.
+    @Test
+    void aDoubtOfNoValueKeptIsConfirmedToo() throws IOException {
+        var document = analysed(SOUND);
+        var net = value(detail(document), "amounts.rates[0].net");
+        assertThat(change(
+                        document,
+                        "{\"values\": {\"amounts.rates[0].net\": \"%s\"}}"
+                                .formatted(new java.math.BigDecimal(net).add(java.math.BigDecimal.TEN))))
+                .hasStatusOk();
+        var before = detail(document);
+        assertThat(before.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(pairs(before.get("openDoubts"))).contains("amounts.rates RATES_DO_NOT_ADD_UP");
+
+        var continued = body(proceed(document, "{\"note\": null}"));
+
+        // Its reading holds it no longer: its accounts are sought, and only theirs may need action now.
+        assertThat(pairs(continued.at("/continued/doubts"))).contains("amounts.rates RATES_DO_NOT_ADD_UP");
+        assertThat(continued.get("openDoubts").isEmpty()).isTrue();
+        assertThat(continued.get("accountAssignment").asString()).isNotEqualTo("WAITING");
+        assertThat(superuser
+                        .sql("select status from invoices where document_id = ?")
+                        .param(document)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("ANALYSED");
+    }
+
+    // A confirmation covers the value the person compared with the document: the same failing check of another value,
+    // as a correction to another wrong one brings, needs action again; the values left as they were stay confirmed.
+    @Test
+    void aConfirmedDoubtOfAValueChangedSinceNeedsActionAgain() throws IOException {
+        var document = analysed(WRONG_SUM);
+        body(proceed(document, "{\"note\": null}"));
+
+        assertThat(change(document, "{\"values\": {\"amounts.gross\": \"1600.00\"}}"))
+                .hasStatusOk();
+
+        var changed = detail(document);
+        assertThat(changed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(pairs(changed.get("openDoubts")))
+                .contains("amounts.gross NET_AND_TAX_ARE_NOT_GROSS")
+                .doesNotContain("amounts.net NET_AND_TAX_ARE_NOT_GROSS", "amounts.tax NET_AND_TAX_ARE_NOT_GROSS");
+    }
+
+    // Each continuation is kept beside the earlier ones (ADR 0061): an earlier note stays with the invoice, as its hash
+    // stays in the log, and what it confirmed still counts. The invoice shows the latest.
+    @Test
+    void aSecondContinuationKeepsTheFirst() throws IOException {
+        var document = analysed(WRONG_SUM);
+        body(proceed(document, "{\"note\": \"Erste Notiz\"}"));
+        assertThat(change(document, "{\"values\": {\"amounts.gross\": \"1600.00\"}}"))
+                .hasStatusOk();
+        var open = pairs(detail(document).get("openDoubts"));
+
+        var continued = body(proceed(document, "{\"note\": \"Zweite Notiz\"}"));
+
+        assertThat(continued.get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(continued.at("/continued/note").asString()).isEqualTo("Zweite Notiz");
+        assertThat(pairs(continued.at("/continued/doubts"))).containsExactlyInAnyOrderElementsOf(open);
+        assertThat(superuser.sql("""
+                                select note from invoice_continuations c join invoices i on i.id = c.invoice_id
+                                where i.document_id = ? order by c.continued_at, c.id""").param(document).query(String.class).list())
+                .containsExactly("Erste Notiz", "Zweite Notiz");
+    }
+
+    // A run that judged the invoice before a person continued it, and ends after, judges it by the continuation: the
+    // doubts confirmed are read again once the invoice is held for the run's end.
+    @Test
+    void aRunEndingAfterAContinuationKeepsIt() throws IOException {
+        var document = analysed(WRONG_SUM);
+        var run = superuser
+                .sql("select id from analysis_runs where document_id = ? and pipeline = 'DOCUMENT'")
+                .param(document)
+                .query(UUID.class)
+                .single();
+        Map<String, JsonNode> given = superuser
+                .sql("select step, output::text as output from analysis_steps where run_id = ? and status = 'DONE'")
+                .param(run)
+                .query((row, number) -> Map.entry(row.getString("step"), json.readTree(row.getString("output"))))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        assertThat(given.get("assess").get("status").asString()).isEqualTo("ACTION_NEEDED");
+        body(proceed(document, "{\"note\": null}"));
+
+        transaction.executeWithoutResult(status -> rowLevelSecurity.inTenant(organization, () -> {
+            outcome.record(organization, run, document, given);
+            return null;
+        }));
+
+        var recorded = detail(document);
+        assertThat(recorded.get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(recorded.get("openDoubts").isEmpty()).isTrue();
     }
 
     @Test
@@ -152,6 +266,8 @@ class ContinuingInvoicesTest {
         assertThat(proceed(document, "{\"note\": null}")).hasStatus(HttpStatus.CONFLICT);
 
         assertThat(continued(document)).isFalse();
+        // Nothing is offered to confirm on a checked invoice.
+        assertThat(detail(document).get("openDoubts").isEmpty()).isTrue();
     }
 
     @Test
@@ -159,6 +275,8 @@ class ContinuingInvoicesTest {
         var document = analysed(SOUND);
         assertThat(detail(document).get("values").valueStream())
                 .allMatch(value -> value.get("doubts").isEmpty());
+
+        assertThat(detail(document).get("openDoubts").isEmpty()).isTrue();
 
         assertThat(proceed(document, "{\"note\": null}")).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 
@@ -216,6 +334,16 @@ class ContinuingInvoicesTest {
         return doubts.stream().sorted().toList();
     }
 
+    private static String value(JsonNode invoice, String field) {
+        return invoice.get("values")
+                .valueStream()
+                .filter(value -> value.get("field").asString().equals(field))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No " + field))
+                .get("value")
+                .asString();
+    }
+
     private static List<String> pairs(JsonNode confirmed) {
         return confirmed
                 .valueStream()
@@ -232,11 +360,9 @@ class ContinuingInvoicesTest {
     }
 
     private boolean continued(UUID document) {
-        return superuser
-                .sql("select continued_at is not null from invoices where document_id = ?")
-                .param(document)
-                .query(Boolean.class)
-                .single();
+        return superuser.sql("""
+                        select exists (select 1 from invoice_continuations c join invoices i on i.id = c.invoice_id
+                                       where i.document_id = ?)""").param(document).query(Boolean.class).single();
     }
 
     private UUID invoiceId(UUID document) {

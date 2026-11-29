@@ -3,6 +3,7 @@ package de.rechnum.analysis;
 import de.rechnum.analysis.Assessment.Thresholds;
 import de.rechnum.invoice.AnalysedInvoice;
 import de.rechnum.invoice.InvoiceJudge;
+import de.rechnum.invoice.Invoices;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -41,11 +42,13 @@ class ReadingCorrections implements InvoiceJudge {
     // The fields call A reads, as the version the analysis asks with names them.
     private final JsonNode schema;
     private final AmountCorrections amountCorrections;
+    private final Invoices invoices;
 
-    ReadingCorrections(JdbcClient jdbc, JsonMapper json, Assessment assessment) {
+    ReadingCorrections(JdbcClient jdbc, JsonMapper json, Assessment assessment, Invoices invoices) {
         this.jdbc = jdbc;
         this.json = json;
         this.assessment = assessment;
+        this.invoices = invoices;
         this.schema = Prompt.load(DocumentReading.PROMPT, DocumentReading.VERSION, json)
                 .schema();
         this.amountCorrections = new AmountCorrections(
@@ -249,6 +252,7 @@ class ReadingCorrections implements InvoiceJudge {
         }
         // The doubts confirmed as they stand now, not as the run found them: a continuation may come after it (ADR
         // 0061).
+        var confirmed = invoices.confirmed(organizationId, documentId);
         var judged = json.valueToTree(Assessment.assess(
                 correctedRead,
                 (JsonNode) normalised,
@@ -256,7 +260,7 @@ class ReadingCorrections implements InvoiceJudge {
                 judgedAmounts,
                 thresholds,
                 arrivedOn,
-                assessment.confirmed(organizationId, documentId)));
+                confirmed));
         return AnalysisOutcome.invoice(
                 organizationId,
                 documentId,
@@ -265,6 +269,7 @@ class ReadingCorrections implements InvoiceJudge {
                 correctedPlaces,
                 (JsonNode) judged,
                 amounts,
-                amountValues);
+                amountValues,
+                confirmed);
     }
 }
