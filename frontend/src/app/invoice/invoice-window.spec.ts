@@ -1238,6 +1238,68 @@ describe('InvoiceWindow', () => {
     expect(text(head('recipient'))).toContain('1 to check');
   });
 
+  // A value the law requires that a rule computes from others is still missing on the document.
+  it('shows a computed value the law requires as missing, its computed value as a hint', async () => {
+    const { http } = await open();
+    const invoice = amounts();
+    await loaded(http, {
+      ...invoice,
+      status: 'ACTION_NEEDED',
+      values: [
+        ...invoice.values.filter(
+          (each) => !each.field.startsWith('amounts.rates') && each.field !== 'amounts.tax',
+        ),
+      ].map((each) => (each.field === 'amounts.gross' ? { ...each, doubts: [], stops: [] } : each)),
+      computed: [
+        ...(invoice.computed ?? []),
+        {
+          field: 'amounts.tax',
+          value: '304.07',
+          rule: 'GROSS_LESS_NET',
+          from: ['amounts.gross', 'amounts.net'],
+          doubts: [],
+          stops: [],
+        },
+      ],
+      missing: ['amounts.tax'],
+      openDoubts: [{ field: 'amounts.tax', doubt: 'REQUIRED_MISSING' }],
+    });
+
+    expect(text(tab('check'))).toBe('Check ◆ 1 1 to check');
+    const items = Array.from(
+      window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'),
+    );
+    expect(items.map((each) => text(each))).toEqual([
+      '◆ Amounts VAT Missing on the document An invoice must state this (§ 14 UStG). Please ask the sender for a corrected invoice, or add the value.',
+    ]);
+    show('amounts');
+    expect(row('tax')).toBe(
+      'VAT missing on the document ◆ Please check €304.07, computed: gross total less net total',
+    );
+    expect(text(document.getElementById('doubts-amounts')!)).toContain('Required by § 14 UStG');
+  });
+
+  // A rate's amounts printed, but not its rate: where the rate belongs, among the amounts.
+  it('shows a rate the law requires as missing beside its amounts', async () => {
+    const { http } = await open();
+    const invoice = amounts();
+    await loaded(http, {
+      ...invoice,
+      values: invoice.values.filter((each) => each.field !== 'amounts.rates[0].rate'),
+      missing: ['amounts.rates[0].rate'],
+      openDoubts: [{ field: 'amounts.rates[0].rate', doubt: 'REQUIRED_MISSING' }],
+    });
+
+    const items = Array.from(
+      window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'),
+    ).map((each) => text(each));
+    expect(items).toContain(
+      '◆ Amounts VAT rate Missing on the document An invoice must state this (§ 14 UStG). Please ask the sender for a corrected invoice, or add the value.',
+    );
+    show('amounts');
+    expect(row('rate')).toBe('VAT rate missing on the document ◆ Please check');
+  });
+
   // Of the postcode and the city, which is missing: the row shows the other.
   it('says which part of the postcode and city is missing', async () => {
     const { http } = await open();
