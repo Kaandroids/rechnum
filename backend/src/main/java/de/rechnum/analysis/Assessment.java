@@ -434,7 +434,7 @@ class Assessment implements AnalysisStep {
     }
 
     // As the normalisation takes it: a value without text is not printed.
-    private static boolean isNotPrinted(@Nullable JsonNode value) {
+    static boolean isNotPrinted(@Nullable JsonNode value) {
         return value == null
                 || value.isNull()
                 || value.get("text").isNull()

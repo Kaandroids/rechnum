@@ -160,12 +160,9 @@ final class RequiredValues {
         }
     }
 
-    // As the normalisation takes it: a value without text is not printed.
     private static boolean shown(JsonNode read, String field) {
         var parts = field.split("\\.", 2);
-        var value = read.path(parts[0]).path(parts[1]);
-        return value.path("text").isString()
-                && !Printed.plain(value.get("text").asString()).isEmpty();
+        return !Assessment.isNotPrinted(read.path(parts[0]).get(parts[1]));
     }
 
     // Judged with the model's confidence: printed, not computed.
