@@ -3717,6 +3717,9 @@ describe('InvoiceWindow', () => {
 
     it('counts the note near its limit', async () => {
       await asking();
+      // The limit is said with the field from the start; the count is for the eye.
+      const hint = document.getElementById(note().getAttribute('aria-describedby')!)!;
+      expect(text(hint)).toBe('At most 500 characters.');
 
       note().value = 'a'.repeat(399);
       note().dispatchEvent(new Event('input'));
