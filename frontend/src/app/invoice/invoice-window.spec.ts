@@ -1238,6 +1238,57 @@ describe('InvoiceWindow', () => {
     expect(text(head('recipient'))).toContain('1 to check');
   });
 
+  // Of the postcode and the city, which is missing: the row shows the other.
+  it('says which part of the postcode and city is missing', async () => {
+    const { http } = await open();
+    await loaded(http, {
+      ...without('sender.postcode'),
+      status: 'ACTION_NEEDED',
+      missing: ['sender.postcode'],
+      openDoubts: [{ field: 'sender.postcode', doubt: 'REQUIRED_MISSING' }],
+    });
+
+    const [item] = Array.from(
+      window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'),
+    );
+    expect(text(item)).toBe(
+      '◆ Sender Postcode and city Postcode missing on the document An invoice must state this (§ 14 UStG). Please ask the sender for a corrected invoice, or add the value.',
+    );
+    show('sender');
+    expect(row('senderPlace')).toBe(
+      'Postcode and city Hamburg ◆ 98 % sure, please check ◆ Postcode missing on the document · Required by § 14 UStG',
+    );
+  });
+
+  // § 14 Abs. 4 Nr. 2 UStG: the VAT ID or the tax number, either is enough.
+  it('shows neither VAT ID nor tax number as one finding, both rows marked', async () => {
+    const { http } = await open();
+    await loaded(http, {
+      ...without('sender.vatId'),
+      status: 'ACTION_NEEDED',
+      missing: ['sender.vatId', 'sender.taxNumber'],
+      openDoubts: [
+        { field: 'sender.vatId', doubt: 'REQUIRED_MISSING' },
+        { field: 'sender.taxNumber', doubt: 'REQUIRED_MISSING' },
+      ],
+    });
+
+    expect(text(tab('check'))).toBe('Check ◆ 1 1 to check');
+    const items = Array.from(
+      window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'),
+    ).map((each) => text(each));
+    expect(items).toEqual([
+      "◆ Sender VAT ID or tax number Missing on the document An invoice must state its sender's VAT ID or tax number (§ 14 UStG); either is enough. Please ask the sender for a corrected invoice, or add one of them.",
+    ]);
+    show('sender');
+    for (const key of ['senderVatId', 'senderTaxNumber']) {
+      expect(row(key)).toContain(
+        'missing on the document ◆ Please check ◆ Required by § 14 UStG: the VAT ID or the tax number, either is enough',
+      );
+    }
+    expect(text(head('sender'))).toContain('1 to check');
+  });
+
   it('explains the marks in a small window, with the organization’s thresholds', async () => {
     const { http } = await open();
     await loaded(http);

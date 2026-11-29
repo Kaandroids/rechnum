@@ -143,16 +143,16 @@ describe('valueGroups', () => {
 
     expect(shown.get('recipientName')).toMatchObject({
       value: null,
-      missing: true,
-      doubts: ['Required by § 14 UStG'],
+      missing: { what: 'Missing on the document', why: 'Required by § 14 UStG', listed: true },
+      doubts: [],
     });
-    expect(shown.get('recipientPlace')).toMatchObject({ missing: true });
+    expect(shown.get('recipientPlace')!.missing?.why).toBe('Required by § 14 UStG');
     expect(shown.get('rate')).toMatchObject({
       label: 'VAT rate',
-      missing: true,
-      doubts: ['Required by § 14 UStG'],
+      missing: { why: 'Required by § 14 UStG' },
+      doubts: [],
     });
-    expect(shown.get('recipientStreet')).toMatchObject({ missing: false, doubts: [] });
+    expect(shown.get('recipientStreet')).toMatchObject({ missing: null, doubts: [] });
     expect(rows(invoice([])).has('rate')).toBe(false);
   });
 
