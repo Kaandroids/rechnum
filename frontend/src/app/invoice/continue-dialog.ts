@@ -98,7 +98,14 @@ export interface ContinueDialogData {
             >
           }
         </div>
-        <ui-form-field label="Note (optional)" i18n-label>
+        <!-- The limit in the hint, which the field reads out with it; the count near the limit
+             is for the eye. -->
+        <ui-form-field
+          label="Note (optional)"
+          i18n-label
+          hint="At most {{ noteLength }} characters."
+          i18n-hint
+        >
           <textarea
             uiTextarea
             data-field="note"

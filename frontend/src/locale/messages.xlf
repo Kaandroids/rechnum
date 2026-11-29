@@ -4215,6 +4215,11 @@
         <source>Use as chart of accounts</source>
       </segment>
     </unit>
+    <unit id="6071562488411757485">
+      <segment>
+        <source>At most <ph id="0" equiv="INTERPOLATION" disp="{{ noteLength }}"/> characters.</source>
+      </segment>
+    </unit>
     <unit id="6073384344073003627">
       <segment>
         <source><ph id="0" equiv="count" disp="made"/> invoices made</source>

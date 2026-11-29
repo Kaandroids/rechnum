@@ -5012,6 +5012,12 @@
         <target>Als Kontenrahmen verwenden</target>
       </segment>
     </unit>
+    <unit id="6071562488411757485">
+      <segment state="translated">
+        <source>At most <ph id="0" equiv="INTERPOLATION" disp="{{ noteLength }}"/> characters.</source>
+        <target>Höchstens <ph id="0" equiv="INTERPOLATION" disp="{{ noteLength }}"/> Zeichen.</target>
+      </segment>
+    </unit>
     <unit id="6073384344073003627">
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="made"/> invoices made</source>
