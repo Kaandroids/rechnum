@@ -1001,29 +1001,19 @@ function positionNumber(row: ValueRow): number {
                                     />
                                   </button>
                                 }
+                                <!-- Edited from the pencil in the card's head, which is always there. -->
                                 @if (!row.computed && canEdit() && mayChangePositions()) {
-                                  <div class="ml-auto flex gap-2">
-                                    <button
-                                      uiButton="danger-secondary"
-                                      size="small"
-                                      type="button"
-                                      [attr.aria-label]="positionLabel('remove', row)"
-                                      (click)="removePosition(row)"
-                                      i18n
-                                    >
-                                      Remove
-                                    </button>
-                                    <button
-                                      uiButton="primary"
-                                      size="small"
-                                      type="button"
-                                      [attr.aria-label]="positionLabel('edit', row)"
-                                      (click)="editPosition(row)"
-                                      i18n
-                                    >
-                                      Edit
-                                    </button>
-                                  </div>
+                                  <button
+                                    uiButton="danger-secondary"
+                                    size="small"
+                                    type="button"
+                                    class="ml-auto"
+                                    [attr.aria-label]="positionLabel('remove', row)"
+                                    (click)="removePosition(row)"
+                                    i18n
+                                  >
+                                    Remove
+                                  </button>
                                 }
                               </div>
                               @if (why() === row.key && row.account; as account) {
