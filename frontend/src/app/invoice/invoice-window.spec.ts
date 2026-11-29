@@ -2681,6 +2681,31 @@ describe('InvoiceWindow', () => {
       expect(document.activeElement?.id).toBe('edit-identity');
     });
 
+    // The doubts decided the side shown only as the window opened: a save that clears them keeps the
+    // card edited, and focus on it, where it was (review of #505).
+    it('stays on the side shown when a save clears the doubts that chose it', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, amounts());
+      tab('values').click();
+      await settle();
+      expect(document.getElementById('side-amounts')!.getAttribute('aria-pressed')).toBe('true');
+      document.getElementById('edit-amounts')!.click();
+      await settle();
+      typeInto('amounts.gross', '1.479,05 €');
+      button('Save').click();
+      await settle();
+
+      const cleared = amounts();
+      cleared.status = 'ANALYSED';
+      cleared.values = cleared.values.map((each) => ({ ...each, doubts: [] }));
+      opened.http.expectOne({ url: VALUES, method: 'PATCH' }).flush(cleared);
+      await settle();
+      await settle();
+
+      expect(document.getElementById('side-amounts')!.getAttribute('aria-pressed')).toBe('true');
+      expect(document.activeElement?.id).toBe('edit-amounts');
+    });
+
     it('saves what changed with the reason, and shows who changed it and why', async () => {
       const { http } = await editor();
       button('Edit Identity').click();
