@@ -1,6 +1,6 @@
 # Invoices
 
-An invoice is what a document became once the analysis read it as one (ADR 0039): it belongs to its document, holds each value as printed and as data with the evidence for it, and is analysed or needs action (ADR 0041). A run of the analysis creates one, or a person enters it by hand for a document the analysis cannot read (ADR 0049); a person can correct its values (ADR 0045) and check it (ADR 0046).
+An invoice is what a document became once the analysis read it as one (ADR 0039): it belongs to its document, holds each value as printed and as data with the evidence for it, and is analysed or needs action (ADR 0041). A run of the analysis creates one, or a person enters it by hand for a document the analysis cannot read (ADR 0049); a person can correct its values (ADR 0045), continue it despite doubts no correction clears (ADR 0061) and check it (ADR 0046).
 
 ## Reading
 
@@ -9,7 +9,7 @@ An invoice is what a document became once the analysis read it as one (ADR 0039)
 | List a view of the invoices (all, action needed), newest first by their documents' arrival, paged | Every member (`VIEW_DOCUMENTS`) | `GET /api/organizations/current/invoices?view=…` |
 | Search a view for the sender or the number, and filter it by tax case, payment (open: all not paid; due within 7 days; overdue; paid) and currency (euro; other or unread) (#429); the term and the filters travel in the body (ADR 0036) | Same | `POST …/invoices/search` |
 | Count the invoices of each view; with a search and filters, how many match in each; in the view shown, how many each filter's options would find with the other filters as they are, and what is found comes to, gross, per currency | Same | `GET …/invoices/counts`, `POST …/invoices/search/counts` |
-| Read one invoice with every value, its evidence, each field's latest change by a person, where its account assignment stands (`accountAssignment`, below) and the account chosen for each position (`accounts`, below) | Same | `GET …/invoices/{id}` |
+| Read one invoice with every value, its evidence, each field's latest change by a person, who continued it despite its doubts and which they confirmed (`continued`, below), where its account assignment stands (`accountAssignment`, below) and the account chosen for each position (`accounts`, below) | Same | `GET …/invoices/{id}` |
 
 An invoice whose document is in the trash is not read. The lists read the documents' arrival, trash and file name through the view the document module publishes (`document_standing`, ADR 0044).
 
@@ -20,7 +20,7 @@ Where an invoice's account assignment stands (ADR 0053, 0056), from its last run
 | `RUNNING` | its last run is queued or under way ("Wird kontiert") |
 | `DONE` | its last run is done |
 | `FAILED` | its last run failed after its attempts |
-| `WAITING` | no run, and the invoice is not checked and needs action: a person clears the reading's doubts first (#433) |
+| `WAITING` | no run, and the invoice is not checked and needs action: a person clears the reading's doubts, or confirms them by continuing it, first (#433, ADR 0061) |
 | `NONE` | no run otherwise, as for an invoice checked before its assignment ran |
 
 Each position's account (`accounts`, ADR 0053) is listed with its place, the model's confidence, its reason in German, its doubts, and for "Warum?" how the analysis described the position (`description`) and the accounts it chose among, the nearest first, each with its similarity to the description in percent and whether a person chose it for a similar position of the same counterparty before (`candidates`, `earlier`, ADR 0053), while the position says what it said when the account was chosen: a position corrected since has none until a new run chooses again. `chosenByPerson` marks an account a person chose (below); its confidence and reason stay the analysis's of its own proposal.
@@ -120,6 +120,35 @@ sequenceDiagram
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
 - A change of the kind of invoice, a position, the counterparty, the tax case or where its sender is (which sets a reverse charge's booking key), or one that clears the reading's last doubt, starts the account assignment of the invoice; a change that brings a doubt stops a run under way (see [Account assignment](account-assignment.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
+
+## Continuing despite doubts
+
+Some doubts no correction clears: the supplier's own mistake printed on the document, such as a sum that does not add up, or a value read right with too little confidence. A person may then continue the invoice (ADR 0061).
+
+```mermaid
+sequenceDiagram
+    actor Person as Accountant, admin or owner
+    participant Invoice as Invoice module
+    participant Analysis as Analysis module
+    participant DB as PostgreSQL
+    Person->>Invoice: POST /api/organizations/current/invoices/{id}/continue<br/>(an optional note)
+    Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>a note of at most 500 characters, else 400, a blank one is none<br/>at most 600 changes an hour per member, else 429
+    Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
+    Invoice->>Invoice: its reading needs action and a value has a doubt, else 422
+    Invoice->>DB: who, when, the note and every doubt of its values<br/>(field and reason) kept with the invoice
+    Invoice->>Analysis: judge the invoice with every correction (InvoiceJudge)
+    Analysis->>DB: the confirmed doubts, read afresh as the thresholds are
+    Analysis-->>Invoice: the invoice as judged: no doubt but confirmed ones,<br/>so analysed ("Zu prüfen"),<br/>the doubts staying on the values
+    Invoice->>DB: status rewritten,<br/>audit entry invoice.continued (author, the confirmed doubts,<br/>hash of the note, invoice before and after, no values)
+    Invoice->>Analysis: the invoice changed (InvoiceChanged)
+    Analysis->>DB: its account assignment is queued, as after a correction (ADR 0056)
+    Invoice-->>Person: 200 with the invoice as it now is
+```
+
+- The invoice counts as having no doubt while each doubt it is judged to have is among those confirmed; its average confidence no longer holds it either, as the person compared its values with the document. A correction or a new analysis judges it again as always: a doubt not confirmed, such as a new one a correction brought, needs action again, a run under way is stopped, and the invoice waits for its accounts until the doubt is cleared or confirmed by continuing it again, which replaces the earlier confirmation.
+- Nothing is read again and the model is not asked. There is no taking back.
+- The note goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps its hash with the invoice's salt only (ADR 0042).
+- What may be missing at the check stays as decided for #490: a continued invoice is checked once its positions have their accounts.
 
 ## Entering by hand
 
