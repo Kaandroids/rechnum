@@ -1300,6 +1300,37 @@ describe('InvoiceWindow', () => {
     expect(row('rate')).toBe('VAT rate missing on the document ◆ Please check');
   });
 
+  // The backend's answer decides whether anything stops the invoice, not only the rows mapped.
+  it('never says nothing holds an invoice the backend says something stops', async () => {
+    const { http } = await open(SUMMARY, ACCOUNTANT);
+    const invoice = detail({
+      status: 'ACTION_NEEDED',
+      openDoubts: [{ field: 'identity.orderNumber', doubt: 'NOT_A_NUMBER' }],
+    });
+    invoice.values = invoice.values.map((each) =>
+      each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'], stops: [] } : each,
+    );
+    await loaded(http, invoice);
+
+    expect(tab('check').getAttribute('aria-selected')).toBe('true');
+    const panel = text(window().querySelector('[role=tabpanel]')!);
+    expect(panel).toContain(
+      '◆ Something holds the invoice back that this window cannot show yet: Identity · Order number.',
+    );
+    expect(panel).not.toContain('Nothing holds the invoice back.');
+    expect(panel).not.toContain('Nothing open');
+    expect(text()).not.toContain('Notes do not hold the invoice back.');
+  });
+
+  it('says something holds an invoice whose status needs action, also without open doubts', async () => {
+    const { http } = await open();
+    await loaded(http, detail({ status: 'ACTION_NEEDED' }));
+
+    expect(text(window().querySelector('[role=tabpanel]')!)).toBe(
+      '◆ Something holds the invoice back that this window cannot show yet.',
+    );
+  });
+
   // Of the postcode and the city, which is missing: the row shows the other.
   it('says which part of the postcode and city is missing', async () => {
     const { http } = await open();
@@ -4191,7 +4222,7 @@ describe('InvoiceWindow', () => {
   describe('the tabs', () => {
     it('opens on the values when nothing is to check, and moves between the tabs with the arrows', async () => {
       const { http } = await open();
-      const invoice = positions();
+      const invoice = { ...positions(), status: 'ANALYSED' as const };
       invoice.values = invoice.values.map((each) => ({ ...each, doubts: [], stops: [] }));
       await loaded(http, invoice);
 
