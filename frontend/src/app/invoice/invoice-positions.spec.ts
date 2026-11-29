@@ -4,7 +4,16 @@ import { nextPosition, positionsGroup } from './invoice-positions';
 const PLACE = { page: 1, x: 0.1, y: 0.4, width: 0.5, height: 0.01 };
 
 function value(field: string, printed: string, details: Partial<InvoiceValue> = {}): InvoiceValue {
-  return { field, printed, value: printed, confidence: 95, doubts: [], place: PLACE, ...details };
+  return {
+    field,
+    printed,
+    value: printed,
+    confidence: 95,
+    doubts: [],
+    stops: [],
+    place: PLACE,
+    ...details,
+  };
 }
 
 function invoice(values: InvoiceValue[], computed: ComputedValue[] = []): InvoiceDetail {
@@ -22,6 +31,7 @@ function invoice(values: InvoiceValue[], computed: ComputedValue[] = []): Invoic
     accountAssignment: 'NONE',
     accounts: [],
     openDoubts: [],
+    missing: [],
     enteredByHand: false,
     values: [value('amounts.currency', '€', { value: 'EUR' }), ...values],
   } as InvoiceDetail;
@@ -89,6 +99,7 @@ describe('positionsGroup', () => {
             rule: 'QUANTITY_TIMES_PRICE',
             from: ['positions[0].quantity', 'positions[0].unitPrice', 'positions[0].discount'],
             doubts: ['NEGATIVE_ON_AN_INVOICE'],
+            stops: [],
           },
         ],
       ),
@@ -119,6 +130,7 @@ describe('positionsGroup', () => {
           rule: 'QUANTITY_TIMES_PRICE',
           from: ['positions[0].quantity', 'positions[0].unitPrice'],
           doubts: [],
+          stops: [],
         },
         {
           field: 'amounts.currency',
@@ -126,6 +138,7 @@ describe('positionsGroup', () => {
           rule: 'CURRENCY_OF_THE_TOTAL',
           from: ['amounts.gross'],
           doubts: [],
+          stops: [],
         },
       ],
     );
@@ -146,6 +159,7 @@ describe('positionsGroup', () => {
             rule: 'SUM_OF_POSITIONS',
             from: [],
             doubts: ['POSITIONS_CUT_OFF'],
+            stops: [],
           },
         ],
       ),
@@ -184,7 +198,16 @@ describe('positionsGroup', () => {
   it('says a position a person typed has no place on the document', () => {
     const read = invoice(
       [value('positions[0].description', 'Toner', { place: undefined })],
-      [{ field: 'positionsSum', value: '0.00', rule: 'SUM_OF_POSITIONS', from: [], doubts: [] }],
+      [
+        {
+          field: 'positionsSum',
+          value: '0.00',
+          rule: 'SUM_OF_POSITIONS',
+          from: [],
+          doubts: [],
+          stops: [],
+        },
+      ],
     );
     const group = positionsGroup(
       {

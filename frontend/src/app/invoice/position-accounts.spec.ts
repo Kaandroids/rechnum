@@ -10,6 +10,7 @@ function account(place: number, details: Partial<PositionAccount> = {}): Positio
     reason: 'Grund.',
     candidates: [],
     doubts: [],
+    stops: [],
     chosenByPerson: false,
     ...details,
   };
