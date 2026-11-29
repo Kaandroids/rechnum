@@ -2,6 +2,7 @@ package de.rechnum.invoice;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -79,12 +80,15 @@ public final class Doubts {
 
     private static final Logger log = LoggerFactory.getLogger(Doubts.class);
 
+    // Unknown codes already logged: every read of an invoice asks again, and once per code tells enough.
+    private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
+
     private Doubts() {}
 
     /**
      * Whether a doubt stops the invoice. A test holds every doubt the code names to one of the classes; one stored that
-     * is neither, such as a code since renamed, stops and is logged: a person looks at the invoice, rather than no one
-     * being able to open it.
+     * is neither, such as a code since renamed, stops and is logged once (ADR 0063): a person looks at the invoice,
+     * rather than no one being able to open it.
      *
      * @param doubt as the code that found it names it, such as {@code NET_AND_TAX_ARE_NOT_GROSS}
      */
@@ -95,7 +99,9 @@ public final class Doubts {
         if (INFORMING.contains(doubt)) {
             return false;
         }
-        log.warn("A doubt placed neither as stopping nor as informing stops: {}", doubt);
+        if (REPORTED.add(doubt)) {
+            log.warn("A doubt placed neither as stopping nor as informing stops: {}", doubt);
+        }
         return true;
     }
 
