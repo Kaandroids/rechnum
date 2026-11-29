@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -17,7 +18,7 @@ class RequiredValuesTest {
 
     @Test
     void anInvoiceThatShowsEveryRequiredValueLacksNone() {
-        assertThat(RequiredValues.missing(read("RECHNUNG"), amounts("1190.00"))).isEmpty();
+        assertThat(missing(read("RECHNUNG"), amounts("1190.00"))).isEmpty();
     }
 
     @Test
@@ -30,7 +31,7 @@ class RequiredValuesTest {
         values(amounts).remove("amounts.net");
         values(amounts).remove("amounts.tax");
 
-        assertThat(RequiredValues.missing(read, amounts))
+        assertThat(missing(read, amounts))
                 .containsExactly(
                         "recipient.name",
                         "sender.vatId",
@@ -46,10 +47,27 @@ class RequiredValuesTest {
         var read = read("RECHNUNG");
         ((ObjectNode) read.get("sender")).putNull("vatId");
 
-        assertThat(RequiredValues.missing(read, amounts("1190.00")))
-                .containsExactly("sender.vatId", "sender.taxNumber");
+        assertThat(missing(read, amounts("1190.00"))).containsExactly("sender.vatId", "sender.taxNumber");
         ((ObjectNode) read.get("sender")).set("taxNumber", printed("27/123/45678"));
-        assertThat(RequiredValues.missing(read, amounts("1190.00"))).isEmpty();
+        assertThat(missing(read, amounts("1190.00"))).isEmpty();
+    }
+
+    // Not every country has postcodes: abroad, name, street and city suffice, as the product owner decided.
+    @Test
+    void aPostcodeIsRequiredOnlyOfAnAddressInGermany() {
+        var read = read("RECHNUNG");
+        ((ObjectNode) read.get("sender")).putNull("postcode");
+        ((ObjectNode) read.get("recipient")).putNull("postcode");
+        assertThat(missing(read, amounts("1190.00"))).containsExactly("sender.postcode", "recipient.postcode");
+
+        ((ObjectNode) read.get("sender")).set("country", printed("Irland"));
+        ((ObjectNode) read.get("sender")).set("vatId", printed("IE6388047V"));
+        ((ObjectNode) read.get("recipient")).set("country", printed("Österreich"));
+
+        assertThat(missing(read, amounts("1190.00"))).isEmpty();
+        // The street and the city still are.
+        ((ObjectNode) read.get("sender")).putNull("city");
+        assertThat(missing(read, amounts("1190.00"))).containsExactly("sender.city");
     }
 
     // § 33 UStDV: the supplier, the date, what was supplied, the gross amount and the rate are enough.
@@ -65,10 +83,9 @@ class RequiredValuesTest {
         values(amounts).remove("amounts.net");
         values(amounts).remove("amounts.tax");
 
-        assertThat(RequiredValues.missing(read, amounts)).isEmpty();
+        assertThat(missing(read, amounts)).isEmpty();
         // One cent more, and the full list applies.
-        assertThat(RequiredValues.missing(read, amounts("250.01")))
-                .contains("recipient.name", "identity.invoiceNumber");
+        assertThat(missing(read, amounts("250.01"))).contains("recipient.name", "identity.invoiceNumber");
     }
 
     @Test
@@ -80,7 +97,7 @@ class RequiredValuesTest {
         values(amounts).remove("supply.description");
         values(amounts).remove("amounts.rates[0].rate");
 
-        assertThat(RequiredValues.missing(read, amounts))
+        assertThat(missing(read, amounts))
                 .containsExactly("sender.city", "identity.invoiceDate", "supply.description", "amounts.rates[0].rate");
     }
 
@@ -94,8 +111,8 @@ class RequiredValuesTest {
         var dollars = amounts("100.00");
         values(dollars).put("amounts.currency", printedValue("USD"));
 
-        assertThat(RequiredValues.missing(read, reverse)).containsExactly("recipient.name");
-        assertThat(RequiredValues.missing(read, dollars)).containsExactly("recipient.name");
+        assertThat(missing(read, reverse)).containsExactly("recipient.name");
+        assertThat(missing(read, dollars)).containsExactly("recipient.name");
     }
 
     // A note why no tax is charged stands for the rate and the tax (§ 14 (4) Nr. 8 UStG).
@@ -107,7 +124,7 @@ class RequiredValuesTest {
         values(amounts)
                 .put("taxNotes.smallBusiness", printedValue("Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."));
 
-        assertThat(RequiredValues.missing(read("RECHNUNG"), amounts)).isEmpty();
+        assertThat(missing(read("RECHNUNG"), amounts)).isEmpty();
     }
 
     // A position's description says what was supplied as well as a summary does.
@@ -117,7 +134,7 @@ class RequiredValuesTest {
         values(amounts).remove("supply.description");
         values(amounts).put("positions[0].description", printedValue("Toner schwarz"));
 
-        assertThat(RequiredValues.missing(read("RECHNUNG"), amounts)).isEmpty();
+        assertThat(missing(read("RECHNUNG"), amounts)).isEmpty();
     }
 
     // Nr. 6 stops nothing (ADR 0062); a correction and a credit note are not held to the lists.
@@ -125,14 +142,14 @@ class RequiredValuesTest {
     void theDateOfTheSupplyIsNotRequiredNorAreCorrectionsAndCreditNotesHeld() {
         var read = read("RECHNUNG");
         ((ObjectNode) read.get("identity")).putNull("deliveryDate");
-        assertThat(RequiredValues.missing(read, amounts("1190.00"))).isEmpty();
+        assertThat(missing(read, amounts("1190.00"))).isEmpty();
 
         var empty = amounts("1190.00");
         values(empty).clear();
         for (var kind : List.of("RECHNUNGSKORREKTUR", "GUTSCHRIFT")) {
             var other = read(kind);
             ((ObjectNode) other.get("sender")).putNull("name");
-            assertThat(RequiredValues.missing(other, empty)).isEmpty();
+            assertThat(missing(other, empty)).isEmpty();
         }
     }
 
@@ -144,7 +161,7 @@ class RequiredValuesTest {
         var amounts = amounts("1190.00");
         values(amounts).get("amounts.gross").put("doubts", List.of("NOT_AN_AMOUNT"));
 
-        assertThat(RequiredValues.missing(read, amounts)).isEmpty();
+        assertThat(missing(read, amounts)).isEmpty();
     }
 
     // Without call B's values, such as an invoice entered by hand without amounts, only call A's are asked for.
@@ -153,7 +170,12 @@ class RequiredValuesTest {
         var read = read("RECHNUNG");
         ((ObjectNode) read.get("recipient")).putNull("city");
 
-        assertThat(RequiredValues.missing(read, null)).containsExactly("recipient.city");
+        assertThat(missing(read, null)).containsExactly("recipient.city");
+    }
+
+    // Normalised as in a run: where the sender and the recipient are.
+    private List<String> missing(ObjectNode read, @Nullable Map<String, Object> amounts) {
+        return RequiredValues.missing(read, json.valueToTree(Normalisation.normalise(read)), amounts);
     }
 
     private ObjectNode read(String kind) {
