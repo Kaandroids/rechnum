@@ -1,11 +1,12 @@
 package de.rechnum.analysis;
 
-import de.rechnum.invoice.Doubts;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
@@ -24,7 +25,8 @@ import tools.jackson.databind.JsonNode;
  * <p>§ 33 UStDV: an invoice of at most 250 euros gross (Kleinbetragsrechnung) needs only the supplier's full name and
  * address, the invoice date, the quantity and kind of what was supplied, the gross amount, and the tax rate or a note
  * of an exemption. Not for a reverse charge (§ 13b UStG) or an intra-community supply (§ 6a UStG), which § 33 sentence
- * 3 excludes; an amount in another currency than the euro, or one that cannot be read, is held to the full list.
+ * 3 excludes; an amount in another currency than the euro, or one that cannot be read, is held to the full list (ADR
+ * 0063).
  *
  * <p>A correction (Rechnungskorrektur) need only refer to the invoice it corrects (§ 31 (5) UStDV), and a credit note
  * may be a commercial one, which is no invoice at all; a self-billing one names the organization as the supplier, whose
@@ -46,6 +48,22 @@ final class RequiredValues {
             "taxNotes.marginScheme",
             "taxNotes.travelServices",
             "taxNotes.triangularTrade");
+
+    // The doubts saying the gross amount or the currency itself cannot be read, which alone hold a small invoice to the
+    // full list (§ 33 UStDV): its amount is then unknown. Every other doubt leaves the amount as read: one read with
+    // little confidence, or not found on the document, is information and may be right (ADR 0062); a page without text
+    // or a sum that does not add up says nothing about whether this total is at most 250 euros, and stops the invoice
+    // as a finding of its own (ADR 0063).
+    private static final Set<String> UNREADABLE = Stream.of(
+                    Normalised.Doubt.NOT_AN_AMOUNT,
+                    Normalised.Doubt.AMBIGUOUS_AMOUNT,
+                    Normalised.Doubt.NOT_A_NUMBER,
+                    Normalised.Doubt.AMBIGUOUS_NUMBER,
+                    Normalised.Doubt.AMBIGUOUS_CURRENCY,
+                    Normalised.Doubt.UNKNOWN_CURRENCY,
+                    AmountChecks.Failed.SEVERAL_CURRENCIES)
+            .map(Enum::name)
+            .collect(Collectors.toUnmodifiableSet());
 
     private static final List<String> ADDRESS = List.of("name", "street", "postcode", "city");
     private static final List<String> ADDRESS_ABROAD = List.of("name", "street", "city");
@@ -145,11 +163,9 @@ final class RequiredValues {
         return new BigDecimal(amount);
     }
 
-    // Only a stopping doubt, such as an amount that cannot be read or does not add up, puts the value in question
-    // here: one read with little confidence, or not found on the document, is information and may be right (ADR 0062).
     @SuppressWarnings("unchecked")
     private static boolean readable(Map<String, Object> value) {
-        return Doubts.stopping((List<String>) value.get("doubts")).isEmpty();
+        return ((List<String>) value.get("doubts")).stream().noneMatch(UNREADABLE::contains);
     }
 
     private static void require(JsonNode read, String field, List<String> missing) {
