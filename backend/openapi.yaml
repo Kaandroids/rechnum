@@ -1520,6 +1520,63 @@ paths:
       summary: Check an invoice
       tags:
       - invoices
+  /api/organizations/current/invoices/{invoiceId}/continue:
+    post:
+      operationId: continueInvoice
+      parameters:
+      - in: path
+        name: invoiceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContinuationNote"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetail"
+          description: The invoice as it now is
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: A note of more than 500 characters
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "No such invoice in this organization, or its document is in\
+            \ the trash"
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: The invoice is checked
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Its reading has no doubt that needs action
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many changes; see Retry-After
+      summary: Continue an invoice despite its doubts
+      tags:
+      - invoices
   /api/organizations/current/invoices/{invoiceId}/positions/{place}/account:
     put:
       operationId: choosePositionAccount
@@ -2397,6 +2454,36 @@ components:
       - from
       - rule
       - value
+    Continuation:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: "#/components/schemas/ChangedBy"
+        doubts:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldDoubt"
+        note:
+          type:
+          - string
+          - "null"
+      required:
+      - at
+      - by
+      - doubts
+    ContinuationNote:
+      type: object
+      properties:
+        note:
+          type:
+          - string
+          - "null"
+          maxLength: 500
+          minLength: 0
+          pattern: "[^\\x00]*"
     CopyInUse:
       type: object
       properties:
@@ -2678,6 +2765,16 @@ components:
           format: uuid
       required:
       - userId
+    FieldDoubt:
+      type: object
+      properties:
+        doubt:
+          type: string
+        field:
+          type: string
+      required:
+      - doubt
+      - field
     InvitationPreview:
       type: object
       properties:
@@ -2826,6 +2923,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ComputedValue"
+        continued:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/Continuation"
         documentId:
           type: string
           format: uuid

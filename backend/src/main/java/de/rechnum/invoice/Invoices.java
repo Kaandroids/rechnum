@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -253,6 +254,39 @@ public class Invoices {
                 .list();
         return corrections;
     }
+
+    /**
+     * The doubts a person confirmed when they continued the document's invoice despite them (ADR 0061): the judgement
+     * counts the invoice as having none while each doubt it finds is among these. Empty for a document without an
+     * invoice, or whose invoice no one continued. In the caller's transaction and in the given organization.
+     */
+    public Set<FieldDoubt> confirmed(UUID organizationId, UUID documentId) {
+        return jdbc.sql("""
+                        select d ->> 'field' as field, d ->> 'doubt' as doubt
+                        from invoices i, jsonb_array_elements(i.continued_doubts) d
+                        where i.tenant_id = ? and i.document_id = ?""")
+                .params(organizationId, documentId)
+                .query((row, number) -> new FieldDoubt(row.getString("field"), row.getString("doubt")))
+                .set();
+    }
+
+    /** The doubts an invoice's values have as it stands, a computed one's too, by field and then doubt. */
+    List<FieldDoubt> doubts(UUID id) {
+        return jdbc.sql("""
+                        select distinct f.field, d.doubt from invoice_fields f, unnest(f.doubts) d(doubt)
+                        where f.invoice_id = ? order by f.field, d.doubt""")
+                .param(id)
+                .query((row, number) -> new FieldDoubt(row.getString("field"), row.getString("doubt")))
+                .list();
+    }
+
+    /**
+     * A doubt about one value.
+     *
+     * @param field such as {@code amounts.gross}
+     * @param doubt why it is doubtful, such as {@code LOW_CONFIDENCE} or a failed check of the amounts
+     */
+    public record FieldDoubt(String field, String doubt) {}
 
     /**
      * A document's invoice as it stands, for the account assignment (ADR 0053): whether it is checked, how it is

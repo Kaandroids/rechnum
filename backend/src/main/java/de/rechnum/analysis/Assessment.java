@@ -4,14 +4,18 @@ import de.rechnum.analysis.Normalisation.NotAsCallAGivesIt;
 import de.rechnum.analysis.StepDescription.Kind;
 import de.rechnum.document.Documents;
 import de.rechnum.invoice.InvoiceStatus;
+import de.rechnum.invoice.Invoices;
+import de.rechnum.invoice.Invoices.FieldDoubt;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -29,8 +33,12 @@ import tools.jackson.databind.JsonNode;
  * all of them is below the organization's threshold: every doubtful value is to reach a person, not only those of a
  * chosen set of fields.
  *
- * <p>The output names the thresholds and the day of arrival it judged by, so a result can be traced after an
- * organization changed its thresholds: those count for invoices analysed afterwards.
+ * <p>A person who continued the invoice despite its doubts confirmed them (ADR 0061): while every doubt found is among
+ * those, the invoice counts as having none, and its average is no longer held against it either, as the person compared
+ * its values with the document. A doubt not confirmed, such as one a later correction brought, needs action again.
+ *
+ * <p>The output names the thresholds, the day of arrival and the confirmed doubts it judged by, so a result can be
+ * traced after an organization changed its thresholds: those count for invoices analysed afterwards.
  */
 @Component
 class Assessment implements AnalysisStep {
@@ -42,11 +50,17 @@ class Assessment implements AnalysisStep {
     private final Documents documents;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transaction;
+    private final Invoices invoices;
 
     Assessment(
-            JdbcClient jdbc, Documents documents, RowLevelSecurity rowLevelSecurity, TransactionTemplate transaction) {
+            JdbcClient jdbc,
+            Documents documents,
+            RowLevelSecurity rowLevelSecurity,
+            TransactionTemplate transaction,
+            Invoices invoices) {
         this.jdbc = jdbc;
         this.documents = documents;
+        this.invoices = invoices;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transaction = transaction;
     }
@@ -61,7 +75,8 @@ class Assessment implements AnalysisStep {
         // 2: call B's values count in the status and the average, and are looked for on the document (ADR 0050).
         // 3: call C's positions are checked against its amounts (ADR 0052).
         // 4: their values count as call B's do, now that a person can correct them (#452).
-        return 4;
+        // 5: the doubts a person confirmed by continuing the invoice count as none (ADR 0061).
+        return 5;
     }
 
     // The thresholds and the day of arrival come from the database, not from the steps before: an earlier run's
@@ -89,6 +104,7 @@ class Assessment implements AnalysisStep {
                         "the average confidence, and the thresholds and day of arrival judged by",
                         "for each of call B's values: the model's confidence and why it is doubtful, and the checks of"
                                 + " its amounts and dates that failed",
+                        "the doubts a person confirmed when continuing the invoice despite them, judged by",
                         "the invoice's status: analysed, or action needed"));
     }
 
@@ -103,6 +119,14 @@ class Assessment implements AnalysisStep {
                 .query((row, number) -> new Thresholds(row.getInt("average"), row.getInt("minimum")))
                 .optional()
                 .orElse(Thresholds.DEFAULT);
+    }
+
+    /**
+     * The doubts a person confirmed for the document's invoice (ADR 0061), as they stand now: read afresh for each
+     * judgement, as a continuation may come after the run. In the caller's transaction and tenant.
+     */
+    Set<FieldDoubt> confirmed(UUID organizationId, UUID documentId) {
+        return invoices.confirmed(organizationId, documentId);
     }
 
     /** The day the document arrived, in Germany, which no invoice date may be after. */
@@ -130,7 +154,8 @@ class Assessment implements AnalysisStep {
                             context.output("normalise"),
                             thresholds),
                     thresholds,
-                    arrivedOn(context.documentId()));
+                    arrivedOn(context.documentId()),
+                    confirmed(context.organizationId(), context.documentId()));
         }));
     }
 
@@ -144,6 +169,7 @@ class Assessment implements AnalysisStep {
      * @param amounts call B's values as judged ({@link #amounts}), counted in the status and the average as call A's
      *     are (ADR 0050); null for an invoice without them, such as one a person entered without amounts
      * @param arrivedOn the day the document arrived, in Germany
+     * @param confirmed the doubts a person confirmed when continuing the invoice (ADR 0061); empty if no one did
      * @throws NotAsCallAGivesIt if the answer is not built as call A's schema says
      */
     @SuppressWarnings("unchecked")
@@ -153,16 +179,21 @@ class Assessment implements AnalysisStep {
             JsonNode places,
             @Nullable Map<String, Object> amounts,
             Thresholds thresholds,
-            LocalDate arrivedOn) {
+            LocalDate arrivedOn,
+            Set<FieldDoubt> confirmed) {
         Normalisation.requireShape(read);
         var assessed = new LinkedHashMap<String, Object>();
+        // Each doubt with its value's field, as the invoice keeps it: what a person confirms (ADR 0061).
+        var found = new ArrayList<FieldDoubt>();
 
         // What the gate decided by. Neither is printed as a value, so there is nothing to find or to read: the
         // confidence alone. A doubtful one means the gate may have decided wrongly.
         var document = new LinkedHashMap<String, Judged>();
         for (var decided : List.of("kind", "severalDocuments")) {
             var confidence = confidence(read.at("/document/" + decided), "document." + decided);
-            document.put(decided, new Judged(confidence, belowMinimum(confidence, thresholds)));
+            var doubts = belowMinimum(confidence, thresholds);
+            document.put(decided, new Judged(confidence, doubts));
+            doubts.forEach(doubt -> found.add(new FieldDoubt("document." + decided, doubt)));
         }
         assessed.put("document", document);
         var judgedValues = new ArrayList<Judged>(document.values());
@@ -174,6 +205,7 @@ class Assessment implements AnalysisStep {
                 fields.put(field, judged);
                 if (judged != null) {
                     judgedValues.add(judged);
+                    judged.doubts().forEach(doubt -> found.add(new FieldDoubt(group + "." + field, doubt)));
                 }
             }
             assessed.put(group, fields);
@@ -182,9 +214,10 @@ class Assessment implements AnalysisStep {
         if (amounts != null) {
             for (var judged : ((Map<String, Map<String, Object>>) amounts.get("values")).entrySet()) {
                 var value = judged.getValue();
+                var doubts = (List<String>) value.get("doubts");
                 // A computed value has no confidence of its own: only its doubts count.
-                judgedValues.add(
-                        new Judged((Integer) value.getOrDefault("confidence", -1), (List<String>) value.get("doubts")));
+                judgedValues.add(new Judged((Integer) value.getOrDefault("confidence", -1), doubts));
+                doubts.forEach(doubt -> found.add(new FieldDoubt(judged.getKey(), doubt)));
             }
         }
         // Rounded down, so the average shown is below the threshold exactly when the invoice is held to be.
@@ -193,14 +226,19 @@ class Assessment implements AnalysisStep {
                 .filter(confidence -> confidence >= 0)
                 .toArray();
         var average = java.util.Arrays.stream(confidences).sum() / confidences.length;
-        var doubtful = judgedValues.stream().anyMatch(judged -> !judged.doubts().isEmpty());
+        var doubtful = found.stream().anyMatch(doubt -> !confirmed.contains(doubt));
+        // A continued invoice's values were compared with the document (ADR 0061): its average no longer holds it.
+        var unsure = average < thresholds.average() && confirmed.isEmpty();
         var result = new LinkedHashMap<String, Object>();
-        result.put(
-                "status",
-                doubtful || average < thresholds.average() ? InvoiceStatus.ACTION_NEEDED : InvoiceStatus.ANALYSED);
+        result.put("status", doubtful || unsure ? InvoiceStatus.ACTION_NEEDED : InvoiceStatus.ANALYSED);
         result.put("average", average);
         result.put("thresholds", thresholds);
         result.put("arrivedOn", arrivedOn.toString());
+        result.put(
+                "confirmed",
+                confirmed.stream()
+                        .sorted(Comparator.comparing(FieldDoubt::field).thenComparing(FieldDoubt::doubt))
+                        .toList());
         result.putAll(assessed);
         if (amounts != null) {
             result.put("amounts", amounts);

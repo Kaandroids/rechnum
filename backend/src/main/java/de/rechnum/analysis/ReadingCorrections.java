@@ -247,8 +247,16 @@ class ReadingCorrections implements InvoiceJudge {
                     (JsonNode) normalised,
                     thresholds);
         }
+        // The doubts confirmed as they stand now, not as the run found them: a continuation may come after it (ADR
+        // 0061).
         var judged = json.valueToTree(Assessment.assess(
-                correctedRead, (JsonNode) normalised, correctedPlaces, judgedAmounts, thresholds, arrivedOn));
+                correctedRead,
+                (JsonNode) normalised,
+                correctedPlaces,
+                judgedAmounts,
+                thresholds,
+                arrivedOn,
+                assessment.confirmed(organizationId, documentId)));
         return AnalysisOutcome.invoice(
                 organizationId,
                 documentId,

@@ -291,7 +291,8 @@ class InvoiceListing {
                         select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
                                i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
                                i.service_to, i.service_rule, i.checked_at, i.checked_by, i.tax_case,
-                               i.tax_case_reasons::text as tax_case_reasons,
+                               i.tax_case_reasons::text as tax_case_reasons, i.continued_at, i.continued_by,
+                               i.continued_note, i.continued_doubts::text as continued_doubts,
                                exists (select 1 from invoice_value_changes c
                                        where c.tenant_id = i.tenant_id and c.invoice_id = i.id
                                          and c.entered_by_hand) as entered_by_hand
@@ -323,11 +324,16 @@ class InvoiceListing {
                                 taxCase(row.getString("tax_case"), row.getString("tax_case_reasons")),
                                 List.<ValueChange>of(),
                                 null,
+                                null,
                                 row.getBoolean("entered_by_hand"),
                                 AccountAssignment.State.NONE,
                                 List.<PositionAccounts.PositionAccount>of()),
                         row.getObject("checked_at", OffsetDateTime.class),
-                        row.getObject("checked_by", UUID.class)))
+                        row.getObject("checked_by", UUID.class),
+                        row.getObject("continued_at", OffsetDateTime.class),
+                        row.getObject("continued_by", UUID.class),
+                        row.getString("continued_note"),
+                        row.getString("continued_doubts")))
                 .optional()
                 .map(found -> {
                     var detail = found.detail();
@@ -365,6 +371,7 @@ class InvoiceListing {
                             found.checkedAt() == null || found.checkedBy() == null
                                     ? null
                                     : check(found.checkedBy(), found.checkedAt()),
+                            continuation(found),
                             detail.enteredByHand(),
                             state,
                             accounts);
@@ -375,7 +382,30 @@ class InvoiceListing {
     private record Found(
             InvoiceDetail detail,
             @Nullable OffsetDateTime checkedAt,
-            @Nullable UUID checkedBy) {}
+            @Nullable UUID checkedBy,
+            @Nullable OffsetDateTime continuedAt,
+            @Nullable UUID continuedBy,
+            @Nullable String continuedNote,
+            @Nullable String continuedDoubts) {}
+
+    /** Who continued the invoice despite its doubts (ADR 0061), named as a check names people; null if no one did. */
+    private @Nullable Continuation continuation(Found found) {
+        // All or none, as the table's constraint keeps them.
+        if (found.continuedAt() == null || found.continuedBy() == null || found.continuedDoubts() == null) {
+            return null;
+        }
+        var people = List.of(found.continuedBy());
+        return new Continuation(
+                person(found.continuedBy(), accounts.profilesOf(people), member.membersAmong(people)),
+                found.continuedAt().toInstant(),
+                found.continuedNote(),
+                json.readTree(found.continuedDoubts())
+                        .valueStream()
+                        .map(doubt -> new Invoices.FieldDoubt(
+                                doubt.get("field").asString(),
+                                doubt.get("doubt").asString()))
+                        .toList());
+    }
 
     /** Who checked the invoice and when (ADR 0046), named as the changes name people. */
     private Check check(UUID userId, OffsetDateTime at) {
@@ -654,6 +684,7 @@ class InvoiceListing {
      * @param taxCase what the invoice says about its tax, as a hint; null without call B's values
      * @param changes each field's latest change by a person, if any (ADR 0045)
      * @param checked who checked it and when; null while it is not checked (ADR 0046)
+     * @param continued who continued it despite its doubts, and which they confirmed; null if no one did (ADR 0061)
      * @param enteredByHand whether a person entered it, as the analysis could not read its document (ADR 0049)
      * @param accountAssignment where the assignment of its positions' accounts stands (ADR 0053)
      * @param accounts the account of each position that has one for what it says now, by place
@@ -673,6 +704,7 @@ class InvoiceListing {
             @Schema(types = {"object", "null"}) @Nullable TaxCaseHint taxCase,
             List<ValueChange> changes,
             @Schema(types = {"object", "null"}) @Nullable Check checked,
+            @Schema(types = {"object", "null"}) @Nullable Continuation continued,
             boolean enteredByHand,
             AccountAssignment.State accountAssignment,
             List<PositionAccounts.PositionAccount> accounts) {}
@@ -729,6 +761,19 @@ class InvoiceListing {
 
     /** A person's check of the invoice (ADR 0046): while it stands, the invoice is read-only. */
     record Check(ChangedBy by, Instant at) {}
+
+    /**
+     * A person's continuation of the invoice despite its doubts (ADR 0061): while each doubt it has is among those
+     * confirmed, it counts as having none. The doubts stay on its values.
+     *
+     * @param note the person's own words; null for none
+     * @param doubts the doubts confirmed, each with its value's field
+     */
+    record Continuation(
+            ChangedBy by,
+            Instant at,
+            @Schema(types = {"string", "null"}) @Nullable String note,
+            List<Invoices.FieldDoubt> doubts) {}
 
     /**
      * A field's latest change by a person (ADR 0045). The field may since be gone from the values, when the person said

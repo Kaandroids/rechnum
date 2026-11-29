@@ -46,6 +46,7 @@ class InvoiceController {
     private final InvoiceListing listing;
     private final InvoiceChanges changes;
     private final InvoiceChecks checks;
+    private final InvoiceContinuations continuations;
     private final InvoiceEntries entries;
     private final AccountChoices accountChoices;
     private final RateLimiter rateLimiter;
@@ -55,6 +56,7 @@ class InvoiceController {
             InvoiceListing listing,
             InvoiceChanges changes,
             InvoiceChecks checks,
+            InvoiceContinuations continuations,
             InvoiceEntries entries,
             AccountChoices accountChoices,
             RateLimiter rateLimiter,
@@ -62,6 +64,7 @@ class InvoiceController {
         this.listing = listing;
         this.changes = changes;
         this.checks = checks;
+        this.continuations = continuations;
         this.entries = entries;
         this.accountChoices = accountChoices;
         this.rateLimiter = rateLimiter;
@@ -246,6 +249,48 @@ class InvoiceController {
         return listing.one(invoiceId);
     }
 
+    /**
+     * Continues an invoice despite its reading's doubts (ADR 0061): the person confirms that every value with a doubt
+     * stands so on the document. While its doubts are those confirmed, the invoice counts as having none and its
+     * accounts are sought; the doubts stay on the values. Answers the invoice as it now is.
+     */
+    @PostMapping("/{invoiceId}/continue")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @Operation(summary = "Continue an invoice despite its doubts")
+    @ApiResponse(responseCode = "200", description = "The invoice as it now is")
+    @ApiResponse(
+            responseCode = "400",
+            description = "A note of more than 500 characters",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such invoice in this organization, or its document is in the trash",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The invoice is checked",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "Its reading has no doubt that needs action",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Too many changes; see Retry-After",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    InvoiceListing.InvoiceDetail continueInvoice(
+            @PathVariable UUID invoiceId,
+            @RequestBody @Valid ContinuationNote continuation,
+            @AuthenticationPrincipal Jwt accessToken) {
+        var note = continuation.note() == null || continuation.note().isBlank()
+                ? null
+                : continuation.note().strip();
+        var userId = AccessTokenClaims.userId(accessToken);
+        rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
+        continuations.proceed(invoiceId, note, userId);
+        return listing.one(invoiceId);
+    }
+
     /** Takes the check back (ADR 0046): the invoice can be changed again, and its document discarded. */
     @DeleteMapping("/{invoiceId}/check")
     @RequiresPermission(Permission.EDIT_DOCUMENTS)
@@ -334,6 +379,11 @@ class InvoiceController {
 
             @NotNull @Size(min = 1, max = 40)
             Map<@Size(max = 100) String, @Nullable @Size(max = 500) @Pattern(regexp = "[^\\x00]*") String> values) {}
+
+    /** @param note the person's own words, optional; blank is none */
+    record ContinuationNote(
+            @Schema(types = {"string", "null"}) @Nullable @Size(max = 500) @Pattern(regexp = "[^\\x00]*")
+            String note) {}
 
     /**
      * Values a person changes, with why.
