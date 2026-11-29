@@ -13,7 +13,7 @@ In use that stops too much: a value read with 65 %, an IBAN whose check digits t
 
 This supersedes the gating of ADR 0041: which doubts make an invoice need action. Its two thresholds per organization, their defaults, the step that judges and the rule that a changed threshold counts for invoices judged afterwards stand.
 
-- **Two classes of doubt.** A doubt *stops* when it is certain and needs a person: a value the law requires is missing, a value cannot be read as what it should be, amounts do not add up, or a position has no account it can be booked to. Every other doubt is *information*: it may be fine. The class of each code is kept in one place, `de.rechnum.invoice.Doubts`, which the judgement, the account assignment, the check and the API use; a code placed in neither class fails visibly, and a test holds every code the analysis names to one of them.
+- **Two classes of doubt.** A doubt *stops* when it is certain and needs a person: a value the law requires is missing, a value cannot be read as what it should be, amounts do not add up, or a position has no account it can be booked to. Every other doubt is *information*: it may be fine. The class of each code is kept in one place, `de.rechnum.invoice.Doubts`, which the judgement, the account assignment, the check and the API use; a test holds every code the analysis and the accounts name to one of them, and a stored code placed in neither, such as one since renamed, stops and is logged rather than failing the read.
 - **Only stopping doubts need action.** An invoice needs action while it has a stopping doubt no continuation confirmed. The thresholds only mark: a value below the minimum is `LOW_CONFIDENCE`, information, and the average below its threshold is shown and stops nothing.
 - **A missing value the law requires stops** (`REQUIRED_MISSING`), a new check of the assessment, on the field where the value belongs. A value counts as there when it is printed, whether or not it can be read; one that cannot be read is a stopping doubt of its own.
 
@@ -26,12 +26,12 @@ This supersedes the gating of ADR 0041: which doubts make an invoice need action
   | Nr. 4 invoice number | `identity.invoiceNumber` | required | – |
   | Nr. 5 quantity and kind of the supply | `supply.description` or a position's description | required | required |
   | Nr. 6 date of the supply (Leistungsdatum) | `identity.deliveryDate`, the period | information only | – |
-  | Nr. 7 net amount | `amounts.net` or a rate's net | required | – |
+  | Nr. 7 net amount | `amounts.net` or a rate's net, or, where a tax note says no tax is charged, the total printed (`amounts.gross`) | required | – |
   | Nr. 8 tax rate, or a note why no tax is charged | a rate of `amounts.rates` or of a position, or a tax note | required | required |
   | Nr. 8 tax amount, or such a note | `amounts.tax` or a rate's tax, or a tax note | required | – |
-  | § 33 Nr. 4 gross amount | `amounts.gross`, printed or computed from what is | – | required |
+  | § 33 Nr. 4 gross amount | `amounts.gross`, printed or computed from what is | – | the condition of the shorter list: without it, the full list applies |
 
-  - The shorter list applies to an invoice of at most 250 € gross whose amounts are in euros (or name no currency) and that is neither a reverse charge nor an intra-community supply (§ 33 sentence 3 UStDV). An invoice whose gross amount cannot be read, or in another currency, is held to the full list.
+  - The shorter list applies to an invoice of at most 250 € gross whose amounts are in euros (or name no currency) and that is neither a reverse charge nor an intra-community supply (§ 33 sentence 3 UStDV). An invoice whose gross amount cannot be read (a stopping doubt of it or of the currency), or in another currency, is held to the full list; information about them, such as a total read with little confidence, keeps the shorter one.
   - The postcode is required only of an address in Germany: abroad, name, street and city suffice, as not every country has postcodes (product owner, 2026-11-29). A party is abroad when its country, or else its VAT id, names another country than Germany; one the document places nowhere is taken as in Germany.
   - A note why no tax is charged is any of call B's tax notes but self-billing: reverse charge, intra-community supply, small business, exemption, margin scheme, travel services, triangular trade.
   - The quantity is not checked on its own: a service's extent stands in its words, and a lump sum names none; the kind of what was supplied is.
