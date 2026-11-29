@@ -1923,7 +1923,8 @@ describe('InvoiceWindow', () => {
       expect(row('position-1')).not.toContain('Please check');
       expect(document.getElementById('check-block')).toBeNull();
       expect(button('Mark as checked').getAttribute('aria-disabled')).toBeNull();
-      expect(text()).toContain('Notes do not hold the invoice back.');
+      // Its reading still has a ◆: the bar does not say that nothing but notes are left.
+      expect(text()).not.toContain('Notes do not hold the invoice back.');
     });
 
     it('says in the card that its account waits for the doubts', async () => {
