@@ -17,7 +17,9 @@ public interface AccountAssignment {
     State of(UUID organizationId, UUID documentId, InvoiceStatus status, boolean checked);
 
     enum State {
-        /** The reading has doubts a person is to clear first (#433). */
+        /**
+         * The reading has doubts a person is to clear, or confirm by continuing the invoice, first (#433, ADR 0061).
+         */
         WAITING,
         /** Under way: "Wird kontiert". */
         RUNNING,

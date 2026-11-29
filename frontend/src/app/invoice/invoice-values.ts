@@ -662,6 +662,7 @@ function nameOf(field: string, locale: string): string {
     computed: [],
     accountAssignment: 'NONE',
     accounts: [],
+    openDoubts: [],
     enteredByHand: false,
   };
   for (const group of valueGroups(one, locale)) {

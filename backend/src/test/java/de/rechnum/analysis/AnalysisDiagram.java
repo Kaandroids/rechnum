@@ -139,7 +139,7 @@ final class AnalysisDiagram {
     // under way is cancelled for a newer one.
     private static void accountsFrame(StringBuilder page, List<AnalysisStep> steps) {
         page.append(
-                "    judged([Invoice recorded, judged again with a person's corrections,<br/>checked or its check taken back]) -->|the reading has doubts,<br/>or the invoice is checked| none([No run])\n");
+                "    judged([Invoice recorded, judged again with a person's corrections,<br/>continued despite its doubts, checked or its check taken back]) -->|the reading has doubts no one confirmed,<br/>or the invoice is checked| none([No run])\n");
         page.append(
                 "    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case and place of its sender| none\n");
         page.append("    judged --> queued[Run queued<br/>in the invoice's transaction]\n");
@@ -155,7 +155,7 @@ final class AnalysisDiagram {
                 "    steps -.->|the document is put in the trash, the invoice gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])\n");
         page.append("    queued -.->|the same| cancelled\n");
         page.append(
-                "    cancelled -.->|the document is restored, the doubt cleared, or for what changed: a new run| queued\n");
+                "    cancelled -.->|the document is restored, the doubt cleared or confirmed, or for what changed: a new run| queued\n");
         page.append("    classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d\n");
         page.append("    classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d\n");
         page.append("    classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d\n");

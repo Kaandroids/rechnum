@@ -9,13 +9,14 @@ import de.rechnum.invoice.AnalysedInvoice.Place;
 import de.rechnum.invoice.AnalysedInvoice.Service;
 import de.rechnum.invoice.AnalysedInvoice.TaxCase;
 import de.rechnum.invoice.AnalysedInvoice.Value;
-import de.rechnum.invoice.InvoiceStatus;
 import de.rechnum.invoice.Invoices;
+import de.rechnum.invoice.Invoices.ValueDoubt;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -69,6 +70,8 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
             // A person's corrections win over what this run read (ADR 0045): applied again to its reading.
             var corrections = invoices.corrections(organizationId, documentId);
             invoice = corrections.isEmpty()
+                    // The doubts confirmed as they stand now that the invoice is held, not as the assess step read
+                    // them: a continuation may have come since (ADR 0061).
                     ? invoice(
                             organizationId,
                             documentId,
@@ -82,7 +85,8 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                             given.get("normaliseAmounts") == null
                                     ? null
                                     : PositionNormalisation.withPositions(
-                                            given.get("normaliseAmounts"), given.get("normalisePositions")))
+                                            given.get("normaliseAmounts"), given.get("normalisePositions")),
+                            invoices.confirmed(organizationId, documentId))
                     : this.corrections.corrected(organizationId, documentId, given, corrections);
             // Call B lies between the repeat step and this end, and may take minutes: another run of the same
             // invoice may have recorded it meanwhile. Asked once more here, in this transaction (ADR 0050), unless a
@@ -176,6 +180,8 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
      *
      * @param amounts call B's answer; null for an invoice without it, such as one a person entered
      * @param amountValues call B's normalisation; null with it
+     * @param confirmed the doubts people confirmed by continuing the invoice (ADR 0061), read afresh: its status and
+     *     its open doubts are judged by these, from the doubts the assessment found
      */
     static AnalysedInvoice invoice(
             UUID organizationId,
@@ -185,7 +191,8 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
             JsonNode places,
             JsonNode assessed,
             @Nullable JsonNode amounts,
-            @Nullable JsonNode amountValues) {
+            @Nullable JsonNode amountValues,
+            Set<ValueDoubt> confirmed) {
         var values = new ArrayList<Value>();
         for (var group : List.of("document", "identity", "sender", "recipient")) {
             for (var field : assessed.get(group).propertyNames()) {
@@ -268,17 +275,22 @@ class AnalysisOutcome implements AnalysisWorker.RunEnd {
                         inKeyOrder(hint.get("reasons")).toString());
             }
         }
+        var found = Assessment.found(assessed);
+        var thresholds = new Assessment.Thresholds(
+                assessed.at("/thresholds/average").asInt(),
+                assessed.at("/thresholds/minimum").asInt());
         return new AnalysedInvoice(
                 organizationId,
                 documentId,
-                InvoiceStatus.valueOf(assessed.get("status").asString()),
+                Assessment.status(found, confirmed, assessed.get("average").asInt(), thresholds),
                 assessed.get("average").asInt(),
-                assessed.at("/thresholds/average").asInt(),
-                assessed.at("/thresholds/minimum").asInt(),
+                thresholds.average(),
+                thresholds.minimum(),
                 service(normalised.get("service")),
                 values,
                 computed,
-                taxCase);
+                taxCase,
+                Assessment.open(found, confirmed));
     }
 
     // Each reason's keys in one order: a run's step outputs come back from jsonb in its own order, and the same

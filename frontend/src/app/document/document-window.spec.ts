@@ -1691,6 +1691,7 @@ describe('DocumentWindow', () => {
         computed: [],
         accountAssignment: 'NONE',
         accounts: [],
+        openDoubts: [],
         enteredByHand: false,
         ...details,
       };

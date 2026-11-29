@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -21,6 +22,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.databind.json.JsonMapper;
 
 /** What other modules may do with the invoices of an organization. */
 @Component
@@ -38,11 +40,13 @@ public class Invoices {
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
     private final PositionAccounts positionAccounts;
+    private final JsonMapper json;
 
-    Invoices(JdbcClient jdbc, ApplicationEventPublisher events, PositionAccounts positionAccounts) {
+    Invoices(JdbcClient jdbc, ApplicationEventPublisher events, PositionAccounts positionAccounts, JsonMapper json) {
         this.jdbc = jdbc;
         this.events = events;
         this.positionAccounts = positionAccounts;
+        this.json = json;
     }
 
     /**
@@ -90,8 +94,8 @@ public class Invoices {
                             insert into invoices
                                 (tenant_id, document_id, status, average_confidence, average_threshold,
                                  minimum_threshold, service_date, service_from, service_to, service_rule,
-                                 values_salt, values_hash, tax_case, tax_case_reasons)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb) returning id""")
+                                 values_salt, values_hash, tax_case, tax_case_reasons, open_doubts)
+                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb) returning id""")
                     .params(
                             invoice.organizationId(),
                             invoice.documentId(),
@@ -106,7 +110,8 @@ public class Invoices {
                             salt,
                             hash,
                             invoice.taxCase() == null ? null : invoice.taxCase().taxCase(),
-                            invoice.taxCase() == null ? null : invoice.taxCase().reasons())
+                            invoice.taxCase() == null ? null : invoice.taxCase().reasons(),
+                            openDoubts(invoice))
                     .query(UUID.class)
                     .single();
             writeValues(id, invoice);
@@ -147,7 +152,8 @@ public class Invoices {
                             update invoices
                             set status = ?, average_confidence = ?, average_threshold = ?, minimum_threshold = ?,
                                 service_date = ?, service_from = ?, service_to = ?, service_rule = ?,
-                                values_hash = ?, tax_case = ?, tax_case_reasons = ?::jsonb, updated_at = now()
+                                values_hash = ?, tax_case = ?, tax_case_reasons = ?::jsonb,
+                                open_doubts = ?::jsonb, updated_at = now()
                             where id = ?""")
                 .params(
                         invoice.status().name(),
@@ -161,12 +167,21 @@ public class Invoices {
                         hash,
                         invoice.taxCase() == null ? null : invoice.taxCase().taxCase(),
                         invoice.taxCase() == null ? null : invoice.taxCase().reasons(),
+                        openDoubts(invoice),
                         id)
                 .update();
         jdbc.sql("delete from invoice_fields where invoice_id = ?").param(id).update();
         writeValues(id, invoice);
         // The keys people chose are judged by the invoice as it now stands (ADR 0053).
         positionAccounts.judgeChoices(id);
+    }
+
+    // By field and doubt, as the invoice shows them: the values are its own.
+    private String openDoubts(AnalysedInvoice invoice) {
+        return json.writeValueAsString(invoice.openDoubts().stream()
+                .map(ValueDoubt::withoutValue)
+                .distinct()
+                .toList());
     }
 
     private void writeValues(UUID id, AnalysedInvoice invoice) {
@@ -252,6 +267,51 @@ public class Invoices {
                 .query((row, number) -> corrections.put(row.getString("field"), row.getString("after_text")))
                 .list();
         return corrections;
+    }
+
+    /**
+     * The doubts people confirmed when they continued the document's invoice despite them (ADR 0061), by every
+     * continuation of it, each with the value it was confirmed for: the judgement counts a doubt it finds as none while
+     * it is among these, for the same value. Empty for a document without an invoice, or whose invoice no one
+     * continued. In the caller's transaction and in the given organization.
+     */
+    public Set<ValueDoubt> confirmed(UUID organizationId, UUID documentId) {
+        // Named, though row-level security lets no other organization's row through: both layers (ADR 0020).
+        return jdbc.sql("""
+                        select d ->> 'field' as field, d ->> 'doubt' as doubt, d ->> 'value' as value
+                        from invoices i
+                        join invoice_continuations c on c.tenant_id = i.tenant_id and c.invoice_id = i.id,
+                        jsonb_array_elements(c.doubts) d
+                        where i.tenant_id = ? and i.document_id = ?""")
+                .params(organizationId, documentId)
+                .query((row, number) ->
+                        new ValueDoubt(row.getString("field"), row.getString("doubt"), row.getString("value")))
+                .set();
+    }
+
+    /**
+     * A doubt about one value.
+     *
+     * @param field such as {@code amounts.gross}
+     * @param doubt why it is doubtful, such as {@code LOW_CONFIDENCE} or a failed check of the amounts
+     */
+    public record FieldDoubt(String field, String doubt) {}
+
+    /**
+     * A doubt about one value as it stood: what a person confirms by continuing the invoice (ADR 0061), and which
+     * counts as confirmed only while the value is still the one they saw.
+     *
+     * @param field such as {@code amounts.gross}, or a list as a whole, such as {@code amounts.advances}
+     * @param doubt why it is doubtful
+     * @param value the value as the assessment judged it, as data where it can be read so, else as printed, a computed
+     *     one's too; null where there is none, as for a list as a whole
+     */
+    public record ValueDoubt(
+            String field, String doubt, @Nullable String value) {
+
+        public FieldDoubt withoutValue() {
+            return new FieldDoubt(field, doubt);
+        }
     }
 
     /**

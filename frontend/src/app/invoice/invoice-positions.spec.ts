@@ -21,6 +21,7 @@ function invoice(values: InvoiceValue[], computed: ComputedValue[] = []): Invoic
     computed,
     accountAssignment: 'NONE',
     accounts: [],
+    openDoubts: [],
     enteredByHand: false,
     values: [value('amounts.currency', '€', { value: 'EUR' }), ...values],
   } as InvoiceDetail;

@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.rechnum.analysis.Assessment.Thresholds;
 import de.rechnum.analysis.Normalisation.NotAsCallAGivesIt;
+import de.rechnum.invoice.Invoices.ValueDoubt;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -83,6 +85,62 @@ class AssessmentTest {
 
         assertThat(assessed.at("/document/kind/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
         assertThat(assessed.at("/document/severalDocuments/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
+        assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+    }
+
+    // A person continued the invoice despite its doubts (ADR 0061): those they confirmed no longer hold it, nor its
+    // average, which the same confidences make; one they did not confirm still does.
+    @Test
+    void confirmedDoubtsCountAsNoneAndOthersStill() {
+        var read = read(
+                100,
+                Map.of(
+                        "identity.invoiceNumber", new Value("RE-2026-11-4711", 40),
+                        "sender.name", new Value("Kaiser Bürobedarf GmbH", 50)));
+        var number = new ValueDoubt("identity.invoiceNumber", "LOW_CONFIDENCE", "RE-2026-11-4711");
+        var name = new ValueDoubt("sender.name", "LOW_CONFIDENCE", "Kaiser Bürobedarf GmbH");
+
+        var both = assess(read, places(read), Thresholds.DEFAULT, ARRIVED, Set.of(number, name));
+        var one = assess(read, places(read), Thresholds.DEFAULT, ARRIVED, Set.of(number));
+
+        // Every doubt found, with the value it is about: what a person confirms.
+        assertThat(Assessment.found(assess(read, places(read), Thresholds.DEFAULT, ARRIVED)))
+                .containsExactlyInAnyOrder(number, name);
+        assertThat(both.get("average").asInt()).isLessThan(Thresholds.DEFAULT.average());
+        assertThat(both.get("status").asString()).isEqualTo("ANALYSED");
+        // The doubts stay on the values, and the output names what it was judged by.
+        assertThat(both.at("/identity/invoiceNumber/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
+        assertThat(both.get("confirmed").toString())
+                .isEqualTo("[{\"field\":\"identity.invoiceNumber\",\"doubt\":\"LOW_CONFIDENCE\","
+                        + "\"value\":\"RE-2026-11-4711\"},"
+                        + "{\"field\":\"sender.name\",\"doubt\":\"LOW_CONFIDENCE\","
+                        + "\"value\":\"Kaiser Bürobedarf GmbH\"}]");
+        assertThat(one.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        // Of another field, a confirmation covers nothing.
+        assertThat(assess(
+                                read,
+                                places(read),
+                                Thresholds.DEFAULT,
+                                ARRIVED,
+                                Set.of(number, new ValueDoubt("sender.vatId", "LOW_CONFIDENCE", null)))
+                        .get("status")
+                        .asString())
+                .isEqualTo("ACTION_NEEDED");
+    }
+
+    // A confirmation covers the value the person saw (ADR 0061): the same doubt of another value, as a correction to
+    // another wrong one or a new reading brings, is not what they compared with the document.
+    @Test
+    void aConfirmationOfAnotherValueCoversNothing() {
+        var read = read(100, Map.of("identity.invoiceNumber", new Value("RE-2026-11-4711", 40)));
+
+        var assessed = assess(
+                read,
+                places(read),
+                Thresholds.DEFAULT,
+                ARRIVED,
+                Set.of(new ValueDoubt("identity.invoiceNumber", "LOW_CONFIDENCE", "RE-2026-11-4712")));
+
         assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
     }
 
@@ -263,8 +321,13 @@ class AssessmentTest {
 
     // Normalised by the step itself, as in a run.
     private JsonNode assess(ObjectNode read, JsonNode places, Thresholds thresholds, LocalDate arrivedOn) {
+        return assess(read, places, thresholds, arrivedOn, Set.of());
+    }
+
+    private JsonNode assess(
+            ObjectNode read, JsonNode places, Thresholds thresholds, LocalDate arrivedOn, Set<ValueDoubt> confirmed) {
         return json.valueToTree(Assessment.assess(
-                read, json.valueToTree(Normalisation.normalise(read)), places, null, thresholds, arrivedOn));
+                read, json.valueToTree(Normalisation.normalise(read)), places, null, thresholds, arrivedOn, confirmed));
     }
 
     /** Every printed value found, as on a document that carries text and holds them all. */

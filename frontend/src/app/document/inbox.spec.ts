@@ -1589,6 +1589,7 @@ describe('Inbox', () => {
         minimumThreshold: 70,
         values: [],
         changes: [],
+        openDoubts: [],
       };
       http.expectOne(INVOICE).flush(detail);
       await settle(fixture);

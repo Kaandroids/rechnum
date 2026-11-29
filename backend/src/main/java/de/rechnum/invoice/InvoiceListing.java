@@ -15,13 +15,16 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -291,7 +294,7 @@ class InvoiceListing {
                         select i.id, i.document_id, d.file_name, d.uploaded_at, i.status, i.average_confidence,
                                i.average_threshold, i.minimum_threshold, i.service_date, i.service_from,
                                i.service_to, i.service_rule, i.checked_at, i.checked_by, i.tax_case,
-                               i.tax_case_reasons::text as tax_case_reasons,
+                               i.tax_case_reasons::text as tax_case_reasons, i.open_doubts::text as open_doubts,
                                exists (select 1 from invoice_value_changes c
                                        where c.tenant_id = i.tenant_id and c.invoice_id = i.id
                                          and c.entered_by_hand) as entered_by_hand
@@ -323,6 +326,8 @@ class InvoiceListing {
                                 taxCase(row.getString("tax_case"), row.getString("tax_case_reasons")),
                                 List.<ValueChange>of(),
                                 null,
+                                null,
+                                json.readValue(row.getString("open_doubts"), FIELD_DOUBTS),
                                 row.getBoolean("entered_by_hand"),
                                 AccountAssignment.State.NONE,
                                 List.<PositionAccounts.PositionAccount>of()),
@@ -347,6 +352,15 @@ class InvoiceListing {
                                                     : state)
                             ? InvoiceStatus.ACTION_NEEDED
                             : detail.status();
+                    var continuation = latestContinuation(id);
+                    // Both or neither, as the table's constraint keeps them.
+                    var checkedBy = found.checkedAt() == null ? null : found.checkedBy();
+                    var people = Stream.of(checkedBy, continuation == null ? null : continuation.by())
+                            .filter(Objects::nonNull)
+                            .distinct()
+                            .toList();
+                    var profiles = this.accounts.profilesOf(people);
+                    var members = member.membersAmong(people);
                     return new InvoiceDetail(
                             detail.id(),
                             detail.documentId(),
@@ -361,10 +375,22 @@ class InvoiceListing {
                             detail.computed(),
                             detail.taxCase(),
                             changes(id),
-                            // Both or neither, as the table's constraint keeps them.
-                            found.checkedAt() == null || found.checkedBy() == null
+                            checkedBy == null
                                     ? null
-                                    : check(found.checkedBy(), found.checkedAt()),
+                                    : new Check(
+                                            person(checkedBy, profiles, members),
+                                            found.checkedAt().toInstant()),
+                            continuation == null
+                                    ? null
+                                    : new Continuation(
+                                            person(continuation.by(), profiles, members),
+                                            continuation.at().toInstant(),
+                                            continuation.note(),
+                                            continuation.doubts().stream()
+                                                    .map(Invoices.ValueDoubt::withoutValue)
+                                                    .toList()),
+                            // A checked invoice is not continued.
+                            checkedBy == null ? detail.openDoubts() : List.of(),
                             detail.enteredByHand(),
                             state,
                             accounts);
@@ -372,16 +398,37 @@ class InvoiceListing {
                 .orElseThrow(InvoiceNotFoundException::new);
     }
 
+    private static final TypeReference<List<Invoices.FieldDoubt>> FIELD_DOUBTS = new TypeReference<>() {};
+    private static final TypeReference<List<Invoices.ValueDoubt>> VALUE_DOUBTS = new TypeReference<>() {};
+
     private record Found(
             InvoiceDetail detail,
             @Nullable OffsetDateTime checkedAt,
             @Nullable UUID checkedBy) {}
 
-    /** Who checked the invoice and when (ADR 0046), named as the changes name people. */
-    private Check check(UUID userId, OffsetDateTime at) {
-        var people = List.of(userId);
-        return new Check(person(userId, accounts.profilesOf(people), member.membersAmong(people)), at.toInstant());
+    /**
+     * The invoice's latest continuation despite its doubts (ADR 0061), the one the invoice shows; the earlier ones are
+     * kept beside it, and their confirmations count as much. Null if no one continued it.
+     */
+    private @Nullable ContinuationRow latestContinuation(UUID id) {
+        return jdbc.sql("""
+                        select continued_by, continued_at, note, doubts::text as doubts
+                        from invoice_continuations
+                        where tenant_id = :organization and invoice_id = :id
+                        order by continued_at desc, id desc limit 1""")
+                .param("organization", member.organizationId())
+                .param("id", id)
+                .query((row, number) -> new ContinuationRow(
+                        row.getObject("continued_by", UUID.class),
+                        row.getObject("continued_at", OffsetDateTime.class),
+                        row.getString("note"),
+                        json.readValue(row.getString("doubts"), VALUE_DOUBTS)))
+                .optional()
+                .orElse(null);
     }
+
+    private record ContinuationRow(
+            UUID by, OffsetDateTime at, @Nullable String note, List<Invoices.ValueDoubt> doubts) {}
 
     /** Each field's latest change by a person (ADR 0045), with who made it and why. */
     private List<ValueChange> changes(UUID id) {
@@ -654,6 +701,10 @@ class InvoiceListing {
      * @param taxCase what the invoice says about its tax, as a hint; null without call B's values
      * @param changes each field's latest change by a person, if any (ADR 0045)
      * @param checked who checked it and when; null while it is not checked (ADR 0046)
+     * @param continued who continued it last despite its doubts, and which they confirmed; null if no one did (ADR
+     *     0061)
+     * @param openDoubts the reading's doubts that make it need action and that no continuation confirmed: what
+     *     continuing it now confirms; empty when it is checked or none is open (ADR 0061)
      * @param enteredByHand whether a person entered it, as the analysis could not read its document (ADR 0049)
      * @param accountAssignment where the assignment of its positions' accounts stands (ADR 0053)
      * @param accounts the account of each position that has one for what it says now, by place
@@ -673,6 +724,8 @@ class InvoiceListing {
             @Schema(types = {"object", "null"}) @Nullable TaxCaseHint taxCase,
             List<ValueChange> changes,
             @Schema(types = {"object", "null"}) @Nullable Check checked,
+            @Schema(types = {"object", "null"}) @Nullable Continuation continued,
+            List<Invoices.FieldDoubt> openDoubts,
             boolean enteredByHand,
             AccountAssignment.State accountAssignment,
             List<PositionAccounts.PositionAccount> accounts) {}
@@ -729,6 +782,19 @@ class InvoiceListing {
 
     /** A person's check of the invoice (ADR 0046): while it stands, the invoice is read-only. */
     record Check(ChangedBy by, Instant at) {}
+
+    /**
+     * A person's continuation of the invoice despite its doubts (ADR 0061): while each doubt it has is among those
+     * confirmed, it counts as having none. The doubts stay on its values.
+     *
+     * @param note the person's own words; null for none
+     * @param doubts the doubts confirmed, each with its value's field
+     */
+    record Continuation(
+            ChangedBy by,
+            Instant at,
+            @Schema(types = {"string", "null"}) @Nullable String note,
+            List<Invoices.FieldDoubt> doubts) {}
 
     /**
      * A field's latest change by a person (ADR 0045). The field may since be gone from the values, when the person said
