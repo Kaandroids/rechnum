@@ -1210,6 +1210,12 @@
         <target>Position hinzufügen</target>
       </segment>
     </unit>
+    <unit id="1973762714181449568">
+      <segment state="translated">
+        <source>Required by § 14 UStG: the VAT ID or the tax number, either is enough</source>
+        <target>Pflichtangabe nach § 14 UStG: USt-IdNr. oder Steuernummer, eine davon genügt</target>
+      </segment>
+    </unit>
     <unit id="1982087446271305040">
       <segment state="translated">
         <source>chose the account of position <ph id="0" equiv="position" disp="position"/> of <ph id="1" equiv="invoice" disp="SUBJECT"/>.</source>
@@ -3132,6 +3138,12 @@
         <target>Belege werden geladen …</target>
       </segment>
     </unit>
+    <unit id="5808993184726838514">
+      <segment state="translated">
+        <source><ph id="0" equiv="part" disp="part"/> missing on the document</source>
+        <target><ph id="0" equiv="part" disp="part"/> fehlt auf dem Beleg</target>
+      </segment>
+    </unit>
     <unit id="5824687338843931431">
       <segment state="translated">
         <source>You may no longer do this in this organization.</source>
@@ -4706,6 +4718,12 @@
       <segment state="translated">
         <source>computed: the sum of the positions&apos; amounts</source>
         <target>berechnet: Summe der Beträge der Positionen</target>
+      </segment>
+    </unit>
+    <unit id="415346594201759413">
+      <segment state="translated">
+        <source>An invoice must state its sender&apos;s VAT ID or tax number (§ 14 UStG); either is enough. Please ask the sender for a corrected invoice, or add one of them.</source>
+        <target>Eine Rechnung muss die USt-IdNr. oder die Steuernummer des Absenders enthalten (§ 14 UStG); eine davon genügt. Bitte fordern Sie beim Absender eine berichtigte Rechnung an oder ergänzen Sie eine davon.</target>
       </segment>
     </unit>
     <unit id="4154667212675710805">
@@ -7530,6 +7548,12 @@
       <segment state="translated">
         <source>File: <ph id="0" equiv="name" disp="after[&apos;fileName&apos;]"/></source>
         <target>Datei: <ph id="0" equiv="name" disp="after[&apos;fileName&apos;]"/></target>
+      </segment>
+    </unit>
+    <unit id="8411773561814472985">
+      <segment state="translated">
+        <source>VAT ID or tax number</source>
+        <target>USt-IdNr. oder Steuernummer</target>
       </segment>
     </unit>
     <unit id="8422997027677061157">

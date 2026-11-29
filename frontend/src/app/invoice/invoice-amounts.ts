@@ -128,6 +128,7 @@ export function amountGroups(
       doubts: [...new Set([...shownRow.doubts, ...extra.flatMap((each) => each.doubts)])],
       notes: [...new Set([...shownRow.notes, ...extra.flatMap((each) => each.notes)])],
       unsure: shownRow.unsure || extra.some((each) => each.unsure),
+      missing: shownRow.missing ?? extra.find((each) => each.missing)?.missing ?? null,
       fields: [...shownRow.fields, ...parts],
       changed: shownRow.changed || extra.some((each) => each.changed),
     };
@@ -156,7 +157,7 @@ export function amountGroups(
               doubts: [...new Set([...net.doubts, ...tax.doubts])],
               notes: [...new Set([...net.notes, ...tax.notes])],
               unsure: net.unsure || tax.unsure,
-              missing: net.missing || tax.missing,
+              missing: net.missing ?? tax.missing,
               found: net.found && tax.found,
               places: [...net.places, ...tax.places],
               fields: [...net.fields, ...tax.fields],

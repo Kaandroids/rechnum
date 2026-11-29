@@ -76,8 +76,9 @@ import {
   changeReason,
   editFields,
   fieldName,
+  listed,
   reasonLabel,
-  requiredText,
+  stops,
   ValueGroup,
   valueGroups,
   ValueRow,
@@ -219,6 +220,12 @@ function problemDetail(error: HttpErrorResponse): string | undefined {
 
 /** How long the window waits before it asks again while the accounts are being chosen. */
 const ASK_AGAIN_MS = 3000;
+
+// What a row says of a value missing under its value: with which part, where it shows a part printed.
+function missingText(row: ValueRow): string {
+  const missing = row.missing!;
+  return row.value === null ? missing.why : `${missing.what} · ${missing.why}`;
+}
 
 // A position's number in the list, from its row: "position-2" is the third.
 function positionNumber(row: ValueRow): number {
@@ -574,23 +581,20 @@ function positionNumber(row: ValueRow): number {
                             <span aria-hidden="true" class="text-attention-mark">◆</span>
                             {{ item.group.label }}
                           </span>
-                          <span class="text-sm font-bold wrap-anywhere">{{ item.row.label }}</span>
-                          @if (item.row.missing) {
+                          <span class="text-sm font-bold wrap-anywhere">{{
+                            item.row.missing?.label ?? item.row.label
+                          }}</span>
+                          @if (item.row.missing; as missing) {
                             <!-- A value the law requires: what it is, and what to do (ADR 0062). -->
-                            <span class="text-xs font-semibold text-attention-ink" i18n
-                              >Missing on the document</span
-                            >
-                            <span class="text-xs text-attention-ink" i18n
-                              >An invoice must state this (§ 14 UStG). Please ask the sender for a
-                              corrected invoice, or add the value.</span
-                            >
+                            <span class="text-xs font-semibold text-attention-ink">{{
+                              missing.what
+                            }}</span>
+                            <span class="text-xs text-attention-ink">{{ missing.ask }}</span>
                           }
                           @for (doubt of item.row.doubts; track $index) {
-                            @if (!item.row.missing || doubt !== requiredText) {
-                              <span class="text-xs font-semibold text-attention-ink">{{
-                                doubt
-                              }}</span>
-                            }
+                            <span class="text-xs font-semibold text-attention-ink">{{
+                              doubt
+                            }}</span>
                           }
                         </button>
                       </li>
@@ -1611,17 +1615,17 @@ function positionNumber(row: ValueRow): number {
       <div
         class="flex flex-col rounded-sm"
         [class.col-span-2]="!main && wide(row)"
-        [class.bg-attention-surface]="row.doubts.length > 0"
+        [class.bg-attention-surface]="stops(row)"
       >
         <button
           type="button"
           [id]="'value-' + row.key"
           class="flex w-full cursor-pointer items-start gap-2 rounded-sm px-1.5 py-1.5 text-left hover:bg-subtle"
           [class]="insetOutline"
-          [class.!px-3]="row.doubts.length > 0 || held() === row.key"
-          [class.!py-2]="row.doubts.length > 0"
+          [class.!px-3]="stops(row) || held() === row.key"
+          [class.!py-2]="stops(row)"
           [class.shadow-[inset_3px_0_0_var(--color-attention-mark)]]="
-            row.doubts.length > 0 && held() !== row.key
+            stops(row) && held() !== row.key
           "
           [class.shadow-[inset_4px_0_0_var(--color-info-mark)]]="held() === row.key"
           [class.bg-info-surface]="held() === row.key"
@@ -1668,7 +1672,7 @@ function positionNumber(row: ValueRow): number {
             }
           </span>
           <span class="flex shrink-0 items-center gap-1.5 self-center">
-            @if (row.doubts.length > 0) {
+            @if (stops(row)) {
               <span
                 class="inline-flex h-6 items-center gap-1 rounded-full border border-attention-line bg-surface px-2 text-xs font-bold text-attention-ink"
               >
@@ -1699,27 +1703,26 @@ function positionNumber(row: ValueRow): number {
             }
           </span>
         </button>
-        @if (
-          row.derived || row.notes.length > 0 || (row.doubts.length > 0 && card.strip.length === 0)
-        ) {
+        @if (row.derived || row.notes.length > 0 || (stops(row) && card.strip.length === 0)) {
           <div
             [id]="'about-' + row.key"
             class="flex flex-col gap-0.5 px-1.5 pb-1.5"
-            [class.!px-3]="row.doubts.length > 0"
-            [class.!pb-2]="row.doubts.length > 0"
+            [class.!px-3]="stops(row)"
+            [class.!pb-2]="stops(row)"
           >
             @if (row.derived) {
               <span class="text-xs whitespace-pre-line text-muted">{{ row.derived }}</span>
             }
             <!-- In a card with a strip of its doubts, they are said there, once. -->
             @if (card.strip.length === 0) {
-              @for (doubt of row.doubts; track $index) {
+              @if (row.missing) {
                 <span class="text-xs font-semibold text-attention-ink">
-                  @if (row.missing && doubt === requiredText) {
-                    <span aria-hidden="true" class="text-attention-mark">◆</span>
-                  }
-                  {{ doubt }}</span
+                  <span aria-hidden="true" class="text-attention-mark">◆</span>
+                  {{ missingText(row) }}</span
                 >
+              }
+              @for (doubt of row.doubts; track $index) {
+                <span class="text-xs font-semibold text-attention-ink">{{ doubt }}</span>
               }
             }
             @for (note of row.notes; track $index) {
@@ -1843,6 +1846,8 @@ export class InvoiceWindow {
   protected readonly regionOutline = FOCUS_OUTLINE_INSET;
   protected readonly insetOutline = FOCUS_OUTLINE_INSET;
   protected readonly buttonOutline = FOCUS_OUTLINE;
+  protected readonly stops = stops;
+  protected readonly missingText = missingText;
   private readonly marks = viewChild.required<TemplateRef<unknown>>('marks');
   private readonly region = viewChild<ElementRef<HTMLElement>>('region');
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
@@ -1979,9 +1984,7 @@ export class InvoiceWindow {
 
   /** The values to check, in the order they are shown. */
   protected readonly toCheck = computed(() =>
-    this.groups().flatMap((group) =>
-      group.rows.filter((row) => row.doubts.length > 0).map((row) => ({ group, row })),
-    ),
+    this.groups().flatMap((group) => group.rows.filter(listed).map((row) => ({ group, row }))),
   );
 
   /** The values with information only (ADR 0062), in the order they are shown. */
@@ -1994,9 +1997,6 @@ export class InvoiceWindow {
   protected readonly notesCount = computed(
     () => this.toNote().length + (this.lowAverage() ? 1 : 0),
   );
-  /** The words a missing value is said with, as the row says them; the check tab says more. */
-  protected readonly requiredText = requiredText();
-
   /**
    * Whether the invoice may go on despite its doubts (ADR 0061): while its reading has doubts no one
    * confirmed, which the backend names. Offered in the bar of the check, which only members who may
@@ -2111,7 +2111,17 @@ export class InvoiceWindow {
         main: group.rows.find((row) => row.key === MAIN_VALUE[group.key]) ?? null,
         rest: group.rows.filter((row) => row.key !== MAIN_VALUE[group.key]),
         // The amounts depend on each other: their doubts are said once, at the card's bottom.
-        strip: group.key === 'amounts' ? [...new Set(group.rows.flatMap((row) => row.doubts))] : [],
+        strip:
+          group.key === 'amounts'
+            ? [
+                ...new Set(
+                  group.rows.flatMap((row) => [
+                    ...(row.missing ? [missingText(row)] : []),
+                    ...row.doubts,
+                  ]),
+                ),
+              ]
+            : [],
       })),
   );
 
@@ -2455,7 +2465,7 @@ export class InvoiceWindow {
     return (
       WIDE.has(row.key) ||
       row.key.startsWith('note') ||
-      row.doubts.length > 0 ||
+      stops(row) ||
       row.notes.length > 0 ||
       !!row.derived ||
       (row.value?.length ?? 0) > HALF_WIDTH
@@ -2469,10 +2479,8 @@ export class InvoiceWindow {
   /** What is said under a value, and the strip of its card's doubts where they are said there. */
   protected describedBy(row: ValueRow, strip: boolean): string | null {
     const ids = [
-      row.derived || row.notes.length > 0 || (row.doubts.length > 0 && !strip)
-        ? `about-${row.key}`
-        : null,
-      row.doubts.length > 0 && strip ? 'doubts-amounts' : null,
+      row.derived || row.notes.length > 0 || (stops(row) && !strip) ? `about-${row.key}` : null,
+      stops(row) && strip ? 'doubts-amounts' : null,
     ].filter((id) => id);
     return ids.length > 0 ? ids.join(' ') : null;
   }
