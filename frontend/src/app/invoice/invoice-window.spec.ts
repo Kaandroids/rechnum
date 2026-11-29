@@ -1256,10 +1256,11 @@ describe('InvoiceWindow', () => {
   it('downloads the file it shows without fetching it again', async () => {
     const { http } = await open();
     await loaded(http);
-    // Without a failure to say, its line takes no room under the head.
-    expect(window().querySelector('p[aria-live="polite"].text-danger-ink')!.className).toContain(
-      'hidden',
-    );
+    // Without a failure to say, its line takes no room under the head, yet stays a live region
+    // that is followed: one hidden while empty would say nothing once it is filled.
+    const line = window().querySelector('p[aria-live="polite"].text-danger-ink')!;
+    expect(line.className).not.toMatch(/(^|\s)(hidden|py-2|px-5|border-b)(\s|$)/);
+    expect(text(line)).toBe('');
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
@@ -1300,7 +1301,13 @@ describe('InvoiceWindow', () => {
       http.expectOne(FILE).flush(null, { status: 503, statusText: 'Service Unavailable' });
       await settle();
       await settle();
-      expect(text()).toContain('Something went wrong on our side.');
+      const line = window().querySelector('p[aria-live="polite"].text-danger-ink')!;
+      expect(text(line)).toBe(
+        'Something went wrong on our side. Please try again in a few minutes.',
+      );
+      // With a failure to say, it has the room of a line under the head.
+      expect(line.className).toContain('border-b');
+      expect(line.className).toContain('py-2');
     } finally {
       click.mockRestore();
       create.mockRestore();
