@@ -276,17 +276,17 @@ public class PositionAccounts {
      */
     static List<String> doubts(Chosen chosen, int minimum) {
         if (chosen.account() == null) {
-            return List.of("NO_ACCOUNT");
+            return List.of(AccountDoubt.NO_ACCOUNT.name());
         }
         var doubts = new ArrayList<String>();
         if (chosen.outsideCandidates()) {
-            doubts.add("OUTSIDE_CANDIDATES");
+            doubts.add(AccountDoubt.OUTSIDE_CANDIDATES.name());
         }
         if (!chosen.inChart()) {
-            doubts.add("NOT_IN_CHART");
+            doubts.add(AccountDoubt.NOT_IN_CHART.name());
         }
         if (chosen.confidence() < minimum) {
-            doubts.add("LOW_CONFIDENCE");
+            doubts.add(AccountDoubt.LOW_CONFIDENCE.name());
         }
         doubts.addAll(chosen.keyDoubts());
         return doubts;

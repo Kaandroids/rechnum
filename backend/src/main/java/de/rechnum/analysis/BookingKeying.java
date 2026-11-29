@@ -1,5 +1,6 @@
 package de.rechnum.analysis;
 
+import de.rechnum.invoice.AccountDoubt;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -99,7 +100,7 @@ class BookingKeying implements AnalysisStep {
         if (chosen.automatic()) {
             // It computes input tax itself: on an invoice that has none to claim, it claims what is not there.
             if (NO_INPUT_TAX.contains(taxCase)) {
-                doubts.add("KEY_AUTOMATIC_WITHOUT_INPUT_TAX");
+                doubts.add(AccountDoubt.KEY_AUTOMATIC_WITHOUT_INPUT_TAX.name());
             }
             return new Keyed(chosen.place(), null, doubts);
         }
@@ -109,7 +110,7 @@ class BookingKeying implements AnalysisStep {
         if (InvoiceTaking.OUTGOING.equals(taken.direction())) {
             key = taxCase == TaxCases.Case.REGULAR ? byRate(rate, OUTPUT_TAX_19, OUTPUT_TAX_7, doubts) : null;
             if (key == null && doubts.isEmpty()) {
-                doubts.add("KEY_NOT_DERIVED");
+                doubts.add(AccountDoubt.KEY_NOT_DERIVED.name());
             }
             return new Keyed(chosen.place(), key, doubts);
         }
@@ -120,7 +121,7 @@ class BookingKeying implements AnalysisStep {
             // No input tax to claim: nothing for a key to compute.
             case SMALL_BUSINESS, EXEMPT, MARGIN_SCHEME -> null;
             case UNCLEAR -> {
-                doubts.add("KEY_TAX_CASE_UNCLEAR");
+                doubts.add(AccountDoubt.KEY_TAX_CASE_UNCLEAR.name());
                 yield null;
             }
         };
@@ -135,7 +136,7 @@ class BookingKeying implements AnalysisStep {
             case "SENDER_IN_THE_EU" -> germanRate(rate, REVERSE_CHARGE_EU_19, REVERSE_CHARGE_EU_7, doubts);
             case "SENDER_OUTSIDE_THE_EU" -> germanRate(rate, REVERSE_CHARGE_ABROAD_19, REVERSE_CHARGE_ABROAD_7, doubts);
             default -> {
-                doubts.add("KEY_REVERSE_CHARGE_KIND");
+                doubts.add(AccountDoubt.KEY_REVERSE_CHARGE_KIND.name());
                 yield germanRate(rate, REVERSE_CHARGE_19, REVERSE_CHARGE_7, doubts);
             }
         };
@@ -148,7 +149,7 @@ class BookingKeying implements AnalysisStep {
             return seven;
         }
         if (rate == null || rate.compareTo(NINETEEN) != 0) {
-            doubts.add("KEY_RATE_ASSUMED");
+            doubts.add(AccountDoubt.KEY_RATE_ASSUMED.name());
         }
         return nineteen;
     }
@@ -163,7 +164,7 @@ class BookingKeying implements AnalysisStep {
             return seven;
         }
         if (rate == null || rate.signum() != 0) {
-            doubts.add("KEY_NOT_DERIVED");
+            doubts.add(AccountDoubt.KEY_NOT_DERIVED.name());
         }
         return null;
     }
