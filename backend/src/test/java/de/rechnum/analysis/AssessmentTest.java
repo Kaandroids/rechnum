@@ -34,7 +34,7 @@ class AssessmentTest {
                         "sender.name", new Value("Kaiser Bürobedarf GmbH", 99))));
 
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
-        assertThat(assessed.get("missing").isEmpty()).isTrue();
+        assertThat(missing(assessed)).isEmpty();
         // (10 × 100 + 96 + 90 + 99) / 13, rounded down.
         assertThat(assessed.get("average").asInt()).isEqualTo(98);
         assertThat(assessed.at("/identity/invoiceNumber").toString()).isEqualTo("{\"confidence\":96,\"doubts\":[]}");
@@ -244,7 +244,7 @@ class AssessmentTest {
         assertThat(assessed.at("/recipient/name").isNull()).isTrue();
         // (100 + 100 + 90) / 3, rounded down.
         assertThat(assessed.get("average").asInt()).isEqualTo(96);
-        assertThat(assessed.get("missing").toString()).contains("\"identity.invoiceDate\"", "\"recipient.name\"");
+        assertThat(missing(assessed)).contains("identity.invoiceDate", "recipient.name");
     }
 
     // § 14 (4) UStG (ADR 0062): a value the law requires that the document does not show stops the invoice, as a doubt
@@ -258,7 +258,9 @@ class AssessmentTest {
         var assessed = assess(read, places, Thresholds.DEFAULT, ARRIVED);
         var missing = new ValueDoubt("identity.invoiceNumber", "REQUIRED_MISSING", null);
 
-        assertThat(assessed.get("missing").toString()).isEqualTo("[\"identity.invoiceNumber\"]");
+        assertThat(missing(assessed)).containsExactly("identity.invoiceNumber");
+        // One source: the doubts alone say what is missing.
+        assertThat(assessed.has("missing")).isFalse();
         assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(Assessment.open(Assessment.found(assessed), Set.of())).containsExactly(missing);
         assertThat(assess(read, places, Thresholds.DEFAULT, ARRIVED, Set.of(missing))
@@ -274,7 +276,7 @@ class AssessmentTest {
 
         assertThat(assessed.at("/identity/deliveryDate").isNull()).isTrue();
         assertThat(assessed.at("/identity/servicePeriodStart").isNull()).isTrue();
-        assertThat(assessed.get("missing").isEmpty()).isTrue();
+        assertThat(missing(assessed)).isEmpty();
         assertThat(assessed.get("status").asString()).isEqualTo("ANALYSED");
     }
 
@@ -454,4 +456,12 @@ class AssessmentTest {
     }
 
     private record Value(String text, int confidence) {}
+
+    // The values the law requires that the document does not show: among the doubts, where they belong.
+    private static List<String> missing(JsonNode assessed) {
+        return Assessment.found(assessed).stream()
+                .filter(doubt -> doubt.doubt().equals("REQUIRED_MISSING"))
+                .map(ValueDoubt::field)
+                .toList();
+    }
 }
