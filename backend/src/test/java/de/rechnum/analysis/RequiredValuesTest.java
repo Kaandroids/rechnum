@@ -190,6 +190,27 @@ class RequiredValuesTest {
         assertThat(missing(read("RECHNUNG"), taxed)).containsExactly("amounts.net");
     }
 
+    // An exemption on one position does not make the total of a taxed invoice its net amount (ADR 0063); a rate of
+    // zero charges no tax.
+    @Test
+    void aTotalWithTaxChargedBesidesAnExemptionIsNotTheNetAmount() {
+        var mixed = amounts("1190.00");
+        values(mixed).remove("amounts.net");
+        values(mixed).remove("amounts.tax");
+        values(mixed).remove("amounts.rates[0].rate");
+        values(mixed).put("taxNotes.exemption", printedValue("Steuerfrei nach § 4 Nr. 14 UStG"));
+        values(mixed).put("positions[0].rate", printedValue("19"));
+        values(mixed).put("positions[1].rate", printedValue("0"));
+        assertThat(missing(read("RECHNUNG"), mixed)).containsExactly("amounts.net");
+
+        var exempt = amounts("1000.00");
+        values(exempt).remove("amounts.net");
+        values(exempt).remove("amounts.tax");
+        values(exempt).put("amounts.rates[0].rate", printedValue("0"));
+        values(exempt).put("taxNotes.exemption", printedValue("Steuerfrei nach § 4 Nr. 14 UStG"));
+        assertThat(missing(read("RECHNUNG"), exempt)).isEmpty();
+    }
+
     // A position's description says what was supplied as well as a summary does.
     @Test
     void aPositionsDescriptionNamesWhatWasSupplied() {
