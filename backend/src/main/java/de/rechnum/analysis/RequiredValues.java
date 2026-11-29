@@ -13,10 +13,12 @@ import tools.jackson.databind.JsonNode;
  * field where the value belongs. A value counts as shown when it is printed, whether or not it can be read: one that
  * cannot is a doubt of its own.
  *
- * <p>§ 14 (4) UStG: the supplier's and the recipient's full name and address (Nr. 1), the supplier's tax number or VAT
- * id (Nr. 2), the invoice date (Nr. 3), the invoice number (Nr. 4), the quantity and kind of what was supplied (Nr. 5),
- * the net amount (Nr. 7), the tax rate and the tax amount, or a note why no tax is charged (Nr. 8). The date of the
- * supply (Nr. 6) is not required here: the product owner decided on 2026-11-29 that its absence stops nothing.
+ * <p>§ 14 (4) UStG: the supplier's and the recipient's full name and address (Nr. 1), the postcode only of an address
+ * in Germany, as the product owner decided on 2026-11-29: abroad, name, street and city suffice, as not every country
+ * has postcodes; the supplier's tax number or VAT id (Nr. 2), the invoice date (Nr. 3), the invoice number (Nr. 4), the
+ * quantity and kind of what was supplied (Nr. 5), the net amount (Nr. 7), the tax rate and the tax amount, or a note
+ * why no tax is charged (Nr. 8). The date of the supply (Nr. 6) is not required here: the product owner decided on
+ * 2026-11-29 that its absence stops nothing.
  *
  * <p>§ 33 UStDV: an invoice of at most 250 euros gross (Kleinbetragsrechnung) needs only the supplier's full name and
  * address, the invoice date, the quantity and kind of what was supplied, the gross amount, and the tax rate or a note
@@ -45,17 +47,19 @@ final class RequiredValues {
             "taxNotes.triangularTrade");
 
     private static final List<String> ADDRESS = List.of("name", "street", "postcode", "city");
+    private static final List<String> ADDRESS_ABROAD = List.of("name", "street", "city");
 
     private RequiredValues() {}
 
     /**
      * @param read call A's answer, with a person's corrections applied
+     * @param normalised its normalisation: where the sender and the recipient are
      * @param amounts call B's and call C's values as the assessment judged them ({@link Assessment#amounts}); null for
      *     an invoice without them, whose amounts are then not asked for
      * @return the fields of the values missing, each where the value belongs, in the law's order
      */
     @SuppressWarnings("unchecked")
-    static List<String> missing(JsonNode read, @Nullable Map<String, Object> amounts) {
+    static List<String> missing(JsonNode read, JsonNode normalised, @Nullable Map<String, Object> amounts) {
         if (NOT_HELD.contains(read.at("/document/kind/value").asString(""))) {
             return List.of();
         }
@@ -64,11 +68,11 @@ final class RequiredValues {
                 : (Map<String, Map<String, Object>>) amounts.get("values");
         var small = amounts != null && small(values);
         var missing = new ArrayList<String>();
-        for (var part : ADDRESS) {
+        for (var part : address(normalised, "sender")) {
             require(read, "sender." + part, missing);
         }
         if (!small) {
-            for (var part : ADDRESS) {
+            for (var part : address(normalised, "recipient")) {
                 require(read, "recipient." + part, missing);
             }
             if (!shown(read, "sender.vatId") && !shown(read, "sender.taxNumber")) {
@@ -107,6 +111,15 @@ final class RequiredValues {
             missing.add("amounts.tax");
         }
         return missing;
+    }
+
+    // Where the party is, by its country or its VAT id, as the tax rates are judged (AmountChecks): one the document
+    // places nowhere is taken as in Germany.
+    private static List<String> address(JsonNode normalised, String party) {
+        var abroad = Normalisation.abroad(
+                AmountChecks.normalisedOf(normalised.path(party).path("country")),
+                AmountChecks.normalisedOf(normalised.path(party).path("vatId")));
+        return abroad ? ADDRESS_ABROAD : ADDRESS;
     }
 
     // At most 250 euros gross, and neither a reverse charge nor an intra-community supply (§ 33 UStDV).

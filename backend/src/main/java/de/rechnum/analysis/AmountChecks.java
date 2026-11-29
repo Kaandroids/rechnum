@@ -299,7 +299,8 @@ final class AmountChecks {
                 normalisedOf(normalised.at("/sender/country")), normalisedOf(normalised.at("/sender/vatId")));
     }
 
-    private static @Nullable Normalised normalisedOf(JsonNode value) {
+    /** A normalised value as the normalisation gave it; null where it gave none. */
+    static @Nullable Normalised normalisedOf(JsonNode value) {
         if (!value.isObject()) {
             return null;
         }

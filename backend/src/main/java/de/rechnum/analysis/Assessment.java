@@ -233,7 +233,7 @@ class Assessment implements AnalysisStep {
             }
         }
         // Where a value the law requires belongs: a doubt of a value that is not there (ADR 0062).
-        var missing = RequiredValues.missing(read, amounts);
+        var missing = RequiredValues.missing(read, normalised, amounts);
         missing.forEach(field -> found.add(new ValueDoubt(field, Doubt.REQUIRED_MISSING.name(), null)));
         // Rounded down, so the average shown is below the threshold exactly when the invoice is held to be.
         var confidences = judgedValues.stream()
