@@ -10,6 +10,7 @@ import { OpenedPdf, PdfRenderer } from '../document/pdf-renderer';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization, VIEWER } from '../organization/testing';
 import { openInvoiceWindow } from './invoice-window';
+import { stopsOf } from './testing';
 
 const INVOICE = '/api/organizations/current/invoices/inv-1';
 const FILE = '/api/organizations/current/documents/doc-1/file';
@@ -49,9 +50,9 @@ function value(
     value: printed,
     confidence: 98,
     doubts: [],
-    stops: [],
     place,
     ...details,
+    stops: details.stops ?? stopsOf(details.doubts ?? []),
   };
 }
 
@@ -174,7 +175,7 @@ function positions(sumDoubts: string[] = []): InvoiceDetail {
         rule: 'SUM_OF_POSITIONS',
         from: ['positions[0].amount', 'positions[1].amount'],
         doubts: sumDoubts,
-        stops: [],
+        stops: stopsOf(sumDoubts),
       },
     ],
   };
@@ -361,8 +362,9 @@ describe('InvoiceWindow', () => {
       expect(row('position-0')).toBe(
         'Position 1 Kopierpapier A4, 80 g/m², 500 Blatt 42,90 € 10 Pak. × 4,29 € · 19 %',
       );
+      // A quantity read with little confidence is information: no mark on the card (ADR 0062).
       expect(row('position-1')).toBe(
-        'Position 2 ◆ Please check Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD €1,200.00 1 × 1.200,00 €',
+        'Position 2 Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD €1,200.00 1 × 1.200,00 €',
       );
       // Under the list, net as the positions are printed.
       expect(row('positionsSum')).toBe('Net sum €1,242.90 =');
@@ -443,12 +445,13 @@ describe('InvoiceWindow', () => {
       const { http } = await open();
       await loaded(http, positions(['POSITIONS_DO_NOT_ADD_UP']));
 
-      // The tab of what to check lists them, before the positions are opened.
-      expect(text(tab('check'))).toBe('Check ◆ 3 3 to check');
+      // The tab of what to check lists them, before the positions are opened; the quantity read
+      // with little confidence apart, as information (ADR 0062).
+      expect(text(tab('check'))).toBe('Check ◆ 2 2 to check · 1 1 note');
       tab('positions').click();
       await settle();
-      // Each marked where it stands: the position's card and their sum.
-      expect(text(line('position-1'))).toContain('Please check');
+      // Each marked where it stands: their sum; the position only says its information inside.
+      expect(text(line('position-1'))).not.toContain('Please check');
       expect(text(line('position-0'))).not.toContain('Please check');
       expect(text(line('positionsSum'))).toContain('Please check');
       document.querySelector<HTMLButtonElement>('#value-position-1 button')!.click();
@@ -465,8 +468,8 @@ describe('InvoiceWindow', () => {
       expect(text(document.getElementById('details-positionsSum')!)).toContain(
         "The positions add up to €1,242.90, which does not make the invoice's amounts",
       );
-      // As any value (#452): call B's wrong sum, the position's quantity and their sum.
-      expect(text(tab('check'))).toBe('Check ◆ 3 3 to check');
+      // As any value (#452): call B's wrong sum and their sum; the quantity for information.
+      expect(text(tab('check'))).toBe('Check ◆ 2 2 to check · 1 1 note');
     });
 
     // Changed, added and removed in the window (#452, design canvas version 177).
@@ -936,7 +939,7 @@ describe('InvoiceWindow', () => {
     await loaded(http, {
       ...invoice,
       status: 'ANALYSED',
-      values: invoice.values.map((each) => ({ ...each, doubts: [] })),
+      values: invoice.values.map((each) => ({ ...each, doubts: [], stops: [] })),
     });
 
     expect(card('amounts').className).not.toContain('ring-2');
@@ -1082,7 +1085,9 @@ describe('InvoiceWindow', () => {
     await loaded(http, {
       ...invoice,
       values: invoice.values.map((each) =>
-        each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'] } : each,
+        each.field === 'identity.invoiceDate'
+          ? { ...each, doubts: ['NOT_A_DATE'], stops: ['NOT_A_DATE'] }
+          : each,
       ),
     });
 
@@ -1100,7 +1105,9 @@ describe('InvoiceWindow', () => {
     await loaded(http, {
       ...invoice,
       values: invoice.values.map((each) =>
-        each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'] } : each,
+        each.field === 'identity.invoiceDate'
+          ? { ...each, doubts: ['NOT_A_DATE'], stops: ['NOT_A_DATE'] }
+          : each,
       ),
     });
     tab('values').click();
@@ -1118,52 +1125,117 @@ describe('InvoiceWindow', () => {
     expect(document.activeElement?.id).toBe('value-gross');
   });
 
-  it('says why each value is to be checked, and goes from one to the next', async () => {
+  // Design "Hinweise und Aufhalter", option A: what must be cleared, then what is for information.
+  it('says what holds the invoice apart from what is for information, and goes to each', async () => {
     const { http } = await open({ ...SUMMARY, status: 'ACTION_NEEDED' });
     const invoice = detail({ status: 'ACTION_NEEDED' });
     invoice.values = invoice.values.map((each) =>
       each.field === 'identity.invoiceDate'
-        ? { ...each, confidence: 62, doubts: ['LOW_CONFIDENCE', 'AFTER_THE_DOCUMENT_ARRIVED'] }
+        ? {
+            ...each,
+            confidence: 62,
+            doubts: ['LOW_CONFIDENCE', 'AFTER_THE_DOCUMENT_ARRIVED'],
+            stops: [],
+          }
         : each.field === 'sender.vatId'
-          ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'], place: undefined }
-          : each,
+          ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'], stops: [], place: undefined }
+          : each.field === 'sender.name'
+            ? { ...each, doubts: ['PAGE_WITHOUT_TEXT'], stops: ['PAGE_WITHOUT_TEXT'] }
+            : each,
     );
     await loaded(http, invoice);
 
     expect(text()).toContain('Action needed');
-    // Closed, each group says how many of its values to check.
-    // The window opens on what to check, each value with its group and why.
+    // The window opens on what to check; the tab counts both apart.
     expect(tab('check').getAttribute('aria-selected')).toBe('true');
-    expect(text(tab('check'))).toBe('Check ◆ 2 2 to check');
+    expect(text(tab('check'))).toBe('Check ◆ 1 1 to check · 2 2 notes');
+    expect(text(document.getElementById('section-stops')!)).toBe('Must be cleared · 1');
+    expect(text(document.getElementById('section-notes')!)).toBe('For information · 2');
     const items = Array.from(
       window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'),
     );
     expect(items.map((each) => text(each))).toEqual([
-      '◆ Identity Invoice date The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026).',
-      '◆ Sender VAT ID The check digit of this VAT ID does not fit: please compare it with the document.',
+      '◆ Sender Name The page is a picture, such as a scan: rechnum cannot find the place on it yet.',
+      'i Identity · Invoice date Read with only 62 % confidence. The invoice date is after the day the document arrived (Nov 18, 2026).',
+      'i Sender · VAT ID The check digit of this VAT ID does not fit: please compare it with the document.',
     ]);
+    // Information in a plain card, not in the attention tone.
+    expect(items[1].className).toContain('bg-surface');
+    expect(items[1].className).not.toContain('attention');
+    expect(text()).not.toContain('Nothing holds the invoice back.');
 
     // One goes to the value on its tab and side.
-    items[1].click();
+    items[2].click();
     await settle();
     expect(tab('values').getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement?.id).toBe('value-senderVatId');
-    expect(text(head('identity'))).toContain('1 to check');
+    expect(text(tab('values'))).toBe('Values ◆ 1 1 to check · 2 2 notes');
+    // The card counts and rings only what holds the invoice.
+    expect(text(head('sender'))).toContain('1 to check');
+    expect(card('sender').className).toContain('ring-2');
+    expect(text(head('identity'))).not.toContain('to check');
+    expect(card('identity').className).not.toContain('ring-2');
+    // Information under the value in grey, how sure as a grey pill, without the mark.
     expect(row('invoiceDate')).toBe(
-      'Invoice date 16.11.2026 ◆ 62 % sure, please check The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026).',
+      'Invoice date 16.11.2026 62 % sure, for information ⓘ The invoice date is after the day the document arrived (Nov 18, 2026).',
+    );
+    const date = document.getElementById('value-invoiceDate')!;
+    expect(date.className).not.toContain('bg-attention-surface');
+    expect(date.parentElement!.className).not.toContain('bg-attention-surface');
+    expect(row('senderName')).toContain('◆');
+    expect(document.getElementById('value-senderName')!.parentElement!.className).toContain(
+      'bg-attention-surface',
     );
   });
 
-  // No single value stands out, and still the analysis was not sure enough of the invoice.
-  it('says when the analysis is not sure enough on average', async () => {
-    const { http } = await open({ ...SUMMARY, status: 'ACTION_NEEDED' });
-    await loaded(http, detail({ status: 'ACTION_NEEDED', averageConfidence: 82 }));
-
-    expect(text()).toContain(
-      'Not sure enough on average: the analysis is at 82 %, your organization asks for 85 %. Please check the invoice as a whole.',
+  // Only information: nothing holds the invoice, said on top, the information under it (ADR 0062).
+  it('says nothing holds an invoice that has only information, and counts it in grey', async () => {
+    const { http } = await open(SUMMARY, ACCOUNTANT);
+    const invoice = detail({ averageConfidence: 82 });
+    invoice.values = invoice.values.map((each) =>
+      each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'], stops: [] } : each,
     );
+    await loaded(http, invoice);
+
+    expect(text()).toContain('To check');
+    expect(text()).not.toContain('Action needed');
     expect(tab('check').getAttribute('aria-selected')).toBe('true');
-    expect(text(tab('check'))).toBe('Check');
+    expect(text(tab('check'))).toBe('Check · 2 2 notes');
+    expect(document.getElementById('section-stops')).toBeNull();
+    const panel = text(window().querySelector('[role=tabpanel]')!);
+    expect(panel).toBe(
+      '✓ Nothing holds the invoice back. For information · 2 i Read with only 82 % confidence on average. i Sender · VAT ID The check digit of this VAT ID does not fit: please compare it with the document.',
+    );
+    // The bar: information holds nothing, and no word of accounts to follow.
+    expect(text()).toContain('Notes do not hold the invoice back.');
+    expect(text()).not.toContain('Accounts follow');
+    expect(text(tab('values'))).toBe('Values · 1 1 note');
+  });
+
+  // § 14 UStG (ADR 0062): a value the law requires is missing: a row where it belongs, in its card.
+  it('shows a value the law requires that the document does not show, and why it holds', async () => {
+    const { http } = await open({ ...SUMMARY, status: 'ACTION_NEEDED' });
+    await loaded(http, {
+      ...without('recipient.name'),
+      status: 'ACTION_NEEDED',
+      missing: ['recipient.name'],
+      openDoubts: [{ field: 'recipient.name', doubt: 'REQUIRED_MISSING' }],
+    });
+
+    expect(text(tab('check'))).toBe('Check ◆ 1 1 to check');
+    const [item] = Array.from(
+      window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'),
+    );
+    expect(text(item)).toBe(
+      '◆ Recipient Name Missing on the document An invoice must state this (§ 14 UStG). Please ask the sender for a corrected invoice, or add the value.',
+    );
+    item.click();
+    await settle();
+    expect(row('recipientName')).toBe(
+      'Name missing on the document ◆ Please check ◆ Required by § 14 UStG',
+    );
+    expect(card('recipient').className).toContain('ring-2');
+    expect(text(head('recipient'))).toContain('1 to check');
   });
 
   it('explains the marks in a small window, with the organization’s thresholds', async () => {
@@ -1693,17 +1765,20 @@ describe('InvoiceWindow', () => {
     expect(button('Try again')).toBeUndefined();
   });
 
-  // The counter says what to check; the note on the average is for when no single value stands out.
-  it('leaves the note on the average to an invoice without a value to check', async () => {
+  // The average below its threshold is information too, beside what stops (ADR 0062).
+  it('says a low average for information beside what holds the invoice', async () => {
     const { http } = await open();
     const invoice = detail({ status: 'ACTION_NEEDED', averageConfidence: 70 });
     invoice.values = invoice.values.map((each) =>
-      each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'] } : each,
+      each.field === 'identity.invoiceDate'
+        ? { ...each, doubts: ['NOT_A_DATE'], stops: ['NOT_A_DATE'] }
+        : each,
     );
     await loaded(http, invoice);
 
-    expect(text()).not.toContain('Not sure enough on average');
-    expect(text(tab('check'))).toBe('Check ◆ 1 1 to check');
+    expect(text(tab('check'))).toBe('Check ◆ 1 1 to check · 1 1 note');
+    expect(text()).toContain('Read with only 70 % confidence on average.');
+    expect(text()).not.toContain('Nothing holds the invoice back.');
   });
 
   // Each position's account and booking key, why, and choosing another (#463, design canvas
@@ -1769,8 +1844,8 @@ describe('InvoiceWindow', () => {
               { account: '0420', similarity: 62, earlier: false },
               { account: '0490', similarity: 58, earlier: false },
             ],
-            doubts: ['LOW_CONFIDENCE'],
-            stops: [],
+            doubts: ['NOT_IN_CHART'],
+            stops: stopsOf(['NOT_IN_CHART']),
             chosenByPerson: false,
           },
         ],
@@ -1819,9 +1894,36 @@ describe('InvoiceWindow', () => {
       expect(kept.className).toContain('bg-ground');
       const doubtful = document.getElementById('account-position-1')!;
       expect(text(doubtful)).toBe(
-        'Account 0420 Büroeinrichtung · Booking key 401 ◆ Account: The analysis is not sure enough here: your organization asks for at least 70 %.',
+        'Account 0420 Büroeinrichtung · Booking key 401 ◆ Account: Your chart of accounts has no such account to use: please choose another.',
       );
       expect(doubtful.className).toContain('bg-attention-surface');
+    });
+
+    // An account chosen with little confidence, or outside the proposals, is information: said in
+    // grey on the card, it holds neither the card's mark nor the check (ADR 0062).
+    it('says the information of an account in grey, and lets the invoice be checked', async () => {
+      const invoice = accounted();
+      await shown({
+        ...invoice,
+        accounts: [
+          invoice.accounts![0],
+          {
+            ...invoice.accounts![1],
+            doubts: ['LOW_CONFIDENCE', 'OUTSIDE_CANDIDATES'],
+            stops: [],
+          },
+        ],
+      });
+
+      const noted = document.getElementById('account-position-1')!;
+      expect(text(noted)).toBe(
+        'Account 0420 Büroeinrichtung · Booking key 401 ⓘ Account: The analysis is not sure enough here: your organization asks for at least 70 %. ⓘ Account: The analysis chose an account it was not offered: please compare it with the proposals.',
+      );
+      expect(noted.className).toContain('bg-ground');
+      expect(row('position-1')).not.toContain('Please check');
+      expect(document.getElementById('check-block')).toBeNull();
+      expect(button('Mark as checked').getAttribute('aria-disabled')).toBeNull();
+      expect(text()).toContain('Notes do not hold the invoice back.');
     });
 
     it('says in the card that its account waits for the doubts', async () => {
@@ -1835,7 +1937,7 @@ describe('InvoiceWindow', () => {
       await settle();
 
       const strip = document.getElementById('account-position-0')!;
-      expect(text(strip)).toBe('Account follows once the doubts are cleared');
+      expect(text(strip)).toBe('Account follows once ◆ is cleared');
       expect(strip.className).toContain('bg-ground');
     });
 
@@ -1881,7 +1983,7 @@ describe('InvoiceWindow', () => {
       const invoice = accounted();
       await shown({
         ...invoice,
-        accounts: [invoice.accounts![0], { ...invoice.accounts![1], doubts: [] }],
+        accounts: [invoice.accounts![0], { ...invoice.accounts![1], doubts: [], stops: [] }],
       });
 
       expect(text(document.getElementById('filter-unassigned')!)).toBe('Without account 0');
@@ -1918,7 +2020,7 @@ describe('InvoiceWindow', () => {
 
       const details = text(document.getElementById('details-position-1')!);
       expect(details).toContain(
-        'Account: The analysis is not sure enough here: your organization asks for at least 70 %.',
+        'Account: Your chart of accounts has no such account to use: please choose another.',
       );
       expect(details).toContain('Account 0420 Büroeinrichtung');
       expect(details).toContain('Booking key 401 · Input tax 19 %');
@@ -2042,6 +2144,22 @@ describe('InvoiceWindow', () => {
       );
     });
 
+    // Only an account that stops counts in the bar: one with information beside it does not (ADR 0062).
+    it('counts in the bar only the positions whose account stops the check', async () => {
+      const invoice = accounted();
+      await shown({
+        ...invoice,
+        accounts: [
+          { ...invoice.accounts![0], doubts: ['LOW_CONFIDENCE'], stops: [] },
+          invoice.accounts![1],
+        ],
+      });
+
+      expect(text(document.getElementById('check-block')!)).toBe(
+        '1 position needs your check before the invoice can be checked.',
+      );
+    });
+
     it('holds the check back while a position needs a look, and says so', async () => {
       const { http } = await shown();
       const check = button('Mark as checked');
@@ -2078,7 +2196,7 @@ describe('InvoiceWindow', () => {
         ...invoice,
         accounts: [
           { ...invoice.accounts![0], account: '3400', bookingKey: null },
-          { ...invoice.accounts![1], doubts: [], chosenByPerson: true },
+          { ...invoice.accounts![1], doubts: [], stops: [], chosenByPerson: true },
         ],
       });
 
@@ -2190,7 +2308,7 @@ describe('InvoiceWindow', () => {
       await settle();
       // Short and small at the bottom: what the doubts are is on the tab of what to check.
       const block = document.getElementById('check-block')!;
-      expect(text(block)).toBe('Accounts follow once the doubts are cleared.');
+      expect(text(block)).toBe('Accounts follow once ◆ is cleared.');
       expect(block.className).toContain('text-xs');
     });
 
@@ -2288,7 +2406,13 @@ describe('InvoiceWindow', () => {
           status: 'ANALYSED',
           accounts: [
             invoice.accounts![0],
-            { ...invoice.accounts![1], account: '4930', doubts: [], chosenByPerson: true },
+            {
+              ...invoice.accounts![1],
+              account: '4930',
+              doubts: [],
+              stops: [],
+              chosenByPerson: true,
+            },
           ],
         });
         await settle();
@@ -2388,7 +2512,7 @@ describe('InvoiceWindow', () => {
       const invoice = accounted();
       const fine = {
         ...invoice,
-        accounts: invoice.accounts!.map((each) => ({ ...each, doubts: [] })),
+        accounts: invoice.accounts!.map((each) => ({ ...each, doubts: [], stops: [] })),
       };
       const { http } = await shown(fine);
 
@@ -2703,7 +2827,9 @@ describe('InvoiceWindow', () => {
 
       const changed = detail({ status: 'ACTION_NEEDED' });
       changed.values = changed.values.map((each) =>
-        each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'] } : each,
+        each.field === 'identity.invoiceDate'
+          ? { ...each, doubts: ['NOT_A_DATE'], stops: ['NOT_A_DATE'] }
+          : each,
       );
       http.expectOne({ url: VALUES, method: 'PATCH' }).flush(changed);
       await settle();
@@ -2730,7 +2856,7 @@ describe('InvoiceWindow', () => {
 
       const cleared = amounts();
       cleared.status = 'ANALYSED';
-      cleared.values = cleared.values.map((each) => ({ ...each, doubts: [] }));
+      cleared.values = cleared.values.map((each) => ({ ...each, doubts: [], stops: [] }));
       opened.http.expectOne({ url: VALUES, method: 'PATCH' }).flush(cleared);
       await settle();
       await settle();
@@ -3661,7 +3787,7 @@ describe('InvoiceWindow', () => {
       await loaded(http, {
         ...invoice,
         status: 'ACTION_NEEDED',
-        values: invoice.values.map((each) => ({ ...each, doubts: [] })),
+        values: invoice.values.map((each) => ({ ...each, doubts: [], stops: [] })),
         accountAssignment: 'DONE',
         accounts: [
           {
@@ -3672,7 +3798,7 @@ describe('InvoiceWindow', () => {
             reason: '',
             candidates: [],
             doubts: ['LOW_CONFIDENCE'],
-            stops: [],
+            stops: stopsOf(['LOW_CONFIDENCE']),
             chosenByPerson: false,
           },
           {
@@ -3682,8 +3808,8 @@ describe('InvoiceWindow', () => {
             confidence: 50,
             reason: '',
             candidates: [],
-            doubts: ['KEY_DOES_NOT_FIT'],
-            stops: [],
+            doubts: ['NOT_IN_CHART'],
+            stops: stopsOf(['NOT_IN_CHART']),
             chosenByPerson: false,
           },
         ],
@@ -3913,8 +4039,10 @@ describe('InvoiceWindow', () => {
       );
       expect(banner.className).toContain('bg-info-surface');
       // Above the doubts, which keep their marks.
-      expect(banner.nextElementSibling?.tagName).toBe('UL');
-      expect(text(banner.nextElementSibling!)).toContain('◆ Amounts Gross total');
+      expect(text(banner.nextElementSibling!)).toBe('Must be cleared · 1');
+      expect(text(banner.nextElementSibling!.nextElementSibling!)).toContain(
+        '◆ Amounts Gross total',
+      );
     });
 
     it('says it without a note, with the count of several doubts, and a deleted account as such', async () => {
@@ -3950,7 +4078,7 @@ describe('InvoiceWindow', () => {
     it('opens on the values when nothing is to check, and moves between the tabs with the arrows', async () => {
       const { http } = await open();
       const invoice = positions();
-      invoice.values = invoice.values.map((each) => ({ ...each, doubts: [] }));
+      invoice.values = invoice.values.map((each) => ({ ...each, doubts: [], stops: [] }));
       await loaded(http, invoice);
 
       expect(Array.from(window().querySelectorAll('[role=tab]')).map((each) => text(each))).toEqual(
