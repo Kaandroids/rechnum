@@ -68,3 +68,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0058](0058-every-organization-books-with-a-chart.md) | Every organization books with a chart of accounts | Accepted |
 | [0059](0059-naming-what-an-audit-entry-is-about.md) | The audit log names what an entry is about by resolving it live | Accepted |
 | [0060](0060-no-export-warning-on-the-audit-log-page.md) | No export warning on the audit log page | Accepted |
+| [0061](0061-continuing-despite-doubts-no-correction-clears.md) | Continuing despite doubts no correction clears | Accepted |
