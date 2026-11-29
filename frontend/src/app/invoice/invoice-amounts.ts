@@ -1,6 +1,6 @@
 import { ComputedValue, InvoiceDetail, InvoiceValue, TaxReason } from '../api';
 import { calendarDay, money } from './invoice-format';
-import { informing, unsure, type ValueGroup, type ValueRow } from './invoice-values';
+import { informing, REQUIRED, unsure, type ValueGroup, type ValueRow } from './invoice-values';
 
 /** Builds the row of a value read, by its fields, as the other groups do. */
 export type RowOf = (key: string, label: string, ...fields: string[]) => ValueRow;
@@ -81,20 +81,27 @@ export function amountGroups(
   // places of what it was computed from.
   const value = (key: string, label: string, field: string): ValueRow => {
     const made = read.has(field) ? undefined : computed.get(field);
+    // Not read, so as not printed: whether the law requires it, from the one list of what is missing.
+    const own = row(key, label, field);
     if (!made) {
-      return row(key, label, field);
+      return own;
     }
     const sources = invoice.values.filter((each) =>
       made.from.some((from) => each.field === from || each.field.startsWith(`${from}[`)),
     );
     const places = sources.flatMap((each) => (each.place ? [each.place] : []));
+    const text = shown(field, made.value, currency, locale);
     return {
-      ...row(key, label, 'none'),
-      value: shown(field, made.value, currency, locale),
-      doubts: say(made.stops),
+      ...own,
+      // A value the law requires is missing though a rule computes it (ADR 0062): the computed value
+      // is only a hint, as the document must print it.
+      value: own.missing ? null : text,
+      doubts: say(made.stops.filter((code) => code !== REQUIRED)),
       notes: say(informing(made)),
       unsure: unsure(made),
-      derived: ruleText(made, read),
+      derived: own.missing
+        ? $localize`${text}:value:, ${ruleText(made, read)}:rule:`
+        : ruleText(made, read),
       computed: true,
       places,
       placeless:
@@ -183,10 +190,9 @@ export function amountGroups(
           `amounts.rates[${rates[0]}].tax`,
         )
       : first('tax', $localize`VAT`, 'amounts.tax'),
-    // Neither a rate nor a note why no tax is charged: where the rate belongs (ADR 0062).
-    ...(rates.length === 0 && (invoice.missing ?? []).includes('amounts.rates[0].rate')
-      ? [row('rate', $localize`VAT rate`, 'amounts.rates[0].rate')]
-      : []),
+    // Neither a rate nor a note why no tax is charged, also beside a rate's amounts printed without
+    // it: where the rate belongs (ADR 0062).
+    ...[value('rate', $localize`VAT rate`, 'amounts.rates[0].rate')].filter((each) => each.missing),
     first('gross', $localize`Gross total`, 'amounts.gross'),
     ...advances.map((index) => {
       const advance = first(

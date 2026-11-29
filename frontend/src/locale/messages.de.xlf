@@ -7568,6 +7568,12 @@
         <target>Diesen Monat</target>
       </segment>
     </unit>
+    <unit id="843412849545473555">
+      <segment state="translated">
+        <source><ph id="0" equiv="value" disp="text"/>, <ph id="1" equiv="rule" disp="ruleText(made, read)"/></source>
+        <target><ph id="0" equiv="value" disp="text"/>, <ph id="1" equiv="rule" disp="ruleText(made, read)"/></target>
+      </segment>
+    </unit>
     <unit id="8436913839331013691">
       <segment state="translated">
         <source>Accountants, administrators and owners decide whether it stays.</source>
