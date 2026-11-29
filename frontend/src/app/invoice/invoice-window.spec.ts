@@ -430,7 +430,7 @@ describe('InvoiceWindow', () => {
       await loaded(http, positions(['POSITIONS_DO_NOT_ADD_UP']));
 
       // The tab of what to check lists them, before the positions are opened.
-      expect(text(tab('check'))).toBe('Check ◆ 3');
+      expect(text(tab('check'))).toBe('Check ◆ 3 3 to check');
       tab('positions').click();
       await settle();
       // Each marked where it stands: the position's card and their sum.
@@ -452,7 +452,7 @@ describe('InvoiceWindow', () => {
         "The positions add up to €1,242.90, which does not make the invoice's amounts",
       );
       // As any value (#452): call B's wrong sum, the position's quantity and their sum.
-      expect(text(tab('check'))).toBe('Check ◆ 3');
+      expect(text(tab('check'))).toBe('Check ◆ 3 3 to check');
     });
 
     // Changed, added and removed in the window (#452, design canvas version 177).
@@ -1037,7 +1037,7 @@ describe('InvoiceWindow', () => {
     const { http } = await open();
     await loaded(http, amounts());
 
-    expect(text(tab('values'))).toBe('Values ◆ 1');
+    expect(text(tab('values'))).toBe('Values ◆ 1 1 to check');
     tab('values').click();
     await settle();
 
@@ -1067,7 +1067,7 @@ describe('InvoiceWindow', () => {
 
     expect(document.getElementById('side-invoice')!.getAttribute('aria-pressed')).toBe('true');
     expect(text(document.getElementById('side-invoice')!)).toBe('Invoice ◆ 1 1 to check');
-    expect(text(tab('values'))).toBe('Values ◆ 2');
+    expect(text(tab('values'))).toBe('Values ◆ 2 2 to check');
   });
 
   it('goes to a value to check on the other side, switching to it', async () => {
@@ -1110,7 +1110,7 @@ describe('InvoiceWindow', () => {
     // Closed, each group says how many of its values to check.
     // The window opens on what to check, each value with its group and why.
     expect(tab('check').getAttribute('aria-selected')).toBe('true');
-    expect(text(tab('check'))).toBe('Check ◆ 2');
+    expect(text(tab('check'))).toBe('Check ◆ 2 2 to check');
     const items = Array.from(
       window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'),
     );
@@ -1679,7 +1679,7 @@ describe('InvoiceWindow', () => {
     await loaded(http, invoice);
 
     expect(text()).not.toContain('Not sure enough on average');
-    expect(text(tab('check'))).toBe('Check ◆ 1');
+    expect(text(tab('check'))).toBe('Check ◆ 1 1 to check');
   });
 
   // Each position's account and booking key, why, and choosing another (#463, design canvas
@@ -2683,7 +2683,7 @@ describe('InvoiceWindow', () => {
       await settle();
       await settle();
 
-      expect(text(tab('check'))).toBe('Check ◆ 1');
+      expect(text(tab('check'))).toBe('Check ◆ 1 1 to check');
       expect(tab('values').getAttribute('aria-selected')).toBe('true');
       expect(document.activeElement?.id).toBe('edit-identity');
     });
@@ -3364,6 +3364,8 @@ describe('InvoiceWindow', () => {
       expect(bar.getAttribute('aria-controls')).toBe('invoice-values');
       expect(bar.tabIndex).toBe(0);
       expect(bar.getAttribute('aria-valuenow')).toBe('544');
+      // In words too: the pixels say little, and grow to the left.
+      expect(bar.getAttribute('aria-valuetext')).toBe('Values 30 % wide');
       expect(bar.getAttribute('aria-valuemin')).toBe('512');
       // 60 % of a window 90 % of the screen wide.
       expect(bar.getAttribute('aria-valuemax')).toBe('1080');
@@ -3380,6 +3382,7 @@ describe('InvoiceWindow', () => {
       press('ArrowLeft');
       await settle();
       expect(splitter().getAttribute('aria-valuenow')).toBe('576');
+      expect(splitter().getAttribute('aria-valuetext')).toBe('Values 32 % wide');
       expect(column()).toBe('576px');
       expect(localStorage.getItem(KEY)).toBe('576');
       press('ArrowRight');
@@ -3404,9 +3407,9 @@ describe('InvoiceWindow', () => {
     it('follows the pointer while dragged, and keeps the width once let go', async () => {
       const { http } = await open();
       await loaded(http);
-      vi.spyOn(document.getElementById('invoice-values')!, 'getBoundingClientRect').mockReturnValue(
-        { right: 1800 } as DOMRect,
-      );
+      const measure = vi
+        .spyOn(document.getElementById('invoice-values')!, 'getBoundingClientRect')
+        .mockReturnValue({ right: 1800 } as DOMRect);
       const pointer = (type: string, clientX: number, button = 0) =>
         splitter().dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, button }));
 
@@ -3433,6 +3436,8 @@ describe('InvoiceWindow', () => {
       await settle();
       expect(splitter().getAttribute('aria-valuenow')).toBe('800');
       expect(localStorage.getItem(KEY)).toBe('800');
+      // Measured once as the drag began, not on every move.
+      expect(measure).toHaveBeenCalledTimes(1);
       pointer('pointermove', 1500);
       await settle();
       expect(splitter().getAttribute('aria-valuenow')).toBe('800');
@@ -3475,6 +3480,25 @@ describe('InvoiceWindow', () => {
       await settle();
 
       expect(splitter().getAttribute('aria-valuemax')).toBe('648');
+    });
+
+    // Beside a phone the window is 90 % of the screen: at 768 px the values take half of its 691,
+    // and the splitter has room to move either way (review of #505).
+    it('gives the document half of a narrow window, and the splitter room to move', async () => {
+      Object.defineProperty(globalThis.window, 'innerWidth', { configurable: true, value: 768 });
+      const { http } = await open();
+      await loaded(http);
+
+      expect(splitter().getAttribute('aria-valuemin')).toBe('346');
+      expect(splitter().getAttribute('aria-valuenow')).toBe('346');
+      expect(splitter().getAttribute('aria-valuemax')).toBe('415');
+      expect(splitter().getAttribute('aria-valuetext')).toBe('Values 50 % wide');
+      press('ArrowLeft');
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('378');
+      press('Home');
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('346');
     });
 
     it('has no splitter in full screen, which shows the pages alone', async () => {
@@ -3932,29 +3956,37 @@ describe('InvoiceWindow', () => {
       expect(panel.className).toContain('flex-1');
     });
 
-    // All five, with their counts in German, fit the column; narrower, they scroll without a bar.
-    it('shows no scrollbar on the tabs, and keeps the one shown in view', async () => {
+    // All five, with their counts in German, fit the column in one line; narrower, as on a phone or
+    // zoomed in, they wrap: none is out of sight with nothing to say it is there.
+    it('wraps the tabs where they do not fit, rather than scrolling them', async () => {
       const { http } = await open();
       await loaded(http, positions());
 
       const list = window().querySelector<HTMLElement>('[role=tablist]')!;
-      expect(list.className).toContain('[scrollbar-width:none]');
-      expect(list.className).toContain('[&::-webkit-scrollbar]:hidden');
-      // Laid out as if the column were narrow: the history beyond its right edge.
-      const place = (element: HTMLElement, left: number, width: number) => {
-        Object.defineProperty(element, 'offsetLeft', { configurable: true, value: left });
-        Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
-      };
-      Object.defineProperty(list, 'clientWidth', { configurable: true, value: 300 });
-      place(tab('check'), 12, 100);
-      place(tab('history'), 400, 80);
-      tab('history').click();
-      await settle();
-      expect(list.scrollLeft).toBe(180);
+      expect(list.className).toContain('flex-wrap');
+      expect(list.className).not.toContain('overflow-x-auto');
+      expect(list.className).not.toContain('[scrollbar-width:none]');
+    });
 
-      tab('check').click();
-      await settle();
-      expect(list.scrollLeft).toBe(12);
+    it('says the doubts on the tabs in words, and the number of positions as it is', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+
+      for (const key of ['check', 'values']) {
+        const count = tab(key).querySelector('.font-mono')!;
+        // The mark and the bare number for the eye; to a screen reader, what the number counts.
+        const shown = count.querySelector('[aria-hidden=true]')!;
+        const said = count.querySelector('.sr-only')!;
+        expect(text(shown)).toMatch(/^◆ \d+$/);
+        expect(text(said)).toBe(`${text(shown).slice(2)} to check`);
+        expect(
+          Array.from(count.childNodes).filter(
+            (node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim(),
+          ),
+        ).toEqual([]);
+      }
+      expect(text(tab('positions'))).toBe('Positions 2');
+      expect(tab('positions').querySelector('[aria-hidden=true], .sr-only')).toBeNull();
     });
 
     it('shows that depreciation follows, on a tab of its own', async () => {
