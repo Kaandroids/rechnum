@@ -99,7 +99,10 @@ final class RequiredValues {
             if (gross(values) == null) {
                 missing.add("amounts.gross");
             }
-        } else if (!printed(values, "amounts.net") && !anyPrinted(values, "amounts\\.rates\\[\\d+]\\.net")) {
+        } else if (!printed(values, "amounts.net")
+                && !anyPrinted(values, "amounts\\.rates\\[\\d+]\\.net")
+                // Where no tax is charged, the one total printed is the Entgelt itself (§ 14 (4) Nr. 7 UStG).
+                && !(noTax && printed(values, "amounts.gross"))) {
             missing.add("amounts.net");
         }
         if (!noTax && !anyPrinted(values, "(amounts\\.rates|positions)\\[\\d+]\\.rate")) {
