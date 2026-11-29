@@ -63,11 +63,14 @@ export function positionsGroup(
     const kept = accountAt(invoice, index);
     // Once the assignment ended, a position it left without an account needs one as much as one it
     // found none for (ADR 0053): the same words.
-    const accountDoubts = kept
+    const accountCodes = kept
       ? kept.doubts
       : invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED'
         ? ['NO_ACCOUNT']
         : [];
+    const accountDoubts = accountCodes.flatMap((code) =>
+      label(code.startsWith('KEY_') ? 'bookingKey' : 'account', [code]),
+    );
     return {
       key: `position-${index}`,
       label: read.get(field('description'))?.printed ?? $localize`Position ${index + 1}:number:`,
@@ -83,10 +86,9 @@ export function positionsGroup(
       doubts: [
         ...POSITION_PARTS.flatMap((part) => label(part, read.get(field(part))?.doubts ?? [])),
         ...label('amount', madeAmount?.doubts ?? []),
-        ...accountDoubts.flatMap((code) =>
-          label(code.startsWith('KEY_') ? 'bookingKey' : 'account', [code]),
-        ),
+        ...accountDoubts,
       ],
+      accountDoubts,
       found: values.length > 0 && values.every((value) => !!value.place),
       derived: details(read, field, madeAmount ? ruleText(madeAmount, read) : null),
       places,
