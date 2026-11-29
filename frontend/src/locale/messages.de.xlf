@@ -6805,8 +6805,8 @@
     </unit>
     <unit id="7876339772967795866">
       <segment state="translated">
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ each.doubts }}"/> to check</source>
-        <target><ph id="0" equiv="INTERPOLATION" disp="{{ each.doubts }}"/> zu prüfen</target>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ each.count }}"/> to check</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ each.count }}"/> zu prüfen</target>
       </segment>
     </unit>
     <unit id="787798817533231355">

@@ -501,9 +501,15 @@ function positionNumber(row: ValueRow): number {
                   @if (each.count) {
                     <span class="font-mono text-xs" [class.text-attention-ink]="each.doubts">
                       @if (each.doubts) {
-                        <span aria-hidden="true" class="text-attention-mark">◆</span>
+                        <!-- The mark and its colour say doubts to the eye; to a screen reader, the
+                             words do, as on the sides and the cards. -->
+                        <span aria-hidden="true"
+                          ><span class="text-attention-mark">◆</span> {{ each.count }}</span
+                        >
+                        <span class="sr-only" i18n>{{ each.count }} to check</span>
+                      } @else {
+                        {{ each.count }}
                       }
-                      {{ each.count }}
                     </span>
                   }
                 </button>
