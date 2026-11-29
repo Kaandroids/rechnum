@@ -355,12 +355,13 @@ function positionNumber(row: ValueRow): number {
       </button>
     </div>
 
-    <!-- There from the start, so a failed download is read out. -->
-    <!-- Hidden while there is nothing to say: the interpolation's spaces keep it from being empty. -->
+    <!-- There from the start, so a failed download is read out: never hidden, as a live region
+         hidden while empty is not followed. Without text it has no border or padding, and so takes
+         no room. -->
     <p
       aria-live="polite"
-      class="border-b border-subtle px-5 py-2 text-sm text-danger-ink"
-      [class.hidden]="!downloadFailure()"
+      class="text-sm text-danger-ink"
+      [class]="downloadFailure() ? 'border-b border-subtle px-5 py-2' : ''"
     >
       {{ downloadFailure() }}
     </p>
