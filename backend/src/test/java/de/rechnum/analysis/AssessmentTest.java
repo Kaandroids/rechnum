@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.rechnum.analysis.Assessment.Thresholds;
 import de.rechnum.analysis.Normalisation.NotAsCallAGivesIt;
+import de.rechnum.invoice.Invoices.FieldDoubt;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -84,6 +86,41 @@ class AssessmentTest {
         assertThat(assessed.at("/document/kind/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
         assertThat(assessed.at("/document/severalDocuments/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
         assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
+    }
+
+    // A person continued the invoice despite its doubts (ADR 0061): those they confirmed no longer hold it, nor its
+    // average, which the same confidences make; one they did not confirm still does.
+    @Test
+    void confirmedDoubtsCountAsNoneAndOthersStill() {
+        var read = read(
+                100,
+                Map.of(
+                        "identity.invoiceNumber", new Value("RE-2026-11-4711", 40),
+                        "sender.name", new Value("Kaiser Bürobedarf GmbH", 50)));
+        var number = new FieldDoubt("identity.invoiceNumber", "LOW_CONFIDENCE");
+        var name = new FieldDoubt("sender.name", "LOW_CONFIDENCE");
+
+        var both = assess(read, places(read), Thresholds.DEFAULT, ARRIVED, Set.of(number, name));
+        var one = assess(read, places(read), Thresholds.DEFAULT, ARRIVED, Set.of(number));
+
+        assertThat(both.get("average").asInt()).isLessThan(Thresholds.DEFAULT.average());
+        assertThat(both.get("status").asString()).isEqualTo("ANALYSED");
+        // The doubts stay on the values, and the output names what it was judged by.
+        assertThat(both.at("/identity/invoiceNumber/doubts").toString()).isEqualTo("[\"LOW_CONFIDENCE\"]");
+        assertThat(both.get("confirmed").toString())
+                .isEqualTo("[{\"field\":\"identity.invoiceNumber\",\"doubt\":\"LOW_CONFIDENCE\"},"
+                        + "{\"field\":\"sender.name\",\"doubt\":\"LOW_CONFIDENCE\"}]");
+        assertThat(one.get("status").asString()).isEqualTo("ACTION_NEEDED");
+        // Of another field, a confirmation covers nothing.
+        assertThat(assess(
+                                read,
+                                places(read),
+                                Thresholds.DEFAULT,
+                                ARRIVED,
+                                Set.of(number, new FieldDoubt("sender.vatId", "LOW_CONFIDENCE")))
+                        .get("status")
+                        .asString())
+                .isEqualTo("ACTION_NEEDED");
     }
 
     @Test
@@ -263,8 +300,13 @@ class AssessmentTest {
 
     // Normalised by the step itself, as in a run.
     private JsonNode assess(ObjectNode read, JsonNode places, Thresholds thresholds, LocalDate arrivedOn) {
+        return assess(read, places, thresholds, arrivedOn, Set.of());
+    }
+
+    private JsonNode assess(
+            ObjectNode read, JsonNode places, Thresholds thresholds, LocalDate arrivedOn, Set<FieldDoubt> confirmed) {
         return json.valueToTree(Assessment.assess(
-                read, json.valueToTree(Normalisation.normalise(read)), places, null, thresholds, arrivedOn));
+                read, json.valueToTree(Normalisation.normalise(read)), places, null, thresholds, arrivedOn, confirmed));
     }
 
     /** Every printed value found, as on a document that carries text and holds them all. */
