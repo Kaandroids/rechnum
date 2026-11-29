@@ -6,7 +6,7 @@ How the positions of a recorded invoice get their accounts: the second pipeline 
 
 ```mermaid
 flowchart TD
-    judged([Invoice recorded, judged again with a person's corrections,<br/>continued despite its doubts, checked or its check taken back]) -->|the reading has doubts no one confirmed,<br/>or the invoice is checked| none([No run])
+    judged([Invoice recorded, judged again with a person's corrections,<br/>continued despite its doubts, checked or its check taken back]) -->|the reading has stopping doubts no one confirmed,<br/>or the invoice is checked| none([No run])
     judged -->|its last run had the same kind, positions,<br/>counterparty, tax case and place of its sender| none
     judged --> queued[Run queued<br/>in the invoice's transaction]
     queued --> step1
@@ -25,7 +25,7 @@ flowchart TD
     end
     step6 --> done([Run done<br/>each position still as it was taken gets its account<br/>and booking key, unless a person chose one for it as it stands,<br/>with the audit entry invoice.accounts_assigned])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
-    steps -.->|the document is put in the trash, the invoice gets a doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
+    steps -.->|the document is put in the trash, the invoice gets a stopping doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
     queued -.->|the same| cancelled
     cancelled -.->|the document is restored, the doubt cleared or confirmed, or for what changed: a new run| queued
     classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d
