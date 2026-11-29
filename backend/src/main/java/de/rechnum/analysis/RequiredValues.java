@@ -65,6 +65,8 @@ final class RequiredValues {
             .map(Enum::name)
             .collect(Collectors.toUnmodifiableSet());
 
+    private static final String TAX_CHARGED = "amounts\\.tax|(amounts\\.rates|positions)\\[\\d+]\\.(rate|tax)";
+
     private static final List<String> ADDRESS = List.of("name", "street", "postcode", "city");
     private static final List<String> ADDRESS_ABROAD = List.of("name", "street", "city");
 
@@ -117,8 +119,10 @@ final class RequiredValues {
         if (!small
                 && !printed(values, "amounts.net")
                 && !anyPrinted(values, "amounts\\.rates\\[\\d+]\\.net")
-                // Where no tax is charged, the one total printed is the Entgelt itself (§ 14 (4) Nr. 7 UStG).
-                && !(noTax && printed(values, "amounts.gross"))) {
+                // Where no tax is charged at all, the one total printed is the Entgelt itself (§ 14 (4) Nr. 7 UStG):
+                // not where a rate or a tax besides the note charges some, as on a taxed position next to an exempt
+                // one (ADR 0063).
+                && !(noTax && !taxCharged(values) && printed(values, "amounts.gross"))) {
             missing.add("amounts.net");
         }
         if (!noTax && !anyPrinted(values, "(amounts\\.rates|positions)\\[\\d+]\\.rate")) {
@@ -166,6 +170,16 @@ final class RequiredValues {
     @SuppressWarnings("unchecked")
     private static boolean readable(Map<String, Object> value) {
         return ((List<String>) value.get("doubts")).stream().noneMatch(UNREADABLE::contains);
+    }
+
+    // A rate or a tax amount printed, of the invoice, of a rate or of a position, that is not zero: one that cannot be
+    // read may charge some.
+    private static boolean taxCharged(Map<String, Map<String, Object>> values) {
+        return values.entrySet().stream()
+                .filter(entry -> entry.getKey().matches(TAX_CHARGED) && printed(values, entry.getKey()))
+                .anyMatch(entry -> !(entry.getValue().get("value") instanceof String amount)
+                        || !amount.matches("-?\\d+(\\.\\d+)?")
+                        || new BigDecimal(amount).signum() != 0);
     }
 
     private static void require(JsonNode read, String field, List<String> missing) {
