@@ -3084,6 +3084,11 @@
         <source>A tax number has 10, 11 or 13 digits; for example 37/123/45678.</source>
       </segment>
     </unit>
+    <unit id="4704031995349204615">
+      <segment>
+        <source>Values <ph id="0" equiv="share" disp="share"/> % wide</source>
+      </segment>
+    </unit>
     <unit id="4706110951231967751">
       <segment>
         <source>changed <ph id="0" equiv="field" disp="fieldName(fields[0], locale)"/> of the invoice <ph id="1" equiv="invoice" disp="SUBJECT"/>.</source>

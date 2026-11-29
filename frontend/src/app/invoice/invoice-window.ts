@@ -172,11 +172,14 @@ const WIDE = new Set([
 const HALF_WIDTH = 22;
 
 /**
- * The values column's width in pixels: at least what its five tabs need with their counts in German
- * ("Prüfen ◆ 3 · Angaben ◆ 3 · Positionen 12 · AfA · Verlauf"), by default a little more.
+ * The values column's width in pixels: at least what its five tabs need in one line with their
+ * counts in German ("Prüfen ◆ 3 · Angaben ◆ 3 · Positionen 12 · AfA · Verlauf"), by default a little
+ * more. In a narrow window neither takes more than half of it, so the document keeps its room and
+ * the splitter room to move: the tabs then wrap.
  */
 const COLUMN_MIN = 512;
 const COLUMN_DEFAULT = 544;
+const COLUMN_NARROW_SHARE = 0.5;
 /** At most this share of the window, so the document keeps its room. */
 const COLUMN_SHARE = 0.6;
 /** The window's share of the screen beside a phone's (its `md:w-[90vw]`). */
@@ -438,7 +441,8 @@ function positionNumber(row: ValueRow): number {
             i18n-aria-label
             aria-controls="invoice-values"
             [attr.aria-valuenow]="column()"
-            [attr.aria-valuemin]="columnMin"
+            [attr.aria-valuetext]="columnText()"
+            [attr.aria-valuemin]="columnMin()"
             [attr.aria-valuemax]="columnMax()"
             class="group relative hidden w-3 shrink-0 cursor-col-resize touch-none justify-center md:flex"
             [class]="insetOutline"
@@ -467,12 +471,13 @@ function positionNumber(row: ValueRow): number {
                  did (design canvas "Rechnung, Beträge, Positionen"). Above the panel, not in it: the
                  panel scrolls under the tabs, so its scrollbar starts below them. On a phone, where
                  the window scrolls as a whole, they stick to its top. The column is wide enough for
-                 all five; narrower, they scroll without a bar, the one shown kept in view. -->
+                 all five in one line; narrower, as on a phone or zoomed in, they wrap rather than
+                 scroll, so none is out of sight. -->
             <div
               role="tablist"
               aria-label="Parts of the invoice"
               i18n-aria-label
-              class="relative z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-subtle bg-surface px-3 [scrollbar-width:none] max-md:sticky max-md:top-0 [&::-webkit-scrollbar]:hidden"
+              class="relative z-10 flex shrink-0 flex-wrap gap-x-1 border-b border-subtle bg-surface px-3 max-md:sticky max-md:top-0"
             >
               @for (each of tabs(); track each.key) {
                 <button
@@ -1677,18 +1682,37 @@ export class InvoiceWindow {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  protected readonly columnMin = COLUMN_MIN;
-  /** The screen's width, for the most the values column may take. */
+  /** The screen's width, for the room the values column may take. */
   private readonly screen = signal(this.page.defaultView?.innerWidth ?? 0);
+  /** The window's width beside a phone, where the splitter is. */
+  private readonly windowWidth = computed(() => this.screen() * WINDOW_SHARE);
+  protected readonly columnMin = computed(() =>
+    Math.min(COLUMN_MIN, Math.round(this.windowWidth() * COLUMN_NARROW_SHARE)),
+  );
   protected readonly columnMax = computed(() =>
-    Math.max(COLUMN_MIN, Math.round(this.screen() * WINDOW_SHARE * COLUMN_SHARE)),
+    Math.max(this.columnMin(), Math.round(this.windowWidth() * COLUMN_SHARE)),
   );
-  /** The width a viewer gave the values column, kept for the next window. */
-  private readonly chosenColumn = signal(readColumn() ?? COLUMN_DEFAULT);
+  /** The width a viewer gave the values column, kept for the next window; null for none yet. */
+  private readonly chosenColumn = signal(readColumn());
   protected readonly column = computed(() =>
-    Math.min(this.columnMax(), Math.max(COLUMN_MIN, Math.round(this.chosenColumn()))),
+    Math.min(
+      this.columnMax(),
+      Math.max(
+        this.columnMin(),
+        Math.round(
+          this.chosenColumn() ?? Math.min(COLUMN_DEFAULT, this.windowWidth() * COLUMN_NARROW_SHARE),
+        ),
+      ),
+    ),
   );
+  /** "Values 40 % wide": the splitter's value in pixels says little, and grows to the left. */
+  protected readonly columnText = computed(() => {
+    const share = Math.round((this.column() / Math.max(1, this.windowWidth())) * 100);
+    return $localize`Values ${share}:share: % wide`;
+  });
   protected readonly resizing = signal(false);
+  /** Where the column ends on the right while the splitter is dragged, measured once as it starts. */
+  private columnEnd = 0;
 
   protected readonly regionOutline = FOCUS_OUTLINE_INSET;
   protected readonly insetOutline = FOCUS_OUTLINE_INSET;
@@ -2881,48 +2905,29 @@ export class InvoiceWindow {
     const measure = () => this.screen.set(view?.innerWidth ?? 0);
     view?.addEventListener('resize', measure);
     this.destroyRef.onDestroy(() => view?.removeEventListener('resize', measure));
-    // The tab shown stays in view where the tabs scroll, as when going to a value changes it. The
-    // list scrolls itself, not the window around it.
-    effect(() => {
-      const shown = this.tab();
-      afterNextRender(() => this.keepInView(shown), { injector: this.injector });
-    });
     void this.load();
     this.destroyRef.onDestroy(() => clearTimeout(this.focusTimer));
-  }
-
-  private keepInView(tab: Tab): void {
-    const shown = this.page.getElementById(`tab-${tab}`);
-    const list = shown?.parentElement;
-    if (!shown || !list) {
-      return;
-    }
-    const start = shown.offsetLeft;
-    const end = start + shown.offsetWidth;
-    if (start < list.scrollLeft) {
-      list.scrollLeft = start;
-    } else if (end > list.scrollLeft + list.clientWidth) {
-      list.scrollLeft = end - list.clientWidth;
-    }
   }
 
   protected startResize(event: PointerEvent): void {
     if (event.button !== 0) {
       return;
     }
+    const aside = this.page.getElementById('invoice-values');
+    if (!aside) {
+      return;
+    }
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    // Its right edge does not move while dragged: a layout read on every move would only cost.
+    this.columnEnd = aside.getBoundingClientRect().right;
     this.resizing.set(true);
   }
 
   /** The column reaches from the pointer to the window's right edge. */
   protected resize(event: PointerEvent): void {
-    if (!this.resizing()) {
-      return;
-    }
-    const aside = this.page.getElementById('invoice-values');
-    if (aside) {
-      this.chosenColumn.set(aside.getBoundingClientRect().right - event.clientX);
+    if (this.resizing()) {
+      this.chosenColumn.set(this.columnEnd - event.clientX);
     }
   }
 
@@ -2944,7 +2949,7 @@ export class InvoiceWindow {
         : event.key === 'ArrowRight'
           ? this.column() - COLUMN_STEP
           : event.key === 'Home'
-            ? COLUMN_MIN
+            ? this.columnMin()
             : event.key === 'End'
               ? this.columnMax()
               : null;
@@ -2952,7 +2957,7 @@ export class InvoiceWindow {
       return;
     }
     event.preventDefault();
-    this.chosenColumn.set(Math.min(this.columnMax(), Math.max(COLUMN_MIN, to)));
+    this.chosenColumn.set(Math.min(this.columnMax(), Math.max(this.columnMin(), to)));
     writeColumn(this.column());
   }
 
