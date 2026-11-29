@@ -1,25 +1,35 @@
 package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.rechnum.invoice.AccountDoubt;
 import de.rechnum.invoice.Doubts;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-// Every doubt the analysis names is placed as stopping or informing (ADR 0062): a new one fails here until it is.
+// Every doubt the analysis and the accounts name is placed as stopping or informing (ADR 0062): a new one fails here
+// until it is.
 class DoubtClassesTest {
 
     @Test
-    void everyDoubtTheAnalysisNamesIsPlaced() {
-        var named = Stream.of(Assessment.Doubt.values(), Normalised.Doubt.values(), AmountChecks.Failed.values())
+    void everyDoubtTheCodeNamesIsPlaced() {
+        var named = Stream.of(
+                        Assessment.Doubt.values(),
+                        Normalised.Doubt.values(),
+                        AmountChecks.Failed.values(),
+                        AccountDoubt.values())
                 .flatMap(Stream::of)
                 .map(Enum::name)
                 .toList();
 
-        // Throws for one placed in neither class.
-        assertThat(named).allSatisfy(Doubts::stops);
+        assertThat(named)
+                .allSatisfy(doubt -> assertThat(Doubts.STOPPING.contains(doubt) || Doubts.INFORMING.contains(doubt))
+                        .as(doubt + " is placed")
+                        .isTrue());
+        // And no class holds a doubt no code names any more.
+        assertThat(Stream.concat(Doubts.STOPPING.stream(), Doubts.INFORMING.stream()))
+                .allSatisfy(doubt -> assertThat(named).contains(doubt));
     }
 
     @Test
@@ -48,10 +58,9 @@ class DoubtClassesTest {
                         "NO_ACCOUNT");
     }
 
+    // A code stored before it was renamed: a person looks at the invoice rather than no one being able to open it.
     @Test
-    void aDoubtPlacedNowhereFailsVisibly() {
-        assertThatThrownBy(() -> Doubts.stops("SOMETHING_NEW"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("SOMETHING_NEW");
+    void aDoubtNoLongerKnownStops() {
+        assertThat(Doubts.stops("SOMETHING_NEW")).isTrue();
     }
 }

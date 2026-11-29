@@ -196,6 +196,16 @@ class PositionAccountChoiceTest {
         assertThat(check()).hasStatusOk();
     }
 
+    // A code stored before it was renamed still opens the invoice, and stops it in its detail and its list alike.
+    @Test
+    void anAccountsDoubtNoLongerKnownStops() {
+        doubtsOfTheFirstAccount("{LOW_CONFIDENCE,KEY_SINCE_RENAMED}");
+
+        assertThat(account(detail(), 0).get("stops").toString()).isEqualTo("[\"KEY_SINCE_RENAMED\"]");
+        assertThat(detail().get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
+    }
+
     private void doubtsOfTheFirstAccount(String doubts) {
         superuser
                 .sql("update invoice_position_accounts set doubts = ?::text[] where invoice_id = ? and place = 0")
