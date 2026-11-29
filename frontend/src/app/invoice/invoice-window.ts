@@ -75,6 +75,7 @@ import {
   changeNote,
   changeReason,
   editFields,
+  fieldName,
   reasonLabel,
   ValueGroup,
   valueGroups,
@@ -1855,35 +1856,11 @@ export class InvoiceWindow {
   );
 
   /**
-   * The values to check for their reading, which a person may confirm as printed (ADR 0061): not a
-   * position's account, which is chosen, not read.
+   * Whether the invoice may go on despite its doubts (ADR 0061): while its reading has doubts no one
+   * confirmed, which the backend names. Offered in the bar of the check, which only members who may
+   * edit documents have.
    */
-  protected readonly readingDoubts = computed(() =>
-    this.toCheck().filter(({ row }) => row.doubts.length > (row.accountDoubts?.length ?? 0)),
-  );
-  /**
-   * Whether the invoice may go on despite its doubts: it needs action for its reading alone. Offered
-   * in the bar of the check, which only members who may edit documents have.
-   */
-  protected readonly continuable = computed(
-    () => !this.checked() && this.status() === 'ACTION_NEEDED' && this.unconfirmed(),
-  );
-  /** Whether a doubt of the reading is open that no one confirmed yet: those confirmed need nothing. */
-  private readonly unconfirmed = computed(() => {
-    const invoice = this.invoice();
-    if (!invoice) {
-      return false;
-    }
-    const confirmed = new Set(
-      (invoice.continued?.doubts ?? []).map(({ field, doubt }) => `${field} ${doubt}`),
-    );
-    const read = new Map(invoice.values.map((value) => [value.field, value]));
-    return this.readingDoubts().some(({ row }) =>
-      row.fields.some((field) =>
-        (read.get(field)?.doubts ?? []).some((doubt) => !confirmed.has(`${field} ${doubt}`)),
-      ),
-    );
-  });
+  protected readonly continuable = computed(() => (this.invoice()?.openDoubts.length ?? 0) > 0);
   /** Who continued the invoice despite its doubts, when, and in what words. */
   protected readonly continuedNote = computed(() => {
     const continued = this.invoice()?.continued;
@@ -2468,7 +2445,8 @@ export class InvoiceWindow {
     }
     const opener = this.page.activeElement as HTMLElement | null;
     const data: ContinueDialogData = {
-      doubts: this.readingDoubts().map(({ group, row }) => `${group.label} · ${row.label}`),
+      // Exactly the doubts a continuation now confirms, each value named once.
+      doubts: [...new Set(invoice.openDoubts.map(({ field }) => fieldName(field, this.locale)))],
       send: async (note) => {
         try {
           const continued = await firstValueFrom(this.api.continueInvoice(invoice.id, { note }));

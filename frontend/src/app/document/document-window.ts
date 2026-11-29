@@ -1463,6 +1463,7 @@ export class DocumentWindow {
       computed: [],
       accountAssignment: 'NONE',
       accounts: [],
+      openDoubts: [],
       enteredByHand: true,
     };
     return valueGroups(empty, this.locale)
