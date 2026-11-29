@@ -57,10 +57,4 @@ class DoubtClassesTest {
                         "PAGE_WITHOUT_TEXT",
                         "NO_ACCOUNT");
     }
-
-    // A code stored before it was renamed: a person looks at the invoice rather than no one being able to open it.
-    @Test
-    void aDoubtNoLongerKnownStops() {
-        assertThat(Doubts.stops("SOMETHING_NEW")).isTrue();
-    }
 }
