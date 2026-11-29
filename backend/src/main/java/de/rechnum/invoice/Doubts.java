@@ -3,6 +3,8 @@ package de.rechnum.invoice;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,8 +20,8 @@ import org.slf4j.LoggerFactory;
  */
 public final class Doubts {
 
-    /** The doubts that stop an invoice; each is named by the code that finds it. */
-    public static final Set<String> STOPPING = Set.of(
+    // The doubts that stop an invoice; each is named by the code that finds it.
+    static final Set<String> STOPPING = Set.of(
             // A value § 14 (4) UStG requires, or § 33 UStDV for a small invoice, is not on the document (Assessment).
             "REQUIRED_MISSING",
             // A value that cannot be read as what it should be (Normalised.Doubt, Assessment.Doubt).
@@ -49,8 +51,8 @@ public final class Doubts {
             AccountDoubt.NO_ACCOUNT.name(),
             AccountDoubt.NOT_IN_CHART.name());
 
-    /** The doubts that are information only. */
-    public static final Set<String> INFORMING = Set.of(
+    // The doubts that are information only.
+    static final Set<String> INFORMING = Set.of(
             // Evidence that may be fine: the thresholds only mark (Assessment.Doubt, and AccountDoubt by the same
             // name).
             "LOW_CONFIDENCE",
@@ -79,6 +81,9 @@ public final class Doubts {
             AccountDoubt.KEY_RATE_ASSUMED.name(),
             AccountDoubt.KEY_DOES_NOT_FIT.name());
 
+    private static final Set<String> PLACED =
+            Stream.concat(STOPPING.stream(), INFORMING.stream()).collect(Collectors.toUnmodifiableSet());
+
     private static final Logger log = LoggerFactory.getLogger(Doubts.class);
 
     // Unknown codes already logged: every read of an invoice asks again, and once per code tells enough.
@@ -104,6 +109,14 @@ public final class Doubts {
             log.warn("A doubt placed neither as stopping nor as informing stops: {}", doubt);
         }
         return true;
+    }
+
+    /**
+     * Every doubt placed in either class: for the test that holds the codes the analysis and the accounts name to the
+     * classes, both ways, which lives where it sees them.
+     */
+    public static Set<String> placed() {
+        return PLACED;
     }
 
     /** Those of these doubts that stop the invoice, in their order. */
