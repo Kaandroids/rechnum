@@ -266,27 +266,65 @@ describe('InvoiceWindow', () => {
           each.getAttribute('aria-label') === label ||
           each.textContent?.replace(/\s+/g, ' ').trim() === label,
       )!;
-    // The values' buttons are on their tab: the window opens on what to check while any is open.
+    // The values' buttons are on their tab, on one of its sides: the window opens on what to check
+    // while any is open.
     const values = tab('values');
     if (!find() && values && values.getAttribute('aria-selected') !== 'true') {
       values.click();
       TestBed.inject(ApplicationRef).tick();
     }
+    const other = window().querySelector<HTMLButtonElement>('[id^="side-"][aria-pressed="false"]');
+    if (!find() && other) {
+      other.click();
+      TestBed.inject(ApplicationRef).tick();
+    }
     return find();
+  }
+
+  /** Opens the window's "⋯" menu and picks an item there. */
+  async function fromMenu(label: string): Promise<void> {
+    document.getElementById('invoice-menu')!.click();
+    await settle();
+    Array.from(document.querySelectorAll<HTMLButtonElement>('ui-menu [uimenuitem]'))
+      .find((each) => text(each) === label)!
+      .click();
+    await settle();
   }
 
   function tab(key: string): HTMLButtonElement {
     return document.getElementById(`tab-${key}`) as HTMLButtonElement;
   }
 
-  /** A group's head, on its tab: the window opens on what to check while any is open. */
-  function head(group: string): HTMLButtonElement {
+  /** Shows a group: the positions on their tab, the other groups on their side of the values. */
+  function show(group: string): void {
     const on = tab(group === 'positions' ? 'positions' : 'values');
-    if (on && on.getAttribute('aria-selected') !== 'true' && group !== 'positions') {
+    if (on && on.getAttribute('aria-selected') !== 'true') {
       on.click();
       TestBed.inject(ApplicationRef).tick();
     }
-    return document.getElementById(`head-${group}`) as HTMLButtonElement;
+    const side = document.getElementById(
+      `side-${['amounts', 'payment', 'tax'].includes(group) ? 'amounts' : 'invoice'}`,
+    );
+    if (group !== 'positions' && side && side.getAttribute('aria-pressed') !== 'true') {
+      side.click();
+      TestBed.inject(ApplicationRef).tick();
+    }
+  }
+
+  /** A group's card heading, on its tab and side. */
+  function head(group: string): HTMLElement {
+    show(group);
+    return document.getElementById(`head-${group}`)!;
+  }
+
+  /** A group's card, on its tab and side. */
+  function card(group: string): HTMLElement {
+    return head(group).closest('section')!;
+  }
+
+  /** A position's card, or their sum, opened and marked from its button. */
+  function line(key: string): HTMLButtonElement {
+    return document.querySelector<HTMLButtonElement>(`#value-${key} > button`)!;
   }
 
   /** A row's text: a value's button with what is said under it, or a position's line. */
@@ -295,9 +333,10 @@ describe('InvoiceWindow', () => {
     return text(element instanceof HTMLButtonElement ? element.parentElement! : element);
   }
 
-  // Call C's positions (#451, design canvas version 177): one line each, opened to what they charge for.
+  // Call C's positions (#451; design canvas "Rechnung, Beträge, Positionen", Positionen C): a card
+  // each, opened to what they charge for.
   describe('the positions', () => {
-    it('lists each position in one line with its amount, and their sum', async () => {
+    it('shows each position as a card with its amount, and their sum under them', async () => {
       const { http } = await open();
       await loaded(http, positions());
 
@@ -305,15 +344,43 @@ describe('InvoiceWindow', () => {
       await settle();
 
       // Only what is to check is marked; how sure the analysis was is in the opened position.
-      expect(row('position-0')).toBe('Kopierpapier A4, 80 g/m², 500 Blatt 42,90 €');
-      expect(row('position-1')).toContain(
-        'Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD €1,200.00',
+      expect(row('position-0')).toBe(
+        'Position 1 Kopierpapier A4, 80 g/m², 500 Blatt 42,90 € 10 Pak. × 4,29 € · 19 %',
       );
-      expect(row('positionsSum')).toBe('Sum of the positions €1,242.90 =');
-      // A long description stays on its line; opened, it is there in full.
-      expect(
-        document.querySelector('#value-position-1 button span.truncate')?.textContent?.trim(),
-      ).toBe('Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD');
+      expect(row('position-1')).toBe(
+        'Position 2 ◆ Please check Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD €1,200.00 1 × 1.200,00 €',
+      );
+      // Under the list, net as the positions are printed.
+      expect(row('positionsSum')).toBe('Net sum €1,242.90 =');
+      // The card's head over a line across it, the amount large beside the description.
+      const head = line('position-0').firstElementChild!;
+      expect(text(head)).toBe('Position 1');
+      expect(head.className).toContain('border-b');
+      expect(line('position-0').querySelector('.text-lg')?.textContent?.trim()).toBe('42,90 €');
+      // No second heading over them: the tab names them.
+      expect(text(window().querySelector('[role=tabpanel]')!)).not.toMatch(/^Positions/);
+      // A long description takes two lines at most; opened, it is there in full.
+      expect(line('position-1').querySelector('span.line-clamp-2')?.textContent?.trim()).toBe(
+        'Lenovo ThinkPad E14 Gen 6, 16 GB RAM, 512 GB SSD',
+      );
+    });
+
+    it('rings the position held in the colour of what is pointed at', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+      tab('positions').click();
+      await settle();
+
+      const card = document.getElementById('value-position-0')!;
+      expect(card.className).toContain('ring-subtle');
+      line('position-0').click();
+      await settle();
+
+      expect(card.className).toContain('ring-info-mark');
+      expect(card.className).toContain('ring-2');
+      expect(document.getElementById('value-position-1')!.className).not.toContain(
+        'ring-info-mark',
+      );
     });
 
     it('opens a position to what it charges for, and marks its line on the document', async () => {
@@ -366,7 +433,10 @@ describe('InvoiceWindow', () => {
       expect(text(tab('check'))).toBe('Check ◆ 3');
       tab('positions').click();
       await settle();
-      expect(text(head('positions'))).toContain('2 to check');
+      // Each marked where it stands: the position's card and their sum.
+      expect(text(line('position-1'))).toContain('Please check');
+      expect(text(line('position-0'))).not.toContain('Please check');
+      expect(text(line('positionsSum'))).toContain('Please check');
       document.querySelector<HTMLButtonElement>('#value-position-1 button')!.click();
       await settle();
 
@@ -594,8 +664,8 @@ describe('InvoiceWindow', () => {
         expect(part('description').value).toBe('Druckerpapier');
       });
 
-      // The buttons that opened it go with the rights: focus goes to the heading, not to nothing.
-      it('takes focus to the heading when the rights to change are gone meanwhile', async () => {
+      // The buttons that opened it go with the rights: focus goes to the tab, not to nothing.
+      it('takes focus to the tab when the rights to change are gone meanwhile', async () => {
         const { http } = await editor();
         await openLine(0);
         button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt').click();
@@ -617,7 +687,33 @@ describe('InvoiceWindow', () => {
         expect(text(window().querySelector('ui-toast')!)).toBe(
           'You may no longer change invoices in this organization.',
         );
-        expect(document.activeElement?.id).toBe('head-positions');
+        expect(document.activeElement?.id).toBe('tab-positions');
+      });
+
+      it('changes a position from its card, without opening it first', async () => {
+        await editor();
+
+        // The pencil in the card's head, as the groups of values have theirs.
+        const pencil = document.querySelector<HTMLButtonElement>(
+          '#value-position-0 > button[aria-label^="Edit position 1"]',
+        )!;
+        pencil.click();
+        await settle();
+
+        expect(text(dialog()!)).toContain('Change position 1');
+        expect(document.getElementById('details-position-0')).toBeNull();
+      });
+
+      it('changes a position from its details too', async () => {
+        await editor();
+        await openLine(0);
+
+        Array.from(document.getElementById('details-position-0')!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Edit')!
+          .click();
+        await settle();
+
+        expect(text(dialog()!)).toContain('Change position 1');
       });
 
       it('goes back to the button that opened it', async () => {
@@ -663,7 +759,7 @@ describe('InvoiceWindow', () => {
         });
 
         expect(row('position-0')).toBe(
-          'Kopierpapier A4, 80 g/m², 500 Blatt 42,90 € ✎ Changed by hand',
+          'Position 1 ✎ Changed by hand Kopierpapier A4, 80 g/m², 500 Blatt 42,90 € 10 Pak. × 4,29 € · 19 %',
         );
       });
 
@@ -707,7 +803,7 @@ describe('InvoiceWindow', () => {
           ],
         });
 
-        expect(text(document.getElementById('group-positions')!.parentElement!)).toContain(
+        expect(text(window().querySelector('[role=tabpanel]')!)).toContain(
           'The analysis read no positions.',
         );
         expect(document.getElementById('value-positionsSum')).toBeNull();
@@ -744,17 +840,17 @@ describe('InvoiceWindow', () => {
           ],
         });
 
-        expect(text(document.getElementById('group-positions')!.parentElement!)).toContain(
+        expect(text(window().querySelector('[role=tabpanel]')!)).toContain(
           'Changed by hand by Anna Neumann · without a reason',
         );
       });
     });
 
-    it('has no group of positions for an invoice read before call C', async () => {
+    it('has no tab of positions for an invoice read before call C', async () => {
       const { http } = await open();
       await loaded(http, amounts());
 
-      expect(head('positions')).toBeNull();
+      expect(tab('positions')).toBeNull();
     });
   });
 
@@ -763,31 +859,64 @@ describe('InvoiceWindow', () => {
     const { http } = await open();
     await loaded(http, amounts());
 
-    head('amounts').click();
+    show('amounts');
     await settle();
     expect(row('net')).toBe('Net total 1.242,90 €');
     expect(row('tax')).toBe('VAT 19 % 236,15 €');
-    expect(row('gross')).toContain('Gross total 1.546,97 €');
-    expect(row('gross')).toContain('◆ 98 % sure, please check');
-    expect(row('gross')).toContain('Net total and VAT do not add up to the gross total');
+    // The gross total large, its label beside it; its doubt in the strip at the card's bottom.
+    expect(row('gross')).toBe('Gross total 1.546,97 € ◆ 98 % sure, please check');
+    expect(text(card('amounts'))).toContain('Net total and VAT do not add up to the gross total');
 
-    head('payment').click();
-    await settle();
     expect(row('discountAmount')).toBe(
       // Said once: the mark has no words of its own.
       'Cash discount amount €30.94 = computed: 2 % of 1.546,97 €',
     );
     expect(row('method')).toContain('Transfer chosen from: Transfer');
 
-    head('tax').click();
-    await settle();
     expect(row('case')).toContain('Regular taxation, 19 %');
     expect(row('case')).toContain('because: VAT shown · sender in Germany.');
     expect(row('note')).toBe('Tax note — not on the document');
-    // Closed, the amounts said how many of their values to check.
-    head('amounts').click();
-    await settle();
+    // The card says how many of its values to check.
     expect(text(head('amounts'))).toBe('Amounts ◆ 1 1 to check');
+  });
+
+  // Design canvas "Rechnung, Beträge, Positionen": the amounts depend on each other, so their doubts
+  // are said once, under them, and the card stands out.
+  it('rings the amounts with doubts and says them in a strip at the bottom of the card', async () => {
+    const { http } = await open();
+    await loaded(http, amounts());
+
+    const amountsCard = card('amounts');
+    expect(amountsCard.className).toContain('ring-2');
+    expect(amountsCard.className).toContain('ring-attention-line');
+    const strip = document.getElementById('doubts-amounts')!;
+    expect(amountsCard.lastElementChild).toBe(strip);
+    expect(text(strip)).toBe(
+      '◆ Net total and VAT do not add up to the gross total: one of them is misread or miscalculated.',
+    );
+    // Said there, once: not under the value too, which points at it.
+    expect(text(document.getElementById('value-gross')!.parentElement!)).not.toContain(
+      'do not add up',
+    );
+    expect(document.getElementById('value-gross')!.getAttribute('aria-describedby')).toBe(
+      'doubts-amounts',
+    );
+    // A card without doubts has neither.
+    expect(card('payment').className).not.toContain('ring-2');
+    expect(card('payment').querySelector('[id^="doubts-"]')).toBeNull();
+  });
+
+  it('says no strip and no ring on the amounts without doubts', async () => {
+    const { http } = await open();
+    const invoice = amounts();
+    await loaded(http, {
+      ...invoice,
+      status: 'ANALYSED',
+      values: invoice.values.map((each) => ({ ...each, doubts: [] })),
+    });
+
+    expect(card('amounts').className).not.toContain('ring-2');
+    expect(document.getElementById('doubts-amounts')).toBeNull();
   });
 
   // ADR 0049: where it came from, only when a person entered it.
@@ -816,44 +945,153 @@ describe('InvoiceWindow', () => {
     expect(button('Download the original')).toBeDefined();
   });
 
-  // Only the document's group starts open; the others say how many of their values to check.
-  it('shows the values in groups, the first open and the others closed', async () => {
+  // Design canvas "Rechnung, Beträge, Positionen": the values on two sides, each group a card with its
+  // main value large under its head, the others two to a row.
+  it('shows the values of the invoice as cards, each with its main value large', async () => {
     const { http } = await open();
     await loaded(http);
 
-    const groups = Array.from(window().querySelectorAll('h4 button')).map(
-      (each) => `${text(each)} ${each.getAttribute('aria-expanded')}`,
-    );
-    expect(groups).toEqual([
-      'Document true',
-      'Identity false',
-      'Sender false',
-      'Recipient false',
-      'Amounts false',
-      'Payment false',
-      'Tax false',
-    ]);
-    expect(row('kind')).toBe('Kind Invoice');
-    expect(row('several')).toBe('One document in the file Yes');
-
-    button('Identity').click();
-    await settle();
+    expect(tab('values').getAttribute('aria-selected')).toBe('true');
+    // Nothing to check: the invoice's side.
+    expect(document.getElementById('side-invoice')!.getAttribute('aria-pressed')).toBe('true');
+    expect(text(document.getElementById('side-invoice')!)).toBe('Invoice');
+    expect(text(document.getElementById('side-amounts')!)).toBe('Amounts');
+    const cards = Array.from(window().querySelectorAll('section h4')).map((each) => text(each));
+    expect(cards).toEqual(['Document', 'Identity', 'Sender', 'Recipient']);
+    // No group folds away any more.
+    expect(window().querySelector('[role=tabpanel] [aria-expanded]')).toBeNull();
+    // The head over a line across the card, then the main value large, its label for screen readers.
+    const identity = card('identity');
+    expect(identity.firstElementChild!.className).toContain('border-b');
+    expect(identity.firstElementChild!.className).toContain('-mx-3.5');
     expect(row('invoiceNumber')).toBe('Invoice number RE-2026-11-4711');
+    const number = document.getElementById('value-invoiceNumber')!;
+    expect(number.querySelector('.text-lg')?.textContent?.trim()).toBe('RE-2026-11-4711');
+    expect(number.querySelector('.sr-only')?.textContent?.trim()).toBe('Invoice number');
+    expect(row('kind')).toBe('Kind Invoice');
+    expect(document.getElementById('value-kind')!.querySelector('.text-lg')).not.toBeNull();
+    expect(row('several')).toBe('One document in the file Yes');
+    expect(document.getElementById('value-senderName')!.querySelector('.text-lg')).not.toBeNull();
+    expect(
+      document.getElementById('value-recipientName')!.querySelector('.text-lg'),
+    ).not.toBeNull();
+
+    // The others under it, two to a row; a long one, or one with words under it, across the card.
     expect(row('servicePeriod')).toBe('Service period 02.11.2026 – 13.11.2026');
+    expect(document.getElementById('value-invoiceDate')!.parentElement!.className).not.toContain(
+      'col-span-2',
+    );
     expect(row('service')).toBe(
       'Service provided Nov 2, 2026 – Nov 13, 2026 derived: from the service period',
+    );
+    expect(document.getElementById('value-service')!.parentElement!.className).toContain(
+      'col-span-2',
     );
     // Not printed: shown as such, without a confidence or a mark.
     expect(row('deliveryDate')).toBe('Delivery date — not on the document');
     expect(document.getElementById('value-correctedInvoiceNumber')).toBeNull();
-
-    button('Sender').click();
-    await settle();
     expect(row('senderPlace')).toBe('Postcode and city 20095 Hamburg');
+    expect(document.getElementById('value-senderPlace')!.parentElement!.className).toContain(
+      'col-span-2',
+    );
+    // The amounts are on the other side.
+    expect(document.getElementById('value-gross')).toBeNull();
+  });
 
-    button('Identity').click();
+  it('gives a long value the whole width of its card', async () => {
+    const { http } = await open();
+    await loaded(
+      http,
+      withValues({ 'sender.vatId': 'DE811111113 (laut Handelsregister Hamburg)' }),
+    );
+
+    expect(document.getElementById('value-senderVatId')!.parentElement!.className).toContain(
+      'col-span-2',
+    );
+    expect(row('senderVatId')).toBe('VAT ID DE811111113 (laut Handelsregister Hamburg)');
+  });
+
+  it('switches to the amounts, the payment and the tax, and back', async () => {
+    const { http } = await open();
+    await loaded(http);
+
+    document.getElementById('side-amounts')!.click();
     await settle();
+
+    expect(document.getElementById('side-amounts')!.getAttribute('aria-pressed')).toBe('true');
+    expect(Array.from(window().querySelectorAll('section h4')).map((each) => text(each))).toEqual([
+      'Amounts',
+      'Payment',
+      'Tax',
+    ]);
     expect(document.getElementById('value-invoiceNumber')).toBeNull();
+    // The due date large with its label beside it, as a date says little alone.
+    expect(row('due')).toBe('Due on — not on the document');
+
+    document.getElementById('side-invoice')!.click();
+    await settle();
+    expect(document.getElementById('value-invoiceNumber')).not.toBeNull();
+  });
+
+  it('opens the values on the side with doubts, and counts them on the switch and the tab', async () => {
+    const { http } = await open();
+    await loaded(http, amounts());
+
+    expect(text(tab('values'))).toBe('Values ◆ 1');
+    tab('values').click();
+    await settle();
+
+    expect(document.getElementById('side-amounts')!.getAttribute('aria-pressed')).toBe('true');
+    expect(text(document.getElementById('side-amounts')!)).toBe('Amounts ◆ 1 1 to check');
+    expect(text(document.getElementById('side-invoice')!)).toBe('Invoice');
+    // In the ink of the tone on the side not shown; on the one shown it is white on ink.
+    document.getElementById('side-invoice')!.click();
+    await settle();
+    expect(
+      document.getElementById('side-amounts')!.querySelector('.text-attention-ink'),
+    ).not.toBeNull();
+  });
+
+  it('opens the values on the invoice side while both sides have doubts', async () => {
+    const { http } = await open();
+    const invoice = amounts();
+    await loaded(http, {
+      ...invoice,
+      values: invoice.values.map((each) =>
+        each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'] } : each,
+      ),
+    });
+
+    tab('values').click();
+    await settle();
+
+    expect(document.getElementById('side-invoice')!.getAttribute('aria-pressed')).toBe('true');
+    expect(text(document.getElementById('side-invoice')!)).toBe('Invoice ◆ 1 1 to check');
+    expect(text(tab('values'))).toBe('Values ◆ 2');
+  });
+
+  it('goes to a value to check on the other side, switching to it', async () => {
+    const { http } = await open();
+    const invoice = amounts();
+    await loaded(http, {
+      ...invoice,
+      values: invoice.values.map((each) =>
+        each.field === 'sender.vatId' ? { ...each, doubts: ['VAT_ID_CHECK_DIGIT'] } : each,
+      ),
+    });
+    tab('values').click();
+    await settle();
+    expect(document.getElementById('side-invoice')!.getAttribute('aria-pressed')).toBe('true');
+
+    tab('check').click();
+    await settle();
+    Array.from(window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'))
+      .find((each) => text(each).includes('Gross total'))!
+      .click();
+    await settle();
+
+    expect(document.getElementById('side-amounts')!.getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement?.id).toBe('value-gross');
   });
 
   it('says why each value is to be checked, and goes from one to the next', async () => {
@@ -881,14 +1119,12 @@ describe('InvoiceWindow', () => {
       '◆ Sender VAT ID The check digit of this VAT ID does not fit: please compare it with the document.',
     ]);
 
-    // One goes to the value on its tab, its group opened.
+    // One goes to the value on its tab and side.
     items[1].click();
     await settle();
     expect(tab('values').getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement?.id).toBe('value-senderVatId');
     expect(text(head('identity'))).toContain('1 to check');
-    head('identity').click();
-    await settle();
     expect(row('invoiceDate')).toBe(
       'Invoice date 16.11.2026 ◆ 62 % sure, please check The analysis is not sure enough here: your organization asks for at least 70 %. The invoice date is after the day the document arrived (Nov 18, 2026).',
     );
@@ -1020,13 +1256,16 @@ describe('InvoiceWindow', () => {
   it('downloads the file it shows without fetching it again', async () => {
     const { http } = await open();
     await loaded(http);
+    // Without a failure to say, its line takes no room under the head.
+    expect(window().querySelector('p[aria-live="polite"].text-danger-ink')!.className).toContain(
+      'hidden',
+    );
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
     try {
-      button('Download the original').click();
-      await settle();
+      await fromMenu('Download the original');
 
       http.expectNone(FILE);
       expect(click).toHaveBeenCalledOnce();
@@ -1052,14 +1291,12 @@ describe('InvoiceWindow', () => {
       .mockImplementation(() => undefined);
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
     try {
-      button('Download the original').click();
-      await settle();
+      await fromMenu('Download the original');
       http.expectOne(FILE).flush(new Blob(['%PDF-1.7']));
       await settle();
       expect(click).toHaveBeenCalledOnce();
 
-      button('Download the original').click();
-      await settle();
+      await fromMenu('Download the original');
       http.expectOne(FILE).flush(null, { status: 503, statusText: 'Service Unavailable' });
       await settle();
       await settle();
@@ -1097,6 +1334,167 @@ describe('InvoiceWindow', () => {
     expect(document.activeElement?.id).toBe('value-recipientName');
   });
 
+  // The bar under the pages went: the file and what is done with it as a whole are in the head's menu.
+  describe('the menu of the invoice', () => {
+    const DISCARD = '/api/organizations/current/documents/doc-1/discard';
+
+    function items(): string[] {
+      return Array.from(document.querySelectorAll('ui-menu [uimenuitem]')).map((each) =>
+        text(each),
+      );
+    }
+
+    function confirmDialog(): HTMLElement | null {
+      return document.querySelector('ui-confirm-dialog');
+    }
+
+    function answer(label: string) {
+      Array.from(confirmDialog()!.querySelectorAll('button'))
+        .find((each) => text(each) === label)!
+        .click();
+    }
+
+    it('names the file and offers the download, and the trash to members who may edit', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      const trigger = document.getElementById('invoice-menu')!;
+      expect(trigger.getAttribute('aria-label')).toBe('More on the invoice');
+      // Before the explanation of the marks and the close button.
+      expect(trigger.nextElementSibling?.tagName).toBe('UI-MENU');
+      expect(text(document.getElementById('invoice-menu-file')!)).toBe(
+        'RE-2026-11-4711_Kaiser_Buerobedarf.pdf',
+      );
+      expect(document.getElementById('invoice-menu-file')!.className).toContain('wrap-anywhere');
+      expect(document.querySelector('ui-menu')!.getAttribute('aria-label')).toBe(
+        'RE-2026-11-4711_Kaiser_Buerobedarf.pdf',
+      );
+      expect(items()).toEqual(['Download the original', 'Put in the trash with its document']);
+      expect(document.querySelector('ui-menu hr')).not.toBeNull();
+      // No bar under the pages any more.
+      expect(text(window().querySelector('section[aria-label=Document]')!)).not.toContain(
+        'RE-2026-11-4711_Kaiser_Buerobedarf.pdf',
+      );
+    });
+
+    it('offers no trash to a member who may only see', async () => {
+      const { http } = await open(SUMMARY, VIEWER);
+      await loaded(http);
+
+      expect(items()).toEqual(['Download the original']);
+      expect(document.querySelector('ui-menu hr')).toBeNull();
+    });
+
+    // ADR 0046: a checked invoice's document stays until the check is taken back.
+    it('offers no trash for a checked invoice', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(
+        http,
+        detail({
+          checked: { by: { firstName: 'Anna', lastName: 'Neumann' }, at: '2026-11-24T10:00:00Z' },
+        }),
+      );
+
+      expect(items()).toEqual(['Download the original']);
+    });
+
+    it('offers no trash in full screen', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      button('Full screen').click();
+      await settle();
+
+      expect(items()).toEqual(['Download the original']);
+    });
+
+    it('sends nothing when the trash is not confirmed', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      await fromMenu('Put in the trash with its document');
+      expect(text(confirmDialog()!)).toContain('Put the invoice and its document in the trash?');
+      expect(text(confirmDialog()!)).toContain(
+        'The document “RE-2026-11-4711_Kaiser_Buerobedarf.pdf” and the invoice read from it go to the trash. You can restore them there.',
+      );
+      // In the tone of what cannot be taken lightly.
+      expect(confirmDialog()!.querySelector('.bg-danger-surface')).not.toBeNull();
+      answer('Cancel');
+      await settle();
+
+      http.expectNone(DISCARD);
+      expect(window()).not.toBeNull();
+    });
+
+    it('puts the invoice in the trash with its document, closes, and says something changed', async () => {
+      const { http, ref } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+      const closed = new Promise((resolve) => ref.closed.subscribe(resolve));
+      const instance = ref.componentInstance!;
+
+      await fromMenu('Put in the trash with its document');
+      answer('Put in the trash');
+      await settle();
+      http
+        .expectOne({ url: DISCARD, method: 'POST' })
+        .flush({ id: 'doc-1', fileName: 'RE-2026-11-4711_Kaiser_Buerobedarf.pdf' });
+      await settle();
+
+      await expect(closed).resolves.toBeUndefined();
+      // The list that opened it reads again.
+      expect(instance.changed()).toBe(true);
+    });
+
+    it('says when the invoice was checked meanwhile, and stays open', async () => {
+      const { http, ref } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+      let closed = false;
+      ref.closed.subscribe(() => (closed = true));
+
+      await fromMenu('Put in the trash with its document');
+      answer('Put in the trash');
+      await settle();
+      http.expectOne(DISCARD).flush(null, { status: 409, statusText: 'Conflict' });
+      await settle();
+      await settle();
+      http.expectOne(INVOICE).flush(
+        detail({
+          checked: { by: { firstName: 'Anna', lastName: 'Neumann' }, at: '2026-11-29T10:00:00Z' },
+        }),
+      );
+      await settle();
+      await settle();
+
+      expect(closed).toBe(false);
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'Someone else marked the invoice as checked meanwhile, so it stays with its document.',
+      );
+      expect(items()).toEqual(['Download the original']);
+      expect(document.activeElement?.id).toBe('invoice-menu');
+    });
+
+    it('says when the trash fails otherwise, and stays open', async () => {
+      const { http, ref } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+      let closed = false;
+      ref.closed.subscribe(() => (closed = true));
+
+      await fromMenu('Put in the trash with its document');
+      answer('Put in the trash');
+      await settle();
+      http.expectOne(DISCARD).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+
+      expect(closed).toBe(false);
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'Something went wrong on our side. Please try again in a few minutes.',
+      );
+      expect(ref.componentInstance!.changed()).toBe(false);
+      http.expectNone(INVOICE);
+    });
+  });
+
   it('closes with its close button', async () => {
     const { http, ref } = await open();
     await loaded(http);
@@ -1118,9 +1516,9 @@ describe('InvoiceWindow', () => {
       .mockImplementation(() => undefined);
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
     try {
-      button('Download the original').click();
-      button('Download the original').click();
-      await settle();
+      await fromMenu('Download the original');
+      // Pressed again while it waits: no second request.
+      await fromMenu('Download the original');
       http.expectOne(FILE).flush(new Blob(['%PDF-1.7']));
       await settle();
       await settle();
@@ -1293,6 +1691,109 @@ describe('InvoiceWindow', () => {
       expect(row('position-1')).toContain('Please check');
     });
 
+    // Design canvas "Rechnung, Beträge, Positionen", Positionen C: the account at the card's bottom.
+    it('shows the account at the bottom of each card, and why it needs a look', async () => {
+      await shown();
+
+      const kept = document.getElementById('account-position-0')!;
+      expect(document.getElementById('value-position-0')!.lastElementChild).toBe(kept);
+      expect(text(kept)).toBe('Account 4930 Bürobedarf · Booking key 401');
+      expect(kept.className).toContain('bg-ground');
+      const doubtful = document.getElementById('account-position-1')!;
+      expect(text(doubtful)).toBe(
+        'Account 0420 Büroeinrichtung · Booking key 401 ◆ Account: The analysis is not sure enough here: your organization asks for at least 70 %.',
+      );
+      expect(doubtful.className).toContain('bg-attention-surface');
+    });
+
+    it('says in the card that its account waits for the doubts', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, accounted({ accountAssignment: 'WAITING', accounts: [] }));
+      opened.http.expectOne(CHART).flush({ chart: 'SKR03' });
+      await settle();
+      opened.http.expectOne(SKR03).flush(ACCOUNTS);
+      await settle();
+      tab('positions').click();
+      await settle();
+
+      const strip = document.getElementById('account-position-0')!;
+      expect(text(strip)).toBe('Account follows once the doubts are cleared');
+      expect(strip.className).toContain('bg-ground');
+    });
+
+    it('shows no account strip on an invoice whose positions get no accounts', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+      tab('positions').click();
+      await settle();
+
+      expect(document.getElementById('account-position-0')).toBeNull();
+      // Without accounts, nothing to filter by.
+      expect(document.getElementById('filter-unassigned')).toBeNull();
+    });
+
+    it('lists all positions or those without an account, with their counts', async () => {
+      const invoice = accounted();
+      await shown({ ...invoice, accounts: [invoice.accounts![0]] });
+
+      expect(text(document.getElementById('filter-all')!)).toBe('All 2');
+      expect(text(document.getElementById('filter-unassigned')!)).toBe('Without account 1');
+      expect(document.getElementById('filter-all')!.getAttribute('aria-pressed')).toBe('true');
+      expect(document.getElementById('value-position-0')).not.toBeNull();
+      expect(document.getElementById('value-positionsSum')).not.toBeNull();
+
+      document.getElementById('filter-unassigned')!.click();
+      await settle();
+
+      expect(document.getElementById('filter-unassigned')!.getAttribute('aria-pressed')).toBe(
+        'true',
+      );
+      expect(document.getElementById('value-position-0')).toBeNull();
+      expect(document.getElementById('value-position-1')).not.toBeNull();
+      // Their sum is of all of them: not under a part.
+      expect(document.getElementById('value-positionsSum')).toBeNull();
+      expect(document.getElementById('positions-empty')).toBeNull();
+
+      document.getElementById('filter-all')!.click();
+      await settle();
+      expect(document.getElementById('value-position-0')).not.toBeNull();
+    });
+
+    it('says when every position has an account', async () => {
+      const invoice = accounted();
+      await shown({
+        ...invoice,
+        accounts: [invoice.accounts![0], { ...invoice.accounts![1], doubts: [] }],
+      });
+
+      expect(text(document.getElementById('filter-unassigned')!)).toBe('Without account 0');
+      document.getElementById('filter-unassigned')!.click();
+      await settle();
+
+      expect(text(document.getElementById('positions-empty')!)).toBe(
+        'Every position has an account.',
+      );
+      expect(window().querySelector('[id^="value-position"]')).toBeNull();
+    });
+
+    it('goes to a position to check with every position listed', async () => {
+      await shown();
+      document.getElementById('filter-unassigned')!.click();
+      await settle();
+      expect(document.getElementById('value-position-1')).toBeNull();
+
+      tab('check').click();
+      await settle();
+      Array.from(window().querySelectorAll<HTMLButtonElement>('[role=tabpanel] li button'))
+        .find((each) => text(each).includes('Lenovo'))!
+        .click();
+      await settle();
+
+      expect(document.getElementById('filter-all')!.getAttribute('aria-pressed')).toBe('true');
+      expect(document.activeElement).toBe(line('position-1'));
+      expect(line('position-1').getAttribute('aria-expanded')).toBe('true');
+    });
+
     it('opens a position to its account, key and confidence, with the doubt said', async () => {
       await shown();
       await openLine(1);
@@ -1443,7 +1944,9 @@ describe('InvoiceWindow', () => {
       const invoice = accounted();
       await shown({ ...invoice, accounts: [invoice.accounts![0]] });
 
-      expect(row('position-1')).toContain('No account yet');
+      expect(text(document.getElementById('account-position-1')!)).toBe(
+        '◆ Account: No proposed account fits: please choose one.',
+      );
       expect(row('position-1')).toContain('Please check');
       await openLine(1);
       expect(text(document.getElementById('details-position-1')!)).toContain(
@@ -1485,6 +1988,9 @@ describe('InvoiceWindow', () => {
       await settle();
 
       expect(text()).toContain('The accounts are being chosen…');
+      expect(text(document.getElementById('account-position-0')!)).toBe(
+        'The account is being chosen…',
+      );
       expect(text(document.getElementById('check-block')!)).toBe(
         'The accounts are being chosen. The invoice can be checked once they are.',
       );
@@ -1564,10 +2070,10 @@ describe('InvoiceWindow', () => {
       await settle();
       tab('positions').click();
       await settle();
-      expect(text()).toContain('The accounts are chosen once the values to check are cleared.');
-      expect(text(document.getElementById('check-block')!)).toBe(
-        'The accounts are chosen once the values to check are cleared. Then the invoice can be checked.',
-      );
+      // Short and small at the bottom: what the doubts are is on the tab of what to check.
+      const block = document.getElementById('check-block')!;
+      expect(text(block)).toBe('Accounts follow once the doubts are cleared.');
+      expect(block.className).toContain('text-xs');
     });
 
     it('says when no accounts could be proposed', async () => {
@@ -1805,7 +2311,7 @@ describe('InvoiceWindow', () => {
     it('outlines the place of a value pointed at, and lets it go', async () => {
       const { http } = await open();
       await loaded(http);
-      button('Identity').click();
+      show('identity');
       await settle();
 
       valueRow('invoiceNumber').dispatchEvent(new MouseEvent('mouseenter'));
@@ -1821,23 +2327,35 @@ describe('InvoiceWindow', () => {
       const { http } = await open();
       await loaded(http);
 
-      button('Identity').dispatchEvent(new MouseEvent('mouseenter'));
+      const heading = head('identity').parentElement!;
+      heading.dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
       // Number, date, and the period's start and end; the service derived from the period is
       // drawn on the same places, not a second time.
       expect(marks().length).toBe(4);
+      heading.dispatchEvent(new MouseEvent('mouseleave'));
+      await settle();
+      expect(marks()).toEqual([]);
+    });
 
-      // The keyboard reaches the heading too.
-      button('Identity').dispatchEvent(new MouseEvent('mouseleave'));
-      button('Identity').dispatchEvent(new FocusEvent('focus'));
+    it('outlines every value of a group whose edit button is in focus', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      // The keyboard reaches the group through its pencil, as the form it opens numbers them all.
+      const edit = document.getElementById('edit-identity')!;
+      edit.dispatchEvent(new FocusEvent('focus'));
       await settle();
       expect(marks().length).toBe(4);
+      edit.dispatchEvent(new FocusEvent('blur'));
+      await settle();
+      expect(marks()).toEqual([]);
     });
 
     it('keeps the place of a value clicked, and lets it go on a second click', async () => {
       const { http } = await open();
       await loaded(http);
-      button('Identity').click();
+      show('identity');
       await settle();
 
       // A button that says whether it holds, so Enter and Space do as a click, and it is read out.
@@ -1858,7 +2376,7 @@ describe('InvoiceWindow', () => {
       Element.prototype.scrollIntoView = scroll;
       const { http } = await open();
       await loaded(http);
-      button('Identity').click();
+      show('identity');
       await settle();
 
       valueRow('invoiceNumber').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
@@ -1879,8 +2397,7 @@ describe('InvoiceWindow', () => {
     it('says why a value has no place to show, and marks nothing', async () => {
       const { http } = await open();
       await loaded(http);
-      button('Sender').click();
-      button('Recipient').click();
+      show('sender');
       await settle();
       valueRow('senderStreet').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       await settle();
@@ -1899,11 +2416,11 @@ describe('InvoiceWindow', () => {
     it('draws a place pointed at and held once, as held', async () => {
       const { http } = await open();
       await loaded(http);
-      button('Identity').click();
+      show('identity');
       await settle();
 
       valueRow('invoiceNumber').click();
-      button('Identity').dispatchEvent(new MouseEvent('mouseenter'));
+      head('identity').parentElement!.dispatchEvent(new MouseEvent('mouseenter'));
       await settle();
       expect(marks().length).toBe(4);
       expect(marks().filter((mark) => mark.top === 'calc(20% - 2px)')).toEqual([
@@ -1915,7 +2432,7 @@ describe('InvoiceWindow', () => {
     it('lets a tapped value go entirely on a second tap', async () => {
       const { http } = await open();
       await loaded(http);
-      button('Identity').click();
+      show('identity');
       await settle();
 
       valueRow('invoiceNumber').dispatchEvent(new MouseEvent('mouseenter'));
@@ -1930,7 +2447,7 @@ describe('InvoiceWindow', () => {
       Element.prototype.scrollIntoView = scroll;
       const { http } = await open();
       await loaded(http);
-      button('Identity').click();
+      show('identity');
       await settle();
 
       valueRow('invoiceNumber').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
@@ -1948,7 +2465,7 @@ describe('InvoiceWindow', () => {
       await settle();
       http.expectOne(FILE).flush(null, { status: 500, statusText: 'Server Error' });
       await settle();
-      button('Identity').click();
+      show('identity');
       await settle();
 
       valueRow('invoiceNumber').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
@@ -2121,7 +2638,7 @@ describe('InvoiceWindow', () => {
       await settle();
       // Back on the group's button, which the window stays on.
       expect(document.activeElement?.id).toBe('edit-identity');
-      button('Identity').click();
+      show('identity');
       await settle();
 
       expect(text()).toContain('Changed by hand by Anna Neumann · Reason: Wrongly read');
@@ -2175,7 +2692,7 @@ describe('InvoiceWindow', () => {
       await settle();
       http.expectNone(VALUES);
       expect(document.activeElement?.id).toBe('edit-identity');
-      button('Identity').click();
+      show('identity');
       await settle();
       expect(row('invoiceNumber')).toContain('RE-2026-11-4711');
     });
@@ -2237,15 +2754,19 @@ describe('InvoiceWindow', () => {
       );
     });
 
-    it('keeps the group open while it is edited, and leaves the edit with Esc, not the window', async () => {
+    it('keeps the side of the group while it is edited, and leaves the edit with Esc, not the window', async () => {
       const { ref } = await editor();
       button('Edit Sender').click();
       await settle();
 
-      expect(button('Sender').getAttribute('aria-expanded')).toBe('true');
-      button('Sender').click();
+      // The other side would take the form away, and its Save with it.
+      const amounts = document.getElementById('side-amounts')!;
+      expect(amounts.getAttribute('aria-disabled')).toBe('true');
+      expect(document.getElementById('side-invoice')!.getAttribute('aria-disabled')).toBeNull();
+      amounts.click();
       await settle();
-      expect(button('Sender').getAttribute('aria-expanded')).toBe('true');
+      expect(document.getElementById('side-invoice')!.getAttribute('aria-pressed')).toBe('true');
+      expect(window().querySelector('form#group-sender')).not.toBeNull();
       // A click beside the window does not lose what was typed.
       expect(ref.disableClose).toBe(true);
 
@@ -2329,7 +2850,7 @@ describe('InvoiceWindow', () => {
       await settle();
 
       expect(window().querySelector('form')).toBeNull();
-      expect(button('Edit Identity')).toBeUndefined();
+      expect(document.getElementById('edit-identity')).toBeNull();
       // On the group's heading: its Edit button went with the right.
       expect(document.activeElement?.id).toBe('head-identity');
     });
@@ -2615,8 +3136,8 @@ describe('InvoiceWindow', () => {
 
       expect(toast()).toBe('You may no longer check invoices in this organization.');
       expect(button('Mark as checked')).toBeUndefined();
-      // Not back on the page: the button in focus is gone.
-      expect(document.activeElement?.id).toBe('head-document');
+      // Not back on the page: the button in focus is gone, focus is on the tab shown.
+      expect(document.activeElement?.id).toBe('tab-values');
     });
 
     it("ends an edit that someone else's check made unsaveable, and says so", async () => {
@@ -2677,6 +3198,549 @@ describe('InvoiceWindow', () => {
   });
 
   // The right column's parts (design 4B): what to check, the values, the positions, what people did.
+  // 90 % of the screen wide, the values column as wide as a person drags it (product owner, 2026-11-29).
+  describe('the width of the window and its values', () => {
+    const KEY = 'rechnum.invoice-column-width';
+
+    function splitter(): HTMLElement {
+      return document.getElementById('column-splitter')!;
+    }
+
+    function column(): string {
+      return document.getElementById('invoice-values')!.style.getPropertyValue('--column');
+    }
+
+    function press(key: string) {
+      splitter().dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    }
+
+    beforeEach(() => {
+      localStorage.removeItem(KEY);
+      Object.defineProperty(globalThis.window, 'innerWidth', { configurable: true, value: 2000 });
+    });
+
+    afterEach(() => {
+      localStorage.removeItem(KEY);
+      Object.defineProperty(globalThis.window, 'innerWidth', { configurable: true, value: 1024 });
+    });
+
+    it('takes 90 % of the screen beside a phone, and keeps its gutter', async () => {
+      const { http } = await open();
+      await loaded(http);
+
+      expect(window().className).toContain('md:w-[90vw]');
+      expect(window().className).toContain('w-[calc(100vw-1.5rem)]');
+      expect(window().className).toContain('max-w-[calc(100vw-1.5rem)]');
+      expect(window().className).not.toContain('w-320');
+    });
+
+    it('has a splitter that says the width of the values, hidden on a phone', async () => {
+      const { http } = await open();
+      await loaded(http);
+
+      const bar = splitter();
+      expect(bar.getAttribute('role')).toBe('separator');
+      expect(bar.getAttribute('aria-orientation')).toBe('vertical');
+      expect(bar.getAttribute('aria-label')).toBe('Resize the values column');
+      expect(bar.getAttribute('aria-controls')).toBe('invoice-values');
+      expect(bar.tabIndex).toBe(0);
+      expect(bar.getAttribute('aria-valuenow')).toBe('544');
+      expect(bar.getAttribute('aria-valuemin')).toBe('512');
+      // 60 % of a window 90 % of the screen wide.
+      expect(bar.getAttribute('aria-valuemax')).toBe('1080');
+      expect(column()).toBe('544px');
+      expect(bar.className).toContain('hidden');
+      expect(bar.className).toContain('md:flex');
+      expect(document.getElementById('invoice-values')!.className).toContain('md:w-(--column)');
+    });
+
+    it('widens and narrows the values with the arrows, to its limits, and remembers it', async () => {
+      const { http } = await open();
+      await loaded(http);
+
+      press('ArrowLeft');
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('576');
+      expect(column()).toBe('576px');
+      expect(localStorage.getItem(KEY)).toBe('576');
+      press('ArrowRight');
+      press('ArrowRight');
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('512');
+      press('ArrowRight');
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('512');
+      press('End');
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('1080');
+      press('Home');
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('512');
+      // Other keys are the page's.
+      const other = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
+      splitter().dispatchEvent(other);
+      expect(other.defaultPrevented).toBe(false);
+    });
+
+    it('follows the pointer while dragged, and keeps the width once let go', async () => {
+      const { http } = await open();
+      await loaded(http);
+      vi.spyOn(document.getElementById('invoice-values')!, 'getBoundingClientRect').mockReturnValue(
+        { right: 1800 } as DOMRect,
+      );
+      const pointer = (type: string, clientX: number, button = 0) =>
+        splitter().dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, button }));
+
+      // Moved without being held: nothing.
+      pointer('pointermove', 1000);
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('544');
+      // Not with another button either.
+      pointer('pointerdown', 1200, 2);
+      pointer('pointermove', 1000);
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('544');
+
+      pointer('pointerdown', 1256);
+      pointer('pointermove', 1100);
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('700');
+      // Not past its limits.
+      pointer('pointermove', 1500);
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('512');
+      pointer('pointermove', 1000);
+      pointer('pointerup', 1000);
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('800');
+      expect(localStorage.getItem(KEY)).toBe('800');
+      pointer('pointermove', 1500);
+      await settle();
+      expect(splitter().getAttribute('aria-valuenow')).toBe('800');
+    });
+
+    it('opens with the width a viewer chose before', async () => {
+      localStorage.setItem(KEY, '700');
+      const { http } = await open();
+      await loaded(http);
+
+      expect(splitter().getAttribute('aria-valuenow')).toBe('700');
+    });
+
+    it('works without the browser storage', async () => {
+      const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      try {
+        const { http } = await open();
+        await loaded(http);
+        expect(splitter().getAttribute('aria-valuenow')).toBe('544');
+        press('ArrowLeft');
+        await settle();
+        expect(splitter().getAttribute('aria-valuenow')).toBe('576');
+      } finally {
+        read.mockRestore();
+        write.mockRestore();
+      }
+    });
+
+    it('narrows the most the values may take with the screen', async () => {
+      const { http } = await open();
+      await loaded(http);
+
+      Object.defineProperty(globalThis.window, 'innerWidth', { configurable: true, value: 1200 });
+      globalThis.window.dispatchEvent(new Event('resize'));
+      await settle();
+
+      expect(splitter().getAttribute('aria-valuemax')).toBe('648');
+    });
+
+    it('has no splitter in full screen, which shows the pages alone', async () => {
+      const { http } = await open();
+      await loaded(http);
+
+      button('Full screen').click();
+      await settle();
+
+      expect(document.getElementById('column-splitter')).toBeNull();
+    });
+  });
+
+  // ADR 0061, design canvas "Trotzdem fortsetzen", option B: a person confirms once for the invoice
+  // that its open reading doubts stand so on the document.
+  describe('continuing despite doubts', () => {
+    const CONTINUE = `${INVOICE}/continue`;
+    const BY = { firstName: 'Anna', lastName: 'Neumann' };
+
+    function continueButton(): HTMLButtonElement | null {
+      return document.getElementById('continue') as HTMLButtonElement | null;
+    }
+
+    function dialog(): HTMLElement | null {
+      return document.querySelector('app-continue-dialog');
+    }
+
+    function box(): HTMLInputElement {
+      return dialog()!.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    }
+
+    async function tickBox() {
+      box().checked = true;
+      box().dispatchEvent(new Event('change'));
+      await settle();
+    }
+
+    function note(): HTMLTextAreaElement {
+      return dialog()!.querySelector<HTMLTextAreaElement>('[data-field="note"]')!;
+    }
+
+    function submit(): HTMLButtonElement {
+      return dialog()!.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    }
+
+    /** The invoice with call B's wrong sum, continued despite it: to check, the doubt still marked. */
+    function continued(details: Partial<NonNullable<InvoiceDetail['continued']>> = {}) {
+      return {
+        ...amounts(),
+        status: 'ANALYSED' as const,
+        continued: {
+          by: BY,
+          at: '2026-11-29T10:14:00Z',
+          note: 'Rechnungssteller hat sich verrechnet, Gutschrift angefragt',
+          doubts: [{ field: 'amounts.gross', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' }],
+          ...details,
+        },
+      };
+    }
+
+    async function asking() {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, amounts());
+      continueButton()!.focus();
+      continueButton()!.click();
+      await settle();
+      return opened;
+    }
+
+    it('offers to continue an invoice that needs action for its reading, to members who may edit', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, amounts());
+
+      expect(text(continueButton()!)).toBe('Continue anyway');
+      expect(continueButton()!.getAttribute('aria-haspopup')).toBe('dialog');
+      // Before the check, which then needs no margin of its own.
+      expect(continueButton()!.nextElementSibling?.id).toBe('check');
+      expect(document.getElementById('check')!.className).not.toContain('ml-auto');
+    });
+
+    // Needing action for an account afterwards is no reason to continue again: the reading is confirmed.
+    it('offers no continuing again once every doubt of the reading is confirmed, and again for a new one', async () => {
+      const invoice = amounts();
+      const all = invoice.values.flatMap((value) =>
+        value.doubts.map((doubt) => ({ field: value.field, doubt })),
+      );
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, { ...continued({ doubts: all }), status: 'ACTION_NEEDED' });
+      expect(continueButton()).toBeNull();
+      TestBed.resetTestingModule();
+
+      const again = await open(SUMMARY, ACCOUNTANT);
+      await loaded(again.http, {
+        ...continued({ doubts: all.slice(1) }),
+        status: 'ACTION_NEEDED',
+      });
+      expect(continueButton()).not.toBeNull();
+    });
+
+    it('offers no continuing to a member who may only see', async () => {
+      const { http } = await open(SUMMARY, VIEWER);
+      await loaded(http, amounts());
+
+      expect(continueButton()).toBeNull();
+    });
+
+    it('offers no continuing on a checked invoice, nor on one with nothing to check', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, {
+        ...amounts(),
+        checked: { by: BY, at: '2026-11-24T10:00:00Z' },
+      });
+      expect(continueButton()).toBeNull();
+      TestBed.resetTestingModule();
+
+      const again = await open(SUMMARY, ACCOUNTANT);
+      await loaded(again.http, detail());
+      expect(continueButton()).toBeNull();
+      expect(document.getElementById('check')!.className).toContain('ml-auto');
+    });
+
+    // A position's account is chosen, not read: its doubt is cleared by choosing one.
+    it('offers no continuing when only accounts need a look', async () => {
+      const invoice = positions();
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, {
+        ...invoice,
+        status: 'ACTION_NEEDED',
+        values: invoice.values.map((each) => ({ ...each, doubts: [] })),
+        accountAssignment: 'DONE',
+        accounts: [
+          {
+            place: 0,
+            account: '4930',
+            bookingKey: '401',
+            confidence: 50,
+            reason: '',
+            candidates: [],
+            doubts: ['LOW_CONFIDENCE'],
+            chosenByPerson: false,
+          },
+          {
+            place: 1,
+            account: '4930',
+            bookingKey: '401',
+            confidence: 50,
+            reason: '',
+            candidates: [],
+            doubts: ['KEY_DOES_NOT_FIT'],
+            chosenByPerson: false,
+          },
+        ],
+      });
+      http.expectOne('/api/organizations/current/settings/chart').flush({ chart: 'SKR03' });
+      await settle();
+      http.expectOne('/api/organizations/current/charts/standards/SKR03/accounts').flush([]);
+      await settle();
+
+      expect(text(tab('check'))).toContain('◆');
+      expect(continueButton()).toBeNull();
+    });
+
+    it('asks first, listing the open doubts by their value, with the box to tick and a note', async () => {
+      const { http } = await asking();
+
+      expect(text(dialog()!.querySelector('h2')!)).toBe('Continue anyway?');
+      expect(text(dialog()!)).toContain(
+        'These doubts stay open. The accounts are sought all the same, and the invoice can be checked afterwards.',
+      );
+      expect(
+        Array.from(dialog()!.querySelectorAll('#continue-dialog-doubts li')).map((each) =>
+          text(each),
+        ),
+      ).toEqual(['◆ Amounts · Gross total']);
+      expect(text(box().parentElement!)).toBe(
+        'I compared these values with the document. They stand so on the document.',
+      );
+      expect(note().getAttribute('placeholder')).toBe(
+        'Such as: the sender miscalculated, credit note requested',
+      );
+      expect(note().getAttribute('maxlength')).toBe('500');
+      expect(text(dialog()!)).toContain('Note (optional)');
+      // Focus starts on the box; the action looks disabled until it is ticked.
+      expect(document.activeElement).toBe(box());
+      expect(submit().getAttribute('aria-disabled')).toBe('true');
+      http.expectNone(CONTINUE);
+    });
+
+    it('says why at the box when continued without ticking it, and sends nothing', async () => {
+      const { http } = await asking();
+      note().focus();
+
+      submit().click();
+      await settle();
+
+      const error = document.getElementById('continue-dialog-box-error')!;
+      expect(text(error)).toBe('Please confirm that you compared the values with the document.');
+      expect(box().getAttribute('aria-invalid')).toBe('true');
+      expect(box().getAttribute('aria-describedby')).toBe('continue-dialog-box-error');
+      expect(document.activeElement).toBe(box());
+      http.expectNone(CONTINUE);
+
+      await tickBox();
+      expect(document.getElementById('continue-dialog-box-error')).toBeNull();
+      expect(submit().getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('counts the note near its limit', async () => {
+      await asking();
+
+      note().value = 'a'.repeat(399);
+      note().dispatchEvent(new Event('input'));
+      await settle();
+      expect(text(dialog()!)).not.toContain('of 500 characters');
+
+      note().value = 'a'.repeat(420);
+      note().dispatchEvent(new Event('input'));
+      await settle();
+      expect(text(dialog()!)).toContain('420 of 500 characters');
+    });
+
+    it('continues with the note, shows the invoice as it comes back and says so', async () => {
+      const { http } = await asking();
+      await tickBox();
+      note().value = '  Rechnungssteller hat sich verrechnet, Gutschrift angefragt  ';
+      note().dispatchEvent(new Event('input'));
+      await settle();
+
+      submit().click();
+      await settle();
+      // Busy while it is sent: a second press sends nothing more.
+      expect(submit().getAttribute('aria-disabled')).toBe('true');
+      submit().click();
+      await settle();
+      const request = http.expectOne({ url: CONTINUE, method: 'POST' });
+      expect(request.request.body).toEqual({
+        note: 'Rechnungssteller hat sich verrechnet, Gutschrift angefragt',
+      });
+      request.flush(continued());
+      await settle();
+      await settle();
+
+      expect(dialog()).toBeNull();
+      expect(text(window().querySelector('p[role=status].sr-only')!)).toBe(
+        'Continued. The accounts are being sought.',
+      );
+      // To check now: nothing more to continue; focus where the button was, on the check.
+      expect(continueButton()).toBeNull();
+      expect(document.activeElement?.id).toBe('check');
+      expect(text(window())).toContain('To check');
+    });
+
+    it('sends no note when none is given', async () => {
+      const { http } = await asking();
+      await tickBox();
+
+      submit().click();
+      await settle();
+
+      expect(http.expectOne(CONTINUE).request.body).toEqual({ note: null });
+    });
+
+    it('says when the invoice has no doubts to confirm any more, and shows it as it now is', async () => {
+      const { http } = await asking();
+      await tickBox();
+      submit().click();
+      await settle();
+
+      http.expectOne(CONTINUE).flush(null, { status: 422, statusText: 'Unprocessable' });
+      await settle();
+      http.expectOne(INVOICE).flush(detail());
+      await settle();
+      await settle();
+
+      expect(text(dialog()!.querySelector('ui-alert')!)).toBe(
+        'The invoice has no doubts any more that need confirming.',
+      );
+      expect(continueButton()).toBeNull();
+    });
+
+    it('says when the invoice was checked meanwhile, and shows it as it now is', async () => {
+      const { http } = await asking();
+      await tickBox();
+      submit().click();
+      await settle();
+
+      http.expectOne(CONTINUE).flush(null, { status: 409, statusText: 'Conflict' });
+      await settle();
+      http
+        .expectOne(INVOICE)
+        .flush({ ...amounts(), checked: { by: BY, at: '2026-11-29T10:00:00Z' } });
+      await settle();
+      await settle();
+
+      expect(text(dialog()!.querySelector('ui-alert')!)).toBe(
+        'The invoice has been checked meanwhile.',
+      );
+      expect(continueButton()).toBeNull();
+      // Closed, focus goes where the button that opened it was: it is gone.
+      dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+      await settle();
+      await settle();
+      expect(document.activeElement?.id).toBe('check');
+    });
+
+    it('says when continuing fails otherwise, and keeps the dialog to try again', async () => {
+      const { http } = await asking();
+      await tickBox();
+      submit().click();
+      await settle();
+
+      http.expectOne(CONTINUE).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      await settle();
+
+      expect(text(dialog()!.querySelector('ui-alert')!)).toBe(
+        'Something went wrong on our side. Please try again in a few minutes.',
+      );
+      expect(box().checked).toBe(true);
+      expect(submit().getAttribute('aria-disabled')).toBeNull();
+      http.expectNone(INVOICE);
+    });
+
+    it('sends nothing when cancelled, and goes back to the button', async () => {
+      const { http } = await asking();
+
+      Array.from(dialog()!.querySelectorAll('button'))
+        .find((each) => text(each) === 'Cancel')!
+        .click();
+      await settle();
+      await settle();
+
+      expect(dialog()).toBeNull();
+      http.expectNone(CONTINUE);
+      expect(document.activeElement).toBe(continueButton());
+    });
+
+    it('says above the doubts who continued despite them, when, and the note', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, continued());
+      tab('check').click();
+      await settle();
+
+      const banner = document.getElementById('continued')!;
+      // In the time zone the app shows times in.
+      expect(text(banner)).toMatch(
+        /^Continued despite 1 doubt by Anna Neumann on Nov 29, 2026, \d{1,2}:14 [AP]M “Rechnungssteller hat sich verrechnet, Gutschrift angefragt”$/,
+      );
+      expect(banner.className).toContain('bg-info-surface');
+      // Above the doubts, which keep their marks.
+      expect(banner.nextElementSibling?.tagName).toBe('UL');
+      expect(text(banner.nextElementSibling!)).toContain('◆ Amounts Gross total');
+    });
+
+    it('says it without a note, with the count of several doubts, and a deleted account as such', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(
+        http,
+        continued({
+          note: null,
+          by: undefined as unknown as NonNullable<InvoiceDetail['continued']>['by'],
+          doubts: [
+            { field: 'amounts.gross', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' },
+            { field: 'amounts.net', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' },
+          ],
+        }),
+      );
+      tab('check').click();
+      await settle();
+
+      expect(text(document.getElementById('continued')!)).toMatch(
+        /^Continued despite 2 doubts by a deleted account on Nov 29, 2026, \d{1,2}:14 [AP]M$/,
+      );
+    });
+
+    it('says nothing of continuing on an invoice no one continued', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http, amounts());
+
+      expect(document.getElementById('continued')).toBeNull();
+    });
+  });
+
   describe('the tabs', () => {
     it('opens on the values when nothing is to check, and moves between the tabs with the arrows', async () => {
       const { http } = await open();
@@ -2685,7 +3749,7 @@ describe('InvoiceWindow', () => {
       await loaded(http, invoice);
 
       expect(Array.from(window().querySelectorAll('[role=tab]')).map((each) => text(each))).toEqual(
-        ['Check', 'Values', 'Positions 2', 'History'],
+        ['Check', 'Values', 'Positions 2', 'Depreciation', 'History'],
       );
       expect(tab('values').getAttribute('aria-selected')).toBe('true');
       expect(tab('values').tabIndex).toBe(0);
@@ -2693,7 +3757,7 @@ describe('InvoiceWindow', () => {
       expect(window().querySelector('[role=tabpanel]')!.getAttribute('aria-labelledby')).toBe(
         'tab-values',
       );
-      expect(head('positions')).toBeNull();
+      expect(document.getElementById('value-position-0')).toBeNull();
 
       tab('values').dispatchEvent(
         new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
@@ -2701,9 +3765,14 @@ describe('InvoiceWindow', () => {
       await settle();
       expect(tab('positions').getAttribute('aria-selected')).toBe('true');
       expect(document.activeElement?.id).toBe('tab-positions');
-      // The positions are the tab's whole content: open on it.
-      expect(head('positions').getAttribute('aria-expanded')).toBe('true');
+      // The positions are the tab's whole content.
+      expect(document.getElementById('value-position-0')).not.toBeNull();
       expect(document.getElementById('head-identity')).toBeNull();
+      tab('positions').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      await settle();
+      expect(document.activeElement?.id).toBe('tab-afa');
 
       tab('positions').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
       await settle();
@@ -2725,6 +3794,68 @@ describe('InvoiceWindow', () => {
       await settle();
       expect(other.defaultPrevented).toBe(false);
       expect(tab('check').getAttribute('aria-selected')).toBe('true');
+    });
+
+    // The panel scrolls under the tabs: its scrollbar starts below them, and they stay in view.
+    it('keeps the tabs above the part that scrolls', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+
+      const list = window().querySelector('[role=tablist]')!;
+      const panel = window().querySelector('[role=tabpanel]')!;
+      expect(panel.className).toContain('md:overflow-y-auto');
+      expect(panel.contains(list)).toBe(false);
+      // On wide screens the panel scrolls; on a phone the window scrolls as a whole.
+      expect(list.closest('.md\\:overflow-y-auto')).toBeNull();
+      expect(panel.matches('.md\\:overflow-y-auto')).toBe(true);
+      // Its own row of the column, which does not shrink; the panel takes the rest.
+      expect(list.parentElement).toBe(panel.parentElement);
+      expect(list.className).toContain('shrink-0');
+      expect(list.className).not.toContain('-top-5');
+      expect(panel.className).toContain('flex-1');
+    });
+
+    // All five, with their counts in German, fit the column; narrower, they scroll without a bar.
+    it('shows no scrollbar on the tabs, and keeps the one shown in view', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+
+      const list = window().querySelector<HTMLElement>('[role=tablist]')!;
+      expect(list.className).toContain('[scrollbar-width:none]');
+      expect(list.className).toContain('[&::-webkit-scrollbar]:hidden');
+      // Laid out as if the column were narrow: the history beyond its right edge.
+      const place = (element: HTMLElement, left: number, width: number) => {
+        Object.defineProperty(element, 'offsetLeft', { configurable: true, value: left });
+        Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+      };
+      Object.defineProperty(list, 'clientWidth', { configurable: true, value: 300 });
+      place(tab('check'), 12, 100);
+      place(tab('history'), 400, 80);
+      tab('history').click();
+      await settle();
+      expect(list.scrollLeft).toBe(180);
+
+      tab('check').click();
+      await settle();
+      expect(list.scrollLeft).toBe(12);
+    });
+
+    it('shows that depreciation follows, on a tab of its own', async () => {
+      const { http } = await open();
+      await loaded(http, positions());
+
+      tab('afa').click();
+      await settle();
+
+      expect(tab('afa').getAttribute('aria-selected')).toBe('true');
+      const empty = document.getElementById('afa-empty')!;
+      expect(text(empty)).toBe(
+        'Depreciation follows The positions written off over several years will show here, with their useful life.',
+      );
+      // A neutral picture, no colour of a tone.
+      expect(empty.querySelector('ui-icon')).not.toBeNull();
+      expect(empty.innerHTML).not.toMatch(/attention|danger|success|info-/);
+      expect(window().querySelector('[role=tabpanel]')!.id).toBe('panel-afa');
     });
 
     it('says there is nothing to check, or that the invoice is checked', async () => {

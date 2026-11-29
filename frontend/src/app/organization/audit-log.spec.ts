@@ -372,6 +372,32 @@ describe('AuditLog', () => {
       expect(text(fixture)).not.toContain('Someone without an account');
     });
 
+    // ADR 0061: continued despite doubts, set apart as a withdrawn check is.
+    it('says an invoice was continued despite its doubts, set apart', async () => {
+      const { fixture, http } = await render();
+      list(http).flush({
+        entries: [
+          entry(2, '2026-11-28T13:20:00Z', 'invoice.continued', {
+            about: KAISER,
+            newValue: {
+              confirmed: [{ field: 'amounts.gross', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' }],
+              noteHash: 'c'.repeat(64),
+            },
+          }),
+          entry(1, '2026-11-28T13:15:00Z', 'invoice.checked', { about: KAISER }),
+        ],
+        next: null,
+      });
+      await settle(fixture);
+
+      expect(entries(fixture)[0]).toBe(
+        '1:20 PM | AN | Anna Neumann continued the invoice Kaiser Bürobedarf GmbH · RE-2026-11-4711 despite 1 doubt. · Owner · no. 2',
+      );
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('#entry-2')!.className).toContain('shadow-');
+      expect(element.querySelector('#entry-1')!.className).not.toContain('shadow-');
+    });
+
     it('shows documents one person uploaded together as one line, entry by entry on request', async () => {
       const { fixture, http } = await render();
       const upload = (position: number, name: string) =>
