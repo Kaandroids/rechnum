@@ -207,6 +207,30 @@ describe('Invoices', () => {
     await settle(fixture);
   });
 
+  // Its row, where focus comes back from the window, goes with the list read again (review of #505).
+  it('keeps focus on the list when the invoice went to the trash from its window', async () => {
+    const { fixture, http } = await render();
+    http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [invoice('inv-1')] });
+    await settle(fixture);
+    const row = fixture.nativeElement.querySelector('#invoice-inv-1 button') as HTMLButtonElement;
+    row.focus();
+    row.click();
+    await settle(fixture);
+    http.expectOne(`${LIST}/inv-1`).flush(null, { status: 404, statusText: 'Not Found' });
+    await settle(fixture);
+    // As the window leaves it once the trash took the invoice with its document.
+    const opened = TestBed.inject(Dialog).openDialogs[0];
+    (opened.componentInstance as InvoiceWindow).changed.set(true);
+    opened.close({ discarded: { id: 'doc-1', fileName: 'RE-2026-11-4711.pdf' } });
+    await settle(fixture);
+    http.expectOne(SEARCH_COUNTS).flush(COUNTED);
+    list(http).flush({ invoices: [] });
+    await settle(fixture);
+
+    expect(globalThis.document.activeElement?.id).toBe('invoices');
+  });
+
   it('shows the invoices that need action in their own view', async () => {
     const { fixture, http } = await render();
     http.expectOne(SEARCH_COUNTS).flush(COUNTED);

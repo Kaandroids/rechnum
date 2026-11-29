@@ -1348,6 +1348,11 @@ describe('InvoiceWindow', () => {
       return document.querySelector('ui-confirm-dialog');
     }
 
+    /** A conflict as the backend sends it, with the detail that tells it apart (DocumentDecisions). */
+    function conflict(detail: string) {
+      return { type: 'about:blank', title: 'Conflict', status: 409, detail };
+    }
+
     function answer(label: string) {
       Array.from(confirmDialog()!.querySelectorAll('button'))
         .find((each) => text(each) === label)!
@@ -1440,9 +1445,87 @@ describe('InvoiceWindow', () => {
         .flush({ id: 'doc-1', fileName: 'RE-2026-11-4711_Kaiser_Buerobedarf.pdf' });
       await settle();
 
-      await expect(closed).resolves.toBeUndefined();
+      // Closed with the document as the trash has it, for the window under it to close too.
+      await expect(closed).resolves.toEqual({
+        discarded: { id: 'doc-1', fileName: 'RE-2026-11-4711_Kaiser_Buerobedarf.pdf' },
+      });
       // The list that opened it reads again.
       expect(instance.changed()).toBe(true);
+    });
+
+    it('says when someone else put the document in the trash meanwhile, with nothing left to do', async () => {
+      const { http, ref } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+      let closed = false;
+      ref.closed.subscribe(() => (closed = true));
+
+      await fromMenu('Put in the trash with its document');
+      answer('Put in the trash');
+      await settle();
+      http
+        .expectOne(DISCARD)
+        .flush(conflict('Already in the trash'), { status: 409, statusText: 'Conflict' });
+      await settle();
+      await settle();
+
+      expect(closed).toBe(false);
+      expect(text(window().querySelector('ui-alert')!)).toBe(
+        'Someone else put the document in the trash meanwhile, with its invoice.',
+      );
+      // Nothing to decide on or try again: no values, no menu, no button to try again.
+      expect(window().querySelector('#invoice-values')).toBeNull();
+      expect(document.getElementById('invoice-menu')).toBeNull();
+      expect(document.getElementById('invoice-retry')).toBeNull();
+      expect(document.activeElement?.id).toBe('invoice-window-close');
+      // The list that opened it reads again.
+      expect(ref.componentInstance!.changed()).toBe(true);
+      http.expectNone(INVOICE);
+    });
+
+    it('says when the invoice is gone meanwhile', async () => {
+      const { http, ref } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      await fromMenu('Put in the trash with its document');
+      answer('Put in the trash');
+      await settle();
+      http.expectOne(DISCARD).flush(null, { status: 404, statusText: 'Not Found' });
+      await settle();
+      await settle();
+
+      expect(text(window().querySelector('ui-alert')!)).toBe(
+        'This invoice no longer exists, or its document is in the trash.',
+      );
+      expect(document.activeElement?.id).toBe('invoice-window-close');
+      expect(ref.componentInstance!.changed()).toBe(true);
+    });
+
+    it('says when someone else changed the document meanwhile, and shows the invoice as it is', async () => {
+      const { http, ref } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+      let closed = false;
+      ref.closed.subscribe(() => (closed = true));
+
+      await fromMenu('Put in the trash with its document');
+      answer('Put in the trash');
+      await settle();
+      http.expectOne(DISCARD).flush(conflict('Changed by someone else meanwhile'), {
+        status: 409,
+        statusText: 'Conflict',
+      });
+      await settle();
+      await settle();
+      http.expectOne(INVOICE).flush(detail());
+      await settle();
+      await settle();
+
+      expect(closed).toBe(false);
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'Someone else changed the document meanwhile. The invoice shows it as it is now.',
+      );
+      // Still there to try again.
+      expect(items()).toEqual(['Download the original', 'Put in the trash with its document']);
+      expect(document.activeElement?.id).toBe('invoice-menu');
     });
 
     it('says when the invoice was checked meanwhile, and stays open', async () => {
@@ -1454,7 +1537,9 @@ describe('InvoiceWindow', () => {
       await fromMenu('Put in the trash with its document');
       answer('Put in the trash');
       await settle();
-      http.expectOne(DISCARD).flush(null, { status: 409, statusText: 'Conflict' });
+      http
+        .expectOne(DISCARD)
+        .flush(conflict('Its invoice is checked'), { status: 409, statusText: 'Conflict' });
       await settle();
       await settle();
       http.expectOne(INVOICE).flush(

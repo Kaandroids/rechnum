@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { DATE_PIPE_DEFAULT_OPTIONS } from '@angular/common';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -11,6 +12,7 @@ import {
   signIn,
   text,
 } from '../auth/testing';
+import { InvoiceWindow } from '../invoice/invoice-window';
 import { Organizations } from '../organization/organizations';
 import { ACCOUNTANT, answerSelection, organization, OWNER, VIEWER } from '../organization/testing';
 import { Inbox } from './inbox';
@@ -1614,6 +1616,32 @@ describe('Inbox', () => {
       analysis(http).flush(RESULTS.slice(0, 1));
       await settle(fixture);
       expect(rows(fixture)).toHaveLength(1);
+    });
+
+    // Its document's row, where focus comes back from the window, goes with the list read again
+    // (review of #505).
+    it('keeps focus on the list when the invoice went to the trash from its window', async () => {
+      const { fixture, http } = await shown();
+      const opener = findButton(
+        fixture,
+        'Invoice RE-2026-11-4711 · Kaiser Bürobedarf GmbH: open the invoice',
+      )!;
+      opener.focus();
+      opener.click();
+      await settle(fixture);
+      http.expectOne(INVOICE).flush(null, { status: 404, statusText: 'Not Found' });
+      await settle(fixture);
+      // As the window leaves it once the trash took the invoice with its document.
+      const opened = TestBed.inject(Dialog).openDialogs[0];
+      (opened.componentInstance as InvoiceWindow).changed.set(true);
+      opened.close({ discarded: { id: 'doc-1', fileName: 'RE-2026-11-4711.pdf' } });
+      await settle(fixture);
+      list(http).flush({ documents: [document('doc-2', 'Tankquittung.pdf')] });
+      await settle(fixture);
+      analysis(http).flush(RESULTS.slice(1, 2));
+      await settle(fixture);
+
+      expect(globalThis.document.activeElement?.id).toBe('documents');
     });
 
     it('starts a failed analysis again and says it is under way', async () => {
