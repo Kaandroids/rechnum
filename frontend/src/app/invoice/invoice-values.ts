@@ -68,7 +68,12 @@ function placeless(values: InvoiceValue[]): string {
  * `stops`. A confidence below the minimum is left out: the row marks it by its confidence instead.
  */
 export function informing(value: { doubts: string[]; stops: string[] }): string[] {
-  return value.doubts.filter((code) => !value.stops.includes(code) && code !== 'LOW_CONFIDENCE');
+  return information(value).filter((code) => code !== 'LOW_CONFIDENCE');
+}
+
+/** All of a value's doubts that are information only, a confidence below the minimum among them. */
+export function information(value: { doubts: string[]; stops: string[] }): string[] {
+  return value.doubts.filter((code) => !value.stops.includes(code));
 }
 
 /** Whether a value is read with less confidence than the minimum, as information only (ADR 0062). */

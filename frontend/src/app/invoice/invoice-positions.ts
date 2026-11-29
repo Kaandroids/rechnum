@@ -1,7 +1,7 @@
 import { InvoiceDetail, InvoiceValue } from '../api';
 import { currencyOf, indices, ruleText } from './invoice-amounts';
 import { money } from './invoice-format';
-import { informing, type ValueGroup, type ValueRow } from './invoice-values';
+import { information, informing, type ValueGroup, type ValueRow } from './invoice-values';
 import { accountAt, Chart, rowAccount, showsAccounts } from './position-accounts';
 import type { PositionTexts } from './position-dialog';
 
@@ -72,9 +72,7 @@ export function positionsGroup(
       codes.flatMap((code) => label(code.startsWith('KEY_') ? 'bookingKey' : 'account', [code]));
     const accountDoubts = ofAccount(accountCodes);
     // An account chosen with little confidence says so too: information, as its bar shows it (ADR 0062).
-    const accountNotes = ofAccount(
-      kept ? kept.doubts.filter((code) => !kept.stops.includes(code)) : [],
-    );
+    const accountNotes = ofAccount(kept ? information(kept) : []);
     return {
       key: `position-${index}`,
       label: read.get(field('description'))?.printed ?? $localize`Position ${index + 1}:number:`,
@@ -96,10 +94,7 @@ export function positionsGroup(
       notes: [
         ...POSITION_PARTS.flatMap((part) => {
           const value = read.get(field(part));
-          return label(
-            part,
-            value ? value.doubts.filter((code) => !value.stops.includes(code)) : [],
-          );
+          return label(part, value ? information(value) : []);
         }),
         ...label('amount', madeAmount ? informing(madeAmount) : []),
         ...accountNotes,
