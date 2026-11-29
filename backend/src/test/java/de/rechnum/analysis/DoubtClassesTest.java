@@ -23,13 +23,9 @@ class DoubtClassesTest {
                 .map(Enum::name)
                 .toList();
 
-        assertThat(named)
-                .allSatisfy(doubt -> assertThat(Doubts.STOPPING.contains(doubt) || Doubts.INFORMING.contains(doubt))
-                        .as(doubt + " is placed")
-                        .isTrue());
+        assertThat(Doubts.placed()).containsAll(named);
         // And no class holds a doubt no code names any more.
-        assertThat(Stream.concat(Doubts.STOPPING.stream(), Doubts.INFORMING.stream()))
-                .allSatisfy(doubt -> assertThat(named).contains(doubt));
+        assertThat(named).containsAll(Doubts.placed());
     }
 
     @Test
