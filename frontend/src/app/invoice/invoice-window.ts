@@ -2482,6 +2482,15 @@ export class InvoiceWindow {
           const failure = apiFailure(error);
           const rejected = (status: number) =>
             failure.kind === 'rejected' && failure.status === status;
+          if (rejected(HttpStatusCode.Forbidden)) {
+            // Rights come with the list of organizations: loaded again, the bar goes with the
+            // button that opened the dialog, which closes, as trying again could only fail again.
+            await this.organizations.selectAny().catch(() => undefined);
+            if (!this.destroyRef.destroyed) {
+              this.toast().say($localize`You may no longer change invoices in this organization.`);
+            }
+            return true;
+          }
           if (rejected(HttpStatusCode.UnprocessableEntity) || rejected(HttpStatusCode.Conflict)) {
             // Changed meanwhile, by a correction or a check: shown as it now is.
             await this.refresh(invoice.id);
@@ -2512,9 +2521,14 @@ export class InvoiceWindow {
       if (this.destroyRef.destroyed) {
         return;
       }
-      // Once the invoice it answered is drawn: the button that opened it may be gone with it.
+      // Once the invoice it answered is drawn: the button that opened it may be gone with it, and
+      // the whole bar with the right to edit.
       afterNextRender(
-        () => (opener?.isConnected ? opener : this.page.getElementById('check'))?.focus(),
+        () =>
+          (opener?.isConnected
+            ? opener
+            : (this.page.getElementById('check') ?? this.page.getElementById(`tab-${this.tab()}`))
+          )?.focus(),
         { injector: this.injector },
       );
     });
