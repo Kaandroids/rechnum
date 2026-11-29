@@ -11,6 +11,11 @@
         <source>changed the tax ids.</source>
       </segment>
     </unit>
+    <unit id="1026363861355149329">
+      <segment>
+        <source>An invoice must state this (§ 14 UStG). Please ask the sender for a corrected invoice, or add the value.</source>
+      </segment>
+    </unit>
     <unit id="1026675581331992258">
       <segment>
         <source>Action needed</source>
@@ -99,6 +104,11 @@
     <unit id="116905816215095062">
       <segment>
         <source>Show the stored data</source>
+      </segment>
+    </unit>
+    <unit id="1170970285517193294">
+      <segment>
+        <source>For information · <ph id="0" equiv="INTERPOLATION" disp="{{ notesCount() }}"/></source>
       </segment>
     </unit>
     <unit id="1172866303261737245">
@@ -506,6 +516,11 @@
         <source>Net total and VAT do not add up to the gross total: one of them is misread or miscalculated.</source>
       </segment>
     </unit>
+    <unit id="1509889630620248973">
+      <segment>
+        <source>sure, for information</source>
+      </segment>
+    </unit>
     <unit id="1517119719794463172">
       <segment>
         <source>The standard of rechnum cannot be changed. It is updated with rechnum&apos;s corrections. Copy it to adapt accounts or add your own.</source>
@@ -733,11 +748,6 @@
     <unit id="1728323424162362283">
       <segment>
         <source>This invoice no longer exists, or its document is in the trash.</source>
-      </segment>
-    </unit>
-    <unit id="1729887315200432456">
-      <segment>
-        <source>Account follows once the doubts are cleared</source>
       </segment>
     </unit>
     <unit id="175191926882662585">
@@ -1008,6 +1018,11 @@
         <source>Add a position</source>
       </segment>
     </unit>
+    <unit id="1973762714181449568">
+      <segment>
+        <source>Required by § 14 UStG: the VAT ID or the tax number, either is enough</source>
+      </segment>
+    </unit>
     <unit id="1982087446271305040">
       <segment>
         <source>chose the account of position <ph id="0" equiv="position" disp="position"/> of <ph id="1" equiv="invoice" disp="SUBJECT"/>.</source>
@@ -1198,6 +1213,11 @@
       </notes>
       <segment>
         <source>Crafts</source>
+      </segment>
+    </unit>
+    <unit id="2219048442594130631">
+      <segment>
+        <source>Required by § 14 UStG</source>
       </segment>
     </unit>
     <unit id="2222784219255971268">
@@ -2163,11 +2183,6 @@
         <source>Total</source>
       </segment>
     </unit>
-    <unit id="3453482184505753267">
-      <segment>
-        <source>Accounts follow once the doubts are cleared.</source>
-      </segment>
-    </unit>
     <unit id="3455348224185060287">
       <segment>
         <source>Open the invoice</source>
@@ -2514,6 +2529,11 @@
         <source>VAT shown</source>
       </segment>
     </unit>
+    <unit id="6583894697234947098">
+      <segment>
+        <source>Missing on the document</source>
+      </segment>
+    </unit>
     <unit id="6584931221257161258">
       <segment>
         <source>Advance payment <ph id="0" equiv="number" disp="number"/>: net amount</source>
@@ -2617,6 +2637,11 @@
     <unit id="5807087529688726204">
       <segment>
         <source>Loading documents…</source>
+      </segment>
+    </unit>
+    <unit id="5808993184726838514">
+      <segment>
+        <source><ph id="0" equiv="part" disp="part"/> missing on the document</source>
       </segment>
     </unit>
     <unit id="5824687338843931431">
@@ -2876,6 +2901,11 @@
         <source>In the inbox, but possibly a duplicate: the same file was uploaded before.</source>
       </segment>
     </unit>
+    <unit id="4446305273348503402">
+      <segment>
+        <source>Notes do not hold the invoice back.</source>
+      </segment>
+    </unit>
     <unit id="4447710294047022445">
       <notes>
         <note category="description">category of accounts</note>
@@ -3024,11 +3054,6 @@
         <source>Document · Result</source>
       </segment>
     </unit>
-    <unit id="4606629647656527166">
-      <segment>
-        <source>Not sure enough on average: the analysis is at <ph id="0" equiv="average" disp="invoice.averageConfidence"/> %, your organization asks for <ph id="1" equiv="threshold" disp="invoice.averageThreshold"/> %. Please check the invoice as a whole.</source>
-      </segment>
-    </unit>
     <unit id="460769596304503399">
       <segment>
         <source>Account</source>
@@ -3140,6 +3165,11 @@
         <source>Continue anyway</source>
       </segment>
     </unit>
+    <unit id="4745120477007109345">
+      <segment>
+        <source>Nothing holds the invoice back.</source>
+      </segment>
+    </unit>
     <unit id="4749401430665602336">
       <segment>
         <source>Choose lines of business</source>
@@ -3171,6 +3201,11 @@
     <unit id="4768749765465246664">
       <segment>
         <source>Email</source>
+      </segment>
+    </unit>
+    <unit id="4784064479120049611">
+      <segment>
+        <source>Accounts follow once what holds the invoice is cleared.</source>
       </segment>
     </unit>
     <unit id="4794895193593843195">
@@ -3903,6 +3938,11 @@
         <source>Full screen</source>
       </segment>
     </unit>
+    <unit id="409279814708625632">
+      <segment>
+        <source>Something holds the invoice back that this window cannot show yet.</source>
+      </segment>
+    </unit>
     <unit id="4094506062269246925">
       <segment>
         <source>due tomorrow</source>
@@ -3936,6 +3976,11 @@
     <unit id="4152149765272489477">
       <segment>
         <source>computed: the sum of the positions&apos; amounts</source>
+      </segment>
+    </unit>
+    <unit id="415346594201759413">
+      <segment>
+        <source>An invoice must state its sender&apos;s VAT ID or tax number (§ 14 UStG); either is enough. Please ask the sender for a corrected invoice, or add one of them.</source>
       </segment>
     </unit>
     <unit id="4154667212675710805">
@@ -4321,6 +4366,11 @@
     <unit id="6190177806233833263">
       <segment>
         <source>“<ph id="0" equiv="fileName" disp="original.fileName"/>” was deleted for good. “<ph id="1" equiv="copy" disp="this.document.fileName"/>” is now a document of its own.</source>
+      </segment>
+    </unit>
+    <unit id="6190870743109408935">
+      <segment>
+        <source>Read with only <ph id="0" equiv="INTERPOLATION" disp="{{ item.row.confidence }}"/> % confidence.</source>
       </segment>
     </unit>
     <unit id="6195145639963313026">
@@ -4781,6 +4831,11 @@
         <source>No reason</source>
       </segment>
     </unit>
+    <unit id="6836876896546026459">
+      <segment>
+        <source>Account follows once what holds the invoice is cleared</source>
+      </segment>
+    </unit>
     <unit id="6841372136250909193">
       <segment>
         <source>Checked: the document stays until the check is taken back.</source>
@@ -5013,6 +5068,11 @@
     <unit id="7032616879717491895">
       <segment>
         <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
+      </segment>
+    </unit>
+    <unit id="7044144391148465737">
+      <segment>
+        <source>Must be cleared · <ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/></source>
       </segment>
     </unit>
     <unit id="7057515418327990054">
@@ -5270,6 +5330,11 @@
     <unit id="6103338866465030014">
       <segment>
         <source>Not uploaded: you may no longer upload documents in this organization.</source>
+      </segment>
+    </unit>
+    <unit id="6113333395508853610">
+      <segment>
+        <source>{VAR_PLURAL, plural, =1 {1 note} other {<ph id="0" equiv="INTERPOLATION"/> notes}}</source>
       </segment>
     </unit>
     <unit id="6114177037184002117">
@@ -6141,6 +6206,11 @@
         <source>computed: gross total less net total</source>
       </segment>
     </unit>
+    <unit id="8221649342306469494">
+      <segment>
+        <source>missing on the document</source>
+      </segment>
+    </unit>
     <unit id="8222944238757802324">
       <segment>
         <source>Create organization</source>
@@ -6285,6 +6355,11 @@
         <source>File: <ph id="0" equiv="name" disp="after[&apos;fileName&apos;]"/></source>
       </segment>
     </unit>
+    <unit id="8411773561814472985">
+      <segment>
+        <source>VAT ID or tax number</source>
+      </segment>
+    </unit>
     <unit id="8422997027677061157">
       <segment>
         <source>Switch organization</source>
@@ -6293,6 +6368,11 @@
     <unit id="842657237693374355">
       <segment>
         <source>This month</source>
+      </segment>
+    </unit>
+    <unit id="843412849545473555">
+      <segment>
+        <source><ph id="0" equiv="value" disp="text"/>, <ph id="1" equiv="rule" disp="ruleText(made, read)"/></source>
       </segment>
     </unit>
     <unit id="8436913839331013691">
@@ -6407,9 +6487,19 @@
         <source>Prepayments made</source>
       </segment>
     </unit>
+    <unit id="8517979424923802461">
+      <segment>
+        <source>Something holds the invoice back that this window cannot show yet: <ph id="0" equiv="INTERPOLATION" disp="{{ openFields().join(&apos;, &apos;) }}"/>.</source>
+      </segment>
+    </unit>
     <unit id="8526356285331611191">
       <segment>
         <source>Due on</source>
+      </segment>
+    </unit>
+    <unit id="8527541291504263907">
+      <segment>
+        <source>Read with only <ph id="0" equiv="average" disp="invoice.averageConfidence"/> % confidence on average.</source>
       </segment>
     </unit>
     <unit id="8535205575576987617">
@@ -6932,9 +7022,6 @@
       </segment>
     </unit>
     <unit id="9118198560791281180">
-      <notes>
-        <note category="description">part of a position</note>
-      </notes>
       <segment>
         <source>VAT rate</source>
       </segment>

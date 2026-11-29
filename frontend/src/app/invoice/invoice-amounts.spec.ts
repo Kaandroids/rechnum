@@ -1,5 +1,6 @@
 import { ComputedValue, InvoiceDetail, InvoiceValue } from '../api';
 import { doubtText, editFields, valueGroups } from './invoice-values';
+import { stopsOf } from './testing';
 
 const PLACE = { page: 1, x: 0.1, y: 0.2, width: 0.3, height: 0.01 };
 
@@ -36,9 +37,9 @@ const read = (
   value,
   confidence: 95,
   doubts: [],
-  stops: [],
   place: { ...PLACE, y: field.length / 100 },
   ...details,
+  stops: details.stops ?? stopsOf(details.doubts ?? []),
 });
 
 const computed = (
@@ -47,7 +48,7 @@ const computed = (
   rule: string,
   from: string[],
   doubts: string[] = [],
-): ComputedValue => ({ field, value, rule, from, doubts, stops: [] });
+): ComputedValue => ({ field, value, rule, from, doubts, stops: stopsOf(doubts) });
 
 const ONE_RATE = [
   read('amounts.currency', '€', 'EUR'),
@@ -162,10 +163,11 @@ describe('the amounts', () => {
 
     const tax = rows(detail).get('tax')!;
     expect(tax.derived).toBe('computed: the VAT contained in the gross amount');
-    // In words, as a read value's.
-    expect(tax.doubts).toEqual([
+    // In words, as a read value's; information, as the backend says (ADR 0062).
+    expect(tax.notes).toEqual([
       'German VAT has no such rate: please compare it with the document.',
     ]);
+    expect(tax.doubts).toEqual([]);
     expect(rows(detail).get('due')!).toMatchObject({
       value: 'Dec 18, 2026',
       derived: 'computed: the days printed, counted from the invoice date',
@@ -226,11 +228,12 @@ describe('the doubts behind a row', () => {
       },
     );
     const tax = rows(one).get('tax')!;
-    expect(tax.doubts).toEqual([
+    expect(tax.notes).toEqual([
       'German VAT has no such rate: please compare it with the document.',
     ]);
     expect(tax.changed).toBe(true);
-    expect(group(one, 'amounts').doubts).toBe(1);
+    expect(group(one, 'amounts').notes).toBe(1);
+    expect(group(one, 'amounts').doubts).toBe(0);
 
     const several = invoice([
       read('amounts.rates[0].rate', '16 %', '16', { doubts: ['UNKNOWN_RATE'] }),
@@ -238,7 +241,7 @@ describe('the doubts behind a row', () => {
       read('amounts.rates[1].rate', '7 %', '7'),
       read('amounts.rates[1].net', '50,00 €', '50.00'),
     ]);
-    expect(rows(several).get('rate0')!.doubts).toHaveLength(1);
+    expect(rows(several).get('rate0')!.notes).toHaveLength(1);
   });
 
   // "neunzehn" read, not readable as a rate: named as printed, never "0 %", and not a rate taxed at.
@@ -267,7 +270,7 @@ describe('the doubts behind a row', () => {
       ]),
     ).get('due')!;
     expect(due.value).toBeNull();
-    expect(due.doubts).toEqual([
+    expect(due.notes).toEqual([
       'The days are working days: rechnum does not count them into a date.',
     ]);
   });
@@ -317,7 +320,7 @@ describe('the payment', () => {
       derived: 'chosen from: Transfer, Direct debit, Card, Cash, PayPal, Other',
     });
     expect(rows(detail).get('paid')!.value).toBe('paid');
-    expect(rows(detail).get('iban')!.doubts).toEqual([
+    expect(rows(detail).get('iban')!.notes).toEqual([
       'The check digits of this IBAN do not fit: please compare it with the document before you pay.',
     ]);
     // No cash discount on the invoice: no rows for it.

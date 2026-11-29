@@ -1,5 +1,6 @@
 import { ComputedValue, InvoiceDetail, InvoiceValue } from '../api';
 import { nextPosition, positionsGroup } from './invoice-positions';
+import { stopsOf } from './testing';
 
 const PLACE = { page: 1, x: 0.1, y: 0.4, width: 0.5, height: 0.01 };
 
@@ -10,9 +11,9 @@ function value(field: string, printed: string, details: Partial<InvoiceValue> = 
     value: printed,
     confidence: 95,
     doubts: [],
-    stops: [],
     place: PLACE,
     ...details,
+    stops: details.stops ?? stopsOf(details.doubts ?? []),
   };
 }
 
@@ -99,7 +100,7 @@ describe('positionsGroup', () => {
             rule: 'QUANTITY_TIMES_PRICE',
             from: ['positions[0].quantity', 'positions[0].unitPrice', 'positions[0].discount'],
             doubts: ['NEGATIVE_ON_AN_INVOICE'],
-            stops: [],
+            stops: stopsOf(['NEGATIVE_ON_AN_INVOICE']),
           },
         ],
       ),
@@ -159,7 +160,7 @@ describe('positionsGroup', () => {
             rule: 'SUM_OF_POSITIONS',
             from: [],
             doubts: ['POSITIONS_CUT_OFF'],
-            stops: [],
+            stops: stopsOf(['POSITIONS_CUT_OFF']),
           },
         ],
       ),

@@ -1,5 +1,6 @@
 import { InvoiceDetail, PositionAccount } from '../api';
 import { accountsNeedAction, keyLabel, rowAccount } from './position-accounts';
+import { stopsOf } from './testing';
 
 function account(place: number, details: Partial<PositionAccount> = {}): PositionAccount {
   return {
@@ -10,9 +11,9 @@ function account(place: number, details: Partial<PositionAccount> = {}): Positio
     reason: 'Grund.',
     candidates: [],
     doubts: [],
-    stops: [],
     chosenByPerson: false,
     ...details,
+    stops: details.stops ?? stopsOf(details.doubts ?? []),
   };
 }
 
@@ -27,15 +28,24 @@ describe('position accounts', () => {
   });
 
   // As the backend judges it (PositionAccounts.needAction, #490).
-  it('needs action for a doubt, an assignment waiting or under way, or a position left without one', () => {
+  it('needs action for a doubt that stops, an assignment waiting or under way, or a position left without one', () => {
     const fine = [account(0), account(1)];
     expect(accountsNeedAction(invoice({ accounts: fine }), [0, 1])).toBe(false);
     expect(
       accountsNeedAction(
-        invoice({ accounts: [account(0), account(1, { doubts: ['X'] })] }),
+        invoice({ accounts: [account(0), account(1, { doubts: ['NOT_IN_CHART'] })] }),
         [0, 1],
       ),
     ).toBe(true);
+    // An account chosen with little confidence is information: it holds nothing (ADR 0062).
+    expect(
+      accountsNeedAction(
+        invoice({
+          accounts: [account(0), account(1, { doubts: ['LOW_CONFIDENCE', 'OUTSIDE_CANDIDATES'] })],
+        }),
+        [0, 1],
+      ),
+    ).toBe(false);
     expect(accountsNeedAction(invoice({ accounts: [account(0)] }), [0, 1])).toBe(true);
     expect(
       accountsNeedAction(

@@ -76,7 +76,9 @@ import {
   changeReason,
   editFields,
   fieldName,
+  listed,
   reasonLabel,
+  stops,
   ValueGroup,
   valueGroups,
   ValueRow,
@@ -218,6 +220,12 @@ function problemDetail(error: HttpErrorResponse): string | undefined {
 
 /** How long the window waits before it asks again while the accounts are being chosen. */
 const ASK_AGAIN_MS = 3000;
+
+// What a row says of a value missing under its value: with which part, where it shows a part printed.
+function missingText(row: ValueRow): string {
+  const missing = row.missing!;
+  return row.value === null ? missing.why : `${missing.what} · ${missing.why}`;
+}
 
 // A position's number in the list, from its row: "position-2" is the third.
 function positionNumber(row: ValueRow): number {
@@ -513,6 +521,16 @@ function positionNumber(row: ValueRow): number {
                       }
                     </span>
                   }
+                  @if (each.notes) {
+                    <!-- Information apart from what holds the invoice, in a muted grey (ADR 0062). -->
+                    <span class="font-mono text-xs text-muted">
+                      <span aria-hidden="true">· {{ each.notes }}</span>
+                      <span class="sr-only" i18n>{each.notes, plural,
+                        =1 {1 note}
+                        other {{{ each.notes }} notes}
+                      }</span>
+                    </span>
+                  }
                 </button>
               }
             </div>
@@ -540,11 +558,15 @@ function positionNumber(row: ValueRow): number {
                     }
                   </div>
                 }
-                @if (lowAverage()) {
-                  <ui-alert tone="attention">{{ lowAverage() }}</ui-alert>
-                }
                 @if (toCheck().length > 0) {
-                  <ul class="flex flex-col gap-2">
+                  <h4
+                    id="section-stops"
+                    class="font-mono text-xs tracking-wider text-attention-ink uppercase"
+                    i18n
+                  >
+                    Must be cleared · {{ toCheck().length }}
+                  </h4>
+                  <ul class="flex flex-col gap-2" aria-labelledby="section-stops">
                     @for (item of toCheck(); track item.row.key) {
                       <li>
                         <button
@@ -559,7 +581,16 @@ function positionNumber(row: ValueRow): number {
                             <span aria-hidden="true" class="text-attention-mark">◆</span>
                             {{ item.group.label }}
                           </span>
-                          <span class="text-sm font-bold wrap-anywhere">{{ item.row.label }}</span>
+                          <span class="text-sm font-bold wrap-anywhere">{{
+                            item.row.missing?.label ?? item.row.label
+                          }}</span>
+                          @if (item.row.missing; as missing) {
+                            <!-- A value the law requires: what it is, and what to do (ADR 0062). -->
+                            <span class="text-xs font-semibold text-attention-ink">{{
+                              missing.what
+                            }}</span>
+                            <span class="text-xs text-attention-ink">{{ missing.ask }}</span>
+                          }
                           @for (doubt of item.row.doubts; track $index) {
                             <span class="text-xs font-semibold text-attention-ink">{{
                               doubt
@@ -569,19 +600,84 @@ function positionNumber(row: ValueRow): number {
                       </li>
                     }
                   </ul>
-                } @else if (!lowAverage()) {
+                } @else if (stopped() && !checked()) {
+                  <!-- The backend says something stops the invoice that no row shows: never read as
+                       nothing (ADR 0062). -->
+                  <p
+                    class="flex items-start gap-2 rounded-md border border-attention-line bg-attention-surface px-3 py-2.5 text-sm font-semibold text-attention-ink"
+                  >
+                    <span aria-hidden="true" class="text-attention-mark">◆</span>
+                    @if (openFields().length > 0) {
+                      <ng-container i18n
+                        >Something holds the invoice back that this window cannot show yet:
+                        {{ openFields().join(', ') }}.</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n
+                        >Something holds the invoice back that this window cannot show
+                        yet.</ng-container
+                      >
+                    }
+                  </p>
+                } @else {
                   <p
                     class="flex items-start gap-2 rounded-md border border-success-line bg-success-surface px-3 py-2.5 text-sm font-semibold text-success-ink"
                   >
                     <span aria-hidden="true">✓</span>
                     @if (checked()) {
                       <ng-container i18n>The invoice is checked.</ng-container>
+                    } @else if (toNote().length > 0 || lowAverage()) {
+                      <ng-container i18n>Nothing holds the invoice back.</ng-container>
                     } @else {
                       <ng-container i18n
                         >Nothing open. You can mark the invoice as checked.</ng-container
                       >
                     }
                   </p>
+                }
+                @if (toNote().length > 0 || lowAverage()) {
+                  <h4
+                    id="section-notes"
+                    class="font-mono text-xs tracking-wider text-muted uppercase"
+                    i18n
+                  >
+                    For information · {{ notesCount() }}
+                  </h4>
+                  <ul class="flex flex-col gap-2" aria-labelledby="section-notes">
+                    @if (lowAverage(); as average) {
+                      <li
+                        class="flex gap-2.5 rounded-md border border-subtle bg-surface px-3 py-2.5"
+                      >
+                        <ng-container [ngTemplateOutlet]="noteMark" />
+                        <span class="text-xs text-muted">{{ average }}</span>
+                      </li>
+                    }
+                    @for (item of toNote(); track item.row.key) {
+                      <li>
+                        <button
+                          type="button"
+                          class="flex w-full cursor-pointer gap-2.5 rounded-md border border-subtle bg-surface px-3 py-2.5 text-left hover:border-line-strong"
+                          [class]="buttonOutline"
+                          (click)="goTo(item.group, item.row)"
+                        >
+                          <ng-container [ngTemplateOutlet]="noteMark" />
+                          <span class="flex min-w-0 flex-col gap-1">
+                            <span class="text-sm font-bold wrap-anywhere"
+                              >{{ item.group.label }} · {{ item.row.label }}</span
+                            >
+                            @if (item.row.unsure && item.row.confidence !== null) {
+                              <span class="text-xs text-muted" i18n
+                                >Read with only {{ item.row.confidence }} % confidence.</span
+                              >
+                            }
+                            @for (note of item.row.notes; track $index) {
+                              <span class="text-xs text-muted">{{ note }}</span>
+                            }
+                          </span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
                 }
               } @else if (tab() === 'history') {
                 @if (history().length === 0) {
@@ -800,6 +896,12 @@ function positionNumber(row: ValueRow): number {
                                 }
                               </span>
                             }
+                            @for (note of row.accountNotes; track $index) {
+                              <span class="flex gap-1.5 font-normal text-muted">
+                                <span aria-hidden="true">ⓘ</span>
+                                {{ note }}
+                              </span>
+                            }
                             @for (doubt of row.accountDoubts; track $index) {
                               <span class="flex gap-1.5">
                                 <span aria-hidden="true" class="text-attention-mark">◆</span>
@@ -812,7 +914,9 @@ function positionNumber(row: ValueRow): number {
                                     <span i18n>The account is being chosen…</span>
                                   }
                                   @case ('WAITING') {
-                                    <span i18n>Account follows once the doubts are cleared</span>
+                                    <span i18n
+                                      >Account follows once what holds the invoice is cleared</span
+                                    >
                                   }
                                   @default {
                                     <span i18n>No account yet</span>
@@ -845,6 +949,18 @@ function positionNumber(row: ValueRow): number {
                                   </dd>
                                 </div>
                               </dl>
+                              @if (row.notes.length > 0) {
+                                <div
+                                  class="flex gap-2 rounded-md border border-subtle bg-surface px-2.5 py-2 text-sm text-muted"
+                                >
+                                  <span aria-hidden="true">ⓘ</span>
+                                  <ul class="flex flex-col gap-0.5">
+                                    @for (note of row.notes; track $index) {
+                                      <li>{{ note }}</li>
+                                    }
+                                  </ul>
+                                </div>
+                              }
                               @if (row.doubts.length > 0) {
                                 <div
                                   class="flex gap-2 rounded-md border border-attention-line bg-attention-surface px-2.5 py-2 text-sm font-semibold text-attention-ink"
@@ -1208,10 +1324,10 @@ function positionNumber(row: ValueRow): number {
                 @for (card of cards(); track card.group.key) {
                   <section
                     class="flex shrink-0 flex-col rounded-md bg-surface px-3.5 pb-3"
-                    [class.ring-1]="card.strip.length === 0"
-                    [class.ring-subtle]="card.strip.length === 0"
-                    [class.ring-2]="card.strip.length > 0"
-                    [class.ring-attention-line]="card.strip.length > 0"
+                    [class.ring-1]="card.group.doubts === 0"
+                    [class.ring-subtle]="card.group.doubts === 0"
+                    [class.ring-2]="card.group.doubts > 0"
+                    [class.ring-attention-line]="card.group.doubts > 0"
                     [attr.aria-labelledby]="'head-' + card.group.key"
                   >
                     <div
@@ -1447,6 +1563,10 @@ function positionNumber(row: ValueRow): number {
               >
                 @if (!checked() && accountsBlock(); as block) {
                   <p id="check-block" class="min-w-0 flex-1 text-xs text-muted">{{ block }}</p>
+                } @else if (!checked() && notesCount() > 0 && !stopped()) {
+                  <p class="min-w-0 flex-1 text-xs text-muted" i18n>
+                    Notes do not hold the invoice back.
+                  </p>
                 }
                 @if (continuable()) {
                   <!-- Lets the accounts be sought while doubts no correction clears stay open (ADR
@@ -1516,17 +1636,17 @@ function positionNumber(row: ValueRow): number {
       <div
         class="flex flex-col rounded-sm"
         [class.col-span-2]="!main && wide(row)"
-        [class.bg-attention-surface]="row.doubts.length > 0"
+        [class.bg-attention-surface]="stops(row)"
       >
         <button
           type="button"
           [id]="'value-' + row.key"
           class="flex w-full cursor-pointer items-start gap-2 rounded-sm px-1.5 py-1.5 text-left hover:bg-subtle"
           [class]="insetOutline"
-          [class.!px-3]="row.doubts.length > 0 || held() === row.key"
-          [class.!py-2]="row.doubts.length > 0"
+          [class.!px-3]="stops(row) || held() === row.key"
+          [class.!py-2]="stops(row)"
           [class.shadow-[inset_3px_0_0_var(--color-attention-mark)]]="
-            row.doubts.length > 0 && held() !== row.key
+            stops(row) && held() !== row.key
           "
           [class.shadow-[inset_4px_0_0_var(--color-info-mark)]]="held() === row.key"
           [class.bg-info-surface]="held() === row.key"
@@ -1554,7 +1674,11 @@ function positionNumber(row: ValueRow): number {
             <span class="text-xs text-muted" [class.sr-only]="main && !labelledMain(row)">{{
               row.label
             }}</span>
-            @if (row.value === null) {
+            @if (row.value === null && row.missing) {
+              <span class="text-sm font-semibold text-attention-ink italic" i18n
+                >missing on the document</span
+              >
+            } @else if (row.value === null) {
               <span class="text-sm text-muted italic" i18n>— not on the document</span>
             } @else {
               <span
@@ -1569,7 +1693,7 @@ function positionNumber(row: ValueRow): number {
             }
           </span>
           <span class="flex shrink-0 items-center gap-1.5 self-center">
-            @if (row.doubts.length > 0) {
+            @if (stops(row)) {
               <span
                 class="inline-flex h-6 items-center gap-1 rounded-full border border-attention-line bg-surface px-2 text-xs font-bold text-attention-ink"
               >
@@ -1580,6 +1704,14 @@ function positionNumber(row: ValueRow): number {
                 } @else {
                   <span class="sr-only" i18n>Please check</span>
                 }
+              </span>
+            } @else if (row.unsure && row.confidence !== null) {
+              <!-- Information: how sure, in grey, without the mark (ADR 0062). -->
+              <span
+                class="inline-flex h-6 items-center rounded-full border border-line bg-surface px-2 text-xs font-bold text-muted"
+              >
+                <span class="tabular-nums">{{ row.confidence }} %</span>
+                <span class="sr-only" i18n>sure, for information</span>
               </span>
             } @else if (row.changed) {
               <span
@@ -1592,25 +1724,46 @@ function positionNumber(row: ValueRow): number {
             }
           </span>
         </button>
-        @if (row.derived || (row.doubts.length > 0 && card.strip.length === 0)) {
+        @if (row.derived || row.notes.length > 0 || (stops(row) && card.strip.length === 0)) {
           <div
             [id]="'about-' + row.key"
             class="flex flex-col gap-0.5 px-1.5 pb-1.5"
-            [class.!px-3]="row.doubts.length > 0"
-            [class.!pb-2]="row.doubts.length > 0"
+            [class.!px-3]="stops(row)"
+            [class.!pb-2]="stops(row)"
           >
             @if (row.derived) {
               <span class="text-xs whitespace-pre-line text-muted">{{ row.derived }}</span>
             }
             <!-- In a card with a strip of its doubts, they are said there, once. -->
             @if (card.strip.length === 0) {
+              @if (row.missing) {
+                <span class="text-xs font-semibold text-attention-ink">
+                  <span aria-hidden="true" class="text-attention-mark">◆</span>
+                  {{ missingText(row) }}</span
+                >
+              }
               @for (doubt of row.doubts; track $index) {
                 <span class="text-xs font-semibold text-attention-ink">{{ doubt }}</span>
               }
             }
+            @for (note of row.notes; track $index) {
+              <span class="flex gap-1.5 text-xs text-muted">
+                <span aria-hidden="true">ⓘ</span>
+                {{ note }}
+              </span>
+            }
           </div>
         }
       </div>
+    </ng-template>
+
+    <ng-template #noteMark>
+      <!-- Information, not a doubt: an i in a small circle (design "Hinweise und Aufhalter"). -->
+      <span
+        aria-hidden="true"
+        class="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-line-strong font-sans text-xs font-extrabold text-muted"
+        >i</span
+      >
     </ng-template>
 
     <ng-template #marks>
@@ -1714,6 +1867,8 @@ export class InvoiceWindow {
   protected readonly regionOutline = FOCUS_OUTLINE_INSET;
   protected readonly insetOutline = FOCUS_OUTLINE_INSET;
   protected readonly buttonOutline = FOCUS_OUTLINE;
+  protected readonly stops = stops;
+  protected readonly missingText = missingText;
   private readonly marks = viewChild.required<TemplateRef<unknown>>('marks');
   private readonly region = viewChild<ElementRef<HTMLElement>>('region');
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
@@ -1834,14 +1989,14 @@ export class InvoiceWindow {
       case 'RUNNING':
         return $localize`The accounts are being chosen. The invoice can be checked once they are.`;
       case 'WAITING':
-        // Short, as the bar is small; what the doubts are is on the tab of what to check.
-        return $localize`Accounts follow once the doubts are cleared.`;
+        // Short, as the bar is small; what holds the invoice is on the tab of what to check.
+        return $localize`Accounts follow once what holds the invoice is cleared.`;
     }
     // As accountsNeedAction counts them: a missing account only once the assignment ended.
     const ended = invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED';
     const open = rows.filter(
       (row) =>
-        !!accountAt(invoice, row.parts!.place)?.doubts.length || (ended && !row.account?.number),
+        !!accountAt(invoice, row.parts!.place)?.stops.length || (ended && !row.account?.number),
     ).length;
     return open === 1
       ? $localize`1 position needs your check before the invoice can be checked.`
@@ -1850,10 +2005,40 @@ export class InvoiceWindow {
 
   /** The values to check, in the order they are shown. */
   protected readonly toCheck = computed(() =>
+    this.groups().flatMap((group) => group.rows.filter(listed).map((row) => ({ group, row }))),
+  );
+
+  /** The values with information only (ADR 0062), in the order they are shown. */
+  protected readonly toNote = computed(() =>
     this.groups().flatMap((group) =>
-      group.rows.filter((row) => row.doubts.length > 0).map((row) => ({ group, row })),
+      group.rows.filter((row) => row.notes.length > 0 || row.unsure).map((row) => ({ group, row })),
     ),
   );
+  /** How much the section of information holds: its values, and the average when it is low. */
+  protected readonly notesCount = computed(
+    () => this.toNote().length + (this.lowAverage() ? 1 : 0),
+  );
+  /**
+   * Whether anything stops the invoice (ADR 0062), as the backend says it, not only as the rows the
+   * window maps show it: its status, the stopping doubts no one confirmed, which include the values
+   * missing, and the accounts' stopping doubts.
+   */
+  protected readonly stopped = computed(() => {
+    const invoice = this.invoice();
+    return (
+      !!invoice &&
+      (this.toCheck().length > 0 ||
+        invoice.status === 'ACTION_NEEDED' ||
+        invoice.openDoubts.length > 0 ||
+        (invoice.accounts ?? []).some((account) => account.stops.length > 0))
+    );
+  });
+  /** The values the open stopping doubts are of, each named once, as a continuation confirms them. */
+  protected readonly openFields = computed(() => [
+    ...new Set(
+      (this.invoice()?.openDoubts ?? []).map(({ field }) => fieldName(field, this.locale)),
+    ),
+  ]);
 
   /**
    * Whether the invoice may go on despite its doubts (ADR 0061): while its reading has doubts no one
@@ -1884,19 +2069,29 @@ export class InvoiceWindow {
   /** The part of the invoice the right column shows (design 4B); what to check first while anything is open. */
   private readonly chosenTab = signal<Tab | null>(null);
   protected readonly tab = computed<Tab>(
-    () => this.chosenTab() ?? (this.toCheck().length > 0 || this.lowAverage() ? 'check' : 'values'),
+    () => this.chosenTab() ?? (this.stopped() || this.notesCount() > 0 ? 'check' : 'values'),
   );
   protected readonly tabs = computed(() => {
     const positions = this.positions();
     const doubts = this.sides().reduce((sum, each) => sum + each.doubts, 0);
+    const notes = this.groups()
+      .filter((group) => group.key !== 'positions')
+      .reduce((sum, group) => sum + group.notes, 0);
     return [
       {
         key: 'check' as const,
         label: $localize`:tab|The tab of what to check first:Check`,
         count: this.toCheck().length,
         doubts: true,
+        notes: this.notesCount(),
       },
-      { key: 'values' as const, label: $localize`:tab:Values`, count: doubts, doubts: true },
+      {
+        key: 'values' as const,
+        label: $localize`:tab:Values`,
+        count: doubts,
+        doubts: true,
+        notes,
+      },
       ...(positions
         ? [
             {
@@ -1904,6 +2099,7 @@ export class InvoiceWindow {
               label: $localize`:tab:Positions`,
               count: this.positionRows().length,
               doubts: false,
+              notes: 0,
             },
           ]
         : []),
@@ -1912,8 +2108,15 @@ export class InvoiceWindow {
         label: $localize`:tab|Depreciation for wear and tear (AfA):Depreciation`,
         count: 0,
         doubts: false,
+        notes: 0,
       },
-      { key: 'history' as const, label: $localize`:tab:History`, count: 0, doubts: false },
+      {
+        key: 'history' as const,
+        label: $localize`:tab:History`,
+        count: 0,
+        doubts: false,
+        notes: 0,
+      },
     ];
   });
 
@@ -1950,7 +2153,17 @@ export class InvoiceWindow {
         main: group.rows.find((row) => row.key === MAIN_VALUE[group.key]) ?? null,
         rest: group.rows.filter((row) => row.key !== MAIN_VALUE[group.key]),
         // The amounts depend on each other: their doubts are said once, at the card's bottom.
-        strip: group.key === 'amounts' ? [...new Set(group.rows.flatMap((row) => row.doubts))] : [],
+        strip:
+          group.key === 'amounts'
+            ? [
+                ...new Set(
+                  group.rows.flatMap((row) => [
+                    ...(row.missing ? [missingText(row)] : []),
+                    ...row.doubts,
+                  ]),
+                ),
+              ]
+            : [],
       })),
   );
 
@@ -2014,17 +2227,13 @@ export class InvoiceWindow {
     return entries.sort((a, b) => b.at - a.at);
   });
 
-  /** No single value stands out, and still the analysis was not sure enough of the invoice. */
+  /** The analysis was less sure of the invoice on average than asked: information (ADR 0062). */
   protected readonly lowAverage = computed(() => {
     const invoice = this.invoice();
-    if (
-      !invoice ||
-      invoice.averageConfidence >= invoice.averageThreshold ||
-      this.toCheck().length > 0
-    ) {
+    if (!invoice || invoice.averageConfidence >= invoice.averageThreshold) {
       return null;
     }
-    return $localize`Not sure enough on average: the analysis is at ${invoice.averageConfidence}:average: %, your organization asks for ${invoice.averageThreshold}:threshold: %. Please check the invoice as a whole.`;
+    return $localize`Read with only ${invoice.averageConfidence}:average: % confidence on average.`;
   });
 
   /** A value or a group (`group:<key>`) pointed at: its places are outlined, nothing scrolls. */
@@ -2298,7 +2507,8 @@ export class InvoiceWindow {
     return (
       WIDE.has(row.key) ||
       row.key.startsWith('note') ||
-      row.doubts.length > 0 ||
+      stops(row) ||
+      row.notes.length > 0 ||
       !!row.derived ||
       (row.value?.length ?? 0) > HALF_WIDTH
     );
@@ -2311,8 +2521,8 @@ export class InvoiceWindow {
   /** What is said under a value, and the strip of its card's doubts where they are said there. */
   protected describedBy(row: ValueRow, strip: boolean): string | null {
     const ids = [
-      row.derived || (row.doubts.length > 0 && !strip) ? `about-${row.key}` : null,
-      row.doubts.length > 0 && strip ? 'doubts-amounts' : null,
+      row.derived || row.notes.length > 0 || (stops(row) && !strip) ? `about-${row.key}` : null,
+      stops(row) && strip ? 'doubts-amounts' : null,
     ].filter((id) => id);
     return ids.length > 0 ? ids.join(' ') : null;
   }
@@ -2446,7 +2656,7 @@ export class InvoiceWindow {
     const opener = this.page.activeElement as HTMLElement | null;
     const data: ContinueDialogData = {
       // Exactly the doubts a continuation now confirms, each value named once.
-      doubts: [...new Set(invoice.openDoubts.map(({ field }) => fieldName(field, this.locale)))],
+      doubts: this.openFields(),
       send: async (note) => {
         try {
           const continued = await firstValueFrom(this.api.continueInvoice(invoice.id, { note }));
