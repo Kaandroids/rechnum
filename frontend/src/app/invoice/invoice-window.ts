@@ -50,6 +50,7 @@ import {
   UiButton,
   UiDialogs,
   UiIcon,
+  UiDateInput,
   UiFormField,
   UiInput,
   UiMenu,
@@ -88,6 +89,8 @@ import {
   ValueGroup,
   valueGroups,
   ValueRow,
+  DATE_FIELDS,
+  periodStart,
 } from './invoice-values';
 
 /**
@@ -256,6 +259,7 @@ function positionNumber(row: ValueRow): number {
     NgComponentOutlet,
     UiAlert,
     UiButton,
+    UiDateInput,
     UiFormField,
     UiIcon,
     UiInput,
@@ -1572,6 +1576,24 @@ function positionNumber(row: ValueRow): number {
                               </option>
                             }
                           </select>
+                        } @else if (dateField(field.field)) {
+                          <!-- Digits typed or a day picked (#419), as when an invoice is entered by hand. -->
+                          <ui-date-input
+                            [label]="field.label"
+                            [marked]="invoice.arrivedAt"
+                            markedLabel="The document arrived"
+                            i18n-markedLabel
+                            [from]="periodStart(field.field, editTexts())"
+                          >
+                            <input
+                              uiInput
+                              [attr.data-field]="field.field"
+                              [value]="draft()[field.field] ?? field.text"
+                              (input)="type(field.field, $any($event.target).value)"
+                              (focus)="editFocus.set(field.field)"
+                              (blur)="editFocus.set(null)"
+                            />
+                          </ui-date-input>
                         } @else {
                           <input
                             uiInput
@@ -2393,6 +2415,13 @@ export class InvoiceWindow {
     return badges;
   });
   protected readonly editHint = $localize`Change what was read wrongly.`;
+  protected readonly dateField = (field: string) => DATE_FIELDS.has(field);
+  protected readonly periodStart = periodStart;
+  /** The group's texts as they stand with what was typed, for a period's end to shade from its start. */
+  protected readonly editTexts = computed(() => ({
+    ...Object.fromEntries(this.fieldsInEdit().map((field) => [field.field, field.text])),
+    ...this.draft(),
+  }));
   /**
    * Where a group's or a position's dialog stands: in the values column's place, the pages beside
    * it; on a phone over the whole screen.

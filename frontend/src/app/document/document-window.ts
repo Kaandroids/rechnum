@@ -35,7 +35,7 @@ import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { currencyOf, grossOf } from '../invoice/invoice-amounts';
 import { money } from '../invoice/invoice-format';
-import { editFields, valueGroups } from '../invoice/invoice-values';
+import { DATE_FIELDS, editFields, periodStart, valueGroups } from '../invoice/invoice-values';
 import { openInvoiceWindow } from '../invoice/invoice-window';
 import { Organizations } from '../organization/organizations';
 import { FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
@@ -46,6 +46,7 @@ import {
   UiAlert,
   UiButton,
   UiDialogs,
+  UiDateInput,
   UiFormField,
   UiIcon,
   UiInput,
@@ -119,14 +120,6 @@ interface Action {
 }
 
 /** The date fields of an entry, which get an example. */
-const ENTRY_DATES = new Set([
-  'payment.dueDate',
-  'payment.discountDate',
-  'identity.invoiceDate',
-  'identity.deliveryDate',
-  'identity.servicePeriodStart',
-  'identity.servicePeriodEnd',
-]);
 
 /** What an entered invoice needs at least, with what is said when it is missing (ADR 0049). */
 // Amounts and rates, as the analysis reads them: with a decimal comma, the sign may be left out.
@@ -154,6 +147,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
     PdfPages,
     UiAlert,
     UiButton,
+    UiDateInput,
     UiFormField,
     UiIcon,
     UiInput,
@@ -512,6 +506,24 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                                       </option>
                                     }
                                   </select>
+                                } @else if (dateField(field.field)) {
+                                  <!-- Digits typed or a day picked (#419); the day the document
+                                       arrived is marked, and a period's end shades it from its start. -->
+                                  <ui-date-input
+                                    [label]="field.label"
+                                    [marked]="document.uploadedAt"
+                                    markedLabel="The document arrived"
+                                    i18n-markedLabel
+                                    [from]="periodStart(field.field, entry())"
+                                  >
+                                    <input
+                                      uiInput
+                                      [attr.data-field]="field.field"
+                                      [attr.aria-required]="field.needed || null"
+                                      [value]="entry()[field.field] ?? ''"
+                                      (input)="typeEntry(field.field, $any($event.target).value)"
+                                    />
+                                  </ui-date-input>
                                 } @else {
                                   <input
                                     uiInput
@@ -1476,8 +1488,8 @@ export class DocumentWindow {
           ...field,
           needed: !!ENTRY_NEEDED[field.field],
           // Shown before anything is typed: an empty date field gives no example to follow.
-          hint: ENTRY_DATES.has(field.field)
-            ? $localize`Such as 16.11.2026`
+          hint: DATE_FIELDS.has(field.field)
+            ? $localize`Digits only, such as 16112026`
             : ENTRY_RATES.test(field.field)
               ? $localize`Such as 19 %`
               : ENTRY_AMOUNTS.test(field.field)
@@ -1491,6 +1503,9 @@ export class DocumentWindow {
     const needed = ENTRY_NEEDED[field];
     return needed && this.entryTried() && !(this.entry()[field] ?? '').trim() ? needed() : null;
   }
+
+  protected readonly dateField = (field: string) => DATE_FIELDS.has(field);
+  protected readonly periodStart = periodStart;
 
   protected typeEntry(field: string, text: string): void {
     this.entry.update((entry) => ({ ...entry, [field]: text }));
