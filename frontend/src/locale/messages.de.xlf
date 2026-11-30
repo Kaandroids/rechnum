@@ -1684,6 +1684,12 @@
         <target>Rechnungen werden geladen …</target>
       </segment>
     </unit>
+    <unit id="2414967994167768640">
+      <segment state="translated">
+        <source>A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.</source>
+        <target>Ein Zweifel hält die Rechnung auf: Korrigieren Sie ihn oder setzen Sie trotzdem fort. Die Rechnung zeigt sich so, wie sie jetzt ist.</target>
+      </segment>
+    </unit>
     <unit id="2415322164901361125">
       <segment state="translated">
         <source>You may no longer see invoices in this organization.</source>
@@ -6480,6 +6486,12 @@
       <segment state="translated">
         <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
         <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> zurückziehen?</target>
+      </segment>
+    </unit>
+    <unit id="7469173807014864789">
+      <segment state="translated">
+        <source>Clear what holds the invoice, or continue despite it, before it is checked.</source>
+        <target>Klären Sie zuerst, was die Rechnung aufhält, oder setzen Sie trotzdem fort, bevor Sie sie als geprüft markieren.</target>
       </segment>
     </unit>
     <unit id="7469379322474876687">

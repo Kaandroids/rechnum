@@ -286,6 +286,35 @@ class CheckingInvoicesTest {
         assertThat(listed().get("checked").asBoolean()).isTrue();
     }
 
+    // Nothing may stop a checked invoice (#531): a stopping doubt a correction brings after the accounts were chosen,
+    // neither corrected nor continued past, holds the check although every account is right; continued past, it
+    // holds nothing.
+    @Test
+    void aStoppingDoubtThatAroseAfterTheAccountsHoldsTheCheckUntilContinuedPast() {
+        assertThat(mvc.patch()
+                        .uri("/api/organizations/current/invoices/{id}/values", invoice)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"values\": {\"amounts.gross\": \"999,99\"}}")
+                        .with(accountant.accessToken()))
+                .hasStatusOk();
+
+        var refused = check();
+        assertThat(refused).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(refused).bodyJson().extractingPath("$.type").isEqualTo("urn:rechnum:problem:open-doubts");
+        assertThat(listed().get("checked").asBoolean()).isFalse();
+
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/invoices/{id}/continue", invoice)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"note\": \"Rechenfehler des Absenders\"}")
+                        .with(accountant.accessToken()))
+                .hasStatusOk();
+        // The continuation starts the assignment anew: once it chose the accounts, as a person would see them right.
+        worker.work();
+        fixtures.accountsRight(document);
+        assertThat(check()).hasStatusOk();
+    }
+
     private MvcTestResult check() {
         return mvc.post()
                 .uri("/api/organizations/current/invoices/{id}/check", invoice)

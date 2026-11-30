@@ -1517,7 +1517,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: "A position's account needs action first: it is doubtful, missing\
+          description: "Something holds it: a doubt that stops it, neither corrected\
+            \ nor continued past, or a position's account that is doubtful, missing\
             \ or still being chosen"
         "429":
           content:
