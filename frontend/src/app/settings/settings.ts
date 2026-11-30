@@ -172,6 +172,10 @@ type Section = 'thresholds' | 'tax-ids' | 'lines' | 'sites';
                     company.</ng-container
                   >
                 </p>
+                <!-- Not a tax id, and not missing: said beside them where it holds. -->
+                @if (current()?.taxIds?.smallBusiness) {
+                  <p class="text-sm text-muted" i18n>Small business (§ 19 UStG)</p>
+                }
               }
             </div>
             <ng-container
@@ -394,6 +398,7 @@ export class Settings {
     return [
       taxIds?.vatId ? `${$localize`VAT id`} ${taxIds.vatId}` : null,
       taxIds?.taxNumber ? `${$localize`Tax number`} ${taxIds.taxNumber}` : null,
+      taxIds?.smallBusiness ? $localize`Small business (§ 19 UStG)` : null,
     ]
       .filter(Boolean)
       .join(' · ');

@@ -77,7 +77,15 @@ describe('CreateOrganization', () => {
     expect(text(fixture)).toContain('Step 4 of 4');
     type(fixture, '[data-field="vat-id"]', 'de 123 456 788');
     type(fixture, '[data-field="tax-number"]', ' 214/5678/1234 ');
-    field(fixture, 'small-business').click();
+    // Named by its question, described by what it means.
+    const small = field(fixture, 'small-business');
+    expect(
+      document.getElementById(small.getAttribute('aria-labelledby')!)!.textContent!.trim(),
+    ).toBe('We are a small business under § 19 UStG');
+    expect(document.getElementById(small.getAttribute('aria-describedby')!)!.textContent).toContain(
+      'Then you show no VAT',
+    );
+    small.click();
     fixture.detectChanges();
     clickButton(fixture, 'Create organization');
     const creation = http.expectOne('/api/organizations');

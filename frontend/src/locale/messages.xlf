@@ -138,6 +138,11 @@
         <source>Your chart of accounts has no such account to use: please choose another.</source>
       </segment>
     </unit>
+    <unit id="1184427249607737462">
+      <segment>
+        <source>Small business under § 19 UStG</source>
+      </segment>
+    </unit>
     <unit id="1196383034362327871">
       <segment>
         <source>Cannot be analysed: the file is damaged.</source>
@@ -2981,6 +2986,11 @@
         <source>You are a member of <ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/>. Sign in to open it.</source>
       </segment>
     </unit>
+    <unit id="436303752367602425">
+      <segment>
+        <source>Yes: no VAT charged, no input tax deducted</source>
+      </segment>
+    </unit>
     <unit id="4365227028908342999">
       <segment>
         <source>Check your inbox</source>
@@ -3601,6 +3611,11 @@
     <unit id="5048272446809392104">
       <segment>
         <source>· gross, credits and corrections taken off; over all invoices found, also those not loaded yet</source>
+      </segment>
+    </unit>
+    <unit id="1928292921507319746">
+      <segment>
+        <source>Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts already keep their booking keys.</source>
       </segment>
     </unit>
     <unit id="5051186717730233957">

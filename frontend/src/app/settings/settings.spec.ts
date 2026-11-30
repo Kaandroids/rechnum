@@ -405,6 +405,16 @@ describe('Settings', () => {
       await answer(fixture, 'Discard changes');
       expect(panel(fixture, 'tax-ids').hidden).toBe(true);
       expect(field(fixture, 'vat-id').value).toBe('DE123456788');
+
+      // The small-business choice is a change too, and goes back with the rest (#517).
+      await openSection(fixture, 'tax-ids');
+      field(fixture, 'small-business').click();
+      await settle(fixture);
+      cancelOf(fixture, 'tax-ids').click();
+      await settle(fixture);
+      expect(dialog()).toContain('Your changes to the tax ids are not saved yet.');
+      await answer(fixture, 'Discard changes');
+      expect(field(fixture, 'small-business').checked).toBe(false);
     });
 
     // The route's guard asks the page.

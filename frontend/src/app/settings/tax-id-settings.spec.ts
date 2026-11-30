@@ -38,7 +38,11 @@ describe('TaxIdSettings', () => {
     await settle(fixture);
 
     const request = http.expectOne({ url: TAX_IDS, method: 'PUT' });
-    expect(request.request.body).toEqual({ vatId: 'de 811 111 113', taxNumber: '2893081508152' });
+    expect(request.request.body).toEqual({
+      vatId: 'de 811 111 113',
+      taxNumber: '2893081508152',
+      smallBusiness: null,
+    });
     request.flush({ vatId: 'DE811111113', taxNumber: '2893081508152', smallBusiness: false });
     await settle(fixture);
     expect(section(fixture)).toContain('Saved.');
@@ -127,6 +131,7 @@ describe('TaxIdSettings', () => {
     expect(http.expectOne({ url: TAX_IDS, method: 'PUT' }).request.body).toEqual({
       vatId: null,
       taxNumber: '37/123/45678',
+      smallBusiness: null,
     });
   });
 
@@ -163,6 +168,122 @@ describe('TaxIdSettings', () => {
     expect(section(fixture)).toContain('Not given');
     expect(field(fixture, 'vat-id')).toBeNull();
     expect(save(fixture)).toBeUndefined();
+  });
+
+  // Whether the organization is a small business (§ 19 UStG, #517): asked as in the setup, saved with the tax ids,
+  // and said to count for the accounts assigned afterwards only (ADR 0066).
+  it('changes whether the organization is a small business, saying what that changes', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+    await openSection(fixture, 'tax-ids');
+    const small = field(fixture, 'small-business');
+    const note = () =>
+      fixture.nativeElement.querySelector('#small-business-note') as HTMLElement | null;
+
+    expect(small.checked).toBe(false);
+    // Named by its question, described by what it means.
+    expect(
+      document.getElementById(small.getAttribute('aria-labelledby')!)!.textContent!.trim(),
+    ).toBe('We are a small business under § 19 UStG');
+    expect(small.getAttribute('aria-describedby')).toBe('small-business-hint');
+    const status = () =>
+      Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll('[role="status"]:not([aria-hidden="true"])'),
+      )
+        .map((each) => each.textContent!.trim())
+        .join(' ');
+    expect(note()).toBeNull();
+    small.click();
+    await settle(fixture);
+    expect(save(fixture).getAttribute('aria-disabled')).toBeNull();
+    expect(note()!.textContent).toContain(
+      'Counts for invoices whose accounts are assigned afterwards.',
+    );
+    expect(small.getAttribute('aria-describedby')).toBe('small-business-hint small-business-note');
+    // Read out by a region that was there before.
+    expect(status()).toContain('Counts for invoices whose accounts are assigned afterwards.');
+    // Taken back, nothing is left to save or to say.
+    small.click();
+    await settle(fixture);
+    expect(note()).toBeNull();
+    expect(save(fixture).getAttribute('aria-disabled')).toBe('true');
+
+    small.click();
+    await settle(fixture);
+    save(fixture).click();
+    await settle(fixture);
+    const request = http.expectOne({ url: TAX_IDS, method: 'PUT' });
+    expect(request.request.body).toEqual({
+      vatId: 'DE123456788',
+      taxNumber: '37/123/45678',
+      smallBusiness: true,
+    });
+    request.flush({ vatId: 'DE123456788', taxNumber: '37/123/45678', smallBusiness: true });
+    await settle(fixture);
+
+    expect(section(fixture)).toContain('Saved.');
+    // Saved, what it changes is still said, until it is chosen again.
+    expect(note()).not.toBeNull();
+    expect(field(fixture, 'small-business').checked).toBe(true);
+    const row = fixture.nativeElement
+      .querySelector('#tax-ids-heading')
+      .closest('li').firstElementChild;
+    expect(row.textContent.replace(/\s+/g, ' ')).toContain(
+      'VAT id DE123456788 · Tax number 37/123/45678 · Small business (§ 19 UStG)',
+    );
+  });
+
+  // Left out unless it changed, so a choice another admin saved meanwhile is not set back.
+  it('sends the small-business choice only when it changed', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+    await openSection(fixture, 'tax-ids');
+
+    await type(fixture, 'vat-id', 'DE811111113');
+    save(fixture).click();
+    await settle(fixture);
+
+    expect(http.expectOne({ url: TAX_IDS, method: 'PUT' }).request.body.smallBusiness).toBeNull();
+  });
+
+  it('says a small business beside tax ids still missing, as it is no tax id', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http, {
+      taxIds: { vatId: null, taxNumber: null, smallBusiness: true },
+    });
+
+    const row = fixture.nativeElement
+      .querySelector('#tax-ids-heading')
+      .closest('li').firstElementChild;
+    expect(row.textContent.replace(/\s+/g, ' ')).toContain('Missing');
+    expect(row.textContent.replace(/\s+/g, ' ')).toContain('Small business (§ 19 UStG)');
+  });
+
+  it('shows a member whether the organization is a small business', async () => {
+    const { fixture, http } = await renderSettings(VIEWER);
+    await answerLoad(fixture, http, {
+      taxIds: { vatId: null, taxNumber: null, smallBusiness: true },
+    });
+    await openSection(fixture, 'tax-ids');
+    const said = () =>
+      (fixture.nativeElement.querySelector('[data-small-business]') as HTMLElement)
+        .textContent!.replace(/\s+/g, ' ')
+        .trim();
+
+    expect(said()).toContain('Small business under § 19 UStG');
+    expect(said()).toContain('Yes: no VAT charged, no input tax deducted');
+    expect(field(fixture, 'small-business')).toBeNull();
+  });
+
+  it('says a member that the organization is no small business', async () => {
+    const { fixture, http } = await renderSettings(VIEWER);
+    await answerLoad(fixture, http);
+    await openSection(fixture, 'tax-ids');
+
+    const said = (
+      fixture.nativeElement.querySelector('[data-small-business]') as HTMLElement
+    ).lastElementChild!.textContent!.trim();
+    expect(said).toBe('No');
   });
 
   async function refuse(fixture: ComponentFixture<unknown>, http: HttpTestingController) {
