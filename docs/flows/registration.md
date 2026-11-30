@@ -35,6 +35,7 @@ sequenceDiagram
     F-->>U: Set up an organization, then its overview
 ```
 
+- Setting up the organization afterwards gives what the analysis needs of it in one request: [the settings flow](settings.md#setting-up-an-organization).
 - A used, expired or unknown link answers `400`; the page says the link no longer works.
 - If the session cannot be taken up, the page offers to sign in instead; the account exists all the same.
 - Rate limits per IP (and per address for `register`) keep the endpoints from flooding mailboxes or guessing tokens (ADR 0013).

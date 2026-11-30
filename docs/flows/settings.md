@@ -110,3 +110,30 @@ stateDiagram-v2
     end note
 ```
 
+## Setting up an organization
+
+A new organization gives what the analysis needs of it when it is set up (ADR 0064, #515): its type, its name and head office, its lines of business, and its tax ids with the small-business choice. The setup page sends it all at once (#516); until then a name alone still sets one up, as before.
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant F as Frontend
+    participant O as Organization module
+    participant A as Analysis module
+
+    U->>F: Type, name and head office, lines of business, tax ids
+    F->>O: POST /api/organizations
+    Note over O,A: One transaction
+    O->>O: The organization, its owner, audit entry organization.created
+    O-)A: OrganizationSetUp, in the new organization
+    A->>A: The head office as its first site, the lines of business, the tax ids, each by its setting's rules, with its audit and change-log entries, by the owner
+    alt a part refused
+        A-->>F: 400, nothing set up
+    else
+        O-->>F: 201, the organization with the user its owner
+    end
+```
+
+- Only a company can be set up for now; an advisor or bookkeeping firm is refused (`400`) until mandates exist (ADR 0021).
+- The head office takes the organization's name when it is set up and is a value of its own afterwards; it must have a street, a German postcode and a city.
+- The settings still change and remove each part later; an organization without a head office or a line of business is asked to complete them (#518).
