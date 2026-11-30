@@ -86,6 +86,30 @@ describe('UiDateInput', () => {
     expect(field.value).toBe('16.11.2026');
   });
 
+  // The caret stays among the digits: a digit changed amid the day leaves the others in place.
+  it('keeps the caret where a digit amid the day was deleted or typed', async () => {
+    const { field, settle } = render('16.11.2026');
+    const edit = async (value: string, caret: number, inputType: string) => {
+      field.value = value;
+      field.setSelectionRange(caret, caret);
+      field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType }));
+      await settle();
+    };
+
+    // Backspace after the month's second 1: 16.1|.2026
+    await edit('16.1.2026', 4, 'deleteContentBackward');
+    expect(field.value).toBe('16.12.026');
+    expect(field.selectionStart).toBe(4);
+    // A 2 typed there again: 16.12|.026 becomes 16.12.2026, the caret after the month's dot.
+    await edit('16.122.026', 5, 'insertText');
+    expect(field.value).toBe('16.12.2026');
+    expect(field.selectionStart).toBe(6);
+    // Backspace right after a dot takes the digit before it: 16.12.|2026
+    await edit('16.122026', 5, 'deleteContentBackward');
+    expect(field.value).toBe('16.12.026');
+    expect(field.selectionStart).toBe(4);
+  });
+
   it('takes the digit before a dot that is deleted', async () => {
     const { field, type } = render();
     await type('1611');
@@ -97,13 +121,17 @@ describe('UiDateInput', () => {
   });
 
   it('says once focus leaves when the day is not whole or does not exist, and writes six digits out', async () => {
-    const { field, type, leave, error } = render();
+    const { root, field, type, leave, error } = render();
 
     await type('1611');
     expect(error()).toBeNull();
     await leave();
     expect(error()).toBe('Please enter the whole day, such as 16.11.2026.');
     expect(field.getAttribute('aria-invalid')).toBe('true');
+    // Read out as it comes: focus has moved on from the field.
+    expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe(
+      'Please enter the whole day, such as 16.11.2026.',
+    );
 
     await type('31022026');
     await leave();
@@ -226,7 +254,9 @@ describe('UiDateInput', () => {
 
     button.click();
     await settle();
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Sunday, November 1, 2026');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Sunday, November 1, 2026, start of the period',
+    );
     (document.activeElement as HTMLButtonElement).click();
     await settle();
 
@@ -234,9 +264,15 @@ describe('UiDateInput', () => {
     button.click();
     await settle();
 
-    expect(day('Thursday, November 5, 2026').classList).toContain('bg-info-surface');
+    // Named, not only shaded: the start and the days between say so.
+    expect(day('Thursday, November 5, 2026').getAttribute('aria-label')).toBe(
+      'Thursday, November 5, 2026, in the period',
+    );
+    expect(day('Sunday, November 1, 2026').getAttribute('aria-label')).toBe(
+      'Sunday, November 1, 2026, start of the period',
+    );
     expect(day('Sunday, November 1, 2026').getAttribute('aria-pressed')).toBe('false');
-    expect(day('Sunday, November 1, 2026').classList).toContain('bg-ink');
+    expect(day('Sunday, November 1, 2026').classList).not.toContain('bg-ink');
     expect(day('Friday, November 13, 2026').getAttribute('aria-pressed')).toBe('true');
     expect(day('Saturday, November 14, 2026').classList).not.toContain('bg-info-surface');
   });
@@ -306,6 +342,71 @@ describe('UiDateInput', () => {
     await settle();
     expect(sheet()).toBeNull();
     expect(field.value).toBe('14.11.2026');
+  });
+
+  // A day read from the document stays as printed: the analysis judges it as it is (#522 review).
+  it('leaves a day printed in another form as it is, typed in or left', async () => {
+    const { fixture, field, type, leave, error } = render('16. November 2026');
+
+    await leave();
+    expect(field.value).toBe('16. November 2026');
+    expect(error()).toBeNull();
+
+    await type('16. November 20261');
+    expect(field.value).toBe('16. November 20261');
+    await leave();
+    expect(error()).toBeNull();
+    expect(fixture.componentInstance.text()).toBe('16. November 20261');
+
+    // Emptied, it is the field's again.
+    await type('', 'deleteContentBackward');
+    await type('1611');
+    expect(field.value).toBe('16.11.');
+  });
+
+  it('takes a whole day pasted as 1.2.2026 or as digits, and leaves another form as pasted', async () => {
+    const { field, type, leave, error } = render();
+
+    await type('1.2.2026', 'insertFromPaste');
+    expect(field.value).toBe('01.02.2026');
+    await type('16112026', 'insertFromPaste');
+    expect(field.value).toBe('16.11.2026');
+    await type('2026-11-16', 'insertFromPaste');
+    expect(field.value).toBe('2026-11-16');
+    await leave();
+    expect(error()).toBeNull();
+  });
+
+  it('says nothing yet when focus goes from a part typed into its own calendar', async () => {
+    const { field, button, type, error, settle } = render();
+    await type('1611');
+
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: button }));
+    await settle();
+
+    expect(error()).toBeNull();
+  });
+
+  it('closes the calendar with its button, and keeps it shut while the field is disabled', async () => {
+    const { field, button, panel, settle } = render('14.11.2026');
+    button.click();
+    await settle();
+    expect(isOpen(panel())).toBe(true);
+    // Its lists are the calendar's, not the field's control: no id, description or error of it.
+    const month = panel().querySelector('select[aria-label="Month"]')!;
+    expect(month.id).not.toBe(field.id);
+    expect(month.hasAttribute('aria-describedby')).toBe(false);
+
+    button.dispatchEvent(new FocusEvent('focusin'));
+    button.focus();
+    button.click();
+    await settle();
+    expect(isOpen(panel())).toBe(false);
+
+    field.disabled = true;
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    expect(button.disabled).toBe(true);
   });
 
   it('leaves focus where a click outside the calendar put it', async () => {

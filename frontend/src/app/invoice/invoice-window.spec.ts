@@ -3302,7 +3302,7 @@ describe('InvoiceWindow', () => {
       await settle();
 
       // At the top of the dialog, which stays open; read out once, by the alert alone.
-      expect(editDialog()!.querySelector('[aria-live]')).toBeNull();
+      expect(editDialog()!.querySelector('ui-alert')!.closest('[aria-live]')).toBeNull();
       expect(editDialog()!.querySelector('ui-alert[role="alert"]')?.textContent?.trim()).toBe(
         'The changes could not be saved. Please try again in a few minutes.',
       );
