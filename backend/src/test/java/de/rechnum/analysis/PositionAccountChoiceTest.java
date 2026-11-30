@@ -316,6 +316,44 @@ class PositionAccountChoiceTest {
         assertThat(list("ACTION_NEEDED")).doesNotContain(invoice.toString());
     }
 
+    // The list says what the invoice's window says of a position its assignment left without an account, once the
+    // assignment ended or failed, not while it runs (#491).
+    @Test
+    void aPositionTheAssignmentLeftWithoutAnAccountNeedsActionInTheListToo() {
+        fixtures.accountsRight(document);
+        assertThat(list("ACTION_NEEDED")).doesNotContain(invoice.toString());
+        superuser
+                .sql("delete from invoice_position_accounts where invoice_id = ? and place = 0")
+                .param(invoice)
+                .update();
+
+        for (var ended : List.of("FAILED", "DONE")) {
+            lastAssignment(ended);
+            assertThat(detail().get("status").asString()).isEqualTo("ACTION_NEEDED");
+            assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
+            assertThat(list("ALL")).contains(invoice.toString());
+        }
+
+        lastAssignment("RUNNING");
+        assertThat(detail().get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(list("ACTION_NEEDED")).doesNotContain(invoice.toString());
+
+        // A cancelled run says nothing: the one before it is the last.
+        lastAssignment("FAILED");
+        superuser.sql("""
+                        insert into analysis_runs (tenant_id, document_id, pipeline, status, inputs_hash)
+                        select tenant_id, document_id, 'ACCOUNTS', 'CANCELLED', 'x' from invoices where id = ?""").param(invoice).update();
+        assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
+    }
+
+    private void lastAssignment(String status) {
+        superuser.sql("""
+                        update analysis_runs set status = ? where id = (
+                            select id from analysis_runs
+                            where document_id = ? and pipeline = 'ACCOUNTS' and status <> 'CANCELLED'
+                            order by created_at desc, id desc limit 1)""").params(status, document).update();
+    }
+
     // Checked twice is checked already, whatever its accounts.
     @Test
     void aCheckedInvoiceIsCheckedAlreadyWhateverItsAccounts() {
