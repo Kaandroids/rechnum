@@ -2549,6 +2549,12 @@
         <target>Rückgängig</target>
       </segment>
     </unit>
+    <unit id="3400004057866672201">
+      <segment state="translated">
+        <source>start of the period</source>
+        <target>Beginn des Zeitraums</target>
+      </segment>
+    </unit>
     <unit id="3400387001104574315">
       <segment state="translated">
         <source>Service provided</source>
@@ -4778,6 +4784,12 @@
       <segment state="translated">
         <source>Role</source>
         <target>Rolle</target>
+      </segment>
+    </unit>
+    <unit id="4147432486252380771">
+      <segment state="translated">
+        <source>in the period</source>
+        <target>im Zeitraum</target>
       </segment>
     </unit>
     <unit id="4152149765272489477">

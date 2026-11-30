@@ -2143,6 +2143,11 @@
         <source>Undo</source>
       </segment>
     </unit>
+    <unit id="3400004057866672201">
+      <segment>
+        <source>start of the period</source>
+      </segment>
+    </unit>
     <unit id="3400387001104574315">
       <segment>
         <source>Service provided</source>
@@ -4017,6 +4022,11 @@
     <unit id="4145496584631696119">
       <segment>
         <source>Role</source>
+      </segment>
+    </unit>
+    <unit id="4147432486252380771">
+      <segment>
+        <source>in the period</source>
       </segment>
     </unit>
     <unit id="4152149765272489477">

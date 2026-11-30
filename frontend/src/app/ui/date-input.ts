@@ -8,6 +8,7 @@ import {
   contentChild,
   DestroyRef,
   effect,
+  afterNextRender,
   ElementRef,
   inject,
   Injector,
@@ -58,6 +59,34 @@ export function parsedDay(text: string): Date | 'incomplete' | 'none' | null {
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
     ? date
     : 'none';
+}
+
+/** Whether a text is in the form the field keeps a day in, digits and the dots it sets. */
+function shaped(text: string): boolean {
+  return text === maskedDay(text);
+}
+
+/** A whole day given at once, as pasted: 16.11.2026, 1.2.2026 or 16112026; null for another form. */
+function wholeDay(text: string): string | null {
+  const dotted = text.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);
+  if (dotted) {
+    return maskedDay(dotted[1].padStart(2, '0') + dotted[2].padStart(2, '0') + dotted[3]);
+  }
+  return /^\d{1,8}$/.test(text.trim()) ? maskedDay(text.trim()) : null;
+}
+
+/** The place in a masked day after its given number of digits, past a dot that follows them. */
+function caretAfter(masked: string, digits: number): number {
+  let seen = 0;
+  for (let index = 0; index < masked.length; index++) {
+    if (seen === digits) {
+      return masked[index] === '.' ? index + 1 : index;
+    }
+    if (/\d/.test(masked[index])) {
+      seen++;
+    }
+  }
+  return masked.length;
 }
 
 /** 16.11.2026: how the day is printed and kept. */
@@ -121,6 +150,9 @@ function monthsOn(day: Date, months: number): Date {
   selector: 'ui-date-input',
   imports: [NgTemplateOutlet, UiIcon, UiPopover, UiSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The calendar's month and year lists are not the field's control: they take neither its id nor
+  // its error. The projected input still finds the field.
+  viewProviders: [{ provide: UiFormField, useValue: null }],
   host: {
     class: 'relative block',
     '(focusout)': 'check($event)',
@@ -128,6 +160,7 @@ function monthsOn(day: Date, months: number): Date {
   },
   template: `
     <ng-content />
+    <span class="sr-only" aria-live="polite">{{ announced() }}</span>
     <button
       #button
       type="button"
@@ -155,7 +188,7 @@ function monthsOn(day: Date, months: number): Date {
          "Datumsauswahl"): a panel next to a field near the screen's end would not fit. -->
     <ng-template #sheetTemplate>
       <div
-        class="flex flex-col gap-2 rounded-t-lg bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-card"
+        class="flex max-h-[calc(100dvh-1rem)] flex-col gap-2 overflow-y-auto rounded-t-lg bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-card"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="font-display text-lg font-extrabold">{{ label() }}</span>
@@ -176,14 +209,19 @@ function monthsOn(day: Date, months: number): Date {
         class="flex flex-col gap-2"
         [class.w-80]="!sheet()"
         [class.max-w-[calc(100vw-2rem)]]="!sheet()"
+        [class.max-h-[calc(100dvh-2rem)]]="!sheet()"
+        [class.overflow-y-auto]="!sheet()"
         [class.p-3]="!sheet()"
+        [class.mx-auto]="sheet()"
+        [class.w-full]="sheet()"
+        [class.max-w-md]="sheet()"
       >
         <div class="flex items-center gap-1.5">
           <button
             type="button"
             class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line hover:bg-subtle focus-visible:outline-2 focus-visible:outline-accent"
             [attr.aria-label]="previousLabel"
-            (click)="show(monthsOn(view(), -1))"
+            (click)="focusDay.set(monthsOn(focusDay(), -1))"
           >
             <ui-icon name="previous" [size]="16" />
           </button>
@@ -194,7 +232,7 @@ function monthsOn(day: Date, months: number): Date {
             (change)="showMonth($any($event.target).value)"
           >
             @for (name of months(); track $index) {
-              <option [value]="$index" [selected]="$index === view().getMonth()">
+              <option [value]="$index" [selected]="$index === focusDay().getMonth()">
                 {{ name }}
               </option>
             }
@@ -205,7 +243,7 @@ function monthsOn(day: Date, months: number): Date {
             (change)="showYear($any($event.target).value)"
           >
             @for (year of years(); track year) {
-              <option [value]="year" [selected]="year === view().getFullYear()">
+              <option [value]="year" [selected]="year === focusDay().getFullYear()">
                 {{ year }}
               </option>
             }
@@ -214,7 +252,7 @@ function monthsOn(day: Date, months: number): Date {
             type="button"
             class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line hover:bg-subtle focus-visible:outline-2 focus-visible:outline-accent"
             [attr.aria-label]="nextLabel"
-            (click)="show(monthsOn(view(), 1))"
+            (click)="focusDay.set(monthsOn(focusDay(), 1))"
           >
             <ui-icon name="next" [size]="16" />
           </button>
@@ -248,21 +286,23 @@ function monthsOn(day: Date, months: number): Date {
                       class="relative aspect-square w-full cursor-pointer rounded-sm text-sm font-semibold tabular-nums hover:bg-subtle focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent"
                       [class.text-muted]="!day.inMonth"
                       [class.font-normal]="!day.inMonth"
-                      [class.ring-1]="day.today && !day.edge"
-                      [class.ring-line-strong]="day.today && !day.edge"
-                      [class.ring-inset]="day.today"
-                      [class.bg-info-surface]="day.inRange"
+                      [class.ring-1]="day.today && !day.chosen && !day.isStart"
+                      [class.ring-line-strong]="day.today && !day.chosen && !day.isStart"
+                      [class.ring-2]="day.isStart"
+                      [class.ring-ink]="day.isStart"
+                      [class.ring-inset]="day.today || day.isStart"
+                      [class.bg-info-surface]="day.inRange || day.isStart"
                       [class.rounded-none]="day.inRange"
-                      [class.bg-ink]="day.edge"
-                      [class.text-white]="day.edge"
-                      [class.hover:bg-ink]="day.edge"
+                      [class.bg-ink]="day.chosen"
+                      [class.text-white]="day.chosen"
+                      [class.hover:bg-ink]="day.chosen"
                       [class.after:absolute]="day.marked"
                       [class.after:bottom-1]="day.marked"
                       [class.after:left-1/2]="day.marked"
                       [class.after:size-1.5]="day.marked"
                       [class.after:-translate-x-1/2]="day.marked"
                       [class.after:rounded-full]="day.marked"
-                      [class.after:bg-marker]="day.marked"
+                      [class.after:bg-attention-mark]="day.marked"
                       [attr.tabindex]="day.focused ? 0 : -1"
                       [attr.data-autofocus]="day.focused ? '' : null"
                       [attr.aria-label]="day.label"
@@ -281,7 +321,7 @@ function monthsOn(day: Date, months: number): Date {
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-2">
           @if (markedDay() && markedLabel()) {
             <span class="flex items-center gap-1.5 text-xs text-muted">
-              <span aria-hidden="true" class="size-1.5 rounded-full bg-marker"></span>
+              <span aria-hidden="true" class="size-1.5 rounded-full bg-attention-mark"></span>
               {{ markedLabel() }}
             </span>
           }
@@ -320,26 +360,31 @@ export class UiDateInput {
   /** The start of a period this day ends, as typed: the days between are shaded. */
   readonly from = input<string | null>(null);
 
-  private readonly field = inject(UiFormField, { optional: true });
+  // Past its own view providers, which keep the field from the calendar's lists.
+  private readonly field = inject(UiFormField, { optional: true, skipSelf: true });
   private readonly injector = inject(Injector);
   private readonly locale = inject(LOCALE_ID);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly inputRef = contentChild.required(UiInput, { read: ElementRef });
   private readonly panel = viewChild.required<UiPopover>('panel');
+  private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('button');
   private readonly sheetTemplate = viewChild.required<TemplateRef<unknown>>('sheetTemplate');
   private readonly dialog = inject(Dialog);
   private sheetRef: DialogRef | null = null;
 
   /** The day today, read when the calendar opens: a page left open overnight moves on with it. */
   protected readonly today = signal(new Date());
+  /** Whether a person typed in the field since focus last left it. */
+  private typed = false;
   /** The text in the field, kept in step with what is typed or picked. */
   protected readonly text = signal('');
   protected readonly disabled = signal(false);
   /** The calendar as a sheet from the bottom, on a phone. */
   protected readonly sheet = signal(false);
+  /** A problem with what was typed, read out when focus leaves the field. */
+  protected readonly announced = signal('');
   /** The day the keyboard is on, and the month shown. */
   protected readonly focusDay = signal(new Date());
-  protected readonly view = this.focusDay.asReadonly();
   protected readonly monthsOn = monthsOn;
 
   protected readonly markedDay = computed(() => apiDay(this.marked()));
@@ -378,30 +423,32 @@ export class UiDateInput {
   });
   protected readonly years = computed(() => {
     const now = this.today().getFullYear();
-    const shown = this.view().getFullYear();
+    const shown = this.focusDay().getFullYear();
     const first = Math.min(now - 10, shown);
     const last = Math.max(now + 5, shown);
     return Array.from({ length: last - first + 1 }, (_, index) => first + index);
   });
   protected readonly viewLabel = computed(
-    () => `${this.months()[this.view().getMonth()]} ${this.view().getFullYear()}`,
+    () => `${this.months()[this.focusDay().getMonth()]} ${this.focusDay().getFullYear()}`,
   );
   protected readonly weeks = computed(() => {
-    const view = this.view();
+    const view = this.focusDay();
     const first = new Date(view.getFullYear(), view.getMonth(), 1);
     const lead = (first.getDay() + 6) % 7;
     const name = new Intl.DateTimeFormat(this.locale, { dateStyle: 'full' });
     const todayWord = $localize`today`;
+    const startWord = $localize`start of the period`;
+    const rangeWord = $localize`in the period`;
     return Array.from({ length: 6 }, (_, week) =>
       Array.from({ length: 7 }, (_, weekday) => {
         const date = new Date(view.getFullYear(), view.getMonth(), 1 - lead + week * 7 + weekday);
         const today = sameDay(date, this.today());
         const marked = sameDay(date, this.markedDay());
         const chosen = sameDay(date, this.chosen());
-        // A period's start is drawn as its end is, but only the end is this field's day.
-        const edge = chosen || sameDay(date, this.start());
         const start = this.start();
         const end = this.chosen();
+        const isStart = sameDay(date, start);
+        const inRange = !!start && !!end && date > start && date < end;
         return {
           date,
           time: date.getTime(),
@@ -409,10 +456,15 @@ export class UiDateInput {
           today,
           marked,
           chosen,
-          edge,
-          inRange: !!start && !!end && date > start && date < end,
+          isStart,
+          inRange,
           focused: sameDay(date, this.focusDay()),
-          label: [name.format(date), today ? todayWord : null, marked ? this.markedLabel() : null]
+          label: [
+            name.format(date),
+            today ? todayWord : null,
+            marked ? this.markedLabel() : null,
+            isStart ? startWord : inRange ? rangeWord : null,
+          ]
             .filter((part) => part)
             .join(', '),
         };
@@ -437,11 +489,21 @@ export class UiDateInput {
       field.classList.add('pr-12');
       field.inputMode = 'numeric';
       field.autocomplete = 'off';
-      field.maxLength = 10;
       field.placeholder ||= $localize`DD.MM.YYYY`;
       this.text.set(field.value);
       this.disabled.set(field.disabled);
     });
+    // The form may disable the input while it saves: the button follows it.
+    const watch = new MutationObserver(() =>
+      this.disabled.set(this.inputRef().nativeElement.disabled),
+    );
+    afterNextRender(() =>
+      watch.observe(this.inputRef().nativeElement, {
+        attributes: true,
+        attributeFilter: ['disabled'],
+      }),
+    );
+    inject(DestroyRef).onDestroy(() => watch.disconnect());
   }
 
   private mask(event: Event): void {
@@ -450,20 +512,41 @@ export class UiDateInput {
       return;
     }
     const before = this.text();
-    let masked = maskedDay(field.value);
+    const kind = (event as InputEvent).inputType ?? '';
+    // Pasted or filled in whole: a day as 16.11.2026 or 1.2.2026 is taken; another form, such as
+    // 2026-11-16, is left as given, as are digits typed into a day printed otherwise (16. November
+    // 2026), which the analysis reads as printed.
+    if (kind.startsWith('insertFrom') || kind === 'insertReplacementText' || !shaped(before)) {
+      const whole = wholeDay(field.value);
+      if (whole !== null) {
+        field.value = whole;
+      }
+      this.text.set(field.value);
+      this.typed = true;
+      return;
+    }
+    // Where the caret stands, counted in digits: a digit changed amid the day keeps its place.
+    let caret = field.value
+      .slice(0, field.selectionStart ?? field.value.length)
+      .replace(/\D/g, '').length;
+    let digits = field.value.replace(/\D/g, '');
     // A dot deleted takes the digit before it, so deleting goes on as typing went.
     if (
       (event as InputEvent).inputType === 'deleteContentBackward' &&
-      masked.replace(/\D/g, '') === before.replace(/\D/g, '') &&
-      masked.length > 0
+      digits === before.replace(/\D/g, '') &&
+      caret > 0
     ) {
-      masked = maskedDay(masked.replace(/\D/g, '').slice(0, -1));
+      digits = digits.slice(0, caret - 1) + digits.slice(caret);
+      caret -= 1;
     }
+    const masked = maskedDay(digits);
     if (field.value !== masked) {
       field.value = masked;
-      field.setSelectionRange(masked.length, masked.length);
+      const at = caretAfter(masked, Math.min(caret, 8));
+      field.setSelectionRange(at, at);
     }
     this.text.set(masked);
+    this.typed = true;
     // A problem said is taken back once the day is whole and real; a new one waits for focus to leave.
     if (this.field && !this.problem(masked)) {
       this.field.controlError.set(null);
@@ -473,14 +556,26 @@ export class UiDateInput {
   /** Once focus leaves the field: six digits become the day with its year, a problem is said. */
   protected check(event: FocusEvent): void {
     const field = this.inputRef().nativeElement;
-    if (event.target !== field) {
+    const next = event.relatedTarget as Element | null;
+    // Into the field's own calendar, the day is still being chosen; a day read and not typed in is
+    // the analysis's to judge, as printed.
+    if (
+      event.target !== field ||
+      !this.typed ||
+      !shaped(field.value) ||
+      (next && (next === this.button().nativeElement || next.closest('[data-calendar]')))
+    ) {
       return;
     }
+    this.typed = false;
     const day = parsedDay(field.value);
     if (day instanceof Date && printedDay(day) !== field.value) {
       this.write(printedDay(day));
     }
-    this.field?.controlError.set(this.problem(field.value));
+    const problem = this.problem(field.value);
+    this.field?.controlError.set(problem);
+    // Said aloud as it comes: focus has moved on, so the field's description is not read now.
+    this.announced.set(problem ?? '');
   }
 
   protected openFromField(event: KeyboardEvent): void {
@@ -500,10 +595,6 @@ export class UiDateInput {
     } else {
       this.open();
     }
-  }
-
-  protected show(day: Date): void {
-    this.focusDay.set(day);
   }
 
   protected showMonth(month: string): void {
@@ -575,6 +666,9 @@ export class UiDateInput {
   }
 
   private open(): void {
+    if (this.inputRef().nativeElement.disabled) {
+      return;
+    }
     // The form may have set the text since, through the input's value.
     this.text.set(this.inputRef().nativeElement.value);
     this.today.set(new Date());
@@ -604,7 +698,7 @@ export class UiDateInput {
       });
     } else {
       // Under the field, its right edge with the field's; the popover focuses the day in focus.
-      this.panel().open(this.host.nativeElement);
+      this.panel().open(this.button().nativeElement);
     }
   }
 
