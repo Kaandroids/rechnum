@@ -1455,7 +1455,7 @@ function positionNumber(row: ValueRow): number {
                 [attr.inert]="overlaid() ? '' : null"
                 class="z-10 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
               >
-                @if (!checked() && accountsBlock(); as block) {
+                @if (!checked() && checkBlock(); as block) {
                   <p id="check-block" class="min-w-0 flex-1 text-xs text-muted">{{ block }}</p>
                 } @else if (!checked() && notesCount() > 0 && !stopped()) {
                   <p class="min-w-0 flex-1 text-xs text-muted" i18n>
@@ -1484,8 +1484,8 @@ function positionNumber(row: ValueRow): number {
                   size="small"
                   type="button"
                   [class.ml-auto]="!continuable()"
-                  [attr.aria-disabled]="checking() || (!checked() && !!accountsBlock()) || null"
-                  [attr.aria-describedby]="!checked() && accountsBlock() ? 'check-block' : null"
+                  [attr.aria-disabled]="checking() || (!checked() && !!checkBlock()) || null"
+                  [attr.aria-describedby]="!checked() && checkBlock() ? 'check-block' : null"
                   (click)="toggleCheck()"
                 >
                   @if (checked()) {
@@ -2042,6 +2042,15 @@ export class InvoiceWindow {
    * What keeps the invoice from being checked for its accounts (#490), as the bar says it; null when
    * nothing does.
    */
+  /**
+   * What holds the check, said beside its button: a stopping doubt neither corrected nor continued
+   * past (#531, ADR 0061, 0062), else an account that needs a person (ADR 0053).
+   */
+  protected readonly checkBlock = computed(() =>
+    this.invoice()?.checked == null && (this.invoice()?.openDoubts.length ?? 0) > 0
+      ? $localize`Clear what holds the invoice, or continue despite it, before it is checked.`
+      : this.accountsBlock(),
+  );
   protected readonly accountsBlock = computed(() => {
     const invoice = this.invoice();
     if (!invoice || invoice.checked) {
@@ -3000,7 +3009,7 @@ export class InvoiceWindow {
     }
     const checking = invoice.checked == null;
     // Said beside the button already; a click says it again, to a screen reader too.
-    const block = this.accountsBlock();
+    const block = this.checkBlock();
     if (checking && block) {
       this.failCheck(block);
       return;
@@ -3036,11 +3045,14 @@ export class InvoiceWindow {
           this.focusSelector(`#tab-${this.tab()}`);
         }
       } else if (rejected(HttpStatusCode.UnprocessableEntity)) {
-        // An account changed meanwhile, as an assignment ended: shown as it now is, with what needs a look.
-        this.failCheck(
-          $localize`A position's account needs your check first. The invoice shows it as it is now.`,
-        );
+        // A doubt arose or an account changed meanwhile, as an assignment ended: shown as it now is,
+        // and said which holds it.
         await this.refresh(invoice.id);
+        this.failCheck(
+          (this.invoice()?.openDoubts.length ?? 0) > 0
+            ? $localize`A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.`
+            : $localize`A position's account needs your check first. The invoice shows it as it is now.`,
+        );
       } else if (rejected(HttpStatusCode.Conflict)) {
         // Someone else checked it or took the check back meanwhile: shown as it now is.
         this.failCheck(
@@ -3177,7 +3189,7 @@ export class InvoiceWindow {
       if (assignment === 'RUNNING' && now === 'DONE') {
         untracked(() =>
           this.announce(
-            this.accountsBlock() ?? $localize`The accounts are chosen. The invoice can be checked.`,
+            this.checkBlock() ?? $localize`The accounts are chosen. The invoice can be checked.`,
           ),
         );
       } else if (assignment === 'RUNNING' && now === 'FAILED') {
