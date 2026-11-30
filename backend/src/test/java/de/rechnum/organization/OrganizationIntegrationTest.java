@@ -59,8 +59,9 @@ class OrganizationIntegrationTest {
                 .param(user)
                 .query(String.class)
                 .single();
+        // Its settings set up with it write entries of their own (OrganizationSetupTest).
         assertThat(AuditTrail.entries(superuser, organizationId))
-                .containsExactly("organization.created " + email + " - {\"name\": \"Muster GmbH\"}");
+                .contains("organization.created " + email + " - {\"name\": \"Muster GmbH\"}");
     }
 
     @Test
@@ -187,7 +188,7 @@ class OrganizationIntegrationTest {
                 .with(accessToken(userId))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"name": "%s"}""".formatted(name))
+                        {"name": "%s", "headOffice": {"street": "Lindenallee 4", "postcode": "50667", "city": "Köln"}, "linesOfBusiness": [{"code": "CONSULTING"}]}""".formatted(name))
                 .exchange();
     }
 
