@@ -2374,9 +2374,12 @@ describe('InvoiceWindow', () => {
       expect(check.getAttribute('aria-describedby')).toBe('check-block');
       // Short above the action (#532).
       expect(text(document.querySelector('[data-check-line]')!)).toBe('◆ Check the account');
-      expect(document.querySelector('[data-check-line]')!.className).toContain(
-        'text-attention-mark',
-      );
+      // Readable on the waiting button (4.5:1); the mark alone in its own colour.
+      const line = document.querySelector('[data-check-line]')!;
+      expect(line.className).toContain('text-attention-ink');
+      expect(line.querySelector('.text-attention-mark')!.textContent!.trim()).toBe('◆');
+      // A word for the eye: the button's name stays its action, the reason its description.
+      expect(line.getAttribute('aria-hidden')).toBe('true');
       check.click();
       await settle();
       await settle();
@@ -2535,6 +2538,7 @@ describe('InvoiceWindow', () => {
       expect(text(document.getElementById('check-block')!)).toBe(
         '2 positions need your check before the invoice can be checked.',
       );
+      expect(text(document.querySelector('[data-check-line]')!)).toBe('◆ Check the accounts');
     });
 
     it('shows the numbers alone when the chart cannot be loaded', async () => {
@@ -2732,7 +2736,7 @@ describe('InvoiceWindow', () => {
 
       expect(check.getAttribute('aria-disabled')).toBe('true');
       expect(text(document.getElementById('check-block')!)).toBe(
-        'Clear what holds the invoice, or continue despite it, before it is checked.',
+        'Clear what holds the invoice, or analyse it anyway, before it is checked.',
       );
       expect(check.getAttribute('aria-describedby')).toBe('check-block');
       check.click();
@@ -2765,7 +2769,7 @@ describe('InvoiceWindow', () => {
       await settle();
 
       expect(text()).toContain(
-        'A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.',
+        'A doubt holds the invoice: correct it or analyse it anyway first. The invoice shows it as it is now.',
       );
     });
 
@@ -4145,10 +4149,25 @@ describe('InvoiceWindow', () => {
       await loaded(http, doubtful());
 
       expect(text(continueButton()!)).toBe('◆ 1 doubt Analyse anyway');
+
       expect(continueButton()!.getAttribute('aria-haspopup')).toBe('dialog');
       // Before the check, which then needs no margin of its own.
       expect(continueButton()!.nextElementSibling?.id).toBe('check');
       expect(document.getElementById('check')!.className).not.toContain('ml-auto');
+    });
+
+    it('counts several doubts on the way past them', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      const invoice = doubtful();
+      await loaded(http, {
+        ...invoice,
+        openDoubts: [
+          ...invoice.openDoubts,
+          { field: 'amounts.net', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' },
+        ],
+      });
+
+      expect(text(continueButton()!)).toBe('◆ 2 doubts Analyse anyway');
     });
 
     // The backend names the doubts no one confirmed: once all are, nothing is left to continue for.

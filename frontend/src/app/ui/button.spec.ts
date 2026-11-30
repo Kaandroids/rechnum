@@ -72,7 +72,7 @@ describe('UiButton', () => {
     const stacked = buttons()[8];
 
     expect(stacked.classList).toContain('flex-col');
-    expect(stacked.classList).toContain('gap-0!');
+    expect(stacked.classList).not.toContain('gap-2');
     expect(stacked.classList).toContain('min-h-11');
     expect(stacked.classList).not.toContain('h-12');
   });
