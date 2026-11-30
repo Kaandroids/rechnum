@@ -778,11 +778,37 @@ describe('InvoiceWindow', () => {
         edit.focus();
         edit.click();
         await settle();
+        // A browser refuses focus inside an inert part, which jsdom does not: asked here.
+        let inertWhenFocused: boolean | null = null;
+        edit.focus = function (this: HTMLElement) {
+          inertWhenFocused = this.closest('[inert]') !== null;
+          HTMLElement.prototype.focus.call(this);
+        };
         dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
         await settle();
         await settle();
 
         expect(document.activeElement).toBe(edit);
+        expect(inertWhenFocused).toBe(false);
+      });
+
+      it('moves focus once when a save ends after the dialog was closed', async () => {
+        const { http } = await editor();
+        await openLine(0);
+        button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt').click();
+        await settle();
+        typeInto('quantity', '12');
+        await saveDialog();
+        dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+        await settle();
+        // The person goes on elsewhere while the save is still under way.
+        tab('values').focus();
+
+        http.expectOne({ url: VALUES, method: 'PATCH' }).flush(positions());
+        await settle();
+        await settle();
+
+        expect(document.activeElement).toBe(tab('values'));
       });
 
       it('saves nothing when nothing changed', async () => {
@@ -2972,32 +2998,54 @@ describe('InvoiceWindow', () => {
       expect(document.activeElement?.id).toBe('edit-identity');
     });
 
+    function screenWidth(width: number) {
+      Object.defineProperty(globalThis.window, 'innerWidth', { configurable: true, value: width });
+      globalThis.window.dispatchEvent(new Event('resize'));
+    }
+
     it('covers the screen on a phone, with the pages out of reach and no numbers', async () => {
-      const listeners: ((event: MediaQueryListEvent) => void)[] = [];
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: query === '(width < 48rem)',
-        addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) =>
-          listeners.push(listener),
-        removeEventListener: () => undefined,
-      }));
+      const wide = globalThis.window.innerWidth;
       try {
         await editor();
         button('Edit Identity').click();
+        await settle();
+        // On the pages beside it, as when comparing; then zoomed in past md.
+        window().querySelector<HTMLElement>('[role="region"]')!.focus();
+        screenWidth(390);
         await settle();
 
         expect(editDialog()!.getAttribute('aria-modal')).toBe('true');
         expect(inert('[role="region"]')).toBe(true);
         expect(window().querySelector('#edit-dialog [aria-pressed]')).toBeNull();
         expect(text(editDialog()!)).not.toContain('The numbers show where');
+        // Focus does not fall back to the page with the pages gone inert: it goes into the dialog.
+        expect(editDialog()!.contains(document.activeElement)).toBe(true);
 
         // Turned to landscape, wide enough: the pages come back beside it.
-        listeners.forEach((listener) => listener({ matches: false } as MediaQueryListEvent));
+        screenWidth(1024);
         await settle();
         expect(editDialog()!.getAttribute('aria-modal')).toBeNull();
         expect(inert('[role="region"]')).toBe(false);
       } finally {
-        vi.unstubAllGlobals();
+        screenWidth(wide);
       }
+    });
+
+    // Full screen would take the dialog away with the column; Esc works from the pages too.
+    it('keeps the page toolbar out of reach while a group is edited, and Esc on the pages leaves it', async () => {
+      const { ref } = await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      expect(window().querySelector('app-page-toolbar')!.hasAttribute('inert')).toBe(true);
+      window()
+        .querySelector('[role="region"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+
+      expect(editDialog()).toBeNull();
+      expect(ref.disableClose).toBe(false);
+      expect(window().querySelector('app-page-toolbar')!.hasAttribute('inert')).toBe(false);
     });
 
     it('offers to edit the groups a person can change, to members who may edit', async () => {
@@ -3042,15 +3090,8 @@ describe('InvoiceWindow', () => {
       button('Edit Identity').click();
       await settle();
 
-      expect(tab('history').getAttribute('aria-disabled')).toBe('true');
-      expect(tab('values').getAttribute('aria-disabled')).toBeNull();
-      tab('history').click();
-      await settle();
-      tab('values').dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
-      );
-      await settle();
-
+      // Out of reach behind the dialog, rather than disabled one by one.
+      expect(tab('history').closest('[inert]')).not.toBeNull();
       expect(tab('values').getAttribute('aria-selected')).toBe('true');
       expect(window().querySelector('form#group-identity')).not.toBeNull();
       expect(button('Save')).toBeDefined();
@@ -3220,8 +3261,9 @@ describe('InvoiceWindow', () => {
       await settle();
       await settle();
 
-      // At the top of the dialog, which stays open.
-      expect(editDialog()!.querySelector('ui-alert')?.textContent?.trim()).toBe(
+      // At the top of the dialog, which stays open; read out once, by the alert alone.
+      expect(editDialog()!.querySelector('[aria-live]')).toBeNull();
+      expect(editDialog()!.querySelector('ui-alert[role="alert"]')?.textContent?.trim()).toBe(
         'The changes could not be saved. Please try again in a few minutes.',
       );
       expect(field('identity.invoiceNumber').value).toBe('RE-2026-11-4712');
@@ -3271,12 +3313,8 @@ describe('InvoiceWindow', () => {
       button('Edit Sender').click();
       await settle();
 
-      // The other side would take the form away, and its Save with it.
-      const amounts = document.getElementById('side-amounts')!;
-      expect(amounts.getAttribute('aria-disabled')).toBe('true');
-      expect(document.getElementById('side-invoice')!.getAttribute('aria-disabled')).toBeNull();
-      amounts.click();
-      await settle();
+      // The other side would take the form away, and its Save with it: out of reach behind it.
+      expect(document.getElementById('side-amounts')!.closest('[inert]')).not.toBeNull();
       expect(document.getElementById('side-invoice')!.getAttribute('aria-pressed')).toBe('true');
       expect(window().querySelector('form#group-sender')).not.toBeNull();
       // A click beside the window does not lose what was typed.
