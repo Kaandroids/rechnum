@@ -174,7 +174,9 @@ public class Invoices {
                 .update();
         jdbc.sql("delete from invoice_fields where invoice_id = ?").param(id).update();
         writeValues(id, invoice);
-        // The keys people chose are judged by the invoice as it now stands (ADR 0053).
+        // Which accounts still belong to their positions, and the keys people chose, by the invoice as it now stands
+        // (ADR 0053).
+        positionAccounts.markCurrent(id);
         positionAccounts.judgeChoices(id);
     }
 
