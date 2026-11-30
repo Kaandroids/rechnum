@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * The organization's sites in its settings (#442): every address invoices may be sent to, so that the analysis can
  * later tell an invoice addressed to the organization (#443). One of them is the head office while any is left: the
- * first added, or the one made it; removing it makes the oldest left the head office.
+ * first added, or the one made it. It stays: another site is made the head office before it is removed (ADR 0065).
  */
 @Service
 class SiteSettings {
@@ -125,27 +125,26 @@ class SiteSettings {
         return read();
     }
 
-    // The head office goes last: while any site is left, the oldest of them takes its place.
+    /**
+     * Removes a site other than the head office. The head office stays, as the setup requires it (ADR 0065, #525): an
+     * invoice is told to be addressed to the organization by it (#443).
+     *
+     * @throws ResponseStatusException 409 for the head office: another site is to be made the head office first
+     */
     @Transactional
     List<Site> remove(UUID siteId, UUID userId) {
         lock();
         var site = find(read(), siteId);
-        jdbc.sql("delete from organization_sites where id = ?").param(siteId).update();
-        changes.record(
-                "organization.site_removed", siteId, values(site.address(), site.headOffice()), Map.of(), userId);
-        var rest = read();
-        if (site.headOffice() && !rest.isEmpty()) {
-            var next = rest.getFirst();
-            jdbc.sql("update organization_sites set head_office = true where id = ?")
-                    .param(next.id())
-                    .update();
-            changes.recordHeadOffice(null, next.id(), userId);
-            return read();
+        if (site.headOffice()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "The head office stays: make another site the head office first");
         }
-        return rest;
+        jdbc.sql("delete from organization_sites where id = ?").param(siteId).update();
+        changes.record("organization.site_removed", siteId, values(site.address(), false), Map.of(), userId);
+        return read();
     }
 
-    // One change at a time per organization: two removals at once leave a head office, and the log says each.
+    // One change at a time per organization: a removal reads the head office as the change before it left it.
     private void lock() {
         lock(member.organizationId());
     }

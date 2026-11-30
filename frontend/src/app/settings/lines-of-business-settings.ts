@@ -176,6 +176,10 @@ function written(lines: Line[]): string {
       @if (failure(); as message) {
         <ui-alert id="lines-failure" tabindex="-1">{{ message }}</ui-alert>
       }
+      <!-- Said once Save was pressed with none, and gone as soon as one is chosen again. -->
+      @if (noneLeft() && triedNone()) {
+        <ui-alert id="lines-none" tabindex="-1">{{ oneNeeded }}</ui-alert>
+      }
       <!-- The field's error, said at once: focus is on the field already, so its description is not
            read again. -->
       <span class="sr-only" role="alert">{{ ownError() }}</span>
@@ -185,6 +189,8 @@ function written(lines: Line[]): string {
           <span class="mr-auto text-sm text-muted" data-chosen>
             @if (lines().length > 0) {
               <ng-container i18n>{{ lines().length }} chosen</ng-container>
+            } @else if (noneLeft()) {
+              {{ oneNeeded }}
             } @else {
               <ng-container i18n
                 >No line of business chosen: the analysis then assigns without one.</ng-container
@@ -250,6 +256,16 @@ export class LinesOfBusinessSettings {
   protected readonly saving = signal(false);
   protected readonly justSaved = signal(false);
   protected readonly failure = signal<string | null>(null);
+  /** None chosen where some were saved: at least one stays (#525). */
+  protected readonly noneLeft = computed(
+    () => this.lines().length === 0 && this.saved().lines.length > 0,
+  );
+  /** Save was pressed while none was chosen; any change of the lines takes it back. */
+  protected readonly triedNone = linkedSignal(() => {
+    this.lines();
+    return false;
+  });
+  protected readonly oneNeeded = $localize`Choose at least one line of business: rechnum proposes the accounts by it.`;
 
   private readonly unchanged = computed(
     () =>
@@ -351,6 +367,12 @@ export class LinesOfBusinessSettings {
     }
     const lines = this.lines();
     const main = this.mainKey();
+    // At least one stays, as the setup requires one (#525): the account assignment proposes accounts by them.
+    if (this.noneLeft()) {
+      this.triedNone.set(true);
+      focusOnceDrawn(this.host, '#lines-none', this.injector);
+      return;
+    }
     this.saving.set(true);
     this.failure.set(null);
     try {
@@ -376,7 +398,11 @@ export class LinesOfBusinessSettings {
       this.updated.emit(saved);
     } catch (error) {
       const { message, refused } = await saveFailure(error, this.organizations, {
-        [HttpStatusCode.BadRequest]: $localize`These lines of business were not accepted: each at most once, in up to 80 characters.`,
+        // None sent, as one may where it had none when the page loaded: the server keeps one too.
+        [HttpStatusCode.BadRequest]:
+          lines.length === 0
+            ? this.oneNeeded
+            : $localize`These lines of business were not accepted: each at most once, in up to 80 characters.`,
       });
       if (this.destroyRef.destroyed) {
         return;

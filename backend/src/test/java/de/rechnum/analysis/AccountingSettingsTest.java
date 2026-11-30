@@ -123,17 +123,26 @@ class AccountingSettingsTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
-    // Without one named, the first is the main; with none, there is none.
+    // Without one named, the first is the main.
     @Test
     void theFirstIsTheMainUnlessOneIsNamed() {
         assertThat(put(owner, LINES, "{\"lines\": [{\"code\": \"CRAFTS\"}, {\"code\": \"CONSTRUCTION\"}]}"))
                 .hasStatusOk();
         assertThat(read(viewer, LINES).get("main").asInt()).isZero();
+    }
 
+    // At least one stays, as the setup requires one (#525); one with none, set up before, keeps none.
+    @Test
+    void atLeastOneLineOfBusinessStays() {
         assertThat(put(owner, LINES, "{\"lines\": [], \"main\": null}")).hasStatusOk();
-        assertThat(read(viewer, LINES).get("main").isNull()).isTrue();
-        assertThat(changes("organization.lines_of_business_changed"))
-                .contains("linesOfBusiness:CRAFTS, CONSTRUCTION>-", "main:CRAFTS>-");
+        assertThat(changes("organization.lines_of_business_changed")).isEmpty();
+
+        assertThat(put(owner, LINES, "{\"lines\": [{\"code\": \"CRAFTS\"}]}")).hasStatusOk();
+        assertThat(put(owner, LINES, "{\"lines\": [], \"main\": null}")).hasStatus(HttpStatus.BAD_REQUEST);
+
+        var lines = read(viewer, LINES).get("lines");
+        assertThat(lines).hasSize(1);
+        assertThat(lines.get(0).get("code").asString()).isEqualTo("CRAFTS");
     }
 
     @Test

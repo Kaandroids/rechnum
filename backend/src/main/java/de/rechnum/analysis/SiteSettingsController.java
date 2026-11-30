@@ -96,8 +96,12 @@ class SiteSettingsController {
 
     @DeleteMapping("/{siteId}")
     @RequiresPermission(Permission.UPDATE_ORGANIZATION)
-    @Operation(summary = "Remove a site; removing the head office makes the oldest left the head office")
+    @Operation(summary = "Remove a site other than the head office")
     @ApiResponse(responseCode = "200", description = "All sites as they now are")
+    @ApiResponse(
+            responseCode = "409",
+            description = "The head office, which stays: another site is to be made the head office first",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "404",
             description = "No such site, perhaps removed meanwhile",
