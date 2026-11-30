@@ -22,7 +22,7 @@ export type ButtonVariant =
 export type ButtonSize = 'default' | 'small' | 'stacked';
 
 const BASE =
-  `inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-bold transition-colors ${FOCUS_OUTLINE} ` +
+  `inline-flex cursor-pointer items-center justify-center rounded-md font-bold transition-colors ${FOCUS_OUTLINE} ` +
   'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-subtle disabled:text-muted ' +
   // The same look for a button that must keep focus while it waits, e.g. after a click on it.
   'aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:bg-subtle aria-disabled:text-muted';
@@ -44,11 +44,21 @@ const SIZES: Record<
   ButtonSize,
   { height: string; padding: string; textPadding: string; square: string }
 > = {
-  default: { height: 'h-12 text-base', padding: 'px-5', textPadding: 'px-3', square: 'size-12' },
-  small: { height: 'h-10 text-sm', padding: 'px-3.5', textPadding: 'px-2', square: 'size-10' },
-  // Two lines close together: the gap of one line's items is none between them.
+  default: {
+    height: 'h-12 gap-2 text-base',
+    padding: 'px-5',
+    textPadding: 'px-3',
+    square: 'size-12',
+  },
+  small: {
+    height: 'h-10 gap-2 text-sm',
+    padding: 'px-3.5',
+    textPadding: 'px-2',
+    square: 'size-10',
+  },
+  // Two lines close together, without the gap of a line's items between them.
   stacked: {
-    height: 'min-h-11 flex-col gap-0! py-1 text-sm leading-tight',
+    height: 'min-h-11 flex-col py-1 text-sm leading-tight',
     padding: 'px-4',
     textPadding: 'px-2',
     square: 'size-11',
