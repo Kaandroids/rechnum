@@ -1028,6 +1028,8 @@ export class AuditLog {
         return $localize`VAT id`;
       case 'taxNumber':
         return $localize`Tax number`;
+      case 'smallBusiness':
+        return $localize`Small business (§ 19 UStG)`;
       case 'chart':
         return $localize`Chart of accounts`;
       case 'standard':

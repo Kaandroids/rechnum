@@ -2585,6 +2585,11 @@
         <source>cash discount tomorrow</source>
       </segment>
     </unit>
+    <unit id="6594682666670193300">
+      <segment>
+        <source>Small business (§ 19 UStG)</source>
+      </segment>
+    </unit>
     <unit id="6595882169724947153">
       <notes>
         <note category="description">category of accounts</note>
