@@ -7,19 +7,16 @@ import { UiInput } from './input';
 @Component({
   imports: [UiDateInput, UiFormField, UiInput],
   template: `
-    <!-- As a dialog around it listens for Esc. -->
-    <div (keydown.escape)="escapes = escapes + 1">
-      <ui-form-field label="Service period: end" hint="Digits only">
-        <ui-date-input
-          label="Service period: end"
-          [marked]="marked"
-          markedLabel="The document arrived"
-          [from]="from()"
-        >
-          <input uiInput [value]="text()" (input)="text.set($any($event.target).value)" />
-        </ui-date-input>
-      </ui-form-field>
-    </div>
+    <ui-form-field label="Service period: end" hint="Digits only">
+      <ui-date-input
+        label="Service period: end"
+        [marked]="marked"
+        markedLabel="The document arrived"
+        [from]="from()"
+      >
+        <input uiInput [value]="text()" (input)="text.set($any($event.target).value)" />
+      </ui-date-input>
+    </ui-form-field>
     <button type="button" id="elsewhere">Elsewhere</button>
   `,
 })
@@ -27,7 +24,6 @@ class Host {
   readonly text = signal('');
   readonly from = signal<string | null>(null);
   marked = '2026-11-15T09:12:00Z';
-  escapes = 0;
 }
 
 describe('UiDateInput', () => {
@@ -173,7 +169,7 @@ describe('UiDateInput', () => {
   });
 
   it('opens on today when nothing is typed, marks today and the marked day, and closes with Esc', async () => {
-    const { fixture, field, button, panel, key, settle, day } = render();
+    const { field, button, panel, key, settle, day } = render();
     let passedOn = 0;
     const count = (event: KeyboardEvent) => (passedOn += event.key === 'Escape' ? 1 : 0);
     document.addEventListener('keydown', count);
@@ -200,7 +196,6 @@ describe('UiDateInput', () => {
     expect(field.value).toBe('');
     expect(document.activeElement).toBe(field);
     // Only the calendar closes, not a dialog around the field: Esc goes no further than it.
-    expect(fixture.componentInstance.escapes).toBe(0);
     expect(passedOn).toBe(0);
   });
 
@@ -269,6 +264,48 @@ describe('UiDateInput', () => {
     year.dispatchEvent(new Event('change'));
     await settle();
     expect(grid()).toBe('February 2024');
+  });
+
+  it('opens as a sheet from the bottom on a phone, which Esc and the shade close', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(width < 48rem)' }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const { field, button, panel, settle, key } = render('14.11.2026');
+    const sheet = () =>
+      document.querySelector<HTMLElement>(
+        '.cdk-overlay-container [role="dialog"][aria-modal="true"]',
+      );
+
+    button.click();
+    await settle();
+
+    expect(isOpen(panel())).toBe(false);
+    expect(sheet()!.getAttribute('aria-label')).toBe('Choose a day: Service period: end');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Saturday, November 14, 2026');
+    await key(document.activeElement!, { key: 'ArrowRight' });
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Sunday, November 15, 2026, The document arrived',
+    );
+
+    // As a browser sends it: the dialog reads the key's code.
+    await key(document.activeElement!, { key: 'Escape', keyCode: 27 });
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(field);
+
+    button.click();
+    await settle();
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    await settle();
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(field);
+
+    button.click();
+    await settle();
+    (document.activeElement as HTMLButtonElement).click();
+    await settle();
+    expect(sheet()).toBeNull();
+    expect(field.value).toBe('14.11.2026');
   });
 
   it('leaves focus where a click outside the calendar put it', async () => {
