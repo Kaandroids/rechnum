@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "generate:api": "node scripts/verify-generator.mjs && node -e \"require('fs').rmSync('src/app/api', {recursive: true, force: true})\" && openapi-generator-cli generate --generator-key api",
+    "generate:api": "node scripts/verify-generator.mjs && node scripts/generate-api.mjs",
     "prestart": "npm run generate:api",
     "prebuild": "npm run generate:api",
     "pretest": "npm run generate:api",
