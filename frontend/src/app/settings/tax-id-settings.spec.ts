@@ -27,7 +27,9 @@ describe('TaxIdSettings', () => {
 
   it('saves them as written, and says so', async () => {
     const { fixture, http } = await renderSettings();
-    await answerLoad(fixture, http, { taxIds: { vatId: null, taxNumber: null } });
+    await answerLoad(fixture, http, {
+      taxIds: { vatId: null, taxNumber: null, smallBusiness: false },
+    });
     await openSection(fixture, 'tax-ids');
 
     await type(fixture, 'vat-id', 'de 811 111 113');
@@ -37,7 +39,7 @@ describe('TaxIdSettings', () => {
 
     const request = http.expectOne({ url: TAX_IDS, method: 'PUT' });
     expect(request.request.body).toEqual({ vatId: 'de 811 111 113', taxNumber: '2893081508152' });
-    request.flush({ vatId: 'DE811111113', taxNumber: '2893081508152' });
+    request.flush({ vatId: 'DE811111113', taxNumber: '2893081508152', smallBusiness: false });
     await settle(fixture);
     expect(section(fixture)).toContain('Saved.');
     expect(field(fixture, 'vat-id').value).toBe('DE811111113');
@@ -70,7 +72,9 @@ describe('TaxIdSettings', () => {
   // Said once the person goes on, not while they type; Save stays to be pressed with it.
   it('says a wrong one once its field is left', async () => {
     const { fixture, http } = await renderSettings();
-    await answerLoad(fixture, http, { taxIds: { vatId: null, taxNumber: null } });
+    await answerLoad(fixture, http, {
+      taxIds: { vatId: null, taxNumber: null, smallBusiness: false },
+    });
     await openSection(fixture, 'tax-ids');
 
     await type(fixture, 'vat-id', 'DE1');
@@ -91,7 +95,9 @@ describe('TaxIdSettings', () => {
   // Saved: what is typed next shows its errors again only once saving is tried.
   it('starts afresh after a save', async () => {
     const { fixture, http } = await renderSettings();
-    await answerLoad(fixture, http, { taxIds: { vatId: null, taxNumber: null } });
+    await answerLoad(fixture, http, {
+      taxIds: { vatId: null, taxNumber: null, smallBusiness: false },
+    });
     await openSection(fixture, 'tax-ids');
 
     await type(fixture, 'vat-id', 'DE1');
@@ -103,7 +109,7 @@ describe('TaxIdSettings', () => {
     await settle(fixture);
     http
       .expectOne({ url: TAX_IDS, method: 'PUT' })
-      .flush({ vatId: 'DE123456788', taxNumber: null });
+      .flush({ vatId: 'DE123456788', taxNumber: null, smallBusiness: false });
     await settle(fixture);
 
     await type(fixture, 'tax-number', '1');
@@ -148,7 +154,9 @@ describe('TaxIdSettings', () => {
 
   it('shows them as text, or that none is given, to a member who may not change them', async () => {
     const { fixture, http } = await renderSettings(VIEWER);
-    await answerLoad(fixture, http, { taxIds: { vatId: 'DE123456788', taxNumber: null } });
+    await answerLoad(fixture, http, {
+      taxIds: { vatId: 'DE123456788', taxNumber: null, smallBusiness: false },
+    });
     await openSection(fixture, 'tax-ids');
 
     expect(section(fixture)).toContain('DE123456788');

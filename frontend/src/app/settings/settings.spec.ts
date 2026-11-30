@@ -28,7 +28,7 @@ describe('Settings', () => {
   /** What a new organization has: rechnum's defaults, nothing else. */
   const NOTHING_SET = {
     thresholds: thresholds({ average: 85, minimum: 70, changedBy: undefined, changedAt: null }),
-    taxIds: { vatId: null, taxNumber: null },
+    taxIds: { vatId: null, taxNumber: null, smallBusiness: false },
     linesOfBusiness: { lines: [], main: null },
     sites: [],
   };
@@ -164,7 +164,7 @@ describe('Settings', () => {
       await settle(fixture);
       http
         .expectOne({ url: TAX_IDS, method: 'PUT' })
-        .flush({ vatId: 'DE123456788', taxNumber: null });
+        .flush({ vatId: 'DE123456788', taxNumber: null, smallBusiness: false });
       await settle(fixture);
 
       expect(row(fixture, 'tax-ids-heading')).toContain('VAT id DE123456788');
@@ -282,7 +282,7 @@ describe('Settings', () => {
       const { fixture, http } = await render();
       // One part missing is the page missing: it shows all or says it could not.
       http.expectOne(THRESHOLDS).flush(thresholds());
-      http.expectOne(TAX_IDS).flush({ vatId: null, taxNumber: null });
+      http.expectOne(TAX_IDS).flush({ vatId: null, taxNumber: null, smallBusiness: false });
       http.expectOne(LINES).flush({ lines: [], main: null });
       http.expectOne(SITES).flush(null, { status: 500, statusText: 'Server Error' });
       await settle(fixture);
@@ -294,7 +294,7 @@ describe('Settings', () => {
       clickButton(fixture, 'Try again');
       await settle(fixture);
       http.expectOne(THRESHOLDS).flush(null, { status: 500, statusText: 'Server Error' });
-      http.expectOne(TAX_IDS).flush({ vatId: null, taxNumber: null });
+      http.expectOne(TAX_IDS).flush({ vatId: null, taxNumber: null, smallBusiness: false });
       http.expectOne(LINES).flush({ lines: [], main: null });
       http.expectOne(SITES).flush([]);
       await settle(fixture);

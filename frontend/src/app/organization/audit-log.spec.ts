@@ -733,7 +733,7 @@ describe('AuditLog', () => {
             newValue: { fields: ['name', 'street', 'postcode', 'city', 'headOffice'] },
           }),
           entry(8, '2026-11-26T09:30:00Z', 'organization.tax_ids_changed', {
-            newValue: { fields: ['vatId', 'taxNumber'] },
+            newValue: { fields: ['vatId', 'taxNumber', 'smallBusiness'] },
           }),
           entry(7, '2026-11-26T09:00:00Z', 'organization.chart_changed', {
             newValue: { fields: ['chart'] },
@@ -774,7 +774,9 @@ describe('AuditLog', () => {
       expect(details(fixture, 10).rows).toEqual([]);
       details(fixture, 8).button.click();
       await settle(fixture);
-      expect(details(fixture, 8).panel?.textContent).toContain('Changed: VAT id, Tax number');
+      expect(details(fixture, 8).panel?.textContent).toContain(
+        'Changed: VAT id, Tax number, Small business (§ 19 UStG)',
+      );
       expect(sentence(7)).toContain('chose the chart of accounts.');
       expect(sentence(6)).toContain('changed the lines of business.');
       expect(sentence(5)).toContain('copied a chart of accounts.');
