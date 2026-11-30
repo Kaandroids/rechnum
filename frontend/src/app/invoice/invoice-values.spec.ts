@@ -300,6 +300,7 @@ describe('doubtText', () => {
         'KEY_RATE_ASSUMED',
         'KEY_NOT_DERIVED',
         'KEY_AUTOMATIC_WITHOUT_INPUT_TAX',
+        'KEY_SMALL_BUSINESS',
         'KEY_DOES_NOT_FIT',
       ].map(say),
     ).toEqual([
@@ -311,6 +312,7 @@ describe('doubtText', () => {
       'The invoice prints no German rate: the key assumes 19 %.',
       'No booking key follows from the rate: please choose one.',
       'An automatic account claims input tax, which this invoice does not have.',
+      'Your company is a small business (§ 19 UStG) and deducts no input tax: please check the booking key and the account.',
       'The booking key does not fit the tax case of the invoice.',
     ]);
   });
