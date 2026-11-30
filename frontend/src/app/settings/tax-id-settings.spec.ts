@@ -41,7 +41,7 @@ describe('TaxIdSettings', () => {
     expect(request.request.body).toEqual({
       vatId: 'de 811 111 113',
       taxNumber: '2893081508152',
-      smallBusiness: false,
+      smallBusiness: null,
     });
     request.flush({ vatId: 'DE811111113', taxNumber: '2893081508152', smallBusiness: false });
     await settle(fixture);
@@ -131,7 +131,7 @@ describe('TaxIdSettings', () => {
     expect(http.expectOne({ url: TAX_IDS, method: 'PUT' }).request.body).toEqual({
       vatId: null,
       taxNumber: '37/123/45678',
-      smallBusiness: false,
+      smallBusiness: null,
     });
   });
 
@@ -181,7 +181,17 @@ describe('TaxIdSettings', () => {
       fixture.nativeElement.querySelector('#small-business-note') as HTMLElement | null;
 
     expect(small.checked).toBe(false);
-    expect(section(fixture)).toContain('We are a small business under § 19 UStG');
+    // Named by its question, described by what it means.
+    expect(
+      document.getElementById(small.getAttribute('aria-labelledby')!)!.textContent!.trim(),
+    ).toBe('We are a small business under § 19 UStG');
+    expect(small.getAttribute('aria-describedby')).toBe('small-business-hint');
+    const status = () =>
+      Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll('[role="status"]:not([aria-hidden="true"])'),
+      )
+        .map((each) => each.textContent!.trim())
+        .join(' ');
     expect(note()).toBeNull();
     small.click();
     await settle(fixture);
@@ -189,7 +199,9 @@ describe('TaxIdSettings', () => {
     expect(note()!.textContent).toContain(
       'Counts for invoices whose accounts are assigned afterwards.',
     );
-    expect(small.getAttribute('aria-describedby')).toBe('small-business-note');
+    expect(small.getAttribute('aria-describedby')).toBe('small-business-hint small-business-note');
+    // Read out by a region that was there before.
+    expect(status()).toContain('Counts for invoices whose accounts are assigned afterwards.');
     // Taken back, nothing is left to save or to say.
     small.click();
     await settle(fixture);
@@ -210,7 +222,8 @@ describe('TaxIdSettings', () => {
     await settle(fixture);
 
     expect(section(fixture)).toContain('Saved.');
-    expect(note()).toBeNull();
+    // Saved, what it changes is still said, until it is chosen again.
+    expect(note()).not.toBeNull();
     expect(field(fixture, 'small-business').checked).toBe(true);
     const row = fixture.nativeElement
       .querySelector('#tax-ids-heading')
@@ -218,6 +231,19 @@ describe('TaxIdSettings', () => {
     expect(row.textContent.replace(/\s+/g, ' ')).toContain(
       'VAT id DE123456788 · Tax number 37/123/45678 · Small business (§ 19 UStG)',
     );
+  });
+
+  // Left out unless it changed, so a choice another admin saved meanwhile is not set back.
+  it('sends the small-business choice only when it changed', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+    await openSection(fixture, 'tax-ids');
+
+    await type(fixture, 'vat-id', 'DE811111113');
+    save(fixture).click();
+    await settle(fixture);
+
+    expect(http.expectOne({ url: TAX_IDS, method: 'PUT' }).request.body.smallBusiness).toBeNull();
   });
 
   it('says a small business beside tax ids still missing, as it is no tax id', async () => {
