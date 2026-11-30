@@ -83,10 +83,10 @@ describe('SiteSettings', () => {
     expect(rows[0].textContent).toContain('Head office');
     expect(rows[0].textContent).toContain('10115 Berlin');
     expect(rows[1].textContent).not.toContain('Head office');
-    // The head office is it already: only the others can be made it.
+    // The head office is it already: only the others can be made it; it stays, so no Remove (#525).
     const texts = async (site: string) =>
       (await items(fixture, site)).map((item) => item.textContent?.trim());
-    expect(await texts('Muster GmbH')).toEqual(['Edit', 'Remove']);
+    expect(await texts('Muster GmbH')).toEqual(['Edit']);
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settle(fixture);
     expect(await texts('Lager Hamburg')).toContain('Make head office');
@@ -202,7 +202,7 @@ describe('SiteSettings', () => {
   });
 
   // Removing asks first, saying what follows; cancelled, nothing is sent and focus goes back.
-  it('asks before removing a site, and says who becomes the head office', async () => {
+  it('asks before removing a site', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
     await openSection(fixture, 'sites');
@@ -214,33 +214,28 @@ describe('SiteSettings', () => {
     await answer(fixture, 'Cancel');
     http.expectNone({ url: `${SITES}/site-2`, method: 'DELETE' });
     expect(document.activeElement?.id).toBe('site-actions-site-2');
-
-    await choose(fixture, 'Muster GmbH', 'Remove');
-    expect(dialog()).toContain('Lager Hamburg becomes the head office.');
   });
 
-  // Removing the head office makes the oldest left it: the server says which, the page says it.
-  it('removes the head office and says which site is it now', async () => {
+  // The head office stays (#525): one made it meanwhile, by someone else, is refused, and said so.
+  it('removes a site, and says the head office stays when it became it meanwhile', async () => {
     const { fixture, http } = await renderSettings();
     await answerLoad(fixture, http);
     await openSection(fixture, 'sites');
 
-    await remove(fixture, 'Muster GmbH');
+    await remove(fixture, 'Lager Hamburg');
     http
-      .expectOne({ url: `${SITES}/site-1`, method: 'DELETE' })
-      .flush([{ ...HAMBURG, headOffice: true }]);
+      .expectOne({ url: `${SITES}/site-2`, method: 'DELETE' })
+      .flush(null, { status: 409, statusText: 'Conflict' });
     await settle(fixture);
-
     expect(said(fixture)).toContain(
-      'Muster GmbH is removed. The head office is now Lager Hamburg.',
+      'The head office stays: make another site the head office first.',
     );
-    expect(document.activeElement?.id).toBe('sites-add');
 
     await remove(fixture, 'Lager Hamburg');
-    http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([]);
+    http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([site()]);
     await settle(fixture);
     expect(said(fixture)).toContain('Lager Hamburg is removed.');
-    expect(said(fixture)).toContain('No site yet');
+    expect(document.activeElement?.id).toBe('sites-add');
   });
 
   // The Remove buttons stay while a form is open: focus never falls back to the page.
@@ -256,9 +251,15 @@ describe('SiteSettings', () => {
     expect(field(fixture, 'site-name')).toBeNull();
     expect(document.activeElement?.id).toBe('sites-add');
 
+    // A site is added again, and removed while the form of another is open.
     await press(fixture, 'Add site');
-    await remove(fixture, 'Muster GmbH');
-    http.expectOne({ url: `${SITES}/site-1`, method: 'DELETE' }).flush([]);
+    await type(fixture, 'site-name', 'Lager Hamburg');
+    await press(fixture, 'Save');
+    http.expectOne({ url: SITES, method: 'POST' }).flush([site(), HAMBURG]);
+    await settle(fixture);
+    await press(fixture, 'Add site');
+    await remove(fixture, 'Lager Hamburg');
+    http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([site()]);
     await settle(fixture);
     expect(document.activeElement).toBe(field(fixture, 'site-name'));
   });

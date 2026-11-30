@@ -183,6 +183,26 @@ describe('LinesOfBusinessSettings', () => {
   });
 
   // At most as many as the server takes, said where the person adds.
+  // At least one stays, as the setup requires one (#525): none is not sent, and said why.
+  it('keeps at least one line of business, saying why', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
+
+    chip(fixture, 'WHOLESALE').click();
+    chip(fixture, 'ONLINE_RETAIL').click();
+    button(fixture, 'Remove Fahrradwerkstatt').click();
+    await settle(fixture);
+    save(fixture).click();
+    await settle(fixture);
+
+    http.expectNone({ url: LINES, method: 'PUT' });
+    expect(section(fixture)).toContain(
+      'Choose at least one line of business: rechnum proposes the accounts by it.',
+    );
+    expect(document.activeElement?.id).toBe('lines-failure');
+  });
+
   it('takes at most 30, and says so where one is added', async () => {
     const { fixture, http } = await renderSettings();
     const own = Array.from({ length: 30 }, (_, index) => ({ own: `Branche ${index + 1}` }));
