@@ -119,8 +119,6 @@ interface Action {
   run: () => void;
 }
 
-/** The date fields of an entry, which get an example. */
-
 /** What an entered invoice needs at least, with what is said when it is missing (ADR 0049). */
 // Amounts and rates, as the analysis reads them: with a decimal comma, the sign may be left out.
 const ENTRY_RATES = /(\.rate|discountRate)$/;
