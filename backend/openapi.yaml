@@ -1912,8 +1912,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "No such site, perhaps removed meanwhile"
-      summary: Remove a site; removing the head office makes the oldest left the head
-        office
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "The head office, which stays: another site is to be made the\
+            \ head office first"
+      summary: Remove a site other than the head office
       tags:
       - settings
     put:
