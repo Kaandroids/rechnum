@@ -1567,16 +1567,25 @@ function positionNumber(row: ValueRow): number {
                     </h3>
                     <p id="edit-hint" class="text-sm text-muted">{{ editHint }}</p>
                   </div>
-                  <button
-                    uiButton="icon"
-                    size="small"
-                    type="button"
-                    aria-label="Close"
-                    i18n-aria-label
-                    (click)="cancelEdit()"
-                  >
-                    <ui-icon name="close" [size]="16" />
-                  </button>
+                  <!-- No close button of its own: "Cancel" below and Esc close it. In its place, the
+                       numbers on the page and at the fields, all off or on at once. -->
+                  @if (badges().size > 0 && !phone()) {
+                    <button
+                      id="toggle-numbers"
+                      uiButton="secondary"
+                      size="small"
+                      type="button"
+                      class="shrink-0"
+                      [attr.aria-pressed]="numbersShown()"
+                      (click)="toggleNumbers()"
+                    >
+                      @if (numbersShown()) {
+                        <ng-container i18n>Hide numbers</ng-container>
+                      } @else {
+                        <ng-container i18n>Show numbers</ng-container>
+                      }
+                    </button>
+                  }
                 </div>
                 <form
                   [id]="'group-' + group.key"
@@ -1587,18 +1596,6 @@ function positionNumber(row: ValueRow): number {
                   <!-- An alert is read out as it comes; fail() empties it first, so the same one again is too. -->
                   @if (saveFailure(); as failure) {
                     <ui-alert>{{ failure }}</ui-alert>
-                  }
-                  @if (badges().size > 0 && !phone()) {
-                    <p class="flex items-center gap-2 text-sm text-muted">
-                      <span
-                        aria-hidden="true"
-                        class="flex size-5 shrink-0 items-center justify-center rounded-full bg-attention-mark text-xs font-extrabold text-white"
-                        >1</span
-                      >
-                      <ng-container i18n
-                        >The numbers show where a value stands on the document.</ng-container
-                      >
-                    </p>
                   }
                   <!-- One field of the form: its control and the number of its place on the page. -->
                   <ng-template #editField let-field let-label="label">
@@ -1742,7 +1739,7 @@ function positionNumber(row: ValueRow): number {
                             </button>
                           }
                         </div>
-                        <div class="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)]">
+                        <div class="grid gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)]">
                           @for (part of rate.parts; track part.field.field) {
                             <ng-container
                               [ngTemplateOutlet]="editField"
@@ -2742,7 +2739,6 @@ export class InvoiceWindow {
       .forEach((field) => badges.set(field.field, badges.size + 1));
     return badges;
   });
-  protected readonly editHint = $localize`Change what was read wrongly.`;
   protected readonly dateField = (field: string) => DATE_FIELDS.has(field);
   protected readonly periodStart = periodStart;
   /** The group's texts as they stand with what was typed, for a period's end to shade from its start. */
@@ -2809,6 +2805,14 @@ export class InvoiceWindow {
 
   protected tagLabel(number: number, label: string): string {
     return $localize`Number ${number}:number: on the document: ${label}:label:`;
+  }
+
+  protected readonly editHint = $localize`Change what was read wrongly.`;
+  /** Whether any number shows, at its field and on the page: the head's button turns all off, or on. */
+  protected readonly numbersShown = computed(() => this.tagsHidden().size < this.badges().size);
+
+  protected toggleNumbers(): void {
+    this.tagsHidden.set(this.numbersShown() ? new Set(this.badges().keys()) : new Set());
   }
 
   protected toggleTag(field: string): void {

@@ -1802,6 +1802,12 @@
         <target>Gespeichert. Die Analyse liest <ph id="0" equiv="number" disp="saved.number"/> neu ein.</target>
       </segment>
     </unit>
+    <unit id="2463178079690555133">
+      <segment state="translated">
+        <source>Hide numbers</source>
+        <target>Nummern ausblenden</target>
+      </segment>
+    </unit>
     <unit id="2465465269078560321">
       <segment state="translated">
         <source><ph id="0" equiv="amount" disp="money(sum.amount, null, locale)"/> (currency unclear)</source>
@@ -3103,6 +3109,12 @@
       <segment state="translated">
         <source>This line of business is chosen already.</source>
         <target>Diese Branche ist schon gewählt.</target>
+      </segment>
+    </unit>
+    <unit id="3756391133296856509">
+      <segment state="translated">
+        <source>Show numbers</source>
+        <target>Nummern einblenden</target>
       </segment>
     </unit>
     <unit id="3759225409402161942">
@@ -6394,12 +6406,6 @@
       <segment state="translated">
         <source>Another copy has this name.</source>
         <target>Diesen Namen hat schon eine Kopie.</target>
-      </segment>
-    </unit>
-    <unit id="2962298183821473683">
-      <segment state="translated">
-        <source>The numbers show where a value stands on the document.</source>
-        <target>Die Nummern zeigen, wo die Angabe auf dem Beleg steht.</target>
       </segment>
     </unit>
     <unit id="2969638668683977665">
