@@ -114,7 +114,7 @@ stateDiagram-v2
 
 ## Setting up an organization
 
-A new organization gives what the analysis needs of it when it is set up (ADR 0064, #515): its type, its name and head office, its lines of business, and its tax ids with the small-business choice. The setup page sends it all at once (#516); until then a name alone still sets one up, as before.
+A new organization gives what the analysis needs of it when it is set up (ADR 0064, #515): its type, its name and head office, its lines of business, and its tax ids with the small-business choice. The setup page asks for it in four steps, kept in the browser while going back and forth, and sends it all at once (#516); the head office and at least one line of business are required.
 
 ```mermaid
 sequenceDiagram
@@ -123,10 +123,10 @@ sequenceDiagram
     participant O as Organization module
     participant A as Analysis module
 
-    U->>F: Type, name and head office, lines of business, tax ids
-    Note over U,F: The setup page sends them with #516; until then the name only
+    U->>F: Type, name and head office, lines of business, tax ids (four steps)
+    Note over U,F: Each step checked before the next: errors at their fields
     F->>O: POST /api/organizations
-    opt a type not open yet, or a part incomplete (no street, not a German postcode)
+    opt a type not open yet, no head office or line of business, or a part incomplete (no street, not a German postcode)
         O-->>F: 400 from the request's check, nothing set up
     end
     Note over O,A: One transaction
