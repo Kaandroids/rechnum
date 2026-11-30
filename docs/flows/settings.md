@@ -16,7 +16,7 @@ The audit entry of a change of the tax ids, the chart, the lines of business or 
 
 ## The head office
 
-While an organization has any site, exactly one is its head office; with none, there is none. Every change of the sites takes the organization's lock, so two at once each see what the other left, and answers with all sites as they now are, the head office first.
+While an organization has any site, exactly one is its head office; with none, there is none. The head office stays: it is not removed, another site is made the head office first (ADR 0065, #525). Every change of the sites takes the organization's lock, so two at once each see what the other left, and answers with all sites as they now are, the head office first.
 
 ```mermaid
 sequenceDiagram
@@ -35,14 +35,16 @@ sequenceDiagram
     B-->>F: 200 with all sites, the new head office first
     F-->>A: "… ist jetzt der Hauptsitz."
 
-    A->>F: Removes the head office
+    A->>F: Removes a site other than the head office
     F->>B: DELETE /sites/{id}
-    B->>B: Change log, audit entry organization.site_removed
-    opt any site left
-        B->>B: The oldest left is the head office. Change log, audit entry organization.head_office_changed
+    alt it is the head office (made it meanwhile)
+        B-->>F: 409, it stays
+        F-->>A: "Der Hauptsitz bleibt: …"
+    else
+        B->>B: Change log, audit entry organization.site_removed
+        B-->>F: 200 with all sites
+        F-->>A: "… ist entfernt."
     end
-    B-->>F: 200 with all sites
-    F-->>A: "… ist entfernt. Hauptsitz ist jetzt …"
 ```
 
 - A site removed meanwhile answers 404; the page then shows the sites as they are now.
@@ -140,4 +142,4 @@ sequenceDiagram
 
 - Only a company can be set up for now; an advisor or bookkeeping firm is refused (`400`) until mandates exist (ADR 0021).
 - The head office takes the organization's name when it is set up and is a value of its own afterwards; it must have a street, a German postcode and a city.
-- The settings still change and remove each part later; an organization without a head office or a line of business is asked to complete them (#518).
+- The settings still change each part later, but keep the head office and at least one line of business (ADR 0065, #525).

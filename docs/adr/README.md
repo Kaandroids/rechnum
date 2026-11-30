@@ -71,4 +71,5 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0061](0061-continuing-despite-doubts-no-correction-clears.md) | Continuing despite doubts no correction clears | Accepted, only stopping doubts since 0062 |
 | [0062](0062-only-certain-findings-stop-an-invoice.md) | Only certain findings stop an invoice | Accepted, unknown codes, the shorter list and an invoice without tax amended by 0063 |
 | [0063](0063-stopping-findings-refined.md) | Stopping findings refined: unknown codes, the shorter list and an invoice without tax | Accepted |
-| [0064](0064-what-an-organization-gives-when-it-is-set-up.md) | What an organization gives when it is set up | Accepted |
+| [0064](0064-what-an-organization-gives-when-it-is-set-up.md) | What an organization gives when it is set up | Accepted, what the settings keep amended by 0065 |
+| [0065](0065-the-head-office-and-a-line-of-business-stay.md) | The head office and a line of business stay | Accepted |
