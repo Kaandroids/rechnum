@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The organization's tax ids in its settings (#442): every member reads them, owners and admins change them. */
+/**
+ * The organization's tax ids in its settings (#442), and whether it is a small business under § 19 UStG (#514): every
+ * member reads them, owners and admins change them.
+ */
 @RestController
 @Tag(name = "settings")
 @RequestMapping("/api/organizations/current/settings/tax-ids")
@@ -34,14 +37,14 @@ class TaxIdSettingsController {
 
     @GetMapping
     @RequiresPermission(Permission.VIEW_ORGANIZATION)
-    @Operation(summary = "Read the organization's tax ids")
+    @Operation(summary = "Read the organization's tax ids and whether it is a small business")
     TaxIdSettings.OrganizationTaxIds readTaxIds() {
         return settings.read();
     }
 
     @PutMapping
     @RequiresPermission(Permission.UPDATE_ORGANIZATION)
-    @Operation(summary = "Set the organization's tax ids; blank is none")
+    @Operation(summary = "Set the organization's tax ids, blank is none, and whether it is a small business")
     @ApiResponse(responseCode = "200", description = "The tax ids as kept")
     @ApiResponse(
             responseCode = "400",
@@ -49,7 +52,8 @@ class TaxIdSettingsController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     TaxIdSettings.OrganizationTaxIds changeTaxIds(
             @RequestBody @Valid NewTaxIds taxIds, @AuthenticationPrincipal Jwt accessToken) {
-        return settings.change(taxIds.vatId(), taxIds.taxNumber(), AccessTokenClaims.userId(accessToken));
+        return settings.change(
+                taxIds.vatId(), taxIds.taxNumber(), taxIds.smallBusiness(), AccessTokenClaims.userId(accessToken));
     }
 
     record NewTaxIds(
@@ -57,5 +61,11 @@ class TaxIdSettingsController {
             String vatId,
 
             @Schema(types = {"string", "null"}) @Size(max = 40) @Nullable
-            String taxNumber) {}
+            String taxNumber,
+
+            @Schema(
+                    types = {"boolean", "null"},
+                    description = "Whether it is a small business (§ 19 UStG); left out, it stays as it is")
+            @Nullable
+            Boolean smallBusiness) {}
 }

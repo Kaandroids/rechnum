@@ -81,7 +81,9 @@ export async function answerLoad(
   http.expectOne(THRESHOLDS).flush(answers.thresholds ?? thresholds());
   http
     .expectOne(TAX_IDS)
-    .flush(answers.taxIds ?? { vatId: 'DE123456788', taxNumber: '37/123/45678' });
+    .flush(
+      answers.taxIds ?? { vatId: 'DE123456788', taxNumber: '37/123/45678', smallBusiness: false },
+    );
   http.expectOne(LINES).flush(answers.linesOfBusiness ?? WHOLESALE_AND_OWN);
   http.expectOne(SITES).flush(answers.sites ?? [site(), HAMBURG]);
   await settle(fixture);

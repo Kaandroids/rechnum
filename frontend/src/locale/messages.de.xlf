@@ -3074,6 +3074,12 @@
         <target>Skonto morgen</target>
       </segment>
     </unit>
+    <unit id="6594682666670193300">
+      <segment state="translated">
+        <source>Small business (§ 19 UStG)</source>
+        <target>Kleinunternehmer (§ 19 UStG)</target>
+      </segment>
+    </unit>
     <unit id="6595882169724947153">
       <notes>
         <note category="description">category of accounts</note>

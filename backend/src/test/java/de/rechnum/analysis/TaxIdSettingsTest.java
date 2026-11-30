@@ -57,9 +57,12 @@ class TaxIdSettingsTest {
 
         assertThat(ids.get("vatId").isNull()).isTrue();
         assertThat(ids.get("taxNumber").isNull()).isTrue();
+        assertThat(ids.get("smallBusiness").isBoolean()).isTrue();
+        assertThat(ids.get("smallBusiness").booleanValue()).isFalse();
 
-        // None set and none to set: no change, so no row and no entry.
+        // None set and none to set, not a small business as it is not: no change, so no row and no entry.
         assertThat(change(owner, "", null)).hasStatusOk();
+        assertThat(change(owner, "", null, false)).hasStatusOk();
         assertThat(superuser
                         .sql("select count(*) from organization_tax_ids where tenant_id = ?")
                         .param(organization)
@@ -88,6 +91,7 @@ class TaxIdSettingsTest {
                                 select field || ':' || coalesce(before, '-') || '>' || after from organization_setting_changes
                                 where tenant_id = ? order by field""").param(organization).query(String.class).list())
                 .containsExactly("taxNumber:->37/123/45678", "vatId:->DE123456788");
+        assertThat(read(viewer).get("smallBusiness").booleanValue()).isFalse();
 
         // The same again is no change; blank takes one away.
         assertThat(change(owner, "DE123456788", "37/123/45678")).hasStatusOk();
@@ -96,6 +100,43 @@ class TaxIdSettingsTest {
         assertThat(AuditTrail.actions(superuser, organization))
                 .filteredOn("organization.tax_ids_changed"::equals)
                 .hasSize(2);
+    }
+
+    // § 19 UStG (#514): set when given, kept as it stands when left out, as the settings page sends it today.
+    @Test
+    void anOwnerSaysWhetherTheOrganizationIsASmallBusiness() {
+        assertThat(change(owner, null, "37/123/45678", true)).hasStatusOk();
+        assertThat(read(viewer).get("smallBusiness").booleanValue()).isTrue();
+
+        assertThat(change(owner, "DE123456788", "37/123/45678")).hasStatusOk();
+        var ids = read(viewer);
+        assertThat(ids.get("smallBusiness").booleanValue()).isTrue();
+        assertThat(ids.get("vatId").asString()).isEqualTo("DE123456788");
+
+        // An explicit null is the same as leaving it out.
+        assertThat(send(
+                        owner,
+                        json.createObjectNode()
+                                .put("vatId", "DE123456788")
+                                .put("taxNumber", "37/123/45678")
+                                .putNull("smallBusiness")))
+                .hasStatusOk();
+        assertThat(read(viewer).get("smallBusiness").booleanValue()).isTrue();
+
+        // The same again is no change; false takes it back.
+        assertThat(change(owner, "DE123456788", "37/123/45678", true)).hasStatusOk();
+        assertThat(change(owner, "DE123456788", "37/123/45678", false)).hasStatusOk();
+        assertThat(read(viewer).get("smallBusiness").booleanValue()).isFalse();
+        assertThat(superuser.sql("""
+                                select coalesce(before, '-') || '>' || after from organization_setting_changes
+                                where tenant_id = ? and field = 'smallBusiness' order by id""").param(organization).query(String.class).list())
+                .containsExactly("false>true", "true>false");
+        // The audit entry names the field, as for the tax ids.
+        var news = superuser.sql("""
+                        select new_value::text from audit_log
+                        where tenant_id = ? and action = 'organization.tax_ids_changed'""").param(organization).query(String.class).list();
+        assertThat(news).hasSize(3);
+        assertThat(news.stream().map(json::readTree)).contains(json.readTree("{\"fields\": [\"smallBusiness\"]}"));
     }
 
     @Test
@@ -150,7 +191,18 @@ class TaxIdSettingsTest {
     }
 
     private MvcTestResult change(Member member, String vatId, String taxNumber) {
+        return change(member, vatId, taxNumber, null);
+    }
+
+    private MvcTestResult change(Member member, String vatId, String taxNumber, Boolean smallBusiness) {
         var body = json.createObjectNode().put("vatId", vatId).put("taxNumber", taxNumber);
+        if (smallBusiness != null) {
+            body.put("smallBusiness", smallBusiness);
+        }
+        return send(member, body);
+    }
+
+    private MvcTestResult send(Member member, tools.jackson.databind.node.ObjectNode body) {
         return mvc.put()
                 .uri(TAX_IDS)
                 .contentType(MediaType.APPLICATION_JSON)
