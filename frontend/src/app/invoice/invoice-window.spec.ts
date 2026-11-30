@@ -539,6 +539,35 @@ describe('InvoiceWindow', () => {
         );
       });
 
+      // In the values column's place, as a group's (#507, design canvas "Bearbeiten im Dialog").
+      it('opens the position in place of the column, the pages beside it, and Esc leaves it', async () => {
+        await editor();
+        await openLine(0);
+        const pencil = button('Edit position 1: Kopierpapier A4, 80 g/m², 500 Blatt');
+        // From the keyboard, which is where focus is to come back to.
+        pencil.focus();
+        pencil.click();
+        await settle();
+
+        const panel = window().querySelector('[role="dialog"]#position-panel')!;
+        expect(panel.contains(dialog())).toBe(true);
+        expect(
+          document.getElementById(panel.getAttribute('aria-labelledby')!)!.textContent,
+        ).toContain('Change position 1');
+        expect(document.activeElement).toBe(part('description'));
+        expect(window().querySelector('[role="tablist"]')!.closest('[inert]')).not.toBeNull();
+        expect(window().querySelector('[role="region"]')!.closest('[inert]')).toBeNull();
+
+        part('description').dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+        await settle();
+        expect(dialog()).toBeNull();
+        expect(window()).toBeTruthy();
+        expect(document.activeElement).toBe(pencil);
+        expect(window().querySelector('[role="tablist"]')!.closest('[inert]')).toBeNull();
+      });
+
       it('adds a position after every one there, once its description, quantity and price are given', async () => {
         const { http } = await editor();
 
@@ -2903,6 +2932,74 @@ describe('InvoiceWindow', () => {
       }));
     }
 
+    function editDialog(): HTMLElement | null {
+      return window().querySelector('[role="dialog"]#edit-dialog');
+    }
+
+    function dialogName(): string {
+      const title = editDialog()!.getAttribute('aria-labelledby')!;
+      return document.getElementById(title)!.textContent!.trim();
+    }
+
+    function inert(selector: string): boolean {
+      return window().querySelector(selector)!.closest('[inert]') !== null;
+    }
+
+    // In the column's place, the document beside it to compare with (#507, design canvas "Bearbeiten
+    // im Dialog", version "v2 Vereinbart: B").
+    it('edits a group in a dialog in place of the column, the pages beside it', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      expect(dialogName()).toBe('Edit Identity');
+      expect(editDialog()!.getAttribute('aria-modal')).toBeNull();
+      expect(editDialog()!.contains(field('identity.invoiceNumber'))).toBe(true);
+      expect(editDialog()!.contains(button('Save'))).toBe(true);
+      // The card stays behind it, out of reach, as do the tabs, the check and the window's head.
+      expect(inert('#head-identity')).toBe(true);
+      expect(inert('[role="tablist"]')).toBe(true);
+      expect(inert('#check')).toBe(true);
+      expect(inert('#invoice-window-title')).toBe(true);
+      // The pages can still be paged and zoomed.
+      expect(inert('[role="region"]')).toBe(false);
+      expect(tags().length).toBeGreaterThan(0);
+
+      button('Cancel').click();
+      await settle();
+      expect(editDialog()).toBeNull();
+      expect(inert('#check')).toBe(false);
+      expect(document.activeElement?.id).toBe('edit-identity');
+    });
+
+    it('covers the screen on a phone, with the pages out of reach and no numbers', async () => {
+      const listeners: ((event: MediaQueryListEvent) => void)[] = [];
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(width < 48rem)',
+        addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) =>
+          listeners.push(listener),
+        removeEventListener: () => undefined,
+      }));
+      try {
+        await editor();
+        button('Edit Identity').click();
+        await settle();
+
+        expect(editDialog()!.getAttribute('aria-modal')).toBe('true');
+        expect(inert('[role="region"]')).toBe(true);
+        expect(window().querySelector('#edit-dialog [aria-pressed]')).toBeNull();
+        expect(text(editDialog()!)).not.toContain('The numbers show where');
+
+        // Turned to landscape, wide enough: the pages come back beside it.
+        listeners.forEach((listener) => listener({ matches: false } as MediaQueryListEvent));
+        await settle();
+        expect(editDialog()!.getAttribute('aria-modal')).toBeNull();
+        expect(inert('[role="region"]')).toBe(false);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it('offers to edit the groups a person can change, to members who may edit', async () => {
       await editor();
 
@@ -2929,7 +3026,7 @@ describe('InvoiceWindow', () => {
       // A field the document does not print is empty, to be filled in.
       expect(field('identity.deliveryDate').value).toBe('');
       expect(document.activeElement).toBe(field('identity.invoiceNumber'));
-      expect(text()).toContain('Identity is being edited');
+      expect(editDialog()).not.toBeNull();
       // Each value with a place, lightly and numbered; the field in focus strongly.
       expect(
         tags()
@@ -3123,7 +3220,8 @@ describe('InvoiceWindow', () => {
       await settle();
       await settle();
 
-      expect(text()).toContain(
+      // At the top of the dialog, which stays open.
+      expect(editDialog()!.querySelector('ui-alert')?.textContent?.trim()).toBe(
         'The changes could not be saved. Please try again in a few minutes.',
       );
       expect(field('identity.invoiceNumber').value).toBe('RE-2026-11-4712');
@@ -3359,7 +3457,7 @@ describe('InvoiceWindow', () => {
 
       expect(window().querySelector('[data-field="amounts.gross"]')).not.toBeNull();
       expect(window().querySelector('[data-field="payment.discountAmount"]')).toBeNull();
-      expect(text()).toContain('Amounts is being edited');
+      expect(dialogName()).toBe('Edit Amounts');
     });
   });
 
