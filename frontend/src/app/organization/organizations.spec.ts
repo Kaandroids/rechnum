@@ -34,7 +34,7 @@ describe('Organizations', () => {
     TestBed.configureTestingModule({ providers: authPageProviders });
     await signIn();
     const organizations = TestBed.inject(Organizations);
-    const created = organizations.create('Muster GmbH');
+    const created = organizations.create({ name: 'Muster GmbH' });
     TestBed.inject(HttpTestingController)
       .expectOne('/api/organizations')
       .flush(organization('org-1', 'Muster GmbH'));
@@ -56,7 +56,7 @@ describe('Organizations', () => {
     const http = TestBed.inject(HttpTestingController);
     const organizations = TestBed.inject(Organizations);
 
-    const created = organizations.create('Zeta AG');
+    const created = organizations.create({ name: 'Zeta AG' });
     http.expectOne('/api/organizations').flush(organization('org-2', 'Zeta AG'));
     await created;
     expect(organizations.loaded()).toBe(false);

@@ -658,7 +658,7 @@ describe('Shell', () => {
       });
       await signIn();
       const http = TestBed.inject(HttpTestingController);
-      const created = TestBed.inject(Organizations).create('Zeta AG');
+      const created = TestBed.inject(Organizations).create({ name: 'Zeta AG' });
       http.expectOne('/api/organizations').flush(organization('org-2', 'Zeta AG'));
       await created;
       const selection = TestBed.inject(Session).selectOrganization('org-2');
@@ -685,7 +685,7 @@ describe('Shell', () => {
       });
       await signIn();
       const http = TestBed.inject(HttpTestingController);
-      const created = TestBed.inject(Organizations).create('Zeta AG');
+      const created = TestBed.inject(Organizations).create({ name: 'Zeta AG' });
       http.expectOne('/api/organizations').flush(organization('org-2', 'Zeta AG'));
       await created;
       const selection = TestBed.inject(Session).selectOrganization('org-2');
