@@ -34,6 +34,7 @@ class InvoiceTaking implements AnalysisStep {
     private final Invoices invoices;
     private final ChartSettings charts;
     private final LinesOfBusinessSettings linesOfBusiness;
+    private final TaxIdSettings taxIds;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transaction;
 
@@ -41,11 +42,13 @@ class InvoiceTaking implements AnalysisStep {
             Invoices invoices,
             ChartSettings charts,
             LinesOfBusinessSettings linesOfBusiness,
+            TaxIdSettings taxIds,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transaction) {
         this.invoices = invoices;
         this.charts = charts;
         this.linesOfBusiness = linesOfBusiness;
+        this.taxIds = taxIds;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transaction = transaction;
     }
@@ -57,19 +60,20 @@ class InvoiceTaking implements AnalysisStep {
 
     @Override
     public int version() {
-        return 5;
+        return 6;
     }
 
     @Override
     public StepDescription description() {
         return new StepDescription(
                 StepDescription.Kind.CODE,
-                "Takes the invoice as it stands, with the chart in use and the lines of business",
+                "Takes the invoice as it stands, with the chart in use, the lines of business and whether the"
+                        + " organization is a small business",
                 List.of(),
                 List.of(
                         "positions by their place, and whether their amounts are net or gross",
                         "the kind of invoice, counterparty and its VAT ID, tax case and where its sender is",
-                        "chart and lines of business"));
+                        "chart, lines of business and whether the organization is a small business (§ 19 UStG)"));
     }
 
     // It reads the invoice and the organization's settings, which change without the run.
@@ -99,6 +103,7 @@ class InvoiceTaking implements AnalysisStep {
                     inputs.amountsAre(),
                     chart,
                     linesOfBusiness.read(context.organizationId()),
+                    taxIds.read(context.organizationId()).smallBusiness(),
                     inputs.positions());
         }));
     }
@@ -192,6 +197,7 @@ class InvoiceTaking implements AnalysisStep {
             @Nullable String amountsAre,
             ChartSettings.OrganizationChart chart,
             LinesOfBusinessSettings.LinesOfBusiness linesOfBusiness,
+            boolean smallBusiness,
             List<Position> positions) {}
 
     /**

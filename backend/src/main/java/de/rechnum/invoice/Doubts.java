@@ -75,6 +75,7 @@ public final class Doubts {
             // An account's proposal and its booking key, which a person may know better (AccountDoubt).
             AccountDoubt.OUTSIDE_CANDIDATES.name(),
             AccountDoubt.KEY_AUTOMATIC_WITHOUT_INPUT_TAX.name(),
+            AccountDoubt.KEY_SMALL_BUSINESS.name(),
             AccountDoubt.KEY_NOT_DERIVED.name(),
             AccountDoubt.KEY_TAX_CASE_UNCLEAR.name(),
             AccountDoubt.KEY_REVERSE_CHARGE_KIND.name(),

@@ -231,11 +231,14 @@ public class PositionAccounts {
      * a key that fitted may no longer, and one that did not may now. In the caller's transaction and organization.
      */
     void judgeChoices(UUID invoiceId) {
-        var taxCase = jdbc.sql("select tax_case from invoices where id = ?")
+        var invoice = jdbc.sql("""
+                        select i.tax_case, coalesce(s.small_business, false) as small_business from invoices i
+                        left join small_business_standing s on s.tenant_id = i.tenant_id
+                        where i.id = ?""")
                 .param(invoiceId)
-                .query(String.class)
+                .query((row, number) -> new Judged(row.getString("tax_case"), row.getBoolean("small_business")))
                 .optional()
-                .orElse(null);
+                .orElse(new Judged(null, false));
         var values = values(invoiceId);
         var standing = Invoices.positions(values);
         jdbc
@@ -251,7 +254,12 @@ public class PositionAccounts {
                         return null;
                     }
                     var doubts = BookingKeys.doubts(
-                            values, place, taxCase, row.getBoolean("automatic"), row.getString("booking_key"));
+                            values,
+                            place,
+                            invoice.taxCase(),
+                            invoice.smallBusiness(),
+                            row.getBoolean("automatic"),
+                            row.getString("booking_key"));
                     var before = List.of((String[]) row.getArray("doubts").getArray());
                     return doubts.equals(before) ? null : Map.entry(place, doubts);
                 })
@@ -505,4 +513,10 @@ public class PositionAccounts {
             boolean chosenByPerson) {}
 
     private record Invoice(UUID id, int minimumThreshold, boolean checked) {}
+
+    /**
+     * What a person's key is judged by besides the values: the tax case, and whether the organization is a small
+     * business.
+     */
+    private record Judged(@Nullable String taxCase, boolean smallBusiness) {}
 }

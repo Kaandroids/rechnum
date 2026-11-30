@@ -38,7 +38,8 @@ class TaxIdSettings {
         return read(member.organizationId());
     }
 
-    private OrganizationTaxIds read(UUID organizationId) {
+    /** In the organization given, as the account assignment reads it outside a request. */
+    OrganizationTaxIds read(UUID organizationId) {
         return jdbc.sql("select vat_id, tax_number, small_business from organization_tax_ids where tenant_id = ?")
                 .param(organizationId)
                 .query((row, number) -> new OrganizationTaxIds(
