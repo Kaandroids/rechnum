@@ -343,6 +343,9 @@ class CorrectingInvoicesTest {
                         {"values": {"sender.name\\u0000": "X"}}""")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(change("""
                         {"values": {}}""")).hasStatus(HttpStatus.BAD_REQUEST);
+        // A VAT rate that is no rate (#526).
+        assertThat(change("""
+                        {"values": {"amounts.rates[0].rate": "neunzehn"}}""")).hasStatus(HttpStatus.BAD_REQUEST);
         // None of them left anything behind.
         assertThat(superuser
                         .sql("select count(*) from invoice_value_changes where invoice_id = ?")

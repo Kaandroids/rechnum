@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.rechnum.invoice.NotAChoiceException;
+import de.rechnum.invoice.NotARateException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,6 +29,25 @@ class AmountCorrectionsTest {
         // As a person gives it, it is refused.
         assertThatThrownBy(() -> corrections.requireChoices(Map.of("payment.method", "CHEQUE")))
                 .isInstanceOf(NotAChoiceException.class);
+    }
+
+    // A VAT rate is a number in percent as a person gives it (#526): any rate, a foreign or past one too, as the checks
+    // mark it as information; blank is none. Anything else is refused, the invoice's rates and the positions' alike.
+    @Test
+    void aRateIsARateInPercent() {
+        for (var rate : new String[] {"19", "19 %", "7%", "0", "17", "5,5 %", "16.00", " ", ""}) {
+            corrections.requireRates(Map.of("amounts.rates[0].rate", rate, "positions[2].rate", rate));
+        }
+        for (var rate : new String[] {"neunzehn", "19,5,0", "190", "19 % netto", "-7"}) {
+            assertThatThrownBy(() -> corrections.requireRates(Map.of("amounts.rates[1].rate", rate)))
+                    .as(rate)
+                    .isInstanceOf(NotARateException.class);
+            assertThatThrownBy(() -> corrections.requireRates(Map.of("positions[0].rate", rate)))
+                    .as(rate)
+                    .isInstanceOf(NotARateException.class);
+        }
+        // Only rates: an amount is judged by its own rules.
+        corrections.requireRates(Map.of("amounts.rates[0].net", "neunzehn"));
     }
 
     // A position is corrected part by part where it stands; one a person adds takes the next place, with nothing on the
