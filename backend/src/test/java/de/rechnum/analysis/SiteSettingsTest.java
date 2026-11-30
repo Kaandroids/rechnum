@@ -107,7 +107,7 @@ class SiteSettingsTest {
                 .containsExactly("Lager Hamburg:->true", "Muster GmbH:true>-");
     }
 
-    // While any site is left, one is the head office: the oldest left takes the place of the one removed.
+    // The head office stays (#525): another site is made the head office first; other sites go.
     @Test
     void theHeadOfficeStaysAndOtherSitesGo() {
         var berlin = id(add(owner, "Muster GmbH", "", "", ""), "Muster GmbH");
@@ -207,8 +207,8 @@ class SiteSettingsTest {
         assertThat(names(sites(stranger))).containsExactly("Fremd GmbH");
     }
 
-    // One change at a time per organization: a removal waits for one under way, so two removals at once leave a
-    // head office, and each reads what the one before left.
+    // One change at a time per organization: a removal waits for one under way and reads what it left, so a site
+    // made the head office meanwhile stays (#525).
     @Test
     void aChangeWaitsForOneUnderWay() throws Exception {
         add(owner, "Muster GmbH", "", "", "");
@@ -228,14 +228,19 @@ class SiteSettingsTest {
             // Long enough for the removal to go through, were it not held.
             Thread.sleep(500);
             assertThat(removal.isDone()).isFalse();
+            // The change under way makes the site the head office, as another member's would.
+            superuser
+                    .sql("update organization_sites set head_office = (id = ?) where tenant_id = ?")
+                    .params(hamburg, organization)
+                    .update();
             superuser.sql("commit").update();
-            assertThat(removal.get(30, TimeUnit.SECONDS)).hasStatusOk();
+            assertThat(removal.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.CONFLICT);
         } finally {
             pool.shutdownNow();
         }
 
         var sites = sites(viewer);
-        assertThat(names(sites)).containsExactly("Muster GmbH");
+        assertThat(names(sites)).containsExactly("Lager Hamburg", "Muster GmbH");
         assertThat(sites.get(0).get("headOffice").asBoolean()).isTrue();
     }
 
