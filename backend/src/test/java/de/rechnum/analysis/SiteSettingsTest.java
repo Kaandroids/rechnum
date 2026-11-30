@@ -109,31 +109,27 @@ class SiteSettingsTest {
 
     // While any site is left, one is the head office: the oldest left takes the place of the one removed.
     @Test
-    void removingTheHeadOfficeMakesTheOldestLeftIt() {
+    void theHeadOfficeStaysAndOtherSitesGo() {
         var berlin = id(add(owner, "Muster GmbH", "", "", ""), "Muster GmbH");
-        add(owner, "Lager Hamburg", "", "", "");
-        add(owner, "Büro München", "", "", "");
+        var hamburg = id(add(owner, "Lager Hamburg", "", "", ""), "Lager Hamburg");
 
+        // As the setup requires it (#525): another site is made the head office first.
         assertThat(mvc.delete()
                         .uri(SITES + "/" + berlin)
                         .with(owner.accessToken())
                         .exchange())
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(names(sites(viewer))).containsExactly("Muster GmbH", "Lager Hamburg");
+
+        assertThat(mvc.delete()
+                        .uri(SITES + "/" + hamburg)
+                        .with(owner.accessToken())
+                        .exchange())
                 .hasStatusOk();
-
-        var sites = sites(viewer);
-        assertThat(names(sites)).containsExactly("Lager Hamburg", "Büro München");
-        assertThat(sites.get(0).get("headOffice").asBoolean()).isTrue();
+        assertThat(names(sites(viewer))).containsExactly("Muster GmbH");
         assertThat(AuditTrail.actions(superuser, organization))
-                .contains("organization.site_removed", "organization.head_office_changed");
-
-        // The last one goes too: none is left, and none is the head office.
-        for (var site : sites) {
-            mvc.delete()
-                    .uri(SITES + "/" + site.get("id").asString())
-                    .with(owner.accessToken())
-                    .exchange();
-        }
-        assertThat(sites(viewer)).isEmpty();
+                .contains("organization.site_removed")
+                .doesNotContain("organization.head_office_changed");
     }
 
     @Test
@@ -215,8 +211,8 @@ class SiteSettingsTest {
     // head office, and each reads what the one before left.
     @Test
     void aChangeWaitsForOneUnderWay() throws Exception {
-        var berlin = id(add(owner, "Muster GmbH", "", "", ""), "Muster GmbH");
-        add(owner, "Lager Hamburg", "", "", "");
+        add(owner, "Muster GmbH", "", "", "");
+        var hamburg = id(add(owner, "Lager Hamburg", "", "", ""), "Lager Hamburg");
         superuser.sql("begin").update();
         superuser
                 .sql("select pg_advisory_xact_lock(hashtextextended('sites:' || cast(? as text), 0))")
@@ -226,7 +222,7 @@ class SiteSettingsTest {
         var pool = Executors.newSingleThreadExecutor();
         try {
             var removal = pool.submit(() -> mvc.delete()
-                    .uri(SITES + "/" + berlin)
+                    .uri(SITES + "/" + hamburg)
                     .with(owner.accessToken())
                     .exchange());
             // Long enough for the removal to go through, were it not held.
@@ -239,7 +235,7 @@ class SiteSettingsTest {
         }
 
         var sites = sites(viewer);
-        assertThat(names(sites)).containsExactly("Lager Hamburg");
+        assertThat(names(sites)).containsExactly("Muster GmbH");
         assertThat(sites.get(0).get("headOffice").asBoolean()).isTrue();
     }
 
