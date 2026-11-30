@@ -236,7 +236,9 @@ class InvoiceController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "422",
-            description = "A position's account needs action first: it is doubtful, missing or still being chosen",
+            description =
+                    "Something holds it: a doubt that stops it, neither corrected nor continued past, or a position's"
+                            + " account that is doubtful, missing or still being chosen",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "429",
