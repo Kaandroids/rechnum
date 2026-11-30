@@ -1600,7 +1600,7 @@ describe('Inbox', () => {
       await settle(fixture);
       const window = globalThis.document.querySelector('app-invoice-window')!;
       Array.from(window.querySelectorAll('button'))
-        .find((each) => each.textContent?.trim() === 'Mark as checked')!
+        .find((each) => each.id === 'check')!
         .click();
       await settle(fixture);
       http

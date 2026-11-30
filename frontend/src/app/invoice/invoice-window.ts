@@ -319,8 +319,8 @@ function positionNumber(row: ValueRow): number {
             <span aria-hidden="true">·</span>
           }
           <span class="wrap-anywhere">{{ identity() }}</span>
-          <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays one line
-               as tall as the row under the pages, so their lines meet. On a phone it stands over
+          <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays as low
+               as its two-line buttons let it. On a phone it stands over
                the values instead: a taller head would push the bar at the bottom out of sight. -->
           @if (checkedNote(); as note) {
             <span class="max-md:hidden">· {{ note }}</span>
@@ -1458,43 +1458,71 @@ function positionNumber(row: ValueRow): number {
                 [attr.inert]="overlaid() ? '' : null"
                 class="z-10 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
               >
+                <!-- Two buttons on the right, each with a word above its action (#532, design
+                     canvas "Prüfleiste und Beträge", version "v5 Vereinbart"); what holds the check
+                     is said in full to a screen reader with its button. On a phone they stand one
+                     above the other, as wide as the bar. -->
                 @if (!checked() && checkBlock(); as block) {
-                  <p id="check-block" class="min-w-0 flex-1 text-xs text-muted">{{ block }}</p>
-                } @else if (!checked() && notesCount() > 0 && !stopped()) {
-                  <p class="min-w-0 flex-1 text-xs text-muted" i18n>
-                    Notes do not hold the invoice back.
-                  </p>
+                  <p id="check-block" class="sr-only">{{ block }}</p>
                 }
                 @if (continuable()) {
                   <!-- Lets the accounts be sought while doubts no correction clears stay open (ADR
-                       0061, design canvas "Trotzdem fortsetzen", option B). -->
+                       0061): what follows is their analysis, not the check. -->
                   <button
                     id="continue"
                     uiButton="secondary"
-                    size="small"
+                    size="stacked"
                     type="button"
-                    class="ml-auto"
+                    class="ml-auto max-md:w-full"
                     aria-haspopup="dialog"
                     (click)="continueAnyway()"
-                    i18n
                   >
-                    Continue anyway
+                    <span class="flex items-center gap-1 text-xs font-bold text-attention-ink">
+                      <span aria-hidden="true" class="text-attention-mark">◆</span>
+                      <ng-container i18n>{openDoubts(), plural,
+                        =1 {1 doubt}
+                        other {{{ openDoubts() }} doubts}
+                      }</ng-container>
+                    </span>
+                    <span i18n>Analyse anyway</span>
                   </button>
                 }
                 <button
                   id="check"
                   uiButton="primary"
-                  size="small"
+                  size="stacked"
                   type="button"
+                  class="max-md:w-full"
                   [class.ml-auto]="!continuable()"
                   [attr.aria-disabled]="checking() || (!checked() && !!checkBlock()) || null"
                   [attr.aria-describedby]="!checked() && checkBlock() ? 'check-block' : null"
                   (click)="toggleCheck()"
                 >
+                  @let line = checkLine();
+                  <!-- A word for the eye: a screen reader hears the reason in full as the
+                       button's description, so the name stays the action. -->
+                  <span
+                    data-check-line
+                    aria-hidden="true"
+                    class="flex items-center gap-1 text-xs font-bold"
+                    [class.text-attention-ink]="line.tone === 'attention'"
+                  >
+                    @if (line.tone === 'busy') {
+                      <span
+                        aria-hidden="true"
+                        class="size-3 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
+                      ></span>
+                    } @else {
+                      <span [class.text-attention-mark]="line.tone === 'attention'">{{
+                        line.tone === 'attention' ? '◆' : '✓'
+                      }}</span>
+                    }
+                    {{ line.text }}
+                  </span>
                   @if (checked()) {
-                    <ng-container i18n>Take back the check</ng-container>
+                    <span i18n>Take back the check</span>
                   } @else {
-                    <ng-container i18n>Mark as checked</ng-container>
+                    <span i18n>Mark as checked</span>
                   }
                 </button>
                 <p
@@ -2047,7 +2075,7 @@ export class InvoiceWindow {
    */
   protected readonly checkBlock = computed(() =>
     this.continuable()
-      ? $localize`Clear what holds the invoice, or continue despite it, before it is checked.`
+      ? $localize`Clear what holds the invoice, or analyse it anyway, before it is checked.`
       : this.accountsBlock(),
   );
   /**
@@ -2055,6 +2083,24 @@ export class InvoiceWindow {
    * nothing does.
    */
   private readonly accountsBlock = computed(() => {
+    const hold = this.accountsHold();
+    switch (hold?.kind) {
+      case undefined:
+        return null;
+      case 'running':
+        return $localize`The accounts are being chosen. The invoice can be checked once they are.`;
+      case 'waiting':
+        return $localize`Accounts follow once what holds the invoice is cleared.`;
+      case 'open':
+        return hold.open === 1
+          ? $localize`1 position needs your check before the invoice can be checked.`
+          : $localize`${hold.open}:count: positions need your check before the invoice can be checked.`;
+    }
+  });
+  /** What of the accounts holds the check, if anything: their choice under way or waiting, or open ones. */
+  private readonly accountsHold = computed<
+    { kind: 'running' } | { kind: 'waiting' } | { kind: 'open'; open: number } | null
+  >(() => {
     const invoice = this.invoice();
     if (!invoice || invoice.checked) {
       return null;
@@ -2073,21 +2119,42 @@ export class InvoiceWindow {
     }
     switch (invoice.accountAssignment) {
       case 'RUNNING':
-        return $localize`The accounts are being chosen. The invoice can be checked once they are.`;
+        return { kind: 'running' };
       case 'WAITING':
-        // Short, as the bar is small; what holds the invoice is on the tab of what to check.
-        return $localize`Accounts follow once what holds the invoice is cleared.`;
+        return { kind: 'waiting' };
     }
     // As accountsNeedAction counts them: a missing account only once the assignment ended.
     const ended = invoice.accountAssignment === 'DONE' || invoice.accountAssignment === 'FAILED';
-    const open = rows.filter(
-      (row) =>
-        !!accountAt(invoice, row.parts!.place)?.stops.length || (ended && !row.account?.number),
-    ).length;
-    return open === 1
-      ? $localize`1 position needs your check before the invoice can be checked.`
-      : $localize`${open}:count: positions need your check before the invoice can be checked.`;
+    return {
+      kind: 'open',
+      open: rows.filter(
+        (row) =>
+          !!accountAt(invoice, row.parts!.place)?.stops.length || (ended && !row.account?.number),
+      ).length,
+    };
   });
+  /** The word above "Mark as checked": what holds it, short, or that nothing does (#532). */
+  protected readonly checkLine = computed<{ tone: 'attention' | 'busy' | 'done'; text: string }>(
+    () => {
+      const hold = this.accountsHold();
+      if (this.checked()) {
+        return { tone: 'done', text: $localize`:check line:Checked` };
+      }
+      if (this.continuable() || hold?.kind === 'waiting') {
+        return { tone: 'attention', text: $localize`Action needed` };
+      }
+      if (hold?.kind === 'running') {
+        return { tone: 'busy', text: $localize`Accounts in progress` };
+      }
+      if (hold?.kind === 'open') {
+        return {
+          tone: 'attention',
+          text: hold.open === 1 ? $localize`Check the account` : $localize`Check the accounts`,
+        };
+      }
+      return { tone: 'done', text: $localize`Ready` };
+    },
+  );
 
   /** The values to check, in the order they are shown. */
   protected readonly toCheck = computed(() =>
@@ -2126,12 +2193,14 @@ export class InvoiceWindow {
     ),
   ]);
 
+  /** The stopping doubts open, neither corrected nor continued past (ADR 0061). */
+  protected readonly openDoubts = computed(() => this.invoice()?.openDoubts.length ?? 0);
   /**
    * Whether the invoice may go on despite its doubts (ADR 0061): while its reading has doubts no one
    * confirmed, which the backend names. Offered in the bar of the check, which only members who may
    * edit documents have.
    */
-  protected readonly continuable = computed(() => (this.invoice()?.openDoubts.length ?? 0) > 0);
+  protected readonly continuable = computed(() => this.openDoubts() > 0);
   /** Who continued the invoice despite its doubts, when, and in what words. */
   protected readonly continuedNote = computed(() => {
     const continued = this.invoice()?.continued;
@@ -3058,7 +3127,7 @@ export class InvoiceWindow {
         }
         this.failCheck(
           doubt
-            ? $localize`A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.`
+            ? $localize`A doubt holds the invoice: correct it or analyse it anyway first. The invoice shows it as it is now.`
             : $localize`A position's account needs your check first. The invoice shows it as it is now.`,
         );
       } else if (rejected(HttpStatusCode.Conflict)) {

@@ -13,6 +13,9 @@ import { UiButton } from './button';
     <button uiButton size type="button">Bare size</button>
     <button uiButton="icon" size="small" type="button" aria-label="Open menu">≡</button>
     <button uiButton="danger-secondary" size="small" type="button">Delete for good</button>
+    <button uiButton size="stacked" type="button">
+      <span>Ready</span><span>Mark as checked</span>
+    </button>
   `,
 })
 class Host {}
@@ -62,6 +65,16 @@ describe('UiButton', () => {
     expect(save.classList).toContain('h-12');
     expect(resend.classList).toContain('h-10');
     expect(bare.classList).toContain('h-12');
+  });
+
+  // A word above the action, close to it: the gap of the row's items is none between the lines.
+  it('stacks two lines close together in the stacked size', () => {
+    const stacked = buttons()[8];
+
+    expect(stacked.classList).toContain('flex-col');
+    expect(stacked.classList).not.toContain('gap-2');
+    expect(stacked.classList).toContain('min-h-11');
+    expect(stacked.classList).not.toContain('h-12');
   });
 
   it('gives text-only buttons less padding than filled ones', () => {

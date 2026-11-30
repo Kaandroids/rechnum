@@ -153,7 +153,7 @@ sequenceDiagram
 ```
 
 - The invoice counts as having no stopping doubt while each it is judged to have is among those confirmed, for the value it still has; its average confidence holds no invoice (ADR 0062). A correction or a new analysis judges it again as always: a doubt not confirmed, such as a new one a correction brought, or a confirmed one whose value changed, needs action again, a run under way is stopped, and the invoice waits for its accounts until the doubt is cleared or confirmed by continuing it again. Each continuation is kept beside the earlier ones, and what they confirmed counts as much; the invoice shows the latest.
-- The invoice names its open doubts (`openDoubts`): exactly what continuing it now confirms, only stopping ones, empty once it is checked or none is open. "Trotzdem fortsetzen" is offered while there is one.
+- The invoice names its open doubts (`openDoubts`): exactly what continuing it now confirms, only stopping ones, empty once it is checked or none is open. "Trotzdem analysieren" is offered while there is one (named "Trotzdem fortsetzen" until #532), beside "Als geprüft markieren", each button with a word above its action that says what holds the invoice, such as "Aktion nötig", or that nothing does ("Bereit").
 - Nothing is read again and the model is not asked. There is no taking back.
 - The note goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps its hash with the invoice's salt only (ADR 0042).
 - What may be missing at the check stays as decided for #490: a continued invoice is checked once its positions have their accounts.

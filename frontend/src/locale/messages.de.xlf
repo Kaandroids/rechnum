@@ -402,8 +402,8 @@
     </unit>
     <unit id="1356741160344441404">
       <segment state="translated">
-        <source><ph id="0" equiv="count" disp="open"/> positions need your check before the invoice can be checked.</source>
-        <target><ph id="0" equiv="count" disp="open"/> Positionen brauchen Ihre Prüfung, bevor die Rechnung geprüft werden kann.</target>
+        <source><ph id="0" equiv="count" disp="hold.open"/> positions need your check before the invoice can be checked.</source>
+        <target><ph id="0" equiv="count" disp="hold.open"/> Positionen brauchen Ihre Prüfung, bevor die Rechnung geprüft werden kann.</target>
       </segment>
     </unit>
     <unit id="1360476294497598848">
@@ -1748,10 +1748,10 @@
         <target>Rechnungen werden geladen …</target>
       </segment>
     </unit>
-    <unit id="2414967994167768640">
+    <unit id="5967379329836582982">
       <segment state="translated">
-        <source>A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.</source>
-        <target>Ein Zweifel hält die Rechnung auf: Korrigieren Sie ihn oder setzen Sie trotzdem fort. Die Rechnung zeigt sich so, wie sie jetzt ist.</target>
+        <source>A doubt holds the invoice: correct it or analyse it anyway first. The invoice shows it as it is now.</source>
+        <target>Ein Zweifel hält die Rechnung auf: Korrigieren Sie ihn oder lassen Sie sie trotzdem analysieren. Die Rechnung zeigt sich so, wie sie jetzt ist.</target>
       </segment>
     </unit>
     <unit id="2415322164901361125">
@@ -2124,6 +2124,12 @@
         <target>Die Position ist entfernt.</target>
       </segment>
     </unit>
+    <unit id="28506226703318817">
+      <segment state="translated">
+        <source>{VAR_PLURAL, plural, =1 {1 doubt} other {<ph id="0" equiv="INTERPOLATION"/> doubts}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 Zweifel} other {<ph id="0" equiv="INTERPOLATION"/> Zweifel}}</target>
+      </segment>
+    </unit>
     <unit id="285198010548733509">
       <segment state="translated">
         <source>Yes, the VAT is in the account</source>
@@ -2287,6 +2293,12 @@
       <segment state="translated">
         <source>Organization</source>
         <target>Organisation</target>
+      </segment>
+    </unit>
+    <unit id="3083995429061728338">
+      <segment state="translated">
+        <source>Analyse anyway?</source>
+        <target>Trotzdem analysieren?</target>
       </segment>
     </unit>
     <unit id="3084006318376926852">
@@ -3126,6 +3138,12 @@
         <target>§ 13b, Bauleistungen, 7 %</target>
       </segment>
     </unit>
+    <unit id="6574333021174608563">
+      <segment state="translated">
+        <source>Clear what holds the invoice, or analyse it anyway, before it is checked.</source>
+        <target>Klären Sie zuerst, was die Rechnung aufhält, oder lassen Sie sie trotzdem analysieren, bevor Sie sie als geprüft markieren.</target>
+      </segment>
+    </unit>
     <unit id="6577620308005685178">
       <segment state="translated">
         <source>Your organization has been created, but we could not open it. <ph id="0" equiv="message" disp="message"/></source>
@@ -3391,6 +3409,12 @@
         <target>Einzelpreis netto</target>
       </segment>
     </unit>
+    <unit id="5933596736490270278">
+      <segment state="translated">
+        <source>Check the accounts</source>
+        <target>Konten prüfen</target>
+      </segment>
+    </unit>
     <unit id="594858713261754300">
       <segment state="translated">
         <source>Cash discount</source>
@@ -3466,7 +3490,7 @@
     <unit id="4307624390662723105">
       <segment state="translated">
         <source>continued the invoice <ph id="0" equiv="invoice" disp="SUBJECT"/> despite <ph id="1" equiv="count" disp="count"/> doubts.</source>
-        <target>hat die Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> trotz <ph id="1" equiv="count" disp="count"/> Hinweisen fortgesetzt.</target>
+        <target>hat die Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> trotz <ph id="1" equiv="count" disp="count"/> Zweifeln analysieren lassen.</target>
       </segment>
     </unit>
     <unit id="4309398768245488083">
@@ -3602,12 +3626,6 @@
       <segment state="translated">
         <source>In the inbox, but possibly a duplicate: the same file was uploaded before.</source>
         <target>Im Eingang, aber vielleicht doppelt: dieselbe Datei wurde schon hochgeladen.</target>
-      </segment>
-    </unit>
-    <unit id="4446305273348503402">
-      <segment state="translated">
-        <source>Notes do not hold the invoice back.</source>
-        <target>Hinweise halten die Rechnung nicht auf.</target>
       </segment>
     </unit>
     <unit id="4447710294047022445">
@@ -3929,12 +3947,6 @@
       <segment state="translated">
         <source>Documents</source>
         <target>Belege</target>
-      </segment>
-    </unit>
-    <unit id="4737005203054779420">
-      <segment state="translated">
-        <source>Continue anyway</source>
-        <target>Trotzdem fortsetzen</target>
       </segment>
     </unit>
     <unit id="4745120477007109345">
@@ -4318,7 +4330,7 @@
     <unit id="5062037478453345214">
       <segment state="translated">
         <source>Continued. The accounts are being sought.</source>
-        <target>Fortgesetzt. Die Konten werden gesucht.</target>
+        <target>Wird trotzdem analysiert. Die Konten werden gesucht.</target>
       </segment>
     </unit>
     <unit id="5064456723644885153">
@@ -4928,6 +4940,12 @@
         <target>Konto <ph id="0" equiv="account" disp="text(is[&apos;account&apos;])"/> unverändert</target>
       </segment>
     </unit>
+    <unit id="4120799215476265993">
+      <segment state="translated">
+        <source>Analyse anyway</source>
+        <target>Trotzdem analysieren</target>
+      </segment>
+    </unit>
     <unit id="4145496584631696119">
       <segment state="translated">
         <source>Role</source>
@@ -4973,7 +4991,7 @@
     <unit id="4174090553582092499">
       <segment state="translated">
         <source>Continued despite <ph id="0" equiv="count" disp="count"/> doubts</source>
-        <target>Fortgesetzt trotz <ph id="0" equiv="count" disp="count"/> Hinweisen</target>
+        <target>Trotz <ph id="0" equiv="count" disp="count"/> Zweifeln analysiert</target>
       </segment>
     </unit>
     <unit id="689284214937414187">
@@ -5431,6 +5449,12 @@
         <target>Noch keine Branche angegeben.</target>
       </segment>
     </unit>
+    <unit id="6633205483384979894">
+      <segment state="translated">
+        <source>Analyse anyway</source>
+        <target>Trotzdem analysieren</target>
+      </segment>
+    </unit>
     <unit id="6174386068772253173">
       <segment state="translated">
         <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts.</source>
@@ -5725,6 +5749,12 @@
         <target>Beleg wird geladen …</target>
       </segment>
     </unit>
+    <unit id="6423210280939340786">
+      <segment state="translated">
+        <source>Ready</source>
+        <target>Bereit</target>
+      </segment>
+    </unit>
     <unit id="6423278459497515329">
       <segment state="translated">
         <source>No documents found</source>
@@ -5965,7 +5995,7 @@
     <unit id="680888975334276926">
       <segment state="translated">
         <source>continued the invoice <ph id="0" equiv="invoice" disp="SUBJECT"/> despite 1 doubt.</source>
-        <target>hat die Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> trotz 1 Hinweis fortgesetzt.</target>
+        <target>hat die Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> trotz 1 Zweifel analysieren lassen.</target>
       </segment>
     </unit>
     <unit id="6816705509274451292">
@@ -6274,7 +6304,7 @@
     <unit id="701169034740135136">
       <segment state="translated">
         <source>Continued despite 1 doubt</source>
-        <target>Fortgesetzt trotz 1 Hinweis</target>
+        <target>Trotz 1 Zweifel analysiert</target>
       </segment>
     </unit>
     <unit id="7013877806004328834">
@@ -6698,12 +6728,6 @@
       <segment state="translated">
         <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
         <target>Einladung für <ph id="0" equiv="email" disp="invitation.email"/> zurückziehen?</target>
-      </segment>
-    </unit>
-    <unit id="7469173807014864789">
-      <segment state="translated">
-        <source>Clear what holds the invoice, or continue despite it, before it is checked.</source>
-        <target>Klären Sie zuerst, was die Rechnung aufhält, oder setzen Sie trotzdem fort, bevor Sie sie als geprüft markieren.</target>
       </segment>
     </unit>
     <unit id="7469379322474876687">
@@ -7159,6 +7183,12 @@
         <target>Mandanten betreuen und ihre Rechnungen prüfen. Noch nicht verfügbar.</target>
       </segment>
     </unit>
+    <unit id="785535074351676662">
+      <segment state="translated">
+        <source>Check the account</source>
+        <target>Konto prüfen</target>
+      </segment>
+    </unit>
     <unit id="7856474157053927633">
       <segment state="translated">
         <source>Please check this value.</source>
@@ -7412,6 +7442,12 @@
       <segment state="translated">
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
         <target>Wer in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> mitarbeitet und mit welcher Rolle.</target>
+      </segment>
+    </unit>
+    <unit id="3921142585103107696">
+      <segment state="translated">
+        <source>Accounts in progress</source>
+        <target>Konten in Arbeit</target>
       </segment>
     </unit>
     <unit id="3947097792318169684">
@@ -8293,7 +8329,7 @@
     <unit id="8688341878866075533">
       <segment state="translated">
         <source>These doubts stay open. The accounts are sought all the same, and the invoice can be checked afterwards.</source>
-        <target>Diese Hinweise bleiben offen. Die Konten werden trotzdem gesucht, und die Rechnung kann danach geprüft werden.</target>
+        <target>Diese Zweifel bleiben offen. Die Konten werden trotzdem gesucht, und die Rechnung kann danach geprüft werden.</target>
       </segment>
     </unit>
     <unit id="8691920320483720007">
@@ -8553,12 +8589,6 @@
       <segment state="translated">
         <source>Your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">company.</pc></source>
         <target>Ihr <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Unternehmen.</pc></target>
-      </segment>
-    </unit>
-    <unit id="7397372062650349332">
-      <segment state="translated">
-        <source>Continue anyway?</source>
-        <target>Trotzdem fortsetzen?</target>
       </segment>
     </unit>
     <unit id="9007256541292982583">
