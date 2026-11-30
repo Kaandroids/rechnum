@@ -122,12 +122,16 @@ sequenceDiagram
     participant A as Analysis module
 
     U->>F: Type, name and head office, lines of business, tax ids
+    Note over U,F: The setup page sends them with #516; until then the name only
     F->>O: POST /api/organizations
+    opt a type not open yet, or a part incomplete (no street, not a German postcode)
+        O-->>F: 400 from the request's check, nothing set up
+    end
     Note over O,A: One transaction
     O->>O: The organization, its owner, audit entry organization.created
     O-)A: OrganizationSetUp, in the new organization
     A->>A: The head office as its first site, the lines of business, the tax ids, each by its setting's rules, with its audit and change-log entries, by the owner
-    alt a part refused
+    alt a part refused by its setting's rules
         A-->>F: 400, nothing set up
     else
         O-->>F: 201, the organization with the user its owner
