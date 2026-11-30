@@ -1,6 +1,7 @@
 package de.rechnum.analysis;
 
 import de.rechnum.invoice.AccountDoubt;
+import de.rechnum.invoice.SmallBusinessKeys;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -66,15 +67,15 @@ class BookingKeying implements AnalysisStep {
 
     @Override
     public int version() {
-        return 1;
+        return 2;
     }
 
     @Override
     public StepDescription description() {
         return new StepDescription(
                 StepDescription.Kind.CODE,
-                "Sets each position's booking key by rule, from the tax case, where the sender is, the rate and the"
-                        + " account",
+                "Sets each position's booking key by rule, from the tax case, where the sender is, the rate, the"
+                        + " account and whether the organization is a small business",
                 List.of("take", AccountChoosing.ID),
                 List.of("for each position: DATEV's tax key, or none, and why it is doubtful"));
     }
@@ -97,6 +98,12 @@ class BookingKeying implements AnalysisStep {
         }
         var taxCase = taken.taxCase() == null ? TaxCases.Case.UNCLEAR : TaxCases.Case.valueOf(taken.taxCase());
         var doubts = new ArrayList<String>();
+        // A small business's invoice, either way: no key, by the rule a person's choice is judged by (ADR 0066).
+        var ofSmallBusiness =
+                taken.smallBusiness() ? SmallBusinessKeys.doubts(taken.taxCase(), chosen.automatic(), null) : null;
+        if (ofSmallBusiness != null) {
+            return new Keyed(chosen.place(), null, ofSmallBusiness);
+        }
         if (chosen.automatic()) {
             // It computes input tax itself: on an invoice that has none to claim, it claims what is not there.
             if (NO_INPUT_TAX.contains(taxCase)) {
@@ -187,11 +194,11 @@ class BookingKeying implements AnalysisStep {
 
     /**
      * @param place in call C's list, as the run took it
-     * @param key DATEV's three-digit tax key; null for an automatic account, an invoice without input tax, a rate of 0,
-     *     or where the rule cannot tell, which a doubt then says
+     * @param key DATEV's three-digit tax key; null for an automatic account, an invoice without input tax, a small
+     *     business's invoice, a rate of 0, or where the rule cannot tell, which a doubt then says
      * @param doubts why the key is doubtful: {@code KEY_TAX_CASE_UNCLEAR}, {@code KEY_REVERSE_CHARGE_KIND},
-     *     {@code KEY_RATE_ASSUMED}, {@code KEY_NOT_DERIVED}, {@code KEY_AUTOMATIC_WITHOUT_INPUT_TAX}; empty if it is
-     *     not
+     *     {@code KEY_RATE_ASSUMED}, {@code KEY_NOT_DERIVED}, {@code KEY_AUTOMATIC_WITHOUT_INPUT_TAX},
+     *     {@code KEY_SMALL_BUSINESS}; empty if it is not
      */
     record Keyed(int place, @Nullable String key, List<String> doubts) {}
 }

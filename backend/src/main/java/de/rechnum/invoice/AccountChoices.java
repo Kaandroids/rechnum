@@ -51,12 +51,16 @@ class AccountChoices {
         var organizationId = member.organizationId();
         // Held as a person's change holds it: an assignment's end waits, then finds the person's account and leaves it.
         var invoice = jdbc.sql("""
-                        select i.tax_case, i.checked_at is not null as checked from invoices i
+                        select i.tax_case, i.checked_at is not null as checked,
+                            coalesce(s.small_business, false) as small_business
+                        from invoices i
+                        left join small_business_standing s on s.tenant_id = i.tenant_id
                         join document_standing d on d.tenant_id = i.tenant_id and d.id = i.document_id
                         where i.tenant_id = ? and i.id = ? and d.discarded_at is null
                         for update of i""")
                 .params(organizationId, invoiceId)
-                .query((row, number) -> new Held(row.getString("tax_case"), row.getBoolean("checked")))
+                .query((row, number) -> new Held(
+                        row.getString("tax_case"), row.getBoolean("checked"), row.getBoolean("small_business")))
                 .optional()
                 .orElseThrow(InvoiceNotFoundException::new);
         // A checked invoice keeps the accounts it was checked with (ADR 0046, GoBD).
@@ -71,7 +75,8 @@ class AccountChoices {
         var chosen = usable.find(organizationId, account)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNPROCESSABLE_CONTENT, "The chart of accounts in use has no such account to use"));
-        var doubts = BookingKeys.doubts(values, place, invoice.taxCase(), chosen.automatic(), bookingKey);
+        var doubts = BookingKeys.doubts(
+                values, place, invoice.taxCase(), invoice.smallBusiness(), chosen.automatic(), bookingKey);
         var before = positionAccounts.accounts(invoiceId);
         // The analysis's proposal for the position as it says now stays for tracing, its confidence, reason and
         // "Warum?"; one for what it said before is not this position's: none, as for a position it gave none.
@@ -121,5 +126,5 @@ class AccountChoices {
         }
     }
 
-    private record Held(@Nullable String taxCase, boolean checked) {}
+    private record Held(@Nullable String taxCase, boolean checked, boolean smallBusiness) {}
 }

@@ -31,11 +31,25 @@ final class BookingKeys {
      *
      * @param values the invoice's values as data, by field
      * @param taxCase as the rules judged it (ADR 0050); null or unclear where nothing tells it, which leaves any key
+     * @param smallBusiness the organization is a small business (§ 19 UStG), which deducts no input tax
      * @param automatic the account is an automatic one, which takes no key and claims input tax itself
      * @param key null for none
      */
     static List<String> doubts(
-            Map<String, String> values, int place, @Nullable String taxCase, boolean automatic, @Nullable String key) {
+            Map<String, String> values,
+            int place,
+            @Nullable String taxCase,
+            boolean smallBusiness,
+            boolean automatic,
+            @Nullable String key) {
+        // A self-billing credit note is the organization's sale; a position that prints no rate is taxed at the
+        // invoice's, when it has one only: as the assignment takes them (InvoiceTaking).
+        var outgoing = "GUTSCHRIFT".equals(values.get("document.kind"));
+        // A small business's invoice, either way, as the assignment keys it (ADR 0066).
+        var ofSmallBusiness = smallBusiness ? SmallBusinessKeys.doubts(taxCase, automatic, key) : null;
+        if (ofSmallBusiness != null) {
+            return ofSmallBusiness;
+        }
         if (automatic) {
             // As the rule says it of its own proposal (BookingKeying).
             if (key == null && taxCase != null && WITHOUT_INPUT_TAX.contains(taxCase)) {
@@ -43,9 +57,6 @@ final class BookingKeys {
             }
             return key == null ? List.of() : List.of(AccountDoubt.KEY_DOES_NOT_FIT.name());
         }
-        // A self-billing credit note is the organization's sale; a position that prints no rate is taxed at the
-        // invoice's, when it has one only: as the assignment takes them (InvoiceTaking).
-        var outgoing = "GUTSCHRIFT".equals(values.get("document.kind"));
         var rate = values.getOrDefault("positions[" + place + "].rate", onlyRate(values));
         return fits(outgoing, taxCase, rate, key) ? List.of() : List.of(AccountDoubt.KEY_DOES_NOT_FIT.name());
     }

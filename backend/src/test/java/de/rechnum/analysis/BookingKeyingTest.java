@@ -47,6 +47,48 @@ class BookingKeyingTest {
         }
     }
 
+    // A small business deducts no input tax (§ 19 UStG, #519): an invoice to it is booked gross, without a key; an
+    // automatic account would claim some; the tax of a reverse charge or an acquisition it owes without deducting it,
+    // which no key says alone, so a person sets it.
+    @Test
+    void anInvoiceToASmallBusinessTakesNoKeyOfInputTax() {
+        assertThat(BookingKeying.key(
+                        smallBusiness(incoming("REGULAR", "SENDER_IN_GERMANY")),
+                        chosen("4930", false),
+                        Map.of("rate", "19")))
+                .isEqualTo(keyed(null));
+        assertThat(BookingKeying.key(
+                        smallBusiness(incoming("REGULAR", "SENDER_IN_GERMANY")),
+                        chosen("3400", true),
+                        Map.of("rate", "19")))
+                .isEqualTo(keyed(null, "KEY_SMALL_BUSINESS"));
+        for (var taxCase : List.of("REVERSE_CHARGE", "INTRA_COMMUNITY_ACQUISITION")) {
+            assertThat(BookingKeying.key(
+                            smallBusiness(incoming(taxCase, "SENDER_IN_THE_EU")),
+                            chosen("4930", false),
+                            Map.of("rate", "19")))
+                    .as(taxCase)
+                    .isEqualTo(keyed(null, "KEY_SMALL_BUSINESS"));
+        }
+        assertThat(BookingKeying.key(smallBusiness(incoming(null, null)), chosen("4930", false), Map.of("rate", "19")))
+                .isEqualTo(keyed(null, "KEY_TAX_CASE_UNCLEAR"));
+        assertThat(BookingKeying.key(
+                        smallBusiness(incoming("UNCLEAR", null)), chosen("4930", false), Map.of("rate", "19")))
+                .isEqualTo(keyed(null, "KEY_TAX_CASE_UNCLEAR"));
+        // Its sales, on a self-billing credit note, charge no VAT either: no key, and an automatic revenue account
+        // would compute output tax.
+        assertThat(BookingKeying.key(
+                        smallBusiness(taken(InvoiceTaking.OUTGOING, "SMALL_BUSINESS", "SENDER_IN_GERMANY")),
+                        chosen("8195", false),
+                        Map.of()))
+                .isEqualTo(keyed(null));
+        assertThat(BookingKeying.key(
+                        smallBusiness(taken(InvoiceTaking.OUTGOING, "REGULAR", "SENDER_IN_GERMANY")),
+                        chosen("8400", true),
+                        Map.of("rate", "19")))
+                .isEqualTo(keyed(null, "KEY_SMALL_BUSINESS"));
+    }
+
     // An automatic account computes its tax itself; a position without an account has nothing to key.
     @Test
     void anAutomaticAccountOrNoneTakesNoKey() {
@@ -148,6 +190,24 @@ class BookingKeyingTest {
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(), null),
+                false,
                 List.of());
+    }
+
+    private static InvoiceTaking.Taken smallBusiness(InvoiceTaking.Taken taken) {
+        return new InvoiceTaking.Taken(
+                taken.invoice(),
+                taken.direction(),
+                taken.kind(),
+                taken.counterparty(),
+                taken.counterpartyVatId(),
+                taken.taxCase(),
+                taken.senderPlace(),
+                taken.onlyRate(),
+                taken.amountsAre(),
+                taken.chart(),
+                taken.linesOfBusiness(),
+                true,
+                taken.positions());
     }
 }

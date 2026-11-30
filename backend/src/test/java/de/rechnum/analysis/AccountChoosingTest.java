@@ -70,6 +70,7 @@ class AccountChoosingTest {
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(new Line(LineOfBusiness.RETAIL, null)), 0),
+                false,
                 List.of(new InvoiceTaking.Position(
                         0, Map.of("description", "Druckerpapier A4", "amount", "24.90", "rate", "19")))));
 
@@ -101,6 +102,7 @@ class AccountChoosingTest {
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(new Line(LineOfBusiness.CRAFTS, null)), 0),
+                false,
                 List.of(position(0, "Druckerpapier A4"))));
 
         assertThat(other.input().recordingKey()).isEqualTo(one.input().recordingKey());
@@ -276,6 +278,7 @@ class AccountChoosingTest {
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(), null),
+                false,
                 List.of(positions));
     }
 

@@ -23,6 +23,12 @@ public enum AccountDoubt {
     KEY_REVERSE_CHARGE_KIND,
     /** The German rate the recipient owes is assumed, as the invoice prints none. */
     KEY_RATE_ASSUMED,
+    /**
+     * The organization is a small business (§ 19 UStG), which deducts no input tax: an automatic account or a key would
+     * claim some, or the key of a reverse charge or an acquisition, whose tax it owes all the same, is left to a
+     * person.
+     */
+    KEY_SMALL_BUSINESS,
     /** A key a person gave does not fit the invoice as it stands. */
     KEY_DOES_NOT_FIT
 }

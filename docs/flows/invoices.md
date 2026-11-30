@@ -42,9 +42,10 @@ An account with a doubt that stops it, `NO_ACCOUNT` or `NOT_IN_CHART`, or a stor
 | `KEY_RATE_ASSUMED` | a reverse charge or acquisition whose German rate is not on the invoice (it prints none, or 0 %): taken as 19 % |
 | `KEY_NOT_DERIVED` | no rate on the position nor a single one on the invoice, or a rate the rule has no key for, such as 16 %: none set |
 | `KEY_AUTOMATIC_WITHOUT_INPUT_TAX` | an automatic account, which claims input tax itself, on an invoice without any (a small business, an exemption, the margin scheme) |
-| `KEY_DOES_NOT_FIT` | a person's booking key does not fit the tax case: not input tax (4xx) on a regular invoice, output tax (1xx) on a self-billing credit note, a § 13b key (5xx) on a reverse charge or an acquisition's (7xx) on one; any key where there is no input tax or on an automatic account; none on a regular invoice but at 0 %. A check, never a refusal (ADR 0050) |
+| `KEY_SMALL_BUSINESS` | the organization is a small business (§ 19 UStG), which charges no VAT and deducts no input tax: on its purchases and its self-billing credit notes, an automatic account or any key; on a reverse charge or an acquisition, whose tax it owes without deducting it and which no three-digit key says alone, always, for a person to settle (ADR 0066) |
+| `KEY_DOES_NOT_FIT` | a person's booking key does not fit the tax case: not input tax (4xx) on a regular invoice, output tax (1xx) on a self-billing credit note, a § 13b key (5xx) on a reverse charge or an acquisition's (7xx) on one; any key where there is no input tax or on an automatic account; none on a regular invoice but at 0 %. On a small business's invoice `KEY_SMALL_BUSINESS` judges instead, and none fits whatever the rate, unless the tax case is unclear. A check, never a refusal (ADR 0050) |
 
-Each account also has its booking key (`bookingKey`), DATEV's three-digit tax key, such as 401 for input tax at 19 %; none on an automatic account or where there is no input tax (ADR 0053).
+Each account also has its booking key (`bookingKey`), DATEV's three-digit tax key, such as 401 for input tax at 19 %; none on an automatic account, where there is no input tax, or on an invoice to a small business (ADR 0053, 0066).
 
 ### Choosing a position's account
 

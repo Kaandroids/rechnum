@@ -177,6 +177,53 @@ class PositionAccountChoiceTest {
                 .hasStatus(HttpStatus.CONFLICT);
     }
 
+    // A small business deducts no input tax (§ 19 UStG, #519): the assignment keys an invoice to it with none, and a
+    // person's key of input tax, or an automatic account, is information that it claims some; none is right.
+    @Test
+    void anInvoiceToASmallBusinessIsKeyedWithoutInputTax() throws IOException {
+        var organization = fixtures.organization();
+        var owner = fixtures.member(organization, "ACCOUNTANT");
+        superuser
+                .sql("insert into organization_tax_ids (tenant_id, small_business) values (?, true)")
+                .param(organization)
+                .update();
+        accountant = owner;
+        document = fixtures.upload(
+                owner, INVOICE, new ClassPathResource("analysis/samples/" + INVOICE).getContentAsByteArray());
+        worker.work();
+        invoice = superuser
+                .sql("select id from invoices where document_id = ?")
+                .param(document)
+                .query(UUID.class)
+                .single();
+
+        var accounts = detail().get("accounts");
+        assertThat(accounts.size()).isPositive();
+        for (var account : accounts) {
+            assertThat(account.get("bookingKey").isNull())
+                    .as(account.toString())
+                    .isTrue();
+            assertThat(account.get("doubts").valueStream().map(JsonNode::asString))
+                    .doesNotContain("KEY_DOES_NOT_FIT", "KEY_NOT_DERIVED");
+        }
+
+        choose(0, "{\"account\": \"4980\", \"bookingKey\": \"401\"}");
+        assertThat(account(detail(), 0).get("doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("KEY_SMALL_BUSINESS");
+        assertThat(account(detail(), 0).get("stops").isEmpty()).isTrue();
+        // Judged again as the invoice changes, still as a small business's.
+        changeValues(
+                "{\"values\": {\"taxNotes.smallBusiness\": \"Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.\"}}");
+        changeValues("{\"values\": {\"taxNotes.smallBusiness\": \"\"}}");
+        assertThat(account(detail(), 0).get("doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("KEY_SMALL_BUSINESS");
+        choose(0, "{\"account\": \"3400\", \"bookingKey\": null}");
+        assertThat(account(detail(), 0).get("doubts").valueStream().map(JsonNode::asString))
+                .containsExactly("KEY_SMALL_BUSINESS");
+        choose(0, "{\"account\": \"4980\", \"bookingKey\": null}");
+        assertThat(account(detail(), 0).get("doubts").isEmpty()).isTrue();
+    }
+
     // An account the organization does not use cannot be booked to: it needs action, as the list says, and holds the
     // check back. One chosen with little confidence is information (ADR 0062).
     @Test
