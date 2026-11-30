@@ -182,7 +182,6 @@ describe('LinesOfBusinessSettings', () => {
     expect(save(fixture).getAttribute('aria-disabled')).toBeNull();
   });
 
-  // At most as many as the server takes, said where the person adds.
   // At least one stays, as the setup requires one (#525): none is not sent, and said why.
   it('keeps at least one line of business, saying why', async () => {
     const { fixture, http } = await renderSettings();
@@ -206,13 +205,17 @@ describe('LinesOfBusinessSettings', () => {
       'Choose at least one line of business',
     );
 
-    // One chosen again: the requirement is met and no longer said.
+    // One chosen again: the requirement is met and no longer said; none again is said only at Save.
     chip(fixture, 'RETAIL').click();
     await settle(fixture);
     expect(host(fixture).querySelector('#lines-none')).toBeNull();
     expect(host(fixture).querySelector('[data-chosen]')?.textContent?.trim()).toBe('1 chosen');
+    chip(fixture, 'RETAIL').click();
+    await settle(fixture);
+    expect(host(fixture).querySelector('#lines-none')).toBeNull();
   });
 
+  // At most as many as the server takes, said where the person adds.
   it('takes at most 30, and says so where one is added', async () => {
     const { fixture, http } = await renderSettings();
     const own = Array.from({ length: 30 }, (_, index) => ({ own: `Branche ${index + 1}` }));

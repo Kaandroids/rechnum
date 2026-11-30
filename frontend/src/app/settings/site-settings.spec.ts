@@ -227,14 +227,25 @@ describe('SiteSettings', () => {
       .expectOne({ url: `${SITES}/site-2`, method: 'DELETE' })
       .flush(null, { status: 409, statusText: 'Conflict' });
     await settle(fixture);
+    // The list shows which is the head office now, so the message can be followed.
+    http.expectOne({ url: SITES, method: 'GET' }).flush([
+      { ...HAMBURG, headOffice: true },
+      { ...site(), headOffice: false },
+    ]);
+    await settle(fixture);
     expect(said(fixture)).toContain(
       'The head office stays: make another site the head office first.',
     );
+    const first = section(fixture).querySelectorAll('li')[0].textContent;
+    expect(first).toContain('Lager Hamburg');
+    expect(first).toContain('Head office');
 
-    await remove(fixture, 'Lager Hamburg');
-    http.expectOne({ url: `${SITES}/site-2`, method: 'DELETE' }).flush([site()]);
+    await remove(fixture, 'Muster GmbH');
+    http
+      .expectOne({ url: `${SITES}/site-1`, method: 'DELETE' })
+      .flush([{ ...HAMBURG, headOffice: true }]);
     await settle(fixture);
-    expect(said(fixture)).toContain('Lager Hamburg is removed.');
+    expect(said(fixture)).toContain('Muster GmbH is removed.');
     expect(document.activeElement?.id).toBe('sites-add');
   });
 
