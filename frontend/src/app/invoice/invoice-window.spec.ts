@@ -3227,7 +3227,7 @@ describe('InvoiceWindow', () => {
       expect(document.getElementById('side-amounts')!.getAttribute('aria-pressed')).toBe('true');
       document.getElementById('edit-amounts')!.click();
       await settle();
-      typeInto('amounts.gross', '1.479,05 €');
+      typeInto('amounts.gross', '1.479,05');
       button('Save').click();
       await settle();
 
@@ -3634,6 +3634,107 @@ describe('InvoiceWindow', () => {
 
     // A rate is chosen (#526): German VAT's three, or another typed beside them, which is said where
     // it is when it is none, before anything is sent.
+    // The currency first, chosen once; each amount a number with it beside it, what was printed said
+    // where the number now differs, and one that is no number said there before anything is sent (#527).
+    it('takes the amounts as numbers in the currency chosen once', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, amounts());
+      button('Edit Amounts').click();
+      await settle();
+      const dialog = document.getElementById('edit-dialog')!;
+      const currency = dialog.querySelector<HTMLSelectElement>('[data-field="amounts.currency"]')!;
+      const net = dialog.querySelector<HTMLInputElement>('[data-field="amounts.net"]')!;
+      const sign = () => text(net.parentElement!.querySelector('span')!);
+
+      // Before every other field.
+      expect(dialog.querySelector('[data-field]')).toBe(currency);
+      expect(currency.value).toBe('EUR');
+      expect(text(dialog)).toContain('Applies to every amount of this invoice.');
+      expect(net.value).not.toContain('€');
+      expect(sign()).toBe('€');
+      currency.value = 'CHF';
+      currency.dispatchEvent(new Event('change'));
+      await settle();
+      expect(sign()).toBe('CHF');
+
+      const printed = net.value;
+      net.value = '1.234,5x';
+      net.dispatchEvent(new Event('input'));
+      await settle();
+      expect(text(dialog)).toContain(`On the document: ${printed} €`);
+      button('Save').click();
+      await settle();
+      opened.http.expectNone({ url: VALUES, method: 'PATCH' });
+      expect(text(dialog)).toContain('Please give the amount as a number, such as 1.234,56.');
+      expect(document.activeElement).toBe(net);
+
+      net.value = '1.234,50';
+      net.dispatchEvent(new Event('input'));
+      await settle();
+      button('Save').click();
+      await settle();
+      expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
+        'amounts.currency': 'CHF',
+        'amounts.net': '1.234,50',
+      });
+    });
+
+    // Only the rates the invoice has, each a group of its rate, net amount and VAT; another added, up
+    // to three; one removed lets the next move up, and the last one shown is none (#528).
+    it('shows the rates of the invoice as groups, adds one and removes one', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      const invoice = amounts();
+      await loaded(opened.http, {
+        ...invoice,
+        values: [
+          ...invoice.values,
+          value('amounts.rates[1].rate', '7 %', { value: '7' }),
+          value('amounts.rates[1].net', '100,00 €', { value: '100.00' }),
+          value('amounts.rates[1].tax', '7,00 €', { value: '7.00' }),
+        ],
+      });
+      button('Edit Amounts').click();
+      await settle();
+      const groups = () =>
+        Array.from(
+          document.querySelectorAll('#edit-dialog [role="group"][aria-labelledby^="rate-group-"]'),
+        );
+      const field = (name: string) =>
+        document.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${name}"]`);
+
+      expect(groups().map((group) => text(group.querySelector('h4')!))).toEqual([
+        'VAT rate 1',
+        'VAT rate 2',
+      ]);
+      expect(text(groups()[0])).toContain('Net amount');
+      expect(field('amounts.rates[2].rate')).toBeNull();
+      expect(text(document.getElementById('edit-dialog')!)).toContain('Totals');
+
+      button('+ Add a VAT rate').click();
+      await settle();
+      expect(groups()).toHaveLength(3);
+      expect(document.activeElement).toBe(field('amounts.rates[2].rate'));
+      // At most three, as the backend takes them.
+      expect(button('+ Add a VAT rate')).toBeUndefined();
+
+      // The first removed: the second moves up, the third shown is none.
+      button('Remove VAT rate 1').click();
+      await settle();
+      expect(groups()).toHaveLength(2);
+      expect(field('amounts.rates[0].rate')!.value).toBe('7 %');
+      expect(field('amounts.rates[0].net')!.value).toBe('100,00');
+      button('Save').click();
+      await settle();
+      expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
+        'amounts.rates[0].rate': '7 %',
+        'amounts.rates[0].net': '100,00',
+        'amounts.rates[0].tax': '7,00',
+        'amounts.rates[1].rate': '',
+        'amounts.rates[1].net': '',
+        'amounts.rates[1].tax': '',
+      });
+    });
+
     // Typed key by key: "7" on the way to "7,5" is no choice of 7 %, and an emptied field stays, with
     // focus in it (#526). Named with its rate, as each rate has one.
     it('keeps the field of another rate while it is typed, named with its rate', async () => {
@@ -3649,7 +3750,12 @@ describe('InvoiceWindow', () => {
       await settle();
       const own = () =>
         window().querySelector<HTMLInputElement>('[data-field="amounts.rates[0].rate-own"]');
-      expect(own()!.getAttribute('aria-label')).toBe('Rate 1: VAT rate, other rate in percent');
+      // In the group of its rate, named by its heading.
+      expect(own()!.getAttribute('aria-label')).toBe('VAT rate, other rate in percent');
+      const group = own()!.closest('[role="group"]')!;
+      expect(text(document.getElementById(group.getAttribute('aria-labelledby')!)!)).toBe(
+        'VAT rate 1',
+      );
       own()!.focus();
 
       // Its own percent signs are left out for the one it gets.

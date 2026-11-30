@@ -409,8 +409,18 @@ describe('editing the amounts, the payment and the tax', () => {
       'Amount payable',
       'Currency',
     ]);
-    expect(fields[1]).toMatchObject({ field: 'amounts.rates[0].net', text: '1.242,90 €' });
+    // An amount as a number, its currency beside it; as printed for the hint (#527).
+    expect(fields[1]).toMatchObject({
+      field: 'amounts.rates[0].net',
+      text: '1.242,90',
+      amount: true,
+      printed: '1.242,90 €',
+    });
     expect(fields[1].places).toHaveLength(1);
+    // The currency a choice of its own, given as its code, the euro first.
+    const currency = fields.at(-1)!;
+    expect(currency.currency).toBe(true);
+    expect(currency.options![0]).toEqual({ value: 'EUR', label: 'EUR · Euro' });
   });
 
   it('offers the payment method and whether paid as choices, given as their option', () => {
