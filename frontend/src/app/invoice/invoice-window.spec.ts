@@ -3634,6 +3634,67 @@ describe('InvoiceWindow', () => {
 
     // A rate is chosen (#526): German VAT's three, or another typed beside them, which is said where
     // it is when it is none, before anything is sent.
+    // Typed key by key: "7" on the way to "7,5" is no choice of 7 %, and an emptied field stays, with
+    // focus in it (#526). Named with its rate, as each rate has one.
+    it('keeps the field of another rate while it is typed, named with its rate', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, amounts());
+      button('Edit Amounts').click();
+      await settle();
+      const rate = window().querySelector<HTMLSelectElement>(
+        '[data-field="amounts.rates[0].rate"]',
+      )!;
+      rate.value = 'other';
+      rate.dispatchEvent(new Event('change'));
+      await settle();
+      const own = () =>
+        window().querySelector<HTMLInputElement>('[data-field="amounts.rates[0].rate-own"]');
+      expect(own()!.getAttribute('aria-label')).toBe('Rate 1: VAT rate, other rate in percent');
+      own()!.focus();
+
+      // Its own percent signs are left out for the one it gets.
+      for (const text of ['', '7', '7,', '7,5', '7,5%%']) {
+        own()!.value = text;
+        own()!.dispatchEvent(new Event('input'));
+        await settle();
+        expect(own()).not.toBeNull();
+        expect(document.activeElement).toBe(own());
+        expect(rate.value).toBe('other');
+      }
+      button('Save').click();
+      await settle();
+      expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
+        'amounts.rates[0].rate': '7,5 %',
+      });
+    });
+
+    // A rate written otherwise is the same rate: back to it, nothing is sent for it (#526).
+    it('sends no change for a rate chosen as it stands, however it is printed', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      const invoice = amounts();
+      await loaded(opened.http, {
+        ...invoice,
+        values: invoice.values.map((each) =>
+          each.field === 'amounts.rates[0].rate' ? { ...each, printed: '19%' } : each,
+        ),
+      });
+      button('Edit Amounts').click();
+      await settle();
+      const rate = window().querySelector<HTMLSelectElement>(
+        '[data-field="amounts.rates[0].rate"]',
+      )!;
+      expect(rate.value).toBe('19 %');
+      rate.value = '7 %';
+      rate.dispatchEvent(new Event('change'));
+      rate.value = '19 %';
+      rate.dispatchEvent(new Event('change'));
+      await settle();
+      button('Save').click();
+      await settle();
+
+      opened.http.expectNone({ url: VALUES, method: 'PATCH' });
+    });
+
     it('chooses a rate, or takes another typed beside the list', async () => {
       const opened = await open(SUMMARY, ACCOUNTANT);
       await loaded(opened.http, amounts());
@@ -3661,6 +3722,13 @@ describe('InvoiceWindow', () => {
       );
       expect(document.activeElement).toBe(own());
 
+      // Still none as it is typed on: still said.
+      own()!.value = 'siebzehnx';
+      own()!.dispatchEvent(new Event('input'));
+      await settle();
+      expect(text(document.getElementById('edit-dialog')!)).toContain(
+        'Please give the rate in percent, such as 17 or 5,5.',
+      );
       own()!.value = '17';
       own()!.dispatchEvent(new Event('input'));
       await settle();
