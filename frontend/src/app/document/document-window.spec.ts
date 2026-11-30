@@ -538,7 +538,12 @@ describe('DocumentWindow', () => {
 
       expect(field('identity.invoiceNumber').getAttribute('aria-required')).toBe('true');
       expect(field('identity.orderNumber').getAttribute('aria-required')).toBeNull();
-      expect(text()).toContain('Such as 16.11.2026');
+      // Digits typed or a day picked (#419).
+      expect(text()).toContain('Digits only, such as 16112026');
+      const calendar = (label: string) =>
+        window().querySelector(`button[aria-label="Open the calendar: ${label}"]`);
+      expect(calendar('Invoice date')).not.toBeNull();
+      expect(calendar('Customer number')).toBeNull();
       // Room under a focused field for the bar that sticks to the bottom on a phone.
       expect(window().classList).toContain('max-md:scroll-pb-24');
     });

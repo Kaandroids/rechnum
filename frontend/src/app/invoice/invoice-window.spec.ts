@@ -3148,6 +3148,46 @@ describe('InvoiceWindow', () => {
       expect(document.activeElement?.id).toBe('edit-amounts');
     });
 
+    // Digits typed or a day picked, as wherever a day is entered (#419, design canvas "Datumsauswahl").
+    it('takes a day as digits or from the calendar, the day the document arrived marked', async () => {
+      const { http } = await editor();
+      button('Edit Identity').click();
+      await settle();
+
+      const delivery = field('identity.deliveryDate');
+      delivery.value = '12112026';
+      delivery.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      await settle();
+      expect(delivery.value).toBe('12.11.2026');
+
+      button('Open the calendar: Service period: end').click();
+      await settle();
+      const day = (label: string) =>
+        [...document.querySelectorAll<HTMLButtonElement>('ui-popover [data-day]')].find((each) =>
+          each.getAttribute('aria-label')!.startsWith(label),
+        )!;
+      // Opened on its day, the period shaded from its start, the arrival marked.
+      expect(document.activeElement).toBe(day('Friday, November 13, 2026'));
+      expect(day('Monday, November 9, 2026').classList).toContain('bg-info-surface');
+      expect(
+        [...document.querySelectorAll('ui-popover [data-day]')].some((each) =>
+          each.getAttribute('aria-label')!.endsWith('The document arrived'),
+        ),
+      ).toBe(true);
+      day('Saturday, November 14, 2026').click();
+      await settle();
+      expect(document.activeElement).toBe(field('identity.servicePeriodEnd'));
+
+      button('Save').click();
+      await settle();
+      expect(http.expectOne({ url: VALUES, method: 'PATCH' }).request.body).toEqual({
+        values: {
+          'identity.deliveryDate': '12.11.2026',
+          'identity.servicePeriodEnd': '14.11.2026',
+        },
+      });
+    });
+
     it('saves what changed with the reason, and shows who changed it and why', async () => {
       const { http } = await editor();
       button('Edit Identity').click();
