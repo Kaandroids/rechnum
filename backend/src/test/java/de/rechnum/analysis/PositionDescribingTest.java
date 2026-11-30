@@ -118,6 +118,7 @@ class PositionDescribingTest {
                 "NET",
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(new Line(LineOfBusiness.RETAIL, null), new Line(null, "Hufschmied")), 1),
+                false,
                 List.of(new InvoiceTaking.Position(
                         0,
                         Map.of(
@@ -159,6 +160,7 @@ class PositionDescribingTest {
                 null,
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(new Line(LineOfBusiness.CRAFTS, null)), 0),
+                false,
                 List.of(position)));
 
         assertThat(other.input().recordingKey()).isEqualTo(one.input().recordingKey());
@@ -360,6 +362,7 @@ class PositionDescribingTest {
                 null,
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusiness(List.of(), null),
+                false,
                 List.of(positions));
     }
 

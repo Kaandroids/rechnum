@@ -145,6 +145,7 @@ class AskTheModel {
                 amountsAre,
                 new ChartSettings.OrganizationChart(ChartSettings.Chart.SKR03, null),
                 new LinesOfBusinessSettings.LinesOfBusiness(List.of(), null),
+                false,
                 taken);
         var chart = new de.rechnum.chart.StandardCharts(json).skr03();
         var categories = PositionDescribing.categories(chart, InvoiceTaking.direction(kind), kind);
