@@ -6844,10 +6844,10 @@
         <target>Analysiert: <ph id="0" equiv="count" disp="settled.length"/> Belege.</target>
       </segment>
     </unit>
-    <unit id="7621607360661246459">
+    <unit id="3071158784600593022">
       <segment state="translated">
-        <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Sign out</pc></source>
-        <target>Mit dem falschen Konto angemeldet? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Abmelden</pc></target>
+        <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; [attr.aria-disabled]=&quot;saving() || null&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;"> Sign out </pc></source>
+        <target>Mit dem falschen Konto angemeldet? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; [attr.aria-disabled]=&quot;saving() || null&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Abmelden</pc></target>
       </segment>
     </unit>
     <unit id="7644308114202382380">
@@ -8132,12 +8132,6 @@
       <segment state="translated">
         <source><ph id="0" equiv="INTERPOLATION" disp="{{ note().length }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ noteLength }}"/> characters</source>
         <target><ph id="0" equiv="INTERPOLATION" disp="{{ note().length }}"/> von <ph id="1" equiv="INTERPOLATION_1" disp="{{ noteLength }}"/> Zeichen</target>
-      </segment>
-    </unit>
-    <unit id="858122903533284422">
-      <segment state="translated">
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ lines().length }}"/> chosen</source>
-        <target><ph id="0" equiv="INTERPOLATION" disp="{{ lines().length }}"/> gewählt</target>
       </segment>
     </unit>
     <unit id="8582436636671362639">

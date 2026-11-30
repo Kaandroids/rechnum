@@ -1,5 +1,6 @@
 import { HttpStatusCode } from '@angular/common/http';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -85,7 +86,7 @@ const FIELD_SELECTORS: Record<Field, string> = {
       />
       <form class="flex flex-col gap-6" novalidate (submit)="next($event)">
         <div class="flex flex-col gap-2">
-          <span class="font-mono text-xs tracking-wider text-muted uppercase" i18n
+          <span id="step-of" class="font-mono text-xs tracking-wider text-muted uppercase" i18n
             >Step {{ step() }} of 4</span
           >
           <div class="grid grid-cols-4 gap-1.5" aria-hidden="true">
@@ -105,7 +106,7 @@ const FIELD_SELECTORS: Record<Field, string> = {
           @switch (step()) {
             @case (1) {
               <div class="flex flex-col gap-3">
-                <h1 uiHeading tabindex="-1" class="outline-none" i18n>
+                <h1 uiHeading tabindex="-1" aria-describedby="step-of" class="outline-none" i18n>
                   What do you use <mark uiMarker>rechnum</mark> for?
                 </h1>
                 <p class="text-muted" i18n>
@@ -157,7 +158,13 @@ const FIELD_SELECTORS: Record<Field, string> = {
             }
             @case (2) {
               <div class="flex flex-col gap-3">
-                <h1 uiHeading tabindex="-1" class="outline-none wrap-anywhere" i18n>
+                <h1
+                  uiHeading
+                  tabindex="-1"
+                  aria-describedby="step-of"
+                  class="outline-none wrap-anywhere"
+                  i18n
+                >
                   Your <mark uiMarker>company.</mark>
                 </h1>
                 <p class="text-muted" i18n>
@@ -225,7 +232,7 @@ const FIELD_SELECTORS: Record<Field, string> = {
             }
             @case (3) {
               <div class="flex flex-col gap-3">
-                <h1 uiHeading tabindex="-1" class="outline-none" i18n>
+                <h1 uiHeading tabindex="-1" aria-describedby="step-of" class="outline-none" i18n>
                   What do you earn <mark uiMarker>your money</mark> with?
                 </h1>
                 <p class="text-muted" i18n>
@@ -257,6 +264,7 @@ const FIELD_SELECTORS: Record<Field, string> = {
                       [class.bg-ink]="chosen(code)"
                       [class.text-white]="chosen(code)"
                       [attr.aria-pressed]="chosen(code)"
+                      [attr.aria-describedby]="errors().lines ? 'lines-error' : null"
                       [attr.data-code]="code"
                       (click)="toggle(code)"
                     >
@@ -327,15 +335,16 @@ const FIELD_SELECTORS: Record<Field, string> = {
                   </select>
                 </ui-form-field>
               }
-              <p class="text-sm text-muted" aria-live="polite" data-chosen i18n>
-                {{ lines().length }} chosen
-              </p>
+              <p class="text-sm text-muted" data-chosen i18n>{{ lines().length }} chosen</p>
               <!-- An own line added or removed shows only as a chip: said to a screen reader. -->
               <span class="sr-only" role="status">{{ announced() }}</span>
+              <!-- The own field's error, said at once: focus is on the field already, so its
+                   description is not read again. -->
+              <span class="sr-only" role="alert">{{ ownError() }}</span>
             }
             @case (4) {
               <div class="flex flex-col gap-3">
-                <h1 uiHeading tabindex="-1" class="outline-none" i18n>
+                <h1 uiHeading tabindex="-1" aria-describedby="step-of" class="outline-none" i18n>
                   Your <mark uiMarker>tax ids.</mark>
                 </h1>
                 <p class="text-muted" i18n>
@@ -402,7 +411,7 @@ const FIELD_SELECTORS: Record<Field, string> = {
             <button
               uiButton="secondary"
               type="button"
-              [attr.aria-disabled]="saving() || null"
+              [attr.aria-disabled]="saving() || created() !== null || null"
               (click)="back()"
               i18n
             >
@@ -435,7 +444,9 @@ const FIELD_SELECTORS: Record<Field, string> = {
         }
         <p class="text-sm text-muted" i18n>
           Signed in with the wrong account?
-          <button uiLink type="button" (click)="logout()">Sign out</button>
+          <button uiLink type="button" [attr.aria-disabled]="saving() || null" (click)="logout()">
+            Sign out
+          </button>
         </p>
       </form>
     </app-auth-layout>
@@ -513,7 +524,9 @@ export class CreateOrganization {
   }
 
   protected toggle(code: LineCode): void {
-    if (!this.chosen(code) && this.full()) {
+    // The limit is said at the list, where the person pressed: focus stays on the chip.
+    if (!this.chosen(code) && this.lines().length >= MOST_LINES) {
+      this.errors.update((errors) => ({ ...errors, lines: this.mostSaid() }));
       return;
     }
     this.lines.update((lines) =>
@@ -536,7 +549,8 @@ export class CreateOrganization {
       this.sayOwnError($localize`This line of business is chosen already.`);
       return;
     }
-    if (this.full()) {
+    if (this.lines().length >= MOST_LINES) {
+      this.sayOwnError(this.mostSaid());
       return;
     }
     this.lines.update((lines) => [...lines, line]);
@@ -558,7 +572,8 @@ export class CreateOrganization {
   }
 
   protected back(): void {
-    if (this.saving()) {
+    // Created already: what it was created with no longer changes, and the notice stays.
+    if (this.saving() || this.created() !== null) {
       return;
     }
     this.errors.set({});
@@ -587,6 +602,10 @@ export class CreateOrganization {
   }
 
   protected async logout() {
+    // Not while the organization is created: its answer would come after the session ended.
+    if (this.saving()) {
+      return;
+    }
     this.signOutFailure.set(null);
     try {
       await this.session.logout();
@@ -606,16 +625,14 @@ export class CreateOrganization {
   }
 
   // At most as many as the server takes: said where the person adds, not first when creating.
-  private full(): boolean {
-    if (this.lines().length < MOST_LINES) {
-      return false;
-    }
-    this.sayOwnError($localize`At most ${MOST_LINES}:most: lines of business.`);
-    return true;
+  private mostSaid(): string {
+    return $localize`At most ${MOST_LINES}:most: lines of business.`;
   }
 
+  // Emptied first, so the same error said twice is said again.
   private sayOwnError(error: string): void {
-    this.ownError.set(error);
+    this.ownError.set(null);
+    afterNextRender(() => this.ownError.set(error), { injector: this.injector });
     this.focus('[data-field="own"]');
   }
 
@@ -654,6 +671,9 @@ export class CreateOrganization {
   }
 
   private async create(): Promise<void> {
+    // On the button, whose label says it creates: a field sent with Enter is disabled with the
+    // rest, and focus would fall back to the page.
+    this.host.querySelector<HTMLElement>('[data-next]')?.focus();
     this.saving.set(true);
     this.failure.set(null);
     try {
@@ -669,9 +689,7 @@ export class CreateOrganization {
             postcode: this.postcode().trim(),
             city: this.city().trim(),
           },
-          linesOfBusiness: lines.map((line) =>
-            line.code ? { code: line.code } : { own: line.own },
-          ),
+          linesOfBusiness: lines,
           mainLineOfBusiness: main === null ? null : lines.map(key).indexOf(main),
           taxIds: {
             vatId: taxIdWritten(this.vatId()).toUpperCase() || null,
@@ -679,6 +697,10 @@ export class CreateOrganization {
             smallBusiness: this.smallBusiness(),
           },
         });
+        // Gone meanwhile, the page closed: its answer is not applied.
+        if (this.destroyRef.destroyed) {
+          return;
+        }
         this.created.set(created);
       }
       await this.organizations.select(created);
