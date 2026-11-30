@@ -60,7 +60,7 @@ This supersedes the gating of ADR 0041: which doubts make an invoice need action
 | `NOT_AN_IBAN`, `IBAN_CHECK_DIGITS`, `NOT_A_BIC`, `WORKING_DAYS` | Normalisation | information |
 | `UNKNOWN_RATE`, `DUE_BEFORE_THE_INVOICE_DATE`, `DISCOUNT_AFTER_THE_DUE_DATE` | Checks of the amounts | information |
 | `OUTSIDE_CANDIDATES` | Accounts | information |
-| `KEY_AUTOMATIC_WITHOUT_INPUT_TAX`, `KEY_NOT_DERIVED`, `KEY_TAX_CASE_UNCLEAR`, `KEY_REVERSE_CHARGE_KIND`, `KEY_RATE_ASSUMED`, `KEY_DOES_NOT_FIT` | Booking keys | information |
+| `KEY_AUTOMATIC_WITHOUT_INPUT_TAX`, `KEY_NOT_DERIVED`, `KEY_TAX_CASE_UNCLEAR`, `KEY_REVERSE_CHARGE_KIND`, `KEY_RATE_ASSUMED`, `KEY_SMALL_BUSINESS` (ADR 0066), `KEY_DOES_NOT_FIT` | Booking keys | information |
 
 `NOT_IN_CHART` stops though the product owner did not name it: an account the organization does not use cannot be booked to, which is as certain as no account. `PAGE_WITHOUT_TEXT` stops as the product owner listed it: nothing shows the value is printed until such pages are read (#353).
 

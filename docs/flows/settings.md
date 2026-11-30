@@ -10,7 +10,7 @@ What holds for an organization, on one page (`/settings`): the thresholds the an
 | Lines of business | `GET /lines-of-business`, `PUT /lines-of-business` (from rechnum's list by code or in own words of up to 80 characters, each once whatever the case, at most 30; with any, one is the main: the one named, else the first; at least one stays: none is refused (`400`) unless there were none before, ADR 0065, #525) | `organization.lines_of_business_changed` |
 | Sites | `GET /sites`, `POST /sites`, `PUT /sites/{id}`, `POST /sites/{id}/head-office`, `DELETE /sites/{id}` | `organization.site_added`, `site_changed`, `site_removed`, `head_office_changed` |
 
-A change of the thresholds counts for invoices analysed afterwards: each run records the thresholds it was judged by.
+A change of the thresholds counts for invoices analysed afterwards: each run records the thresholds it was judged by. Whether the organization is a small business counts for account assignments that start afterwards and for booking keys judged afterwards; an invoice assigned before keeps its keys, as no change of a setting assigns it again yet (ADR 0066, #538).
 
 The audit entry of a change of the tax ids, the chart, the lines of business or the sites names only the fields that changed; what they said before and after goes in the change log `organization_setting_changes`, which goes with the organization (ADR 0051): a sole trader's head office can be their home. The thresholds keep their two percentages in the entry.
 

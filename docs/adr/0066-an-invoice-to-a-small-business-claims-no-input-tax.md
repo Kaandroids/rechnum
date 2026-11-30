@@ -9,14 +9,17 @@ An organization keeps whether it is a small business under § 19 UStG (ADR 0064)
 
 ## Decision
 
-- **An invoice to a small business takes no key of input tax.** The assignment keys its positions with none, whatever their rate: it is booked at its gross amount. The run reads the setting when it takes the invoice, as it reads the chart and the lines of business.
-- **An automatic account is a doubt there.** It computes input tax itself; on a small business's invoice it is `KEY_SMALL_BUSINESS`, information as every key doubt (ADR 0062).
-- **A reverse charge or an acquisition is left to a person.** The small business owes their tax all the same, without deducting it, and DATEV's table has no key that says only that: no key, with `KEY_SMALL_BUSINESS`. An unclear tax case stays `KEY_TAX_CASE_UNCLEAR`.
-- **A person's key is judged the same way.** A key of input tax (4xx) or an automatic account is `KEY_SMALL_BUSINESS`; none on a regular invoice fits whatever its rate. A § 13b or acquisition key a person gives is judged as before. The invoice module reads the setting through the view `small_business_standing` the analysis module publishes (ADR 0044).
-- **Its sales are keyed as any.** A self-billing credit note is the organization's own sale (ADR 0057): its output-tax key is not about input tax.
+One rule judges a small business's keys, for the assignment's proposal and a person's choice alike (`SmallBusinessKeys` in the invoice module, which the analysis module calls):
+
+- **Its purchases take no key of input tax.** The positions of an invoice to it are keyed with none, whatever their rate: it is booked at its gross amount. The run reads the setting when it takes the invoice, as it reads the chart and the lines of business.
+- **Its sales take none either.** A self-billing credit note is its own sale (ADR 0057); a small business charges no VAT, so it takes no output-tax key.
+- **An automatic account, or any key a person gives, is a doubt there:** `KEY_SMALL_BUSINESS`, information as every key doubt (ADR 0062). An automatic account computes input or output tax itself.
+- **A reverse charge or an acquisition is always a person's.** The small business owes their tax all the same, without deducting it (§ 13b UStG; § 1a and § 19a UStG for an acquisition). DATEV books such a case with a key and a further booking key that rechnum does not keep, and none of its three-digit keys says it alone: no key, and `KEY_SMALL_BUSINESS` whatever key a person gives, for them to settle in the books.
+- **An unclear tax case is judged as any** (`KEY_TAX_CASE_UNCLEAR`).
+- The invoice module reads the setting for a person's key through the view `small_business_standing` the analysis module publishes (ADR 0044).
 
 ## Consequences
 
-- A changed setting counts for runs that start afterwards and for keys judged afterwards, as a correction or a person's choice judges them; earlier proposals keep their keys until the invoice is assigned again.
-- The model's question for the account is unchanged: an automatic account it proposes for a small business is the doubt above, not a different prompt.
-- `KEY_SMALL_BUSINESS` is the tenth key doubt the invoice window explains.
+- A changed setting counts for runs that start afterwards and for keys judged afterwards, as a correction or a person's choice judges them. An invoice assigned before keeps its keys: no change of a setting assigns an invoice again yet, not even when a person starts it again (#538).
+- The model's question for the account is unchanged: an automatic account it proposes for a small business is the doubt above, not a different prompt (#539 would leave such accounts out).
+- The doubt on a reverse charge or an acquisition is information: the invoice can be checked without its tax being keyed, as for the other key doubts a person settles.
