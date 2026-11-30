@@ -192,12 +192,6 @@
         <target>Rechnung</target>
       </segment>
     </unit>
-    <unit id="1226500429260248902">
-      <segment state="translated">
-        <source><ph id="0" equiv="name" disp="next.name"/> becomes the head office.</source>
-        <target><ph id="0" equiv="name" disp="next.name"/> wird der Hauptsitz.</target>
-      </segment>
-    </unit>
     <unit id="1233730228515602171">
       <segment state="translated">
         <source><ph id="0" equiv="count" disp="count"/> accounts fit, the first <ph id="1" equiv="most" disp="MOST_FOUND"/> shown: please search more precisely.</source>
@@ -4005,6 +3999,12 @@
         <target>Zahlung</target>
       </segment>
     </unit>
+    <unit id="4900877679226132299">
+      <segment state="translated">
+        <source>Choose at least one line of business: rechnum proposes the accounts by it.</source>
+        <target>Wählen Sie mindestens eine Branche: Danach schlägt rechnum die Konten vor.</target>
+      </segment>
+    </unit>
     <unit id="4902015375534811388">
       <segment state="translated">
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
@@ -5454,12 +5454,6 @@
       <segment state="translated">
         <source>The analysis chose an account it was not offered: please compare it with the proposals.</source>
         <target>Die Analyse hat ein Konto gewählt, das ihr nicht vorgeschlagen war: Bitte vergleichen Sie es mit den Vorschlägen.</target>
-      </segment>
-    </unit>
-    <unit id="6334029941761112237">
-      <segment state="translated">
-        <source><ph id="0" equiv="name" disp="site.name"/> is removed. The head office is now <ph id="1" equiv="headOffice" disp="headOffice.name"/>.</source>
-        <target><ph id="0" equiv="name" disp="site.name"/> ist entfernt. Hauptsitz ist jetzt <ph id="1" equiv="headOffice" disp="headOffice.name"/>.</target>
       </segment>
     </unit>
     <unit id="6345091572552883764">
@@ -7248,6 +7242,12 @@
       <segment state="translated">
         <source>The analysis did not find this value on the document.</source>
         <target>Die Analyse hat diese Angabe auf dem Beleg nicht gefunden.</target>
+      </segment>
+    </unit>
+    <unit id="8006423040197650304">
+      <segment state="translated">
+        <source>The head office stays: make another site the head office first.</source>
+        <target>Der Hauptsitz bleibt: Machen Sie zuerst einen anderen Standort zum Hauptsitz.</target>
       </segment>
     </unit>
     <unit id="8006455418882168081">

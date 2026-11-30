@@ -351,6 +351,14 @@ export class LinesOfBusinessSettings {
     }
     const lines = this.lines();
     const main = this.mainKey();
+    // At least one stays, as the setup requires one (#525): the account assignment proposes accounts by them.
+    if (lines.length === 0 && this.saved().lines.length > 0) {
+      this.failure.set(
+        $localize`Choose at least one line of business: rechnum proposes the accounts by it.`,
+      );
+      focusOnceDrawn(this.host, '#lines-failure', this.injector);
+      return;
+    }
     this.saving.set(true);
     this.failure.set(null);
     try {
