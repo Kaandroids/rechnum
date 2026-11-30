@@ -319,8 +319,8 @@ function positionNumber(row: ValueRow): number {
             <span aria-hidden="true">·</span>
           }
           <span class="wrap-anywhere">{{ identity() }}</span>
-          <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays one line
-               as tall as the row under the pages, so their lines meet. On a phone it stands over
+          <!-- In the head, not in the bar: everyone sees who checked it, and the bar stays as low
+               as its two-line buttons let it. On a phone it stands over
                the values instead: a taller head would push the bar at the bottom out of sight. -->
           @if (checkedNote(); as note) {
             <span class="max-md:hidden">· {{ note }}</span>
@@ -1499,10 +1499,13 @@ function positionNumber(row: ValueRow): number {
                   (click)="toggleCheck()"
                 >
                   @let line = checkLine();
+                  <!-- A word for the eye: a screen reader hears the reason in full as the
+                       button's description, so the name stays the action. -->
                   <span
                     data-check-line
+                    aria-hidden="true"
                     class="flex items-center gap-1 text-xs font-bold"
-                    [class.text-attention-mark]="line.tone === 'attention'"
+                    [class.text-attention-ink]="line.tone === 'attention'"
                   >
                     @if (line.tone === 'busy') {
                       <span
@@ -1510,7 +1513,9 @@ function positionNumber(row: ValueRow): number {
                         class="size-3 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
                       ></span>
                     } @else {
-                      <span aria-hidden="true">{{ line.tone === 'attention' ? '◆' : '✓' }}</span>
+                      <span [class.text-attention-mark]="line.tone === 'attention'">{{
+                        line.tone === 'attention' ? '◆' : '✓'
+                      }}</span>
                     }
                     {{ line.text }}
                   </span>
@@ -2070,7 +2075,7 @@ export class InvoiceWindow {
    */
   protected readonly checkBlock = computed(() =>
     this.continuable()
-      ? $localize`Clear what holds the invoice, or continue despite it, before it is checked.`
+      ? $localize`Clear what holds the invoice, or analyse it anyway, before it is checked.`
       : this.accountsBlock(),
   );
   /**
@@ -2188,13 +2193,13 @@ export class InvoiceWindow {
     ),
   ]);
 
+  /** The stopping doubts open, neither corrected nor continued past (ADR 0061). */
+  protected readonly openDoubts = computed(() => this.invoice()?.openDoubts.length ?? 0);
   /**
    * Whether the invoice may go on despite its doubts (ADR 0061): while its reading has doubts no one
    * confirmed, which the backend names. Offered in the bar of the check, which only members who may
    * edit documents have.
    */
-  /** The stopping doubts open, neither corrected nor continued past (ADR 0061). */
-  protected readonly openDoubts = computed(() => this.invoice()?.openDoubts.length ?? 0);
   protected readonly continuable = computed(() => this.openDoubts() > 0);
   /** Who continued the invoice despite its doubts, when, and in what words. */
   protected readonly continuedNote = computed(() => {
@@ -3122,7 +3127,7 @@ export class InvoiceWindow {
         }
         this.failCheck(
           doubt
-            ? $localize`A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.`
+            ? $localize`A doubt holds the invoice: correct it or analyse it anyway first. The invoice shows it as it is now.`
             : $localize`A position's account needs your check first. The invoice shows it as it is now.`,
         );
       } else if (rejected(HttpStatusCode.Conflict)) {

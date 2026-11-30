@@ -1471,9 +1471,9 @@
         <source>Loading invoices…</source>
       </segment>
     </unit>
-    <unit id="2414967994167768640">
+    <unit id="5967379329836582982">
       <segment>
-        <source>A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.</source>
+        <source>A doubt holds the invoice: correct it or analyse it anyway first. The invoice shows it as it is now.</source>
       </segment>
     </unit>
     <unit id="2415322164901361125">
@@ -2637,6 +2637,11 @@
       </notes>
       <segment>
         <source>§ 13b, construction work, 7 %</source>
+      </segment>
+    </unit>
+    <unit id="6574333021174608563">
+      <segment>
+        <source>Clear what holds the invoice, or analyse it anyway, before it is checked.</source>
       </segment>
     </unit>
     <unit id="6577620308005685178">
@@ -5652,11 +5657,6 @@
     <unit id="7454909008150139834">
       <segment>
         <source>Withdraw the invitation for <ph id="0" equiv="email" disp="invitation.email"/>?</source>
-      </segment>
-    </unit>
-    <unit id="7469173807014864789">
-      <segment>
-        <source>Clear what holds the invoice, or continue despite it, before it is checked.</source>
       </segment>
     </unit>
     <unit id="7469379322474876687">
