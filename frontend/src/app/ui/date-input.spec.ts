@@ -7,16 +7,19 @@ import { UiInput } from './input';
 @Component({
   imports: [UiDateInput, UiFormField, UiInput],
   template: `
-    <ui-form-field label="Service period: end" hint="Digits only">
-      <ui-date-input
-        label="Service period: end"
-        [marked]="marked"
-        markedLabel="The document arrived"
-        [from]="from()"
-      >
-        <input uiInput [value]="text()" (input)="text.set($any($event.target).value)" />
-      </ui-date-input>
-    </ui-form-field>
+    <!-- As a dialog around it listens for Esc. -->
+    <div (keydown.escape)="escapes = escapes + 1">
+      <ui-form-field label="Service period: end" hint="Digits only">
+        <ui-date-input
+          label="Service period: end"
+          [marked]="marked"
+          markedLabel="The document arrived"
+          [from]="from()"
+        >
+          <input uiInput [value]="text()" (input)="text.set($any($event.target).value)" />
+        </ui-date-input>
+      </ui-form-field>
+    </div>
     <button type="button" id="elsewhere">Elsewhere</button>
   `,
 })
@@ -24,6 +27,7 @@ class Host {
   readonly text = signal('');
   readonly from = signal<string | null>(null);
   marked = '2026-11-15T09:12:00Z';
+  escapes = 0;
 }
 
 describe('UiDateInput', () => {
@@ -169,7 +173,11 @@ describe('UiDateInput', () => {
   });
 
   it('opens on today when nothing is typed, marks today and the marked day, and closes with Esc', async () => {
-    const { field, button, panel, key, settle, day } = render();
+    const { fixture, field, button, panel, key, settle, day } = render();
+    let passedOn = 0;
+    const count = (event: KeyboardEvent) => (passedOn += event.key === 'Escape' ? 1 : 0);
+    document.addEventListener('keydown', count);
+    onTestFinished(() => document.removeEventListener('keydown', count));
     button.click();
     await settle();
 
@@ -191,6 +199,9 @@ describe('UiDateInput', () => {
     expect(isOpen(panel())).toBe(false);
     expect(field.value).toBe('');
     expect(document.activeElement).toBe(field);
+    // Only the calendar closes, not a dialog around the field: Esc goes no further than it.
+    expect(fixture.componentInstance.escapes).toBe(0);
+    expect(passedOn).toBe(0);
   });
 
   it('picks today and clears, each back in the field', async () => {
