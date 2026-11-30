@@ -518,9 +518,13 @@ export class UiDateInput {
     }
   }
 
-  /** Esc closes it without a change, focus back in the field. */
+  /**
+   * Esc closes it without a change, focus back in the field; only it, not a dialog or window it
+   * stands in, as the panel stays next to the field in the page.
+   */
   protected escape(event: Event): void {
     event.preventDefault();
+    event.stopPropagation();
     this.panel().close(false);
     this.inputRef().nativeElement.focus();
   }
