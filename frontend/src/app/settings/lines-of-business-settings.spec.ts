@@ -197,10 +197,20 @@ describe('LinesOfBusinessSettings', () => {
     await settle(fixture);
 
     http.expectNone({ url: LINES, method: 'PUT' });
-    expect(section(fixture)).toContain(
+    expect(document.activeElement?.id).toBe('lines-none');
+    expect(document.activeElement?.textContent).toContain(
       'Choose at least one line of business: rechnum proposes the accounts by it.',
     );
-    expect(document.activeElement?.id).toBe('lines-failure');
+    // Said before Save too, where the count stands, not that none is fine.
+    expect(host(fixture).querySelector('[data-chosen]')?.textContent).toContain(
+      'Choose at least one line of business',
+    );
+
+    // One chosen again: the requirement is met and no longer said.
+    chip(fixture, 'RETAIL').click();
+    await settle(fixture);
+    expect(host(fixture).querySelector('#lines-none')).toBeNull();
+    expect(host(fixture).querySelector('[data-chosen]')?.textContent?.trim()).toBe('1 chosen');
   });
 
   it('takes at most 30, and says so where one is added', async () => {
