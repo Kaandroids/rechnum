@@ -1598,10 +1598,11 @@ function positionNumber(row: ValueRow): number {
                     <ui-alert>{{ failure }}</ui-alert>
                   }
                   <!-- One field of the form: its control and the number of its place on the page. -->
-                  <ng-template #editField let-field let-label="label">
+                  <ng-template #editField let-field let-label="label" let-heading="heading">
                     <div class="relative">
                       <ui-form-field
                         [label]="label ?? field.label"
+                        [heading]="heading ?? false"
                         [error]="rateErrors()[field.field]"
                         [hint]="fieldHint(field)"
                       >
@@ -1707,10 +1708,10 @@ function positionNumber(row: ValueRow): number {
                     @if (layout.currency; as currency) {
                       <ng-container
                         [ngTemplateOutlet]="editField"
-                        [ngTemplateOutletContext]="{ $implicit: currency }"
+                        [ngTemplateOutletContext]="{ $implicit: currency, heading: true }"
                       />
                     }
-                    <h3 class="font-mono text-xs tracking-wider text-muted uppercase" i18n>
+                    <h3 class="font-mono text-sm tracking-wider text-muted uppercase" i18n>
                       VAT rates
                     </h3>
                     @for (rate of layout.rates; track rate.index) {
@@ -1757,7 +1758,7 @@ function positionNumber(row: ValueRow): number {
                         + Add a VAT rate
                       </button>
                     }
-                    <h3 class="font-mono text-xs tracking-wider text-muted uppercase" i18n>
+                    <h3 class="font-mono text-sm tracking-wider text-muted uppercase" i18n>
                       Totals
                     </h3>
                     <div class="grid gap-3 sm:grid-cols-2">
