@@ -35,8 +35,12 @@ class TaxIdSettings {
 
     @Transactional(readOnly = true)
     OrganizationTaxIds read() {
+        return read(member.organizationId());
+    }
+
+    private OrganizationTaxIds read(UUID organizationId) {
         return jdbc.sql("select vat_id, tax_number, small_business from organization_tax_ids where tenant_id = ?")
-                .param(member.organizationId())
+                .param(organizationId)
                 .query((row, number) -> new OrganizationTaxIds(
                         row.getString("vat_id"), row.getString("tax_number"), row.getBoolean("small_business")))
                 .optional()
@@ -52,16 +56,23 @@ class TaxIdSettings {
     @Transactional
     OrganizationTaxIds change(
             @Nullable String vatId, @Nullable String taxNumber, @Nullable Boolean smallBusiness, UUID userId) {
+        return change(vatId, taxNumber, smallBusiness, changes.by(userId));
+    }
+
+    /** As {@link #change(String, String, Boolean, UUID)}, by someone acting in an organization given (ADR 0064). */
+    @Transactional
+    OrganizationTaxIds change(
+            @Nullable String vatId, @Nullable String taxNumber, @Nullable Boolean smallBusiness, SettingChanges.By by) {
         var vat = vatIdOf(vatId);
         var tax = taxNumberOf(taxNumber);
-        var organizationId = member.organizationId();
+        var organizationId = by.organizationId();
         // One change at a time per organization, each reading what the one before left: the change log's values before
         // are those that held (GoBD). A lock of its own, so that setting none where none is set writes no row.
         jdbc.sql("select pg_advisory_xact_lock(hashtextextended('tax-ids:' || cast(? as text), 0))")
                 .param(organizationId)
                 .query((row, number) -> 0)
                 .single();
-        var before = read();
+        var before = read(organizationId);
         var next = new OrganizationTaxIds(vat, tax, smallBusiness == null ? before.smallBusiness() : smallBusiness);
         if (before.equals(next)) {
             return before;
@@ -73,7 +84,7 @@ class TaxIdSettings {
                             small_business = excluded.small_business""")
                 .params(organizationId, next.vatId(), next.taxNumber(), next.smallBusiness())
                 .update();
-        changes.record("organization.tax_ids_changed", null, values(before), values(next), userId);
+        changes.record("organization.tax_ids_changed", null, values(before), values(next), by);
         return next;
     }
 

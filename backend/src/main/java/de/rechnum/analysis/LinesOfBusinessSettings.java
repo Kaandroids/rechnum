@@ -76,8 +76,14 @@ class LinesOfBusinessSettings {
      */
     @Transactional
     LinesOfBusiness change(List<Line> lines, @Nullable Integer main, UUID userId) {
+        return change(lines, main, changes.by(userId));
+    }
+
+    /** As {@link #change(List, Integer, UUID)}, by someone acting in an organization given (ADR 0064). */
+    @Transactional
+    LinesOfBusiness change(List<Line> lines, @Nullable Integer main, SettingChanges.By by) {
         var next = normalised(lines, main);
-        var organizationId = member.organizationId();
+        var organizationId = by.organizationId();
         // One change at a time per organization, each reading what the one before left (GoBD), as the tax ids.
         jdbc.sql("select pg_advisory_xact_lock(hashtextextended('lines-of-business:' || cast(? as text), 0))")
                 .param(organizationId)
@@ -103,7 +109,7 @@ class LinesOfBusinessSettings {
                             next.main() != null && next.main() == position)
                     .update();
         }
-        changes.record("organization.lines_of_business_changed", null, values(before), values(next), userId);
+        changes.record("organization.lines_of_business_changed", null, values(before), values(next), by);
         return next;
     }
 

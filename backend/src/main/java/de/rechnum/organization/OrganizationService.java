@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class OrganizationService {
@@ -29,11 +31,18 @@ class OrganizationService {
         this.events = events;
     }
 
-    /** Creates a company and makes its creator the owner, so every organization has an owner from the start. */
+    /**
+     * Creates a company and makes its creator the owner, so every organization has an owner from the start; with what
+     * else it gave when set up (ADR 0064), all in one transaction: a part refused sets up nothing.
+     */
     @Transactional
-    UserOrganization create(UUID userId, String name) {
+    UserOrganization create(UUID userId, String name, OrganizationType type, OrganizationSetUp.Given given) {
+        // Advisor and bookkeeping firms come with mandates (ADR 0021): shown in the setup, not open yet.
+        if (type != OrganizationType.COMPANY) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only companies can be set up for now");
+        }
         // Saving assigns the id without writing yet; both rows are written in the new organization.
-        var organization = organizations.save(new Organization(name.strip(), OrganizationType.COMPANY));
+        var organization = organizations.save(new Organization(name.strip(), type));
         return rowLevelSecurity.inTenant(organization.getId(), () -> {
             memberships.saveAndFlush(new Membership(organization.getId(), userId, Role.OWNER));
             events.publishEvent(new AuditEvent(
@@ -44,6 +53,9 @@ class OrganizationService {
                     new Target("organization", organization.getId()),
                     null,
                     Map.of("name", organization.getName())));
+            // In the new organization, so the settings it gave are written there, by its owner.
+            events.publishEvent(new OrganizationSetUp(
+                    organization.getId(), userId, Role.OWNER.name(), organization.getName(), given));
             return new UserOrganization(organization.getId(), organization.getName(), Role.OWNER);
         });
     }

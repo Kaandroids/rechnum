@@ -45,7 +45,22 @@ class SettingChanges {
             Map<String, @Nullable String> before,
             Map<String, @Nullable String> after,
             UUID userId) {
-        record(action, siteId, null, before, after, userId);
+        record(action, siteId, null, before, after, by(userId));
+    }
+
+    /** As {@link #record(String, UUID, Map, Map, UUID)}, by someone acting in an organization given, not selected. */
+    void record(
+            String action,
+            @Nullable UUID siteId,
+            Map<String, @Nullable String> before,
+            Map<String, @Nullable String> after,
+            By by) {
+        record(action, siteId, null, before, after, by);
+    }
+
+    /** The member a request acts as, in the organization selected in its access token. */
+    By by(UUID userId) {
+        return new By(member.organizationId(), member.role(), userId);
     }
 
     /**
@@ -58,7 +73,7 @@ class SettingChanges {
             Map<String, @Nullable String> before,
             Map<String, @Nullable String> after,
             UUID userId) {
-        record(action, null, copyId, before, after, userId);
+        record(action, null, copyId, before, after, by(userId));
     }
 
     private void record(
@@ -67,7 +82,7 @@ class SettingChanges {
             @Nullable UUID copyId,
             Map<String, @Nullable String> before,
             Map<String, @Nullable String> after,
-            UUID userId) {
+            By by) {
         var fields = new ArrayList<String>();
         var names = new LinkedHashSet<String>(before.keySet());
         names.addAll(after.keySet());
@@ -75,12 +90,12 @@ class SettingChanges {
             var was = blank(before.get(field));
             var is = blank(after.get(field));
             if (!Objects.equals(was, is)) {
-                insert(action, siteId, copyId, field, was, is, userId);
+                insert(action, siteId, copyId, field, was, is, by);
                 fields.add(field);
             }
         }
         if (!fields.isEmpty()) {
-            audit(action, siteId, copyId, fields, userId);
+            audit(action, siteId, copyId, fields, by);
         }
     }
 
@@ -92,11 +107,12 @@ class SettingChanges {
      */
     void recordHeadOffice(@Nullable UUID previous, UUID next, UUID userId) {
         var action = "organization.head_office_changed";
+        var by = by(userId);
         if (previous != null) {
-            insert(action, previous, null, "headOffice", "true", null, userId);
+            insert(action, previous, null, "headOffice", "true", null, by);
         }
-        insert(action, next, null, "headOffice", null, "true", userId);
-        audit(action, next, null, List.of("headOffice"), userId);
+        insert(action, next, null, "headOffice", null, "true", by);
+        audit(action, next, null, List.of("headOffice"), by);
     }
 
     private void insert(
@@ -106,25 +122,33 @@ class SettingChanges {
             String field,
             @Nullable String before,
             @Nullable String after,
-            UUID userId) {
+            By by) {
         jdbc.sql("""
                         insert into organization_setting_changes
                             (tenant_id, action, site_id, chart_copy_id, field, before, after, changed_by)
                         values (?, ?, ?, ?, ?, ?, ?, ?)""")
-                .params(member.organizationId(), action, siteId, copyId, field, before, after, userId)
+                .params(by.organizationId(), action, siteId, copyId, field, before, after, by.userId())
                 .update();
     }
 
-    private void audit(String action, @Nullable UUID siteId, @Nullable UUID copyId, List<String> fields, UUID userId) {
-        var organizationId = member.organizationId();
+    private void audit(String action, @Nullable UUID siteId, @Nullable UUID copyId, List<String> fields, By by) {
+        var organizationId = by.organizationId();
         var target = siteId != null
                 ? new AuditEvent.Target("site", siteId)
                 : copyId != null
                         ? new AuditEvent.Target("chart_copy", copyId)
                         : new AuditEvent.Target("organization", organizationId);
         events.publishEvent(new AuditEvent(
-                organizationId, userId, member.role(), action, target, null, Map.of("fields", List.copyOf(fields))));
+                organizationId, by.userId(), by.role(), action, target, null, Map.of("fields", List.copyOf(fields))));
     }
+
+    /**
+     * Who changes a setting, and in which organization: the member a request acts as, or the owner setting up a new
+     * organization, which the access token does not name yet (ADR 0064).
+     *
+     * @param role as the audit log records it ({@code OWNER}, ...)
+     */
+    record By(UUID organizationId, String role, UUID userId) {}
 
     private static @Nullable String blank(@Nullable String value) {
         return value == null || value.isBlank() ? null : value;
