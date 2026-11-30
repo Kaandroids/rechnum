@@ -18,20 +18,15 @@ import { Line, LinesOfBusiness, SettingsService } from '../api';
 import { Organizations } from '../organization/organizations';
 import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
 import { FOCUS_OUTLINE, focusOnceDrawn } from '../ui/focus';
+import {
+  CODES,
+  key,
+  label,
+  lineName,
+  MOST_LINES,
+  type LineCode as Code,
+} from '../organization/lines-of-business';
 import { saveFailure } from './save-failure';
-
-type Code = Line.CodeEnum;
-
-/** rechnum's list, in the order the design canvas shows it. */
-const CODES: Code[] = Object.values(Line.CodeEnum);
-
-/** As the server takes at most (LinesOfBusinessSettings.MOST). */
-const MOST = 30;
-
-/** A line of business as kept: by its code, or in the organization's own words whatever the case. */
-function key(line: Line): string {
-  return line.code ?? `own:${(line.own ?? '').toLowerCase()}`;
-}
 
 /** The main one of lines as kept: its key, none without lines. */
 function mainKeyOf(lines: LinesOfBusiness): string | null {
@@ -315,10 +310,10 @@ export class LinesOfBusinessSettings {
 
   // At most as many as the server takes: said where the person adds, not first when saving.
   private full(): boolean {
-    if (this.lines().length < MOST) {
+    if (this.lines().length < MOST_LINES) {
       return false;
     }
-    this.sayError($localize`At most ${MOST}:most: lines of business.`);
+    this.sayError($localize`At most ${MOST_LINES}:most: lines of business.`);
     return true;
   }
 
@@ -414,50 +409,5 @@ export class LinesOfBusinessSettings {
     } finally {
       this.saving.set(false);
     }
-  }
-}
-
-/** A line of business in the user's language: rechnum's name for a listed one, else as written. */
-export function lineName(line: Line): string {
-  return line.code ? label(line.code) : (line.own ?? '');
-}
-
-/** A listed line of business in the user's language. */
-function label(code: Code): string {
-  switch (code) {
-    case 'RETAIL':
-      return $localize`:line of business:Retail`;
-    case 'WHOLESALE':
-      return $localize`:line of business:Wholesale`;
-    case 'ONLINE_RETAIL':
-      return $localize`:line of business:Online retail`;
-    case 'CRAFTS':
-      return $localize`:line of business:Crafts`;
-    case 'CONSTRUCTION':
-      return $localize`:line of business:Construction`;
-    case 'HOSPITALITY':
-      return $localize`:line of business:Hospitality`;
-    case 'IT_AND_SOFTWARE':
-      return $localize`:line of business:IT and software`;
-    case 'CONSULTING':
-      return $localize`:line of business:Consulting`;
-    case 'LEGAL_AND_TAX_ADVICE':
-      return $localize`:line of business:Legal and tax advice`;
-    case 'HEALTH_AND_CARE':
-      return $localize`:line of business:Health and care`;
-    case 'MANUFACTURING':
-      return $localize`:line of business:Manufacturing and industry`;
-    case 'TRANSPORT_AND_LOGISTICS':
-      return $localize`:line of business:Transport and logistics`;
-    case 'REAL_ESTATE':
-      return $localize`:line of business:Real estate`;
-    case 'MARKETING_AND_MEDIA':
-      return $localize`:line of business:Marketing and media`;
-    case 'EDUCATION':
-      return $localize`:line of business:Education`;
-    case 'AGRICULTURE':
-      return $localize`:line of business:Agriculture`;
-    case 'NON_PROFIT':
-      return $localize`:line of business:Association or non-profit`;
   }
 }
