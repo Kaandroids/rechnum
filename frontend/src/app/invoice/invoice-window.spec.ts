@@ -2740,21 +2740,49 @@ describe('InvoiceWindow', () => {
 
       button('Mark as checked').click();
       await settle();
+      // As the refusal names it, whatever the invoice read again says: here continued past meanwhile.
       http
         .expectOne({ url: `${INVOICE}/check`, method: 'POST' })
-        .flush(null, { status: 422, statusText: 'Unprocessable Content' });
+        .flush(
+          { type: 'urn:rechnum:problem:open-doubts' },
+          { status: 422, statusText: 'Unprocessable Content' },
+        );
       await settle();
       await settle();
-      http.expectOne(INVOICE).flush({
-        ...fine,
-        openDoubts: [{ field: 'amounts.gross', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' }],
-      });
+      http.expectOne(INVOICE).flush(fine);
       await settle();
       await settle();
 
       expect(text()).toContain(
         'A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.',
       );
+    });
+
+    // An answer after the window closed is not applied to it.
+    it('says nothing when the window closed while a refused check was read again', async () => {
+      const invoice = accounted();
+      const fine = {
+        ...invoice,
+        accounts: invoice.accounts!.map((each) => ({ ...each, doubts: [], stops: [] })),
+      };
+      const { http, ref } = await shown(fine);
+
+      button('Mark as checked').click();
+      await settle();
+      http
+        .expectOne({ url: `${INVOICE}/check`, method: 'POST' })
+        .flush(
+          { type: 'urn:rechnum:problem:open-doubts' },
+          { status: 422, statusText: 'Unprocessable Content' },
+        );
+      await settle();
+      ref.close();
+      await settle();
+      http.match(INVOICE).forEach((request) => request.flush(fine));
+      await settle();
+      await settle();
+
+      expect(document.querySelector('app-invoice-window')).toBeNull();
     });
 
     it('says when an account changed meanwhile as the invoice is checked', async () => {
