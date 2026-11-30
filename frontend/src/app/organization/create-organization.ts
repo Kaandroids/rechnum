@@ -392,12 +392,16 @@ const FIELD_SELECTORS: Record<Field, string> = {
                   type="checkbox"
                   data-field="small-business"
                   class="mt-0.5 size-5 shrink-0 accent-ink"
+                  aria-labelledby="small-business-label"
+                  aria-describedby="small-business-hint"
                   [checked]="smallBusiness()"
                   (change)="smallBusiness.set(checked($event))"
                 />
                 <span class="flex flex-col gap-0.5">
-                  <span class="font-bold" i18n>We are a small business under § 19 UStG</span>
-                  <span class="text-sm text-muted" i18n
+                  <span id="small-business-label" class="font-bold" i18n
+                    >We are a small business under § 19 UStG</span
+                  >
+                  <span id="small-business-hint" class="text-sm text-muted" i18n
                     >Then you show no VAT and cannot deduct the input tax of invoices to you.</span
                   >
                 </span>

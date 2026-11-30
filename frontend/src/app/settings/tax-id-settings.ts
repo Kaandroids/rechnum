@@ -101,24 +101,32 @@ import { germanTaxNumber, germanVatId, taxIdWritten } from '../organization/tax-
             type="checkbox"
             data-field="small-business"
             class="mt-0.5 size-5 shrink-0 accent-ink"
+            aria-labelledby="small-business-label"
+            [attr.aria-describedby]="
+              noteShown() ? 'small-business-hint small-business-note' : 'small-business-hint'
+            "
             [checked]="smallBusiness()"
-            [attr.aria-describedby]="smallBusinessChanged() ? 'small-business-note' : null"
-            (change)="smallBusiness.set($any($event.target).checked); saved.set(false)"
+            (change)="choose($any($event.target).checked)"
           />
+          <!-- Named by its question, described by what it means: the whole box stays clickable. -->
           <span class="flex flex-col gap-0.5">
-            <span class="font-bold" i18n>We are a small business under § 19 UStG</span>
-            <span class="text-sm text-muted" i18n
+            <span id="small-business-label" class="font-bold" i18n
+              >We are a small business under § 19 UStG</span
+            >
+            <span id="small-business-hint" class="text-sm text-muted" i18n
               >Then you show no VAT and cannot deduct the input tax of invoices to you.</span
             >
           </span>
         </label>
-        <!-- A changed choice keys the accounts assigned afterwards only (ADR 0066, #538). -->
-        @if (smallBusinessChanged()) {
-          <ui-alert id="small-business-note" class="max-w-2xl" tone="info" i18n>
-            Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts
-            already keep their booking keys.
-          </ui-alert>
+        <!-- A changed choice keys the accounts assigned afterwards only (ADR 0066, #538): said
+             while it is changed and once it is saved. Read out by the region below, there from the
+             start, as an alert drawn with its text is not always. -->
+        @if (noteShown()) {
+          <ui-alert id="small-business-note" class="max-w-2xl" tone="info" aria-hidden="true">{{
+            note
+          }}</ui-alert>
         }
+        <span class="sr-only" role="status">{{ noteShown() ? note : '' }}</span>
       }
       <!-- Here, not by Save: it stays when a refusal turns the page read-only. -->
       @if (failure(); as message) {
@@ -163,6 +171,12 @@ export class TaxIdSettings {
   protected readonly smallBusinessChanged = computed(
     () => this.smallBusiness() !== this.taxIds().smallBusiness,
   );
+  /** The choice was changed and saved: what that changes is still said, until it is chosen again. */
+  private readonly smallBusinessSaved = signal(false);
+  protected readonly noteShown = computed(
+    () => this.smallBusinessChanged() || this.smallBusinessSaved(),
+  );
+  protected readonly note = $localize`Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts already keep their booking keys.`;
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly failure = signal<string | null>(null);
@@ -196,6 +210,7 @@ export class TaxIdSettings {
     this.vatId.set(this.taxIds().vatId ?? '');
     this.taxNumber.set(this.taxIds().taxNumber ?? '');
     this.smallBusiness.set(this.taxIds().smallBusiness);
+    this.smallBusinessSaved.set(false);
     this.forget();
     this.saved.set(false);
     this.failure.set(null);
@@ -206,6 +221,12 @@ export class TaxIdSettings {
     this.tried.set(false);
     this.vatIdLeft.set(false);
     this.taxNumberLeft.set(false);
+  }
+
+  protected choose(smallBusiness: boolean): void {
+    this.smallBusiness.set(smallBusiness);
+    this.smallBusinessSaved.set(false);
+    this.saved.set(false);
   }
 
   protected shown(value: string | null | undefined): string {
@@ -229,12 +250,15 @@ export class TaxIdSettings {
         this.api.changeTaxIds({
           vatId: this.vatId().trim() || null,
           taxNumber: this.taxNumber().trim() || null,
-          smallBusiness: this.smallBusiness(),
+          // Only when changed: left out, the server keeps what it has, so a choice another admin saved
+          // meanwhile is not set back to what this page loaded.
+          smallBusiness: this.smallBusinessChanged() ? this.smallBusiness() : null,
         }),
       );
       if (this.destroyRef.destroyed) {
         return;
       }
+      this.smallBusinessSaved.set(this.smallBusinessChanged());
       this.taxIds.set(taxIds);
       this.saved.set(true);
       this.forget();

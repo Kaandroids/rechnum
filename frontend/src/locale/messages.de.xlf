@@ -4297,7 +4297,7 @@
         <target>· brutto, Gutschriften und Korrekturen abgezogen; über alle gefundenen Rechnungen, auch die noch nicht geladenen</target>
       </segment>
     </unit>
-    <unit id="5050474238123737885">
+    <unit id="1928292921507319746">
       <segment state="translated">
         <source>Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts already keep their booking keys.</source>
         <target>Gilt für Rechnungen, deren Konten danach zugeordnet werden. Rechnungen, die schon Konten haben, behalten ihre Buchungsschlüssel.</target>
