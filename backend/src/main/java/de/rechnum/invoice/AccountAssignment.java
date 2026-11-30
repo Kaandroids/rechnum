@@ -4,7 +4,8 @@ import java.util.UUID;
 
 /**
  * Where the account assignment of an invoice stands (ADR 0053), as its window shows it. The analysis implements it, so
- * the dependency runs from the analysis to the invoices only.
+ * the Java dependency runs from the analysis to the invoices only; the invoices' lists read the same in SQL, through
+ * the view {@code account_assignment_standing} the analysis publishes (ADR 0044, #491).
  */
 public interface AccountAssignment {
 
