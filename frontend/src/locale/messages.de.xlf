@@ -210,6 +210,15 @@
         <target>Kann nicht analysiert werden: Die Datei ist zu groß oder zu aufwendig.</target>
       </segment>
     </unit>
+    <unit id="1238583382012712938">
+      <notes>
+        <note category="description">empty a date field</note>
+      </notes>
+      <segment state="translated">
+        <source>Clear</source>
+        <target>Leeren</target>
+      </segment>
+    </unit>
     <unit id="1239482498563043550">
       <segment state="translated">
         <source>Note on reverse charge</source>
@@ -571,6 +580,12 @@
         <target><ph id="0" equiv="chart" disp="of"/> – Kopie</target>
       </segment>
     </unit>
+    <unit id="1464072562214937907">
+      <segment state="translated">
+        <source>Year</source>
+        <target>Jahr</target>
+      </segment>
+    </unit>
     <unit id="1467636851698284615">
       <segment state="translated">
         <source>added an account to a copy of a chart of accounts.</source>
@@ -835,6 +850,12 @@
         <target>Absender nicht erkannt</target>
       </segment>
     </unit>
+    <unit id="1679805429316985311">
+      <segment state="translated">
+        <source>today</source>
+        <target>heute</target>
+      </segment>
+    </unit>
     <unit id="1680141238829537988">
       <segment state="translated">
         <source>Nothing has changed, so nothing was saved.</source>
@@ -1055,6 +1076,15 @@
       <segment state="translated">
         <source>Street</source>
         <target>Straße</target>
+      </segment>
+    </unit>
+    <unit id="1852232195968635711">
+      <notes>
+        <note category="description">pick today&apos;s date</note>
+      </notes>
+      <segment state="translated">
+        <source>Today</source>
+        <target>Heute</target>
       </segment>
     </unit>
     <unit id="1856825344866573347">
@@ -1781,6 +1811,12 @@
       <segment state="translated">
         <source>cash discount today</source>
         <target>Skonto heute</target>
+      </segment>
+    </unit>
+    <unit id="2586541495994926510">
+      <segment state="translated">
+        <source>Open the calendar: <ph id="0" equiv="field" disp="this.label()"/></source>
+        <target>Kalender öffnen: <ph id="0" equiv="field" disp="this.label()"/></target>
       </segment>
     </unit>
     <unit id="2594403166015444493">
@@ -2513,6 +2549,12 @@
         <target>Rückgängig</target>
       </segment>
     </unit>
+    <unit id="3400004057866672201">
+      <segment state="translated">
+        <source>start of the period</source>
+        <target>Beginn des Zeitraums</target>
+      </segment>
+    </unit>
     <unit id="3400387001104574315">
       <segment state="translated">
         <source>Service provided</source>
@@ -2699,6 +2741,12 @@
         <target>Anderer Grund</target>
       </segment>
     </unit>
+    <unit id="3558849799554377281">
+      <segment state="translated">
+        <source>The document arrived</source>
+        <target>Eingang des Belegs</target>
+      </segment>
+    </unit>
     <unit id="3561870444388042041">
       <segment state="translated">
         <source>VAT ID</source>
@@ -2766,6 +2814,12 @@
       <segment state="translated">
         <source>Save</source>
         <target>Speichern</target>
+      </segment>
+    </unit>
+    <unit id="3628374603023447227">
+      <segment state="translated">
+        <source>Next month</source>
+        <target>Nächster Monat</target>
       </segment>
     </unit>
     <unit id="3633637488294985918">
@@ -3639,6 +3693,12 @@
         <target>Hauptsitz hinzufügen</target>
       </segment>
     </unit>
+    <unit id="4634911419922335734">
+      <segment state="translated">
+        <source>This day does not exist. Please check the day and the month.</source>
+        <target>Diesen Tag gibt es nicht. Bitte prüfen Sie Tag und Monat.</target>
+      </segment>
+    </unit>
     <unit id="4640172093652474645">
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="name"/> no longer has access to <ph id="1" equiv="organization" disp="this.organizations.current()?.name"/>.</source>
@@ -4501,6 +4561,12 @@
         <target>Suche zurücksetzen</target>
       </segment>
     </unit>
+    <unit id="5403684285319082289">
+      <segment state="translated">
+        <source>Month</source>
+        <target>Monat</target>
+      </segment>
+    </unit>
     <unit id="542783023966474099">
       <segment state="translated">
         <source>No entries found</source>
@@ -4604,6 +4670,12 @@
       <segment state="translated">
         <source>Width</source>
         <target>Breite</target>
+      </segment>
+    </unit>
+    <unit id="4000770173762600818">
+      <segment state="translated">
+        <source>DD.MM.YYYY</source>
+        <target>TT.MM.JJJJ</target>
       </segment>
     </unit>
     <unit id="4002200423212288711">
@@ -4712,6 +4784,12 @@
       <segment state="translated">
         <source>Role</source>
         <target>Rolle</target>
+      </segment>
+    </unit>
+    <unit id="4147432486252380771">
+      <segment state="translated">
+        <source>in the period</source>
+        <target>im Zeitraum</target>
       </segment>
     </unit>
     <unit id="4152149765272489477">
@@ -5202,6 +5280,12 @@
       <segment state="translated">
         <source>Association or non-profit</source>
         <target>Verein oder gemeinnützig</target>
+      </segment>
+    </unit>
+    <unit id="6202166942997504768">
+      <segment state="translated">
+        <source>Please enter the whole day, such as 16.11.2026.</source>
+        <target>Bitte geben Sie den Tag ganz ein, etwa 16.11.2026.</target>
       </segment>
     </unit>
     <unit id="6212651133573771658">
@@ -6347,12 +6431,6 @@
         <target>Original herunterladen</target>
       </segment>
     </unit>
-    <unit id="7400734082890809802">
-      <segment state="translated">
-        <source>Such as 16.11.2026</source>
-        <target>Etwa 16.11.2026</target>
-      </segment>
-    </unit>
     <unit id="7401068765509904959">
       <segment state="translated">
         <source>Charts of accounts</source>
@@ -7053,6 +7131,12 @@
       <segment state="translated">
         <source>derived: from the delivery date</source>
         <target>abgeleitet: laut Lieferdatum</target>
+      </segment>
+    </unit>
+    <unit id="3892403472022405795">
+      <segment state="translated">
+        <source>Digits only, such as 16112026</source>
+        <target>Nur Ziffern, etwa 16112026</target>
       </segment>
     </unit>
     <unit id="3893321026444147895">
@@ -7808,6 +7892,12 @@
         <target>Belege laden Buchhaltung, Verwaltung und Inhaber hoch. Sie sehen sie im Eingang.</target>
       </segment>
     </unit>
+    <unit id="8586908745456864217">
+      <segment state="translated">
+        <source>Previous month</source>
+        <target>Vorheriger Monat</target>
+      </segment>
+    </unit>
     <unit id="8595182663586400631">
       <segment state="translated">
         <source>If you leave the page now, they will not be uploaded.</source>
@@ -7971,6 +8061,12 @@
       <segment state="translated">
         <source>marked the invoice <ph id="0" equiv="invoice" disp="SUBJECT"/> as checked.</source>
         <target>hat die Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> als geprüft markiert.</target>
+      </segment>
+    </unit>
+    <unit id="876805990513630296">
+      <segment state="translated">
+        <source>Choose a day: <ph id="0" equiv="field" disp="this.label()"/></source>
+        <target><ph id="0" equiv="field" disp="this.label()"/> wählen</target>
       </segment>
     </unit>
     <unit id="8783719746917465199">

@@ -8,6 +8,7 @@ import {
   UiSearchField,
   ICONS,
   UiAlert,
+  UiDateInput,
   UiButton,
   UiCard,
   UiDialogs,
@@ -32,6 +33,7 @@ import {
   selector: 'app-ui-preview',
   imports: [
     UiAlert,
+    UiDateInput,
     UiChoiceGroup,
     UiFilterBar,
     UiFilterChip,
@@ -134,6 +136,15 @@ import {
           </ui-form-field>
           <ui-form-field label="Disabled">
             <input uiInput value="Read only" disabled />
+          </ui-form-field>
+          <ui-form-field label="Invoice date" hint="Digits only, such as 16112026">
+            <ui-date-input
+              label="Invoice date"
+              marked="2026-11-15"
+              markedLabel="The document arrived"
+            >
+              <input uiInput value="14.11.2026" />
+            </ui-date-input>
           </ui-form-field>
           <ui-form-field label="Role" hint="May invite and remove members.">
             <select uiSelect>

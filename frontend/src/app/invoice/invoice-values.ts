@@ -433,6 +433,26 @@ function service(
   };
 }
 
+/** The fields that hold a day, typed as digits or picked from a calendar (#419). */
+export const DATE_FIELDS: ReadonlySet<string> = new Set([
+  'identity.invoiceDate',
+  'identity.deliveryDate',
+  'identity.servicePeriodStart',
+  'identity.servicePeriodEnd',
+  'payment.dueDate',
+  'payment.discountDate',
+]);
+
+/** For a period's end, its start as it stands, so the calendar shades the days between. */
+export function periodStart(
+  field: string,
+  texts: Record<string, string | undefined>,
+): string | null {
+  return field === 'identity.servicePeriodEnd'
+    ? (texts['identity.servicePeriodStart'] ?? null)
+    : null;
+}
+
 /** A field a person can change, as the form of its group shows it. */
 export interface EditField {
   field: string;

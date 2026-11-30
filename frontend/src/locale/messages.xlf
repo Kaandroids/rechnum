@@ -177,6 +177,14 @@
         <source>Cannot be analysed: the file is too large or too complex.</source>
       </segment>
     </unit>
+    <unit id="1238583382012712938">
+      <notes>
+        <note category="description">empty a date field</note>
+      </notes>
+      <segment>
+        <source>Clear</source>
+      </segment>
+    </unit>
     <unit id="1239482498563043550">
       <segment>
         <source>Note on reverse charge</source>
@@ -481,6 +489,11 @@
         <source><ph id="0" equiv="chart" disp="of"/> – copy</source>
       </segment>
     </unit>
+    <unit id="1464072562214937907">
+      <segment>
+        <source>Year</source>
+      </segment>
+    </unit>
     <unit id="1467636851698284615">
       <segment>
         <source>added an account to a copy of a chart of accounts.</source>
@@ -702,6 +715,11 @@
         <source>Sender not found</source>
       </segment>
     </unit>
+    <unit id="1679805429316985311">
+      <segment>
+        <source>today</source>
+      </segment>
+    </unit>
     <unit id="1680141238829537988">
       <segment>
         <source>Nothing has changed, so nothing was saved.</source>
@@ -887,6 +905,14 @@
     <unit id="1847047605496409443">
       <segment>
         <source>Street</source>
+      </segment>
+    </unit>
+    <unit id="1852232195968635711">
+      <notes>
+        <note category="description">pick today&apos;s date</note>
+      </notes>
+      <segment>
+        <source>Today</source>
       </segment>
     </unit>
     <unit id="1856825344866573347">
@@ -1497,6 +1523,11 @@
     <unit id="2569801261387041734">
       <segment>
         <source>cash discount today</source>
+      </segment>
+    </unit>
+    <unit id="2586541495994926510">
+      <segment>
+        <source>Open the calendar: <ph id="0" equiv="field" disp="this.label()"/></source>
       </segment>
     </unit>
     <unit id="2594403166015444493">
@@ -2112,6 +2143,11 @@
         <source>Undo</source>
       </segment>
     </unit>
+    <unit id="3400004057866672201">
+      <segment>
+        <source>start of the period</source>
+      </segment>
+    </unit>
     <unit id="3400387001104574315">
       <segment>
         <source>Service provided</source>
@@ -2269,6 +2305,11 @@
         <source>Other reason</source>
       </segment>
     </unit>
+    <unit id="3558849799554377281">
+      <segment>
+        <source>The document arrived</source>
+      </segment>
+    </unit>
     <unit id="3561870444388042041">
       <segment>
         <source>VAT ID</source>
@@ -2325,6 +2366,11 @@
     <unit id="3620188369327429839">
       <segment>
         <source>Save</source>
+      </segment>
+    </unit>
+    <unit id="3628374603023447227">
+      <segment>
+        <source>Next month</source>
       </segment>
     </unit>
     <unit id="3633637488294985918">
@@ -3059,6 +3105,11 @@
         <source>Add the head office</source>
       </segment>
     </unit>
+    <unit id="4634911419922335734">
+      <segment>
+        <source>This day does not exist. Please check the day and the month.</source>
+      </segment>
+    </unit>
     <unit id="4640172093652474645">
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> no longer has access to <ph id="1" equiv="organization" disp="this.organizations.current()?.name"/>.</source>
@@ -3784,6 +3835,11 @@
         <source>Reset search</source>
       </segment>
     </unit>
+    <unit id="5403684285319082289">
+      <segment>
+        <source>Month</source>
+      </segment>
+    </unit>
     <unit id="542783023966474099">
       <segment>
         <source>No entries found</source>
@@ -3870,6 +3926,11 @@
     <unit id="2018922024247045709">
       <segment>
         <source>Width</source>
+      </segment>
+    </unit>
+    <unit id="4000770173762600818">
+      <segment>
+        <source>DD.MM.YYYY</source>
       </segment>
     </unit>
     <unit id="4002200423212288711">
@@ -3961,6 +4022,11 @@
     <unit id="4145496584631696119">
       <segment>
         <source>Role</source>
+      </segment>
+    </unit>
+    <unit id="4147432486252380771">
+      <segment>
+        <source>in the period</source>
       </segment>
     </unit>
     <unit id="4152149765272489477">
@@ -4374,6 +4440,11 @@
       </notes>
       <segment>
         <source>Association or non-profit</source>
+      </segment>
+    </unit>
+    <unit id="6202166942997504768">
+      <segment>
+        <source>Please enter the whole day, such as 16.11.2026.</source>
       </segment>
     </unit>
     <unit id="6212651133573771658">
@@ -5337,11 +5408,6 @@
         <source>Download the original</source>
       </segment>
     </unit>
-    <unit id="7400734082890809802">
-      <segment>
-        <source>Such as 16.11.2026</source>
-      </segment>
-    </unit>
     <unit id="7401068765509904959">
       <segment>
         <source>Charts of accounts</source>
@@ -5930,6 +5996,11 @@
     <unit id="3889084214917048639">
       <segment>
         <source>derived: from the delivery date</source>
+      </segment>
+    </unit>
+    <unit id="3892403472022405795">
+      <segment>
+        <source>Digits only, such as 16112026</source>
       </segment>
     </unit>
     <unit id="3893321026444147895">
@@ -6568,6 +6639,11 @@
         <source>Accountants, administrators and owners upload documents. You can see them in the inbox.</source>
       </segment>
     </unit>
+    <unit id="8586908745456864217">
+      <segment>
+        <source>Previous month</source>
+      </segment>
+    </unit>
     <unit id="8595182663586400631">
       <segment>
         <source>If you leave the page now, they will not be uploaded.</source>
@@ -6705,6 +6781,11 @@
     <unit id="8744406096218539598">
       <segment>
         <source>marked the invoice <ph id="0" equiv="invoice" disp="SUBJECT"/> as checked.</source>
+      </segment>
+    </unit>
+    <unit id="876805990513630296">
+      <segment>
+        <source>Choose a day: <ph id="0" equiv="field" disp="this.label()"/></source>
       </segment>
     </unit>
     <unit id="8783719746917465199">
