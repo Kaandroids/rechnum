@@ -145,7 +145,9 @@ class InvoiceController {
     @ApiResponse(responseCode = "200", description = "The invoice as it now is")
     @ApiResponse(
             responseCode = "400",
-            description = "A field a person cannot change, or a reason of their own without their words",
+            description =
+                    "A field a person cannot change, a choice or a VAT rate given as other than one, or a reason of"
+                            + " their own without their words",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "404",
@@ -329,7 +331,8 @@ class InvoiceController {
     @ApiResponse(responseCode = "201", description = "The invoice as it is now")
     @ApiResponse(
             responseCode = "400",
-            description = "A field an invoice does not have, or no number, date or sender's name",
+            description = "A field an invoice does not have, a VAT rate given as other than one, or no number, date or"
+                    + " sender's name",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "404",

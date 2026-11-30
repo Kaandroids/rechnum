@@ -1,11 +1,13 @@
 package de.rechnum.analysis;
 
 import de.rechnum.invoice.NotAChoiceException;
+import de.rechnum.invoice.NotARateException;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -32,6 +34,9 @@ final class AmountCorrections {
     private static final String PRINTED = "#/$defs/printed";
     private static final String ADVANCES = "amounts.advances";
     private static final String RATES_PATH = "amounts.rates";
+    private static final Pattern RATE_FIELD = Pattern.compile("(?:amounts\\.rates|positions)\\[\\d+]\\.rate");
+    // As the dialog takes it: up to two digits, a decimal part of up to two, and the percent sign or not.
+    private static final Pattern A_RATE = Pattern.compile("\\d{1,2}(?:[.,]\\d{1,2})? ?%?");
     private static final String POSITIONS = "positions";
 
     private static final String NOT_PRINTED = "NOT_PRINTED";
@@ -165,6 +170,24 @@ final class AmountCorrections {
                 .forEach(name ->
                         object.set(name, empty(properties.get(name), path.isEmpty() ? name : path + "." + name)));
         return object;
+    }
+
+    /**
+     * Refuses a VAT rate given as other than a rate in percent, as a person gives it (#526): the invoice's rates and
+     * its positions'. Blank is none. Any rate is one, a foreign or a past one too, which the checks mark as
+     * information.
+     *
+     * @throws NotARateException if a rate is given as other than a rate
+     */
+    void requireRates(Map<String, @Nullable String> corrections) {
+        corrections.forEach((path, text) -> {
+            if (text != null
+                    && RATE_FIELD.matcher(path).matches()
+                    && !text.isBlank()
+                    && !A_RATE.matcher(Printed.plain(text)).matches()) {
+                throw new NotARateException(path);
+            }
+        });
     }
 
     /**

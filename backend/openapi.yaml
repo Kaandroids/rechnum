@@ -1335,8 +1335,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: "A field an invoice does not have, or no number, date or sender's\
-            \ name"
+          description: "A field an invoice does not have, a VAT rate given as other\
+            \ than one, or no number, date or sender's name"
         "404":
           content:
             application/json:
@@ -1678,8 +1678,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: "A field a person cannot change, or a reason of their own without\
-            \ their words"
+          description: "A field a person cannot change, a choice or a VAT rate given\
+            \ as other than one, or a reason of their own without their words"
         "404":
           content:
             application/json:

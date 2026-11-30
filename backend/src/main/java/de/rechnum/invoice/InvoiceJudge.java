@@ -20,6 +20,7 @@ public interface InvoiceJudge {
      *     {@code amounts.rates[0].net}; for a choice such as {@code payment.method}, one of its options; null where the
      *     value is not on the document
      * @throws NotAChoiceException if a choice is given as other than one of its options
+     * @throws NotARateException if a VAT rate is given as other than a rate in percent
      */
     AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections);
 
