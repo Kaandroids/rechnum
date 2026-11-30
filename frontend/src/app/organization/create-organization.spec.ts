@@ -130,8 +130,13 @@ describe('CreateOrganization', () => {
 
     await next(fixture);
 
-    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('h1'));
+    const h1 = fixture.nativeElement.querySelector('h1') as HTMLElement;
+    expect(document.activeElement).toBe(h1);
     expect(heading(fixture)).toContain('Your company.');
+    // Said with the heading: which step it is.
+    expect(document.getElementById(h1.getAttribute('aria-describedby')!)!.textContent!.trim()).toBe(
+      'Step 2 of 4',
+    );
   });
 
   it('says at each field what the company step lacks, with focus on the first', async () => {
@@ -210,6 +215,8 @@ describe('CreateOrganization', () => {
     expect(text(fixture)).toContain('Step 3 of 4');
     expect(document.getElementById('lines-error')!.textContent).toBe(error);
     expect(document.activeElement).toBe(chip(fixture, 'RETAIL'));
+    // Read with the chip focus lands on, as the group's description may not be.
+    expect(chip(fixture, 'RETAIL').getAttribute('aria-describedby')).toBe('lines-error');
 
     chip(fixture, 'CRAFTS').click();
     fixture.detectChanges();
@@ -243,6 +250,10 @@ describe('CreateOrganization', () => {
     await settle(fixture);
     expect(text(fixture)).toContain('This line of business is chosen already.');
     expect(document.activeElement).toBe(field(fixture, 'own'));
+    // Said at once, as focus stays on the field.
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toBe(
+      'This line of business is chosen already.',
+    );
     type(fixture, '[data-field="own"]', ' ');
     fixture.detectChanges();
     clickButton(fixture, 'Add');
@@ -313,7 +324,14 @@ describe('CreateOrganization', () => {
       clickButton(fixture, 'Add');
     }
     fixture.detectChanges();
+    chip(fixture, 'RETAIL').focus();
     chip(fixture, 'RETAIL').click();
+    await settle(fixture);
+    // Said at the list where it was pressed, focus staying there.
+    expect(document.getElementById('lines-error')!.textContent).toBe(
+      'At most 30 lines of business.',
+    );
+    expect(document.activeElement).toBe(chip(fixture, 'RETAIL'));
     type(fixture, '[data-field="own"]', 'Noch eine');
     fixture.detectChanges();
     clickButton(fixture, 'Add');
@@ -419,8 +437,14 @@ describe('CreateOrganization', () => {
     expect(text(fixture)).toContain(
       'Your organization has been created, but we could not open it.',
     );
-    // Created already: what it was created with no longer changes.
+    // Created already: what it was created with no longer changes, and the notice stays.
     expect(fixture.nativeElement.querySelector('fieldset').disabled).toBe(true);
+    clickButton(fixture, 'Back');
+    await settle(fixture);
+    expect(text(fixture)).toContain('Step 4 of 4');
+    expect(text(fixture)).toContain(
+      'Your organization has been created, but we could not open it.',
+    );
 
     clickButton(fixture, 'Create organization');
     await settle(fixture);
@@ -493,6 +517,49 @@ describe('CreateOrganization', () => {
     expect(sample()).toContain('Account 4930 office supplies · Marketing and media');
     expect(sample()).toContain('DE123456788');
     expect(sample()).toContain('Input tax not deductible (§ 19 UStG)');
+  });
+
+  it('does not sign out while the organization is created', async () => {
+    const { fixture, http } = await render();
+    const logout = vi.spyOn(TestBed.inject(Session), 'logout').mockResolvedValue();
+    await upToTaxIds(fixture);
+
+    clickButton(fixture, 'Create organization');
+    fixture.detectChanges();
+    expect(findButton(fixture, 'Sign out')!.getAttribute('aria-disabled')).toBe('true');
+    clickButton(fixture, 'Sign out');
+    await settle(fixture);
+
+    expect(logout).not.toHaveBeenCalled();
+    http.expectOne('/api/organizations');
+  });
+
+  it('applies no created organization once the page is gone', async () => {
+    const { fixture, http, navigate } = await render();
+    await upToTaxIds(fixture);
+
+    clickButton(fixture, 'Create organization');
+    fixture.destroy();
+    http.expectOne('/api/organizations').flush(organization('org-1', 'Nordlicht Studio GmbH'));
+    await settle();
+
+    http.expectNone('/api/auth/organization');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps focus on the create button when the last step is sent from a field', async () => {
+    const { fixture } = await render();
+    await upToTaxIds(fixture);
+    field(fixture, 'tax-number').focus();
+
+    fixture.nativeElement
+      .querySelector('form')
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+
+    const create = fixture.nativeElement.querySelector('[data-next]') as HTMLButtonElement;
+    expect(document.activeElement).toBe(create);
+    expect(create.textContent).toContain('Creating …');
   });
 
   it('signs out a user who signed in with the wrong account', async () => {
