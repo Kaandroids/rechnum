@@ -1,6 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+  CreateOrganizationRequest,
   InvitationsService,
   MembersService,
   OrganizationsService,
@@ -119,9 +120,9 @@ export class Organizations {
     return true;
   }
 
-  /** Creates an organization with the user as its owner. */
-  async create(name: string): Promise<UserOrganization> {
-    const organization = await firstValueFrom(this.api.createOrganization({ name }));
+  /** Sets up an organization with what the analysis needs of it, the user its owner (ADR 0064). */
+  async create(setup: CreateOrganizationRequest): Promise<UserOrganization> {
+    const organization = await firstValueFrom(this.api.createOrganization(setup));
     this.mine.update((organizations) => [...organizations, organization]);
     return organization;
   }
