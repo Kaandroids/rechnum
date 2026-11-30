@@ -2009,7 +2009,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Not a German VAT id, or not a German tax number"
-      summary: Set the organization's tax ids; blank is none
+      summary: "Set the organization's tax ids, blank is none, and whether it is a\
+        \ small business"
       tags:
       - settings
   /api/organizations/current/settings/thresholds:
@@ -3456,6 +3457,12 @@ components:
     NewTaxIds:
       type: object
       properties:
+        smallBusiness:
+          type:
+          - boolean
+          - "null"
+          description: "Whether it is a small business (§ 19 UStG); left out, it stays\
+            \ as it is"
         taxNumber:
           type:
           - string
@@ -3535,6 +3542,8 @@ components:
     OrganizationTaxIds:
       type: object
       properties:
+        smallBusiness:
+          type: boolean
         taxNumber:
           type:
           - string
@@ -3543,6 +3552,8 @@ components:
           type:
           - string
           - "null"
+      required:
+      - smallBusiness
     Permission:
       type: string
       enum:

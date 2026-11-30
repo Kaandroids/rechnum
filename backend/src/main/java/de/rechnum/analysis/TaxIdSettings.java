@@ -15,8 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The organization's tax ids in its settings (#442): once for all its sites, both optional. Checked as the analysis
- * checks those on invoices, so that it can later tell an invoice addressed to the organization (#443). A change goes in
- * the change log, its audit entry names the fields only (ADR 0051).
+ * checks those on invoices, so that it can later tell an invoice addressed to the organization (#443). With them,
+ * whether the organization is a small business under § 19 UStG (#514): it charges no VAT and cannot deduct input tax
+ * from invoices to it (§ 19 Abs. 1 UStG). A change goes in the change log, its audit entry names the fields only (ADR
+ * 0051).
  */
 @Service
 class TaxIdSettings {
@@ -33,21 +35,25 @@ class TaxIdSettings {
 
     @Transactional(readOnly = true)
     OrganizationTaxIds read() {
-        return jdbc.sql("select vat_id, tax_number from organization_tax_ids where tenant_id = ?")
+        return jdbc.sql("select vat_id, tax_number, small_business from organization_tax_ids where tenant_id = ?")
                 .param(member.organizationId())
-                .query((row, number) -> new OrganizationTaxIds(row.getString("vat_id"), row.getString("tax_number")))
+                .query((row, number) -> new OrganizationTaxIds(
+                        row.getString("vat_id"), row.getString("tax_number"), row.getBoolean("small_business")))
                 .optional()
-                .orElse(new OrganizationTaxIds(null, null));
+                .orElse(new OrganizationTaxIds(null, null, false));
     }
 
     /**
-     * Sets both; blank is none. The same as they stand is no change and writes nothing.
+     * Sets both tax ids; blank is none. The small-business choice is set when given and kept as it stands when not. The
+     * same as they stand is no change and writes nothing.
      *
      * @throws ResponseStatusException 400 if the VAT id is not a German one or the tax number has not its digits
      */
     @Transactional
-    OrganizationTaxIds change(@Nullable String vatId, @Nullable String taxNumber, UUID userId) {
-        var next = new OrganizationTaxIds(vatIdOf(vatId), taxNumberOf(taxNumber));
+    OrganizationTaxIds change(
+            @Nullable String vatId, @Nullable String taxNumber, @Nullable Boolean smallBusiness, UUID userId) {
+        var vat = vatIdOf(vatId);
+        var tax = taxNumberOf(taxNumber);
         var organizationId = member.organizationId();
         // One change at a time per organization, each reading what the one before left: the change log's values before
         // are those that held (GoBD). A lock of its own, so that setting none where none is set writes no row.
@@ -56,12 +62,17 @@ class TaxIdSettings {
                 .query((row, number) -> 0)
                 .single();
         var before = read();
+        var next = new OrganizationTaxIds(vat, tax, smallBusiness == null ? before.smallBusiness() : smallBusiness);
         if (before.equals(next)) {
             return before;
         }
         jdbc.sql("""
-                        insert into organization_tax_ids (tenant_id, vat_id, tax_number) values (?, ?, ?)
-                        on conflict (tenant_id) do update set vat_id = excluded.vat_id, tax_number = excluded.tax_number""").params(organizationId, next.vatId(), next.taxNumber()).update();
+                        insert into organization_tax_ids (tenant_id, vat_id, tax_number, small_business)
+                        values (?, ?, ?, ?)
+                        on conflict (tenant_id) do update set vat_id = excluded.vat_id, tax_number = excluded.tax_number,
+                            small_business = excluded.small_business""")
+                .params(organizationId, next.vatId(), next.taxNumber(), next.smallBusiness())
+                .update();
         changes.record("organization.tax_ids_changed", null, values(before), values(next), userId);
         return next;
     }
@@ -94,11 +105,13 @@ class TaxIdSettings {
         var values = new LinkedHashMap<String, @Nullable String>();
         values.put("vatId", ids.vatId());
         values.put("taxNumber", ids.taxNumber());
+        values.put("smallBusiness", String.valueOf(ids.smallBusiness()));
         return values;
     }
 
-    /** The organization's tax ids; null where none is given. */
+    /** The organization's tax ids, null where none is given, and whether it is a small business (§ 19 UStG). */
     record OrganizationTaxIds(
             @Schema(types = {"string", "null"}) @Nullable String vatId,
-            @Schema(types = {"string", "null"}) @Nullable String taxNumber) {}
+            @Schema(types = {"string", "null"}) @Nullable String taxNumber,
+            boolean smallBusiness) {}
 }

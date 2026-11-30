@@ -41,7 +41,7 @@ class TaxIdSettingsController {
 
     @PutMapping
     @RequiresPermission(Permission.UPDATE_ORGANIZATION)
-    @Operation(summary = "Set the organization's tax ids; blank is none")
+    @Operation(summary = "Set the organization's tax ids, blank is none, and whether it is a small business")
     @ApiResponse(responseCode = "200", description = "The tax ids as kept")
     @ApiResponse(
             responseCode = "400",
@@ -49,7 +49,8 @@ class TaxIdSettingsController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     TaxIdSettings.OrganizationTaxIds changeTaxIds(
             @RequestBody @Valid NewTaxIds taxIds, @AuthenticationPrincipal Jwt accessToken) {
-        return settings.change(taxIds.vatId(), taxIds.taxNumber(), AccessTokenClaims.userId(accessToken));
+        return settings.change(
+                taxIds.vatId(), taxIds.taxNumber(), taxIds.smallBusiness(), AccessTokenClaims.userId(accessToken));
     }
 
     record NewTaxIds(
@@ -57,5 +58,11 @@ class TaxIdSettingsController {
             String vatId,
 
             @Schema(types = {"string", "null"}) @Size(max = 40) @Nullable
-            String taxNumber) {}
+            String taxNumber,
+
+            @Schema(
+                    types = {"boolean", "null"},
+                    description = "Whether it is a small business (§ 19 UStG); left out, it stays as it is")
+            @Nullable
+            Boolean smallBusiness) {}
 }
