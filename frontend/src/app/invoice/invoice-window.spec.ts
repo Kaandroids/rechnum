@@ -3682,6 +3682,10 @@ describe('InvoiceWindow', () => {
       // Before every other field.
       expect(dialog.querySelector('[data-field]')).toBe(currency);
       expect(currency.value).toBe('EUR');
+      // Its label a heading like the sections' below it.
+      expect(
+        dialog.querySelector(`label[for="${currency.id}"]`)!.parentElement!.className,
+      ).toContain('uppercase');
       expect(text(dialog)).toContain('Applies to every amount of this invoice.');
       expect(net.value).not.toContain('€');
       expect(sign()).toBe('€');
