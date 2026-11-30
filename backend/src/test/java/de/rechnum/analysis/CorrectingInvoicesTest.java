@@ -322,6 +322,23 @@ class CorrectingInvoicesTest {
         assertThat(AuditTrail.actions(superuser, organization)).endsWith("invoice.analysed_again", "document.analysed");
     }
 
+    // Only a rate given now is judged (#526): one a person saved before as free text, when the field was one, does not
+    // stop a later change of another value.
+    @Test
+    void aRateSavedBeforeAsFreeTextDoesNotStopALaterChange() {
+        assertThat(change("""
+                        {"values": {"amounts.rates[0].rate": "7 %"}}""")).hasStatusOk();
+        assertThat(superuser
+                        .sql(
+                                "update invoice_value_changes set after_text = '7 % USt' where invoice_id = ? and field = ?")
+                        .params(invoice, "amounts.rates[0].rate")
+                        .update())
+                .isOne();
+
+        assertThat(change("""
+                        {"values": {"sender.name": "Kaiser Büro AG"}}""")).hasStatusOk();
+    }
+
     @Test
     void refusesWhatAPersonCannotChange() {
         // Not a value call A reads, and what the gate decided by.
