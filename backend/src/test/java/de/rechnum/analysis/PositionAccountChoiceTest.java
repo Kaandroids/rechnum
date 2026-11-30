@@ -408,6 +408,37 @@ class PositionAccountChoiceTest {
                             order by created_at desc, id desc limit 1)""").params(status, document).update();
     }
 
+    // Nothing may stop a checked invoice (#531): a stopping doubt that arose after the accounts were chosen, neither
+    // corrected nor continued past, holds the check although every account is right.
+    @Test
+    void anOpenStoppingDoubtHoldsTheCheckWhateverItsAccounts() {
+        fixtures.accountsRight(document);
+        superuser.sql("""
+                        update invoices set status = 'ACTION_NEEDED',
+                            open_doubts = '[{"field": "amounts.gross", "doubt": "NET_AND_TAX_ARE_NOT_GROSS"}]'
+                        where id = ?""").param(invoice).update();
+
+        var refused = check();
+        assertThat(refused).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(refused)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("A doubt stops the invoice: correct it or continue despite it first");
+        assertThat(superuser
+                        .sql("select checked_at is null from invoices where id = ?")
+                        .param(invoice)
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+
+        // Continued past, as the continuation leaves it: nothing is open, and the check goes through.
+        superuser
+                .sql("update invoices set open_doubts = '[]' where id = ?")
+                .param(invoice)
+                .update();
+        assertThat(check()).hasStatusOk();
+    }
+
     // Checked twice is checked already, whatever its accounts.
     @Test
     void aCheckedInvoiceIsCheckedAlreadyWhateverItsAccounts() {
