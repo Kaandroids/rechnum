@@ -6491,7 +6491,7 @@
     <unit id="7469173807014864789">
       <segment state="translated">
         <source>Clear what holds the invoice, or continue despite it, before it is checked.</source>
-        <target>Klären Sie zuerst, was die Rechnung aufhält, oder setzen Sie trotzdem fort.</target>
+        <target>Klären Sie zuerst, was die Rechnung aufhält, oder setzen Sie trotzdem fort, bevor Sie sie als geprüft markieren.</target>
       </segment>
     </unit>
     <unit id="7469379322474876687">

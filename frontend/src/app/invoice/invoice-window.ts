@@ -194,6 +194,9 @@ const COLUMN_DEFAULT = 544;
 const COLUMN_NARROW_SHARE = 0.5;
 /** At most this share of the window, so the document keeps its room. */
 const COLUMN_SHARE = 0.6;
+/** The problem type of a check refused for a doubt that stops the invoice (#531). */
+const OPEN_DOUBTS_PROBLEM = 'urn:rechnum:problem:open-doubts';
+
 /** Tailwind's md breakpoint in pixels (48rem), where the template's max-md classes end. */
 const MD_WIDTH = 768;
 
@@ -2039,19 +2042,19 @@ export class InvoiceWindow {
     this.gross() ? $localize`Gross` : $localize`Net`,
   );
   /**
-   * What keeps the invoice from being checked for its accounts (#490), as the bar says it; null when
-   * nothing does.
-   */
-  /**
    * What holds the check, said beside its button: a stopping doubt neither corrected nor continued
    * past (#531, ADR 0061, 0062), else an account that needs a person (ADR 0053).
    */
   protected readonly checkBlock = computed(() =>
-    this.invoice()?.checked == null && (this.invoice()?.openDoubts.length ?? 0) > 0
+    this.continuable()
       ? $localize`Clear what holds the invoice, or continue despite it, before it is checked.`
       : this.accountsBlock(),
   );
-  protected readonly accountsBlock = computed(() => {
+  /**
+   * What keeps the invoice from being checked for its accounts (#490), as the bar says it; null when
+   * nothing does.
+   */
+  private readonly accountsBlock = computed(() => {
     const invoice = this.invoice();
     if (!invoice || invoice.checked) {
       return null;
@@ -3046,10 +3049,15 @@ export class InvoiceWindow {
         }
       } else if (rejected(HttpStatusCode.UnprocessableEntity)) {
         // A doubt arose or an account changed meanwhile, as an assignment ended: shown as it now is,
-        // and said which holds it.
+        // and said which holds it, as the refusal names it.
+        const doubt =
+          error instanceof HttpErrorResponse && error.error?.type === OPEN_DOUBTS_PROBLEM;
         await this.refresh(invoice.id);
+        if (this.destroyRef.destroyed) {
+          return;
+        }
         this.failCheck(
-          (this.invoice()?.openDoubts.length ?? 0) > 0
+          doubt
             ? $localize`A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.`
             : $localize`A position's account needs your check first. The invoice shows it as it is now.`,
         );
