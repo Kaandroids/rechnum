@@ -28,7 +28,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0018](0018-evidence-for-records-and-exports.md) | Evidence for records and exports | Accepted, audit log export unsigned until signing exists by 0028 |
 | [0019](0019-tenant-context-in-the-access-token.md) | Tenant context in the access token | Accepted |
 | [0020](0020-database-roles-and-row-level-security.md) | Database roles and row-level security | Accepted |
-| [0021](0021-advisor-firms-and-mandate-setup.md) | Advisor firms and mandate setup | Accepted, scope permissions specified by 0022 |
+| [0021](0021-advisor-firms-and-mandate-setup.md) | Advisor firms and mandate setup | Accepted, scope permissions specified by 0022, the type chosen first in the setup by 0064 |
 | [0022](0022-permissions-by-organization-role.md) | Permissions by organization role | Accepted, reading the audit log added by 0024, open set in the API by 0026, documents by 0031 |
 | [0023](0023-sign-in-after-completing-registration.md) | Sign in after completing the registration | Accepted |
 | [0024](0024-reading-the-audit-log.md) | Reading the audit log | Accepted, what a check shows and how often it runs specified by 0027, export by 0028, what an entry is about and several areas by 0059 |
@@ -71,3 +71,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0061](0061-continuing-despite-doubts-no-correction-clears.md) | Continuing despite doubts no correction clears | Accepted, only stopping doubts since 0062 |
 | [0062](0062-only-certain-findings-stop-an-invoice.md) | Only certain findings stop an invoice | Accepted, unknown codes, the shorter list and an invoice without tax amended by 0063 |
 | [0063](0063-stopping-findings-refined.md) | Stopping findings refined: unknown codes, the shorter list and an invoice without tax | Accepted |
+| [0064](0064-what-an-organization-gives-when-it-is-set-up.md) | What an organization gives when it is set up | Accepted |
