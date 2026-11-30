@@ -70,6 +70,7 @@ import { currencyOf } from './invoice-amounts';
 import { nextPosition, POSITION_PARTS, positionTexts } from './invoice-positions';
 import { ContinueDialog, ContinueDialogData } from './continue-dialog';
 import { PositionDialog, PositionDialogData } from './position-dialog';
+import { isRate, RateInput } from './rate-input';
 import {
   accountAt,
   accountsNeedAction,
@@ -259,6 +260,7 @@ function positionNumber(row: ValueRow): number {
     NgTemplateOutlet,
     PageToolbar,
     PdfPages,
+    RateInput,
     NgComponentOutlet,
     UiAlert,
     UiButton,
@@ -1589,8 +1591,16 @@ function positionNumber(row: ValueRow): number {
                   }
                   @for (field of fieldsInEdit(); track field.field) {
                     <div class="relative">
-                      <ui-form-field [label]="field.label">
-                        @if (field.options) {
+                      <ui-form-field [label]="field.label" [error]="rateErrors()[field.field]">
+                        @if (field.rate) {
+                          <app-rate-input
+                            [field]="field.field"
+                            [value]="draft()[field.field] ?? field.text"
+                            [none]="notOnTheDocument"
+                            (changed)="type(field.field, $event)"
+                            (focused)="editFocus.set($event ? field.field : null)"
+                          />
+                        } @else if (field.options) {
                           <select
                             uiSelect
                             [attr.data-field]="field.field"
@@ -2449,6 +2459,9 @@ export class InvoiceWindow {
   protected readonly editing = signal<ValueGroup['key'] | null>(null);
   /** What the person typed, by field; a field not in it stands as it is. */
   protected readonly draft = signal<Record<string, string>>({});
+  /** A rate typed beside the list that is no rate, by field, once saving was tried (#526). */
+  protected readonly rateErrors = signal<Record<string, string>>({});
+  protected readonly notOnTheDocument = $localize`not on the document`;
   protected readonly reason = signal<ValueChange.ReasonEnum | ''>('');
   protected readonly reasonWords = signal('');
   protected readonly reasonError = signal<string | null>(null);
@@ -2542,6 +2555,7 @@ export class InvoiceWindow {
       return;
     }
     this.draft.set({});
+    this.rateErrors.set({});
     this.reason.set('');
     this.reasonWords.set('');
     this.reasonError.set(null);
@@ -2596,6 +2610,11 @@ export class InvoiceWindow {
 
   protected type(field: string, text: string): void {
     this.draft.update((draft) => ({ ...draft, [field]: text }));
+    this.rateErrors.update((errors) => {
+      const rest = { ...errors };
+      delete rest[field];
+      return rest;
+    });
   }
 
   protected pickReason(reason: string): void {
@@ -2614,6 +2633,22 @@ export class InvoiceWindow {
     if (this.reason() === 'OTHER' && !words) {
       this.reasonError.set($localize`Please describe the reason in your own words.`);
       this.focusSelector('[data-field="reason-words"]');
+      return;
+    }
+    // A rate typed beside the list is said where it is, before anything is sent (#526).
+    const wrongRates = this.fieldsInEdit().filter(
+      (field) => field.rate && !isRate(this.draft()[field.field] ?? ''),
+    );
+    if (wrongRates.length > 0) {
+      this.rateErrors.set(
+        Object.fromEntries(
+          wrongRates.map((field) => [
+            field.field,
+            $localize`Please give the rate in percent, such as 17 or 5,5.`,
+          ]),
+        ),
+      );
+      this.focusSelector(`[data-field="${wrongRates[0].field}-own"]`);
       return;
     }
     const standing = new Map(this.fieldsInEdit().map((field) => [field.field, field.text]));

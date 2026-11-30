@@ -463,6 +463,8 @@ export interface EditField {
   places: Place[];
   /** For a choice, such as the payment method: its options, the first for none; typed otherwise. */
   options?: { value: string; label: string }[];
+  /** A VAT rate: chosen among German VAT's, or another typed beside them (#526). */
+  rate?: true;
 }
 
 // Rows that show two fields: each gets a label of its own in the form.
@@ -520,7 +522,10 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
         ...Array.from({ length: count }, (_, index) => {
           const number = index + 1;
           return [
-            field(`amounts.rates[${index}].rate`, $localize`Rate ${number}:number:: VAT rate`),
+            {
+              ...field(`amounts.rates[${index}].rate`, $localize`Rate ${number}:number:: VAT rate`),
+              rate: true as const,
+            },
             field(`amounts.rates[${index}].net`, $localize`Rate ${number}:number:: net amount`),
             field(`amounts.rates[${index}].tax`, $localize`Rate ${number}:number:: VAT`),
           ];

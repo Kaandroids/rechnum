@@ -2763,6 +2763,12 @@
         <target>Von Hand erfasst</target>
       </segment>
     </unit>
+    <unit id="3473758833880244035">
+      <segment state="translated">
+        <source>Other rate …</source>
+        <target>Anderer Satz …</target>
+      </segment>
+    </unit>
     <unit id="3477518096228535460">
       <segment state="translated">
         <source>This invoice is here already: the same sender, number and date.</source>
@@ -6763,6 +6769,12 @@
         <target>Einladung wird geladen …</target>
       </segment>
     </unit>
+    <unit id="75173006624838222">
+      <segment state="translated">
+        <source>Other VAT rate in percent</source>
+        <target>Anderer Steuersatz in Prozent</target>
+      </segment>
+    </unit>
     <unit id="7527775083182744035">
       <segment state="translated">
         <source>Start in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">two minutes.</pc></source>
@@ -6830,6 +6842,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="size" disp="size"/> · 1 page</source>
         <target><ph id="0" equiv="size" disp="size"/> · 1 Seite</target>
+      </segment>
+    </unit>
+    <unit id="7582499730123064278">
+      <segment state="translated">
+        <source>Please give the rate in percent, such as 17 or 5,5.</source>
+        <target>Bitte geben Sie den Satz in Prozent an, etwa 17 oder 5,5.</target>
       </segment>
     </unit>
     <unit id="7584679490946693957">

@@ -2323,6 +2323,11 @@
         <source>Entered by hand</source>
       </segment>
     </unit>
+    <unit id="3473758833880244035">
+      <segment>
+        <source>Other rate …</source>
+      </segment>
+    </unit>
     <unit id="3477518096228535460">
       <segment>
         <source>This invoice is here already: the same sender, number and date.</source>
@@ -5687,6 +5692,11 @@
         <source>Loading the invitation…</source>
       </segment>
     </unit>
+    <unit id="75173006624838222">
+      <segment>
+        <source>Other VAT rate in percent</source>
+      </segment>
+    </unit>
     <unit id="7527775083182744035">
       <segment>
         <source>Start in <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">two minutes.</pc></source>
@@ -5743,6 +5753,11 @@
     <unit id="758213497592152304">
       <segment>
         <source><ph id="0" equiv="size" disp="size"/> · 1 page</source>
+      </segment>
+    </unit>
+    <unit id="7582499730123064278">
+      <segment>
+        <source>Please give the rate in percent, such as 17 or 5,5.</source>
       </segment>
     </unit>
     <unit id="7584679490946693957">

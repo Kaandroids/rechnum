@@ -12,6 +12,7 @@ import { AccountChoice, ChartAccount } from '../api';
 import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
 import { money } from './invoice-format';
 import { BOOKING_KEYS, keyLabel } from './position-accounts';
+import { isRate, RateInput, RATES } from './rate-input';
 
 /** The most accounts a search shows: more say to type more. */
 const MOST_FOUND = 8;
@@ -76,9 +77,6 @@ export interface PositionAccountData {
 /** Units German invoices print most, as they print them. */
 const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', 't', 'l', 'Pausch.'];
 
-/** German VAT knows three rates (AmountCorrections.RATES). */
-const RATES = ['19 %', '7 %', '0 %'];
-
 /**
  * Changes a position, or adds one the analysis did not read (#452, design canvas version 177,
  * "Position bearbeiten"): its description, quantity, unit, unit price, rate and discount; the
@@ -87,7 +85,7 @@ const RATES = ['19 %', '7 %', '0 %'];
  */
 @Component({
   selector: 'app-position-dialog',
-  imports: [UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect],
+  imports: [RateInput, UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Fills the invoice window's dialog in place of the values column (#507): the fields scroll
   // between the head and the buttons.
@@ -184,14 +182,13 @@ const RATES = ['19 %', '7 %', '0 %'];
               (input)="type('unitPrice', $any($event.target).value)"
             />
           </ui-form-field>
-          <ui-form-field label="VAT rate" i18n-label>
-            <select uiSelect data-part="rate" (change)="type('rate', $any($event.target).value)">
-              @for (rate of rates; track rate) {
-                <option [value]="rate" [selected]="texts().rate === rate">
-                  {{ rate === '' ? noRate : rate }}
-                </option>
-              }
-            </select>
+          <ui-form-field label="VAT rate" i18n-label [error]="rateError()">
+            <app-rate-input
+              field="position-rate"
+              [value]="texts().rate"
+              [none]="noRate"
+              (changed)="type('rate', $event)"
+            />
           </ui-form-field>
           <!-- A percent of the line, or an amount off it, as the analysis takes a printed one. The
                kind beside the number, at the height of its input (below the label's line). -->
@@ -370,14 +367,6 @@ export class PositionDialog {
   protected readonly amountLabel = this.data.gross ? $localize`Gross` : $localize`Net`;
   protected readonly units = UNITS;
   protected readonly noRate = $localize`:no VAT rate on the line:None`;
-  // A rate printed otherwise than the three, such as an old 16 %, stays a choice as it stands.
-  protected readonly rates = [
-    ...RATES,
-    ...(this.data.standing.rate && !RATES.includes(this.rate(this.data.standing.rate))
-      ? [this.data.standing.rate]
-      : []),
-    '',
-  ];
 
   protected readonly texts = signal<PositionTexts>({
     ...this.data.standing,
@@ -530,6 +519,13 @@ export class PositionDialog {
       : null,
   );
 
+  // Any rate in percent, a foreign one too (#526): what is none the backend refuses.
+  protected readonly rateError = computed(() =>
+    this.checked() && !isRate(this.texts().rate)
+      ? $localize`Please give the rate in percent, such as 17 or 5,5.`
+      : null,
+  );
+
   protected readonly discountError = computed(() =>
     this.checked() && this.discountText() && !this.discount()
       ? $localize`Please give the discount as a number, such as 10 or 5,00.`
@@ -589,6 +585,12 @@ export class PositionDialog {
             : null;
     if (invalid) {
       this.host.nativeElement.querySelector<HTMLElement>(`[data-part="${invalid}"]`)?.focus();
+      return;
+    }
+    if (this.rateError()) {
+      this.host.nativeElement
+        .querySelector<HTMLElement>('[data-field="position-rate-own"]')
+        ?.focus();
       return;
     }
     this.saving.set(true);
