@@ -162,11 +162,6 @@
         <source>invoice</source>
       </segment>
     </unit>
-    <unit id="1226500429260248902">
-      <segment>
-        <source><ph id="0" equiv="name" disp="next.name"/> becomes the head office.</source>
-      </segment>
-    </unit>
     <unit id="1233730228515602171">
       <segment>
         <source><ph id="0" equiv="count" disp="count"/> accounts fit, the first <ph id="1" equiv="most" disp="MOST_FOUND"/> shown: please search more precisely.</source>
@@ -3368,6 +3363,11 @@
         <source>Payment</source>
       </segment>
     </unit>
+    <unit id="4900877679226132299">
+      <segment>
+        <source>Choose at least one line of business: rechnum proposes the accounts by it.</source>
+      </segment>
+    </unit>
     <unit id="4902015375534811388">
       <segment>
         <source>The link stops working. To join later, <ph id="0" equiv="email" disp="invitation.email"/> needs a new invitation.</source>
@@ -4587,11 +4587,6 @@
     <unit id="6320749797294128657">
       <segment>
         <source>The analysis chose an account it was not offered: please compare it with the proposals.</source>
-      </segment>
-    </unit>
-    <unit id="6334029941761112237">
-      <segment>
-        <source><ph id="0" equiv="name" disp="site.name"/> is removed. The head office is now <ph id="1" equiv="headOffice" disp="headOffice.name"/>.</source>
       </segment>
     </unit>
     <unit id="6345091572552883764">
@@ -6094,6 +6089,11 @@
     <unit id="8003074811814346569">
       <segment>
         <source>The analysis did not find this value on the document.</source>
+      </segment>
+    </unit>
+    <unit id="8006423040197650304">
+      <segment>
+        <source>The head office stays: make another site the head office first.</source>
       </segment>
     </unit>
     <unit id="8006455418882168081">

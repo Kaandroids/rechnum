@@ -71,8 +71,8 @@ class LinesOfBusinessSettings {
      * given, else the first. The same as they stand is no change and writes nothing.
      *
      * @throws ResponseStatusException 400 if a line is neither or both of a code and own words, own words are blank or
-     *     longer than 80, one is there twice whatever the case, there are more than {@link #MOST}, or the main is none
-     *     of them
+     *     longer than 80, one is there twice whatever the case, there are more than {@link #MOST}, the main is none of
+     *     them, or none is left of those there were
      */
     @Transactional
     LinesOfBusiness change(List<Line> lines, @Nullable Integer main, UUID userId) {
@@ -92,6 +92,11 @@ class LinesOfBusinessSettings {
         var before = read(organizationId);
         if (before.equals(next)) {
             return before;
+        }
+        // At least one stays, as the setup requires one (ADR 0065, #525):
+        // the account assignment proposes accounts by them. An organization with none, set up before, keeps none.
+        if (next.lines().isEmpty()) {
+            throw refused("At least one line of business stays");
         }
         jdbc.sql("delete from organization_lines_of_business where tenant_id = ?")
                 .param(organizationId)

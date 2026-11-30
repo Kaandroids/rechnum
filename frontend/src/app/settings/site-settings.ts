@@ -127,15 +127,17 @@ interface Draft {
                   </button>
                   <ui-menu #actions="ngMenu" edge="end" (itemSelected)="act(site, $event)">
                     <button uiMenuItem type="button" value="edit" i18n>Edit</button>
+                    <!-- The head office is it already, and stays, as the setup requires it (#525):
+                         another site is made the head office first. -->
                     @if (!site.headOffice) {
                       <button uiMenuItem type="button" value="head-office" i18n>
                         Make head office
                       </button>
+                      <hr uiMenuSeparator />
+                      <button uiMenuItem type="button" value="remove" class="text-danger!" i18n>
+                        Remove
+                      </button>
                     }
-                    <hr uiMenuSeparator />
-                    <button uiMenuItem type="button" value="remove" class="text-danger!" i18n>
-                      Remove
-                    </button>
                   </ui-menu>
                 }
               </li>
@@ -392,11 +394,9 @@ export class SiteSettings {
   // buttons with it: focus goes to Add site, or to the form still open for another site. A form
   // open for the site removed goes with it.
   private async remove(site: Site): Promise<void> {
-    const next = site.headOffice ? this.sites().find((each) => each.id !== site.id) : undefined;
-    const text = $localize`Invoices to this address will then no longer count as addressed to your company.`;
     const confirmed = await this.dialogs.confirm({
       title: $localize`Remove ${site.name}:name:?`,
-      text: next ? `${text} ${$localize`${next.name}:name: becomes the head office.`}` : text,
+      text: $localize`Invoices to this address will then no longer count as addressed to your company.`,
       action: $localize`Remove`,
     });
     if (this.destroyRef.destroyed) {
@@ -406,18 +406,15 @@ export class SiteSettings {
     if (!confirmed) {
       return;
     }
-    if (!(await this.change(this.api.removeSite(site.id), site.id))) {
+    // Made the head office meanwhile, by someone else: it stays.
+    const kept = $localize`The head office stays: make another site the head office first.`;
+    if (!(await this.change(this.api.removeSite(site.id), site.id, kept))) {
       return;
     }
     if (this.draft()?.id === site.id) {
       this.draft.set(null);
     }
-    const headOffice = this.sites().find((each) => each.headOffice);
-    this.toast().say(
-      site.headOffice && headOffice
-        ? $localize`${site.name}:name: is removed. The head office is now ${headOffice.name}:headOffice:.`
-        : $localize`${site.name}:name: is removed.`,
-    );
+    this.toast().say($localize`${site.name}:name: is removed.`);
     this.focus(this.draft() ? '[data-field="site-name"]' : '#sites-add');
   }
 
@@ -430,7 +427,11 @@ export class SiteSettings {
   }
 
   /** Sends a change; true once the sites are as the server now holds them. */
-  private async change(request: Observable<Site[]>, site?: string): Promise<boolean> {
+  private async change(
+    request: Observable<Site[]>,
+    site?: string,
+    conflict = $localize`Your company has as many sites as rechnum keeps.`,
+  ): Promise<boolean> {
     if (this.busy()) {
       return false;
     }
@@ -448,7 +449,7 @@ export class SiteSettings {
       const { message, refused } = await saveFailure(error, this.organizations, {
         [HttpStatusCode.BadRequest]: $localize`This address was not accepted: a name, and a postcode of five digits or none.`,
         [HttpStatusCode.NotFound]: $localize`This site was removed meanwhile.`,
-        [HttpStatusCode.Conflict]: $localize`Your company has as many sites as rechnum keeps.`,
+        [HttpStatusCode.Conflict]: conflict,
       });
       if (this.destroyRef.destroyed) {
         return false;
@@ -464,6 +465,13 @@ export class SiteSettings {
         if (this.draft()?.id === site) {
           this.draft.set(null);
         }
+        await this.reload();
+      } else if (
+        failure.kind === 'rejected' &&
+        failure.status === HttpStatusCode.Conflict &&
+        site
+      ) {
+        // Made the head office meanwhile: the list shows which is it now, so the message can be followed.
         await this.reload();
       }
       this.focus('#sites-failure');

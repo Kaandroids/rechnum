@@ -1,6 +1,6 @@
 # 0064. What an organization gives when it is set up
 
-- Status: Accepted
+- Status: Accepted, what the settings keep amended by 0065
 - Date: 2026-11-30
 
 ## Context

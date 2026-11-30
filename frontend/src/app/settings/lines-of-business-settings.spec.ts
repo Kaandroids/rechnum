@@ -182,6 +182,39 @@ describe('LinesOfBusinessSettings', () => {
     expect(save(fixture).getAttribute('aria-disabled')).toBeNull();
   });
 
+  // At least one stays, as the setup requires one (#525): none is not sent, and said why.
+  it('keeps at least one line of business, saying why', async () => {
+    const { fixture, http } = await renderSettings();
+    await answerLoad(fixture, http);
+    await openSection(fixture, 'lines');
+
+    chip(fixture, 'WHOLESALE').click();
+    chip(fixture, 'ONLINE_RETAIL').click();
+    button(fixture, 'Remove Fahrradwerkstatt').click();
+    await settle(fixture);
+    save(fixture).click();
+    await settle(fixture);
+
+    http.expectNone({ url: LINES, method: 'PUT' });
+    expect(document.activeElement?.id).toBe('lines-none');
+    expect(document.activeElement?.textContent).toContain(
+      'Choose at least one line of business: rechnum proposes the accounts by it.',
+    );
+    // Said before Save too, where the count stands, not that none is fine.
+    expect(host(fixture).querySelector('[data-chosen]')?.textContent).toContain(
+      'Choose at least one line of business',
+    );
+
+    // One chosen again: the requirement is met and no longer said; none again is said only at Save.
+    chip(fixture, 'RETAIL').click();
+    await settle(fixture);
+    expect(host(fixture).querySelector('#lines-none')).toBeNull();
+    expect(host(fixture).querySelector('[data-chosen]')?.textContent?.trim()).toBe('1 chosen');
+    chip(fixture, 'RETAIL').click();
+    await settle(fixture);
+    expect(host(fixture).querySelector('#lines-none')).toBeNull();
+  });
+
   // At most as many as the server takes, said where the person adds.
   it('takes at most 30, and says so where one is added', async () => {
     const { fixture, http } = await renderSettings();

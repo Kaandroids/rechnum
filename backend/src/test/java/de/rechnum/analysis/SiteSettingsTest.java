@@ -107,33 +107,29 @@ class SiteSettingsTest {
                 .containsExactly("Lager Hamburg:->true", "Muster GmbH:true>-");
     }
 
-    // While any site is left, one is the head office: the oldest left takes the place of the one removed.
+    // The head office stays (#525): another site is made the head office first; other sites go.
     @Test
-    void removingTheHeadOfficeMakesTheOldestLeftIt() {
+    void theHeadOfficeStaysAndOtherSitesGo() {
         var berlin = id(add(owner, "Muster GmbH", "", "", ""), "Muster GmbH");
-        add(owner, "Lager Hamburg", "", "", "");
-        add(owner, "Büro München", "", "", "");
+        var hamburg = id(add(owner, "Lager Hamburg", "", "", ""), "Lager Hamburg");
 
+        // As the setup requires it (#525): another site is made the head office first.
         assertThat(mvc.delete()
                         .uri(SITES + "/" + berlin)
                         .with(owner.accessToken())
                         .exchange())
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(names(sites(viewer))).containsExactly("Muster GmbH", "Lager Hamburg");
+
+        assertThat(mvc.delete()
+                        .uri(SITES + "/" + hamburg)
+                        .with(owner.accessToken())
+                        .exchange())
                 .hasStatusOk();
-
-        var sites = sites(viewer);
-        assertThat(names(sites)).containsExactly("Lager Hamburg", "Büro München");
-        assertThat(sites.get(0).get("headOffice").asBoolean()).isTrue();
+        assertThat(names(sites(viewer))).containsExactly("Muster GmbH");
         assertThat(AuditTrail.actions(superuser, organization))
-                .contains("organization.site_removed", "organization.head_office_changed");
-
-        // The last one goes too: none is left, and none is the head office.
-        for (var site : sites) {
-            mvc.delete()
-                    .uri(SITES + "/" + site.get("id").asString())
-                    .with(owner.accessToken())
-                    .exchange();
-        }
-        assertThat(sites(viewer)).isEmpty();
+                .contains("organization.site_removed")
+                .doesNotContain("organization.head_office_changed");
     }
 
     @Test
@@ -211,12 +207,12 @@ class SiteSettingsTest {
         assertThat(names(sites(stranger))).containsExactly("Fremd GmbH");
     }
 
-    // One change at a time per organization: a removal waits for one under way, so two removals at once leave a
-    // head office, and each reads what the one before left.
+    // One change at a time per organization: a removal waits for one under way and reads what it left, so a site
+    // made the head office meanwhile stays (#525).
     @Test
     void aChangeWaitsForOneUnderWay() throws Exception {
-        var berlin = id(add(owner, "Muster GmbH", "", "", ""), "Muster GmbH");
-        add(owner, "Lager Hamburg", "", "", "");
+        add(owner, "Muster GmbH", "", "", "");
+        var hamburg = id(add(owner, "Lager Hamburg", "", "", ""), "Lager Hamburg");
         superuser.sql("begin").update();
         superuser
                 .sql("select pg_advisory_xact_lock(hashtextextended('sites:' || cast(? as text), 0))")
@@ -226,20 +222,25 @@ class SiteSettingsTest {
         var pool = Executors.newSingleThreadExecutor();
         try {
             var removal = pool.submit(() -> mvc.delete()
-                    .uri(SITES + "/" + berlin)
+                    .uri(SITES + "/" + hamburg)
                     .with(owner.accessToken())
                     .exchange());
             // Long enough for the removal to go through, were it not held.
             Thread.sleep(500);
             assertThat(removal.isDone()).isFalse();
+            // The change under way makes the site the head office, as another member's would.
+            superuser
+                    .sql("update organization_sites set head_office = (id = ?) where tenant_id = ?")
+                    .params(hamburg, organization)
+                    .update();
             superuser.sql("commit").update();
-            assertThat(removal.get(30, TimeUnit.SECONDS)).hasStatusOk();
+            assertThat(removal.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.CONFLICT);
         } finally {
             pool.shutdownNow();
         }
 
         var sites = sites(viewer);
-        assertThat(names(sites)).containsExactly("Lager Hamburg");
+        assertThat(names(sites)).containsExactly("Lager Hamburg", "Muster GmbH");
         assertThat(sites.get(0).get("headOffice").asBoolean()).isTrue();
     }
 
