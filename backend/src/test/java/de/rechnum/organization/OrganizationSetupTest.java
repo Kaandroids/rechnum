@@ -94,7 +94,10 @@ class OrganizationSetupTest {
             WHOLE.replace("MARKETING_AND_MEDIA", "SPACE_TRAVEL"),
             WHOLE.replace("\"mainLineOfBusiness\": 1", "\"mainLineOfBusiness\": 5"),
             WHOLE.replace("\"50667\"", "\"5066\""),
-            WHOLE.replace("\"Köln\"", "\" \"")
+            WHOLE.replace("\"Köln\"", "\" \""),
+            // A line that is none, and a main line of business with no lines to be one of.
+            "{\"name\": \"X GmbH\", \"linesOfBusiness\": [null]}",
+            "{\"name\": \"X GmbH\", \"mainLineOfBusiness\": 0}"
         }) {
             assertThat(create(user, refused)).hasStatus(HttpStatus.BAD_REQUEST);
         }
