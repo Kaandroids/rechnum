@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
   <file id="ngi18n" original="ng.template">
+    <unit id="1017107824687434249">
+      <segment>
+        <source>Please give the amount as a number, such as 1.234,56.</source>
+      </segment>
+    </unit>
     <unit id="1019280764224026121">
       <segment>
         <source><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="count"/> open</source>
@@ -232,6 +237,11 @@
     <unit id="7472203762529564057">
       <segment>
         <source>For our company</source>
+      </segment>
+    </unit>
+    <unit id="747818745125739696">
+      <segment>
+        <source>VAT rates</source>
       </segment>
     </unit>
     <unit id="1267812371790492080">
@@ -807,6 +817,11 @@
         <source>This invoice no longer exists, or its document is in the trash.</source>
       </segment>
     </unit>
+    <unit id="172976099294538570">
+      <segment>
+        <source>Remove VAT rate <ph id="0" equiv="number" disp="index + 1"/></source>
+      </segment>
+    </unit>
     <unit id="175191926882662585">
       <segment>
         <source>What the account is for</source>
@@ -1096,6 +1111,11 @@
     <unit id="1987974907371853924">
       <segment>
         <source>The chart in use cannot be deleted.</source>
+      </segment>
+    </unit>
+    <unit id="1999870591562538692">
+      <segment>
+        <source>Applies to every amount of this invoice.</source>
       </segment>
     </unit>
     <unit id="204331462017240645">
@@ -1837,6 +1857,11 @@
         <source>1 file is still being uploaded</source>
       </segment>
     </unit>
+    <unit id="2875514866050143589">
+      <segment>
+        <source>US dollar</source>
+      </segment>
+    </unit>
     <unit id="2876396081518939159">
       <segment>
         <source>Take as an invoice?</source>
@@ -2172,6 +2197,11 @@
         <source>The cash discount runs past the due date.</source>
       </segment>
     </unit>
+    <unit id="3388023021556445263">
+      <segment>
+        <source>Swedish krona</source>
+      </segment>
+    </unit>
     <unit id="3389831603997020535">
       <segment>
         <source>Make <ph id="0" equiv="name" disp="name"/> an owner?</source>
@@ -2190,6 +2220,11 @@
     <unit id="7982607155521959690">
       <segment>
         <source>select</source>
+      </segment>
+    </unit>
+    <unit id="7991714423907684073">
+      <segment>
+        <source>Totals</source>
       </segment>
     </unit>
     <unit id="799485662157076328">
@@ -2475,6 +2510,11 @@
     <unit id="3635911763761911241">
       <segment>
         <source><ph id="0" equiv="name" disp="site.name"/> is now the head office.</source>
+      </segment>
+    </unit>
+    <unit id="3642393411693078127">
+      <segment>
+        <source>Norwegian krone</source>
       </segment>
     </unit>
     <unit id="364689994383558974">
@@ -3229,6 +3269,11 @@
         <source>Add the head office</source>
       </segment>
     </unit>
+    <unit id="4634876238023921854">
+      <segment>
+        <source>Danish krone</source>
+      </segment>
+    </unit>
     <unit id="4634911419922335734">
       <segment>
         <source>This day does not exist. Please check the day and the month.</source>
@@ -3406,6 +3451,15 @@
         <source>Field</source>
       </segment>
     </unit>
+    <unit id="4825112360360264689">
+      <notes>
+        <note category="description">Part of a VAT rate in the amounts form</note>
+        <note category="meaning">VAT rate group</note>
+      </notes>
+      <segment>
+        <source>VAT</source>
+      </segment>
+    </unit>
     <unit id="4829835130333386466">
       <segment>
         <source>Cannot be analysed: the file is protected by a password.</source>
@@ -3555,6 +3609,11 @@
         <source>Not uploaded: many documents were uploaded in a short time. Please try again in <ph id="0" equiv="minutes" disp="upload.retryAfterMinutes"/> minutes.</source>
       </segment>
     </unit>
+    <unit id="4944789211231619159">
+      <segment>
+        <source>Net amount</source>
+      </segment>
+    </unit>
     <unit id="495011974381627717">
       <segment>
         <source>Use at most 128 characters.</source>
@@ -3563,6 +3622,11 @@
     <unit id="4951833237069297268">
       <segment>
         <source>A BIC is not built like this.</source>
+      </segment>
+    </unit>
+    <unit id="495385938824367104">
+      <segment>
+        <source>Pound sterling</source>
       </segment>
     </unit>
     <unit id="4956920431109127769">
@@ -3601,6 +3665,11 @@
     <unit id="501095788452683014">
       <segment>
         <source>Creating …</source>
+      </segment>
+    </unit>
+    <unit id="5012937155771620391">
+      <segment>
+        <source>Hungarian forint</source>
       </segment>
     </unit>
     <unit id="5016419499983434110">
@@ -4024,6 +4093,11 @@
         <source>Remove <ph id="0" equiv="line" disp="own"/></source>
       </segment>
     </unit>
+    <unit id="5482645657151041255">
+      <segment>
+        <source>Swiss franc</source>
+      </segment>
+    </unit>
     <unit id="5495986996692194124">
       <segment>
         <source>sender in <ph id="0" equiv="country" disp="country"/>, in the EU</source>
@@ -4131,6 +4205,15 @@
     <unit id="4088802997354529592">
       <segment>
         <source>Full screen</source>
+      </segment>
+    </unit>
+    <unit id="4092103531867913121">
+      <notes>
+        <note category="description">Part of a VAT rate in the amounts form</note>
+        <note category="meaning">VAT rate group</note>
+      </notes>
+      <segment>
+        <source>VAT rate</source>
       </segment>
     </unit>
     <unit id="409279814708625632">
@@ -4782,6 +4865,11 @@
         <source>Existing file</source>
       </segment>
     </unit>
+    <unit id="63468611620311879">
+      <segment>
+        <source>On the document: <ph id="0" equiv="printed" disp="field.printed"/></source>
+      </segment>
+    </unit>
     <unit id="6352046175155283150">
       <notes>
         <note category="meaning">threshold field</note>
@@ -4926,6 +5014,11 @@
         <source>Try again</source>
       </segment>
     </unit>
+    <unit id="6656323162341580145">
+      <segment>
+        <source>Polish złoty</source>
+      </segment>
+    </unit>
     <unit id="6660925946511264619">
       <segment>
         <source>Delete</source>
@@ -4949,6 +5042,11 @@
     <unit id="6701669110166149884">
       <segment>
         <source>Status of the invoice: <ph id="0" equiv="before" disp="statusText(String(before[&apos;status&apos;]))"/> → <ph id="1" equiv="after" disp="statusText(after[&apos;status&apos;])"/></source>
+      </segment>
+    </unit>
+    <unit id="670306603197742625">
+      <segment>
+        <source>Czech koruna</source>
       </segment>
     </unit>
     <unit id="6704791554179160879">
@@ -5389,6 +5487,11 @@
         <source><ph id="0" equiv="kind" disp="kind"/> <ph id="1" equiv="number" disp="number"/> of <ph id="2" equiv="date" disp="date"/></source>
       </segment>
     </unit>
+    <unit id="7092531202982237346">
+      <segment>
+        <source>+ Add a VAT rate</source>
+      </segment>
+    </unit>
     <unit id="7100953725264790651">
       <segment>
         <source>Search documents</source>
@@ -5412,6 +5515,11 @@
     <unit id="5189454079972224076">
       <segment>
         <source>What is it?</source>
+      </segment>
+    </unit>
+    <unit id="7132843245097360731">
+      <segment>
+        <source>VAT rate <ph id="0" equiv="number" disp="index + 1"/></source>
       </segment>
     </unit>
     <unit id="7134401849199621198">
@@ -5728,9 +5836,6 @@
       </segment>
     </unit>
     <unit id="7540362555229643348">
-      <notes>
-        <note category="description">currency filter</note>
-      </notes>
       <segment>
         <source>Euro</source>
       </segment>

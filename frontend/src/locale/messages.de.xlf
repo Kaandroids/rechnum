@@ -1,5 +1,11 @@
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en" trgLang="de">
   <file id="ngi18n" original="ng.template">
+    <unit id="1017107824687434249">
+      <segment state="translated">
+        <source>Please give the amount as a number, such as 1.234,56.</source>
+        <target>Bitte geben Sie den Betrag als Zahl an, etwa 1.234,56.</target>
+      </segment>
+    </unit>
     <unit id="1019280764224026121">
       <segment state="translated">
         <source><ph id="0" equiv="label" disp="item.label"/>, <ph id="1" equiv="count" disp="count"/> open</source>
@@ -275,6 +281,12 @@
       <segment state="translated">
         <source>For our company</source>
         <target>Für unser Unternehmen</target>
+      </segment>
+    </unit>
+    <unit id="747818745125739696">
+      <segment state="translated">
+        <source>VAT rates</source>
+        <target>Steuersätze</target>
       </segment>
     </unit>
     <unit id="1267812371790492080">
@@ -959,6 +971,12 @@
         <target>Diese Rechnung gibt es nicht mehr, oder ihr Beleg liegt im Papierkorb.</target>
       </segment>
     </unit>
+    <unit id="172976099294538570">
+      <segment state="translated">
+        <source>Remove VAT rate <ph id="0" equiv="number" disp="index + 1"/></source>
+        <target>Steuersatz <ph id="0" equiv="number" disp="index + 1"/> entfernen</target>
+      </segment>
+    </unit>
     <unit id="175191926882662585">
       <segment state="translated">
         <source>What the account is for</source>
@@ -1302,6 +1320,12 @@
       <segment state="translated">
         <source>The chart in use cannot be deleted.</source>
         <target>Der verwendete Kontenrahmen kann nicht gelöscht werden.</target>
+      </segment>
+    </unit>
+    <unit id="1999870591562538692">
+      <segment state="translated">
+        <source>Applies to every amount of this invoice.</source>
+        <target>Gilt für alle Beträge dieser Rechnung.</target>
       </segment>
     </unit>
     <unit id="204331462017240645">
@@ -2184,6 +2208,12 @@
         <target>Noch 1 Datei wird hochgeladen</target>
       </segment>
     </unit>
+    <unit id="2875514866050143589">
+      <segment state="translated">
+        <source>US dollar</source>
+        <target>US-Dollar</target>
+      </segment>
+    </unit>
     <unit id="2876396081518939159">
       <segment state="translated">
         <source>Take as an invoice?</source>
@@ -2583,6 +2613,12 @@
         <target>Das Skonto läuft über die Fälligkeit hinaus.</target>
       </segment>
     </unit>
+    <unit id="3388023021556445263">
+      <segment state="translated">
+        <source>Swedish krona</source>
+        <target>Schwedische Krone</target>
+      </segment>
+    </unit>
     <unit id="3389831603997020535">
       <segment state="translated">
         <source>Make <ph id="0" equiv="name" disp="name"/> an owner?</source>
@@ -2605,6 +2641,12 @@
       <segment state="translated">
         <source>select</source>
         <target>wählen</target>
+      </segment>
+    </unit>
+    <unit id="7991714423907684073">
+      <segment state="translated">
+        <source>Totals</source>
+        <target>Summen</target>
       </segment>
     </unit>
     <unit id="799485662157076328">
@@ -2944,6 +2986,12 @@
       <segment state="translated">
         <source><ph id="0" equiv="name" disp="site.name"/> is now the head office.</source>
         <target><ph id="0" equiv="name" disp="site.name"/> ist jetzt der Hauptsitz.</target>
+      </segment>
+    </unit>
+    <unit id="3642393411693078127">
+      <segment state="translated">
+        <source>Norwegian krone</source>
+        <target>Norwegische Krone</target>
       </segment>
     </unit>
     <unit id="364689994383558974">
@@ -3841,6 +3889,12 @@
         <target>Hauptsitz hinzufügen</target>
       </segment>
     </unit>
+    <unit id="4634876238023921854">
+      <segment state="translated">
+        <source>Danish krone</source>
+        <target>Dänische Krone</target>
+      </segment>
+    </unit>
     <unit id="4634911419922335734">
       <segment state="translated">
         <source>This day does not exist. Please check the day and the month.</source>
@@ -4051,6 +4105,16 @@
         <target>Feld</target>
       </segment>
     </unit>
+    <unit id="4825112360360264689">
+      <notes>
+        <note category="description">Part of a VAT rate in the amounts form</note>
+        <note category="meaning">VAT rate group</note>
+      </notes>
+      <segment state="translated">
+        <source>VAT</source>
+        <target>USt</target>
+      </segment>
+    </unit>
     <unit id="4829835130333386466">
       <segment state="translated">
         <source>Cannot be analysed: the file is protected by a password.</source>
@@ -4228,6 +4292,12 @@
         <target>Nicht hochgeladen: in kurzer Zeit wurden viele Belege hochgeladen. Bitte versuchen Sie es in <ph id="0" equiv="minutes" disp="upload.retryAfterMinutes"/> Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="4944789211231619159">
+      <segment state="translated">
+        <source>Net amount</source>
+        <target>Nettobetrag</target>
+      </segment>
+    </unit>
     <unit id="495011974381627717">
       <segment state="translated">
         <source>Use at most 128 characters.</source>
@@ -4238,6 +4308,12 @@
       <segment state="translated">
         <source>A BIC is not built like this.</source>
         <target>Eine BIC ist nicht so aufgebaut.</target>
+      </segment>
+    </unit>
+    <unit id="495385938824367104">
+      <segment state="translated">
+        <source>Pound sterling</source>
+        <target>Pfund Sterling</target>
       </segment>
     </unit>
     <unit id="4956920431109127769">
@@ -4283,6 +4359,12 @@
       <segment state="translated">
         <source>Creating …</source>
         <target>Wird angelegt …</target>
+      </segment>
+    </unit>
+    <unit id="5012937155771620391">
+      <segment state="translated">
+        <source>Hungarian forint</source>
+        <target>Ungarischer Forint</target>
       </segment>
     </unit>
     <unit id="5016419499983434110">
@@ -4787,6 +4869,12 @@
         <target><ph id="0" equiv="line" disp="own"/> entfernen</target>
       </segment>
     </unit>
+    <unit id="5482645657151041255">
+      <segment state="translated">
+        <source>Swiss franc</source>
+        <target>Schweizer Franken</target>
+      </segment>
+    </unit>
     <unit id="5495986996692194124">
       <segment state="translated">
         <source>sender in <ph id="0" equiv="country" disp="country"/>, in the EU</source>
@@ -4914,6 +5002,16 @@
       <segment state="translated">
         <source>Full screen</source>
         <target>Vollbild</target>
+      </segment>
+    </unit>
+    <unit id="4092103531867913121">
+      <notes>
+        <note category="description">Part of a VAT rate in the amounts form</note>
+        <note category="meaning">VAT rate group</note>
+      </notes>
+      <segment state="translated">
+        <source>VAT rate</source>
+        <target>Steuersatz</target>
       </segment>
     </unit>
     <unit id="409279814708625632">
@@ -5686,6 +5784,12 @@
         <target>Vorhandene Datei</target>
       </segment>
     </unit>
+    <unit id="63468611620311879">
+      <segment state="translated">
+        <source>On the document: <ph id="0" equiv="printed" disp="field.printed"/></source>
+        <target>Auf dem Beleg: <ph id="0" equiv="printed" disp="field.printed"/></target>
+      </segment>
+    </unit>
     <unit id="6352046175155283150">
       <notes>
         <note category="meaning">threshold field</note>
@@ -5857,6 +5961,12 @@
         <target>Erneut versuchen</target>
       </segment>
     </unit>
+    <unit id="6656323162341580145">
+      <segment state="translated">
+        <source>Polish złoty</source>
+        <target>Złoty</target>
+      </segment>
+    </unit>
     <unit id="6660925946511264619">
       <segment state="translated">
         <source>Delete</source>
@@ -5885,6 +5995,12 @@
       <segment state="translated">
         <source>Status of the invoice: <ph id="0" equiv="before" disp="statusText(String(before[&apos;status&apos;]))"/> → <ph id="1" equiv="after" disp="statusText(after[&apos;status&apos;])"/></source>
         <target>Status der Rechnung: <ph id="0" equiv="before" disp="statusText(String(before[&apos;status&apos;]))"/> → <ph id="1" equiv="after" disp="statusText(after[&apos;status&apos;])"/></target>
+      </segment>
+    </unit>
+    <unit id="670306603197742625">
+      <segment state="translated">
+        <source>Czech koruna</source>
+        <target>Tschechische Krone</target>
       </segment>
     </unit>
     <unit id="6704791554179160879">
@@ -6409,6 +6525,12 @@
         <target><ph id="0" equiv="kind" disp="kind"/> <ph id="1" equiv="number" disp="number"/> vom <ph id="2" equiv="date" disp="date"/></target>
       </segment>
     </unit>
+    <unit id="7092531202982237346">
+      <segment state="translated">
+        <source>+ Add a VAT rate</source>
+        <target>+ Steuersatz hinzufügen</target>
+      </segment>
+    </unit>
     <unit id="7100953725264790651">
       <segment state="translated">
         <source>Search documents</source>
@@ -6437,6 +6559,12 @@
       <segment state="translated">
         <source>What is it?</source>
         <target>Was ist das?</target>
+      </segment>
+    </unit>
+    <unit id="7132843245097360731">
+      <segment state="translated">
+        <source>VAT rate <ph id="0" equiv="number" disp="index + 1"/></source>
+        <target>Steuersatz <ph id="0" equiv="number" disp="index + 1"/></target>
       </segment>
     </unit>
     <unit id="7134401849199621198">
@@ -6812,9 +6940,6 @@
       </segment>
     </unit>
     <unit id="7540362555229643348">
-      <notes>
-        <note category="description">currency filter</note>
-      </notes>
       <segment state="translated">
         <source>Euro</source>
         <target>Euro</target>
