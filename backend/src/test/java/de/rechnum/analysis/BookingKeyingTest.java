@@ -72,12 +72,21 @@ class BookingKeyingTest {
         }
         assertThat(BookingKeying.key(smallBusiness(incoming(null, null)), chosen("4930", false), Map.of("rate", "19")))
                 .isEqualTo(keyed(null, "KEY_TAX_CASE_UNCLEAR"));
-        // Its sales, on a self-billing credit note, are keyed as any.
+        assertThat(BookingKeying.key(
+                        smallBusiness(incoming("UNCLEAR", null)), chosen("4930", false), Map.of("rate", "19")))
+                .isEqualTo(keyed(null, "KEY_TAX_CASE_UNCLEAR"));
+        // Its sales, on a self-billing credit note, charge no VAT either: no key, and an automatic revenue account
+        // would compute output tax.
+        assertThat(BookingKeying.key(
+                        smallBusiness(taken(InvoiceTaking.OUTGOING, "SMALL_BUSINESS", "SENDER_IN_GERMANY")),
+                        chosen("8195", false),
+                        Map.of()))
+                .isEqualTo(keyed(null));
         assertThat(BookingKeying.key(
                         smallBusiness(taken(InvoiceTaking.OUTGOING, "REGULAR", "SENDER_IN_GERMANY")),
-                        chosen("8400", false),
+                        chosen("8400", true),
                         Map.of("rate", "19")))
-                .isEqualTo(keyed("101"));
+                .isEqualTo(keyed(null, "KEY_SMALL_BUSINESS"));
     }
 
     // An automatic account computes its tax itself; a position without an account has nothing to key.

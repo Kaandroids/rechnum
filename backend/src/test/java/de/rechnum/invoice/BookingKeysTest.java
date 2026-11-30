@@ -61,17 +61,28 @@ class BookingKeysTest {
                 .containsExactly("KEY_AUTOMATIC_WITHOUT_INPUT_TAX");
     }
 
-    // A small business deducts no input tax (§ 19 UStG, #519): booked gross, an automatic account or a key of input tax
-    // would claim some. A credit note is its sale, judged as before; the key of a reverse charge is the person's.
+    // A small business charges no VAT and deducts no input tax (§ 19 UStG, ADR 0066): its purchases and sales take no
+    // key and no automatic account; the tax of a reverse charge it owes without deducting it, which no key says alone,
+    // so it stays a person's to settle whatever key it has. An unclear tax case is judged as any.
     @Test
     void aSmallBusinessTakesNoKeyOfInputTax() {
         assertThat(BookingKeys.doubts(AT_19, 0, "REGULAR", true, false, null)).isEmpty();
         assertThat(BookingKeys.doubts(AT_19, 0, "REGULAR", true, false, "401")).containsExactly("KEY_SMALL_BUSINESS");
         assertThat(BookingKeys.doubts(AT_19, 0, "REGULAR", true, true, null)).containsExactly("KEY_SMALL_BUSINESS");
-        assertThat(BookingKeys.doubts(AT_19, 0, "REVERSE_CHARGE", true, false, "501"))
+        assertThat(BookingKeys.doubts(AT_19, 0, "REVERSE_CHARGE", true, false, "506"))
+                .containsExactly("KEY_SMALL_BUSINESS");
+        assertThat(BookingKeys.doubts(AT_19, 0, "REVERSE_CHARGE", true, false, null))
+                .containsExactly("KEY_SMALL_BUSINESS");
+        assertThat(BookingKeys.doubts(AT_19, 0, "INTRA_COMMUNITY_ACQUISITION", true, false, "701"))
+                .containsExactly("KEY_SMALL_BUSINESS");
+        assertThat(BookingKeys.doubts(AT_19, 0, "SMALL_BUSINESS", true, false, null))
                 .isEmpty();
         var credit = Map.of("document.kind", "GUTSCHRIFT", "positions[0].rate", "19");
-        assertThat(BookingKeys.doubts(credit, 0, "REGULAR", true, false, "101")).isEmpty();
+        assertThat(BookingKeys.doubts(credit, 0, "REGULAR", true, false, null)).isEmpty();
+        assertThat(BookingKeys.doubts(credit, 0, "REGULAR", true, false, "101")).containsExactly("KEY_SMALL_BUSINESS");
+        assertThat(BookingKeys.doubts(credit, 0, "SMALL_BUSINESS", true, false, null))
+                .isEmpty();
+        assertThat(BookingKeys.doubts(AT_19, 0, null, true, false, "401")).isEmpty();
     }
 
     // As the assignment takes the invoice: its only rate for a position that prints none, its kind for the direction.
