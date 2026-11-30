@@ -2562,10 +2562,12 @@ components:
           - object
           - "null"
           $ref: "#/components/schemas/HeadOffice"
+          description: "Required: left out, the request is refused"
         linesOfBusiness:
           type:
           - array
           - "null"
+          description: "At least one: none, the request is refused"
           items:
             $ref: "#/components/schemas/LineOfBusiness"
           maxItems: 30

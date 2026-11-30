@@ -71,10 +71,10 @@ class OrganizationController {
     }
 
     /**
-     * A new organization. The parts beside the name are optional until the setup page sends them (#516); then the head
-     * office and a line of business are required (ADR 0064).
+     * A new organization with its head office and at least one line of business (ADR 0064). The spec keeps both
+     * optional, as they were before the setup page sent them (#516), so no client breaks (ADR 0002); a request without
+     * them is refused.
      */
-    // TODO(#516): require the head office and at least one line of business once the setup page sends them.
     record CreateOrganizationRequest(
             @NotBlank @Size(max = 200) String name,
 
@@ -84,10 +84,18 @@ class OrganizationController {
             @Nullable
             OrganizationType type,
 
-            @Schema(types = {"object", "null"}) @Valid @Nullable
+            @Schema(
+                    types = {"object", "null"},
+                    description = "Required: left out, the request is refused")
+            @Valid
+            @Nullable
             HeadOffice headOffice,
 
-            @Schema(types = {"array", "null"}) @Size(max = 30) @Nullable
+            @Schema(
+                    types = {"array", "null"},
+                    description = "At least one: none, the request is refused")
+            @Size(max = 30)
+            @Nullable
             List<@NotNull @Valid LineOfBusiness> linesOfBusiness,
 
             @Schema(

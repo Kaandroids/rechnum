@@ -41,6 +41,12 @@ class OrganizationService {
         if (type != OrganizationType.COMPANY) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only companies can be set up for now");
         }
+        // The analysis tells an invoice to the organization by its head office, and proposes accounts by its lines of
+        // business (ADR 0064): neither may be missing, as the settings keep both (ADR 0065).
+        if (given.headOffice() == null || given.linesOfBusiness().isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "The head office and at least one line of business are required");
+        }
         // Saving assigns the id without writing yet; both rows are written in the new organization.
         var organization = organizations.save(new Organization(name.strip(), type));
         return rowLevelSecurity.inTenant(organization.getId(), () -> {
