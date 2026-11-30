@@ -83,6 +83,7 @@ class AccountChoices {
                         on conflict (invoice_id, place) do update set
                             account = excluded.account, booking_key = excluded.booking_key, doubts = excluded.doubts,
                             automatic = excluded.automatic, chosen_by = excluded.chosen_by, chosen_at = now(),
+                            current = true,
                             confidence = case when invoice_position_accounts.position_hash = excluded.position_hash
                                 then invoice_position_accounts.confidence else 0 end,
                             reason = case when invoice_position_accounts.position_hash = excluded.position_hash

@@ -115,7 +115,7 @@ public class PositionAccounts {
                                 minimum_threshold = excluded.minimum_threshold, run_id = excluded.run_id,
                                 description = excluded.description, description_hash = excluded.description_hash,
                                 candidates = excluded.candidates,
-                                automatic = excluded.automatic, chosen_by = null, chosen_at = now()
+                                automatic = excluded.automatic, chosen_by = null, chosen_at = now(), current = true
                             where invoice_position_accounts.chosen_by is null
                                 or invoice_position_accounts.position_hash <> excluded.position_hash""")
                     .params(
@@ -200,6 +200,30 @@ public class PositionAccounts {
                 .stream()
                 .filter(account -> account != null)
                 .toList();
+    }
+
+    /**
+     * Keeps whether each account still belongs to its position as the invoice now has it, so the list reads in SQL what
+     * {@link #of} computes (#491). In the caller's transaction and organization, after the invoice's values are
+     * written.
+     */
+    void markCurrent(UUID invoiceId) {
+        var standing = Invoices.positions(values(invoiceId));
+        jdbc
+                .sql("select place, position_hash, current from invoice_position_accounts where invoice_id = ?")
+                .param(invoiceId)
+                .query((row, number) -> {
+                    var now = standing.get(row.getInt("place"));
+                    var current = now != null && hash(now).equals(row.getString("position_hash"));
+                    return current == row.getBoolean("current") ? null : Map.entry(row.getInt("place"), current);
+                })
+                .list()
+                .stream()
+                .filter(changed -> changed != null)
+                .forEach(changed -> jdbc.sql(
+                                "update invoice_position_accounts set current = ? where invoice_id = ? and place = ?")
+                        .params(changed.getValue(), invoiceId, changed.getKey())
+                        .update());
     }
 
     /**
