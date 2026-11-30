@@ -339,7 +339,7 @@
     </unit>
     <unit id="1356741160344441404">
       <segment>
-        <source><ph id="0" equiv="count" disp="open"/> positions need your check before the invoice can be checked.</source>
+        <source><ph id="0" equiv="count" disp="hold.open"/> positions need your check before the invoice can be checked.</source>
       </segment>
     </unit>
     <unit id="1360476294497598848">
@@ -1787,6 +1787,11 @@
         <source>The position is removed.</source>
       </segment>
     </unit>
+    <unit id="28506226703318817">
+      <segment>
+        <source>{VAR_PLURAL, plural, =1 {1 doubt} other {<ph id="0" equiv="INTERPOLATION"/> doubts}}</source>
+      </segment>
+    </unit>
     <unit id="285198010548733509">
       <segment>
         <source>Yes, the VAT is in the account</source>
@@ -1923,6 +1928,11 @@
     <unit id="3076687427621376223">
       <segment>
         <source>Organization</source>
+      </segment>
+    </unit>
+    <unit id="3083995429061728338">
+      <segment>
+        <source>Analyse anyway?</source>
       </segment>
     </unit>
     <unit id="3084006318376926852">
@@ -2852,6 +2862,11 @@
         <source>Unit price net</source>
       </segment>
     </unit>
+    <unit id="5933596736490270278">
+      <segment>
+        <source>Check the accounts</source>
+      </segment>
+    </unit>
     <unit id="594858713261754300">
       <segment>
         <source>Cash discount</source>
@@ -3029,11 +3044,6 @@
     <unit id="4437192881082642318">
       <segment>
         <source>In the inbox, but possibly a duplicate: the same file was uploaded before.</source>
-      </segment>
-    </unit>
-    <unit id="4446305273348503402">
-      <segment>
-        <source>Notes do not hold the invoice back.</source>
       </segment>
     </unit>
     <unit id="4447710294047022445">
@@ -3303,11 +3313,6 @@
       </notes>
       <segment>
         <source>Documents</source>
-      </segment>
-    </unit>
-    <unit id="4737005203054779420">
-      <segment>
-        <source>Continue anyway</source>
       </segment>
     </unit>
     <unit id="4745120477007109345">
@@ -4143,6 +4148,11 @@
         <source>account <ph id="0" equiv="account" disp="text(is[&apos;account&apos;])"/> unchanged</source>
       </segment>
     </unit>
+    <unit id="4120799215476265993">
+      <segment>
+        <source>Analyse anyway</source>
+      </segment>
+    </unit>
     <unit id="4145496584631696119">
       <segment>
         <source>Role</source>
@@ -4567,6 +4577,11 @@
         <source>No line of business given yet.</source>
       </segment>
     </unit>
+    <unit id="6633205483384979894">
+      <segment>
+        <source>Analyse anyway</source>
+      </segment>
+    </unit>
     <unit id="6174386068772253173">
       <segment>
         <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts.</source>
@@ -4813,6 +4828,11 @@
     <unit id="6418846808137145130">
       <segment>
         <source>Loading the document…</source>
+      </segment>
+    </unit>
+    <unit id="6423210280939340786">
+      <segment>
+        <source>Ready</source>
       </segment>
     </unit>
     <unit id="6423278459497515329">
@@ -6020,6 +6040,11 @@
         <source>Look after clients and check their invoices. Not available yet.</source>
       </segment>
     </unit>
+    <unit id="785535074351676662">
+      <segment>
+        <source>Check the account</source>
+      </segment>
+    </unit>
     <unit id="7856474157053927633">
       <segment>
         <source>Please check this value.</source>
@@ -6232,6 +6257,11 @@
     <unit id="3917190407918493911">
       <segment>
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
+      </segment>
+    </unit>
+    <unit id="3921142585103107696">
+      <segment>
+        <source>Accounts in progress</source>
       </segment>
     </unit>
     <unit id="3947097792318169684">
@@ -7194,11 +7224,6 @@
     <unit id="5345463057321864824">
       <segment>
         <source>Your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">company.</pc></source>
-      </segment>
-    </unit>
-    <unit id="7397372062650349332">
-      <segment>
-        <source>Continue anyway?</source>
       </segment>
     </unit>
     <unit id="9007256541292982583">

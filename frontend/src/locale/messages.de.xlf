@@ -402,8 +402,8 @@
     </unit>
     <unit id="1356741160344441404">
       <segment state="translated">
-        <source><ph id="0" equiv="count" disp="open"/> positions need your check before the invoice can be checked.</source>
-        <target><ph id="0" equiv="count" disp="open"/> Positionen brauchen Ihre Prüfung, bevor die Rechnung geprüft werden kann.</target>
+        <source><ph id="0" equiv="count" disp="hold.open"/> positions need your check before the invoice can be checked.</source>
+        <target><ph id="0" equiv="count" disp="hold.open"/> Positionen brauchen Ihre Prüfung, bevor die Rechnung geprüft werden kann.</target>
       </segment>
     </unit>
     <unit id="1360476294497598848">
@@ -2124,6 +2124,12 @@
         <target>Die Position ist entfernt.</target>
       </segment>
     </unit>
+    <unit id="28506226703318817">
+      <segment state="translated">
+        <source>{VAR_PLURAL, plural, =1 {1 doubt} other {<ph id="0" equiv="INTERPOLATION"/> doubts}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 Zweifel} other {<ph id="0" equiv="INTERPOLATION"/> Zweifel}}</target>
+      </segment>
+    </unit>
     <unit id="285198010548733509">
       <segment state="translated">
         <source>Yes, the VAT is in the account</source>
@@ -2287,6 +2293,12 @@
       <segment state="translated">
         <source>Organization</source>
         <target>Organisation</target>
+      </segment>
+    </unit>
+    <unit id="3083995429061728338">
+      <segment state="translated">
+        <source>Analyse anyway?</source>
+        <target>Trotzdem analysieren?</target>
       </segment>
     </unit>
     <unit id="3084006318376926852">
@@ -3391,6 +3403,12 @@
         <target>Einzelpreis netto</target>
       </segment>
     </unit>
+    <unit id="5933596736490270278">
+      <segment state="translated">
+        <source>Check the accounts</source>
+        <target>Konten prüfen</target>
+      </segment>
+    </unit>
     <unit id="594858713261754300">
       <segment state="translated">
         <source>Cash discount</source>
@@ -3602,12 +3620,6 @@
       <segment state="translated">
         <source>In the inbox, but possibly a duplicate: the same file was uploaded before.</source>
         <target>Im Eingang, aber vielleicht doppelt: dieselbe Datei wurde schon hochgeladen.</target>
-      </segment>
-    </unit>
-    <unit id="4446305273348503402">
-      <segment state="translated">
-        <source>Notes do not hold the invoice back.</source>
-        <target>Hinweise halten die Rechnung nicht auf.</target>
       </segment>
     </unit>
     <unit id="4447710294047022445">
@@ -3929,12 +3941,6 @@
       <segment state="translated">
         <source>Documents</source>
         <target>Belege</target>
-      </segment>
-    </unit>
-    <unit id="4737005203054779420">
-      <segment state="translated">
-        <source>Continue anyway</source>
-        <target>Trotzdem fortsetzen</target>
       </segment>
     </unit>
     <unit id="4745120477007109345">
@@ -4928,6 +4934,12 @@
         <target>Konto <ph id="0" equiv="account" disp="text(is[&apos;account&apos;])"/> unverändert</target>
       </segment>
     </unit>
+    <unit id="4120799215476265993">
+      <segment state="translated">
+        <source>Analyse anyway</source>
+        <target>Trotzdem analysieren</target>
+      </segment>
+    </unit>
     <unit id="4145496584631696119">
       <segment state="translated">
         <source>Role</source>
@@ -5431,6 +5443,12 @@
         <target>Noch keine Branche angegeben.</target>
       </segment>
     </unit>
+    <unit id="6633205483384979894">
+      <segment state="translated">
+        <source>Analyse anyway</source>
+        <target>Trotzdem analysieren</target>
+      </segment>
+    </unit>
     <unit id="6174386068772253173">
       <segment state="translated">
         <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts.</source>
@@ -5723,6 +5741,12 @@
       <segment state="translated">
         <source>Loading the document…</source>
         <target>Beleg wird geladen …</target>
+      </segment>
+    </unit>
+    <unit id="6423210280939340786">
+      <segment state="translated">
+        <source>Ready</source>
+        <target>Bereit</target>
       </segment>
     </unit>
     <unit id="6423278459497515329">
@@ -7159,6 +7183,12 @@
         <target>Mandanten betreuen und ihre Rechnungen prüfen. Noch nicht verfügbar.</target>
       </segment>
     </unit>
+    <unit id="785535074351676662">
+      <segment state="translated">
+        <source>Check the account</source>
+        <target>Konto prüfen</target>
+      </segment>
+    </unit>
     <unit id="7856474157053927633">
       <segment state="translated">
         <source>Please check this value.</source>
@@ -7412,6 +7442,12 @@
       <segment state="translated">
         <source>Who works in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> and with which role.</source>
         <target>Wer in <ph id="0" equiv="INTERPOLATION" disp="{{ organizations.current()?.name }}"/> mitarbeitet und mit welcher Rolle.</target>
+      </segment>
+    </unit>
+    <unit id="3921142585103107696">
+      <segment state="translated">
+        <source>Accounts in progress</source>
+        <target>Konten in Arbeit</target>
       </segment>
     </unit>
     <unit id="3947097792318169684">
@@ -8553,12 +8589,6 @@
       <segment state="translated">
         <source>Your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">company.</pc></source>
         <target>Ihr <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Unternehmen.</pc></target>
-      </segment>
-    </unit>
-    <unit id="7397372062650349332">
-      <segment state="translated">
-        <source>Continue anyway?</source>
-        <target>Trotzdem fortsetzen?</target>
       </segment>
     </unit>
     <unit id="9007256541292982583">

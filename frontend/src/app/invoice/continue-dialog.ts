@@ -40,7 +40,7 @@ export interface ContinueDialogData {
           class="min-w-0 flex-1 font-display text-xl font-extrabold wrap-anywhere"
           i18n
         >
-          Continue anyway?
+          Analyse anyway?
         </h2>
         <button
           uiButton="icon"
@@ -132,7 +132,7 @@ export interface ContinueDialogData {
           [attr.aria-disabled]="!compared() || sending() || null"
           i18n
         >
-          Continue anyway
+          Analyse anyway
         </button>
       </div>
     </form>
