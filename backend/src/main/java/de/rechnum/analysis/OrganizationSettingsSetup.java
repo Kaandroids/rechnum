@@ -1,7 +1,6 @@
 package de.rechnum.analysis;
 
 import de.rechnum.organization.OrganizationSetUp;
-import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
@@ -29,7 +28,8 @@ class OrganizationSettingsSetup {
     @EventListener
     void setUp(OrganizationSetUp setup) {
         var by = new SettingChanges.By(setup.organizationId(), setup.role(), setup.ownerId());
-        var headOffice = setup.headOffice();
+        var given = setup.given();
+        var headOffice = given.headOffice();
         if (headOffice != null) {
             // Named as the organization when set up, a value of its own afterwards (ADR 0064).
             sites.add(
@@ -37,27 +37,24 @@ class OrganizationSettingsSetup {
                             setup.name(), headOffice.street(), headOffice.postcode(), headOffice.city()),
                     by);
         }
-        if (!setup.linesOfBusiness().isEmpty()) {
-            linesOfBusiness.change(
-                    setup.linesOfBusiness().stream()
-                            .map(line -> new LinesOfBusinessSettings.Line(code(line.code()), line.own()))
-                            .toList(),
-                    setup.mainLineOfBusiness(),
-                    by);
-        }
-        var ids = setup.taxIds();
+        // Also with none given: a main line of business without lines is refused by the setting's rules.
+        linesOfBusiness.change(
+                given.linesOfBusiness().stream()
+                        .map(line -> new LinesOfBusinessSettings.Line(code(line.code()), line.own()))
+                        .toList(),
+                given.mainLineOfBusiness(),
+                by);
+        var ids = given.taxIds();
         if (ids != null) {
             taxIds.change(ids.vatId(), ids.taxNumber(), ids.smallBusiness(), by);
         }
     }
 
     private static LinesOfBusinessSettings.@Nullable LineOfBusiness code(@Nullable String code) {
-        if (code == null) {
-            return null;
+        try {
+            return code == null ? null : LinesOfBusinessSettings.LineOfBusiness.valueOf(code);
+        } catch (IllegalArgumentException unknown) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such line of business");
         }
-        return Arrays.stream(LinesOfBusinessSettings.LineOfBusiness.values())
-                .filter(known -> known.name().equals(code))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such line of business"));
     }
 }

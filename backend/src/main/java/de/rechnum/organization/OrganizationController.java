@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @Tag(name = "organizations")
 @RestController
@@ -57,11 +56,11 @@ class OrganizationController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     UserOrganization createOrganization(
             @Valid @RequestBody CreateOrganizationRequest request, @AuthenticationPrincipal Jwt accessToken) {
-        // Advisor and bookkeeping firms come with mandates (ADR 0021): shown in the setup, not open yet.
-        if (request.type() != null && request.type() != Kind.COMPANY) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only companies can be set up for now");
-        }
-        return organizations.create(AccessTokenClaims.userId(accessToken), request.name(), request.setup());
+        return organizations.create(
+                AccessTokenClaims.userId(accessToken),
+                request.name(),
+                request.type() == null ? OrganizationType.COMPANY : request.type(),
+                request.given());
     }
 
     // The organization selected in the access token, with the user's role and permissions there.
@@ -83,13 +82,13 @@ class OrganizationController {
                     types = {"string", "null"},
                     description = "Left out, a company")
             @Nullable
-            Kind type,
+            OrganizationType type,
 
             @Schema(types = {"object", "null"}) @Valid @Nullable
             HeadOffice headOffice,
 
             @Schema(types = {"array", "null"}) @Size(max = 30) @Nullable
-            List<@Valid LineOfBusiness> linesOfBusiness,
+            List<@NotNull @Valid LineOfBusiness> linesOfBusiness,
 
             @Schema(
                     types = {"integer", "null"},
@@ -100,8 +99,8 @@ class OrganizationController {
             @Schema(types = {"object", "null"}) @Valid @Nullable
             TaxIds taxIds) {
 
-        OrganizationService.Setup setup() {
-            return new OrganizationService.Setup(
+        OrganizationSetUp.Given given() {
+            return new OrganizationSetUp.Given(
                     headOffice == null
                             ? null
                             : new OrganizationSetUp.HeadOffice(
@@ -118,13 +117,6 @@ class OrganizationController {
                             ? null
                             : new OrganizationSetUp.TaxIds(taxIds.vatId(), taxIds.taxNumber(), taxIds.smallBusiness()));
         }
-    }
-
-    /** What an organization is (ADR 0021); only a company can be set up for now. */
-    enum Kind {
-        COMPANY,
-        ADVISOR_FIRM,
-        BOOKKEEPING_FIRM
     }
 
     /** In Germany, as every site for now: a whole address, as invoices to the organization print it. */

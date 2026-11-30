@@ -11,20 +11,22 @@ import org.jspecify.annotations.Nullable;
  * thrown and sets up nothing.
  *
  * @param role the owner's role, as the audit log records it
- * @param headOffice none for a setup from before the four steps
- * @param linesOfBusiness empty for none given
- * @param mainLineOfBusiness the index of the main one; none for the first
- * @param taxIds none for none given
  */
-public record OrganizationSetUp(
-        UUID organizationId,
-        UUID ownerId,
-        String role,
-        String name,
-        @Nullable HeadOffice headOffice,
-        List<LineOfBusiness> linesOfBusiness,
-        @Nullable Integer mainLineOfBusiness,
-        @Nullable TaxIds taxIds) {
+public record OrganizationSetUp(UUID organizationId, UUID ownerId, String role, String name, Given given) {
+
+    /**
+     * What the setup gave of these.
+     *
+     * @param headOffice none for a setup from before the four steps
+     * @param linesOfBusiness empty for none given
+     * @param mainLineOfBusiness the index of the main one; none for the first
+     * @param taxIds none for none given
+     */
+    public record Given(
+            @Nullable HeadOffice headOffice,
+            List<LineOfBusiness> linesOfBusiness,
+            @Nullable Integer mainLineOfBusiness,
+            @Nullable TaxIds taxIds) {}
 
     /** The head office's address, in Germany as every site for now. */
     public record HeadOffice(String street, String postcode, String city) {}
