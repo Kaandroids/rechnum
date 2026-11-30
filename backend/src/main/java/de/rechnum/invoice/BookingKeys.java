@@ -45,16 +45,10 @@ final class BookingKeys {
         // A self-billing credit note is the organization's sale; a position that prints no rate is taxed at the
         // invoice's, when it has one only: as the assignment takes them (InvoiceTaking).
         var outgoing = "GUTSCHRIFT".equals(values.get("document.kind"));
-        // An invoice to a small business claims no input tax, as the rule keys it (BookingKeying): an automatic
-        // account or a key of input tax would claim some.
-        if (smallBusiness && !outgoing) {
-            if (automatic || (key != null && INPUT_TAX.matcher(key).matches())) {
-                return List.of(AccountDoubt.KEY_SMALL_BUSINESS.name());
-            }
-            // Booked gross whatever its rate: no key is what fits.
-            if (key == null && "REGULAR".equals(taxCase)) {
-                return List.of();
-            }
+        // A small business's invoice, either way, as the assignment keys it (ADR 0066).
+        var ofSmallBusiness = smallBusiness ? SmallBusinessKeys.doubts(taxCase, automatic, key) : null;
+        if (ofSmallBusiness != null) {
+            return ofSmallBusiness;
         }
         if (automatic) {
             // As the rule says it of its own proposal (BookingKeying).

@@ -1,6 +1,7 @@
 package de.rechnum.analysis;
 
 import de.rechnum.invoice.AccountDoubt;
+import de.rechnum.invoice.SmallBusinessKeys;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -97,8 +98,11 @@ class BookingKeying implements AnalysisStep {
         }
         var taxCase = taken.taxCase() == null ? TaxCases.Case.UNCLEAR : TaxCases.Case.valueOf(taken.taxCase());
         var doubts = new ArrayList<String>();
-        if (taken.smallBusiness() && !InvoiceTaking.OUTGOING.equals(taken.direction())) {
-            return smallBusiness(chosen, taxCase);
+        // A small business's invoice, either way: no key, by the rule a person's choice is judged by (ADR 0066).
+        var ofSmallBusiness =
+                taken.smallBusiness() ? SmallBusinessKeys.doubts(taken.taxCase(), chosen.automatic(), null) : null;
+        if (ofSmallBusiness != null) {
+            return new Keyed(chosen.place(), null, ofSmallBusiness);
         }
         if (chosen.automatic()) {
             // It computes input tax itself: on an invoice that has none to claim, it claims what is not there.
@@ -129,21 +133,6 @@ class BookingKeying implements AnalysisStep {
             }
         };
         return new Keyed(chosen.place(), key, doubts);
-    }
-
-    // A small business (§ 19 UStG) deducts no input tax: an invoice to it is booked at its gross amount, without a key
-    // and on an account that claims none. The tax of a reverse charge or an acquisition it owes all the same, without
-    // deducting it: no key of the table says only that, so a person sets it (#519).
-    private static Keyed smallBusiness(AccountChoosing.Chosen chosen, TaxCases.Case taxCase) {
-        if (chosen.automatic()) {
-            return new Keyed(chosen.place(), null, List.of(AccountDoubt.KEY_SMALL_BUSINESS.name()));
-        }
-        return switch (taxCase) {
-            case REVERSE_CHARGE, INTRA_COMMUNITY_ACQUISITION ->
-                new Keyed(chosen.place(), null, List.of(AccountDoubt.KEY_SMALL_BUSINESS.name()));
-            case UNCLEAR -> new Keyed(chosen.place(), null, List.of(AccountDoubt.KEY_TAX_CASE_UNCLEAR.name()));
-            case REGULAR, SMALL_BUSINESS, EXEMPT, MARGIN_SCHEME -> new Keyed(chosen.place(), null, List.of());
-        };
     }
 
     // The country tells which § 13b case it is when the sender is abroad; at home, or where nothing tells where the
@@ -205,8 +194,8 @@ class BookingKeying implements AnalysisStep {
 
     /**
      * @param place in call C's list, as the run took it
-     * @param key DATEV's three-digit tax key; null for an automatic account, an invoice without input tax, an invoice
-     *     to a small business, a rate of 0, or where the rule cannot tell, which a doubt then says
+     * @param key DATEV's three-digit tax key; null for an automatic account, an invoice without input tax, a small
+     *     business's invoice, a rate of 0, or where the rule cannot tell, which a doubt then says
      * @param doubts why the key is doubtful: {@code KEY_TAX_CASE_UNCLEAR}, {@code KEY_REVERSE_CHARGE_KIND},
      *     {@code KEY_RATE_ASSUMED}, {@code KEY_NOT_DERIVED}, {@code KEY_AUTOMATIC_WITHOUT_INPUT_TAX},
      *     {@code KEY_SMALL_BUSINESS}; empty if it is not
