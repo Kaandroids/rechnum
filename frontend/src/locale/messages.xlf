@@ -1941,11 +1941,6 @@
         <source>{VAR_PLURAL, plural, =1 {1 member} other {<ph id="0" equiv="INTERPOLATION"/> members}}</source>
       </segment>
     </unit>
-    <unit id="3234123797895464395">
-      <segment>
-        <source><ph id="0" equiv="group" disp="group.label"/> is being edited</source>
-      </segment>
-    </unit>
     <unit id="5580238460815346397">
       <segment>
         <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
@@ -2494,11 +2489,6 @@
     <unit id="6541173267022937102">
       <segment>
         <source><ph id="0" equiv="shown" disp="this.shown().length"/> of <ph id="1" equiv="all" disp="accounts.length"/> accounts</source>
-      </segment>
-    </unit>
-    <unit id="6555924560835208744">
-      <segment>
-        <source>Editing <ph id="0" equiv="group" disp="group.label"/></source>
       </segment>
     </unit>
     <unit id="6563969590415443945">
@@ -5015,6 +5005,11 @@
     <unit id="2960355388316672589">
       <segment>
         <source>Another copy has this name.</source>
+      </segment>
+    </unit>
+    <unit id="2962298183821473683">
+      <segment>
+        <source>The numbers show where a value stands on the document.</source>
       </segment>
     </unit>
     <unit id="2969638668683977665">

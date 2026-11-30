@@ -2309,12 +2309,6 @@
         <target>{VAR_PLURAL, plural, =1 {1 Mitglied} other {<ph id="0" equiv="INTERPOLATION"/> Mitglieder}}</target>
       </segment>
     </unit>
-    <unit id="3234123797895464395">
-      <segment state="translated">
-        <source><ph id="0" equiv="group" disp="group.label"/> is being edited</source>
-        <target><ph id="0" equiv="group" disp="group.label"/> wird bearbeitet</target>
-      </segment>
-    </unit>
     <unit id="5580238460815346397">
       <segment state="translated">
         <source>Your account is <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">ready.</pc></source>
@@ -2967,12 +2961,6 @@
       <segment state="translated">
         <source><ph id="0" equiv="shown" disp="this.shown().length"/> of <ph id="1" equiv="all" disp="accounts.length"/> accounts</source>
         <target><ph id="0" equiv="shown" disp="this.shown().length"/> von <ph id="1" equiv="all" disp="accounts.length"/> Konten</target>
-      </segment>
-    </unit>
-    <unit id="6555924560835208744">
-      <segment state="translated">
-        <source>Editing <ph id="0" equiv="group" disp="group.label"/></source>
-        <target><ph id="0" equiv="group" disp="group.label"/> bearbeiten</target>
       </segment>
     </unit>
     <unit id="6563969590415443945">
@@ -5964,6 +5952,12 @@
       <segment state="translated">
         <source>Another copy has this name.</source>
         <target>Diesen Namen hat schon eine Kopie.</target>
+      </segment>
+    </unit>
+    <unit id="2962298183821473683">
+      <segment state="translated">
+        <source>The numbers show where a value stands on the document.</source>
+        <target>Die Nummern zeigen, wo die Angabe auf dem Beleg steht.</target>
       </segment>
     </unit>
     <unit id="2969638668683977665">

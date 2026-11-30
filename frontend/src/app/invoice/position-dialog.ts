@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { AccountChoice, ChartAccount } from '../api';
-import { ROUND_OVERLAY, UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
+import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
 import { money } from './invoice-format';
 import { BOOKING_KEYS, keyLabel } from './position-accounts';
 
@@ -89,19 +89,21 @@ const RATES = ['19 %', '7 %', '0 %'];
   selector: 'app-position-dialog',
   imports: [UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // As the confirmation dialogs: a 16px gutter on small or zoomed screens, scrolling as a whole.
-  host: {
-    class:
-      'flex w-140 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto ' +
-      `bg-surface ${ROUND_OVERLAY}`,
-  },
+  // Fills the invoice window's dialog in place of the values column (#507): the fields scroll
+  // between the head and the buttons.
+  // On a short screen it scrolls as a whole, so the fields are not left a sliver.
+  host: { class: 'flex flex-1 flex-col bg-surface [@media(min-height:32rem)]:min-h-0' },
   template: `
-    <form class="flex flex-col" novalidate (submit)="$event.preventDefault(); submit()">
-      <div class="flex items-start gap-3 border-b border-line py-3 pr-3 pl-6">
+    <form
+      class="flex flex-1 flex-col [@media(min-height:32rem)]:min-h-0"
+      novalidate
+      (submit)="$event.preventDefault(); submit()"
+    >
+      <div class="flex shrink-0 items-start gap-3 border-b border-line py-3 pr-3 pl-6">
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 id="position-dialog-title" class="font-display text-xl font-extrabold wrap-anywhere">
+          <h3 id="position-dialog-title" class="font-display text-xl font-extrabold wrap-anywhere">
             {{ title }}
-          </h2>
+          </h3>
           <p class="text-sm text-muted">
             @if (data.number === null) {
               <ng-container i18n>A position the analysis did not read.</ng-container>
@@ -121,7 +123,9 @@ const RATES = ['19 %', '7 %', '0 %'];
           <ui-icon name="close" [size]="16" />
         </button>
       </div>
-      <div class="flex flex-col gap-4 px-6 py-5">
+      <div
+        class="flex flex-1 flex-col gap-4 px-6 py-5 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
+      >
         @if (failure(); as failure) {
           <ui-alert>{{ failure }}</ui-alert>
         }
@@ -340,7 +344,7 @@ const RATES = ['19 %', '7 %', '0 %'];
           </ui-form-field>
         }
       </div>
-      <div class="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-3.5">
+      <div class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line px-6 py-3.5">
         <button uiButton="secondary" type="button" (click)="ref.close()" i18n>Cancel</button>
         <button uiButton="primary" type="submit" [attr.aria-disabled]="saving() || null" i18n>
           Save

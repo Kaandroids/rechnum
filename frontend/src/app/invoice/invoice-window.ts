@@ -1,5 +1,11 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { DATE_PIPE_DEFAULT_OPTIONS, DOCUMENT, formatDate, NgTemplateOutlet } from '@angular/common';
+import {
+  DATE_PIPE_DEFAULT_OPTIONS,
+  DOCUMENT,
+  formatDate,
+  NgComponentOutlet,
+  NgTemplateOutlet,
+} from '@angular/common';
 import { HttpErrorResponse, HttpResponse, HttpStatusCode } from '@angular/common/http';
 import {
   afterNextRender,
@@ -185,6 +191,9 @@ const COLUMN_DEFAULT = 544;
 const COLUMN_NARROW_SHARE = 0.5;
 /** At most this share of the window, so the document keeps its room. */
 const COLUMN_SHARE = 0.6;
+/** Tailwind's md breakpoint in pixels (48rem), where the template's max-md classes end. */
+const MD_WIDTH = 768;
+
 /** The window's share of the screen beside a phone's (its `md:w-[90vw]`). */
 const WINDOW_SHARE = 0.9;
 /** How far an arrow key moves the splitter. */
@@ -244,6 +253,7 @@ function positionNumber(row: ValueRow): number {
     NgTemplateOutlet,
     PageToolbar,
     PdfPages,
+    NgComponentOutlet,
     UiAlert,
     UiButton,
     UiFormField,
@@ -265,14 +275,18 @@ function positionNumber(row: ValueRow): number {
   // scrolls as a whole. In full screen it fills the screen, for the pages (#306).
   host: {
     class: 'relative flex flex-col bg-surface max-md:overflow-y-auto',
-    // On a phone the bar of an edit sticks to the bottom: what is focused is scrolled clear of it.
     // Room under a focused control for the bar that sticks to the bottom on a phone.
-    '[class.max-md:scroll-pb-32]': 'editing() !== null || canEdit()',
+    '[class.max-md:scroll-pb-32]': 'canEdit()',
+    // From the dialog or from the pages beside it: Esc leaves the edit, not the window.
+    '(keydown.escape)': 'escapeEdit($event)',
     '[class]':
       "pages.full() ? 'h-dvh w-screen' : 'w-[calc(100vw-1.5rem)] md:w-[90vw] max-w-[calc(100vw-1.5rem)] h-[calc(100dvh-1.5rem)] ' + round",
   },
   template: `
-    <div class="flex items-start gap-2 border-b border-subtle py-3.5 pr-3 pl-5">
+    <div
+      class="flex items-start gap-2 border-b border-subtle py-3.5 pr-3 pl-5"
+      [attr.inert]="overlaid() ? '' : null"
+    >
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <h2
           id="invoice-window-title"
@@ -400,9 +414,16 @@ function positionNumber(row: ValueRow): number {
           aria-label="Document"
           i18n-aria-label
           class="flex min-h-0 min-w-0 flex-[999_1_18rem] flex-col bg-ground max-md:flex-none"
+          [attr.inert]="overlaid() && phone() ? '' : null"
         >
           @if (!fileFailure()) {
-            <app-page-toolbar [pages]="pages" [sticky]="false" />
+            <!-- Full screen would take the edit's dialog away with the column: out of reach while one is
+                 open; the pages still zoom with + and − and a pinch. -->
+            <app-page-toolbar
+              [pages]="pages"
+              [sticky]="false"
+              [attr.inert]="overlaid() ? '' : null"
+            />
           }
           <div
             #region
@@ -455,6 +476,7 @@ function positionNumber(row: ValueRow): number {
             [attr.aria-valuemax]="columnMax()"
             class="group relative hidden w-3 shrink-0 cursor-col-resize touch-none justify-center md:flex"
             [class]="insetOutline"
+            [attr.inert]="overlaid() ? '' : null"
             (pointerdown)="startResize($event)"
             (pointermove)="resize($event)"
             (pointerup)="endResize($event)"
@@ -472,7 +494,7 @@ function positionNumber(row: ValueRow): number {
             id="invoice-values"
             aria-label="Recognised values"
             i18n-aria-label
-            class="flex min-h-0 min-w-0 flex-col md:w-(--column) md:shrink-0"
+            class="relative flex min-h-0 min-w-0 flex-col md:w-(--column) md:shrink-0"
             [style.--column]="column() + 'px'"
           >
             <h3 class="sr-only" i18n>Values</h3>
@@ -487,6 +509,7 @@ function positionNumber(row: ValueRow): number {
               aria-label="Parts of the invoice"
               i18n-aria-label
               class="relative z-10 flex shrink-0 flex-wrap gap-x-1 border-b border-subtle bg-surface px-3 max-md:sticky max-md:top-0"
+              [attr.inert]="overlaid() ? '' : null"
             >
               @for (each of tabs(); track each.key) {
                 <button
@@ -495,7 +518,6 @@ function positionNumber(row: ValueRow): number {
                   [id]="'tab-' + each.key"
                   [attr.aria-selected]="tab() === each.key"
                   [attr.aria-controls]="tab() === each.key ? 'panel-' + each.key : null"
-                  [attr.aria-disabled]="editing() !== null && tab() !== each.key ? true : null"
                   [tabindex]="tab() === each.key ? 0 : -1"
                   class="-mb-px flex h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-2.5 text-sm font-bold"
                   [class]="insetOutline"
@@ -539,6 +561,7 @@ function positionNumber(row: ValueRow): number {
               [id]="'panel-' + tab()"
               [attr.aria-labelledby]="'tab-' + tab()"
               class="@container flex min-h-0 flex-1 flex-col gap-3 p-5 md:overflow-y-auto"
+              [attr.inert]="overlaid() ? '' : null"
             >
               <!-- On a phone the head leaves it out: said here, over every tab. -->
               @if (checkedNote(); as note) {
@@ -1306,7 +1329,6 @@ function positionNumber(row: ValueRow): number {
                     <button
                       [id]="'side-' + each.key"
                       [uiSegment]="side() === each.key"
-                      [attr.aria-disabled]="editing() !== null && side() !== each.key ? true : null"
                       (click)="pickSide(each.key)"
                     >
                       {{ each.label }}
@@ -1359,7 +1381,7 @@ function positionNumber(row: ValueRow): number {
                       @if (
                         canEdit() &&
                         card.group.key !== 'document' &&
-                        !editing() &&
+                        !overlaid() &&
                         !checked() &&
                         !checking()
                       ) {
@@ -1378,187 +1400,55 @@ function positionNumber(row: ValueRow): number {
                         </button>
                       }
                     </div>
-                    @if (editing() !== card.group.key && note(card.group); as note) {
+                    @if (note(card.group); as note) {
                       <p class="pt-2 text-xs text-muted">
                         <span aria-hidden="true" class="font-extrabold text-accent">✎</span>
                         {{ note }}
                       </p>
                     }
-                    @if (editing() === card.group.key) {
-                      @let group = card.group;
-                      <form
-                        [id]="'group-' + group.key"
-                        class="flex flex-col gap-4 pt-3"
-                        [attr.aria-label]="formLabel(group)"
-                        (submit)="$event.preventDefault(); save()"
-                        (keydown.escape)="escape($event)"
-                      >
-                        @for (field of fieldsInEdit(); track field.field) {
-                          <div class="relative">
-                            <ui-form-field [label]="field.label">
-                              @if (field.options) {
-                                <select
-                                  uiSelect
-                                  [attr.data-field]="field.field"
-                                  (change)="type(field.field, $any($event.target).value)"
-                                  (focus)="editFocus.set(field.field)"
-                                  (blur)="editFocus.set(null)"
-                                >
-                                  @for (option of field.options; track option.value) {
-                                    <option
-                                      [value]="option.value"
-                                      [selected]="
-                                        (draft()[field.field] ?? field.text) === option.value
-                                      "
-                                    >
-                                      {{ option.label }}
-                                    </option>
-                                  }
-                                </select>
-                              } @else {
-                                <input
-                                  uiInput
-                                  [attr.data-field]="field.field"
-                                  maxlength="500"
-                                  [value]="draft()[field.field] ?? field.text"
-                                  (input)="type(field.field, $any($event.target).value)"
-                                  (focus)="editFocus.set(field.field)"
-                                  (blur)="editFocus.set(null)"
-                                />
-                              }
-                            </ui-form-field>
-                            <!-- At the field's top right, on its label's line: the number turns its twin on the
-                                 page off and on, where the page is crowded. -->
-                            @if (badges().get(field.field); as number) {
-                              <button
-                                type="button"
-                                class="absolute top-0 right-0 flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-attention-mark text-xs font-extrabold"
-                                [class]="buttonOutline"
-                                [class.bg-attention-mark]="!tagsHidden().has(field.field)"
-                                [class.text-white]="!tagsHidden().has(field.field)"
-                                [class.text-attention-ink]="tagsHidden().has(field.field)"
-                                [attr.aria-pressed]="!tagsHidden().has(field.field)"
-                                [attr.aria-label]="tagLabel(number, field.label)"
-                                (click)="toggleTag(field.field)"
-                              >
-                                {{ number }}
-                              </button>
-                            }
-                          </div>
-                        }
-                        <ui-form-field
-                          label="Reason for the change (optional)"
-                          i18n-label
-                          hint="With “Other reason”, a field for your own words follows, at most 200 characters."
-                          i18n-hint
-                        >
-                          <select uiSelect (change)="pickReason($any($event.target).value)">
-                            <option value="" [selected]="reason() === ''" i18n>No reason</option>
-                            @for (choice of reasons; track choice) {
-                              <option [value]="choice" [selected]="reason() === choice">
-                                {{ reasonLabel(choice) }}
-                              </option>
-                            }
-                          </select>
-                        </ui-form-field>
-                        @if (reason() === 'OTHER') {
-                          <ui-form-field
-                            label="In your own words"
-                            i18n-label
-                            [error]="reasonError()"
-                          >
-                            <input
-                              uiInput
-                              data-field="reason-words"
-                              maxlength="200"
-                              [value]="reasonWords()"
-                              (input)="reasonWords.set($any($event.target).value)"
-                            />
-                          </ui-form-field>
-                        }
-                      </form>
-                    } @else {
-                      @if (card.main; as main) {
-                        <div class="pt-2">
+                    @if (card.main; as main) {
+                      <div class="pt-2">
+                        <ng-container
+                          [ngTemplateOutlet]="valueRow"
+                          [ngTemplateOutletContext]="{ $implicit: main, card, main: true }"
+                        />
+                      </div>
+                    }
+                    @if (card.rest.length > 0) {
+                      <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1.5">
+                        @for (row of card.rest; track row.key) {
                           <ng-container
                             [ngTemplateOutlet]="valueRow"
-                            [ngTemplateOutletContext]="{ $implicit: main, card, main: true }"
+                            [ngTemplateOutletContext]="{ $implicit: row, card, main: false }"
                           />
-                        </div>
-                      }
-                      @if (card.rest.length > 0) {
-                        <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1.5">
-                          @for (row of card.rest; track row.key) {
-                            <ng-container
-                              [ngTemplateOutlet]="valueRow"
-                              [ngTemplateOutletContext]="{ $implicit: row, card, main: false }"
-                            />
+                        }
+                      </div>
+                    }
+                    @if (card.strip.length > 0) {
+                      <div
+                        [id]="'doubts-' + card.group.key"
+                        class="mt-2 flex gap-2 rounded-sm bg-attention-surface px-2.5 py-1.5 text-xs font-bold text-attention-ink"
+                      >
+                        <span aria-hidden="true" class="text-attention-mark">◆</span>
+                        <ul class="flex flex-col gap-0.5">
+                          @for (doubt of card.strip; track $index) {
+                            <li>{{ doubt }}</li>
                           }
-                        </div>
-                      }
-                      @if (card.strip.length > 0) {
-                        <div
-                          [id]="'doubts-' + card.group.key"
-                          class="mt-2 flex gap-2 rounded-sm bg-attention-surface px-2.5 py-1.5 text-xs font-bold text-attention-ink"
-                        >
-                          <span aria-hidden="true" class="text-attention-mark">◆</span>
-                          <ul class="flex flex-col gap-0.5">
-                            @for (doubt of card.strip; track $index) {
-                              <li>{{ doubt }}</li>
-                            }
-                          </ul>
-                        </div>
-                      }
+                        </ul>
+                      </div>
                     }
                   </section>
                 }
               }
             </div>
-            @if (editing()) {
-              <!-- At the bottom of the column, as the document window's decisions; across the
-                   window's bottom on a phone. -->
-              <div
-                role="group"
-                [attr.aria-label]="editingLabel()"
-                class="z-10 flex flex-wrap items-center gap-2 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
-              >
-                <span class="basis-full text-xs text-muted">{{ editingLabel() }}</span>
-                <button
-                  uiButton="secondary"
-                  class="ml-auto"
-                  size="small"
-                  type="button"
-                  (click)="cancelEdit()"
-                  i18n
-                >
-                  Cancel
-                </button>
-                <!-- The form's own submit, though it stands in the bar: found with the form's fields. -->
-                <button
-                  uiButton="primary"
-                  size="small"
-                  type="submit"
-                  [attr.form]="'group-' + editing()"
-                  [attr.aria-disabled]="saving() || null"
-                  i18n
-                >
-                  Save
-                </button>
-                <!-- There from the start of the edit, so a failure is read out, the same one again too. -->
-                <p
-                  aria-live="assertive"
-                  class="basis-full text-sm font-semibold text-danger-ink empty:hidden"
-                >
-                  {{ saveFailure() }}
-                </p>
-              </div>
-            } @else if (canEdit()) {
+            @if (canEdit()) {
               <!-- The invoice's decision (#349, design canvas version 114): a checked invoice is
                    read-only, and its document stays, until the check is taken back (ADR 0046). -->
               <div
                 role="group"
                 aria-label="Check"
                 i18n-aria-label
+                [attr.inert]="overlaid() ? '' : null"
                 class="z-10 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-subtle bg-surface px-5 py-2.5 max-md:shadow-card max-md:[@media(min-height:32rem)]:sticky max-md:[@media(min-height:32rem)]:bottom-0"
               >
                 @if (!checked() && accountsBlock(); as block) {
@@ -1606,6 +1496,168 @@ function positionNumber(row: ValueRow): number {
                 >
                   {{ checkFailure() }}
                 </p>
+              </div>
+            }
+            @if (editedGroup(); as group) {
+              <!-- In the column's place, the document beside it to compare with (#507, design canvas
+                   "Bearbeiten im Dialog", version "v2 Vereinbart: B"): the rest of the column, the
+                   window's head and the splitter are inert, the pages are not, so they can still be
+                   paged and zoomed. On a phone it covers the screen, the pages inert too, as no
+                   place is shown there. -->
+              <div
+                id="edit-dialog"
+                role="dialog"
+                aria-labelledby="edit-title"
+                aria-describedby="edit-hint"
+                [attr.aria-modal]="phone() || null"
+                [class]="editPanel"
+              >
+                <div class="flex shrink-0 items-start gap-3 border-b border-line py-3 pr-3 pl-5">
+                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <h3 id="edit-title" class="font-display text-xl font-extrabold wrap-anywhere">
+                      {{ editLabel(group) }}
+                    </h3>
+                    <p id="edit-hint" class="text-sm text-muted">{{ editHint }}</p>
+                  </div>
+                  <button
+                    uiButton="icon"
+                    size="small"
+                    type="button"
+                    aria-label="Close"
+                    i18n-aria-label
+                    (click)="cancelEdit()"
+                  >
+                    <ui-icon name="close" [size]="16" />
+                  </button>
+                </div>
+                <form
+                  [id]="'group-' + group.key"
+                  class="flex flex-1 flex-col gap-4 px-5 py-4 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
+                  novalidate
+                  (submit)="$event.preventDefault(); save()"
+                >
+                  <!-- An alert is read out as it comes; fail() empties it first, so the same one again is too. -->
+                  @if (saveFailure(); as failure) {
+                    <ui-alert>{{ failure }}</ui-alert>
+                  }
+                  @if (badges().size > 0 && !phone()) {
+                    <p class="flex items-center gap-2 text-sm text-muted">
+                      <span
+                        aria-hidden="true"
+                        class="flex size-5 shrink-0 items-center justify-center rounded-full bg-attention-mark text-xs font-extrabold text-white"
+                        >1</span
+                      >
+                      <ng-container i18n
+                        >The numbers show where a value stands on the document.</ng-container
+                      >
+                    </p>
+                  }
+                  @for (field of fieldsInEdit(); track field.field) {
+                    <div class="relative">
+                      <ui-form-field [label]="field.label">
+                        @if (field.options) {
+                          <select
+                            uiSelect
+                            [attr.data-field]="field.field"
+                            (change)="type(field.field, $any($event.target).value)"
+                            (focus)="editFocus.set(field.field)"
+                            (blur)="editFocus.set(null)"
+                          >
+                            @for (option of field.options; track option.value) {
+                              <option
+                                [value]="option.value"
+                                [selected]="(draft()[field.field] ?? field.text) === option.value"
+                              >
+                                {{ option.label }}
+                              </option>
+                            }
+                          </select>
+                        } @else {
+                          <input
+                            uiInput
+                            [attr.data-field]="field.field"
+                            maxlength="500"
+                            [value]="draft()[field.field] ?? field.text"
+                            (input)="type(field.field, $any($event.target).value)"
+                            (focus)="editFocus.set(field.field)"
+                            (blur)="editFocus.set(null)"
+                          />
+                        }
+                      </ui-form-field>
+                      <!-- At the field's top right, on its label's line: the number turns its twin on the
+                                 page off and on, where the page is crowded. -->
+                      @if (!phone() && badges().get(field.field); as number) {
+                        <button
+                          type="button"
+                          class="absolute top-0 right-0 flex size-6 cursor-pointer items-center justify-center rounded-full border-2 border-attention-mark text-xs font-extrabold"
+                          [class]="buttonOutline"
+                          [class.bg-attention-mark]="!tagsHidden().has(field.field)"
+                          [class.text-white]="!tagsHidden().has(field.field)"
+                          [class.text-attention-ink]="tagsHidden().has(field.field)"
+                          [attr.aria-pressed]="!tagsHidden().has(field.field)"
+                          [attr.aria-label]="tagLabel(number, field.label)"
+                          (click)="toggleTag(field.field)"
+                        >
+                          {{ number }}
+                        </button>
+                      }
+                    </div>
+                  }
+                  <ui-form-field
+                    label="Reason for the change (optional)"
+                    i18n-label
+                    hint="With “Other reason”, a field for your own words follows, at most 200 characters."
+                    i18n-hint
+                  >
+                    <select uiSelect (change)="pickReason($any($event.target).value)">
+                      <option value="" [selected]="reason() === ''" i18n>No reason</option>
+                      @for (choice of reasons; track choice) {
+                        <option [value]="choice" [selected]="reason() === choice">
+                          {{ reasonLabel(choice) }}
+                        </option>
+                      }
+                    </select>
+                  </ui-form-field>
+                  @if (reason() === 'OTHER') {
+                    <ui-form-field label="In your own words" i18n-label [error]="reasonError()">
+                      <input
+                        uiInput
+                        data-field="reason-words"
+                        maxlength="200"
+                        [value]="reasonWords()"
+                        (input)="reasonWords.set($any($event.target).value)"
+                      />
+                    </ui-form-field>
+                  }
+                </form>
+                <div
+                  class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-subtle bg-surface px-5 py-3"
+                >
+                  <button uiButton="secondary" type="button" (click)="cancelEdit()" i18n>
+                    Cancel
+                  </button>
+                  <button
+                    uiButton="primary"
+                    type="submit"
+                    [attr.form]="'group-' + group.key"
+                    [attr.aria-disabled]="saving() || null"
+                    i18n
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            }
+            @if (position(); as open) {
+              <!-- A position's dialog in the same place as a group's, so every edit looks alike. -->
+              <div
+                id="position-panel"
+                role="dialog"
+                aria-labelledby="position-dialog-title"
+                [attr.aria-modal]="phone() || null"
+                [class]="editPanel"
+              >
+                <ng-container *ngComponentOutlet="positionDialog; injector: open.injector" />
               </div>
             }
           </aside>
@@ -2303,7 +2355,7 @@ export class InvoiceWindow {
    * without the other, and the later answer would hide the earlier change.
    */
   protected readonly mayChangePositions = computed(
-    () => !this.editing() && !this.saving() && !this.checked() && !this.checking(),
+    () => this.editedGroup() === null && !this.saving() && !this.checked() && !this.checking(),
   );
   protected readonly saveFailure = signal<string | null>(null);
   protected readonly checking = signal(false);
@@ -2340,17 +2392,32 @@ export class InvoiceWindow {
       .forEach((field) => badges.set(field.field, badges.size + 1));
     return badges;
   });
-  protected readonly editingLabel = computed(() => {
-    const group = this.groups().find((each) => each.key === this.editing());
-    return group ? $localize`${group.label}:group: is being edited` : '';
-  });
+  protected readonly editHint = $localize`Change what was read wrongly.`;
+  /**
+   * Where a group's or a position's dialog stands: in the values column's place, the pages beside
+   * it; on a phone over the whole screen.
+   */
+  protected readonly editPanel =
+    'z-20 flex min-h-0 flex-col overflow-y-auto bg-surface md:absolute md:inset-0 md:border-l md:border-line md:shadow-card max-md:fixed max-md:inset-0';
+  /** The position being changed or added, in the dialog in the column's place (#507). */
+  protected readonly position = signal<{ injector: Injector; close: () => void } | null>(null);
+  protected readonly positionDialog = PositionDialog;
+  /** A group or a position is edited: the rest of the column, and the window's head, wait. */
+  protected readonly editedGroup = computed(
+    () => this.groups().find((each) => each.key === this.editing()) ?? null,
+  );
+  /**
+   * A group's or a position's dialog is shown: the rest of the column and the window's head wait.
+   * From what is shown, not what was asked: a group gone from a fresh reading leaves nothing inert.
+   */
+  protected readonly overlaid = computed(
+    () => this.editedGroup() !== null || this.position() !== null,
+  );
+  /** Below the md breakpoint, where the edit covers the screen and the pages are not shown. */
+  protected readonly phone = computed(() => this.screen() < MD_WIDTH);
 
   protected editLabel(group: ValueGroup): string {
     return $localize`Edit ${group.label}:group:`;
-  }
-
-  protected formLabel(group: ValueGroup): string {
-    return $localize`Editing ${group.label}:group:`;
   }
 
   protected note(group: ValueGroup): string | null {
@@ -2361,6 +2428,9 @@ export class InvoiceWindow {
   protected readonly reasonLabel = reasonLabel;
 
   protected startEdit(group: ValueGroup): void {
+    if (this.overlaid()) {
+      return;
+    }
     this.draft.set({});
     this.reason.set('');
     this.reasonWords.set('');
@@ -2403,10 +2473,15 @@ export class InvoiceWindow {
     }
   }
 
-  /** Esc leaves the edit, not the window: the window closes with a second one. */
-  protected escape(event: Event): void {
-    event.stopPropagation();
-    this.cancelEdit();
+  /** Esc leaves an edit, not the window: the window closes with a second one. */
+  protected escapeEdit(event: Event): void {
+    if (this.position()) {
+      event.stopPropagation();
+      this.position()!.close();
+    } else if (this.editedGroup()) {
+      event.stopPropagation();
+      this.cancelEdit();
+    }
   }
 
   protected type(field: string, text: string): void {
@@ -2528,10 +2603,7 @@ export class InvoiceWindow {
   }
 
   protected pickSide(side: Side): void {
-    // The form being edited is on the side shown: the other would take it away, and its Save with it.
-    if (!this.editing()) {
-      this.chosenSide.set(side);
-    }
+    this.chosenSide.set(side);
   }
 
   /** "401 · Input tax 19 %"; "A" says the automatic account computes the tax itself. */
@@ -2728,6 +2800,10 @@ export class InvoiceWindow {
     number: number | null,
     amount: string | null,
   ): void {
+    // One edit at a time: its pencils stay, inert, so focus can go back to the one that opened it.
+    if (this.overlaid()) {
+      return;
+    }
     // Where focus goes once it closes: back to what opened it, unless that is gone.
     let focusAfter: string | null = null;
     const opener = this.page.activeElement as HTMLElement | null;
@@ -2789,32 +2865,33 @@ export class InvoiceWindow {
         return outcome.text;
       },
     };
-    const ref = this.dialog.open<void, PositionDialogData, PositionDialog>(PositionDialog, {
-      data,
-      ariaModal: true,
-      ariaLabelledBy: 'position-dialog-title',
-      autoFocus: '[data-initial-focus]',
-      // Restored here: the button that opened it may be gone, with rights lost or the invoice checked.
-      restoreFocus: false,
-      backdropClass: 'bg-ink/45',
-      panelClass: ROUND_OVERLAY_PANE,
-      maxWidth: 'none',
-    });
-    // Never outlives the window it changes.
-    const stop = this.destroyRef.onDestroy(() => ref.close());
-    ref.closed.subscribe(() => {
-      stop();
-      if (this.destroyRef.destroyed) {
+    // What a dialog of its own would give it: its data, and a way to close.
+    const close = () => {
+      // Once, as a dialog's ref: a save that ends after Esc or Cancel closes nothing again.
+      if (this.position()?.close !== close || this.destroyRef.destroyed) {
         return;
       }
+      this.position.set(null);
       if (focusAfter) {
         this.focusSelector(focusAfter);
-      } else if (opener?.isConnected) {
-        opener.focus();
-      } else {
-        this.focusPositions();
+        return;
       }
+      // Once drawn: until then the column around the opener is inert, and refuses focus.
+      afterNextRender(() => (opener?.isConnected ? opener.focus() : this.focusPositions()), {
+        injector: this.injector,
+      });
+    };
+    this.position.set({
+      close,
+      injector: Injector.create({
+        providers: [
+          { provide: DIALOG_DATA, useValue: data },
+          { provide: DialogRef, useValue: { close } },
+        ],
+        parent: this.injector,
+      }),
     });
+    this.focusSelector('#position-panel [data-initial-focus]');
   }
 
   /**
@@ -3041,8 +3118,20 @@ export class InvoiceWindow {
   }
 
   constructor() {
-    // Typed values are not lost to a click beside the window: the edit is left through its bar.
-    effect(() => (this.ref.disableClose = this.editing() !== null));
+    // Narrowed below md while editing, by zoom or by turning: the pages turn inert, so focus in them
+    // goes into the dialog instead of falling back to the page.
+    effect(() => {
+      if (this.phone() && this.overlaid()) {
+        untracked(() => {
+          const active = this.page.activeElement;
+          if (!active?.closest('#edit-dialog, #position-panel')) {
+            this.focusSelector('#edit-dialog [data-field], #position-panel [data-initial-focus]');
+          }
+        });
+      }
+    });
+    // Typed values are not lost to a click beside the window: the edit is left through its dialog.
+    effect(() => (this.ref.disableClose = this.overlaid()));
     // The tab stays where the invoice opened, or where the person went: an invoice read again, after
     // a save or while the accounts are chosen, does not move the column under them.
     effect(() => {
@@ -3190,18 +3279,11 @@ export class InvoiceWindow {
   }
 
   protected selectTab(tab: Tab): void {
-    // The form being edited is on the tab shown: another would take it away, and its Save with it.
-    if (this.editing()) {
-      return;
-    }
     this.chosenTab.set(tab);
   }
 
   /** Arrows move between the tabs, as a tab list does; Home and End to the first and the last. */
   protected tabKey(event: KeyboardEvent): void {
-    if (this.editing()) {
-      return;
-    }
     const keys = this.tabs().map((each) => each.key);
     const at = keys.indexOf(this.tab());
     const to =
@@ -3224,9 +3306,6 @@ export class InvoiceWindow {
 
   /** To a value to check: its tab and side shown, and focus moves to it, so it is read out. */
   protected goTo(group: ValueGroup, row: ValueRow): void {
-    if (this.editing()) {
-      return;
-    }
     if (group.key === 'positions') {
       this.chosenTab.set('positions');
       // Every position, so the one gone to is there, whatever its account.
