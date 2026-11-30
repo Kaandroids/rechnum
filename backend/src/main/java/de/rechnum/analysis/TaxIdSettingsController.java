@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The organization's tax ids in its settings (#442): every member reads them, owners and admins change them. */
+/**
+ * The organization's tax ids in its settings (#442), and whether it is a small business under § 19 UStG (#514): every
+ * member reads them, owners and admins change them.
+ */
 @RestController
 @Tag(name = "settings")
 @RequestMapping("/api/organizations/current/settings/tax-ids")
@@ -34,7 +37,7 @@ class TaxIdSettingsController {
 
     @GetMapping
     @RequiresPermission(Permission.VIEW_ORGANIZATION)
-    @Operation(summary = "Read the organization's tax ids")
+    @Operation(summary = "Read the organization's tax ids and whether it is a small business")
     TaxIdSettings.OrganizationTaxIds readTaxIds() {
         return settings.read();
     }

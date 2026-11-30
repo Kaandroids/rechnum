@@ -1985,7 +1985,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/OrganizationTaxIds"
           description: OK
-      summary: Read the organization's tax ids
+      summary: Read the organization's tax ids and whether it is a small business
       tags:
       - settings
     put:
