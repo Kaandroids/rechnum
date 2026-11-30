@@ -346,6 +346,60 @@ class PositionAccountChoiceTest {
         assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
     }
 
+    // An account chosen for what a position said before is not its account, in the list as in the window (#491).
+    @Test
+    void anAccountForWhatAPositionSaidBeforeLeavesItWithoutOneInTheListToo() {
+        fixtures.accountsRight(document);
+        var printed = superuser
+                .sql("select value from invoice_fields where invoice_id = ? and field = 'positions[0].description'")
+                .param(invoice)
+                .query(String.class)
+                .single();
+        changeValues("{\"values\": {\"positions[0].description\": \"Kopierpapier A4\"}}");
+        // The assignment the change started fails: position 0 keeps only the account of what it said before.
+        lastAssignment("FAILED");
+
+        assertThat(detail().get("status").asString()).isEqualTo("ACTION_NEEDED");
+        assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
+
+        // Said again as before, the account is its own again.
+        changeValues("{\"values\": {\"positions[0].description\": \"" + printed + "\"}}");
+        lastAssignment("FAILED");
+        assertThat(detail().get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(list("ACTION_NEEDED")).doesNotContain(invoice.toString());
+    }
+
+    // A checked invoice stands as checked in the list, whatever its accounts, as in its window.
+    @Test
+    void aCheckedInvoiceDoesNotNeedActionInTheListForItsAccounts() {
+        fixtures.accountsRight(document);
+        assertThat(check()).hasStatusOk();
+        superuser
+                .sql("delete from invoice_position_accounts where invoice_id = ? and place = 0")
+                .param(invoice)
+                .update();
+        lastAssignment("FAILED");
+
+        assertThat(detail().get("status").asString()).isEqualTo("ANALYSED");
+        assertThat(statusInTheList()).isEqualTo("ANALYSED");
+    }
+
+    private String statusInTheList() {
+        return json.readTree(mvc.get()
+                        .uri("/api/organizations/current/invoices")
+                        .with(accountant.accessToken())
+                        .exchange()
+                        .getResponse()
+                        .getContentAsByteArray())
+                .get("invoices")
+                .valueStream()
+                .filter(each -> each.get("id").asString().equals(invoice.toString()))
+                .findFirst()
+                .orElseThrow()
+                .get("status")
+                .asString();
+    }
+
     private void lastAssignment(String status) {
         superuser.sql("""
                         update analysis_runs set status = ? where id = (
