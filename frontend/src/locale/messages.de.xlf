@@ -163,6 +163,12 @@
         <target>Ihr Kontenrahmen hat kein solches Konto zur Verwendung: Bitte wählen Sie ein anderes.</target>
       </segment>
     </unit>
+    <unit id="1184427249607737462">
+      <segment state="translated">
+        <source>Small business under § 19 UStG</source>
+        <target>Kleinunternehmer nach § 19 UStG</target>
+      </segment>
+    </unit>
     <unit id="1196383034362327871">
       <segment state="translated">
         <source>Cannot be analysed: the file is damaged.</source>
@@ -3544,6 +3550,12 @@
         <target>Sie sind jetzt Mitglied von <ph id="0" equiv="INTERPOLATION" disp="{{ preview()?.organizationName }}"/>. Melden Sie sich an, um die Organisation zu öffnen.</target>
       </segment>
     </unit>
+    <unit id="436303752367602425">
+      <segment state="translated">
+        <source>Yes: no VAT charged, no input tax deducted</source>
+        <target>Ja: keine Umsatzsteuer, kein Vorsteuerabzug</target>
+      </segment>
+    </unit>
     <unit id="4365227028908342999">
       <segment state="translated">
         <source>Check your inbox</source>
@@ -4283,6 +4295,12 @@
       <segment state="translated">
         <source>· gross, credits and corrections taken off; over all invoices found, also those not loaded yet</source>
         <target>· brutto, Gutschriften und Korrekturen abgezogen; über alle gefundenen Rechnungen, auch die noch nicht geladenen</target>
+      </segment>
+    </unit>
+    <unit id="5050474238123737885">
+      <segment state="translated">
+        <source>Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts already keep their booking keys.</source>
+        <target>Gilt für Rechnungen, deren Konten danach zugeordnet werden. Rechnungen, die schon Konten haben, behalten ihre Buchungsschlüssel.</target>
       </segment>
     </unit>
     <unit id="5051186717730233957">
