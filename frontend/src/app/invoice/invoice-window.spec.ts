@@ -2708,6 +2708,55 @@ describe('InvoiceWindow', () => {
       });
     });
 
+    // Nothing may stop a checked invoice (#531): a stopping doubt open, though every account is
+    // right and was chosen before it arose, holds the check, and the bar says how to go on.
+    it('holds the check back while a stopping doubt is open, whatever the accounts', async () => {
+      const invoice = accounted();
+      const { http } = await shown({
+        ...invoice,
+        accounts: invoice.accounts!.map((each) => ({ ...each, doubts: [], stops: [] })),
+        openDoubts: [{ field: 'amounts.gross', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' }],
+      });
+      const check = button('Mark as checked');
+
+      expect(check.getAttribute('aria-disabled')).toBe('true');
+      expect(text(document.getElementById('check-block')!)).toBe(
+        'Clear what holds the invoice, or continue despite it, before it is checked.',
+      );
+      expect(check.getAttribute('aria-describedby')).toBe('check-block');
+      check.click();
+      await settle();
+      await settle();
+      http.expectNone({ url: `${INVOICE}/check`, method: 'POST' });
+    });
+
+    it('says when a doubt arose meanwhile as the invoice is checked', async () => {
+      const invoice = accounted();
+      const fine = {
+        ...invoice,
+        accounts: invoice.accounts!.map((each) => ({ ...each, doubts: [], stops: [] })),
+      };
+      const { http } = await shown(fine);
+
+      button('Mark as checked').click();
+      await settle();
+      http
+        .expectOne({ url: `${INVOICE}/check`, method: 'POST' })
+        .flush(null, { status: 422, statusText: 'Unprocessable Content' });
+      await settle();
+      await settle();
+      http.expectOne(INVOICE).flush({
+        ...fine,
+        openDoubts: [{ field: 'amounts.gross', doubt: 'NET_AND_TAX_ARE_NOT_GROSS' }],
+      });
+      await settle();
+      await settle();
+
+      expect(text()).toContain(
+        'A doubt holds the invoice: correct it or continue despite it first. The invoice shows it as it is now.',
+      );
+    });
+
     it('says when an account changed meanwhile as the invoice is checked', async () => {
       const invoice = accounted();
       const fine = {
