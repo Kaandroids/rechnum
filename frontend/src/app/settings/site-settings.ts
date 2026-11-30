@@ -127,14 +127,12 @@ interface Draft {
                   </button>
                   <ui-menu #actions="ngMenu" edge="end" (itemSelected)="act(site, $event)">
                     <button uiMenuItem type="button" value="edit" i18n>Edit</button>
+                    <!-- The head office is it already, and stays, as the setup requires it (#525):
+                         another site is made the head office first. -->
                     @if (!site.headOffice) {
                       <button uiMenuItem type="button" value="head-office" i18n>
                         Make head office
                       </button>
-                    }
-                    <!-- The head office stays, as the setup requires it (#525): another site is made the
-                         head office first. -->
-                    @if (!site.headOffice) {
                       <hr uiMenuSeparator />
                       <button uiMenuItem type="button" value="remove" class="text-danger!" i18n>
                         Remove
@@ -467,6 +465,13 @@ export class SiteSettings {
         if (this.draft()?.id === site) {
           this.draft.set(null);
         }
+        await this.reload();
+      } else if (
+        failure.kind === 'rejected' &&
+        failure.status === HttpStatusCode.Conflict &&
+        site
+      ) {
+        // Made the head office meanwhile: the list shows which is it now, so the message can be followed.
         await this.reload();
       }
       this.focus('#sites-failure');

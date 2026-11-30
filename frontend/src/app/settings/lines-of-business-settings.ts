@@ -260,8 +260,11 @@ export class LinesOfBusinessSettings {
   protected readonly noneLeft = computed(
     () => this.lines().length === 0 && this.saved().lines.length > 0,
   );
-  /** Save was pressed while none was chosen. */
-  protected readonly triedNone = signal(false);
+  /** Save was pressed while none was chosen; any change of the lines takes it back. */
+  protected readonly triedNone = linkedSignal(() => {
+    this.lines();
+    return false;
+  });
   protected readonly oneNeeded = $localize`Choose at least one line of business: rechnum proposes the accounts by it.`;
 
   private readonly unchanged = computed(
@@ -395,7 +398,11 @@ export class LinesOfBusinessSettings {
       this.updated.emit(saved);
     } catch (error) {
       const { message, refused } = await saveFailure(error, this.organizations, {
-        [HttpStatusCode.BadRequest]: $localize`These lines of business were not accepted: each at most once, in up to 80 characters.`,
+        // None sent, as one may where it had none when the page loaded: the server keeps one too.
+        [HttpStatusCode.BadRequest]:
+          lines.length === 0
+            ? this.oneNeeded
+            : $localize`These lines of business were not accepted: each at most once, in up to 80 characters.`,
       });
       if (this.destroyRef.destroyed) {
         return;
