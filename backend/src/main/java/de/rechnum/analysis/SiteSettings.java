@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * The organization's sites in its settings (#442): every address invoices may be sent to, so that the analysis can
  * later tell an invoice addressed to the organization (#443). One of them is the head office while any is left: the
- * first added, or the one made it; removing it makes the oldest left the head office.
+ * first added, or the one made it. It stays: another site is made the head office before it is removed (ADR 0065).
  */
 @Service
 class SiteSettings {
@@ -144,7 +144,7 @@ class SiteSettings {
         return read();
     }
 
-    // One change at a time per organization: two removals at once leave a head office, and the log says each.
+    // One change at a time per organization: a removal reads the head office as the change before it left it.
     private void lock() {
         lock(member.organizationId());
     }
