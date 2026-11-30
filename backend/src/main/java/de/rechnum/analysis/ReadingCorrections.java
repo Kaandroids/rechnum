@@ -64,8 +64,12 @@ class ReadingCorrections implements InvoiceJudge {
     @Override
     public AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections) {
         amountCorrections.requireChoices(corrections);
-        amountCorrections.requireRates(corrections);
         return corrected(organizationId, documentId, reading(organizationId, documentId), corrections);
+    }
+
+    @Override
+    public void requireRates(Map<String, @Nullable String> given) {
+        amountCorrections.requireRates(given);
     }
 
     @Override

@@ -92,6 +92,15 @@ class InvoiceChanges {
                     return standing.put(row.getString("field"), row.getString("printed"));
                 })
                 .list();
+        // What changes now, not what was given as it stands or saved before (#526).
+        var changing = new HashMap<String, @Nullable String>();
+        values.forEach((field, given) -> {
+            var after = blank(given) ? null : given.strip();
+            if (!Objects.equals(standing.get(field), after)) {
+                changing.put(field, after);
+            }
+        });
+        judge.requireRates(changing);
         var changed = new ArrayList<String>();
         values.forEach((field, given) -> {
             var after = blank(given) ? null : given.strip();

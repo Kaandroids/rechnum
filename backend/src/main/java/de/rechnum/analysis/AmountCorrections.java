@@ -35,8 +35,7 @@ final class AmountCorrections {
     private static final String ADVANCES = "amounts.advances";
     private static final String RATES_PATH = "amounts.rates";
     private static final Pattern RATE_FIELD = Pattern.compile("(?:amounts\\.rates|positions)\\[\\d+]\\.rate");
-    // As the dialog takes it: up to two digits, a decimal part of up to two, and the percent sign or not.
-    private static final Pattern A_RATE = Pattern.compile("\\d{1,2}(?:[.,]\\d{1,2})? ?%?");
+
     private static final String POSITIONS = "positions";
 
     private static final String NOT_PRINTED = "NOT_PRINTED";
@@ -181,10 +180,7 @@ final class AmountCorrections {
      */
     void requireRates(Map<String, @Nullable String> corrections) {
         corrections.forEach((path, text) -> {
-            if (text != null
-                    && RATE_FIELD.matcher(path).matches()
-                    && !text.isBlank()
-                    && !A_RATE.matcher(Printed.plain(text)).matches()) {
+            if (text != null && RATE_FIELD.matcher(path).matches() && !text.isBlank() && !PrintedAmounts.isRate(text)) {
                 throw new NotARateException(path);
             }
         });
