@@ -70,7 +70,7 @@ import { currencyOf } from './invoice-amounts';
 import { nextPosition, POSITION_PARTS, positionTexts } from './invoice-positions';
 import { ContinueDialog, ContinueDialogData } from './continue-dialog';
 import { PositionDialog, PositionDialogData } from './position-dialog';
-import { isRate, RateInput } from './rate-input';
+import { isRate, RateInput, rateError, sameRate } from './rate-input';
 import {
   accountAt,
   accountsNeedAction,
@@ -83,6 +83,7 @@ import {
   changeNote,
   changeReason,
   editFields,
+  notOnTheDocument,
   fieldName,
   listed,
   reasonLabel,
@@ -2459,9 +2460,19 @@ export class InvoiceWindow {
   protected readonly editing = signal<ValueGroup['key'] | null>(null);
   /** What the person typed, by field; a field not in it stands as it is. */
   protected readonly draft = signal<Record<string, string>>({});
+  /** Saving was tried: a rate typed beside the list that is none is said from then on (#526). */
+  private readonly ratesTried = signal(false);
   /** A rate typed beside the list that is no rate, by field, once saving was tried (#526). */
-  protected readonly rateErrors = signal<Record<string, string>>({});
-  protected readonly notOnTheDocument = $localize`not on the document`;
+  protected readonly rateErrors = computed<Record<string, string>>(() =>
+    !this.ratesTried()
+      ? {}
+      : Object.fromEntries(
+          this.fieldsInEdit()
+            .filter((field) => field.rate && !isRate(this.draft()[field.field] ?? ''))
+            .map((field) => [field.field, rateError()]),
+        ),
+  );
+  protected readonly notOnTheDocument = notOnTheDocument();
   protected readonly reason = signal<ValueChange.ReasonEnum | ''>('');
   protected readonly reasonWords = signal('');
   protected readonly reasonError = signal<string | null>(null);
@@ -2555,7 +2566,7 @@ export class InvoiceWindow {
       return;
     }
     this.draft.set({});
-    this.rateErrors.set({});
+    this.ratesTried.set(false);
     this.reason.set('');
     this.reasonWords.set('');
     this.reasonError.set(null);
@@ -2610,11 +2621,6 @@ export class InvoiceWindow {
 
   protected type(field: string, text: string): void {
     this.draft.update((draft) => ({ ...draft, [field]: text }));
-    this.rateErrors.update((errors) => {
-      const rest = { ...errors };
-      delete rest[field];
-      return rest;
-    });
   }
 
   protected pickReason(reason: string): void {
@@ -2636,25 +2642,24 @@ export class InvoiceWindow {
       return;
     }
     // A rate typed beside the list is said where it is, before anything is sent (#526).
-    const wrongRates = this.fieldsInEdit().filter(
-      (field) => field.rate && !isRate(this.draft()[field.field] ?? ''),
-    );
-    if (wrongRates.length > 0) {
-      this.rateErrors.set(
-        Object.fromEntries(
-          wrongRates.map((field) => [
-            field.field,
-            $localize`Please give the rate in percent, such as 17 or 5,5.`,
-          ]),
-        ),
-      );
-      this.focusSelector(`[data-field="${wrongRates[0].field}-own"]`);
+    this.ratesTried.set(true);
+    const wrongRate = Object.keys(this.rateErrors())[0];
+    if (wrongRate) {
+      this.focusSelector(`[data-field="${wrongRate}-own"]`);
       return;
     }
     const standing = new Map(this.fieldsInEdit().map((field) => [field.field, field.text]));
+    const rates = new Set(
+      this.fieldsInEdit()
+        .filter((field) => field.rate)
+        .map((f) => f.field),
+    );
+    // A rate written otherwise, "19 %" for the printed "19%", is the same rate: no change.
     const values = Object.fromEntries(
-      Object.entries(this.draft()).filter(
-        ([field, text]) => text.trim() !== (standing.get(field) ?? '').trim(),
+      Object.entries(this.draft()).filter(([field, text]) =>
+        rates.has(field)
+          ? !sameRate(text, standing.get(field) ?? '')
+          : text.trim() !== (standing.get(field) ?? '').trim(),
       ),
     );
     if (Object.keys(values).length === 0) {

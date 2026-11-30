@@ -2515,6 +2515,11 @@
         <source>Please give the unit price as a number, such as 58,90.</source>
       </segment>
     </unit>
+    <unit id="3685378658094685086">
+      <segment>
+        <source><ph id="0" equiv="field" disp="this.formField.label()"/>, other rate in percent</source>
+      </segment>
+    </unit>
     <unit id="369678569194015054">
       <segment>
         <source>Invoices: <ph id="0" equiv="view" disp="this.viewLabel(this.view())"/></source>

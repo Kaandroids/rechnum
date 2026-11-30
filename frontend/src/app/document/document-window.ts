@@ -35,8 +35,14 @@ import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { currencyOf, grossOf } from '../invoice/invoice-amounts';
 import { money } from '../invoice/invoice-format';
-import { DATE_FIELDS, editFields, periodStart, valueGroups } from '../invoice/invoice-values';
-import { isRate, RateInput } from '../invoice/rate-input';
+import {
+  DATE_FIELDS,
+  editFields,
+  notOnTheDocument,
+  periodStart,
+  valueGroups,
+} from '../invoice/invoice-values';
+import { isRate, RateInput, rateError } from '../invoice/rate-input';
 import { openInvoiceWindow } from '../invoice/invoice-window';
 import { Organizations } from '../organization/organizations';
 import { FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
@@ -1515,12 +1521,10 @@ export class DocumentWindow {
       return needed();
     }
     // Any rate in percent, a foreign one too (#526): what is none the backend refuses.
-    return this.entryTried() && RATE_FIELD.test(field) && !isRate(text)
-      ? $localize`Please give the rate in percent, such as 17 or 5,5.`
-      : null;
+    return this.entryTried() && RATE_FIELD.test(field) && !isRate(text) ? rateError() : null;
   }
 
-  protected readonly notOnTheDocument = $localize`not on the document`;
+  protected readonly notOnTheDocument = notOnTheDocument();
 
   protected readonly dateField = (field: string) => DATE_FIELDS.has(field);
   protected readonly periodStart = periodStart;

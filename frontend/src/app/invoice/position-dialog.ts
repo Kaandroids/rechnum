@@ -12,7 +12,7 @@ import { AccountChoice, ChartAccount } from '../api';
 import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
 import { money } from './invoice-format';
 import { BOOKING_KEYS, keyLabel } from './position-accounts';
-import { isRate, RateInput, RATES } from './rate-input';
+import { isRate, listedRate, RateInput, rateError } from './rate-input';
 
 /** The most accounts a search shows: more say to type more. */
 const MOST_FOUND = 8;
@@ -521,9 +521,7 @@ export class PositionDialog {
 
   // Any rate in percent, a foreign one too (#526): what is none the backend refuses.
   protected readonly rateError = computed(() =>
-    this.checked() && !isRate(this.texts().rate)
-      ? $localize`Please give the rate in percent, such as 17 or 5,5.`
-      : null,
+    this.checked() && !isRate(this.texts().rate) ? rateError() : null,
   );
 
   protected readonly discountError = computed(() =>
@@ -664,9 +662,7 @@ export class PositionDialog {
 
   // A printed rate as one of the choices: "19%" and "19,00 %" are 19 %.
   private rate(printed: string): string {
-    const number = decimal(printed.replace('%', ''));
-    const choice = RATES.find((rate) => decimal(rate.replace('%', '')) === number);
-    return number !== null && choice ? choice : printed;
+    return listedRate(printed) ?? printed;
   }
 }
 

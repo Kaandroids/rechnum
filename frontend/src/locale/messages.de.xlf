@@ -2991,6 +2991,12 @@
         <target>Bitte geben Sie den Einzelpreis als Zahl an, etwa 58,90.</target>
       </segment>
     </unit>
+    <unit id="3685378658094685086">
+      <segment state="translated">
+        <source><ph id="0" equiv="field" disp="this.formField.label()"/>, other rate in percent</source>
+        <target><ph id="0" equiv="field" disp="this.formField.label()"/>, anderer Satz in Prozent</target>
+      </segment>
+    </unit>
     <unit id="369678569194015054">
       <segment state="translated">
         <source>Invoices: <ph id="0" equiv="view" disp="this.viewLabel(this.view())"/></source>

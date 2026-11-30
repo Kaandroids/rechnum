@@ -14,19 +14,39 @@ export const RATES = ['19 %', '7 %', '0 %'];
 
 const OTHER = 'other';
 
-// As the backend takes a person's rate (AmountCorrections): up to two digits, a decimal part of up to
-// two, the percent sign or not.
-const A_RATE = /^\d{1,2}(?:[.,]\d{1,2})?\s?%?$/;
+// As the backend takes a person's rate (PrintedAmounts.isRate): up to two digits, a decimal part of
+// up to two, the percent sign or not.
+const A_RATE = /^\d{1,2}(?:[.,]\d{1,2})? ?%?$/;
 
 /** Whether a rate as typed is one: blank is none, any number in percent is one, a foreign one too. */
 export function isRate(text: string): boolean {
-  return !text.trim() || A_RATE.test(text.trim());
+  return !plain(text) || A_RATE.test(plain(text));
 }
 
-/** One of German VAT's rates as written in the list, if the text is one. */
-function listed(text: string): string | undefined {
-  const number = text.replace('%', '').trim().replace(',', '.');
-  return RATES.find((rate) => Number(rate.replace('%', '')) === Number(number) && number !== '');
+/** What a rate typed beside the list that is none is told, wherever it is typed. */
+export const rateError = () => $localize`Please give the rate in percent, such as 17 or 5,5.`;
+
+/** The rate as a number, if the text is one: "19%", "19,00 %" and "19" are 19. */
+function percent(text: string): number | null {
+  const number = plain(text).replaceAll('%', '').trim().replace(',', '.');
+  return number && A_RATE.test(plain(text)) ? Number(number) : null;
+}
+
+/** One of German VAT's rates as written in the list, if the text is one: "19%" is "19 %". */
+export function listedRate(text: string): string | undefined {
+  const number = percent(text);
+  return number === null ? undefined : RATES.find((rate) => percent(rate) === number);
+}
+
+/** Whether two texts are the same rate, however written: an unchanged rate is no change. */
+export function sameRate(a: string, b: string): boolean {
+  const [x, y] = [percent(a), percent(b)];
+  return x !== null && y !== null ? x === y : plain(a) === plain(b);
+}
+
+// Spaces of any kind as one plain space, as a person or the document writes them.
+function plain(text: string): string {
+  return text.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 }
 
 /** Keeps the own rate's input out of its form field: the field's label and error belong to the list. */
@@ -52,9 +72,7 @@ class OwnRate {}
       (focus)="focused.emit(true)"
       (blur)="focused.emit(false)"
     >
-      @if (none(); as none) {
-        <option value="" [selected]="choice() === ''">{{ none }}</option>
-      }
+      <option value="" [selected]="choice() === ''">{{ none() }}</option>
       @for (rate of rates; track rate) {
         <option [value]="rate" [selected]="choice() === rate">{{ rate }}</option>
       }
@@ -68,8 +86,7 @@ class OwnRate {}
           class="pr-12 text-right tabular-nums"
           inputmode="decimal"
           maxlength="8"
-          aria-label="Other VAT rate in percent"
-          i18n-aria-label
+          [attr.aria-label]="ownLabel()"
           [attr.aria-invalid]="formField?.invalid() || null"
           [attr.aria-describedby]="formField?.describedBy()"
           [value]="own()"
@@ -93,8 +110,8 @@ export class RateInput {
   readonly value = input.required<string>();
   /** The data-field of the list, for tests and focus; the own rate's is it with "-own". */
   readonly field = input.required<string>();
-  /** The label of the option for none; without it none is offered. */
-  readonly none = input<string | null>(null);
+  /** The label of the option for none, such as "not on the document". */
+  readonly none = input.required<string>();
   /** The rate as text, whenever it changes. */
   readonly changed = output<string>();
   /** Whether one of its controls has focus, for the mark of its place on the page. */
@@ -102,27 +119,42 @@ export class RateInput {
 
   protected readonly rates = RATES;
   protected readonly other = OTHER;
-  protected readonly choice = linkedSignal(() => {
-    const value = this.value().trim();
-    return value === '' ? '' : (listed(value) ?? OTHER);
+  // The rate typed beside the list, as last given: the value it comes back as is the person's typing,
+  // not a choice, so "7" on the way to "7,5", or a field emptied, keeps the field and its focus.
+  private typed: string | null = null;
+  protected readonly choice = linkedSignal<string, string>({
+    source: this.value,
+    computation: (value, previous) =>
+      previous?.value === OTHER && value === this.typed
+        ? OTHER
+        : !plain(value)
+          ? ''
+          : (listedRate(value) ?? OTHER),
   });
   // What the analysis read or the person typed stands in the field: "17" for "17 %".
   protected readonly own = linkedSignal(() =>
-    this.choice() === OTHER ? this.value().replace('%', '').trim() : '',
+    this.choice() === OTHER ? plain(this.value()).replaceAll('%', '').trim() : '',
   );
+  // Named with its field, as each rate of an invoice has one: "Rate 1: VAT rate, other rate in percent".
+  protected readonly ownLabel = () =>
+    this.formField
+      ? $localize`${this.formField.label()}:field:, other rate in percent`
+      : $localize`Other VAT rate in percent`;
 
   protected choose(choice: string): void {
     this.choice.set(choice);
-    this.changed.emit(choice === OTHER ? this.written(this.own()) : choice);
+    this.changed.emit(choice === OTHER ? this.give(this.own()) : choice);
   }
 
   protected typeOwn(text: string): void {
     this.own.set(text);
-    this.changed.emit(this.written(text));
+    this.changed.emit(this.give(text));
   }
 
-  private written(own: string): string {
-    const rate = own.replace('%', '').trim();
-    return rate ? `${rate} %` : '';
+  // As a person would print it, its own percent signs left out for the one it gets.
+  private give(own: string): string {
+    const rate = own.replaceAll('%', '').trim();
+    this.typed = rate ? `${rate} %` : '';
+    return this.typed;
   }
 }

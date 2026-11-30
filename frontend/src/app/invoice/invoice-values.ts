@@ -453,6 +453,9 @@ export function periodStart(
     : null;
 }
 
+/** What a choice or a rate shows for a value the document does not print. */
+export const notOnTheDocument = () => $localize`not on the document`;
+
 /** A field a person can change, as the form of its group shows it. */
 export interface EditField {
   field: string;
@@ -507,7 +510,7 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     // A choice is given as its option, not as the text it rests on (ADR 0050).
     text: read.get(name)?.value ?? unset ?? '',
     options: [
-      ...(unset === null ? [{ value: '', label: $localize`not on the document` }] : []),
+      ...(unset === null ? [{ value: '', label: notOnTheDocument() }] : []),
       ...options.map((value) => ({ value, label: say(value) })),
     ],
   });
