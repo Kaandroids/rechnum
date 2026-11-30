@@ -519,7 +519,9 @@ describe('InvoiceWindow', () => {
         expect(text(dialog()!)).toContain('Change position 1');
         expect(part('description').value).toBe('Kopierpapier A4, 80 g/m², 500 Blatt');
         expect(part('unitPrice').value).toBe('4,29 €');
-        expect(part('rate').value).toBe('19 %');
+        expect(
+          dialog()!.querySelector<HTMLSelectElement>('[data-field="position-rate"]')!.value,
+        ).toBe('19 %');
         typeInto('quantity', '12');
         await settle();
         // Computed as the analysis computes one the document leaves out.
@@ -3628,6 +3630,48 @@ describe('InvoiceWindow', () => {
       expect(window().querySelector('[data-field="amounts.gross"]')).not.toBeNull();
       expect(window().querySelector('[data-field="payment.discountAmount"]')).toBeNull();
       expect(dialogName()).toBe('Edit Amounts');
+    });
+
+    // A rate is chosen (#526): German VAT's three, or another typed beside them, which is said where
+    // it is when it is none, before anything is sent.
+    it('chooses a rate, or takes another typed beside the list', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, amounts());
+      button('Edit Amounts').click();
+      await settle();
+      const rate = window().querySelector<HTMLSelectElement>(
+        '[data-field="amounts.rates[0].rate"]',
+      )!;
+      const own = () =>
+        window().querySelector<HTMLInputElement>('[data-field="amounts.rates[0].rate-own"]');
+
+      expect(rate.value).toBe('19 %');
+      expect(own()).toBeNull();
+      rate.value = 'other';
+      rate.dispatchEvent(new Event('change'));
+      await settle();
+      own()!.value = 'siebzehn';
+      own()!.dispatchEvent(new Event('input'));
+      await settle();
+      button('Save').click();
+      await settle();
+      opened.http.expectNone({ url: VALUES, method: 'PATCH' });
+      expect(text(document.getElementById('edit-dialog')!)).toContain(
+        'Please give the rate in percent, such as 17 or 5,5.',
+      );
+      expect(document.activeElement).toBe(own());
+
+      own()!.value = '17';
+      own()!.dispatchEvent(new Event('input'));
+      await settle();
+      expect(text(document.getElementById('edit-dialog')!)).not.toContain(
+        'Please give the rate in percent',
+      );
+      button('Save').click();
+      await settle();
+      expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
+        'amounts.rates[0].rate': '17 %',
+      });
     });
   });
 

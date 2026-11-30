@@ -70,6 +70,7 @@ describe('PositionDialog', () => {
       element.querySelector<HTMLInputElement>(`[data-part="${name}"]`)!;
     return {
       element,
+      fixture,
       save,
       close,
       part,
@@ -314,12 +315,19 @@ describe('PositionDialog', () => {
     const dialog = open();
 
     expect(dialog.text()).toMatch(/Net\s?175,00 €/);
+    // None, German VAT's three, and another typed beside them (#526): 2020's 16 % is another.
+    const rate = dialog.element.querySelector<HTMLSelectElement>('[data-field="position-rate"]')!;
+    expect(Array.from(rate.options).map((each) => each.value)).toEqual([
+      '',
+      '19 %',
+      '7 %',
+      '0 %',
+      'other',
+    ]);
+    expect(rate.value).toBe('other');
     expect(
-      Array.from(
-        dialog.element.querySelectorAll<HTMLOptionElement>('[data-part="rate"] option'),
-      ).map((each) => each.value),
-    ).toEqual(['19 %', '7 %', '0 %', '16%', '']);
-    expect(dialog.part('rate').value).toBe('16%');
+      dialog.element.querySelector<HTMLInputElement>('[data-field="position-rate-own"]')!.value,
+    ).toBe('16');
     dialog.type('description', 'Anfahrtspauschale');
     await dialog.submit();
 
@@ -486,11 +494,33 @@ describe('PositionDialog', () => {
     expect(dialog.close).not.toHaveBeenCalled();
   });
 
+  // Another rate is typed beside the list (#526): a foreign 17 % is one; what is none is said there.
+  it('takes another rate typed beside the list, and says one that is none', async () => {
+    const dialog = open();
+    const own = () =>
+      dialog.element.querySelector<HTMLInputElement>('[data-field="position-rate-own"]')!;
+
+    own().value = 'siebzehn';
+    own().dispatchEvent(new Event('input'));
+    dialog.fixture.detectChanges();
+    await dialog.submit();
+    expect(dialog.save).not.toHaveBeenCalled();
+    expect(dialog.text()).toContain('Please give the rate in percent, such as 17 or 5,5.');
+    expect(own().getAttribute('aria-invalid')).toBe('true');
+
+    own().value = '17';
+    own().dispatchEvent(new Event('input'));
+    dialog.fixture.detectChanges();
+    await dialog.submit();
+    expect(dialog.save).toHaveBeenCalledWith({ rate: '17 %' }, null);
+  });
+
   it('a rate picked as none is not on the document', async () => {
     const dialog = open();
 
-    dialog.part('rate').value = '';
-    dialog.part('rate').dispatchEvent(new Event('change'));
+    const rate = dialog.element.querySelector<HTMLSelectElement>('[data-field="position-rate"]')!;
+    rate.value = '';
+    rate.dispatchEvent(new Event('change'));
     await dialog.submit();
 
     expect(dialog.save).toHaveBeenCalledWith({ rate: null }, null);
