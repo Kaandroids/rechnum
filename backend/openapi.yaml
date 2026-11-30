@@ -256,7 +256,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserOrganization"
-          description: Created
+          description: "The organization, its creator the owner"
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "A part missing or refused by its setting's rules, or a type\
+            \ not open yet; nothing is set up"
+      summary: Set up an organization with what the analysis needs of it (ADR 0064)
       tags:
       - organizations
   /api/organizations/current:
@@ -2542,10 +2550,44 @@ components:
     CreateOrganizationRequest:
       type: object
       properties:
+        headOffice:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/HeadOffice"
+        linesOfBusiness:
+          type:
+          - array
+          - "null"
+          items:
+            $ref: "#/components/schemas/LineOfBusiness"
+          maxItems: 30
+          minItems: 0
+        mainLineOfBusiness:
+          type:
+          - integer
+          - "null"
+          format: int32
+          description: "The index of the main one; left out, the first"
         name:
           type: string
           maxLength: 200
           minLength: 0
+        taxIds:
+          type:
+          - object
+          - "null"
+          $ref: "#/components/schemas/TaxIds"
+        type:
+          type:
+          - string
+          - "null"
+          description: "Left out, a company"
+          enum:
+          - COMPANY
+          - ADVISOR_FIRM
+          - BOOKKEEPING_FIRM
+          - null
       required:
       - name
     DocumentCounts:
@@ -2781,6 +2823,24 @@ components:
       required:
       - doubt
       - field
+    HeadOffice:
+      type: object
+      properties:
+        city:
+          type: string
+          maxLength: 100
+          minLength: 0
+        postcode:
+          type: string
+          pattern: "^\\s*\\d{5}\\s*$"
+        street:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - city
+      - postcode
+      - street
     InvitationPreview:
       type: object
       properties:
@@ -3270,6 +3330,21 @@ components:
           - AGRICULTURE
           - NON_PROFIT
           - null
+        own:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+    LineOfBusiness:
+      type: object
+      properties:
+        code:
+          type:
+          - string
+          - "null"
+          maxLength: 40
+          minLength: 0
         own:
           type:
           - string
@@ -3860,6 +3935,25 @@ components:
       required:
       - reasons
       - taxCase
+    TaxIds:
+      type: object
+      properties:
+        smallBusiness:
+          type:
+          - boolean
+          - "null"
+        taxNumber:
+          type:
+          - string
+          - "null"
+          maxLength: 40
+          minLength: 0
+        vatId:
+          type:
+          - string
+          - "null"
+          maxLength: 40
+          minLength: 0
     TaxReason:
       type: object
       properties:

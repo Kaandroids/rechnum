@@ -6,6 +6,7 @@ import de.rechnum.tenancy.RowLevelSecurity;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,9 +30,12 @@ class OrganizationService {
         this.events = events;
     }
 
-    /** Creates a company and makes its creator the owner, so every organization has an owner from the start. */
+    /**
+     * Creates a company and makes its creator the owner, so every organization has an owner from the start; with what
+     * else it gave when set up (ADR 0064), all in one transaction: a part refused sets up nothing.
+     */
     @Transactional
-    UserOrganization create(UUID userId, String name) {
+    UserOrganization create(UUID userId, String name, Setup setup) {
         // Saving assigns the id without writing yet; both rows are written in the new organization.
         var organization = organizations.save(new Organization(name.strip(), OrganizationType.COMPANY));
         return rowLevelSecurity.inTenant(organization.getId(), () -> {
@@ -44,8 +48,29 @@ class OrganizationService {
                     new Target("organization", organization.getId()),
                     null,
                     Map.of("name", organization.getName())));
+            // In the new organization, so the settings it gave are written there, by its owner.
+            events.publishEvent(new OrganizationSetUp(
+                    organization.getId(),
+                    userId,
+                    Role.OWNER.name(),
+                    organization.getName(),
+                    setup.headOffice(),
+                    setup.linesOfBusiness(),
+                    setup.mainLineOfBusiness(),
+                    setup.taxIds()));
             return new UserOrganization(organization.getId(), organization.getName(), Role.OWNER);
         });
+    }
+
+    /** What an organization gives when it is set up, beside its name (ADR 0064). */
+    record Setup(
+            OrganizationSetUp.@Nullable HeadOffice headOffice,
+            List<OrganizationSetUp.LineOfBusiness> linesOfBusiness,
+            @Nullable Integer mainLineOfBusiness,
+            OrganizationSetUp.@Nullable TaxIds taxIds) {
+
+        /** None of it, as before the four steps. */
+        static final Setup NONE = new Setup(null, List.of(), null, null);
     }
 
     @Transactional(readOnly = true)
