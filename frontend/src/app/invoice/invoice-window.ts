@@ -191,6 +191,9 @@ const COLUMN_DEFAULT = 544;
 const COLUMN_NARROW_SHARE = 0.5;
 /** At most this share of the window, so the document keeps its room. */
 const COLUMN_SHARE = 0.6;
+/** Tailwind's md breakpoint in pixels (48rem), where the template's max-md classes end. */
+const MD_WIDTH = 768;
+
 /** The window's share of the screen beside a phone's (its `md:w-[90vw]`). */
 const WINDOW_SHARE = 0.9;
 /** How far an arrow key moves the splitter. */
@@ -274,6 +277,8 @@ function positionNumber(row: ValueRow): number {
     class: 'relative flex flex-col bg-surface max-md:overflow-y-auto',
     // Room under a focused control for the bar that sticks to the bottom on a phone.
     '[class.max-md:scroll-pb-32]': 'canEdit()',
+    // From the dialog or from the pages beside it: Esc leaves the edit, not the window.
+    '(keydown.escape)': 'escapeEdit($event)',
     '[class]':
       "pages.full() ? 'h-dvh w-screen' : 'w-[calc(100vw-1.5rem)] md:w-[90vw] max-w-[calc(100vw-1.5rem)] h-[calc(100dvh-1.5rem)] ' + round",
   },
@@ -412,7 +417,13 @@ function positionNumber(row: ValueRow): number {
           [attr.inert]="overlaid() && phone() ? '' : null"
         >
           @if (!fileFailure()) {
-            <app-page-toolbar [pages]="pages" [sticky]="false" />
+            <!-- Full screen would take the edit's dialog away with the column: out of reach while one is
+                 open; the pages still zoom with + and − and a pinch. -->
+            <app-page-toolbar
+              [pages]="pages"
+              [sticky]="false"
+              [attr.inert]="overlaid() ? '' : null"
+            />
           }
           <div
             #region
@@ -507,7 +518,6 @@ function positionNumber(row: ValueRow): number {
                   [id]="'tab-' + each.key"
                   [attr.aria-selected]="tab() === each.key"
                   [attr.aria-controls]="tab() === each.key ? 'panel-' + each.key : null"
-                  [attr.aria-disabled]="editing() !== null && tab() !== each.key ? true : null"
                   [tabindex]="tab() === each.key ? 0 : -1"
                   class="-mb-px flex h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-2.5 text-sm font-bold"
                   [class]="insetOutline"
@@ -1319,7 +1329,6 @@ function positionNumber(row: ValueRow): number {
                     <button
                       [id]="'side-' + each.key"
                       [uiSegment]="side() === each.key"
-                      [attr.aria-disabled]="editing() !== null && side() !== each.key ? true : null"
                       (click)="pickSide(each.key)"
                     >
                       {{ each.label }}
@@ -1372,7 +1381,7 @@ function positionNumber(row: ValueRow): number {
                       @if (
                         canEdit() &&
                         card.group.key !== 'document' &&
-                        !editing() &&
+                        !overlaid() &&
                         !checked() &&
                         !checking()
                       ) {
@@ -1502,7 +1511,6 @@ function positionNumber(row: ValueRow): number {
                 aria-describedby="edit-hint"
                 [attr.aria-modal]="phone() || null"
                 [class]="editPanel"
-                (keydown.escape)="escape($event)"
               >
                 <div class="flex shrink-0 items-start gap-3 border-b border-line py-3 pr-3 pl-5">
                   <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -1524,16 +1532,14 @@ function positionNumber(row: ValueRow): number {
                 </div>
                 <form
                   [id]="'group-' + group.key"
-                  class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4"
+                  class="flex flex-1 flex-col gap-4 px-5 py-4 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
                   novalidate
                   (submit)="$event.preventDefault(); save()"
                 >
-                  <!-- There from the start of the edit, so a failure is read out, the same one again too. -->
-                  <div aria-live="assertive" class="empty:hidden">
-                    @if (saveFailure(); as failure) {
-                      <ui-alert>{{ failure }}</ui-alert>
-                    }
-                  </div>
+                  <!-- An alert is read out as it comes; fail() empties it first, so the same one again is too. -->
+                  @if (saveFailure(); as failure) {
+                    <ui-alert>{{ failure }}</ui-alert>
+                  }
                   @if (badges().size > 0 && !phone()) {
                     <p class="flex items-center gap-2 text-sm text-muted">
                       <span
@@ -1650,7 +1656,6 @@ function positionNumber(row: ValueRow): number {
                 aria-labelledby="position-dialog-title"
                 [attr.aria-modal]="phone() || null"
                 [class]="editPanel"
-                (keydown.escape)="escapePosition($event)"
               >
                 <ng-container *ngComponentOutlet="positionDialog; injector: open.injector" />
               </div>
@@ -2350,7 +2355,7 @@ export class InvoiceWindow {
    * without the other, and the later answer would hide the earlier change.
    */
   protected readonly mayChangePositions = computed(
-    () => !this.editing() && !this.saving() && !this.checked() && !this.checking(),
+    () => this.editedGroup() === null && !this.saving() && !this.checked() && !this.checking(),
   );
   protected readonly saveFailure = signal<string | null>(null);
   protected readonly checking = signal(false);
@@ -2393,17 +2398,23 @@ export class InvoiceWindow {
    * it; on a phone over the whole screen.
    */
   protected readonly editPanel =
-    'z-20 flex min-h-0 flex-col bg-surface md:absolute md:inset-0 md:border-l md:border-line md:shadow-card max-md:fixed max-md:inset-0';
+    'z-20 flex min-h-0 flex-col overflow-y-auto bg-surface md:absolute md:inset-0 md:border-l md:border-line md:shadow-card max-md:fixed max-md:inset-0';
   /** The position being changed or added, in the dialog in the column's place (#507). */
   protected readonly position = signal<{ injector: Injector; close: () => void } | null>(null);
   protected readonly positionDialog = PositionDialog;
   /** A group or a position is edited: the rest of the column, and the window's head, wait. */
-  protected readonly overlaid = computed(() => this.editing() !== null || this.position() !== null);
   protected readonly editedGroup = computed(
     () => this.groups().find((each) => each.key === this.editing()) ?? null,
   );
+  /**
+   * A group's or a position's dialog is shown: the rest of the column and the window's head wait.
+   * From what is shown, not what was asked: a group gone from a fresh reading leaves nothing inert.
+   */
+  protected readonly overlaid = computed(
+    () => this.editedGroup() !== null || this.position() !== null,
+  );
   /** Below the md breakpoint, where the edit covers the screen and the pages are not shown. */
-  protected readonly phone = signal(false);
+  protected readonly phone = computed(() => this.screen() < MD_WIDTH);
 
   protected editLabel(group: ValueGroup): string {
     return $localize`Edit ${group.label}:group:`;
@@ -2417,6 +2428,9 @@ export class InvoiceWindow {
   protected readonly reasonLabel = reasonLabel;
 
   protected startEdit(group: ValueGroup): void {
+    if (this.overlaid()) {
+      return;
+    }
     this.draft.set({});
     this.reason.set('');
     this.reasonWords.set('');
@@ -2459,10 +2473,15 @@ export class InvoiceWindow {
     }
   }
 
-  /** Esc leaves the edit, not the window: the window closes with a second one. */
-  protected escape(event: Event): void {
-    event.stopPropagation();
-    this.cancelEdit();
+  /** Esc leaves an edit, not the window: the window closes with a second one. */
+  protected escapeEdit(event: Event): void {
+    if (this.position()) {
+      event.stopPropagation();
+      this.position()!.close();
+    } else if (this.editedGroup()) {
+      event.stopPropagation();
+      this.cancelEdit();
+    }
   }
 
   protected type(field: string, text: string): void {
@@ -2584,10 +2603,7 @@ export class InvoiceWindow {
   }
 
   protected pickSide(side: Side): void {
-    // The form being edited is on the side shown: the other would take it away, and its Save with it.
-    if (!this.editing()) {
-      this.chosenSide.set(side);
-    }
+    this.chosenSide.set(side);
   }
 
   /** "401 · Input tax 19 %"; "A" says the automatic account computes the tax itself. */
@@ -2784,6 +2800,10 @@ export class InvoiceWindow {
     number: number | null,
     amount: string | null,
   ): void {
+    // One edit at a time: its pencils stay, inert, so focus can go back to the one that opened it.
+    if (this.overlaid()) {
+      return;
+    }
     // Where focus goes once it closes: back to what opened it, unless that is gone.
     let focusAfter: string | null = null;
     const opener = this.page.activeElement as HTMLElement | null;
@@ -2847,17 +2867,19 @@ export class InvoiceWindow {
     };
     // What a dialog of its own would give it: its data, and a way to close.
     const close = () => {
-      this.position.set(null);
-      if (this.destroyRef.destroyed) {
+      // Once, as a dialog's ref: a save that ends after Esc or Cancel closes nothing again.
+      if (this.position()?.close !== close || this.destroyRef.destroyed) {
         return;
       }
+      this.position.set(null);
       if (focusAfter) {
         this.focusSelector(focusAfter);
-      } else if (opener?.isConnected) {
-        opener.focus();
-      } else {
-        this.focusPositions();
+        return;
       }
+      // Once drawn: until then the column around the opener is inert, and refuses focus.
+      afterNextRender(() => (opener?.isConnected ? opener.focus() : this.focusPositions()), {
+        injector: this.injector,
+      });
     };
     this.position.set({
       close,
@@ -2870,12 +2892,6 @@ export class InvoiceWindow {
       }),
     });
     this.focusSelector('#position-panel [data-initial-focus]');
-  }
-
-  /** Esc leaves the position's dialog, not the window. */
-  protected escapePosition(event: Event): void {
-    event.stopPropagation();
-    this.position()?.close();
   }
 
   /**
@@ -3102,14 +3118,18 @@ export class InvoiceWindow {
   }
 
   constructor() {
-    // Tailwind's md breakpoint, as the template's max-md classes use it.
-    const narrow = this.page.defaultView?.matchMedia?.('(width < 48rem)');
-    if (narrow) {
-      this.phone.set(narrow.matches);
-      const change = (event: MediaQueryListEvent) => this.phone.set(event.matches);
-      narrow.addEventListener('change', change);
-      this.destroyRef.onDestroy(() => narrow.removeEventListener('change', change));
-    }
+    // Narrowed below md while editing, by zoom or by turning: the pages turn inert, so focus in them
+    // goes into the dialog instead of falling back to the page.
+    effect(() => {
+      if (this.phone() && this.overlaid()) {
+        untracked(() => {
+          const active = this.page.activeElement;
+          if (!active?.closest('#edit-dialog, #position-panel')) {
+            this.focusSelector('#edit-dialog [data-field], #position-panel [data-initial-focus]');
+          }
+        });
+      }
+    });
     // Typed values are not lost to a click beside the window: the edit is left through its dialog.
     effect(() => (this.ref.disableClose = this.overlaid()));
     // The tab stays where the invoice opened, or where the person went: an invoice read again, after
@@ -3259,18 +3279,11 @@ export class InvoiceWindow {
   }
 
   protected selectTab(tab: Tab): void {
-    // The form being edited is on the tab shown: another would take it away, and its Save with it.
-    if (this.editing()) {
-      return;
-    }
     this.chosenTab.set(tab);
   }
 
   /** Arrows move between the tabs, as a tab list does; Home and End to the first and the last. */
   protected tabKey(event: KeyboardEvent): void {
-    if (this.editing()) {
-      return;
-    }
     const keys = this.tabs().map((each) => each.key);
     const at = keys.indexOf(this.tab());
     const to =
@@ -3293,9 +3306,6 @@ export class InvoiceWindow {
 
   /** To a value to check: its tab and side shown, and focus moves to it, so it is read out. */
   protected goTo(group: ValueGroup, row: ValueRow): void {
-    if (this.editing()) {
-      return;
-    }
     if (group.key === 'positions') {
       this.chosenTab.set('positions');
       // Every position, so the one gone to is there, whatever its account.

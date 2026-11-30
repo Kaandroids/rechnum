@@ -91,18 +91,19 @@ const RATES = ['19 %', '7 %', '0 %'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Fills the invoice window's dialog in place of the values column (#507): the fields scroll
   // between the head and the buttons.
-  host: { class: 'flex h-full min-h-0 flex-col bg-surface' },
+  // On a short screen it scrolls as a whole, so the fields are not left a sliver.
+  host: { class: 'flex flex-1 flex-col bg-surface [@media(min-height:32rem)]:min-h-0' },
   template: `
     <form
-      class="flex min-h-0 flex-1 flex-col"
+      class="flex flex-1 flex-col [@media(min-height:32rem)]:min-h-0"
       novalidate
       (submit)="$event.preventDefault(); submit()"
     >
-      <div class="flex items-start gap-3 border-b border-line py-3 pr-3 pl-6">
+      <div class="flex shrink-0 items-start gap-3 border-b border-line py-3 pr-3 pl-6">
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 id="position-dialog-title" class="font-display text-xl font-extrabold wrap-anywhere">
+          <h3 id="position-dialog-title" class="font-display text-xl font-extrabold wrap-anywhere">
             {{ title }}
-          </h2>
+          </h3>
           <p class="text-sm text-muted">
             @if (data.number === null) {
               <ng-container i18n>A position the analysis did not read.</ng-container>
@@ -122,7 +123,9 @@ const RATES = ['19 %', '7 %', '0 %'];
           <ui-icon name="close" [size]="16" />
         </button>
       </div>
-      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
+      <div
+        class="flex flex-1 flex-col gap-4 px-6 py-5 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
+      >
         @if (failure(); as failure) {
           <ui-alert>{{ failure }}</ui-alert>
         }
