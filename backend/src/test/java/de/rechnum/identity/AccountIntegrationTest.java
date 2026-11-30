@@ -116,7 +116,7 @@ class AccountIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"name": "Muster GmbH"}""")
+                        {"name": "Muster GmbH", "headOffice": {"street": "Lindenallee 4", "postcode": "50667", "city": "Köln"}, "linesOfBusiness": [{"code": "CONSULTING"}]}""")
                 .exchange();
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String organizationId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");

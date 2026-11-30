@@ -24,6 +24,22 @@
         <target>Aktion nötig</target>
       </segment>
     </unit>
+    <unit id="1035179425922826055">
+      <segment state="translated">
+        <source>Account 4930 office supplies · <ph id="0" equiv="INTERPOLATION" disp="{{ line }}"/></source>
+        <target>Konto 4930 Bürobedarf · <ph id="0" equiv="INTERPOLATION" disp="{{ line }}"/></target>
+      </segment>
+    </unit>
+    <unit id="1042331352432227291">
+      <notes>
+        <note category="description">Coming soon</note>
+        <note category="meaning">organization type</note>
+      </notes>
+      <segment state="translated">
+        <source>Coming soon</source>
+        <target>Demnächst</target>
+      </segment>
+    </unit>
     <unit id="1045189801684393618">
       <segment state="translated">
         <source>computed: the only rate, so the totals are its own</source>
@@ -247,6 +263,12 @@
       <segment state="translated">
         <source>Loading the invoice</source>
         <target>Rechnung wird geladen</target>
+      </segment>
+    </unit>
+    <unit id="7472203762529564057">
+      <segment state="translated">
+        <source>For our company</source>
+        <target>Für unser Unternehmen</target>
       </segment>
     </unit>
     <unit id="1267812371790492080">
@@ -520,6 +542,12 @@
         <target>Weiter bearbeiten</target>
       </segment>
     </unit>
+    <unit id="8987829043045500674">
+      <segment state="translated">
+        <source>For example photo studio</source>
+        <target>z. B. Fotostudio</target>
+      </segment>
+    </unit>
     <unit id="8990769651805334695">
       <segment state="translated">
         <source>On</source>
@@ -634,6 +662,12 @@
         <target>Der Standard von rechnum ist nicht änderbar. Er wird mit Korrekturen von rechnum aktualisiert. Kopieren Sie ihn, um Konten anzupassen oder eigene hinzuzufügen.</target>
       </segment>
     </unit>
+    <unit id="1520858787784361226">
+      <segment state="translated">
+        <source>Check incoming invoices, assign accounts and hand them to the bookkeeping.</source>
+        <target>Eingangsrechnungen prüfen, Konten zuordnen und für die Buchhaltung bereitstellen.</target>
+      </segment>
+    </unit>
     <unit id="1522506609787972779">
       <segment state="translated">
         <source>Zoom level</source>
@@ -650,6 +684,12 @@
       <segment state="translated">
         <source>Please check: the reason is under the value.</source>
         <target>Bitte prüfen: Der Grund steht unter der Angabe.</target>
+      </segment>
+    </unit>
+    <unit id="1540320314809903678">
+      <segment state="translated">
+        <source>Enter the street and number.</source>
+        <target>Geben Sie Straße und Hausnummer ein.</target>
       </segment>
     </unit>
     <unit id="1540833819131166799">
@@ -818,6 +858,12 @@
       <segment state="translated">
         <source>Work with invoices.</source>
         <target>Mit Rechnungen arbeiten.</target>
+      </segment>
+    </unit>
+    <unit id="1640609344969975994">
+      <segment state="translated">
+        <source>To</source>
+        <target>An</target>
       </segment>
     </unit>
     <unit id="1641204016855550550">
@@ -1282,6 +1328,12 @@
         <target>Zu Ihrer Sicherheit haben wir Sie auf allen Geräten abgemeldet. Melden Sie sich mit Ihrem neuen Passwort an.</target>
       </segment>
     </unit>
+    <unit id="206233537236443207">
+      <segment state="translated">
+        <source>What do you earn <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">your money</pc> with?</source>
+        <target>Womit verdienen Sie <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Ihr Geld?</pc></target>
+      </segment>
+    </unit>
     <unit id="206297213971570611">
       <segment state="translated">
         <source>uploaded <ph id="0" equiv="document" disp="SUBJECT"/>, possibly a copy of an earlier upload.</source>
@@ -1404,8 +1456,8 @@
     </unit>
     <unit id="2175780584869702349">
       <segment state="translated">
-        <source>At most <ph id="0" equiv="most" disp="MOST"/> lines of business.</source>
-        <target>Höchstens <ph id="0" equiv="most" disp="MOST"/> Branchen.</target>
+        <source>At most <ph id="0" equiv="most" disp="MOST_LINES"/> lines of business.</source>
+        <target>Höchstens <ph id="0" equiv="most" disp="MOST_LINES"/> Branchen.</target>
       </segment>
     </unit>
     <unit id="2177249520652655839">
@@ -1484,6 +1536,12 @@
       <segment state="translated">
         <source>No person has changed or checked this invoice yet.</source>
         <target>Noch hat niemand diese Rechnung geändert oder geprüft.</target>
+      </segment>
+    </unit>
+    <unit id="2260922965332513912">
+      <segment state="translated">
+        <source>These details were not accepted. Please check them and try again.</source>
+        <target>Diese Angaben wurden nicht angenommen. Bitte prüfen Sie sie und versuchen Sie es erneut.</target>
       </segment>
     </unit>
     <unit id="2261096544907218082">
@@ -2102,6 +2160,12 @@
         <target>Keine Branche gewählt: Die Analyse ordnet dann ohne sie zu.</target>
       </segment>
     </unit>
+    <unit id="287466781470109165">
+      <segment state="translated">
+        <source>For example DE123456788.</source>
+        <target>Etwa DE123456788.</target>
+      </segment>
+    </unit>
     <unit id="2875267369525662996">
       <segment state="translated">
         <source>1 file is still being uploaded</source>
@@ -2537,6 +2601,18 @@
         <target>Diesen Satz kennt die deutsche Umsatzsteuer nicht: Bitte vergleichen Sie ihn mit dem Beleg.</target>
       </segment>
     </unit>
+    <unit id="577038887888857351">
+      <segment state="translated">
+        <source>Add</source>
+        <target>Hinzufügen</target>
+      </segment>
+    </unit>
+    <unit id="5772385585127331051">
+      <segment state="translated">
+        <source>You become its owner and can invite your team afterwards.</source>
+        <target>Sie werden Inhaber und können anschließend Ihr Team einladen.</target>
+      </segment>
+    </unit>
     <unit id="5775289131363089115">
       <segment state="translated">
         <source>The invoice prints no German rate: the key assumes 19 %.</source>
@@ -2687,6 +2763,12 @@
         <target>Wir konnten Ihre Organisationen nicht laden. Bitte versuchen Sie es in ein paar Minuten erneut.</target>
       </segment>
     </unit>
+    <unit id="3495206596930511112">
+      <segment state="translated">
+        <source>The organization could not be created. <ph id="0" equiv="message" disp="message"/> What you entered is kept.</source>
+        <target>Die Organisation ließ sich nicht anlegen. <ph id="0" equiv="message" disp="message"/> Ihre Angaben bleiben erhalten.</target>
+      </segment>
+    </unit>
     <unit id="3502511588118872218">
       <segment state="translated">
         <source>Save password</source>
@@ -2781,6 +2863,12 @@
       <segment state="translated">
         <source>Last name</source>
         <target>Nachname</target>
+      </segment>
+    </unit>
+    <unit id="3587129038674211037">
+      <segment state="translated">
+        <source>Then you show no VAT and cannot deduct the input tax of invoices to you.</source>
+        <target>Dann weisen Sie keine Umsatzsteuer aus und können die Vorsteuer aus Rechnungen an Sie nicht abziehen.</target>
       </segment>
     </unit>
     <unit id="3588415639242079458">
@@ -3210,6 +3298,12 @@
         <target>Die Rechnung wurde inzwischen geprüft.</target>
       </segment>
     </unit>
+    <unit id="584546132546828508">
+      <segment state="translated">
+        <source>Your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">tax ids.</pc></source>
+        <target>Ihre <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Steuerdaten.</pc></target>
+      </segment>
+    </unit>
     <unit id="5847035505117481597">
       <segment state="translated">
         <source>Note on a triangular trade</source>
@@ -3573,6 +3667,12 @@
         <target><ph id="0" equiv="name" disp="name"/> entfernen?</target>
       </segment>
     </unit>
+    <unit id="4537017400689829750">
+      <segment state="translated">
+        <source>Your address</source>
+        <target>Ihre Anschrift</target>
+      </segment>
+    </unit>
     <unit id="4538595002082699260">
       <segment state="translated">
         <source>marked an account of a copy as used or not.</source>
@@ -3727,6 +3827,12 @@
       <segment state="translated">
         <source>From the standard.</source>
         <target>Aus dem Standard.</target>
+      </segment>
+    </unit>
+    <unit id="4679494508009169122">
+      <segment state="translated">
+        <source>Account by your line of business …</source>
+        <target>Konto nach Ihrer Branche …</target>
       </segment>
     </unit>
     <unit id="4689033988469032635">
@@ -4137,6 +4243,12 @@
         <target>gewählt aus: <ph id="0" equiv="options" disp="options.map(label).join(&apos;, &apos;)"/></target>
       </segment>
     </unit>
+    <unit id="501095788452683014">
+      <segment state="translated">
+        <source>Creating …</source>
+        <target>Wird angelegt …</target>
+      </segment>
+    </unit>
     <unit id="5016419499983434110">
       <segment state="translated">
         <source>Accounts</source>
@@ -4310,6 +4422,12 @@
       <segment state="translated">
         <source>The same invoice as <ph id="0" equiv="number" disp="number"/>, which is in the trash</source>
         <target>Dieselbe Rechnung wie <ph id="0" equiv="number" disp="number"/>, die im Papierkorb liegt</target>
+      </segment>
+    </unit>
+    <unit id="5176576592132631144">
+      <segment state="translated">
+        <source>Optional. By them rechnum tells whether an invoice is addressed to your company and which input tax you deduct. You can also add them later in the settings.</source>
+        <target>Optional. Daran erkennt rechnum, ob eine Rechnung an Ihre Firma gerichtet ist und welche Vorsteuer Sie abziehen. Sie können sie auch später in den Einstellungen ergänzen.</target>
       </segment>
     </unit>
     <unit id="5194642154313402347">
@@ -4882,6 +5000,16 @@
         <target>Standorte</target>
       </segment>
     </unit>
+    <unit id="4209203699775085301">
+      <notes>
+        <note category="description">Create organization</note>
+        <note category="meaning">setup step</note>
+      </notes>
+      <segment state="translated">
+        <source>Create organization</source>
+        <target>Organisation anlegen</target>
+      </segment>
+    </unit>
     <unit id="4222373497082956370">
       <segment state="translated">
         <source>No account fits this search.</source>
@@ -4922,6 +5050,12 @@
       <segment state="translated">
         <source>No other account of your chart fits “<ph id="0" equiv="query" disp="query"/>”.</source>
         <target>Kein weiteres Konto Ihres Kontenrahmens passt zu „<ph id="0" equiv="query" disp="query"/>“.</target>
+      </segment>
+    </unit>
+    <unit id="4258329891333075722">
+      <segment state="translated">
+        <source>As invoices to you print the address. By it rechnum tells whether an invoice is addressed to your company.</source>
+        <target>Wie die Anschrift auf Rechnungen an Sie steht. Daran erkennt rechnum, ob eine Rechnung an Ihre Firma gerichtet ist.</target>
       </segment>
     </unit>
     <unit id="4258500568871377211">
@@ -5026,6 +5160,12 @@
         <target><ph id="0" equiv="size" disp="size"/> · <ph id="1" equiv="pages" disp="pages"/> Seiten</target>
       </segment>
     </unit>
+    <unit id="5655924915053414037">
+      <segment state="translated">
+        <source>Input tax 8,15 € deductible</source>
+        <target>Vorsteuer 8,15 € abziehbar</target>
+      </segment>
+    </unit>
     <unit id="5662883353637133508">
       <segment state="translated">
         <source>Check invoices <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">without the hassle.</pc></source>
@@ -5054,6 +5194,12 @@
       <segment state="translated">
         <source>Such as 19 %</source>
         <target>Etwa 19 %</target>
+      </segment>
+    </unit>
+    <unit id="5689865247353140532">
+      <segment state="translated">
+        <source>Own line of business (optional)</source>
+        <target>Eigene Branche (optional)</target>
       </segment>
     </unit>
     <unit id="5691966639616932851">
@@ -5136,6 +5282,12 @@
       <segment state="translated">
         <source>Changed by hand</source>
         <target>Von Hand geändert</target>
+      </segment>
+    </unit>
+    <unit id="6068734202004547190">
+      <segment state="translated">
+        <source>Printer paper A4, 10 packs</source>
+        <target>Druckerpapier A4, 10 Pak.</target>
       </segment>
     </unit>
     <unit id="6069003000446534289">
@@ -5460,6 +5612,12 @@
       <segment state="translated">
         <source>The analysis chose an account it was not offered: please compare it with the proposals.</source>
         <target>Die Analyse hat ein Konto gewählt, das ihr nicht vorgeschlagen war: Bitte vergleichen Sie es mit den Vorschlägen.</target>
+      </segment>
+    </unit>
+    <unit id="634107116168305852">
+      <segment state="translated">
+        <source>What rechnum asks you depends on it. The type cannot be changed later.</source>
+        <target>Danach richtet sich, was rechnum Sie fragt. Die Art lässt sich später nicht ändern.</target>
       </segment>
     </unit>
     <unit id="6345091572552883764">
@@ -5858,6 +6016,12 @@
         <target>Was die Zeichen bedeuten</target>
       </segment>
     </unit>
+    <unit id="6856042120475396192">
+      <segment state="translated">
+        <source>Input tax not deductible (§ 19 UStG)</source>
+        <target>Vorsteuer nicht abziehbar (§ 19 UStG)</target>
+      </segment>
+    </unit>
     <unit id="6859872129133433755">
       <notes>
         <note category="description">line of business</note>
@@ -5973,6 +6137,12 @@
       <segment state="translated">
         <source>An IBAN is not built like this.</source>
         <target>Eine IBAN ist nicht so aufgebaut.</target>
+      </segment>
+    </unit>
+    <unit id="2905492073181010319">
+      <segment state="translated">
+        <source>Enter the city.</source>
+        <target>Geben Sie den Ort ein.</target>
       </segment>
     </unit>
     <unit id="2908344970875341826">
@@ -6117,6 +6287,18 @@
       <segment state="translated">
         <source>Must be cleared · <ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/></source>
         <target>Muss geklärt werden · <ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/></target>
+      </segment>
+    </unit>
+    <unit id="7044205826770234436">
+      <segment state="translated">
+        <source>Addressed to your company</source>
+        <target>An Ihre Firma gerichtet</target>
+      </segment>
+    </unit>
+    <unit id="7055782394325614582">
+      <segment state="translated">
+        <source>If none fits, in your own words, up to 80 characters.</source>
+        <target>Wenn keine passt, in eigenen Worten, bis zu 80 Zeichen.</target>
       </segment>
     </unit>
     <unit id="7057515418327990054">
@@ -6372,6 +6554,12 @@
       <segment state="translated">
         <source>Expired on <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></source>
         <target>Abgelaufen am <ph id="0" equiv="INTERPOLATION" disp="{{ invitation.expiresAt | date: &apos;mediumDate&apos; }}"/></target>
+      </segment>
+    </unit>
+    <unit id="7318557423773076701">
+      <segment state="translated">
+        <source>What do you use <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">rechnum</pc> for?</source>
+        <target>Wofür nutzen Sie <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">rechnum?</pc></target>
       </segment>
     </unit>
     <unit id="7328857353301705560">
@@ -6656,10 +6844,10 @@
         <target>Analysiert: <ph id="0" equiv="count" disp="settled.length"/> Belege.</target>
       </segment>
     </unit>
-    <unit id="7621607360661246459">
+    <unit id="3071158784600593022">
       <segment state="translated">
-        <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Sign out</pc></source>
-        <target>Mit dem falschen Konto angemeldet? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Abmelden</pc></target>
+        <source>Signed in with the wrong account? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; [attr.aria-disabled]=&quot;saving() || null&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;"> Sign out </pc></source>
+        <target>Mit dem falschen Konto angemeldet? <pc id="0" equivStart="START_TAG_BUTTON" equivEnd="CLOSE_TAG_BUTTON" type="other" dispStart="&lt;button uiLink type=&quot;button&quot; [attr.aria-disabled]=&quot;saving() || null&quot; (click)=&quot;logout()&quot;&gt;" dispEnd="&lt;/button&gt;">Abmelden</pc></target>
       </segment>
     </unit>
     <unit id="7644308114202382380">
@@ -6678,6 +6866,12 @@
       <segment state="translated">
         <source>Not changed yet</source>
         <target>Noch unverändert</target>
+      </segment>
+    </unit>
+    <unit id="7657447615564342599">
+      <segment state="translated">
+        <source>Step <ph id="0" equiv="INTERPOLATION" disp="{{ step() }}"/> of 4</source>
+        <target>Schritt <ph id="0" equiv="INTERPOLATION" disp="{{ step() }}"/> von 4</target>
       </segment>
     </unit>
     <unit id="7671175631328265491">
@@ -6729,12 +6923,6 @@
       <segment state="translated">
         <source>§ 13b, construction work, 19 %</source>
         <target>§ 13b, Bauleistungen, 19 %</target>
-      </segment>
-    </unit>
-    <unit id="7705349971775587079">
-      <segment state="translated">
-        <source>Your company or your firm. You become its owner and can invite your team afterwards.</source>
-        <target>Ihr Unternehmen oder Ihre Kanzlei. Sie werden Inhaber und können anschließend Ihr Team einladen.</target>
       </segment>
     </unit>
     <unit id="7707064510724560844">
@@ -6941,6 +7129,12 @@
         <target>Früher für eine ähnliche Position dieses Lieferanten gewählt</target>
       </segment>
     </unit>
+    <unit id="7840117306402524493">
+      <segment state="translated">
+        <source>Look after clients and check their invoices. Not available yet.</source>
+        <target>Mandanten betreuen und ihre Rechnungen prüfen. Noch nicht verfügbar.</target>
+      </segment>
+    </unit>
     <unit id="7856474157053927633">
       <segment state="translated">
         <source>Please check this value.</source>
@@ -6951,6 +7145,12 @@
       <segment state="translated">
         <source>Check whether every entry still matches its checksum and the entry before it.</source>
         <target>Prüfen Sie, ob jeder Eintrag noch zu seiner Prüfsumme und zum Eintrag davor passt.</target>
+      </segment>
+    </unit>
+    <unit id="5128914966226852876">
+      <segment state="translated">
+        <source>Tax number (optional)</source>
+        <target>Steuernummer (optional)</target>
       </segment>
     </unit>
     <unit id="7862432772994964770">
@@ -7075,8 +7275,8 @@
     </unit>
     <unit id="7950290600930325976">
       <segment state="translated">
-        <source><ph id="0" equiv="line" disp="this.name(line)"/> added.</source>
-        <target><ph id="0" equiv="line" disp="this.name(line)"/> hinzugefügt.</target>
+        <source><ph id="0" equiv="line" disp="lineName(line)"/> added.</source>
+        <target><ph id="0" equiv="line" disp="lineName(line)"/> hinzugefügt.</target>
       </segment>
     </unit>
     <unit id="3803879770684660739">
@@ -7137,6 +7337,12 @@
       <segment state="translated">
         <source>confirmed the account of position <ph id="0" equiv="position" disp="confirmed[0] + 1"/> of <ph id="1" equiv="invoice" disp="SUBJECT"/>.</source>
         <target>hat für Position <ph id="0" equiv="position" disp="confirmed[0] + 1"/> der Rechnung <ph id="1" equiv="invoice" disp="SUBJECT"/> das Konto bestätigt.</target>
+      </segment>
+    </unit>
+    <unit id="3885497195825665706">
+      <segment state="translated">
+        <source>Next</source>
+        <target>Weiter</target>
       </segment>
     </unit>
     <unit id="3889084214917048639">
@@ -7212,6 +7418,12 @@
       <segment state="translated">
         <source>Search invoices</source>
         <target>Rechnungen durchsuchen</target>
+      </segment>
+    </unit>
+    <unit id="3966174414121160837">
+      <segment state="translated">
+        <source>As your tax office issued it, for example 214/5678/1234.</source>
+        <target>Wie vom Finanzamt vergeben, etwa 214/5678/1234.</target>
       </segment>
     </unit>
     <unit id="3969288442694370213">
@@ -7367,6 +7579,12 @@
         <target>Bitte bestätigen Sie, dass Sie die Angaben mit dem Beleg verglichen haben.</target>
       </segment>
     </unit>
+    <unit id="8132424293432274889">
+      <segment state="translated">
+        <source>Back</source>
+        <target>Zurück</target>
+      </segment>
+    </unit>
     <unit id="8136643284940302055">
       <segment state="translated">
         <source>The analysis takes this document for the same invoice as <ph id="0" equiv="number" disp="repeated"/>, which is in the trash. Take it if it is to be booked instead.</source>
@@ -7430,6 +7648,12 @@
         <target>Diese Einladung gilt für eine andere E-Mail-Adresse als die, mit der Sie angemeldet sind.</target>
       </segment>
     </unit>
+    <unit id="8180808871819205467">
+      <segment state="translated">
+        <source>Type of organization</source>
+        <target>Art der Organisation</target>
+      </segment>
+    </unit>
     <unit id="8182495132705105080">
       <notes>
         <note category="description">kind of invoice</note>
@@ -7479,12 +7703,6 @@
       <segment state="translated">
         <source>missing on the document</source>
         <target>fehlt auf dem Beleg</target>
-      </segment>
-    </unit>
-    <unit id="8222944238757802324">
-      <segment state="translated">
-        <source>Create organization</source>
-        <target>Organisation anlegen</target>
       </segment>
     </unit>
     <unit id="8230215533962225434">
@@ -7637,6 +7855,12 @@
         <target>Suche und Filter zurücksetzen</target>
       </segment>
     </unit>
+    <unit id="8376054369270851088">
+      <segment state="translated">
+        <source>We are a small business under § 19 UStG</source>
+        <target>Wir sind Kleinunternehmer nach § 19 UStG</target>
+      </segment>
+    </unit>
     <unit id="8402696305361715603">
       <notes>
         <note category="description">payment method</note>
@@ -7697,6 +7921,12 @@
         <target>Empfänger</target>
       </segment>
     </unit>
+    <unit id="8454816933593684558">
+      <segment state="translated">
+        <source>By it rechnum proposes an account of the chart (SKR 03) for each position. At least one line of business, several are welcome.</source>
+        <target>Danach schlägt rechnum für jede Position ein Konto aus dem Kontenrahmen vor (SKR 03). Mindestens eine Branche, gern mehrere.</target>
+      </segment>
+    </unit>
     <unit id="8455204924704616723">
       <segment state="translated">
         <source>File</source>
@@ -7725,6 +7955,12 @@
       <segment state="translated">
         <source>You no longer have access to <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</source>
         <target>Sie haben keinen Zugriff mehr auf <ph id="0" equiv="INTERPOLATION" disp="{{ failure.name }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="8468187197896528905">
+      <segment state="translated">
+        <source>Your VAT id</source>
+        <target>Ihre USt-IdNr.</target>
       </segment>
     </unit>
     <unit id="8469221883568559955">
@@ -7979,6 +8215,12 @@
         <target>Nummer <ph id="0" equiv="number" disp="number"/> auf dem Beleg: <ph id="1" equiv="label" disp="label"/></target>
       </segment>
     </unit>
+    <unit id="8651286998472624936">
+      <segment state="translated">
+        <source>As a tax advisor or bookkeeping firm</source>
+        <target>Als Steuerberatung oder Buchhaltungsbüro</target>
+      </segment>
+    </unit>
     <unit id="8652869681103461259">
       <segment state="translated">
         <source>The analysis is not sure enough here: your organization asks for at least <ph id="0" equiv="minimum" disp="invoice.minimumThreshold"/> %.</source>
@@ -8057,6 +8299,12 @@
         <target>Genau diese Datei wurde schon hochgeladen.</target>
       </segment>
     </unit>
+    <unit id="870653765950310793">
+      <segment state="translated">
+        <source>rechnum weighs it first when it proposes accounts.</source>
+        <target>rechnum wägt sie bei den Kontenvorschlägen zuerst.</target>
+      </segment>
+    </unit>
     <unit id="871008762429139370">
       <segment state="translated">
         <source>I compared these values with the document. They stand so on the document.</source>
@@ -8121,6 +8369,12 @@
       <segment state="translated">
         <source>computed: the cash discount rate of the gross total</source>
         <target>berechnet: der Skontosatz von der Summe brutto</target>
+      </segment>
+    </unit>
+    <unit id="8815395285321059399">
+      <segment state="translated">
+        <source>VAT id (optional)</source>
+        <target>USt-IdNr. (optional)</target>
       </segment>
     </unit>
     <unit id="882309810677639826">
@@ -8271,10 +8525,10 @@
         <target>eine Person, deren Name nicht geladen werden konnte</target>
       </segment>
     </unit>
-    <unit id="7396604582897633444">
+    <unit id="5345463057321864824">
       <segment state="translated">
-        <source>Set up your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">organization.</pc></source>
-        <target>Richten Sie Ihre <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Organisation ein.</pc></target>
+        <source>Your <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">company.</pc></source>
+        <target>Ihr <pc id="0" equivStart="START_TAG_MARK" equivEnd="CLOSE_TAG_MARK" type="other" dispStart="&lt;mark uiMarker&gt;" dispEnd="&lt;/mark&gt;">Unternehmen.</pc></target>
       </segment>
     </unit>
     <unit id="7397372062650349332">

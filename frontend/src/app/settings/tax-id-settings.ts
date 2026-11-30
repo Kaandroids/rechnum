@@ -18,6 +18,7 @@ import { Organizations } from '../organization/organizations';
 import { UiAlert, UiButton, UiFormField, UiInput } from '../ui';
 import { focusOnceDrawn } from '../ui/focus';
 import { saveFailure } from './save-failure';
+import { germanTaxNumber, germanVatId, taxIdWritten } from '../organization/tax-ids';
 
 /**
  * The organization's tax ids (#442), once for all its sites, both optional: later they tell an
@@ -143,7 +144,7 @@ export class TaxIdSettings {
   /** Whether what is typed differs from what is saved: leaving it then asks first. */
   readonly dirty = computed(
     () =>
-      written(this.vatId()).toUpperCase() !== (this.taxIds().vatId ?? '') ||
+      taxIdWritten(this.vatId()).toUpperCase() !== (this.taxIds().vatId ?? '') ||
       this.taxNumber().trim() !== (this.taxIds().taxNumber ?? ''),
   );
 
@@ -212,34 +213,4 @@ export class TaxIdSettings {
   private focus(selector: string): void {
     focusOnceDrawn(this.host, selector, this.injector);
   }
-}
-
-// Without the spaces, dots, dashes and slashes it is printed with, as the server writes it.
-function written(text: string): string {
-  return text.replace(/[\s.\-/]/g, '');
-}
-
-// A German organization's VAT id: DE and nine digits, the last a check digit (ISO 7064, MOD 11,10),
-// as the analysis checks one on an invoice. None is fine too.
-function germanVatId(text: string): boolean {
-  const id = written(text).toUpperCase();
-  if (!id) {
-    return true;
-  }
-  if (!/^DE\d{9}$/.test(id)) {
-    return false;
-  }
-  let product = 10;
-  for (let position = 2; position < 10; position++) {
-    const sum = (Number(id[position]) + product) % 10;
-    product = ((sum === 0 ? 10 : sum) * 2) % 11;
-  }
-  return (11 - product) % 10 === Number(id[10]);
-}
-
-// The digits of a German tax number: 10 or 11 as the states' tax offices print it, 13 in the
-// federal notation. None is fine too.
-function germanTaxNumber(text: string): boolean {
-  const digits = written(text);
-  return !digits || /^(\d{10,11}|\d{13})$/.test(digits);
 }

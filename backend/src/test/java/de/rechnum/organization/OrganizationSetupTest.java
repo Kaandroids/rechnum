@@ -96,8 +96,8 @@ class OrganizationSetupTest {
             WHOLE.replace("\"50667\"", "\"5066\""),
             WHOLE.replace("\"Köln\"", "\" \""),
             // A line that is none, and a main line of business with no lines to be one of.
-            "{\"name\": \"X GmbH\", \"linesOfBusiness\": [null]}",
-            "{\"name\": \"X GmbH\", \"mainLineOfBusiness\": 0}"
+            WHOLE.replace("{\"code\": \"MARKETING_AND_MEDIA\"}", "null"),
+            WHOLE.replace("\"mainLineOfBusiness\": 1", "\"mainLineOfBusiness\": -1")
         }) {
             assertThat(create(user, refused)).hasStatus(HttpStatus.BAD_REQUEST);
         }
@@ -122,15 +122,29 @@ class OrganizationSetupTest {
         assertThat(create(user, WHOLE.replace("\"type\": \"COMPANY\",", ""))).hasStatus(HttpStatus.CREATED);
     }
 
-    // As before the four steps, until the setup page sends them (#516): the name alone sets up no settings.
+    // The analysis tells invoices to the organization by its head office and proposes accounts by its lines of
+    // business: an organization without either is not set up (ADR 0064, #516).
     @Test
-    void theNameAloneSetsUpNoSettings() {
-        var organization = idOf(create(createUser(), "{\"name\": \"Muster GmbH\"}"));
+    void theHeadOfficeAndALineOfBusinessAreRequired() {
+        var user = createUser();
 
-        assertThat(AuditTrail.actions(superuser, organization)).containsExactly("organization.created");
+        for (var missing : new String[] {
+            "{\"name\": \"Muster GmbH\"}",
+            WHOLE.replaceFirst("\"headOffice\": \\{[^}]*},", ""),
+            WHOLE.replace("[{\"code\": \"MARKETING_AND_MEDIA\"}, {\"own\": \"Erklärvideos\"}]", "[]")
+                    .replace("\"mainLineOfBusiness\": 1,", ""),
+            WHOLE.replace("[{\"code\": \"MARKETING_AND_MEDIA\"}, {\"own\": \"Erklärvideos\"}]", "null")
+                    .replace("\"mainLineOfBusiness\": 1,", ""),
+            // An entry that names none is no line of business.
+            WHOLE.replace("[{\"code\": \"MARKETING_AND_MEDIA\"}, {\"own\": \"Erklärvideos\"}]", "[{}]")
+                    .replace("\"mainLineOfBusiness\": 1,", "")
+        }) {
+            assertThat(create(user, missing)).hasStatus(HttpStatus.BAD_REQUEST);
+        }
+
         assertThat(superuser
-                        .sql("select count(*) from organization_sites where tenant_id = ?")
-                        .param(organization)
+                        .sql("select count(*) from memberships where user_id = ?")
+                        .param(user)
                         .query(Integer.class)
                         .single())
                 .isZero();
