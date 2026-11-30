@@ -18,7 +18,8 @@ export type ButtonVariant =
   | 'on-success'
   | 'on-success-icon'
   | 'icon';
-export type ButtonSize = 'default' | 'small';
+/** `stacked`: a small line above the action, such as what holds an invoice above "Mark as checked". */
+export type ButtonSize = 'default' | 'small' | 'stacked';
 
 const BASE =
   `inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-bold transition-colors ${FOCUS_OUTLINE} ` +
@@ -45,6 +46,13 @@ const SIZES: Record<
 > = {
   default: { height: 'h-12 text-base', padding: 'px-5', textPadding: 'px-3', square: 'size-12' },
   small: { height: 'h-10 text-sm', padding: 'px-3.5', textPadding: 'px-2', square: 'size-10' },
+  // Two lines close together: the gap of one line's items is none between them.
+  stacked: {
+    height: 'min-h-11 flex-col gap-0! py-1 text-sm leading-tight',
+    padding: 'px-4',
+    textPadding: 'px-2',
+    square: 'size-11',
+  },
 };
 
 /**
