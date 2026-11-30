@@ -761,6 +761,8 @@ export function doubtText(code: string, invoice: InvoiceDetail, locale: string):
       return $localize`No booking key follows from the rate: please choose one.`;
     case 'KEY_AUTOMATIC_WITHOUT_INPUT_TAX':
       return $localize`An automatic account claims input tax, which this invoice does not have.`;
+    case 'KEY_SMALL_BUSINESS':
+      return $localize`Your company is a small business (§ 19 UStG) and deducts no input tax: please check the booking key and the account.`;
     case 'KEY_DOES_NOT_FIT':
       return $localize`The booking key does not fit the tax case of the invoice.`;
     default:

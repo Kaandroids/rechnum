@@ -4396,6 +4396,11 @@
         <source>All</source>
       </segment>
     </unit>
+    <unit id="6028015627899351345">
+      <segment>
+        <source>Your company is a small business (§ 19 UStG) and deducts no input tax: please check the booking key and the account.</source>
+      </segment>
+    </unit>
     <unit id="6036999295637245636">
       <segment>
         <source>Renew</source>

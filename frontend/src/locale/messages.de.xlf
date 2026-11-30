@@ -5227,6 +5227,12 @@
         <target>Alle</target>
       </segment>
     </unit>
+    <unit id="6028015627899351345">
+      <segment state="translated">
+        <source>Your company is a small business (§ 19 UStG) and deducts no input tax: please check the booking key and the account.</source>
+        <target>Ihr Unternehmen ist Kleinunternehmer (§ 19 UStG) und zieht keine Vorsteuer ab: Bitte prüfen Sie Buchungsschlüssel und Konto.</target>
+      </segment>
+    </unit>
     <unit id="6036999295637245636">
       <segment state="translated">
         <source>Renew</source>
