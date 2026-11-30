@@ -57,17 +57,17 @@ class InvoiceChecks {
         // Then the invoice, as an assignment's end holds it: its accounts stay as judged here until the check is made.
         var organizationId = member.organizationId();
         positionAccounts.hold(organizationId, documentId);
-        var standingInvoice = jdbc.sql("""
+        var unchecked = jdbc.sql("""
                         select status, jsonb_array_length(open_doubts) > 0 as stopped from invoices
                         where tenant_id = ? and id = ? and checked_at is null""")
                 .params(organizationId, invoiceId)
-                .query((row, number) -> Map.entry(row.getString("status"), row.getBoolean("stopped")))
+                .query((row, number) -> new Unchecked(row.getString("status"), row.getBoolean("stopped")))
                 .optional()
                 .orElseThrow(() -> new InvoiceCheckedException("The invoice is checked already"));
-        var status = standingInvoice.getKey();
+        var status = unchecked.status();
         // Nothing may stop a checked invoice (ADR 0062): a stopping doubt is corrected or continued past first (ADR
         // 0061), whether or not its accounts were chosen before it arose (#531).
-        if (standingInvoice.getValue()) {
+        if (unchecked.stopped()) {
             throw new OpenDoubtsException();
         }
         var values = positionAccounts.values(invoiceId);
@@ -128,4 +128,7 @@ class InvoiceChecks {
                 Map.of("checked", before),
                 Map.of("checked", !before)));
     }
+
+    /** An invoice not checked yet: how it is judged, and whether a doubt that stops it is open. */
+    private record Unchecked(String status, boolean stopped) {}
 }
