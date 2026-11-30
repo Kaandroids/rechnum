@@ -18,11 +18,10 @@ class AccountAssignmentState implements AccountAssignment {
 
     @Override
     public State of(UUID organizationId, UUID documentId, InvoiceStatus status, boolean checked) {
-        // A cancelled run says nothing: the trash or a newer run ended it, and a newer one, if any, is the last.
+        // The last run as the view the invoices' list reads says it, so both judge an invoice alike (#491).
         var last = jdbc.sql("""
-                        select status from analysis_runs
-                        where tenant_id = ? and document_id = ? and pipeline = 'ACCOUNTS' and status <> 'CANCELLED'
-                        order by created_at desc, id desc limit 1""")
+                        select status from account_assignment_standing
+                        where tenant_id = ? and document_id = ?""")
                 .params(organizationId, documentId)
                 .query(String.class)
                 .optional();
