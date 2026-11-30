@@ -134,6 +134,9 @@ class OrganizationSetupTest {
             WHOLE.replace("[{\"code\": \"MARKETING_AND_MEDIA\"}, {\"own\": \"Erklärvideos\"}]", "[]")
                     .replace("\"mainLineOfBusiness\": 1,", ""),
             WHOLE.replace("[{\"code\": \"MARKETING_AND_MEDIA\"}, {\"own\": \"Erklärvideos\"}]", "null")
+                    .replace("\"mainLineOfBusiness\": 1,", ""),
+            // An entry that names none is no line of business.
+            WHOLE.replace("[{\"code\": \"MARKETING_AND_MEDIA\"}, {\"own\": \"Erklärvideos\"}]", "[{}]")
                     .replace("\"mainLineOfBusiness\": 1,", "")
         }) {
             assertThat(create(user, missing)).hasStatus(HttpStatus.BAD_REQUEST);
