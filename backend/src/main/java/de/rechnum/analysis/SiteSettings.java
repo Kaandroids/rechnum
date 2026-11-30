@@ -36,10 +36,14 @@ class SiteSettings {
     /** The head office first, then the others in the order they were added. */
     @Transactional(readOnly = true)
     List<Site> read() {
+        return read(member.organizationId());
+    }
+
+    private List<Site> read(UUID organizationId) {
         return jdbc.sql("""
                         select id, name, street, postcode, city, country, head_office from organization_sites
                         where tenant_id = ? order by head_office desc, created_at, id""")
-                .param(member.organizationId())
+                .param(organizationId)
                 .query((row, number) -> new Site(
                         row.getObject("id", UUID.class),
                         row.getString("name"),
@@ -54,8 +58,14 @@ class SiteSettings {
     /** The first site is the head office. */
     @Transactional
     List<Site> add(Address address, UUID userId) {
-        lock();
-        var sites = read();
+        return add(address, changes.by(userId));
+    }
+
+    /** As {@link #add(Address, UUID)}, by someone acting in an organization given, as when it is set up (ADR 0064). */
+    @Transactional
+    List<Site> add(Address address, SettingChanges.By by) {
+        lock(by.organizationId());
+        var sites = read(by.organizationId());
         if (sites.size() >= MOST) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The organization has as many sites as it may");
         }
@@ -64,7 +74,7 @@ class SiteSettings {
                         insert into organization_sites (tenant_id, name, street, postcode, city, head_office)
                         values (?, ?, ?, ?, ?, ?) returning id""")
                 .params(
-                        member.organizationId(),
+                        by.organizationId(),
                         address.name(),
                         address.street(),
                         address.postcode(),
@@ -72,8 +82,8 @@ class SiteSettings {
                         headOffice)
                 .query(UUID.class)
                 .single();
-        changes.record("organization.site_added", id, Map.of(), values(address, headOffice), userId);
-        return read();
+        changes.record("organization.site_added", id, Map.of(), values(address, headOffice), by);
+        return read(by.organizationId());
     }
 
     /** The same as it stands is no change and writes nothing. */
@@ -137,8 +147,12 @@ class SiteSettings {
 
     // One change at a time per organization: two removals at once leave a head office, and the log says each.
     private void lock() {
+        lock(member.organizationId());
+    }
+
+    private void lock(UUID organizationId) {
         jdbc.sql("select pg_advisory_xact_lock(hashtextextended('sites:' || cast(? as text), 0))")
-                .param(member.organizationId())
+                .param(organizationId)
                 .query((row, number) -> 0)
                 .single();
     }
