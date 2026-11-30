@@ -279,7 +279,9 @@ describe('InvoiceWindow', () => {
       Array.from(window().querySelectorAll('button')).find(
         (each) =>
           each.getAttribute('aria-label') === label ||
-          each.textContent?.replace(/\s+/g, ' ').trim() === label,
+          each.textContent?.replace(/\s+/g, ' ').trim() === label ||
+          // A stacked button by its action, below the word that says how things stand (#532).
+          each.lastElementChild?.textContent?.trim() === label,
       )!;
     // The values' buttons are on their tab, on one of its sides: the window opens on what to check
     // while any is open.
@@ -1262,7 +1264,8 @@ describe('InvoiceWindow', () => {
       '✓ Nothing holds the invoice back. For information · 2 i Read with only 82 % confidence on average. i Sender · VAT ID The check digit of this VAT ID does not fit: please compare it with the document.',
     );
     // The bar: information holds nothing, and no word of accounts to follow.
-    expect(text()).toContain('Notes do not hold the invoice back.');
+    // Notes hold nothing: the word above the check says so (#532).
+    expect(text(document.querySelector('[data-check-line]')!)).toBe('✓ Ready');
     expect(text()).not.toContain('Accounts follow');
     expect(text(tab('values'))).toBe('Values · 1 1 note');
   });
@@ -2369,6 +2372,11 @@ describe('InvoiceWindow', () => {
         '1 position needs your check before the invoice can be checked.',
       );
       expect(check.getAttribute('aria-describedby')).toBe('check-block');
+      // Short above the action (#532).
+      expect(text(document.querySelector('[data-check-line]')!)).toBe('◆ Check the account');
+      expect(document.querySelector('[data-check-line]')!.className).toContain(
+        'text-attention-mark',
+      );
       check.click();
       await settle();
       await settle();
@@ -2427,6 +2435,7 @@ describe('InvoiceWindow', () => {
       expect(text(document.getElementById('account-position-0')!)).toBe(
         'The account is being chosen…',
       );
+      expect(text(document.querySelector('[data-check-line]')!)).toBe('Accounts in progress');
       expect(text(document.getElementById('check-block')!)).toBe(
         'The accounts are being chosen. The invoice can be checked once they are.',
       );
@@ -2509,7 +2518,9 @@ describe('InvoiceWindow', () => {
       // Short and small at the bottom: what the doubts are is on the tab of what to check.
       const block = document.getElementById('check-block')!;
       expect(text(block)).toBe('Accounts follow once what holds the invoice is cleared.');
-      expect(block.className).toContain('text-xs');
+      // Said in full to a screen reader with the button; the word above it is short (#532).
+      expect(block.className).toContain('sr-only');
+      expect(text(document.querySelector('[data-check-line]')!)).toBe('◆ Action needed');
     });
 
     it('says when no accounts could be proposed', async () => {
@@ -3644,7 +3655,7 @@ describe('InvoiceWindow', () => {
       expect(text()).toContain('Checked by Anna Neumann on Nov 24, 2026');
       // In the head: the bar keeps one line, as tall as the row under the pages.
       expect(text(window().querySelector('[role="group"][aria-label="Check"]')!)).toBe(
-        'Take back the check',
+        '✓ Checked Take back the check',
       );
       expect(text()).toContain('The invoice is marked as checked. It can no longer be changed.');
       // The same button, now to take the check back: focus stays on it.
@@ -4133,7 +4144,7 @@ describe('InvoiceWindow', () => {
       const { http } = await open(SUMMARY, ACCOUNTANT);
       await loaded(http, doubtful());
 
-      expect(text(continueButton()!)).toBe('Continue anyway');
+      expect(text(continueButton()!)).toBe('◆ 1 doubt Analyse anyway');
       expect(continueButton()!.getAttribute('aria-haspopup')).toBe('dialog');
       // Before the check, which then needs no margin of its own.
       expect(continueButton()!.nextElementSibling?.id).toBe('check');
@@ -4224,7 +4235,7 @@ describe('InvoiceWindow', () => {
     it('asks first, listing the open doubts by their value, with the box to tick and a note', async () => {
       const { http } = await asking();
 
-      expect(text(dialog()!.querySelector('h2')!)).toBe('Continue anyway?');
+      expect(text(dialog()!.querySelector('h2')!)).toBe('Analyse anyway?');
       expect(text(dialog()!)).toContain(
         'These doubts stay open. The accounts are sought all the same, and the invoice can be checked afterwards.',
       );
