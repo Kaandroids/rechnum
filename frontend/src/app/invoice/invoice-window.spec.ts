@@ -3576,6 +3576,37 @@ describe('InvoiceWindow', () => {
       ).toEqual(['1', '2', '3', '4']);
     });
 
+    // In the head, in place of a close button: every number off at once, and on again; the values
+    // stay marked.
+    it('turns every number off and on at once from the head', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+      const toggle = document.getElementById('toggle-numbers') as HTMLButtonElement;
+
+      expect(editDialog()!.querySelector('button[aria-label="Close"]')).toBeNull();
+      expect(text(document.getElementById('edit-hint')!)).toBe('Change what was read wrongly.');
+      expect(text(editDialog()!)).not.toContain('The numbers show where');
+      expect(text(toggle)).toBe('Hide numbers');
+      toggle.click();
+      await settle();
+      expect(tags()).toEqual([]);
+      expect(marks().length).toBe(4);
+      expect(button('Number 1 on the document: Invoice number').getAttribute('aria-pressed')).toBe(
+        'false',
+      );
+      expect(text(toggle)).toBe('Show numbers');
+      expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+      toggle.click();
+      await settle();
+      expect(
+        tags()
+          .map((tag) => tag.label)
+          .sort(),
+      ).toEqual(['1', '2', '3', '4']);
+    });
+
     // Values on one line, as a period's start and end, keep their numbers apart: side by side,
     // left of the line's first value, also when one of them is turned off.
     it('puts the numbers of one line side by side, left of its first value', async () => {
@@ -3646,6 +3677,8 @@ describe('InvoiceWindow', () => {
       const net = dialog.querySelector<HTMLInputElement>('[data-field="amounts.net"]')!;
       const sign = () => text(net.parentElement!.querySelector('span')!);
 
+      // No close button of its own: Cancel below closes it.
+      expect(dialog.querySelector('button[aria-label="Close"]')).toBeNull();
       // Before every other field.
       expect(dialog.querySelector('[data-field]')).toBe(currency);
       expect(currency.value).toBe('EUR');
