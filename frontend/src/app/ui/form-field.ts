@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 let nextId = 0;
 
@@ -22,8 +22,8 @@ let nextId = 0;
     <ng-content />
     <!-- Actions such as "show password" come after the input, so Tab reaches the input first. -->
     <div class="flex items-baseline justify-between gap-4 empty:hidden [&>[uifieldaction]]:ml-auto">
-      @if (error()) {
-        <span [id]="errorId" class="text-sm font-semibold text-danger">{{ error() }}</span>
+      @if (shownError()) {
+        <span [id]="errorId" class="text-sm font-semibold text-danger">{{ shownError() }}</span>
       } @else if (hint()) {
         <span [id]="hintId" class="text-sm text-muted">{{ hint() }}</span>
       }
@@ -42,8 +42,15 @@ export class UiFormField {
   protected readonly errorId = `${this.inputId}-error`;
   protected readonly hintId = `${this.inputId}-hint`;
 
-  readonly invalid = computed(() => !!this.error());
+  /**
+   * What the control inside finds wrong with what was typed, such as a day that does not exist; the
+   * form's own error comes first.
+   */
+  readonly controlError = signal<string | null>(null);
+  protected readonly shownError = computed(() => this.error() || this.controlError());
+
+  readonly invalid = computed(() => !!this.shownError());
   readonly describedBy = computed(() =>
-    this.error() ? this.errorId : this.hint() ? this.hintId : null,
+    this.shownError() ? this.errorId : this.hint() ? this.hintId : null,
   );
 }

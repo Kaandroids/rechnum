@@ -22,6 +22,8 @@ export const ICONS = {
   filter: 'M2 4h12M4.5 8h7M7 12h2',
   check: 'M3 8.5l3 3 7-7',
   expand: 'M4 6l4 4 4-4',
+  previous: 'M10 3L5 8l5 5',
+  next: 'M6 3l5 5-5 5',
   choose: 'M5 6l3-3 3 3M5 10l3 3 3-3',
   collapseSidebar: 'M2.5 2.5h11v11h-11zM6 2.5v11M10.5 6L8.5 8l2 2',
   expandSidebar: 'M2.5 2.5h11v11h-11zM6 2.5v11M8.5 6l2 2-2 2',
