@@ -1,3 +1,6 @@
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
+import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +14,7 @@ import {
   input,
   LOCALE_ID,
   signal,
+  TemplateRef,
   viewChild,
 } from '@angular/core';
 import { focusOnceDrawn } from './focus';
@@ -115,7 +119,7 @@ function monthsOn(day: Date, months: number): Date {
  */
 @Component({
   selector: 'ui-date-input',
-  imports: [UiIcon, UiPopover, UiSelect],
+  imports: [NgTemplateOutlet, UiIcon, UiPopover, UiSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
@@ -144,140 +148,166 @@ function monthsOn(day: Date, months: number): Date {
     >
       <!-- Drawn only while open: a form has several dates, each with six weeks of days. -->
       @if (panel.opened()) {
-        <div class="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 p-3">
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line hover:bg-subtle focus-visible:outline-2 focus-visible:outline-accent"
-              [attr.aria-label]="previousLabel"
-              (click)="show(monthsOn(view(), -1))"
-            >
-              <ui-icon name="previous" [size]="16" />
-            </button>
-            <select
-              uiSelect="small"
-              class="min-w-0 flex-1"
-              [attr.aria-label]="monthLabel"
-              (change)="showMonth($any($event.target).value)"
-            >
-              @for (name of months(); track $index) {
-                <option [value]="$index" [selected]="$index === view().getMonth()">
-                  {{ name }}
-                </option>
-              }
-            </select>
-            <select
-              uiSelect="small"
-              [attr.aria-label]="yearLabel"
-              (change)="showYear($any($event.target).value)"
-            >
-              @for (year of years(); track year) {
-                <option [value]="year" [selected]="year === view().getFullYear()">
-                  {{ year }}
-                </option>
-              }
-            </select>
-            <button
-              type="button"
-              class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line hover:bg-subtle focus-visible:outline-2 focus-visible:outline-accent"
-              [attr.aria-label]="nextLabel"
-              (click)="show(monthsOn(view(), 1))"
-            >
-              <ui-icon name="next" [size]="16" />
-            </button>
-          </div>
-          <table
-            role="grid"
-            class="w-full table-fixed border-collapse"
-            [attr.aria-label]="viewLabel()"
+        <ng-container [ngTemplateOutlet]="calendar" />
+      }
+    </ui-popover>
+    <!-- On a phone, a sheet from the bottom with days large enough to tap (design canvas
+         "Datumsauswahl"): a panel next to a field near the screen's end would not fit. -->
+    <ng-template #sheetTemplate>
+      <div
+        class="flex flex-col gap-2 rounded-t-lg bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-card"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-display text-lg font-extrabold">{{ label() }}</span>
+          <button
+            type="button"
+            class="cursor-pointer rounded-sm px-1.5 py-1 text-sm font-bold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            (click)="closeSheet()"
           >
-            <thead>
+            {{ closeLabel }}
+          </button>
+        </div>
+        <ng-container [ngTemplateOutlet]="calendar" />
+      </div>
+    </ng-template>
+    <ng-template #calendar>
+      <div
+        data-calendar
+        class="flex flex-col gap-2"
+        [class.w-80]="!sheet()"
+        [class.max-w-[calc(100vw-2rem)]]="!sheet()"
+        [class.p-3]="!sheet()"
+      >
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line hover:bg-subtle focus-visible:outline-2 focus-visible:outline-accent"
+            [attr.aria-label]="previousLabel"
+            (click)="show(monthsOn(view(), -1))"
+          >
+            <ui-icon name="previous" [size]="16" />
+          </button>
+          <select
+            uiSelect="small"
+            class="min-w-0 flex-1"
+            [attr.aria-label]="monthLabel"
+            (change)="showMonth($any($event.target).value)"
+          >
+            @for (name of months(); track $index) {
+              <option [value]="$index" [selected]="$index === view().getMonth()">
+                {{ name }}
+              </option>
+            }
+          </select>
+          <select
+            uiSelect="small"
+            [attr.aria-label]="yearLabel"
+            (change)="showYear($any($event.target).value)"
+          >
+            @for (year of years(); track year) {
+              <option [value]="year" [selected]="year === view().getFullYear()">
+                {{ year }}
+              </option>
+            }
+          </select>
+          <button
+            type="button"
+            class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line hover:bg-subtle focus-visible:outline-2 focus-visible:outline-accent"
+            [attr.aria-label]="nextLabel"
+            (click)="show(monthsOn(view(), 1))"
+          >
+            <ui-icon name="next" [size]="16" />
+          </button>
+        </div>
+        <table
+          role="grid"
+          class="w-full table-fixed border-collapse"
+          [attr.aria-label]="viewLabel()"
+        >
+          <thead>
+            <tr>
+              @for (weekday of weekdays(); track $index) {
+                <th
+                  scope="col"
+                  class="pt-1 pb-1.5 text-xs font-bold text-muted"
+                  [attr.abbr]="weekday.long"
+                >
+                  {{ weekday.short }}
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (week of weeks(); track $index) {
               <tr>
-                @for (weekday of weekdays(); track $index) {
-                  <th
-                    scope="col"
-                    class="pt-1 pb-1.5 text-xs font-bold text-muted"
-                    [attr.abbr]="weekday.long"
-                  >
-                    {{ weekday.short }}
-                  </th>
+                @for (day of week; track day.time) {
+                  <td class="p-px text-center">
+                    <button
+                      type="button"
+                      data-day
+                      class="relative aspect-square w-full cursor-pointer rounded-sm text-sm font-semibold tabular-nums hover:bg-subtle focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent"
+                      [class.text-muted]="!day.inMonth"
+                      [class.font-normal]="!day.inMonth"
+                      [class.ring-1]="day.today && !day.edge"
+                      [class.ring-line-strong]="day.today && !day.edge"
+                      [class.ring-inset]="day.today"
+                      [class.bg-info-surface]="day.inRange"
+                      [class.rounded-none]="day.inRange"
+                      [class.bg-ink]="day.edge"
+                      [class.text-white]="day.edge"
+                      [class.hover:bg-ink]="day.edge"
+                      [class.after:absolute]="day.marked"
+                      [class.after:bottom-1]="day.marked"
+                      [class.after:left-1/2]="day.marked"
+                      [class.after:size-1.5]="day.marked"
+                      [class.after:-translate-x-1/2]="day.marked"
+                      [class.after:rounded-full]="day.marked"
+                      [class.after:bg-marker]="day.marked"
+                      [attr.tabindex]="day.focused ? 0 : -1"
+                      [attr.data-autofocus]="day.focused ? '' : null"
+                      [attr.aria-label]="day.label"
+                      [attr.aria-pressed]="day.chosen"
+                      (click)="pick(day.date)"
+                      (keydown)="move($event, day.date)"
+                    >
+                      {{ day.date.getDate() }}
+                    </button>
+                  </td>
                 }
               </tr>
-            </thead>
-            <tbody>
-              @for (week of weeks(); track $index) {
-                <tr>
-                  @for (day of week; track day.time) {
-                    <td class="p-px text-center">
-                      <button
-                        type="button"
-                        data-day
-                        class="relative aspect-square w-full cursor-pointer rounded-sm text-sm font-semibold tabular-nums hover:bg-subtle focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent"
-                        [class.text-muted]="!day.inMonth"
-                        [class.font-normal]="!day.inMonth"
-                        [class.ring-1]="day.today && !day.edge"
-                        [class.ring-line-strong]="day.today && !day.edge"
-                        [class.ring-inset]="day.today"
-                        [class.bg-info-surface]="day.inRange"
-                        [class.rounded-none]="day.inRange"
-                        [class.bg-ink]="day.edge"
-                        [class.text-white]="day.edge"
-                        [class.hover:bg-ink]="day.edge"
-                        [class.after:absolute]="day.marked"
-                        [class.after:bottom-1]="day.marked"
-                        [class.after:left-1/2]="day.marked"
-                        [class.after:size-1.5]="day.marked"
-                        [class.after:-translate-x-1/2]="day.marked"
-                        [class.after:rounded-full]="day.marked"
-                        [class.after:bg-marker]="day.marked"
-                        [attr.tabindex]="day.focused ? 0 : -1"
-                        [attr.data-autofocus]="day.focused ? '' : null"
-                        [attr.aria-label]="day.label"
-                        [attr.aria-pressed]="day.chosen"
-                        (click)="pick(day.date)"
-                        (keydown)="move($event, day.date)"
-                      >
-                        {{ day.date.getDate() }}
-                      </button>
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
-          <div
-            class="flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-2"
-          >
-            @if (markedDay() && markedLabel()) {
-              <span class="flex items-center gap-1.5 text-xs text-muted">
-                <span aria-hidden="true" class="size-1.5 rounded-full bg-marker"></span>
-                {{ markedLabel() }}
-              </span>
             }
-            <span class="ml-auto flex gap-1">
+          </tbody>
+        </table>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-2">
+          @if (markedDay() && markedLabel()) {
+            <span class="flex items-center gap-1.5 text-xs text-muted">
+              <span aria-hidden="true" class="size-1.5 rounded-full bg-marker"></span>
+              {{ markedLabel() }}
+            </span>
+          }
+          <span class="ml-auto flex gap-1">
+            <button
+              type="button"
+              class="cursor-pointer rounded-sm px-1.5 py-1 text-sm font-bold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+              (click)="pick(today())"
+              i18n="pick today's date"
+            >
+              Today
+            </button>
+            @if (text()) {
               <button
                 type="button"
                 class="cursor-pointer rounded-sm px-1.5 py-1 text-sm font-bold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                (click)="pick(today())"
-                i18n="pick today's date"
+                (click)="clear()"
+                i18n="empty a date field"
               >
-                Today
+                Clear
               </button>
-              @if (text()) {
-                <button
-                  type="button"
-                  class="cursor-pointer rounded-sm px-1.5 py-1 text-sm font-bold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                  (click)="clear()"
-                  i18n="empty a date field"
-                >
-                  Clear
-                </button>
-              }
-            </span>
-          </div>
+            }
+          </span>
         </div>
-      }
-    </ui-popover>
+      </div>
+    </ng-template>
   `,
 })
 export class UiDateInput {
@@ -296,12 +326,17 @@ export class UiDateInput {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly inputRef = contentChild.required(UiInput, { read: ElementRef });
   private readonly panel = viewChild.required<UiPopover>('panel');
+  private readonly sheetTemplate = viewChild.required<TemplateRef<unknown>>('sheetTemplate');
+  private readonly dialog = inject(Dialog);
+  private sheetRef: DialogRef | null = null;
 
   /** The day today, read when the calendar opens: a page left open overnight moves on with it. */
   protected readonly today = signal(new Date());
   /** The text in the field, kept in step with what is typed or picked. */
   protected readonly text = signal('');
   protected readonly disabled = signal(false);
+  /** The calendar as a sheet from the bottom, on a phone. */
+  protected readonly sheet = signal(false);
   /** The day the keyboard is on, and the month shown. */
   protected readonly focusDay = signal(new Date());
   protected readonly view = this.focusDay.asReadonly();
@@ -325,6 +360,7 @@ export class UiDateInput {
   protected readonly nextLabel = $localize`Next month`;
   protected readonly monthLabel = $localize`Month`;
   protected readonly yearLabel = $localize`Year`;
+  protected readonly closeLabel = $localize`Close`;
 
   protected readonly months = computed(() => {
     const format = new Intl.DateTimeFormat(this.locale, { month: 'long' });
@@ -390,7 +426,11 @@ export class UiDateInput {
     const host = this.host.nativeElement;
     const mask = (event: Event) => this.mask(event);
     host.addEventListener('input', mask, { capture: true });
-    inject(DestroyRef).onDestroy(() => host.removeEventListener('input', mask, { capture: true }));
+    inject(DestroyRef).onDestroy(() => {
+      host.removeEventListener('input', mask, { capture: true });
+      // Never outlives its field.
+      this.sheetRef?.close();
+    });
     effect(() => {
       const field: HTMLInputElement = this.inputRef().nativeElement;
       // Room for the button, so the text does not run under it; digits on a phone's keyboard.
@@ -455,8 +495,8 @@ export class UiDateInput {
   }
 
   protected toggle(): void {
-    if (this.panel().opened()) {
-      this.panel().close(false);
+    if (this.panel().opened() || this.sheet()) {
+      this.shut();
     } else {
       this.open();
     }
@@ -479,14 +519,14 @@ export class UiDateInput {
   protected pick(day: Date): void {
     this.write(printedDay(day));
     this.field?.controlError.set(null);
-    this.panel().close(false);
+    this.shut();
     this.inputRef().nativeElement.focus();
   }
 
   protected clear(): void {
     this.write('');
     this.field?.controlError.set(null);
-    this.panel().close(false);
+    this.shut();
     this.inputRef().nativeElement.focus();
   }
 
@@ -512,7 +552,7 @@ export class UiDateInput {
       this.focusDay.set(to);
       focusOnceDrawn(
         this.host.nativeElement.ownerDocument,
-        'ui-popover [data-day][tabindex="0"]',
+        '[data-calendar] [data-day][tabindex="0"]',
         this.injector,
       );
     }
@@ -525,7 +565,12 @@ export class UiDateInput {
   protected escape(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.panel().close(false);
+    this.closeSheet();
+  }
+
+  /** Closes the calendar, focus back in the field. */
+  protected closeSheet(): void {
+    this.shut();
     this.inputRef().nativeElement.focus();
   }
 
@@ -534,8 +579,38 @@ export class UiDateInput {
     this.text.set(this.inputRef().nativeElement.value);
     this.today.set(new Date());
     this.focusDay.set(this.chosen() ?? this.start() ?? this.today());
-    // Under the field, its right edge with the field's; the popover focuses the day in focus.
-    this.panel().open(this.host.nativeElement);
+    const page = this.host.nativeElement.ownerDocument;
+    if (page.defaultView?.matchMedia?.('(width < 48rem)').matches) {
+      this.sheet.set(true);
+      // A dialog of its own: above everything, focus kept in it, closed by Esc and by the shade,
+      // focus then back in the field.
+      const ref = this.dialog.open(this.sheetTemplate(), {
+        ariaModal: true,
+        ariaLabel: this.pickLabel(),
+        autoFocus: '[data-calendar] [data-day][tabindex="0"]',
+        restoreFocus: this.inputRef().nativeElement,
+        backdropClass: 'bg-ink/45',
+        panelClass: 'w-full',
+        positionStrategy: createGlobalPositionStrategy(this.injector).bottom('0').left('0'),
+        width: '100%',
+        maxWidth: 'none',
+      });
+      this.sheetRef = ref;
+      ref.closed.subscribe(() => {
+        if (this.sheetRef === ref) {
+          this.sheetRef = null;
+          this.sheet.set(false);
+        }
+      });
+    } else {
+      // Under the field, its right edge with the field's; the popover focuses the day in focus.
+      this.panel().open(this.host.nativeElement);
+    }
+  }
+
+  private shut(): void {
+    this.panel().close(false);
+    this.sheetRef?.close();
   }
 
   /** As if typed: the form's own listener on the input reads it. */
