@@ -1112,12 +1112,6 @@
         <target>Einklappen (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</target>
       </segment>
     </unit>
-    <unit id="1835223962721227428">
-      <segment state="translated">
-        <source>Chosen: <ph id="0" equiv="number" disp="number"/></source>
-        <target>Gewählt: <ph id="0" equiv="number" disp="number"/></target>
-      </segment>
-    </unit>
     <unit id="1836325341458112664">
       <notes>
         <note category="description">category of accounts</note>
@@ -2052,6 +2046,12 @@
         <target>Bitte das Rechnungsdatum angeben, etwa 16.11.2026.</target>
       </segment>
     </unit>
+    <unit id="272506441898864618">
+      <segment state="translated">
+        <source>VAT <ph id="0" equiv="INTERPOLATION" disp="{{ totals.rate }}"/></source>
+        <target>USt <ph id="0" equiv="INTERPOLATION" disp="{{ totals.rate }}"/></target>
+      </segment>
+    </unit>
     <unit id="2725226298169428564">
       <segment state="translated">
         <source>Standard of rechnum. Your company uses it: the analysis proposes accounts from this list.</source>
@@ -2101,12 +2101,6 @@
       <segment state="translated">
         <source>changed <ph id="0" equiv="count" disp="fields.length"/> values of the invoice <ph id="1" equiv="invoice" disp="SUBJECT"/>.</source>
         <target>hat <ph id="0" equiv="count" disp="fields.length"/> Angaben der Rechnung <ph id="1" equiv="invoice" disp="SUBJECT"/> geändert.</target>
-      </segment>
-    </unit>
-    <unit id="2792784922893514922">
-      <segment state="translated">
-        <source>Chosen: <ph id="0" equiv="number" disp="number"/> <ph id="1" equiv="name" disp="name"/></source>
-        <target>Gewählt: <ph id="0" equiv="number" disp="number"/> <ph id="1" equiv="name" disp="name"/></target>
       </segment>
     </unit>
     <unit id="2798807656507405918">
@@ -2473,12 +2467,6 @@
         <target>Hinweis auf Differenzbesteuerung</target>
       </segment>
     </unit>
-    <unit id="3219843412370129426">
-      <segment state="translated">
-        <source>Set by rule from the tax case and the rate. A key that does not fit the tax case is marked for a check.</source>
-        <target>Nach Regel aus Steuerfall und Steuersatz gesetzt. Ein Schlüssel, der nicht zum Steuerfall passt, wird zur Prüfung markiert.</target>
-      </segment>
-    </unit>
     <unit id="3221570373089175668">
       <segment state="translated">
         <source>Structured like the annual accounts; common in corporations.</source>
@@ -2639,6 +2627,12 @@
       <segment state="translated">
         <source>The page is a picture: rechnum cannot show the place on it yet.</source>
         <target>Die Seite ist ein Bild: rechnum kann die Stelle darauf noch nicht zeigen.</target>
+      </segment>
+    </unit>
+    <unit id="3368019588233395022">
+      <segment state="translated">
+        <source>The new position is not saved yet.</source>
+        <target>Die neue Position ist noch nicht gespeichert.</target>
       </segment>
     </unit>
     <unit id="3374308331477418209">
@@ -6099,6 +6093,12 @@
         <target>Złoty</target>
       </segment>
     </unit>
+    <unit id="6660558975338184879">
+      <segment state="translated">
+        <source>No reason given</source>
+        <target>Kein Grund gegeben</target>
+      </segment>
+    </unit>
     <unit id="6660925946511264619">
       <segment state="translated">
         <source>Delete</source>
@@ -6286,12 +6286,6 @@
       <segment state="translated">
         <source>Comparison</source>
         <target>Vergleich</target>
-      </segment>
-    </unit>
-    <unit id="6835658388850938359">
-      <segment state="translated">
-        <source>No reason</source>
-        <target>Kein Grund</target>
       </segment>
     </unit>
     <unit id="6836876896546026459">
@@ -6591,6 +6585,12 @@
         <target>Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
       </segment>
     </unit>
+    <unit id="7035764062841902706">
+      <segment state="translated">
+        <source>Your changes to <ph id="0" equiv="group" disp="this.editedGroup()?.label ?? &apos;&apos;"/> are not saved yet.</source>
+        <target>Ihre Änderungen an „<ph id="0" equiv="group" disp="this.editedGroup()?.label ?? &apos;&apos;"/>“ sind noch nicht gespeichert.</target>
+      </segment>
+    </unit>
     <unit id="7036284206110282007">
       <notes>
         <note category="description">unit beside a number of days</note>
@@ -6778,12 +6778,6 @@
         <target>Ehemaliges Mitglied</target>
       </segment>
     </unit>
-    <unit id="7175073655493484903">
-      <segment state="translated">
-        <source>Choose, or type as printed</source>
-        <target>Auswählen oder wie gedruckt eingeben</target>
-      </segment>
-    </unit>
     <unit id="7190897901136073132">
       <segment state="translated">
         <source>due in <ph id="0" equiv="days" disp="days"/> days</source>
@@ -6884,12 +6878,6 @@
       <segment state="translated">
         <source>The invoice date is after the day the document arrived (<ph id="0" equiv="day" disp="day"/>).</source>
         <target>Das Rechnungsdatum liegt nach dem Tag, an dem der Beleg eingegangen ist (<ph id="0" equiv="day" disp="day"/>).</target>
-      </segment>
-    </unit>
-    <unit id="7282653666345936078">
-      <segment state="translated">
-        <source>Reason for the change (optional)</source>
-        <target>Grund der Änderung (optional)</target>
       </segment>
     </unit>
     <unit id="730375002837424457">
@@ -7199,6 +7187,12 @@
       <segment state="translated">
         <source>Analysed: <ph id="0" equiv="count" disp="settled.length"/> documents.</source>
         <target>Analysiert: <ph id="0" equiv="count" disp="settled.length"/> Belege.</target>
+      </segment>
+    </unit>
+    <unit id="762228006079275636">
+      <segment state="translated">
+        <source>Price</source>
+        <target>Preis</target>
       </segment>
     </unit>
     <unit id="3071158784600593022">
@@ -8383,6 +8377,12 @@
         <target>Rabatt <ph id="0" equiv="INTERPOLATION" disp="{{ parts.discount }}"/></target>
       </segment>
     </unit>
+    <unit id="8494600667030763802">
+      <segment state="translated">
+        <source>Reason for the change</source>
+        <target>Grund der Änderung</target>
+      </segment>
+    </unit>
     <unit id="8497528947328199741">
       <segment state="translated">
         <source>Time</source>
@@ -8464,12 +8464,6 @@
         <target>Organisationen</target>
       </segment>
     </unit>
-    <unit id="8543119714580512727">
-      <segment state="translated">
-        <source>Line</source>
-        <target>Position</target>
-      </segment>
-    </unit>
     <unit id="8543724391294058143">
       <segment state="translated">
         <source>For example DE123456788</source>
@@ -8495,6 +8489,12 @@
       <segment state="translated">
         <source>Leave</source>
         <target>Verlassen</target>
+      </segment>
+    </unit>
+    <unit id="8556062695042985473">
+      <segment state="translated">
+        <source>Your changes to position <ph id="0" equiv="number" disp="position"/> are not saved yet.</source>
+        <target>Ihre Änderungen an Position <ph id="0" equiv="number" disp="position"/> sind noch nicht gespeichert.</target>
       </segment>
     </unit>
     <unit id="8558292604278256524">
@@ -8796,6 +8796,12 @@
       <segment state="translated">
         <source>In the inbox.</source>
         <target>Im Eingang.</target>
+      </segment>
+    </unit>
+    <unit id="8836868350578890056">
+      <segment state="translated">
+        <source>Position</source>
+        <target>Position</target>
       </segment>
     </unit>
     <unit id="8842363690313021348">
@@ -9139,12 +9145,6 @@
       <segment state="translated">
         <source>Typed by a person: the value has no place on the document.</source>
         <target>Von Hand eingegeben: Die Angabe hat keine Stelle auf dem Beleg.</target>
-      </segment>
-    </unit>
-    <unit id="991983455782441988">
-      <segment state="translated">
-        <source>With “Other reason”, a field for your own words follows, at most 200 characters.</source>
-        <target>Bei „Anderer Grund“ folgt ein Feld für Ihre eigenen Worte, höchstens 200 Zeichen.</target>
       </segment>
     </unit>
   </file>

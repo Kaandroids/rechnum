@@ -74,6 +74,7 @@ import { currencyOf } from './invoice-amounts';
 import { nextPosition, POSITION_PARTS, positionTexts } from './invoice-positions';
 import { ContinueDialog, ContinueDialogData } from './continue-dialog';
 import { PositionDialog, PositionDialogData } from './position-dialog';
+import { ChangeReason } from './change-reason';
 import { isRate, RateInput, rateError, sameRate } from './rate-input';
 import {
   accountAt,
@@ -147,15 +148,6 @@ export function openInvoiceWindow(
     maxWidth: 'none',
   });
 }
-
-// The common reasons, in the order the design canvas shows them; the last asks for the person's words.
-const REASONS: ValueChange.ReasonEnum[] = [
-  'WRONGLY_READ',
-  'INCOMPLETELY_READ',
-  'CLARIFIED_WITH_SENDER',
-  'OWN_ENTRY_CORRECTED',
-  'OTHER',
-];
 
 /** The parts of the right column (design canvas "Rechnung, Beträge, Positionen"). */
 type Tab = 'check' | 'values' | 'positions' | 'afa' | 'history';
@@ -395,6 +387,7 @@ function positionNumber(row: ValueRow): number {
     NgTemplateOutlet,
     PageToolbar,
     PdfPages,
+    ChangeReason,
     RateInput,
     NgComponentOutlet,
     UiAlert,
@@ -427,10 +420,9 @@ function positionNumber(row: ValueRow): number {
       "pages.full() ? 'h-dvh w-screen' : 'w-[calc(100vw-1.5rem)] md:w-[90vw] max-w-[calc(100vw-1.5rem)] h-[calc(100dvh-1.5rem)] ' + round",
   },
   template: `
-    <div
-      class="flex items-start gap-2 border-b border-subtle py-3.5 pr-3 pl-5"
-      [attr.inert]="overlaid() ? '' : null"
-    >
+    <!-- Not inert while an edit is open: its buttons ask first when something is unsaved, then
+         leave the edit and do what was pressed (design canvas "Position bearbeiten"). -->
+    <div #headBar class="flex items-start gap-2 border-b border-subtle py-3.5 pr-3 pl-5">
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <h2
           id="invoice-window-title"
@@ -1720,7 +1712,7 @@ function positionNumber(row: ValueRow): number {
                 </div>
                 <form
                   [id]="'group-' + group.key"
-                  class="@container flex flex-1 flex-col gap-4 px-5 py-4 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
+                  class="@container relative flex flex-1 flex-col gap-4 px-5 py-4 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
                   novalidate
                   (submit)="$event.preventDefault(); save()"
                 >
@@ -1974,51 +1966,32 @@ function positionNumber(row: ValueRow): number {
                       />
                     }
                   }
-                  <!-- Why, in a card of its own like the values above it. -->
-                  <div class="flex flex-col gap-3 rounded-lg border border-line p-3">
-                    <ui-form-field
-                      label="Reason for the change (optional)"
-                      i18n-label
-                      hint="With “Other reason”, a field for your own words follows, at most 200 characters."
-                      i18n-hint
-                    >
-                      <select uiSelect (change)="pickReason($any($event.target).value)">
-                        <option value="" [selected]="reason() === ''" i18n>No reason</option>
-                        @for (choice of reasons; track choice) {
-                          <option [value]="choice" [selected]="reason() === choice">
-                            {{ reasonLabel(choice) }}
-                          </option>
-                        }
-                      </select>
-                    </ui-form-field>
-                    @if (reason() === 'OTHER') {
-                      <ui-form-field label="In your own words" i18n-label [error]="reasonError()">
-                        <input
-                          uiInput
-                          data-field="reason-words"
-                          maxlength="200"
-                          [value]="reasonWords()"
-                          (input)="reasonWords.set($any($event.target).value)"
-                        />
-                      </ui-form-field>
-                    }
-                  </div>
                 </form>
+                <!-- Why, fixed beside the buttons as the form scrolls (design canvas "Position
+                     bearbeiten"). -->
                 <div
-                  class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-subtle bg-surface px-5 py-3"
+                  class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-subtle bg-surface px-5 py-3"
                 >
-                  <button uiButton="secondary" type="button" (click)="cancelEdit()" i18n>
-                    Cancel
-                  </button>
-                  <button
-                    uiButton="primary"
-                    type="submit"
-                    [attr.form]="'group-' + group.key"
-                    [attr.aria-disabled]="saving() || null"
-                    i18n
-                  >
-                    Save
-                  </button>
+                  <app-change-reason
+                    [(reason)]="reason"
+                    [(words)]="reasonWords"
+                    [error]="reasonError()"
+                    (reasonChange)="reasonError.set(null)"
+                  />
+                  <div class="ml-auto flex gap-2">
+                    <button uiButton="secondary" type="button" (click)="cancelEdit()" i18n>
+                      Cancel
+                    </button>
+                    <button
+                      uiButton="primary"
+                      type="submit"
+                      [attr.form]="'group-' + group.key"
+                      [attr.aria-disabled]="saving() || null"
+                      i18n
+                    >
+                      Save
+                    </button>
+                  </div>
                 </div>
               </div>
             }
@@ -2298,6 +2271,18 @@ export class InvoiceWindow {
   protected readonly missingText = missingText;
   private readonly marks = viewChild.required<TemplateRef<unknown>>('marks');
   private readonly region = viewChild<ElementRef<HTMLElement>>('region');
+  private readonly headBar = viewChild<ElementRef<HTMLElement>>('headBar');
+  /** Whether the position dialog open holds something unsaved, as it tells. */
+  private positionDirty: () => boolean = () => false;
+  /** The number of the position the dialog open changes; null for one added. */
+  private openNumber: number | null = null;
+  /** Whether the edit open holds something unsaved: a value typed, a reason, or a position's change. */
+  private readonly editDirty = () =>
+    this.position() !== null
+      ? this.positionDirty()
+      : Object.keys(this.draft()).length > 0 ||
+        this.reason() !== '' ||
+        this.reasonWords().trim() !== '';
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
 
   /** The pages scroll on their own here, up and down and across. */
@@ -2766,7 +2751,6 @@ export class InvoiceWindow {
   });
 
   protected readonly canEdit = computed(() => this.organizations.can('EDIT_DOCUMENTS'));
-  protected readonly reasons = REASONS;
   /** The group being edited (#352, design canvas version 114, "Rechnung"); one at a time. */
   protected readonly editing = signal<ValueGroup['key'] | null>(null);
   /** What the person typed, by field; a field not in it stands as it is. */
@@ -3052,6 +3036,53 @@ export class InvoiceWindow {
   protected readonly overlaid = computed(
     () => this.editedGroup() !== null || this.position() !== null,
   );
+
+  /**
+   * A button of the window's head pressed while an edit is open: asked first when something is
+   * unsaved, the edit is left, then the button does what it does. Caught before the button's own
+   * handlers, so a menu does not open over a question.
+   */
+  private readonly guardHead = async (event: Event): Promise<void> => {
+    if (!this.overlaid()) {
+      return;
+    }
+    if (
+      event instanceof KeyboardEvent &&
+      !['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)
+    ) {
+      return;
+    }
+    const pressed = (event.target as HTMLElement | null)?.closest('button');
+    if (!pressed) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (this.editDirty()) {
+      const position = this.position() ? this.openNumber : null;
+      const discard = await this.dialogs.confirm({
+        tone: 'warning',
+        title: $localize`Unsaved changes`,
+        text:
+          this.position() && position !== null
+            ? $localize`Your changes to position ${position}:number: are not saved yet.`
+            : this.position()
+              ? $localize`The new position is not saved yet.`
+              : $localize`Your changes to ${this.editedGroup()?.label ?? ''}:group: are not saved yet.`,
+        action: $localize`Discard changes`,
+        stay: $localize`Keep editing`,
+      });
+      if (!discard || this.destroyRef.destroyed) {
+        return;
+      }
+    }
+    if (this.position()) {
+      this.position()!.close();
+    } else {
+      this.cancelEdit();
+    }
+    afterNextRender(() => pressed.click(), { injector: this.injector });
+  };
   /** Below the md breakpoint, where the edit covers the screen and the pages are not shown. */
   protected readonly phone = computed(() => this.screen() < MD_WIDTH);
 
@@ -3134,11 +3165,6 @@ export class InvoiceWindow {
 
   protected type(field: string, text: string): void {
     this.draft.update((draft) => ({ ...draft, [field]: text }));
-  }
-
-  protected pickReason(reason: string): void {
-    this.reason.set(reason as ValueChange.ReasonEnum | '');
-    this.reasonError.set(null);
   }
 
   /** Saves what changed in the group, with the reason; the invoice comes back judged again (ADR 0045). */
@@ -3489,8 +3515,11 @@ export class InvoiceWindow {
     // Where focus goes once it closes: back to what opened it, unless that is gone.
     let focusAfter: string | null = null;
     const opener = this.page.activeElement as HTMLElement | null;
+    this.positionDirty = () => false;
+    this.openNumber = number;
     const data: PositionDialogData = {
       number,
+      watch: (dirty) => (this.positionDirty = dirty),
       standing:
         number === null
           ? { description: '', quantity: '', unit: '', unitPrice: '', discount: '', rate: '' }
@@ -3500,7 +3529,7 @@ export class InvoiceWindow {
       currency: currencyOf(invoice),
       locale: this.locale,
       account: this.accountData(invoice, index),
-      save: async (parts, choice) => {
+      save: async (parts, choice, why) => {
         const values = Object.fromEntries(
           Object.entries(parts).map(([part, text]) => [`positions[${index}].${part}`, text ?? '']),
         );
@@ -3512,11 +3541,13 @@ export class InvoiceWindow {
         // The values first: the account is chosen for the position as it then says (ADR 0053).
         let outcome: Awaited<ReturnType<InvoiceWindow['send']>> = 'saved';
         if (Object.keys(values).length > 0) {
-          outcome = await this.send(this.api.changeInvoiceValues(invoice.id, { values }));
+          outcome = await this.send(this.api.changeInvoiceValues(invoice.id, { values, ...why }));
         }
         const valuesSaved = outcome === 'saved' && Object.keys(values).length > 0;
         if (outcome === 'saved' && choice && !this.destroyRef.destroyed) {
-          outcome = await this.send(this.api.choosePositionAccount(invoice.id, index, choice));
+          outcome = await this.send(
+            this.api.choosePositionAccount(invoice.id, index, { ...choice, ...why }),
+          );
           // The position's values stand: said, so trying again is for the account alone.
           if (valuesSaved && outcome !== 'saved' && !outcome.ends) {
             outcome = {
@@ -3808,6 +3839,19 @@ export class InvoiceWindow {
   }
 
   constructor() {
+    // On the head itself, before its buttons' own handlers: see guardHead.
+    effect((onCleanup) => {
+      const head = this.headBar()?.nativeElement;
+      if (!head) {
+        return;
+      }
+      head.addEventListener('click', this.guardHead, true);
+      head.addEventListener('keydown', this.guardHead, true);
+      onCleanup(() => {
+        head.removeEventListener('click', this.guardHead, true);
+        head.removeEventListener('keydown', this.guardHead, true);
+      });
+    });
     // Narrowed below md while editing, by zoom or by turning: the pages turn inert, so focus in them
     // goes into the dialog instead of falling back to the page.
     effect(() => {
