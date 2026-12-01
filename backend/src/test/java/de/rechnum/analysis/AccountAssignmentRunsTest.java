@@ -498,6 +498,41 @@ class AccountAssignmentRunsTest {
         assertThat(runs(document)).containsExactly("DONE", "DONE");
     }
 
+    // Asked twice while the run for the same inputs is under way: that run goes on, its model calls paid already.
+    @Test
+    void askingAgainKeepsTheRunUnderWayForTheSame() throws IOException {
+        var document = analysed();
+
+        assertThat(assignAgain(document)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(assignAgain(document)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+    }
+
+    // What the proposals depend on, not how it is ordered: the same lines of business in another order start nothing.
+    @Test
+    void theLinesOfBusinessInAnotherOrderAreNoChange() throws IOException {
+        lines("{\"lines\": [{\"code\": \"RETAIL\"}, {\"code\": \"CRAFTS\"}], \"main\": 0}");
+        var document = analysed();
+
+        lines("{\"lines\": [{\"code\": \"CRAFTS\"}, {\"code\": \"RETAIL\"}], \"main\": 1}");
+        change(document, "{\"values\": {\"payment.reference\": \"RE-4820\"}}");
+        assertThat(runs(document)).containsExactly("DONE");
+
+        lines("{\"lines\": [{\"code\": \"CRAFTS\"}, {\"code\": \"RETAIL\"}], \"main\": 0}");
+        change(document, "{\"values\": {\"payment.reference\": \"RE-4821\"}}");
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+    }
+
+    private void lines(String body) {
+        assertThat(mvc.put()
+                        .uri("/api/organizations/current/settings/lines-of-business")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .with(owner.accessToken()))
+                .hasStatusOk();
+    }
+
     @Test
     void onlyAnInvoiceOfTheOrganizationIsAssignedAgain() throws IOException {
         var document = analysed();
