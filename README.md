@@ -122,7 +122,7 @@ More: [architecture](docs/architecture.md) · [all diagrams](docs/README.md) · 
 
 ## Getting started
 
-Prerequisites: Docker, JDK 25 (`JAVA_HOME` pointing to it), Node.js 24, and Python 3.9 or later for the sample documents.
+Prerequisites: Docker, JDK 25 (`JAVA_HOME` pointing to it), Node.js 24, and Python 3.9 or later for the sample documents; for the real model also the gcloud CLI (below).
 
 ```bash
 # Backend: starts PostgreSQL, Redis, Mailpit and fake-gcs-server through Docker Compose, then the API on :8080
@@ -146,15 +146,16 @@ python3 tools/sample-documents/generate.py   # writes them to tools/sample-docum
 
 What each sample is for: [tools/sample-documents](tools/sample-documents/README.md). The recordings are found by the files' bytes; `python3 tools/sample-documents/check-recordings.py` says whether yours match. If they do not (another zlib may pack them differently), the few samples the tests use are committed as they were recorded, in `backend/src/test/resources/analysis/samples/`.
 
-To use the real model instead of the recordings, you need a Google Cloud project of your own with the Vertex AI API enabled and billing on; the model and the embeddings are asked in the EU. Sign in with your own account and start the backend with Gemini:
+To use the real model instead of the recordings, you need the gcloud CLI and a Google Cloud project of your own with the Vertex AI API enabled, billing on and the Vertex AI User role for your account; the model and the embeddings are asked in the EU. From the repository root:
 
 ```bash
 gcloud auth application-default login
+gcloud auth application-default set-quota-project <your-project>
 cd backend
 SPRING_PROFILES_ACTIVE=local RECHNUM_ANALYSIS_MODEL_PROVIDER=gemini RECHNUM_ANALYSIS_MODEL_PROJECT=<your-project> ./mvnw spring-boot:run
 ```
 
-The backend does not start without these credentials. Each call costs money and is recorded in the run. Upload sample documents only: real documents go to Google only once the contract allows it (ADR 0038, #360).
+Name your project: without it, the calls go to the project `rechnum` and are refused. Without a valid login the backend does not start, or, with one that has expired, every analysis fails. Each call costs money and is recorded in the run; the first account assignment also embeds the whole standard chart of accounts once. Whatever you upload is sent to Google in your project.
 
 ## Repository
 
