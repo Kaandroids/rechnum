@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -25,8 +26,9 @@ import tools.jackson.databind.json.JsonMapper;
  * The account assignment's step "candidates" (ADR 0053): for each described position, the ten accounts of the chart in
  * use nearest to its description: the seven nearest of the position's category and the three nearest of the other
  * categories the invoice's direction and kind offer, so a wrong category still leaves the right account a chance; fewer
- * in the category leave more places to the others. An account the copy in use does not use is never one, and no
- * accounts are added by hand. The accounts' vectors are made first where the chart has none yet.
+ * in the category leave more places to the others. An account the copy in use does not use is never one, nor, for a
+ * small business, an automatic account (#539), and no accounts are added by hand. The accounts' vectors are made first
+ * where the chart has none yet.
  */
 @Component
 class CandidateSearch implements AnalysisStep {
@@ -84,7 +86,7 @@ class CandidateSearch implements AnalysisStep {
 
     @Override
     public int version() {
-        return 2;
+        return 3;
     }
 
     @Override
@@ -92,8 +94,9 @@ class CandidateSearch implements AnalysisStep {
         return new StepDescription(
                 StepDescription.Kind.EXTERNAL_SERVICE,
                 "Finds the ten accounts of the chart in use nearest to each description: seven of its category, three of"
-                        + " the others the invoice offers; and up to three a person chose for a similar position of the"
-                        + " same counterparty, read from the organization's other invoices",
+                        + " the others the invoice offers, no automatic account for a small business; and up to three a"
+                        + " person chose for a similar position of the same counterparty, read from the organization's"
+                        + " other invoices",
                 List.of("take", "describe", "embed"),
                 List.of(
                         "for each position: up to thirteen candidate accounts, the ten nearest first and up to three a"
@@ -127,6 +130,16 @@ class CandidateSearch implements AnalysisStep {
         if (copyId != null) {
             embedCopy(context, copyId, model, ofTheCopy, unused);
         }
+        // Never a candidate: an account the copy does not use, and for a small business, which deducts no input tax
+        // (§ 19 UStG, ADR 0066), an automatic account, which claims it by itself (#539). A copy keeps the standard's
+        // automatic accounts.
+        var never = new LinkedHashSet<String>(unused);
+        if (taken.smallBusiness()) {
+            chart.accounts().stream()
+                    .filter(StandardChart.Account::automatic)
+                    .forEach(account -> never.add(account.number()));
+        }
+        var excluded = List.copyOf(never);
 
         var hashes = new HashMap<Integer, String>();
         embedded.positions().forEach(position -> hashes.put(position.place(), position.textHash()));
@@ -149,7 +162,7 @@ class CandidateSearch implements AnalysisStep {
             chart.accounts().forEach(account -> standard.add(account.number()));
             // One the chart in use has and uses, whatever its category: a person may choose one no search finds.
             Predicate<String> usable =
-                    number -> !unused.contains(number) && (standard.contains(number) || ofTheCopy.contains(number));
+                    number -> !never.contains(number) && (standard.contains(number) || ofTheCopy.contains(number));
             for (var position : described.positions()) {
                 var hash = hashes.get(position.place());
                 if (hash == null || !vectors.hasDescription(context.documentId(), model, hash)) {
@@ -162,14 +175,14 @@ class CandidateSearch implements AnalysisStep {
                         .toList();
                 var found = new ArrayList<Candidate>();
                 for (var near : vectors.nearest(
-                        chart, copyId, ofTheCopy, unused, context.documentId(), model, hash, own, OF_THE_CATEGORY)) {
+                        chart, copyId, ofTheCopy, excluded, context.documentId(), model, hash, own, OF_THE_CATEGORY)) {
                     found.add(candidate(near, Source.CATEGORY));
                 }
                 for (var near : vectors.nearest(
                         chart,
                         copyId,
                         ofTheCopy,
-                        unused,
+                        excluded,
                         context.documentId(),
                         model,
                         hash,
@@ -179,7 +192,7 @@ class CandidateSearch implements AnalysisStep {
                 }
                 var learnt = learnt(earlier, likeness.getOrDefault(hash, Map.of()), usable);
                 var distances = new HashMap<String, Double>();
-                vectors.of(chart, copyId, ofTheCopy, unused, context.documentId(), model, hash, learnt)
+                vectors.of(chart, copyId, ofTheCopy, excluded, context.documentId(), model, hash, learnt)
                         .forEach(near -> distances.put(near.number(), near.distance()));
                 for (var number : learnt) {
                     // Found by the search too: one candidate, marked as the earlier choice it also is. One of a
