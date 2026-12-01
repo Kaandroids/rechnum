@@ -21,5 +21,5 @@ One rule judges a small business's keys, for the assignment's proposal and a per
 ## Consequences
 
 - A changed setting counts for runs that start afterwards and for keys judged afterwards, as a correction or a person's choice judges them. An invoice assigned before keeps its keys: no change of a setting assigns an invoice again yet, not even when a person starts it again (#538).
-- The model's question for the account is unchanged: an automatic account it proposes for a small business is the doubt above, not a different prompt (#539 would leave such accounts out).
+- The model's question for the account is unchanged. Since #539 an automatic account is no candidate of a small business's positions at all, also not as an account a person chose before: rules leave it out, not the prompt. Should the model still answer one it was not offered, it is the doubt above and that of an account not among the candidates.
 - The doubt on a reverse charge or an acquisition is information: the invoice can be checked without its tax being keyed, as for the other key doubts a person settles.
