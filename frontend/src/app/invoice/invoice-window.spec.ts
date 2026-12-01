@@ -265,6 +265,24 @@ describe('InvoiceWindow', () => {
     return document.querySelector('app-invoice-window')!;
   }
 
+  /** Gives a reason by the button beside Save and its dialog; "Other reason" with the words. */
+  async function giveReason(reason: string, words = ''): Promise<void> {
+    document.querySelector<HTMLButtonElement>('[data-field="reason"]')!.click();
+    await settle();
+    const chooser = document.querySelector('app-reason-dialog')!;
+    chooser.querySelector<HTMLInputElement>(`input[type=radio][value="${reason}"]`)!.click();
+    await settle();
+    if (words) {
+      const input = chooser.querySelector<HTMLInputElement>('[data-field="reason-words"]')!;
+      input.value = words;
+      input.dispatchEvent(new Event('input'));
+    }
+    Array.from(chooser.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Apply')!
+      .click();
+    await settle();
+  }
+
   function text(element: Element = window()): string {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const pieces: string[] = [];
@@ -2751,10 +2769,7 @@ describe('InvoiceWindow', () => {
         part('description').dispatchEvent(new Event('input'));
         part('key').value = '402';
         part('key').dispatchEvent(new Event('change'));
-        const reason = dialog()!.querySelector<HTMLSelectElement>('[data-field="reason"]')!;
-        reason.value = 'WRONGLY_READ';
-        reason.dispatchEvent(new Event('change'));
-        await settle();
+        await giveReason('WRONGLY_READ');
         await save();
 
         const values = http.expectOne({ url: VALUES, method: 'PATCH' });
@@ -3174,12 +3189,6 @@ describe('InvoiceWindow', () => {
       input.dispatchEvent(new Event('input'));
     }
 
-    function pick(reason: string) {
-      const select = window().querySelector<HTMLSelectElement>('[data-field="reason"]')!;
-      select.value = reason;
-      select.dispatchEvent(new Event('change'));
-    }
-
     function marks(): (string | null)[] {
       return Array.from(window().querySelectorAll<HTMLElement>('[data-mark]'), (mark) =>
         mark.getAttribute('data-kind'),
@@ -3342,7 +3351,7 @@ describe('InvoiceWindow', () => {
       button('Edit Identity').click();
       await settle();
       typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
-      pick('WRONGLY_READ');
+      await giveReason('WRONGLY_READ');
       button('Save').click();
       await settle();
 
@@ -3432,7 +3441,7 @@ describe('InvoiceWindow', () => {
       await settle();
 
       typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
-      pick('WRONGLY_READ');
+      await giveReason('WRONGLY_READ');
       button('Save').click();
       await settle();
 
@@ -3483,16 +3492,20 @@ describe('InvoiceWindow', () => {
       await settle();
 
       typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
-      pick('OTHER');
+      // "Other reason" without words is not taken: said in the reason's dialog, which stays.
+      await giveReason('OTHER');
+      expect(text(document.querySelector('app-reason-dialog')!)).toContain(
+        'Please describe the reason in your own words.',
+      );
+      Array.from(document.querySelector('app-reason-dialog')!.querySelectorAll('button'))
+        .find((each) => each.textContent?.trim() === 'Cancel')!
+        .click();
       await settle();
-      button('Save').click();
-      await settle();
-
-      expect(text()).toContain('Please describe the reason in your own words.');
-      expect(document.activeElement).toBe(field('reason-words'));
       http.expectNone(VALUES);
 
-      typeInto('reason-words', 'Mit Frau Weber geklärt');
+      await giveReason('OTHER', 'Mit Frau Weber geklärt');
+      // The button says the reason given.
+      expect(text(document.querySelector('[data-field="reason"]')!)).toBe('Reason: Other reason');
       button('Save').click();
       await settle();
       expect(http.expectOne(VALUES).request.body).toEqual({
@@ -3613,7 +3626,7 @@ describe('InvoiceWindow', () => {
       button('Edit Identity').click();
       await settle();
 
-      pick('WRONGLY_READ');
+      await giveReason('WRONGLY_READ');
       button('Save').click();
       await settle();
 
@@ -3829,7 +3842,7 @@ describe('InvoiceWindow', () => {
       // The reason in the bar beside the buttons, fixed as the form scrolls.
       const reason = editDialog()!.querySelector('[data-field="reason"]')!;
       expect(reason.closest('form')).toBeNull();
-      expect(text(reason)).toContain('No reason given');
+      expect(text(reason)).toBe('Give a reason');
       // What is none is said at the field before anything is sent.
       typeInto('payment.discountDays', '10,5');
       typeInto('payment.discountRate', '3');
@@ -3891,16 +3904,19 @@ describe('InvoiceWindow', () => {
         expect(editDialog()).not.toBeNull();
         expect(closed).toBe(false);
 
-        pick('OTHER');
+        // The reason's own words, in its dialog, are marked as needed.
+        editDialog()!.querySelector<HTMLButtonElement>('[data-field="reason"]')!.click();
         await settle();
-        const reason = editDialog()!.querySelector('[data-field="reason"]')!;
-        const words = editDialog()!.querySelector('[data-field="reason-words"]')!;
+        const chooser = document.querySelector('app-reason-dialog')!;
+        chooser.querySelector<HTMLInputElement>('input[type=radio][value="OTHER"]')!.click();
+        await settle();
         expect(
-          reason.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING,
-        ).toBeTruthy();
-        expect(words.getAttribute('aria-required')).toBe('true');
-        // Drawn above the choice all the same, as the design shows it.
-        expect(words.closest('ui-form-field')!.className).toContain('order-first');
+          chooser.querySelector('[data-field="reason-words"]')!.getAttribute('aria-required'),
+        ).toBe('true');
+        Array.from(chooser.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Cancel')!
+          .click();
+        await settle();
 
         screenWidth(390);
         await settle();

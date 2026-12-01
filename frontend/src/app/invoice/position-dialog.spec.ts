@@ -670,21 +670,30 @@ describe('PositionDialog', () => {
   // Why, as for a group's values: with "Other reason" only once the person's words are given.
   it('saves the reason with the change, the own words with "Other reason" only', async () => {
     const dialog = open();
-    const reason = dialog.element.querySelector<HTMLSelectElement>('[data-field="reason"]')!;
-    expect(reason.selectedOptions[0].textContent!.trim()).toBe('No reason given');
+    const reason = dialog.element.querySelector<HTMLButtonElement>('[data-field="reason"]')!;
+    expect(reason.textContent!.trim()).toBe('Give a reason');
 
     dialog.type('description', 'Anfahrt');
-    reason.value = 'OTHER';
-    reason.dispatchEvent(new Event('change'));
-    dialog.fixture.detectChanges();
-    await dialog.submit();
-    expect(dialog.save).not.toHaveBeenCalled();
-    expect(dialog.text()).toContain('Please describe the reason in your own words.');
+    reason.click();
+    await dialog.fixture.whenStable();
+    const chooser = document.querySelector('app-reason-dialog')!;
+    chooser.querySelector<HTMLInputElement>('input[type=radio][value="OTHER"]')!.click();
+    await dialog.fixture.whenStable();
+    const apply = () =>
+      Array.from(chooser.querySelectorAll('button'))
+        .find((each) => each.textContent?.trim() === 'Apply')!
+        .click();
+    apply();
+    await dialog.fixture.whenStable();
+    expect(chooser.textContent).toContain('Please describe the reason in your own words.');
 
-    const words = dialog.element.querySelector<HTMLInputElement>('[data-field="reason-words"]')!;
+    const words = chooser.querySelector<HTMLInputElement>('[data-field="reason-words"]')!;
     words.value = 'Mit dem Lieferanten geklärt';
     words.dispatchEvent(new Event('input'));
+    apply();
+    await dialog.fixture.whenStable();
     dialog.fixture.detectChanges();
+    expect(reason.textContent!.trim()).toBe('Reason: Other reason');
     await dialog.submit();
     expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrt' }, null, {
       reason: 'OTHER',
