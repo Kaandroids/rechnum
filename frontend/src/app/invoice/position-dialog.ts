@@ -130,16 +130,7 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
             }
           </p>
         </div>
-        <button
-          uiButton="icon"
-          size="small"
-          type="button"
-          aria-label="Close"
-          i18n-aria-label
-          (click)="ref.close()"
-        >
-          <ui-icon name="close" [size]="16" />
-        </button>
+        <!-- No close button of its own: "Cancel" below and Esc close it, as in the edit dialog. -->
       </div>
       <div
         class="flex flex-1 flex-col gap-4 px-6 py-5 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
