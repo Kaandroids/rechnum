@@ -9,16 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { AccountChoice, ChartAccount } from '../api';
-import {
-  UiAlert,
-  UiAmount,
-  UiAmountField,
-  UiButton,
-  UiFormField,
-  UiIcon,
-  UiInput,
-  UiSelect,
-} from '../ui';
+import { UiAlert, UiAmount, UiAmountField, UiButton, UiFormField, UiInput, UiSelect } from '../ui';
 import { money } from './invoice-format';
 import { amountNumber, currencySign, inCurrency } from './invoice-values';
 import { BOOKING_KEYS, keyLabel } from './position-accounts';
@@ -95,17 +86,7 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
  */
 @Component({
   selector: 'app-position-dialog',
-  imports: [
-    RateInput,
-    UiAlert,
-    UiAmount,
-    UiAmountField,
-    UiButton,
-    UiFormField,
-    UiIcon,
-    UiInput,
-    UiSelect,
-  ],
+  imports: [RateInput, UiAlert, UiAmount, UiAmountField, UiButton, UiFormField, UiInput, UiSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Fills the invoice window's dialog in place of the values column (#507): the fields scroll
   // between the head and the buttons.

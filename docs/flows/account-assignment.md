@@ -7,8 +7,9 @@ How the positions of a recorded invoice get their accounts: the second pipeline 
 ```mermaid
 flowchart TD
     judged([Invoice recorded, judged again with a person's corrections,<br/>continued despite its doubts, checked or its check taken back]) -->|the reading has stopping doubts no one confirmed,<br/>or the invoice is checked| none([No run])
-    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case and place of its sender| none
+    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case, place of its sender,<br/>chart, lines of business and small business| none
     judged --> queued[Run queued<br/>in the invoice's transaction]
+    asked([A person asks for the accounts again,<br/>as after a changed setting: invoice.accounts_assigned_again]) -->|not in the trash, not checked,<br/>no stopping doubt| queued
     queued --> step1
     subgraph steps ["Steps, each tried up to 3 times"]
         step1["1 · take v6<br/>Takes the invoice as it stands, with the chart in use, the lines of business and whether the organization is a small business"]:::code
@@ -25,9 +26,9 @@ flowchart TD
     end
     step6 --> done([Run done<br/>each position still as it was taken gets its account<br/>and booking key, unless a person chose one for it as it stands,<br/>with the audit entry invoice.accounts_assigned])
     steps -.->|a step failed on every attempt,<br/>or in a way not worth trying again| failed([Run failed])
-    steps -.->|the document is put in the trash, the invoice gets a stopping doubt,<br/>or a person changes what the accounts depend on| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
+    steps -.->|the document is put in the trash, the invoice gets a stopping doubt,<br/>a person changes what the accounts depend on or asks for them again| cancelled([Run cancelled<br/>what a step gives afterwards is dropped])
     queued -.->|the same| cancelled
-    cancelled -.->|the document is restored, the doubt cleared or confirmed, or for what changed: a new run| queued
+    cancelled -.->|the document is restored, the doubt cleared or confirmed, or for what changed or was asked: a new run| queued
     classDef code fill:#e7f0ff,stroke:#1e40af,color:#0f1b2d
     classDef ai fill:#fff4e5,stroke:#b45309,color:#0f1b2d
     classDef service fill:#eaf7ee,stroke:#1b7a3d,color:#0f1b2d

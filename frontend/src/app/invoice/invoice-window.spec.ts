@@ -1691,7 +1691,11 @@ describe('InvoiceWindow', () => {
       expect(document.querySelector('ui-menu')!.getAttribute('aria-label')).toBe(
         'RE-2026-11-4711_Kaiser_Buerobedarf.pdf',
       );
-      expect(items()).toEqual(['Download the original', 'Put in the trash with its document']);
+      expect(items()).toEqual([
+        'Download the original',
+        'Assign the accounts again',
+        'Put in the trash with its document',
+      ]);
       expect(document.querySelector('ui-menu hr')).not.toBeNull();
       // No bar under the pages any more.
       expect(text(window().querySelector('section[aria-label=Document]')!)).not.toContain(
@@ -1727,7 +1731,72 @@ describe('InvoiceWindow', () => {
       button('Full screen').click();
       await settle();
 
-      expect(items()).toEqual(['Download the original']);
+      expect(items()).toEqual(['Download the original', 'Assign the accounts again']);
+    });
+
+    // After a setting the accounts depend on changed, nothing assigns them again by itself (#538,
+    // design canvas "Konten neu zuordnen"): a person asks in the menu, and the window reads the
+    // invoice again to show the run.
+    it('assigns the accounts again from the menu, and says what stays', async () => {
+      const ASSIGN = '/api/organizations/current/documents/doc-1/analysis/assign-accounts';
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      await fromMenu('Assign the accounts again');
+      http.expectOne({ url: ASSIGN, method: 'POST' }).flush(null);
+      await settle();
+      http.expectOne(INVOICE).flush(detail({ accountAssignment: 'RUNNING' }));
+      await settle();
+      await settle();
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'The accounts are being assigned again. Accounts you chose yourself stay.',
+      );
+
+      // Checked meanwhile, or given a doubt: said, and shown as it now is.
+      await fromMenu('Assign the accounts again');
+      http
+        .expectOne({ url: ASSIGN, method: 'POST' })
+        .flush(conflict('The invoice is checked, or its reading has a doubt'), {
+          status: 409,
+          statusText: 'Conflict',
+        });
+      await settle();
+      http.expectOne(INVOICE).flush(detail());
+      await settle();
+      await settle();
+      expect(text(window().querySelector('ui-toast')!)).toBe(
+        'The invoice was checked meanwhile, or its reading has a doubt: its accounts stay.',
+      );
+    });
+
+    // Put in the trash by someone else meanwhile: nothing is left to assign, and the window says so.
+    it('says when the invoice went to the trash before its accounts could be assigned again', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      await fromMenu('Assign the accounts again');
+      http
+        .expectOne({
+          url: '/api/organizations/current/documents/doc-1/analysis/assign-accounts',
+          method: 'POST',
+        })
+        .flush(conflict('The document is in the trash'), { status: 409, statusText: 'Conflict' });
+      await settle();
+      await settle();
+
+      expect(text(window())).toContain(
+        'Someone else put the document in the trash meanwhile, with its invoice.',
+      );
+      expect(document.activeElement?.id).toBe('invoice-window-close');
+      http.expectNone(INVOICE);
+    });
+
+    // Only for an invoice not checked whose reading has no stopping doubt, and for whoever may edit.
+    it('offers to assign the accounts again only where it can', async () => {
+      // A viewer and a checked invoice see only the download (above).
+      const waiting = await open(SUMMARY, ACCOUNTANT);
+      await loaded(waiting.http, detail({ status: 'ACTION_NEEDED' }));
+      expect(items()).not.toContain('Assign the accounts again');
     });
 
     it('sends nothing when the trash is not confirmed', async () => {
@@ -1841,7 +1910,11 @@ describe('InvoiceWindow', () => {
         'Someone else changed the document meanwhile. The invoice shows it as it is now.',
       );
       // Still there to try again.
-      expect(items()).toEqual(['Download the original', 'Put in the trash with its document']);
+      expect(items()).toEqual([
+        'Download the original',
+        'Assign the accounts again',
+        'Put in the trash with its document',
+      ]);
       expect(document.activeElement?.id).toBe('invoice-menu');
     });
 

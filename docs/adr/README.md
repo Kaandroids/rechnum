@@ -73,4 +73,5 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0063](0063-stopping-findings-refined.md) | Stopping findings refined: unknown codes, the shorter list and an invoice without tax | Accepted |
 | [0064](0064-what-an-organization-gives-when-it-is-set-up.md) | What an organization gives when it is set up | Accepted, what the settings keep amended by 0065 |
 | [0065](0065-the-head-office-and-a-line-of-business-stay.md) | The head office and a line of business stay | Accepted |
-| [0066](0066-an-invoice-to-a-small-business-claims-no-input-tax.md) | An invoice to a small business claims no input tax | Accepted |
+| [0066](0066-an-invoice-to-a-small-business-claims-no-input-tax.md) | An invoice to a small business claims no input tax | Accepted, assigning again after a changed setting amended by 0067 |
+| [0067](0067-a-changed-setting-assigns-accounts-again-on-request.md) | A changed setting assigns accounts again on request | Accepted |

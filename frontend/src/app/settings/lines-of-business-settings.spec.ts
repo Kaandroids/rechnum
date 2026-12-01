@@ -65,8 +65,18 @@ describe('LinesOfBusinessSettings', () => {
     expect(section(fixture)).toContain(
       'No line of business chosen: the analysis then assigns without one.',
     );
+    // Nothing is assigned again by itself (#538): said while changed, and once saved, by a region
+    // that was there before.
+    expect(host(fixture).querySelector('[data-assignment-note]')).toBeNull();
+    expect(host(fixture).querySelector('[data-assignment-said]')?.textContent?.trim()).toBe('');
     chip(fixture, 'CRAFTS').click();
     await settle(fixture);
+    expect(host(fixture).querySelector('[data-assignment-note]')?.textContent).toContain(
+      'and for an invoice with accounts once it is changed.',
+    );
+    expect(host(fixture).querySelector('[data-assignment-said]')?.textContent).toContain(
+      'Counts for invoices whose accounts are assigned afterwards,',
+    );
     expect(host(fixture).querySelector('[data-chosen]')?.textContent?.trim()).toBe('1 chosen');
     expect(section(fixture)).not.toContain('No line of business chosen');
     expect(main(fixture)).toBeNull();
@@ -78,6 +88,7 @@ describe('LinesOfBusinessSettings', () => {
     request.flush({ lines: [{ code: 'CRAFTS' }], main: 0 });
     await settle(fixture);
     expect(section(fixture)).toContain('Saved.');
+    expect(host(fixture).querySelector('[data-assignment-note]')).not.toBeNull();
     expect(save(fixture).getAttribute('aria-disabled')).toBe('true');
   });
 
@@ -108,7 +119,9 @@ describe('LinesOfBusinessSettings', () => {
     expect(field(fixture, 'own').value).toBe('');
     expect(section(fixture)).toContain(LONG);
     // Said, as a chip alone shows nothing to a screen reader.
-    expect(host(fixture).querySelector('[role=status]')?.textContent).toContain(`${LONG} added.`);
+    expect(host(fixture).querySelector('span[role=status].text-muted')?.textContent).toContain(
+      `${LONG} added.`,
+    );
   });
 
   // The button that removed it goes: focus goes to the next own one, else the field.
@@ -122,7 +135,9 @@ describe('LinesOfBusinessSettings', () => {
     button(fixture, 'Remove Imkerei').click();
     await settle(fixture);
     expect(document.activeElement).toBe(button(fixture, 'Remove Fahrradwerkstatt'));
-    expect(host(fixture).querySelector('[role=status]')?.textContent).toContain('Imkerei removed.');
+    expect(host(fixture).querySelector('span[role=status].text-muted')?.textContent).toContain(
+      'Imkerei removed.',
+    );
 
     button(fixture, 'Remove Fahrradwerkstatt').click();
     await settle(fixture);

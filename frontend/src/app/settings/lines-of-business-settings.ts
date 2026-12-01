@@ -175,6 +175,19 @@ function written(lines: Line[]): string {
       @if (noneLeft() && triedNone()) {
         <ui-alert id="lines-none" tabindex="-1">{{ oneNeeded }}</ui-alert>
       }
+      <!-- A change keys the accounts assigned afterwards only (#538): said while it is changed and
+           once it is saved, as for being a small business. -->
+      @if (canEdit() && (dirty() || justSaved())) {
+        <ui-alert tone="info" data-assignment-note aria-hidden="true">{{
+          assignmentNote
+        }}</ui-alert>
+      }
+      <!-- Read out by a region there from the start, as an alert drawn with its text is not always. -->
+      @if (canEdit()) {
+        <span class="sr-only" role="status" data-assignment-said>{{
+          dirty() || justSaved() ? assignmentNote : ''
+        }}</span>
+      }
       <!-- The field's error, said at once: focus is on the field already, so its description is not
            read again. -->
       <span class="sr-only" role="alert">{{ ownError() }}</span>
@@ -250,6 +263,7 @@ export class LinesOfBusinessSettings {
   protected readonly announced = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly justSaved = signal(false);
+  protected readonly assignmentNote = $localize`Counts for invoices whose accounts are assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice's accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.`;
   protected readonly failure = signal<string | null>(null);
   /** None chosen where some were saved: at least one stays (#525). */
   protected readonly noneLeft = computed(

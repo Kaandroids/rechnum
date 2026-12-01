@@ -2,6 +2,7 @@ package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.rechnum.AuditTrail;
 import de.rechnum.Superuser;
 import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
@@ -452,6 +453,98 @@ class AccountAssignmentRunsTest {
                 .isEqualTo("Kopierpapier A3");
     }
 
+    // A setting the accounts depend on, such as being a small business, counts once the invoice changes (#538).
+    @Test
+    void aChangedSettingCountsWhenTheInvoiceChanges() throws IOException {
+        var document = analysed();
+        superuser.sql("""
+                        insert into organization_tax_ids (tenant_id, small_business) values (?, true)
+                        on conflict (tenant_id) do update set small_business = true""").param(accountant.organizationId()).update();
+
+        change(document, "{\"values\": {\"payment.reference\": \"RE-4820\"}}");
+
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+    }
+
+    // A person may ask for the accounts again, as after a changed setting (#538): a run whatever the inputs, with an
+    // audit entry; the accounts a person chose stay. A checked invoice keeps its accounts.
+    @Test
+    void aPersonAsksForTheAccountsAgain() throws IOException {
+        var document = analysed();
+        assertThat(mvc.put()
+                        .uri("/api/organizations/current/invoices/{id}/positions/0/account", invoiceId(document))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"account\": \"4980\", \"bookingKey\": \"401\"}")
+                        .with(accountant.accessToken()))
+                .hasStatusOk();
+
+        assertThat(assignAgain(document)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+        assertThat(AuditTrail.actions(superuser, accountant.organizationId()))
+                .last()
+                .isEqualTo("invoice.accounts_assigned_again");
+        worker.work();
+        assertThat(runs(document)).containsExactly("DONE", "DONE");
+        assertThat(superuser
+                        .sql("select account from invoice_position_accounts where invoice_id = ? and place = 0")
+                        .param(invoiceId(document))
+                        .query(String.class)
+                        .single())
+                .isEqualTo("4980");
+
+        accountsRight(document);
+        post("/api/organizations/current/invoices/{id}/check", invoiceId(document));
+        assertThat(assignAgain(document)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(runs(document)).containsExactly("DONE", "DONE");
+    }
+
+    // Asked twice while the run for the same inputs is under way: that run goes on, its model calls paid already.
+    @Test
+    void askingAgainKeepsTheRunUnderWayForTheSame() throws IOException {
+        var document = analysed();
+
+        assertThat(assignAgain(document)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(assignAgain(document)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+    }
+
+    // What the proposals depend on, not how it is ordered: the same lines of business in another order start nothing.
+    @Test
+    void theLinesOfBusinessInAnotherOrderAreNoChange() throws IOException {
+        lines("{\"lines\": [{\"code\": \"RETAIL\"}, {\"code\": \"CRAFTS\"}], \"main\": 0}");
+        var document = analysed();
+
+        lines("{\"lines\": [{\"code\": \"CRAFTS\"}, {\"code\": \"RETAIL\"}], \"main\": 1}");
+        change(document, "{\"values\": {\"payment.reference\": \"RE-4820\"}}");
+        assertThat(runs(document)).containsExactly("DONE");
+
+        lines("{\"lines\": [{\"code\": \"CRAFTS\"}, {\"code\": \"RETAIL\"}], \"main\": 0}");
+        change(document, "{\"values\": {\"payment.reference\": \"RE-4821\"}}");
+        assertThat(runs(document)).containsExactly("DONE", "QUEUED");
+    }
+
+    private void lines(String body) {
+        assertThat(mvc.put()
+                        .uri("/api/organizations/current/settings/lines-of-business")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body)
+                        .with(owner.accessToken()))
+                .hasStatusOk();
+    }
+
+    @Test
+    void onlyAnInvoiceOfTheOrganizationIsAssignedAgain() throws IOException {
+        var document = analysed();
+        var stranger = fixtures.member(fixtures.organization(), "ACCOUNTANT");
+
+        assertThat(mvc.post()
+                        .uri("/api/organizations/current/documents/{id}/analysis/assign-accounts", document)
+                        .with(stranger.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(runs(document)).containsExactly("DONE");
+    }
+
     // The change made while the reading had a doubt is not lost: the assignment the cleared doubt starts takes it.
     @Test
     void aPositionChangedWhileInDoubtIsAssignedOnceTheDoubtIsCleared() throws IOException {
@@ -587,6 +680,13 @@ class AccountAssignmentRunsTest {
                         .content(body)
                         .with(accountant.accessToken()))
                 .hasStatusOk();
+    }
+
+    private org.springframework.test.web.servlet.assertj.MvcTestResult assignAgain(UUID document) {
+        return mvc.post()
+                .uri("/api/organizations/current/documents/{id}/analysis/assign-accounts", document)
+                .with(accountant.accessToken())
+                .exchange();
     }
 
     private void post(String uri, UUID id) {

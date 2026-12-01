@@ -847,6 +847,11 @@
         <source>Accounts of your chart</source>
       </segment>
     </unit>
+    <unit id="1769313007397613233">
+      <segment>
+        <source>The accounts are being assigned again. Accounts you chose yourself stay.</source>
+      </segment>
+    </unit>
     <unit id="1776433856223064883">
       <segment>
         <source>No accounts could be proposed for the positions. Please choose them under Edit.</source>
@@ -1196,6 +1201,11 @@
     <unit id="2115592966120408375">
       <segment>
         <source>Copied</source>
+      </segment>
+    </unit>
+    <unit id="2119491175729412095">
+      <segment>
+        <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts for invoices assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice&apos;s accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.</source>
       </segment>
     </unit>
     <unit id="2120500577302841689">
@@ -2114,6 +2124,11 @@
       </notes>
       <segment>
         <source>automatically</source>
+      </segment>
+    </unit>
+    <unit id="5636380991398886321">
+      <segment>
+        <source>Assign the accounts again</source>
       </segment>
     </unit>
     <unit id="3248358675825952735">
@@ -3765,11 +3780,6 @@
         <source>· gross, credits and corrections taken off; over all invoices found, also those not loaded yet</source>
       </segment>
     </unit>
-    <unit id="1928292921507319746">
-      <segment>
-        <source>Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts already keep their booking keys.</source>
-      </segment>
-    </unit>
     <unit id="5051186717730233957">
       <segment>
         <source>No, booking key by the tax case</source>
@@ -4776,11 +4786,6 @@
         <source>Analyse anyway</source>
       </segment>
     </unit>
-    <unit id="6174386068772253173">
-      <segment>
-        <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts.</source>
-      </segment>
-    </unit>
     <unit id="6177025141311989504">
       <segment>
         <source>computed: quantity times unit price</source>
@@ -5780,6 +5785,11 @@
         <source>§ 13b, foreign business, 7 %</source>
       </segment>
     </unit>
+    <unit id="7272633801404794674">
+      <segment>
+        <source>Counts for invoices whose accounts are assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice&apos;s accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.</source>
+      </segment>
+    </unit>
     <unit id="7274414473747018286">
       <segment>
         <source>The invoice date is after the day the document arrived (<ph id="0" equiv="day" disp="day"/>).</source>
@@ -6644,6 +6654,11 @@
         <source>Coming soon</source>
       </segment>
     </unit>
+    <unit id="8073721568400850389">
+      <segment>
+        <source>The invoice was checked meanwhile, or its reading has a doubt: its accounts stay.</source>
+      </segment>
+    </unit>
     <unit id="8082298310480795924">
       <notes>
         <note category="description">line of business</note>
@@ -6805,6 +6820,11 @@
     <unit id="824247795922045716">
       <segment>
         <source>Create account and join</source>
+      </segment>
+    </unit>
+    <unit id="8250777726354293442">
+      <segment>
+        <source>had the accounts of <ph id="0" equiv="invoice" disp="SUBJECT"/> assigned again.</source>
       </segment>
     </unit>
     <unit id="8252923940671383195">
