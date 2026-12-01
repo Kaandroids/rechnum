@@ -183,7 +183,8 @@
     </unit>
     <unit id="1198429881709927968">
       <segment state="translated">
-        <source>Reason: <ph id="0" equiv="reason" disp="reasonLabel(reason)"/></source>
+        <source>Reason: <ph id="0" equiv="reason" disp="reasonLabel(after[&apos;reason&apos;] as ValueChange.ReasonEnum)"/></source>
+        <target>Grund: <ph id="0" equiv="reason" disp="reasonLabel(after[&apos;reason&apos;] as ValueChange.ReasonEnum)"/></target>
         <target>Grund: <ph id="0" equiv="reason" disp="reasonLabel(reason)"/></target>
       </segment>
     </unit>

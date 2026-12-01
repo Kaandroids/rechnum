@@ -1,13 +1,5 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  model,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, model, signal } from '@angular/core';
 import { ValueChange } from '../api';
 import {
   ROUND_OVERLAY,
@@ -45,17 +37,25 @@ interface Reason {
   host: { class: 'contents' },
   template: `
     <!-- Lighter than Cancel and Save beside it: a text button, in the primary's ink. -->
+    <!-- On the buttons' line whatever its length: it takes the room left, the reason cut short
+         where there is too little. Given, "Grund" small above the reason, the lines close. -->
     <button
       uiButton="text"
+      size="stacked"
       type="button"
-      class="mr-auto max-w-full text-ink! underline-offset-4 hover:underline"
+      class="mr-auto min-w-0 flex-1 basis-0 items-start! text-left text-ink! underline-offset-4 hover:underline"
       data-field="reason"
       aria-haspopup="dialog"
       [attr.aria-invalid]="error() ? true : null"
       [attr.aria-describedby]="error() ? 'reason-error' : null"
       (click)="open()"
     >
-      <span class="truncate">{{ shown() }}</span>
+      @if (reason(); as reason) {
+        <span class="text-xs font-semibold text-muted" i18n>Reason</span>
+        <span class="max-w-full truncate">{{ label(reason) }}</span>
+      } @else {
+        <span class="max-w-full truncate" i18n>Give a reason</span>
+      }
     </button>
     @if (error(); as error) {
       <p id="reason-error" class="order-first basis-full text-sm font-semibold text-danger">
@@ -75,10 +75,7 @@ export class ChangeReason {
   readonly error = input<string | null>(null);
 
   /** The button says what it is for and what is given: "Grund: Falsch gelesen". */
-  protected readonly shown = computed(() => {
-    const reason = this.reason();
-    return reason ? $localize`Reason: ${reasonLabel(reason)}:reason:` : $localize`Give a reason`;
-  });
+  protected readonly label = reasonLabel;
 
   protected open(): void {
     const ref = this.dialog.open<Reason, Reason, ReasonDialog>(ReasonDialog, {
