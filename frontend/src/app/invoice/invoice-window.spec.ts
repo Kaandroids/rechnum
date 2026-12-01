@@ -3505,7 +3505,7 @@ describe('InvoiceWindow', () => {
 
       await giveReason('OTHER', 'Mit Frau Weber geklärt');
       // The button says the reason given.
-      expect(text(document.querySelector('[data-field="reason"]')!)).toBe('Reason: Other reason');
+      expect(text(document.querySelector('[data-field="reason"]')!)).toBe('Reason Other reason');
       button('Save').click();
       await settle();
       expect(http.expectOne(VALUES).request.body).toEqual({

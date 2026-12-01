@@ -693,7 +693,9 @@ describe('PositionDialog', () => {
     apply();
     await dialog.fixture.whenStable();
     dialog.fixture.detectChanges();
-    expect(reason.textContent!.trim()).toBe('Reason: Other reason');
+    // "Grund" small above the reason given.
+    expect(reason.querySelector('span')!.textContent!.trim()).toBe('Reason');
+    expect(reason.textContent).toContain('Other reason');
     await dialog.submit();
     expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrt' }, null, {
       reason: 'OTHER',
