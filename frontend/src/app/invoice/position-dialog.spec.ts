@@ -628,6 +628,8 @@ describe('PositionDialog', () => {
     expect(totals()).toContain('260,00');
     expect(totals()).toContain('18,20');
     expect(totals()).toContain('278,20');
+    // Each amount on a line of its own where the dialog is narrow.
+    expect(net.element.querySelector('[data-part="totals"]')!.className).toContain('flex-wrap');
     TestBed.resetTestingModule();
 
     const gross = open({
@@ -647,6 +649,22 @@ describe('PositionDialog', () => {
     expect(grossTotals).toContain('100,00');
     expect(grossTotals).toContain('19,00');
     expect(grossTotals).toContain('119,00');
+  });
+
+  // The rate as the language writes it, as the amounts beside it.
+  it('writes the rate of the totals as the language does', () => {
+    const dialog = open({
+      standing: {
+        description: 'Buch',
+        quantity: '1',
+        unit: '',
+        unitPrice: '100,00',
+        discount: '',
+        rate: '7,5 %',
+      },
+      locale: 'en-US',
+    });
+    expect(dialog.element.querySelector('[data-part="totals"]')!.textContent).toContain('7.5%');
   });
 
   // Why, as for a group's values: with "Other reason" only once the person's words are given.

@@ -145,6 +145,19 @@ describe('audit entries', () => {
     ]);
   });
 
+  // An account chosen keeps the person's reason too, as a change of values does.
+  it('says the reason an account was chosen for', () => {
+    expect(
+      statements(
+        entry('invoice.account_chosen', {
+          oldValue: { '0': { account: '4930', bookingKey: '401' } },
+          newValue: { '0': { account: '4980', bookingKey: '401' }, reason: 'WRONGLY_READ' },
+        }),
+        'en-US',
+      ),
+    ).toEqual(['Position 1: account 4930 → 4980', 'Reason: Wrongly read']);
+  });
+
   it('sets apart what is rare and has consequences', () => {
     expect(weighty(entry('document.deleted'))).toBe(true);
     expect(weighty(entry('document.uploaded'))).toBe(false);

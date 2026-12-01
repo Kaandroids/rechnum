@@ -3871,6 +3871,45 @@ describe('InvoiceWindow', () => {
       expect(closed).toBe(true);
     });
 
+    // An arrow key on the close button is no press; Enter is. On a phone the edit covers the head,
+    // which is inert there. The own words follow the reason's choice, so Tab reaches them next.
+    it('takes only a press of a head button, and none on a phone', async () => {
+      const wide = globalThis.window.innerWidth;
+      try {
+        const opened = await open(SUMMARY, ACCOUNTANT);
+        await loaded(opened.http);
+        let closed = false;
+        opened.ref.closed.subscribe(() => (closed = true));
+        button('Edit Identity').click();
+        await settle();
+        const close = document.getElementById('invoice-window-close')!;
+
+        close.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        // Space presses by the click that follows, caught as any: its key alone leaves the edit open.
+        close.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+        await settle();
+        expect(editDialog()).not.toBeNull();
+        expect(closed).toBe(false);
+
+        pick('OTHER');
+        await settle();
+        const reason = editDialog()!.querySelector('[data-field="reason"]')!;
+        const words = editDialog()!.querySelector('[data-field="reason-words"]')!;
+        expect(
+          reason.compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(words.getAttribute('aria-required')).toBe('true');
+        // Drawn above the choice all the same, as the design shows it.
+        expect(words.closest('ui-form-field')!.className).toContain('order-first');
+
+        screenWidth(390);
+        await settle();
+        expect(close.closest('[inert]')).not.toBeNull();
+      } finally {
+        screenWidth(wide);
+      }
+    });
+
     // In the head, in place of a close button: every number off at once, and on again; the values
     // stay marked.
     it('turns every number off and on at once from the head', async () => {
