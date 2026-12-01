@@ -146,6 +146,16 @@ python3 tools/sample-documents/generate.py   # writes them to tools/sample-docum
 
 What each sample is for: [tools/sample-documents](tools/sample-documents/README.md). The recordings are found by the files' bytes; `python3 tools/sample-documents/check-recordings.py` says whether yours match. If they do not (another zlib may pack them differently), the few samples the tests use are committed as they were recorded, in `backend/src/test/resources/analysis/samples/`.
 
+To use the real model instead of the recordings, you need a Google Cloud project of your own with the Vertex AI API enabled and billing on; the model and the embeddings are asked in the EU. Sign in with your own account and start the backend with Gemini:
+
+```bash
+gcloud auth application-default login
+cd backend
+SPRING_PROFILES_ACTIVE=local RECHNUM_ANALYSIS_MODEL_PROVIDER=gemini RECHNUM_ANALYSIS_MODEL_PROJECT=<your-project> ./mvnw spring-boot:run
+```
+
+The backend does not start without these credentials. Each call costs money and is recorded in the run. Upload sample documents only: real documents go to Google only once the contract allows it (ADR 0038, #360).
+
 ## Repository
 
 | Path           | Contents                                                                                     |
