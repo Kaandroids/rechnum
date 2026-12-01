@@ -2694,7 +2694,7 @@ describe('InvoiceWindow', () => {
         expect(text(dialog()!)).toContain('4930 Bürobedarf');
         radio('4930').click();
         await settle();
-        expect(text(dialog()!)).toContain('Chosen: 4930 Bürobedarf');
+        expect(radio('4930').checked).toBe(true);
         await save();
 
         http.expectNone(VALUES);
@@ -2742,6 +2742,66 @@ describe('InvoiceWindow', () => {
         await settle();
         await settle();
         expect(dialog()).toBeNull();
+      });
+
+      // The reason given in the bar goes with both: the values and the account.
+      it('sends the reason with the values and with the account', async () => {
+        const { http } = await edit();
+        part('description').value = 'Lenovo ThinkPad E14';
+        part('description').dispatchEvent(new Event('input'));
+        part('key').value = '402';
+        part('key').dispatchEvent(new Event('change'));
+        const reason = dialog()!.querySelector<HTMLSelectElement>('[data-field="reason"]')!;
+        reason.value = 'WRONGLY_READ';
+        reason.dispatchEvent(new Event('change'));
+        await settle();
+        await save();
+
+        const values = http.expectOne({ url: VALUES, method: 'PATCH' });
+        expect(values.request.body.reason).toBe('WRONGLY_READ');
+        values.flush(accounted({ accountAssignment: 'RUNNING' }));
+        await settle();
+        const account = http.expectOne({ url: ACCOUNT, method: 'PUT' });
+        expect(account.request.body).toEqual({
+          account: '0420',
+          bookingKey: '402',
+          reason: 'WRONGLY_READ',
+        });
+        account.flush(accounted());
+        await settle();
+        await settle();
+      });
+
+      // While the position is changed, the window's head asks before it drops what is unsaved, then
+      // does what was pressed; nothing unsaved, it does it at once.
+      it('asks before the head leaves a change unsaved', async () => {
+        const { ref } = await edit();
+        let closed = false;
+        ref.closed.subscribe(() => (closed = true));
+        part('description').value = 'Lenovo ThinkPad E14';
+        part('description').dispatchEvent(new Event('input'));
+        await settle();
+
+        document.getElementById('invoice-window-close')!.click();
+        await settle();
+        const confirm = () => document.querySelector('ui-confirm-dialog');
+        expect(text(confirm()!)).toContain('Your changes to position 2 are not saved yet.');
+        Array.from(confirm()!.querySelectorAll('button'))
+          .find((each) => text(each) === 'Keep editing')!
+          .click();
+        await settle();
+        expect(dialog()).not.toBeNull();
+        expect(closed).toBe(false);
+
+        document.getElementById('invoice-window-close')!.click();
+        await settle();
+        Array.from(confirm()!.querySelectorAll('button'))
+          .find((each) => text(each) === 'Discard changes')!
+          .click();
+        await settle();
+        await settle();
+        expect(dialog()).toBeNull();
+        expect(closed).toBe(true);
       });
 
       it('takes no key on an automatic account', async () => {
@@ -3115,7 +3175,7 @@ describe('InvoiceWindow', () => {
     }
 
     function pick(reason: string) {
-      const select = window().querySelector<HTMLSelectElement>('form select')!;
+      const select = window().querySelector<HTMLSelectElement>('[data-field="reason"]')!;
       select.value = reason;
       select.dispatchEvent(new Event('change'));
     }
@@ -3163,7 +3223,8 @@ describe('InvoiceWindow', () => {
       expect(inert('#head-identity')).toBe(true);
       expect(inert('[role="tablist"]')).toBe(true);
       expect(inert('#check')).toBe(true);
-      expect(inert('#invoice-window-title')).toBe(true);
+      // The head is not inert: its buttons ask first when something is unsaved.
+      expect(inert('#invoice-window-title')).toBe(false);
       // The pages can still be paged and zoomed.
       expect(inert('[role="region"]')).toBe(false);
       expect(tags().length).toBeGreaterThan(0);
@@ -3765,10 +3826,10 @@ describe('InvoiceWindow', () => {
         editDialog()!.querySelector(`label[for="${field(name).id}"]`)!.textContent;
       expect(said('payment.discountDate')).toBe('Until, Cash discount');
       expect(said('payment.discountDays')).toBe('In days, Cash discount');
-      // The reason in a card of its own, as the values above it.
-      expect(
-        editDialog()!.querySelector('form select:not([data-field])')!.closest('.rounded-lg.border'),
-      ).not.toBeNull();
+      // The reason in the bar beside the buttons, fixed as the form scrolls.
+      const reason = editDialog()!.querySelector('[data-field="reason"]')!;
+      expect(reason.closest('form')).toBeNull();
+      expect(text(reason)).toContain('No reason given');
       // What is none is said at the field before anything is sent.
       typeInto('payment.discountDays', '10,5');
       typeInto('payment.discountRate', '3');
@@ -3789,6 +3850,25 @@ describe('InvoiceWindow', () => {
       expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
         'payment.discountRate': '3 %',
       });
+    });
+
+    // Nothing unsaved: the head's close button leaves the edit and closes the window at once. The
+    // form keeps what overflows inside it, so the dialog itself does not scroll as a second bar.
+    it('closes from the head at once when nothing is unsaved', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http);
+      let closed = false;
+      opened.ref.closed.subscribe(() => (closed = true));
+      button('Edit Identity').click();
+      await settle();
+      expect(editDialog()!.querySelector('form')!.className).toContain('relative');
+
+      document.getElementById('invoice-window-close')!.click();
+      await settle();
+      await settle();
+
+      expect(document.querySelector('ui-confirm-dialog')).toBeNull();
+      expect(closed).toBe(true);
     });
 
     // In the head, in place of a close button: every number off at once, and on again; the values
