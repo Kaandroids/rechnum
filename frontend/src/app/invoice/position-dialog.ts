@@ -715,7 +715,7 @@ export class PositionDialog {
     const words = this.reasonWords().trim();
     if (this.reason() === 'OTHER' && !words) {
       this.reasonError.set($localize`Please describe the reason in your own words.`);
-      this.host.nativeElement.querySelector<HTMLElement>('[data-field="reason-words"]')?.focus();
+      this.host.nativeElement.querySelector<HTMLElement>('[data-field="reason"]')?.focus();
       return;
     }
     this.saving.set(true);

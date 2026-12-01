@@ -183,8 +183,8 @@
     </unit>
     <unit id="1198429881709927968">
       <segment state="translated">
-        <source>Reason: <ph id="0" equiv="reason" disp="reasonLabel(after[&apos;reason&apos;] as ValueChange.ReasonEnum)"/></source>
-        <target>Grund: <ph id="0" equiv="reason" disp="reasonLabel(after[&apos;reason&apos;] as ValueChange.ReasonEnum)"/></target>
+        <source>Reason: <ph id="0" equiv="reason" disp="reasonLabel(reason)"/></source>
+        <target>Grund: <ph id="0" equiv="reason" disp="reasonLabel(reason)"/></target>
       </segment>
     </unit>
     <unit id="1205693122660708551">
@@ -1424,6 +1424,12 @@
         <target>Kopiert</target>
       </segment>
     </unit>
+    <unit id="2118368148858022326">
+      <segment state="translated">
+        <source>Optional. It is kept with the change in the log.</source>
+        <target>Optional. Er steht mit der Änderung im Protokoll.</target>
+      </segment>
+    </unit>
     <unit id="2119491175729412095">
       <segment state="translated">
         <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts for invoices assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice&apos;s accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.</source>
@@ -2206,6 +2212,12 @@
       <segment state="translated">
         <source>No line of business chosen: the analysis then assigns without one.</source>
         <target>Keine Branche gewählt: Die Analyse ordnet dann ohne sie zu.</target>
+      </segment>
+    </unit>
+    <unit id="325760718541516629">
+      <segment state="translated">
+        <source>Give a reason</source>
+        <target>Grund angeben</target>
       </segment>
     </unit>
     <unit id="287466781470109165">
@@ -3714,6 +3726,12 @@
       <segment state="translated">
         <source>See the values and their history at the invoice</source>
         <target>Werte und Verlauf bei der Rechnung ansehen</target>
+      </segment>
+    </unit>
+    <unit id="4391289919356861627">
+      <segment state="translated">
+        <source>Apply</source>
+        <target>Übernehmen</target>
       </segment>
     </unit>
     <unit id="4393907152675838900">
@@ -6093,12 +6111,6 @@
         <target>Złoty</target>
       </segment>
     </unit>
-    <unit id="6660558975338184879">
-      <segment state="translated">
-        <source>No reason given</source>
-        <target>Kein Grund gegeben</target>
-      </segment>
-    </unit>
     <unit id="6660925946511264619">
       <segment state="translated">
         <source>Delete</source>
@@ -6286,6 +6298,12 @@
       <segment state="translated">
         <source>Comparison</source>
         <target>Vergleich</target>
+      </segment>
+    </unit>
+    <unit id="6835658388850938359">
+      <segment state="translated">
+        <source>No reason</source>
+        <target>Kein Grund</target>
       </segment>
     </unit>
     <unit id="6836876896546026459">
@@ -7819,6 +7837,12 @@
         <target>Als <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, für <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</target>
       </segment>
     </unit>
+    <unit id="4775550080689015987">
+      <segment state="translated">
+        <source>Reason</source>
+        <target>Grund</target>
+      </segment>
+    </unit>
     <unit id="3586649753550722407">
       <segment state="translated">
         <source>Reason</source>
@@ -8377,7 +8401,7 @@
         <target>Rabatt <ph id="0" equiv="INTERPOLATION" disp="{{ parts.discount }}"/></target>
       </segment>
     </unit>
-    <unit id="8494600667030763802">
+    <unit id="4021994248887075378">
       <segment state="translated">
         <source>Reason for the change</source>
         <target>Grund der Änderung</target>

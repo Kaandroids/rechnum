@@ -3187,7 +3187,7 @@ export class InvoiceWindow {
     const words = this.reasonWords().trim();
     if (this.reason() === 'OTHER' && !words) {
       this.reasonError.set($localize`Please describe the reason in your own words.`);
-      this.focusSelector('[data-field="reason-words"]');
+      this.focusSelector('[data-field="reason"]');
       return;
     }
     // A rate typed beside the list is said where it is, before anything is sent (#526).
