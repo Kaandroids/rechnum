@@ -519,9 +519,14 @@ export class PositionDialog {
       : null,
   );
 
-  // Any rate in percent, a foreign one too (#526): what is none the backend refuses.
+  // Any rate in percent, a foreign one too (#526): what is none the backend refuses. Only a rate
+  // given now: one read otherwise, "19% MwSt.", is not sent unless changed, and stops nothing.
   protected readonly rateError = computed(() =>
-    this.checked() && !isRate(this.texts().rate) ? rateError() : null,
+    this.checked() &&
+    this.texts().rate.trim() !== this.rate(this.data.standing.rate).trim() &&
+    !isRate(this.texts().rate)
+      ? rateError()
+      : null,
   );
 
   protected readonly discountError = computed(() =>

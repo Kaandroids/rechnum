@@ -3,6 +3,7 @@ import { InvoiceDetail, InvoiceValue, Place, ValueChange } from '../api';
 import { personName } from '../document/document-format';
 import {
   amountGroups,
+  currencyOf,
   indices,
   METHODS,
   methodLabel,
@@ -472,7 +473,10 @@ export interface EditField {
   amount?: true;
   /** The invoice's currency, chosen once for all its amounts (#527). */
   currency?: true;
-  /** As the document printed it, for an amount: said where the number now differs. */
+  /**
+   * As the document printed it: for an amount, said where the number now differs; for the currency,
+   * only when printed on its own.
+   */
   printed?: string;
 }
 
@@ -490,6 +494,12 @@ export const CURRENCIES: [string, () => string][] = [
   ['HUF', () => $localize`Hungarian forint`],
 ];
 
+// The signs and codes of the currencies offered, as an amount is printed with them.
+const CURRENCY_MARKS = new RegExp(
+  `[€$£]|\\b(?:${CURRENCIES.map(([code]) => code).join('|')})\\b`,
+  'g',
+);
+
 /** The sign an amount's currency is shown with beside it: "€" for EUR, the code for the others. */
 export function currencySign(code: string): string {
   return { EUR: '€', GBP: '£', USD: '$' }[code] ?? code;
@@ -498,7 +508,7 @@ export function currencySign(code: string): string {
 /** The number of a printed amount, its currency left out: "1.234,56 €" is "1.234,56". */
 export function amountNumber(printed: string): string {
   return printed
-    .replace(/[€$£]|\b(?:EUR|CHF|GBP|USD|CZK|DKK|NOK|PLN|SEK|HUF)\b/g, '')
+    .replace(CURRENCY_MARKS, '')
     .replace(/[\s\u00a0\u202f]+/g, ' ')
     .trim();
 }
@@ -559,14 +569,18 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     const printed = read.get(name)?.printed ?? '';
     return { ...field(name, label), text: amountNumber(printed), amount: true, printed };
   };
-  // Chosen once for the invoice, as its code (#527); the code the analysis made of the printed sign.
+  // Chosen once for the invoice, as its code (#527): the code the analysis made of the printed sign,
+  // or of the total's sign where none was printed on its own. None known says so, rather than show
+  // the euro as chosen when nothing is.
   const currency = (): EditField => {
-    const read_ = read.get('amounts.currency');
-    const code = read_?.value ?? '';
+    const code = currencyOf(invoice) ?? '';
     return {
       ...field('amounts.currency', $localize`Currency`),
       text: code,
+      // Only when printed on its own: else the analysis took it from the amounts' signs.
+      printed: read.get('amounts.currency')?.printed ?? undefined,
       options: [
+        ...(code ? [] : [{ value: '', label: notOnTheDocument() }]),
         ...(CURRENCIES.some(([each]) => each === code) || !code
           ? []
           : [{ value: code, label: code }]),

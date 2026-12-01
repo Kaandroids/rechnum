@@ -14,6 +14,8 @@ let nextId = 0;
     <!-- The mark of a needed field is seen, beside the label; its input says required to a screen
          reader. -->
     <div
+      [attr.role]="heading() ? 'heading' : null"
+      [attr.aria-level]="heading() || null"
       [class]="
         heading()
           ? 'flex gap-1 font-mono text-sm tracking-wider text-muted uppercase'
@@ -41,8 +43,11 @@ export class UiFormField {
   readonly label = input.required<string>();
   readonly hint = input<string>();
   readonly error = input<string | null>();
-  /** Shows the label as a section's heading, for a field that stands for a part of a form by itself. */
-  readonly heading = input(false);
+  /**
+   * Shows the label as a section's heading of this level, for a field that stands for a part of a
+   * form by itself; a heading to a screen reader too.
+   */
+  readonly heading = input<2 | 3 | 4 | 5 | 6>();
   /** Marks the label of a field that must be filled; the input sets aria-required itself. */
   readonly required = input(false);
 
