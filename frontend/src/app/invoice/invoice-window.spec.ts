@@ -3786,6 +3786,11 @@ describe('InvoiceWindow', () => {
       document.getElementById('add-rate')!.click();
       await settle();
       expect(groups()).toHaveLength(2);
+      // An added rate stands at none, shown empty as a field left empty is: no word cut short.
+      const added = document.querySelector<HTMLSelectElement>(
+        '[data-field="amounts.rates[1].rate"]',
+      )!;
+      expect([added.value, added.selectedOptions[0].text.trim()]).toEqual(['', '']);
 
       await new Promise((resolve) => setTimeout(resolve, 3100));
       opened.http.expectOne(INVOICE).flush(structuredClone(running));
