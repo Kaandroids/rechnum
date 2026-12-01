@@ -36,8 +36,11 @@ import { saveDownload } from '../download';
 import { currencyOf, grossOf } from '../invoice/invoice-amounts';
 import { money } from '../invoice/invoice-format';
 import {
+  amountError,
+  currencySign,
   DATE_FIELDS,
   editFields,
+  isAmount,
   notOnTheDocument,
   periodStart,
   valueGroups,
@@ -131,7 +134,9 @@ interface Action {
 const ENTRY_RATES = /(\.rate|discountRate)$/;
 /** The invoice's VAT rates, chosen (#526). */
 const RATE_FIELD = /^amounts\.rates\[\d+]\.rate$/;
-const ENTRY_AMOUNTS = /^amounts\.(?!currency).*(net|tax|gross|payable)$/;
+const CURRENCY = 'amounts.currency';
+/** The currency an invoice entered by hand is in until another is chosen (#527). */
+const ENTRY_CURRENCY = 'EUR';
 
 const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
   'identity.invoiceNumber': () => $localize`Please enter the invoice number.`,
@@ -515,7 +520,11 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                                     @for (option of field.options; track option.value) {
                                       <option
                                         [value]="option.value"
-                                        [selected]="(entry()[field.field] ?? '') === option.value"
+                                        [selected]="
+                                          (field.currency
+                                            ? entryCurrency()
+                                            : (entry()[field.field] ?? '')) === option.value
+                                        "
                                       >
                                         {{ option.label }}
                                       </option>
@@ -539,6 +548,24 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                                       (input)="typeEntry(field.field, $any($event.target).value)"
                                     />
                                   </ui-date-input>
+                                } @else if (field.amount) {
+                                  <!-- A number, the currency chosen above beside it (#527). -->
+                                  <div class="relative">
+                                    <input
+                                      uiInput
+                                      [attr.data-field]="field.field"
+                                      class="pr-16 text-right tabular-nums"
+                                      inputmode="decimal"
+                                      maxlength="30"
+                                      [value]="entry()[field.field] ?? ''"
+                                      (input)="typeEntry(field.field, $any($event.target).value)"
+                                    />
+                                    <span
+                                      aria-hidden="true"
+                                      class="pointer-events-none absolute inset-y-px right-px flex w-12 items-center justify-center rounded-r-md border-l border-line bg-ground text-sm font-bold text-muted"
+                                      >{{ currencySign(entryCurrency()) }}</span
+                                    >
+                                  </div>
                                 } @else {
                                   <input
                                     uiInput
@@ -1499,18 +1526,27 @@ export class DocumentWindow {
       .map((group) => ({
         key: group.key,
         label: group.label,
-        fields: editFields(group, empty).map((field) => ({
-          ...field,
-          needed: !!ENTRY_NEEDED[field.field],
-          // Shown before anything is typed: an empty date field gives no example to follow.
-          hint: DATE_FIELDS.has(field.field)
-            ? $localize`Digits only, such as 16112026`
-            : ENTRY_RATES.test(field.field) && !field.rate
-              ? $localize`Such as 19 %`
-              : ENTRY_AMOUNTS.test(field.field)
-                ? $localize`Such as 1.234,56 €`
-                : undefined,
-        })),
+        fields: editFields(group, empty)
+          // The currency first, chosen once for every amount below it (#527).
+          .sort((a, b) => Number(!!b.currency) - Number(!!a.currency))
+          .map((field) => ({
+            ...field,
+            // The euro until another is chosen: no "not on the document" for an invoice typed in.
+            options: field.currency
+              ? field.options?.filter((option) => option.value)
+              : field.options,
+            needed: !!ENTRY_NEEDED[field.field],
+            // Shown before anything is typed: an empty date field gives no example to follow.
+            hint: DATE_FIELDS.has(field.field)
+              ? $localize`Digits only, such as 16112026`
+              : ENTRY_RATES.test(field.field) && !field.rate
+                ? $localize`Such as 19 %`
+                : field.amount
+                  ? $localize`Such as 1.234,56`
+                  : field.currency
+                    ? $localize`Applies to every amount of this invoice.`
+                    : undefined,
+          })),
       }));
   });
 
@@ -1521,8 +1557,26 @@ export class DocumentWindow {
       return needed();
     }
     // Any rate in percent, a foreign one too (#526): what is none the backend refuses.
-    return this.entryTried() && RATE_FIELD.test(field) && !isRate(text) ? rateError() : null;
+    if (this.entryTried() && RATE_FIELD.test(field) && !isRate(text)) {
+      return rateError();
+    }
+    return this.entryTried() && this.amountFields().has(field) && !isAmount(text)
+      ? amountError()
+      : null;
   }
+
+  /** The amounts of the entry, each a number in the currency chosen once (#527). */
+  private readonly amountFields = computed(
+    () =>
+      new Set(
+        this.entryGroups().flatMap((group) =>
+          group.fields.filter((field) => field.amount).map((field) => field.field),
+        ),
+      ),
+  );
+  /** The currency the amounts are entered in: as chosen, else the euro. */
+  protected readonly entryCurrency = computed(() => this.entry()[CURRENCY] || ENTRY_CURRENCY);
+  protected readonly currencySign = currencySign;
 
   protected readonly notOnTheDocument = notOnTheDocument();
 
@@ -1567,8 +1621,16 @@ export class DocumentWindow {
     );
     const missing = [
       ...Object.keys(ENTRY_NEEDED).filter((field) => !values[field]),
-      ...Object.keys(values).filter((field) => RATE_FIELD.test(field) && !isRate(values[field])),
+      ...Object.keys(values).filter(
+        (field) =>
+          (RATE_FIELD.test(field) && !isRate(values[field])) ||
+          (this.amountFields().has(field) && !isAmount(values[field])),
+      ),
     ];
+    // Amounts are numbers: the currency shown beside them goes with them, as nothing else says it.
+    if (Object.keys(values).some((field) => this.amountFields().has(field))) {
+      values[CURRENCY] = this.entryCurrency();
+    }
     if (missing.length > 0) {
       this.entryTried.set(true);
       // A needed value in a closed group is opened, so its field and its error are seen.

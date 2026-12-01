@@ -2313,10 +2313,10 @@
         <target>Protokoll</target>
       </segment>
     </unit>
-    <unit id="6278415708319162185">
+    <unit id="3758402734243853507">
       <segment state="translated">
-        <source>Such as 1.234,56 €</source>
-        <target>Etwa 1.234,56 €</target>
+        <source>Such as 1.234,56</source>
+        <target>Etwa 1.234,56</target>
       </segment>
     </unit>
     <unit id="6279799473546702884">
