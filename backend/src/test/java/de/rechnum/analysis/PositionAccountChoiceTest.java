@@ -7,8 +7,11 @@ import de.rechnum.TestcontainersConfiguration;
 import de.rechnum.document.DocumentFixtures;
 import de.rechnum.document.DocumentFixtures.Member;
 import de.rechnum.invoice.PositionAccounts;
+import de.rechnum.ratelimit.RateLimit;
+import de.rechnum.ratelimit.RateLimiter;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +47,9 @@ class PositionAccountChoiceTest {
 
     @Autowired
     private Superuser superuser;
+
+    @Autowired
+    private RateLimiter rateLimiter;
 
     @Autowired
     private AnalysisWorker worker;
@@ -133,6 +139,11 @@ class PositionAccountChoiceTest {
     // only with the reason that asks for them.
     @Test
     void aChoiceTakesTheReasonOfTheChange() {
+        // Refused before the limit is counted: a request that cannot be taken costs none.
+        // As InvoiceRateLimits.CHANGES_PER_MEMBER, which the invoice module keeps to itself.
+        var changes = new RateLimit("invoice-change-member", 600, Duration.ofHours(1));
+        rateLimiter.consume(changes, accountant.userId() + ":" + accountant.organizationId(), changes.requests() - 1);
+        assertThat(choose(0, "{\"account\": \"4980\", \"reason\": \"OTHER\"}")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(choose(0, "{\"account\": \"4980\", \"reason\": \"OTHER\"}")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(choose(0, "{\"account\": \"4980\", \"reasonText\": \"Mit Frau Kaiser geklärt\"}"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
