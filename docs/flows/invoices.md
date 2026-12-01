@@ -107,10 +107,11 @@ sequenceDiagram
     Person->>Invoice: PATCH /api/organizations/current/invoices/{id}/values<br/>(new texts by field, a reason, the person's own words for OTHER)
     Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>own words with OTHER only, else 400
     Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
+    Invoice->>Analysis: the VAT rates that change now: a number in percent, any rate, else 400 (#526);<br/>one saved before as free text stops nothing (InvoiceJudge.requireRates)
     Invoice->>DB: a row in invoice_value_changes per value that changes:<br/>field, text before and after, reason, author
     Invoice->>Analysis: judge the invoice with every correction (InvoiceJudge)
     Analysis->>DB: the outputs read, locate and assess of the document's last judged run,<br/>or, if no run judged it, an empty reading with the organization's thresholds<br/>and the day the document arrived (ADR 0049),<br/>and the doubts people confirmed by continuing the invoice (ADR 0061)
-    Analysis->>Analysis: each correction replaces call A's, call B's or call C's text of its field<br/>(a position by its place in call C's list: added at the next one,<br/>removed with every part not on the document, ADR 0052)<br/>(a choice such as the payment method: one of its options, else 400)<br/>(a VAT rate: a number in percent, any rate, else 400, #526),<br/>with confidence 100 and no place to look for,<br/>normalise and assess again: computed values, the tax case<br/>and the checks follow, without the model (ADR 0050)<br/>(a field neither call reads, the gate decided by,<br/>a computed value or the tax case: 400),<br/>a doubt confirmed for the value it still has counts as none
+    Analysis->>Analysis: each correction replaces call A's, call B's or call C's text of its field<br/>(a position by its place in call C's list: added at the next one,<br/>removed with every part not on the document, ADR 0052)<br/>(a choice such as the payment method: one of its options, else 400),<br/>with confidence 100 and no place to look for,<br/>normalise and assess again: computed values, the tax case<br/>and the checks follow, without the model (ADR 0050)<br/>(a field neither call reads, the gate decided by,<br/>a computed value or the tax case: 400),<br/>a doubt confirmed for the value it still has counts as none
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
     Invoice->>Analysis: the invoice changed (InvoiceChanged)
@@ -172,8 +173,10 @@ sequenceDiagram
     Invoice->>Document: hold the document (else 404),<br/>not in the trash and not in doubt as a copy (else 409)
     Invoice->>Analysis: may it be entered by hand?<br/>its last run failed, cannot be analysed, or stopped it as several documents,<br/>none queued or under way (else 409)
     Invoice->>DB: no invoice of the document yet (else 409)
-    Invoice->>Invoice: every field one an invoice has (else 400),<br/>the number, the date and the sender's name given (else 400)
-    Invoice->>Analysis: judge the values as corrections of an empty reading<br/>of call A and call B (InvoiceJudge)<br/>(a choice such as the payment method: one of its options, else 400)<br/>(a VAT rate: a number in percent, else 400)
+    Invoice->>Invoice: every field one an invoice has (else 400)
+    Invoice->>Analysis: the VAT rates given: a number in percent, any rate, else 400 (#526)
+    Invoice->>Invoice: the number, the date and the sender's name given (else 400)
+    Invoice->>Analysis: judge the values as corrections of an empty reading<br/>of call A and call B (InvoiceJudge)<br/>(a choice such as the payment method: one of its options, else 400)
     Analysis-->>Invoice: the invoice as judged, by the organization's thresholds<br/>and the day the document arrived: amounts entered<br/>are checked as read ones, so a sum that does not add up needs action,<br/>as does a value the law requires that is not entered
     Invoice->>DB: no invoice of the organization with the same sender,<br/>number and date (else 422, ADR 0047)
     Invoice->>DB: the invoice and its values,<br/>audit entry invoice.created (the person, entered by hand, no values),<br/>a row in invoice_value_changes per value, with its author
