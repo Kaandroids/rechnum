@@ -110,7 +110,10 @@ export class RateInput {
   readonly value = input.required<string>();
   /** The data-field of the list, for tests and focus; the own rate's is it with "-own". */
   readonly field = input.required<string>();
-  /** The label of the option for none, such as "not on the document". */
+  /**
+   * The label of the option for none, such as "not on the document"; empty where the list is too
+   * narrow for words, as a field left empty shows.
+   */
   readonly none = input.required<string>();
   /** The rate as text, whenever it changes. */
   readonly changed = output<string>();

@@ -1609,7 +1609,7 @@ function positionNumber(row: ValueRow): number {
                           <app-rate-input
                             [field]="field.field"
                             [value]="draft()[field.field] ?? field.text"
-                            [none]="notOnTheDocument"
+                            [none]="''"
                             (changed)="type(field.field, $event)"
                             (focused)="editFocus.set($event ? field.field : null)"
                           />
