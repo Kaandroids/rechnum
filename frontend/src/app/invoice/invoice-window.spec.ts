@@ -265,6 +265,24 @@ describe('InvoiceWindow', () => {
     return document.querySelector('app-invoice-window')!;
   }
 
+  /** Gives a reason by the button beside Save and its dialog; "Other reason" with the words. */
+  async function giveReason(reason: string, words = ''): Promise<void> {
+    document.querySelector<HTMLButtonElement>('[data-field="reason"]')!.click();
+    await settle();
+    const chooser = document.querySelector('app-reason-dialog')!;
+    chooser.querySelector<HTMLInputElement>(`input[type=radio][value="${reason}"]`)!.click();
+    await settle();
+    if (words) {
+      const input = chooser.querySelector<HTMLInputElement>('[data-field="reason-words"]')!;
+      input.value = words;
+      input.dispatchEvent(new Event('input'));
+    }
+    Array.from(chooser.querySelectorAll('button'))
+      .find((each) => each.textContent?.trim() === 'Apply')!
+      .click();
+    await settle();
+  }
+
   function text(element: Element = window()): string {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const pieces: string[] = [];
@@ -2694,7 +2712,7 @@ describe('InvoiceWindow', () => {
         expect(text(dialog()!)).toContain('4930 Bürobedarf');
         radio('4930').click();
         await settle();
-        expect(text(dialog()!)).toContain('Chosen: 4930 Bürobedarf');
+        expect(radio('4930').checked).toBe(true);
         await save();
 
         http.expectNone(VALUES);
@@ -2742,6 +2760,63 @@ describe('InvoiceWindow', () => {
         await settle();
         await settle();
         expect(dialog()).toBeNull();
+      });
+
+      // The reason given in the bar goes with both: the values and the account.
+      it('sends the reason with the values and with the account', async () => {
+        const { http } = await edit();
+        part('description').value = 'Lenovo ThinkPad E14';
+        part('description').dispatchEvent(new Event('input'));
+        part('key').value = '402';
+        part('key').dispatchEvent(new Event('change'));
+        await giveReason('WRONGLY_READ');
+        await save();
+
+        const values = http.expectOne({ url: VALUES, method: 'PATCH' });
+        expect(values.request.body.reason).toBe('WRONGLY_READ');
+        values.flush(accounted({ accountAssignment: 'RUNNING' }));
+        await settle();
+        const account = http.expectOne({ url: ACCOUNT, method: 'PUT' });
+        expect(account.request.body).toEqual({
+          account: '0420',
+          bookingKey: '402',
+          reason: 'WRONGLY_READ',
+        });
+        account.flush(accounted());
+        await settle();
+        await settle();
+      });
+
+      // While the position is changed, the window's head asks before it drops what is unsaved, then
+      // does what was pressed; nothing unsaved, it does it at once.
+      it('asks before the head leaves a change unsaved', async () => {
+        const { ref } = await edit();
+        let closed = false;
+        ref.closed.subscribe(() => (closed = true));
+        part('description').value = 'Lenovo ThinkPad E14';
+        part('description').dispatchEvent(new Event('input'));
+        await settle();
+
+        document.getElementById('invoice-window-close')!.click();
+        await settle();
+        const confirm = () => document.querySelector('ui-confirm-dialog');
+        expect(text(confirm()!)).toContain('Your changes to position 2 are not saved yet.');
+        Array.from(confirm()!.querySelectorAll('button'))
+          .find((each) => text(each) === 'Keep editing')!
+          .click();
+        await settle();
+        expect(dialog()).not.toBeNull();
+        expect(closed).toBe(false);
+
+        document.getElementById('invoice-window-close')!.click();
+        await settle();
+        Array.from(confirm()!.querySelectorAll('button'))
+          .find((each) => text(each) === 'Discard changes')!
+          .click();
+        await settle();
+        await settle();
+        expect(dialog()).toBeNull();
+        expect(closed).toBe(true);
       });
 
       it('takes no key on an automatic account', async () => {
@@ -3114,12 +3189,6 @@ describe('InvoiceWindow', () => {
       input.dispatchEvent(new Event('input'));
     }
 
-    function pick(reason: string) {
-      const select = window().querySelector<HTMLSelectElement>('form select')!;
-      select.value = reason;
-      select.dispatchEvent(new Event('change'));
-    }
-
     function marks(): (string | null)[] {
       return Array.from(window().querySelectorAll<HTMLElement>('[data-mark]'), (mark) =>
         mark.getAttribute('data-kind'),
@@ -3163,7 +3232,8 @@ describe('InvoiceWindow', () => {
       expect(inert('#head-identity')).toBe(true);
       expect(inert('[role="tablist"]')).toBe(true);
       expect(inert('#check')).toBe(true);
-      expect(inert('#invoice-window-title')).toBe(true);
+      // The head is not inert: its buttons ask first when something is unsaved.
+      expect(inert('#invoice-window-title')).toBe(false);
       // The pages can still be paged and zoomed.
       expect(inert('[role="region"]')).toBe(false);
       expect(tags().length).toBeGreaterThan(0);
@@ -3281,7 +3351,7 @@ describe('InvoiceWindow', () => {
       button('Edit Identity').click();
       await settle();
       typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
-      pick('WRONGLY_READ');
+      await giveReason('WRONGLY_READ');
       button('Save').click();
       await settle();
 
@@ -3371,7 +3441,7 @@ describe('InvoiceWindow', () => {
       await settle();
 
       typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
-      pick('WRONGLY_READ');
+      await giveReason('WRONGLY_READ');
       button('Save').click();
       await settle();
 
@@ -3422,16 +3492,20 @@ describe('InvoiceWindow', () => {
       await settle();
 
       typeInto('identity.invoiceNumber', 'RE-2026-11-4712');
-      pick('OTHER');
+      // "Other reason" without words is not taken: said in the reason's dialog, which stays.
+      await giveReason('OTHER');
+      expect(text(document.querySelector('app-reason-dialog')!)).toContain(
+        'Please describe the reason in your own words.',
+      );
+      Array.from(document.querySelector('app-reason-dialog')!.querySelectorAll('button'))
+        .find((each) => each.textContent?.trim() === 'Cancel')!
+        .click();
       await settle();
-      button('Save').click();
-      await settle();
-
-      expect(text()).toContain('Please describe the reason in your own words.');
-      expect(document.activeElement).toBe(field('reason-words'));
       http.expectNone(VALUES);
 
-      typeInto('reason-words', 'Mit Frau Weber geklärt');
+      await giveReason('OTHER', 'Mit Frau Weber geklärt');
+      // The button says the reason given.
+      expect(text(document.querySelector('[data-field="reason"]')!)).toBe('Reason Other reason');
       button('Save').click();
       await settle();
       expect(http.expectOne(VALUES).request.body).toEqual({
@@ -3552,7 +3626,7 @@ describe('InvoiceWindow', () => {
       button('Edit Identity').click();
       await settle();
 
-      pick('WRONGLY_READ');
+      await giveReason('WRONGLY_READ');
       button('Save').click();
       await settle();
 
@@ -3765,10 +3839,10 @@ describe('InvoiceWindow', () => {
         editDialog()!.querySelector(`label[for="${field(name).id}"]`)!.textContent;
       expect(said('payment.discountDate')).toBe('Until, Cash discount');
       expect(said('payment.discountDays')).toBe('In days, Cash discount');
-      // The reason in a card of its own, as the values above it.
-      expect(
-        editDialog()!.querySelector('form select:not([data-field])')!.closest('.rounded-lg.border'),
-      ).not.toBeNull();
+      // The reason in the bar beside the buttons, fixed as the form scrolls.
+      const reason = editDialog()!.querySelector('[data-field="reason"]')!;
+      expect(reason.closest('form')).toBeNull();
+      expect(text(reason)).toBe('Give a reason');
       // What is none is said at the field before anything is sent.
       typeInto('payment.discountDays', '10,5');
       typeInto('payment.discountRate', '3');
@@ -3789,6 +3863,67 @@ describe('InvoiceWindow', () => {
       expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
         'payment.discountRate': '3 %',
       });
+    });
+
+    // Nothing unsaved: the head's close button leaves the edit and closes the window at once. The
+    // form keeps what overflows inside it, so the dialog itself does not scroll as a second bar.
+    it('closes from the head at once when nothing is unsaved', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http);
+      let closed = false;
+      opened.ref.closed.subscribe(() => (closed = true));
+      button('Edit Identity').click();
+      await settle();
+      expect(editDialog()!.querySelector('form')!.className).toContain('relative');
+
+      document.getElementById('invoice-window-close')!.click();
+      await settle();
+      await settle();
+
+      expect(document.querySelector('ui-confirm-dialog')).toBeNull();
+      expect(closed).toBe(true);
+    });
+
+    // An arrow key on the close button is no press; Enter is. On a phone the edit covers the head,
+    // which is inert there. The own words follow the reason's choice, so Tab reaches them next.
+    it('takes only a press of a head button, and none on a phone', async () => {
+      const wide = globalThis.window.innerWidth;
+      try {
+        const opened = await open(SUMMARY, ACCOUNTANT);
+        await loaded(opened.http);
+        let closed = false;
+        opened.ref.closed.subscribe(() => (closed = true));
+        button('Edit Identity').click();
+        await settle();
+        const close = document.getElementById('invoice-window-close')!;
+
+        close.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        // Space presses by the click that follows, caught as any: its key alone leaves the edit open.
+        close.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+        await settle();
+        expect(editDialog()).not.toBeNull();
+        expect(closed).toBe(false);
+
+        // The reason's own words, in its dialog, are marked as needed.
+        editDialog()!.querySelector<HTMLButtonElement>('[data-field="reason"]')!.click();
+        await settle();
+        const chooser = document.querySelector('app-reason-dialog')!;
+        chooser.querySelector<HTMLInputElement>('input[type=radio][value="OTHER"]')!.click();
+        await settle();
+        expect(
+          chooser.querySelector('[data-field="reason-words"]')!.getAttribute('aria-required'),
+        ).toBe('true');
+        Array.from(chooser.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Cancel')!
+          .click();
+        await settle();
+
+        screenWidth(390);
+        await settle();
+        expect(close.closest('[inert]')).not.toBeNull();
+      } finally {
+        screenWidth(wide);
+      }
     });
 
     // In the head, in place of a close button: every number off at once, and on again; the values

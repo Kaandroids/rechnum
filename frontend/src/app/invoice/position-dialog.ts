@@ -8,7 +8,8 @@ import {
   Signal,
   signal,
 } from '@angular/core';
-import { AccountChoice, ChartAccount } from '../api';
+import { AccountChoice, ChartAccount, ValueChange } from '../api';
+import { ChangeReason } from './change-reason';
 import { UiAlert, UiAmount, UiAmountField, UiButton, UiFormField, UiInput, UiSelect } from '../ui';
 import { money } from './invoice-format';
 import { amountNumber, currencySign, inCurrency } from './invoice-values';
@@ -28,6 +29,12 @@ export interface PositionTexts {
   unitPrice: string;
   discount: string;
   rate: string;
+}
+
+/** Why a position is changed: a reason, and the person's own words with "Other reason" only. */
+export interface Why {
+  reason?: ValueChange.ReasonEnum;
+  reasonText?: string;
 }
 
 export interface PositionDialogData {
@@ -51,7 +58,10 @@ export interface PositionDialogData {
   save: (
     parts: Partial<Record<keyof PositionTexts | 'amount', string | null>>,
     choice: AccountChoice | null,
+    why: Why,
   ) => Promise<true | string>;
+  /** Hands over whether the dialog holds something unsaved, for the window's head to ask first. */
+  watch?: (dirty: () => boolean) => void;
 }
 
 export interface PositionAccountData {
@@ -86,7 +96,17 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
  */
 @Component({
   selector: 'app-position-dialog',
-  imports: [RateInput, UiAlert, UiAmount, UiAmountField, UiButton, UiFormField, UiInput, UiSelect],
+  imports: [
+    ChangeReason,
+    RateInput,
+    UiAlert,
+    UiAmount,
+    UiAmountField,
+    UiButton,
+    UiFormField,
+    UiInput,
+    UiSelect,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Fills the invoice window's dialog in place of the values column (#507): the fields scroll
   // between the head and the buttons.
@@ -114,18 +134,21 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
         <!-- No close button of its own: "Cancel" below and Esc close it, as in the edit dialog. -->
       </div>
       <div
-        class="flex flex-1 flex-col gap-4 px-6 py-5 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
+        class="relative flex flex-1 flex-col gap-4 px-6 py-5 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
       >
         @if (failure(); as failure) {
           <ui-alert>{{ failure }}</ui-alert>
         }
-        <!-- Each part a card, as in the invoice's edit dialogs. -->
+        <!-- Each part a card, as in the invoice's edit dialogs (design canvas "Position
+             bearbeiten"): the line, its price, its account. -->
         <div
           role="group"
           aria-labelledby="card-line"
           class="flex flex-col gap-3 rounded-lg border border-line p-3"
         >
-          <h4 id="card-line" class="flex min-h-7 items-center text-sm font-extrabold" i18n>Line</h4>
+          <h4 id="card-line" class="flex min-h-7 items-center text-sm font-extrabold" i18n>
+            Position
+          </h4>
           <ui-form-field
             label="Description"
             i18n-label
@@ -142,7 +165,7 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
               (input)="type('description', $any($event.target).value)"
             />
           </ui-form-field>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ui-form-field
               label="Quantity"
               i18n-label
@@ -159,7 +182,7 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
                 (input)="type('quantity', $any($event.target).value)"
               />
             </ui-form-field>
-            <ui-form-field label="Unit" i18n-label hint="Choose, or type as printed" i18n-hint>
+            <ui-form-field label="Unit" i18n-label>
               <!-- Typed as printed, as any value a person corrects; the common ones offered. -->
               <input
                 uiInput
@@ -175,6 +198,17 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
                 }
               </datalist>
             </ui-form-field>
+          </div>
+        </div>
+        <div
+          role="group"
+          aria-labelledby="card-price"
+          class="flex flex-col gap-3 rounded-lg border border-line p-3"
+        >
+          <h4 id="card-price" class="flex min-h-7 items-center text-sm font-extrabold" i18n>
+            Price
+          </h4>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ui-form-field
               [label]="priceLabel"
               [heard]="inCurrency"
@@ -229,11 +263,33 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
               </select>
             </div>
           </div>
-          <p class="flex items-baseline justify-between gap-3 rounded-md bg-ground px-3.5 py-2.5">
-            <span class="text-sm text-muted">{{ amountLabel }}</span>
-            <!-- Not live: read out at each keystroke, it would drown what is typed. -->
-            <strong class="tabular-nums">{{ amount() ?? '–' }}</strong>
-          </p>
+          <!-- Net, VAT and gross together, whichever the document prints the lines in: what a person
+               compares with it. Not live: read out at each keystroke, it would drown what is typed. -->
+          @if (totals(); as totals) {
+            <!-- Side by side where there is room, each amount on a line of its own where not. -->
+            <dl
+              class="flex flex-wrap justify-between gap-x-4 gap-y-2 rounded-md bg-ground px-3.5 py-2.5"
+              data-part="totals"
+            >
+              <div class="flex flex-col">
+                <dt class="text-xs text-muted" i18n>Net</dt>
+                <dd class="font-bold tabular-nums">{{ totals.net }}</dd>
+              </div>
+              <div class="flex flex-col">
+                <dt class="text-xs text-muted" i18n>VAT {{ totals.rate }}</dt>
+                <dd class="font-bold tabular-nums">{{ totals.tax }}</dd>
+              </div>
+              <div class="flex flex-col">
+                <dt class="text-xs text-muted" i18n>Gross</dt>
+                <dd class="font-extrabold tabular-nums">{{ totals.gross }}</dd>
+              </div>
+            </dl>
+          } @else {
+            <p class="flex items-baseline justify-between gap-3 rounded-md bg-ground px-3.5 py-2.5">
+              <span class="text-sm text-muted">{{ amountLabel }}</span>
+              <strong class="tabular-nums">{{ amount() ?? '–' }}</strong>
+            </p>
+          }
         </div>
         @if (data.account) {
           <div class="flex flex-col gap-3 rounded-lg border border-line p-3">
@@ -357,17 +413,43 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
           </div>
         }
       </div>
-      <div class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line px-6 py-3.5">
-        <button uiButton="secondary" type="button" (click)="ref.close()" i18n>Cancel</button>
-        <button uiButton="primary" type="submit" [attr.aria-disabled]="saving() || null" i18n>
-          Save
-        </button>
+      <!-- Why, fixed beside the buttons, as in the invoice's edit dialogs. -->
+      <div
+        class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-3.5"
+      >
+        <app-change-reason
+          [(reason)]="reason"
+          [(words)]="reasonWords"
+          [error]="reasonError()"
+          (reasonChange)="reasonError.set(null)"
+        />
+        <!-- The buttons together: where the bar wraps, they go to the next line as one. -->
+        <div class="ml-auto flex gap-2">
+          <button uiButton="secondary" type="button" (click)="ref.close()" i18n>Cancel</button>
+          <button uiButton="primary" type="submit" [attr.aria-disabled]="saving() || null" i18n>
+            Save
+          </button>
+        </div>
       </div>
     </form>
   `,
 })
 export class PositionDialog {
   protected readonly data = inject<PositionDialogData>(DIALOG_DATA);
+  /** Why the position is changed, as for a group's values; none given at first. */
+  protected readonly reason = signal<ValueChange.ReasonEnum | ''>('');
+  protected readonly reasonWords = signal('');
+  protected readonly reasonError = signal<string | null>(null);
+
+  constructor() {
+    this.data.watch?.(
+      () =>
+        Object.keys(this.changes()).length > 0 ||
+        this.choice() !== null ||
+        this.reason() !== '' ||
+        this.reasonWords().trim() !== '',
+    );
+  }
   protected readonly ref = inject<DialogRef<void>>(DialogRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -475,28 +557,22 @@ export class PositionDialog {
     }
     return count === 1 ? $localize`1 account fits.` : $localize`${count}:count: accounts fit.`;
   });
-  protected readonly accountHint = computed(() => {
-    const number = this.account();
-    if (!number) {
-      return $localize`Without a choice, the analysis proposes an account once the position is saved.`;
-    }
-    const name = this.data.account?.chart()?.get(number)?.name;
-    return name
-      ? $localize`Chosen: ${number}:number: ${name}:name:`
-      : $localize`Chosen: ${number}:number:`;
-  });
-  protected readonly keyHint = computed(() => {
-    if (!this.account()) {
-      return $localize`Choose the account first: the key goes with it.`;
-    }
-    if (this.automatic()) {
-      return $localize`The account computes the input tax itself: it takes no key.`;
-    }
-    // As after an automatic account, which had none: the rule set none for this one.
-    return this.key()
-      ? $localize`Set by rule from the tax case and the rate. A key that does not fit the tax case is marked for a check.`
-      : $localize`No key is set: please choose one, unless the position owes no tax.`;
-  });
+  /** Said only while no account is chosen: one chosen shows as chosen in its list. */
+  protected readonly accountHint = computed(() =>
+    this.account()
+      ? ''
+      : $localize`Without a choice, the analysis proposes an account once the position is saved.`,
+  );
+  /** Said where the key cannot be chosen or is missing; a key set needs no words beside it. */
+  protected readonly keyHint = computed(() =>
+    !this.account()
+      ? $localize`Choose the account first: the key goes with it.`
+      : this.automatic()
+        ? $localize`The account computes the input tax itself: it takes no key.`
+        : this.key()
+          ? undefined
+          : $localize`No key is set: please choose one, unless the position owes no tax.`,
+  );
   protected readonly failure = signal<string | null>(null);
 
   private readonly quantity = computed(() => decimal(this.texts().quantity));
@@ -572,6 +648,35 @@ export class PositionDialog {
     return this.texts().quantity.trim() || this.texts().unitPrice.trim() ? null : this.data.amount;
   });
 
+  /**
+   * The line's net, VAT and gross, from the amount as given and its rate: the gross from the net
+   * on lines printed net, the net from the gross on lines printed gross. None without both.
+   */
+  protected readonly totals = computed(() => {
+    const given =
+      this.computedAmount() ??
+      (this.texts().quantity.trim() || this.texts().unitPrice.trim()
+        ? null
+        : decimal(amountNumber(this.data.amount ?? '')));
+    const rate = decimal(this.texts().rate.replace(/%/g, ''));
+    if (given === null || rate === null) {
+      return null;
+    }
+    const net = this.data.gross ? given / (1 + rate / 100) : given;
+    const gross = this.data.gross ? given : net * (1 + rate / 100);
+    const shown = (value: number) =>
+      money(Math.round(value * 100) / 100, this.data.currency, this.data.locale);
+    return {
+      net: shown(net),
+      tax: shown(gross - net),
+      gross: shown(gross),
+      rate: new Intl.NumberFormat(this.data.locale, {
+        style: 'percent',
+        maximumFractionDigits: 2,
+      }).format(rate / 100),
+    };
+  });
+
   protected choose(number: string): void {
     this.account.set(number);
     if (this.data.account?.chart()?.get(number)?.automatic) {
@@ -607,9 +712,18 @@ export class PositionDialog {
         ?.focus();
       return;
     }
+    const words = this.reasonWords().trim();
+    if (this.reason() === 'OTHER' && !words) {
+      this.reasonError.set($localize`Please describe the reason in your own words.`);
+      this.host.nativeElement.querySelector<HTMLElement>('[data-field="reason"]')?.focus();
+      return;
+    }
     this.saving.set(true);
     this.failure.set(null);
-    const outcome = await this.data.save(this.changes(), this.choice());
+    const outcome = await this.data.save(this.changes(), this.choice(), {
+      reason: this.reason() || undefined,
+      reasonText: this.reason() === 'OTHER' ? words : undefined,
+    });
     this.saving.set(false);
     if (outcome === true) {
       this.ref.close();

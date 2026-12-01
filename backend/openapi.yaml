@@ -2115,6 +2115,24 @@ components:
           - string
           - "null"
           pattern: "[0-9]{3}"
+        reason:
+          type:
+          - string
+          - "null"
+          enum:
+          - WRONGLY_READ
+          - INCOMPLETELY_READ
+          - CLARIFIED_WITH_SENDER
+          - OWN_ENTRY_CORRECTED
+          - OTHER
+          - null
+        reasonText:
+          type:
+          - string
+          - "null"
+          maxLength: 200
+          minLength: 0
+          pattern: "[^\\x00]*"
       required:
       - account
     AccountResponse:

@@ -49,7 +49,7 @@ Each account also has its booking key (`bookingKey`), DATEV's three-digit tax ke
 
 ### Choosing a position's account
 
-A member who may edit documents (`EDIT_DOCUMENTS`) chooses a position's account and booking key in the invoice window's "Bearbeiten" (ADR 0053): `PUT …/invoices/{id}/positions/{place}/account` with the account's number and the key, or none. At most 600 changes an hour per member (429), as for values.
+A member who may edit documents (`EDIT_DOCUMENTS`) chooses a position's account and booking key in the invoice window's "Bearbeiten" (ADR 0053): `PUT …/invoices/{id}/positions/{place}/account` with the account's number and the key, or none, and why, as for a change of values (a reason; the person's own words with `OTHER` only, else 400). At most 600 changes an hour per member (429), as for values.
 
 ```mermaid
 sequenceDiagram
@@ -57,14 +57,14 @@ sequenceDiagram
     participant Invoice as Invoice module
     participant Analysis as Analysis module
     participant DB as PostgreSQL
-    Person->>Invoice: PUT /api/organizations/current/invoices/{id}/positions/{place}/account<br/>(the account's number, the booking key or none)
-    Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>four digits and three, else 400<br/>at most 600 changes an hour per member, else 429
+    Person->>Invoice: PUT /api/organizations/current/invoices/{id}/positions/{place}/account<br/>(the account's number, the booking key or none,<br/>a reason, the person's own words for OTHER)
+    Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>four digits and three, own words with OTHER only, else 400<br/>at most 600 changes an hour per member, else 429
     Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
     Invoice->>DB: the position as it says now (else 404)
     Invoice->>Analysis: an account of the chart in use, not marked unused? (UsableAccounts)
     Analysis-->>Invoice: it, and whether it is automatic (else 422)
     Invoice->>Invoice: the key against the tax case:<br/>KEY_DOES_NOT_FIT where it does not fit, a check, not a refusal
-    Invoice->>DB: the position's account, key and doubts, by the person (chosen_by),<br/>for the position as it says now,<br/>audit entry invoice.account_chosen<br/>(accounts, keys and confidences before and after, no reasons)
+    Invoice->>DB: the position's account, key and doubts, by the person (chosen_by),<br/>for the position as it says now,<br/>audit entry invoice.account_chosen<br/>(accounts, keys and confidences before and after,<br/>the person's reason and the hash of their own words,<br/>not the analysis's reasons)
     Invoice-->>Person: 200 with the invoice as it now is
     Note over Analysis,DB: an assignment's run that ends meanwhile waits for the lock,<br/>then leaves the person's account as it is,<br/>and gives it its description and candidates where it has none, for learning (#460)
 ```
@@ -73,7 +73,7 @@ sequenceDiagram
 - It stands: no later assignment overwrites it while the position says the same, and it is what learning uses (#460). Once a person changes the position, it was for what the position said, and a new proposal takes its place.
 - Only the key is judged then (`KEY_DOES_NOT_FIT` above, and `KEY_AUTOMATIC_WITHOUT_INPUT_TAX` for an automatic account), and again whenever the invoice is, as its tax case, kind or rates may change; the account is the person's, not the model's guess.
 - Chosen for a position the analysis proposed for as it said before, the person's account comes without that proposal's confidence, reason, description and candidates: they were for another text. The run the change started gives it its own description and candidates once it ends, which learning compares it by; confidence and reason stay empty.
-- Audit entry `invoice.account_chosen`, with each position's account, key and confidence before and after and the person who chose, never the reasons or descriptions, which may repeat what a position says.
+- Audit entry `invoice.account_chosen`, with each position's account, key and confidence before and after, the person who chose and the reason they gave (their own words only as a salted hash, ADR 0045), never the analysis's reasons or descriptions, which may repeat what a position says.
 
 The sum is gross, so credits and corrections, negative, are taken off; amounts whose currency could not be read, such as "$", are summed apart, never added to euro. A computed value, such as a gross amount a rule found, counts as one read (ADR 0050).
 

@@ -112,7 +112,9 @@ describe('PositionDialog', () => {
     }
 
     // The line in a card, the account in another, as in the invoice's edit dialogs.
-    it('groups the line and the account into cards', () => {
+    // The line, its price and its account each a card, as in the invoice's edit dialogs; the
+    // hints beside the unit, the account and the key are gone (design canvas "Position bearbeiten").
+    it('groups the line, its price and its account into cards', () => {
       const dialog = open({
         account: {
           number: '6815',
@@ -124,11 +126,15 @@ describe('PositionDialog', () => {
       });
       const cards = [...dialog.element.querySelectorAll('.rounded-lg.border')];
 
-      expect(cards).toHaveLength(2);
-      expect(cards[0].querySelector('h4')!.textContent!.trim()).toBe('Line');
-      expect(cards[0].contains(dialog.part('unitPrice'))).toBe(true);
-      expect(cards[1].querySelector('legend')!.textContent!.trim()).toBe('Account');
-      expect(cards[1].contains(dialog.element.querySelector('[data-part="key"]'))).toBe(true);
+      expect(cards).toHaveLength(3);
+      expect(cards[0].querySelector('h4')!.textContent!.trim()).toBe('Position');
+      expect(cards[0].contains(dialog.part('unit'))).toBe(true);
+      expect(cards[1].querySelector('h4')!.textContent!.trim()).toBe('Price');
+      expect(cards[1].contains(dialog.part('unitPrice'))).toBe(true);
+      expect(cards[2].querySelector('legend')!.textContent!.trim()).toBe('Account');
+      expect(cards[2].contains(dialog.element.querySelector('[data-part="key"]'))).toBe(true);
+      expect(dialog.text()).not.toContain('Choose, or type as printed');
+      expect(dialog.text()).not.toContain('Set by rule');
     });
 
     // An account the analysis chose outside its proposals shows among them, as chosen.
@@ -182,11 +188,11 @@ describe('PositionDialog', () => {
         },
       });
       await dialog.submit();
-      expect(dialog.save).toHaveBeenLastCalledWith({}, null);
+      expect(dialog.save).toHaveBeenLastCalledWith({}, null, {});
 
       radio(dialog.element, '4980').click();
       await dialog.submit();
-      expect(dialog.save).toHaveBeenLastCalledWith({}, { account: '4980', bookingKey: '401' });
+      expect(dialog.save).toHaveBeenLastCalledWith({}, { account: '4980', bookingKey: '401' }, {});
     });
 
     it('takes the key away for an automatic account', async () => {
@@ -203,7 +209,7 @@ describe('PositionDialog', () => {
       radio(dialog.element, '3400').click();
       await dialog.submit();
 
-      expect(dialog.save).toHaveBeenLastCalledWith({}, { account: '3400', bookingKey: null });
+      expect(dialog.save).toHaveBeenLastCalledWith({}, { account: '3400', bookingKey: null }, {});
     });
 
     // Each account once: a proposal is not found again, the two lists are two groups.
@@ -325,7 +331,8 @@ describe('PositionDialog', () => {
       });
 
       expect(dialog.part('search')).toBeNull();
-      expect(dialog.text()).toContain('Chosen: 4930');
+      // Shown as chosen in its list, nothing said beside it (design canvas "Position bearbeiten").
+      expect(dialog.text()).not.toContain('Chosen:');
     });
   });
 
@@ -351,7 +358,7 @@ describe('PositionDialog', () => {
     dialog.type('description', 'Anfahrtspauschale');
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrtspauschale' }, null);
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrtspauschale' }, null, {});
     expect(dialog.close).toHaveBeenCalled();
   });
 
@@ -369,6 +376,7 @@ describe('PositionDialog', () => {
     expect(dialog.save).toHaveBeenCalledWith(
       { quantity: '1', unitPrice: '175', amount: null },
       null,
+      {},
     );
   });
 
@@ -415,7 +423,7 @@ describe('PositionDialog', () => {
     expect(dialog.text()).toContain('Please give the discount as a number, such as 10 or 5,00.');
     dialog.type('discount', '5,00');
     await dialog.submit();
-    expect(dialog.save).toHaveBeenCalledWith({ discount: '5,00', amount: null }, null);
+    expect(dialog.save).toHaveBeenCalledWith({ discount: '5,00', amount: null }, null, {});
   });
 
   // "10%" as printed and "10 %" as given are the same discount: nothing to send.
@@ -435,7 +443,7 @@ describe('PositionDialog', () => {
     dialog.type('description', 'Monitor 27"');
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ description: 'Monitor 27"' }, null);
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Monitor 27"' }, null, {});
   });
 
   // Nothing to compute it from: the printed amount stays.
@@ -456,7 +464,7 @@ describe('PositionDialog', () => {
     dialog.type('unitPrice', '');
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ quantity: null, unitPrice: null }, null);
+    expect(dialog.save).toHaveBeenCalledWith({ quantity: null, unitPrice: null }, null, {});
   });
 
   it('offers common units, and takes any typed as printed', () => {
@@ -490,7 +498,7 @@ describe('PositionDialog', () => {
     dialog.type('discount', '');
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ discount: null, amount: null }, null);
+    expect(dialog.save).toHaveBeenCalledWith({ discount: null, amount: null }, null, {});
   });
 
   it('names the price and the amount gross where the lines are', () => {
@@ -532,7 +540,7 @@ describe('PositionDialog', () => {
     own().dispatchEvent(new Event('input'));
     dialog.fixture.detectChanges();
     await dialog.submit();
-    expect(dialog.save).toHaveBeenCalledWith({ rate: '17 %' }, null);
+    expect(dialog.save).toHaveBeenCalledWith({ rate: '17 %' }, null, {});
   });
 
   // The unit price a number, the invoice's currency beside it: an unchanged one, printed with its
@@ -559,13 +567,14 @@ describe('PositionDialog', () => {
     ).toContain('Unit price net, in Swiss franc');
     dialog.type('description', 'Kopierpapier A4');
     await dialog.submit();
-    expect(dialog.save).toHaveBeenLastCalledWith({ description: 'Kopierpapier A4' }, null);
+    expect(dialog.save).toHaveBeenLastCalledWith({ description: 'Kopierpapier A4' }, null, {});
 
     dialog.type('unitPrice', '4,49');
     await dialog.submit();
     expect(dialog.save).toHaveBeenLastCalledWith(
       { description: 'Kopierpapier A4', unitPrice: '4,49', amount: null },
       null,
+      {},
     );
   });
 
@@ -591,12 +600,107 @@ describe('PositionDialog', () => {
     expect(dialog.part('discount').value).toBe('5,00');
     dialog.type('description', 'Toner schwarz');
     await dialog.submit();
-    expect(dialog.save).toHaveBeenLastCalledWith({ description: 'Toner schwarz' }, null);
+    expect(dialog.save).toHaveBeenLastCalledWith({ description: 'Toner schwarz' }, null, {});
 
     dialog.type('unitPrice', '4,49 €');
     await dialog.submit();
     expect(dialog.save).toHaveBeenCalledTimes(1);
     expect(dialog.text()).toContain('Please give the unit price as a number');
+  });
+
+  // Net, VAT and gross together, whichever the document prints the lines in: the gross from the net
+  // on lines printed net, the net from the gross on lines printed gross.
+  it('shows the net, the VAT and the gross of the line', () => {
+    const net = open({
+      standing: {
+        description: 'Mittagsmenü',
+        quantity: '8',
+        unit: 'Pers.',
+        unitPrice: '32,50 €',
+        discount: '',
+        rate: '7 %',
+      },
+      amount: '260,00 €',
+      locale: 'de',
+    });
+    const totals = () =>
+      net.element.querySelector('[data-part="totals"]')!.textContent!.replace(/\s+/g, ' ');
+    expect(totals()).toContain('260,00');
+    expect(totals()).toContain('18,20');
+    expect(totals()).toContain('278,20');
+    // Each amount on a line of its own where the dialog is narrow.
+    expect(net.element.querySelector('[data-part="totals"]')!.className).toContain('flex-wrap');
+    TestBed.resetTestingModule();
+
+    const gross = open({
+      standing: {
+        description: 'Wein',
+        quantity: '1',
+        unit: 'Fl.',
+        unitPrice: '119,00 €',
+        discount: '',
+        rate: '19 %',
+      },
+      amount: '119,00 €',
+      gross: true,
+      locale: 'de',
+    });
+    const grossTotals = gross.element.querySelector('[data-part="totals"]')!.textContent!;
+    expect(grossTotals).toContain('100,00');
+    expect(grossTotals).toContain('19,00');
+    expect(grossTotals).toContain('119,00');
+  });
+
+  // The rate as the language writes it, as the amounts beside it.
+  it('writes the rate of the totals as the language does', () => {
+    const dialog = open({
+      standing: {
+        description: 'Buch',
+        quantity: '1',
+        unit: '',
+        unitPrice: '100,00',
+        discount: '',
+        rate: '7,5 %',
+      },
+      locale: 'en-US',
+    });
+    expect(dialog.element.querySelector('[data-part="totals"]')!.textContent).toContain('7.5%');
+  });
+
+  // Why, as for a group's values: with "Other reason" only once the person's words are given.
+  it('saves the reason with the change, the own words with "Other reason" only', async () => {
+    const dialog = open();
+    const reason = dialog.element.querySelector<HTMLButtonElement>('[data-field="reason"]')!;
+    expect(reason.textContent!.trim()).toBe('Give a reason');
+
+    dialog.type('description', 'Anfahrt');
+    reason.click();
+    await dialog.fixture.whenStable();
+    const chooser = document.querySelector('app-reason-dialog')!;
+    chooser.querySelector<HTMLInputElement>('input[type=radio][value="OTHER"]')!.click();
+    await dialog.fixture.whenStable();
+    const apply = () =>
+      Array.from(chooser.querySelectorAll('button'))
+        .find((each) => each.textContent?.trim() === 'Apply')!
+        .click();
+    apply();
+    await dialog.fixture.whenStable();
+    expect(chooser.textContent).toContain('Please describe the reason in your own words.');
+
+    const words = chooser.querySelector<HTMLInputElement>('[data-field="reason-words"]')!;
+    words.value = 'Mit dem Lieferanten geklärt';
+    words.dispatchEvent(new Event('input'));
+    apply();
+    await dialog.fixture.whenStable();
+    dialog.fixture.detectChanges();
+    // "Grund" small above the reason given.
+    expect(reason.querySelector('span')!.textContent!.trim()).toBe('Reason');
+    expect(reason.textContent).toContain('Other reason');
+    await dialog.submit();
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrt' }, null, {
+      reason: 'OTHER',
+      reasonText: 'Mit dem Lieferanten geklärt',
+    });
   });
 
   // A rate read in words it does not take is not sent unless changed, so it stops nothing (#526).
@@ -616,7 +720,7 @@ describe('PositionDialog', () => {
     await dialog.submit();
 
     expect(dialog.text()).not.toContain('Please give the rate in percent');
-    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrtspauschale' }, null);
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrtspauschale' }, null, {});
   });
 
   it('a rate picked as none is not on the document', async () => {
@@ -627,7 +731,7 @@ describe('PositionDialog', () => {
     rate.dispatchEvent(new Event('change'));
     await dialog.submit();
 
-    expect(dialog.save).toHaveBeenCalledWith({ rate: null }, null);
+    expect(dialog.save).toHaveBeenCalledWith({ rate: null }, null, {});
   });
 });
 

@@ -935,11 +935,6 @@
         <source>Collapse (<ph id="0" equiv="shortcut" disp="this.keyHint"/>)</source>
       </segment>
     </unit>
-    <unit id="1835223962721227428">
-      <segment>
-        <source>Chosen: <ph id="0" equiv="number" disp="number"/></source>
-      </segment>
-    </unit>
     <unit id="1836325341458112664">
       <notes>
         <note category="description">category of accounts</note>
@@ -1201,6 +1196,11 @@
     <unit id="2115592966120408375">
       <segment>
         <source>Copied</source>
+      </segment>
+    </unit>
+    <unit id="2118368148858022326">
+      <segment>
+        <source>Optional. It is kept with the change in the log.</source>
       </segment>
     </unit>
     <unit id="2119491175729412095">
@@ -1726,6 +1726,11 @@
         <source>Please enter the invoice date, such as 16.11.2026.</source>
       </segment>
     </unit>
+    <unit id="272506441898864618">
+      <segment>
+        <source>VAT <ph id="0" equiv="INTERPOLATION" disp="{{ totals.rate }}"/></source>
+      </segment>
+    </unit>
     <unit id="2725226298169428564">
       <segment>
         <source>Standard of rechnum. Your company uses it: the analysis proposes accounts from this list.</source>
@@ -1767,11 +1772,6 @@
     <unit id="2784794935903693923">
       <segment>
         <source>changed <ph id="0" equiv="count" disp="fields.length"/> values of the invoice <ph id="1" equiv="invoice" disp="SUBJECT"/>.</source>
-      </segment>
-    </unit>
-    <unit id="2792784922893514922">
-      <segment>
-        <source>Chosen: <ph id="0" equiv="number" disp="number"/> <ph id="1" equiv="name" disp="name"/></source>
       </segment>
     </unit>
     <unit id="2798807656507405918">
@@ -1860,6 +1860,11 @@
     <unit id="3255888265324841457">
       <segment>
         <source>No line of business chosen: the analysis then assigns without one.</source>
+      </segment>
+    </unit>
+    <unit id="325760718541516629">
+      <segment>
+        <source>Give a reason</source>
       </segment>
     </unit>
     <unit id="287466781470109165">
@@ -2080,11 +2085,6 @@
         <source>Note on the margin scheme</source>
       </segment>
     </unit>
-    <unit id="3219843412370129426">
-      <segment>
-        <source>Set by rule from the tax case and the rate. A key that does not fit the tax case is marked for a check.</source>
-      </segment>
-    </unit>
     <unit id="3221570373089175668">
       <segment>
         <source>Structured like the annual accounts; common in corporations.</source>
@@ -2219,6 +2219,11 @@
     <unit id="3366920397021587279">
       <segment>
         <source>The page is a picture: rechnum cannot show the place on it yet.</source>
+      </segment>
+    </unit>
+    <unit id="3368019588233395022">
+      <segment>
+        <source>The new position is not saved yet.</source>
       </segment>
     </unit>
     <unit id="3374308331477418209">
@@ -3128,6 +3133,11 @@
     <unit id="4385911913231143876">
       <segment>
         <source>See the values and their history at the invoice</source>
+      </segment>
+    </unit>
+    <unit id="4391289919356861627">
+      <segment>
+        <source>Apply</source>
       </segment>
     </unit>
     <unit id="4393907152675838900">
@@ -5546,6 +5556,11 @@
         <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
       </segment>
     </unit>
+    <unit id="7035764062841902706">
+      <segment>
+        <source>Your changes to <ph id="0" equiv="group" disp="this.editedGroup()?.label ?? &apos;&apos;"/> are not saved yet.</source>
+      </segment>
+    </unit>
     <unit id="7036284206110282007">
       <notes>
         <note category="description">unit beside a number of days</note>
@@ -5704,11 +5719,6 @@
         <source>Former member</source>
       </segment>
     </unit>
-    <unit id="7175073655493484903">
-      <segment>
-        <source>Choose, or type as printed</source>
-      </segment>
-    </unit>
     <unit id="7190897901136073132">
       <segment>
         <source>due in <ph id="0" equiv="days" disp="days"/> days</source>
@@ -5793,11 +5803,6 @@
     <unit id="7274414473747018286">
       <segment>
         <source>The invoice date is after the day the document arrived (<ph id="0" equiv="day" disp="day"/>).</source>
-      </segment>
-    </unit>
-    <unit id="7282653666345936078">
-      <segment>
-        <source>Reason for the change (optional)</source>
       </segment>
     </unit>
     <unit id="730375002837424457">
@@ -6058,6 +6063,11 @@
     <unit id="7621166630086361628">
       <segment>
         <source>Analysed: <ph id="0" equiv="count" disp="settled.length"/> documents.</source>
+      </segment>
+    </unit>
+    <unit id="762228006079275636">
+      <segment>
+        <source>Price</source>
       </segment>
     </unit>
     <unit id="3071158784600593022">
@@ -6583,6 +6593,11 @@
         <source>As <pc id="0" equivStart="START_TAG_STRONG" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="1" equiv="INTERPOLATION" disp="{{ role(invitation.role) }}"/></pc>, for <pc id="2" equivStart="START_TAG_STRONG_1" equivEnd="CLOSE_TAG_STRONG" type="other" dispStart="&lt;strong class=&quot;break-all text-ink&quot;&gt;" dispEnd="&lt;/strong&gt;"><ph id="3" equiv="INTERPOLATION_1" disp="{{ invitation.email }}"/></pc>.</source>
       </segment>
     </unit>
+    <unit id="4775550080689015987">
+      <segment>
+        <source>Reason</source>
+      </segment>
+    </unit>
     <unit id="3586649753550722407">
       <segment>
         <source>Reason</source>
@@ -7054,6 +7069,11 @@
         <source>discount <ph id="0" equiv="INTERPOLATION" disp="{{ parts.discount }}"/></source>
       </segment>
     </unit>
+    <unit id="4021994248887075378">
+      <segment>
+        <source>Reason for the change</source>
+      </segment>
+    </unit>
     <unit id="8497528947328199741">
       <segment>
         <source>Time</source>
@@ -7123,11 +7143,6 @@
         <source>Organizations</source>
       </segment>
     </unit>
-    <unit id="8543119714580512727">
-      <segment>
-        <source>Line</source>
-      </segment>
-    </unit>
     <unit id="8543724391294058143">
       <segment>
         <source>For example DE123456788</source>
@@ -7149,6 +7164,11 @@
     <unit id="8555249280807936920">
       <segment>
         <source>Leave</source>
+      </segment>
+    </unit>
+    <unit id="8556062695042985473">
+      <segment>
+        <source>Your changes to position <ph id="0" equiv="number" disp="position"/> are not saved yet.</source>
       </segment>
     </unit>
     <unit id="8558292604278256524">
@@ -7402,6 +7422,11 @@
     <unit id="8833236622039219611">
       <segment>
         <source>In the inbox.</source>
+      </segment>
+    </unit>
+    <unit id="8836868350578890056">
+      <segment>
+        <source>Position</source>
       </segment>
     </unit>
     <unit id="8842363690313021348">
@@ -7692,11 +7717,6 @@
     <unit id="978069029836532441">
       <segment>
         <source>Typed by a person: the value has no place on the document.</source>
-      </segment>
-    </unit>
-    <unit id="991983455782441988">
-      <segment>
-        <source>With “Other reason”, a field for your own words follows, at most 200 characters.</source>
       </segment>
     </unit>
   </file>
