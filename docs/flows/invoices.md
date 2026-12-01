@@ -58,7 +58,7 @@ sequenceDiagram
     participant Analysis as Analysis module
     participant DB as PostgreSQL
     Person->>Invoice: PUT /api/organizations/current/invoices/{id}/positions/{place}/account<br/>(the account's number, the booking key or none,<br/>a reason, the person's own words for OTHER)
-    Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>four digits and three, else 400<br/>at most 600 changes an hour per member, else 429
+    Invoice->>Invoice: permission EDIT_DOCUMENTS, else 403<br/>four digits and three, own words with OTHER only, else 400<br/>at most 600 changes an hour per member, else 429
     Invoice->>DB: lock the invoice, if its document is not in the trash (else 404)<br/>and it is not checked (else 409)
     Invoice->>DB: the position as it says now (else 404)
     Invoice->>Analysis: an account of the chart in use, not marked unused? (UsableAccounts)
