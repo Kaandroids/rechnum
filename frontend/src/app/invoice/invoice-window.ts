@@ -83,6 +83,7 @@ import {
 import {
   changeNote,
   changeReason,
+  amountError,
   currencySign,
   EditField,
   editFields,
@@ -2593,7 +2594,7 @@ export class InvoiceWindow {
                 field.rate && !isRate(text)
                   ? rateError()
                   : field.amount && !isAmount(text)
-                    ? $localize`Please give the amount as a number, such as 1.234,56.`
+                    ? amountError()
                     : null,
               ];
             })

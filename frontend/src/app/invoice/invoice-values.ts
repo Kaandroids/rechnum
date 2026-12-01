@@ -513,6 +513,9 @@ export function amountNumber(printed: string): string {
     .trim();
 }
 
+/** What an amount typed that is no number is told, wherever it is typed. */
+export const amountError = () => $localize`Please give the amount as a number, such as 1.234,56.`;
+
 /** Whether an amount as typed is one: blank is none, or a number in the German format, "1.234,56". */
 export function isAmount(text: string): boolean {
   const plain = text.replace(/[\s\u00a0\u202f]/g, '');
