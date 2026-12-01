@@ -3588,6 +3588,63 @@ describe('InvoiceWindow', () => {
 
     // In the head, in place of a close button: every number off at once, and on again; the values
     // stay marked.
+    // Each part a card named by its heading, fields that belong together side by side; a label of
+    // its own where the card says the rest (design canvas "Kennung und Zahlung gruppiert").
+    it('groups the identity into cards', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+      const cards = [...editDialog()!.querySelectorAll('[role="group"][aria-labelledby]')];
+      const card = (title: string) =>
+        cards.find((each) => text(each.querySelector('h4')!) === title)!;
+
+      expect(cards.map((each) => text(each.querySelector('h4')!))).toEqual([
+        'Invoice',
+        'Supply',
+        'References',
+      ]);
+      expect(card('Invoice').contains(field('identity.invoiceDate'))).toBe(true);
+      // Start and end of the service period on one line, named short.
+      const start = field('identity.servicePeriodStart');
+      expect(card('Supply').contains(start)).toBe(true);
+      expect(
+        start.closest('ui-date-input')!.parentElement!.parentElement!.parentElement!.className,
+      ).toContain('sm:grid-cols-2');
+      expect(text(editDialog()!.querySelector(`label[for="${start.id}"]`)!)).toBe(
+        'Service period start',
+      );
+      expect(card('References').contains(field('identity.customerNumber'))).toBe(true);
+    });
+
+    // A cash discount of "2 %" stands as 2, its unit beside it and said with its label; unchanged it
+    // is no change, a new one is sent as the number typed.
+    it('takes days and percents of the payment as numbers with their unit', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      await loaded(opened.http, amounts());
+      button('Edit Payment').click();
+      await settle();
+      const rate = field('payment.discountRate');
+
+      expect(rate.value).toBe('2');
+      expect(text(rate.parentElement!.querySelector('span')!)).toBe('%');
+      expect(editDialog()!.querySelector(`label[for="${rate.id}"]`)!.textContent).toBe(
+        'Rate, in percent',
+      );
+      expect(text(field('payment.dueDays').parentElement!.querySelector('span')!)).toBe('days');
+      // The reason in a card of its own, as the values above it.
+      expect(
+        editDialog()!.querySelector('form select:not([data-field])')!.closest('.rounded-lg.border'),
+      ).not.toBeNull();
+      typeInto('payment.discountRate', '3');
+      await settle();
+      button('Save').click();
+      await settle();
+
+      expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
+        'payment.discountRate': '3',
+      });
+    });
+
     it('turns every number off and on at once from the head', async () => {
       await editor();
       button('Edit Identity').click();
@@ -3693,17 +3750,16 @@ describe('InvoiceWindow', () => {
       // Before every other field.
       expect(dialog.querySelector('[data-field]')).toBe(currency);
       expect(currency.value).toBe('EUR');
-      // Its label a heading like the sections' below it, inside the dialog's title: to a screen
-      // reader too.
-      const heading = dialog.querySelector(`label[for="${currency.id}"]`)!.parentElement!;
-      expect(heading.className).toContain('uppercase');
-      expect([heading.getAttribute('role'), heading.getAttribute('aria-level')]).toEqual([
-        'heading',
-        '4',
+      // Each part a card named by its heading, inside the dialog's title (design canvas "Kennung
+      // und Zahlung gruppiert"); the reason in a card of its own.
+      const cards = [...dialog.querySelectorAll('[role="group"][aria-labelledby]')];
+      expect(cards.map((card) => text(card.querySelector('h4')!))).toEqual([
+        'Currency',
+        'VAT rate 1',
+        'Totals',
       ]);
-      expect(
-        [...dialog.querySelectorAll('h4, h5')].map((each) => `${each.tagName} ${text(each)}`),
-      ).toEqual(['H4 VAT rates', 'H5 VAT rate 1', 'H4 Totals']);
+      expect(cards[0].contains(currency)).toBe(true);
+      expect(cards[2].contains(net)).toBe(true);
       expect(text(dialog)).toContain('Applies to every amount of this invoice.');
       expect(net.value).not.toContain('€');
       expect(sign()).toBe('€');
@@ -3834,7 +3890,7 @@ describe('InvoiceWindow', () => {
       const field = (name: string) =>
         document.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${name}"]`);
 
-      expect(groups().map((group) => text(group.querySelector('h5')!))).toEqual([
+      expect(groups().map((group) => text(group.querySelector('h4')!))).toEqual([
         'VAT rate 1',
         'VAT rate 2',
       ]);
