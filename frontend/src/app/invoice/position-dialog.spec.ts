@@ -111,6 +111,26 @@ describe('PositionDialog', () => {
       return element.querySelector<HTMLInputElement>(`input[type=radio][value="${number}"]`)!;
     }
 
+    // The line in a card, the account in another, as in the invoice's edit dialogs.
+    it('groups the line and the account into cards', () => {
+      const dialog = open({
+        account: {
+          number: '6815',
+          key: '',
+          candidates: PROPOSED,
+          chart: signal(CHART),
+          earlierNote: NOTE,
+        },
+      });
+      const cards = [...dialog.element.querySelectorAll('.rounded-lg.border')];
+
+      expect(cards).toHaveLength(2);
+      expect(cards[0].querySelector('h4')!.textContent!.trim()).toBe('Line');
+      expect(cards[0].contains(dialog.part('unitPrice'))).toBe(true);
+      expect(cards[1].querySelector('legend')!.textContent!.trim()).toBe('Account');
+      expect(cards[1].contains(dialog.element.querySelector('[data-part="key"]'))).toBe(true);
+    });
+
     // An account the analysis chose outside its proposals shows among them, as chosen.
     it('shows the account as it stands among the proposals, and a key rechnum does not name', () => {
       const dialog = open({
