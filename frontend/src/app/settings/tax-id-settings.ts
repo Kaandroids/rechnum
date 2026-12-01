@@ -177,7 +177,7 @@ export class TaxIdSettings {
     () => this.smallBusinessChanged() || this.smallBusinessSaved(),
   );
   // As for the lines of business and the chart in use: nothing is assigned again by itself (#538).
-  protected readonly note = $localize`Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts keep them; you can assign them again there, under “⋯ › Assign the accounts again”.`;
+  protected readonly note = $localize`Counts for invoices whose accounts are assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice's accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.`;
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly failure = signal<string | null>(null);

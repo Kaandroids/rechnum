@@ -1203,6 +1203,11 @@
         <source>Copied</source>
       </segment>
     </unit>
+    <unit id="2119491175729412095">
+      <segment>
+        <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts for invoices assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice&apos;s accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.</source>
+      </segment>
+    </unit>
     <unit id="2120500577302841689">
       <segment>
         <source>Discount as</source>
@@ -1942,11 +1947,6 @@
     <unit id="3045666211595742537">
       <segment>
         <source>removed an account from a copy of a chart of accounts.</source>
-      </segment>
-    </unit>
-    <unit id="3056112216602290246">
-      <segment>
-        <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts for invoices assigned afterwards; in an invoice, you can assign them again under “⋯ › Assign the accounts again”.</source>
       </segment>
     </unit>
     <unit id="3057268887253221520">
@@ -5168,11 +5168,6 @@
         <source>Invoices with a value to check appear here.</source>
       </segment>
     </unit>
-    <unit id="6708880498965514913">
-      <segment>
-        <source>Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts keep them; you can assign them again there, under “⋯ › Assign the accounts again”.</source>
-      </segment>
-    </unit>
     <unit id="6715311707298968907">
       <segment>
         <source>You may no longer check invoices in this organization.</source>
@@ -5788,6 +5783,11 @@
       </notes>
       <segment>
         <source>§ 13b, foreign business, 7 %</source>
+      </segment>
+    </unit>
+    <unit id="7272633801404794674">
+      <segment>
+        <source>Counts for invoices whose accounts are assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice&apos;s accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.</source>
       </segment>
     </unit>
     <unit id="7274414473747018286">

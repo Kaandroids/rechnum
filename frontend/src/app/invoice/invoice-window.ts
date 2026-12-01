@@ -358,6 +358,8 @@ function writeColumn(width: number): void {
 
 /** The conflicts a discard answers with, by the detail the backend gives them (DocumentDecisions). */
 const DISCARDED = 'Already in the trash';
+/** The detail of a run the analysis refuses for a document in the trash (AnalysisRuns). */
+const IN_TRASH = 'The document is in the trash';
 const INVOICE_CHECKED = 'Its invoice is checked';
 
 function problemDetail(error: HttpErrorResponse): string | undefined {
@@ -4081,7 +4083,24 @@ export class InvoiceWindow {
         return;
       }
       const failure = apiFailure(error);
-      if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
+      const rejected = (status: number) => failure.kind === 'rejected' && failure.status === status;
+      // TODO(#39): tell the conflicts apart by their stable error codes once the API sends them.
+      const detail = error instanceof HttpErrorResponse ? problemDetail(error) : undefined;
+      if (
+        rejected(HttpStatusCode.NotFound) ||
+        (rejected(HttpStatusCode.Conflict) && detail === IN_TRASH)
+      ) {
+        // Gone, or in the trash with its document: nothing is left here to assign.
+        this.changed.set(true);
+        this.gone.set(true);
+        this.invoice.set(null);
+        this.failure.set(
+          rejected(HttpStatusCode.NotFound)
+            ? $localize`This invoice no longer exists, or its document is in the trash.`
+            : $localize`Someone else put the document in the trash meanwhile, with its invoice.`,
+        );
+        this.focusSelector('#invoice-window-close');
+      } else if (rejected(HttpStatusCode.Conflict)) {
         // Checked, or given a doubt, by someone else meanwhile: shown as it now is.
         this.toast().say(
           $localize`The invoice was checked meanwhile, or its reading has a doubt: its accounts stay.`,
@@ -4093,7 +4112,7 @@ export class InvoiceWindow {
     } finally {
       this.assigning.set(false);
     }
-    this.focusSelector('#invoice-menu');
+    // Focus stays where the menu left it, on its button, or wherever the person went meanwhile.
   }
 
   /**

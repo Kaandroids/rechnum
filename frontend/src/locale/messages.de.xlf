@@ -1430,6 +1430,12 @@
         <target>Kopiert</target>
       </segment>
     </unit>
+    <unit id="2119491175729412095">
+      <segment state="translated">
+        <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts for invoices assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice&apos;s accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.</source>
+        <target><ph id="0" equiv="chart" disp="this.title()"/> wird jetzt verwendet. Die Analyse schlägt Konten aus diesem Kontenrahmen für Rechnungen vor, die ab jetzt zugeordnet werden, und für eine Rechnung mit Konten, sobald sie geändert wird. Die Konten einer Rechnung können Sie unter „Mehr zur Rechnung“ (⋯) › „Konten neu zuordnen“ neu zuordnen lassen.</target>
+      </segment>
+    </unit>
     <unit id="2120500577302841689">
       <segment state="translated">
         <source>Discount as</source>
@@ -2309,12 +2315,6 @@
       <segment state="translated">
         <source>removed an account from a copy of a chart of accounts.</source>
         <target>hat ein Konto aus einer Kopie eines Kontenrahmens entfernt.</target>
-      </segment>
-    </unit>
-    <unit id="3056112216602290246">
-      <segment state="translated">
-        <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts for invoices assigned afterwards; in an invoice, you can assign them again under “⋯ › Assign the accounts again”.</source>
-        <target><ph id="0" equiv="chart" disp="this.title()"/> wird jetzt verwendet. Die Analyse schlägt für Rechnungen, die ab jetzt zugeordnet werden, Konten aus diesem Kontenrahmen vor; in einer Rechnung können Sie die Zuordnung über „⋯ › Konten neu zuordnen“ neu starten.</target>
       </segment>
     </unit>
     <unit id="3057268887253221520">
@@ -6141,12 +6141,6 @@
         <target>Hier erscheinen Rechnungen mit einer Angabe, die zu prüfen ist.</target>
       </segment>
     </unit>
-    <unit id="6708880498965514913">
-      <segment state="translated">
-        <source>Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts keep them; you can assign them again there, under “⋯ › Assign the accounts again”.</source>
-        <target>Gilt für Rechnungen, deren Konten ab jetzt zugeordnet werden. Rechnungen, die schon Konten haben, behalten sie; dort können Sie die Zuordnung über „⋯ › Konten neu zuordnen“ neu starten.</target>
-      </segment>
-    </unit>
     <unit id="6715311707298968907">
       <segment state="translated">
         <source>You may no longer check invoices in this organization.</source>
@@ -6878,6 +6872,12 @@
       <segment state="translated">
         <source>§ 13b, foreign business, 7 %</source>
         <target>§ 13b, ausländischer Unternehmer, 7 %</target>
+      </segment>
+    </unit>
+    <unit id="7272633801404794674">
+      <segment state="translated">
+        <source>Counts for invoices whose accounts are assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice&apos;s accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.</source>
+        <target>Gilt für Rechnungen, deren Konten ab jetzt zugeordnet werden, und für eine Rechnung mit Konten, sobald sie geändert wird. Die Konten einer Rechnung können Sie unter „Mehr zur Rechnung“ (⋯) › „Konten neu zuordnen“ neu zuordnen lassen.</target>
       </segment>
     </unit>
     <unit id="7274414473747018286">
