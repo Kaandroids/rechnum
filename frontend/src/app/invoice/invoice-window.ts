@@ -45,6 +45,8 @@ import { PageMark, PdfPages } from '../document/pdf-pages';
 import { saveDownload } from '../download';
 import { Organizations } from '../organization/organizations';
 import {
+  UiAmount,
+  UiAmountField,
   ROUND_OVERLAY,
   ROUND_OVERLAY_PANE,
   UiAlert,
@@ -83,7 +85,9 @@ import {
 import {
   changeNote,
   changeReason,
+  amountError,
   currencySign,
+  inCurrency,
   EditField,
   editFields,
   isAmount,
@@ -268,6 +272,8 @@ function positionNumber(row: ValueRow): number {
 @Component({
   selector: 'app-invoice-window',
   imports: [
+    UiAmount,
+    UiAmountField,
     NgTemplateOutlet,
     PageToolbar,
     PdfPages,
@@ -1604,6 +1610,7 @@ function positionNumber(row: ValueRow): number {
                         [heading]="heading"
                         [error]="rateErrors()[field.field]"
                         [hint]="fieldHint(field)"
+                        [heard]="field.amount ? inCurrency(editCurrency()) : undefined"
                       >
                         @if (field.rate) {
                           <app-rate-input
@@ -1633,24 +1640,17 @@ function positionNumber(row: ValueRow): number {
                         } @else if (field.amount) {
                           <!-- A number, the invoice's currency beside it (#527), as the analysis
                                normalises what it reads. -->
-                          <div class="relative">
+                          <ui-amount [unit]="currencySign(editCurrency())">
                             <input
                               uiInput
+                              uiAmount
                               [attr.data-field]="field.field"
-                              class="pr-16 text-right tabular-nums"
-                              inputmode="decimal"
-                              maxlength="20"
                               [value]="draft()[field.field] ?? field.text"
                               (input)="type(field.field, $any($event.target).value)"
                               (focus)="editFocus.set(field.field)"
                               (blur)="editFocus.set(null)"
                             />
-                            <span
-                              aria-hidden="true"
-                              class="pointer-events-none absolute inset-y-px right-px flex w-12 items-center justify-center rounded-r-md border-l border-line bg-ground text-sm font-bold text-muted"
-                              >{{ currencySign(editCurrency()) }}</span
-                            >
-                          </div>
+                          </ui-amount>
                         } @else if (dateField(field.field)) {
                           <!-- Digits typed or a day picked (#419), as when an invoice is entered by hand. -->
                           <ui-date-input
@@ -2593,7 +2593,7 @@ export class InvoiceWindow {
                 field.rate && !isRate(text)
                   ? rateError()
                   : field.amount && !isAmount(text)
-                    ? $localize`Please give the amount as a number, such as 1.234,56.`
+                    ? amountError()
                     : null,
               ];
             })
@@ -2620,6 +2620,7 @@ export class InvoiceWindow {
       : undefined;
   }
   protected readonly notOnTheDocument = notOnTheDocument();
+  protected readonly inCurrency = inCurrency;
   protected readonly reason = signal<ValueChange.ReasonEnum | ''>('');
   protected readonly reasonWords = signal('');
   protected readonly reasonError = signal<string | null>(null);

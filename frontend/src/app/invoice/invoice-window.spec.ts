@@ -504,6 +504,13 @@ describe('InvoiceWindow', () => {
         await settle();
       }
 
+      // Closed with Cancel: the dialog has no close button of its own.
+      function cancelDialog() {
+        Array.from(dialog()!.querySelectorAll('button'))
+          .find((each) => each.textContent?.trim() === 'Cancel')!
+          .click();
+      }
+
       async function openLine(index: number) {
         document.querySelector<HTMLButtonElement>(`#value-position-${index} button`)!.click();
         await settle();
@@ -518,7 +525,10 @@ describe('InvoiceWindow', () => {
 
         expect(text(dialog()!)).toContain('Change position 1');
         expect(part('description').value).toBe('Kopierpapier A4, 80 g/m², 500 Blatt');
-        expect(part('unitPrice').value).toBe('4,29 €');
+        // A number, the invoice's currency beside it (#527).
+        expect(dialog()!.querySelector('button[aria-label="Close"]')).toBeNull();
+        expect(part('unitPrice').value).toBe('4,29');
+        expect(text(part('unitPrice').parentElement!.querySelector('span')!)).toBe('€');
         expect(
           dialog()!.querySelector<HTMLSelectElement>('[data-field="position-rate"]')!.value,
         ).toBe('19 %');
@@ -788,7 +798,7 @@ describe('InvoiceWindow', () => {
           inertWhenFocused = this.closest('[inert]') !== null;
           HTMLElement.prototype.focus.call(this);
         };
-        dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+        cancelDialog();
         await settle();
         await settle();
 
@@ -803,7 +813,7 @@ describe('InvoiceWindow', () => {
         await settle();
         typeInto('quantity', '12');
         await saveDialog();
-        dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+        cancelDialog();
         await settle();
         // The person goes on elsewhere while the save is still under way.
         tab('values').focus();
@@ -3701,6 +3711,7 @@ describe('InvoiceWindow', () => {
       currency.dispatchEvent(new Event('change'));
       await settle();
       expect(sign()).toBe('CHF');
+      expect(text(dialog.querySelector(`label[for="${net.id}"]`)!)).toContain(', in Swiss franc');
 
       const printed = net.value;
       net.value = '1.234,5x';

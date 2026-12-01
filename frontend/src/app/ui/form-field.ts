@@ -22,7 +22,9 @@ let nextId = 0;
           : 'flex gap-1 text-sm font-semibold'
       "
     >
-      <label [for]="inputId">{{ label() }}</label>
+      <label [for]="inputId"
+        >{{ label() }}<span class="sr-only">{{ heard() ? ', ' + heard() : '' }}</span></label
+      >
       @if (required()) {
         <span aria-hidden="true">*</span>
       }
@@ -48,6 +50,11 @@ export class UiFormField {
    * form by itself; a heading to a screen reader too.
    */
   readonly heading = input<2 | 3 | 4 | 5 | 6>();
+  /**
+   * Said after the label to a screen reader only, for what the field shows beside its input instead,
+   * such as an amount's currency.
+   */
+  readonly heard = input<string>();
   /** Marks the label of a field that must be filled; the input sets aria-required itself. */
   readonly required = input(false);
 

@@ -500,6 +500,12 @@ const CURRENCY_MARKS = new RegExp(
   'g',
 );
 
+/** An amount's currency as said, "in Euro", for the screen reader its sign beside the field hides. */
+export function inCurrency(code: string): string {
+  const name = CURRENCIES.find(([each]) => each === code)?.[1]() ?? code;
+  return $localize`in ${name}:currency:`;
+}
+
 /** The sign an amount's currency is shown with beside it: "€" for EUR, the code for the others. */
 export function currencySign(code: string): string {
   return { EUR: '€', GBP: '£', USD: '$' }[code] ?? code;
@@ -512,6 +518,9 @@ export function amountNumber(printed: string): string {
     .replace(/[\s\u00a0\u202f]+/g, ' ')
     .trim();
 }
+
+/** What an amount typed that is no number is told, wherever it is typed. */
+export const amountError = () => $localize`Please give the amount as a number, such as 1.234,56.`;
 
 /** Whether an amount as typed is one: blank is none, or a number in the German format, "1.234,56". */
 export function isAmount(text: string): boolean {

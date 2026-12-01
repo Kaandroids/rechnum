@@ -1945,9 +1945,9 @@
         <source>Audit log</source>
       </segment>
     </unit>
-    <unit id="6278415708319162185">
+    <unit id="3758402734243853507">
       <segment>
-        <source>Such as 1.234,56 €</source>
+        <source>Such as 1.234,56</source>
       </segment>
     </unit>
     <unit id="6279799473546702884">
@@ -4422,6 +4422,11 @@
     <unit id="4279623324824707719">
       <segment>
         <source>Someone else marked the invoice as checked meanwhile, so it stays with its document.</source>
+      </segment>
+    </unit>
+    <unit id="4283442898023490565">
+      <segment>
+        <source>in <ph id="0" equiv="currency" disp="name"/></source>
       </segment>
     </unit>
     <unit id="4290620860169736265">

@@ -2313,10 +2313,10 @@
         <target>Protokoll</target>
       </segment>
     </unit>
-    <unit id="6278415708319162185">
+    <unit id="3758402734243853507">
       <segment state="translated">
-        <source>Such as 1.234,56 €</source>
-        <target>Etwa 1.234,56 €</target>
+        <source>Such as 1.234,56</source>
+        <target>Etwa 1.234,56</target>
       </segment>
     </unit>
     <unit id="6279799473546702884">
@@ -5259,6 +5259,12 @@
       <segment state="translated">
         <source>Someone else marked the invoice as checked meanwhile, so it stays with its document.</source>
         <target>Jemand anderes hat die Rechnung inzwischen als geprüft markiert, daher bleibt sie mit ihrem Beleg.</target>
+      </segment>
+    </unit>
+    <unit id="4283442898023490565">
+      <segment state="translated">
+        <source>in <ph id="0" equiv="currency" disp="name"/></source>
+        <target>in <ph id="0" equiv="currency" disp="name"/></target>
       </segment>
     </unit>
     <unit id="4290620860169736265">

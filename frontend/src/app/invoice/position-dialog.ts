@@ -9,8 +9,18 @@ import {
   signal,
 } from '@angular/core';
 import { AccountChoice, ChartAccount } from '../api';
-import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
+import {
+  UiAlert,
+  UiAmount,
+  UiAmountField,
+  UiButton,
+  UiFormField,
+  UiIcon,
+  UiInput,
+  UiSelect,
+} from '../ui';
 import { money } from './invoice-format';
+import { amountNumber, currencySign, inCurrency } from './invoice-values';
 import { BOOKING_KEYS, keyLabel } from './position-accounts';
 import { isRate, listedRate, RateInput, rateError } from './rate-input';
 
@@ -85,7 +95,17 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
  */
 @Component({
   selector: 'app-position-dialog',
-  imports: [RateInput, UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect],
+  imports: [
+    RateInput,
+    UiAlert,
+    UiAmount,
+    UiAmountField,
+    UiButton,
+    UiFormField,
+    UiIcon,
+    UiInput,
+    UiSelect,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Fills the invoice window's dialog in place of the values column (#507): the fields scroll
   // between the head and the buttons.
@@ -110,16 +130,7 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
             }
           </p>
         </div>
-        <button
-          uiButton="icon"
-          size="small"
-          type="button"
-          aria-label="Close"
-          i18n-aria-label
-          (click)="ref.close()"
-        >
-          <ui-icon name="close" [size]="16" />
-        </button>
+        <!-- No close button of its own: "Cancel" below and Esc close it, as in the edit dialog. -->
       </div>
       <div
         class="flex flex-1 flex-col gap-4 px-6 py-5 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
@@ -171,16 +182,23 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
               }
             </datalist>
           </ui-form-field>
-          <ui-form-field [label]="priceLabel" [required]="adding" [error]="unitPriceError()">
-            <input
-              uiInput
-              [attr.aria-required]="adding || null"
-              data-part="unitPrice"
-              inputmode="decimal"
-              maxlength="500"
-              [value]="texts().unitPrice"
-              (input)="type('unitPrice', $any($event.target).value)"
-            />
+          <ui-form-field
+            [label]="priceLabel"
+            [heard]="inCurrency"
+            [required]="adding"
+            [error]="unitPriceError()"
+          >
+            <!-- A number in the invoice's currency, shown beside it (#527). -->
+            <ui-amount [unit]="currencySign">
+              <input
+                uiInput
+                uiAmount
+                [attr.aria-required]="adding || null"
+                data-part="unitPrice"
+                [value]="texts().unitPrice"
+                (input)="type('unitPrice', $any($event.target).value)"
+              />
+            </ui-amount>
           </ui-form-field>
           <ui-form-field label="VAT rate" i18n-label [error]="rateError()">
             <app-rate-input
@@ -368,12 +386,7 @@ export class PositionDialog {
   protected readonly units = UNITS;
   protected readonly noRate = $localize`:no VAT rate on the line:None`;
 
-  protected readonly texts = signal<PositionTexts>({
-    ...this.data.standing,
-    rate: this.rate(this.data.standing.rate),
-    // The number alone: its kind is chosen beside it.
-    discount: this.data.standing.discount.replace(/[%€]/g, '').trim(),
-  });
+  protected readonly texts = signal<PositionTexts>(this.standing());
   protected readonly checked = signal(false);
   protected readonly saving = signal(false);
 
@@ -494,8 +507,8 @@ export class PositionDialog {
   protected readonly discountKind = signal<'%' | 'amount'>(
     this.data.standing.discount && !this.data.standing.discount.includes('%') ? 'amount' : '%',
   );
-  protected readonly currencySign =
-    !this.data.currency || this.data.currency === 'EUR' ? '€' : this.data.currency;
+  protected readonly inCurrency = inCurrency(this.data.currency ?? 'EUR');
+  protected readonly currencySign = currencySign(this.data.currency ?? 'EUR');
   // As the analysis reads a printed one: "10 %", or "5,00" off.
   private readonly discountText = computed(() => {
     const number = this.texts().discount.trim();
@@ -621,6 +634,20 @@ export class PositionDialog {
     return { account, bookingKey: key || null };
   }
 
+  /**
+   * The parts as they stand, as the form shows them: the unit price as a number in the invoice's
+   * currency (#527), the discount's number alone (its kind is chosen beside it), the rate as listed.
+   */
+  private standing(): PositionTexts {
+    const standing = this.data.standing;
+    return {
+      ...standing,
+      unitPrice: amountNumber(standing.unitPrice),
+      rate: this.rate(standing.rate),
+      discount: amountNumber(standing.discount.replace(/%/g, '')),
+    };
+  }
+
   // A number where one is needed: both quantity and unit price for a new position, for the amount
   // computed from them; either given asks for the other too.
   private wrong(part: 'quantity' | 'unitPrice'): boolean {
@@ -630,6 +657,10 @@ export class PositionDialog {
     if (!given) {
       return this.data.number === null || other;
     }
+    // As it stands it is not sent, so it stops nothing, however it was printed.
+    if (texts[part].trim() === this.standing()[part].trim()) {
+      return false;
+    }
     return decimal(texts[part]) === null;
   }
 
@@ -637,7 +668,7 @@ export class PositionDialog {
   // it can be computed: a printed one would no longer belong to the line.
   private changes(): Partial<Record<keyof PositionTexts | 'amount', string | null>> {
     const texts = this.texts();
-    const standing = { ...this.data.standing, rate: this.rate(this.data.standing.rate) };
+    const standing = this.standing();
     const changes: Partial<Record<keyof PositionTexts | 'amount', string | null>> = {};
     for (const part of ['description', 'quantity', 'unit', 'unitPrice', 'rate'] as const) {
       const text = texts[part].trim();
@@ -646,10 +677,11 @@ export class PositionDialog {
       }
     }
     // "10%" as printed and "10 %" as given are the same discount.
-    const before = discountOf(standing.discount);
+    const printed = this.data.standing.discount;
+    const before = discountOf(amountNumber(printed));
     const after = this.discount();
     if (
-      this.discountText() !== standing.discount.trim() &&
+      this.discountText() !== printed.trim() &&
       (before?.percent !== after?.percent || before?.value !== after?.value)
     ) {
       changes.discount = this.discountText() || null;
@@ -676,7 +708,8 @@ export class PositionDialog {
  * Null for anything else, or nothing.
  */
 export function decimal(text: string): number | null {
-  const plain = text.replace(/[\s\u00a0\u202f\u20ac]/g, '');
+  // A number alone: an amount's currency is the invoice's, shown beside it (#527).
+  const plain = text.replace(/[\s\u00a0\u202f]/g, '');
   // "1.234" or "1,234" is a thousand in one language and a fraction in the other: the analysis
   // doubts it whoever typed it (PrintedNumbers), so it is asked for plainly.
   if (!/^-?[\d.,]+$/.test(plain) || !/\d/.test(plain) || /^-?\d{1,3}[.,]\d{3}$/.test(plain)) {
