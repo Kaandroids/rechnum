@@ -242,7 +242,7 @@ class AccountVectors {
      *
      * @param copyId the copy in use; null when the standard is
      * @param ofTheCopy the numbers the copy changed, added or does not use, which the standard's vectors leave out
-     * @param unused the numbers the copy does not use, never a candidate
+     * @param unused the numbers never a candidate: those the copy does not use, and a small business's automatic ones
      */
     List<Near> nearest(
             StandardChart chart,
@@ -301,7 +301,7 @@ class AccountVectors {
                             where s.chart = :chart and s.version = :version and s.model = :model
                               and (cast(:categories as text[]) is null or s.category = any(:categories))
                               and (cast(:numbers as text[]) is null or s.number = any(:numbers))
-                              and not (s.number = any(:ofTheCopy))
+                              and not (s.number = any(:ofTheCopy)) and not (s.number = any(:unused))
                             union all
                             select c.number, c.embedding <=> q.embedding
                             from chart_copy_account_vectors c, query q

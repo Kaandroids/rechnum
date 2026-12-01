@@ -25,8 +25,9 @@ import tools.jackson.databind.json.JsonMapper;
  * The account assignment's step "candidates" (ADR 0053): for each described position, the ten accounts of the chart in
  * use nearest to its description: the seven nearest of the position's category and the three nearest of the other
  * categories the invoice's direction and kind offer, so a wrong category still leaves the right account a chance; fewer
- * in the category leave more places to the others. An account the copy in use does not use is never one, and no
- * accounts are added by hand. The accounts' vectors are made first where the chart has none yet.
+ * in the category leave more places to the others. An account the copy in use does not use is never one, nor, for a
+ * small business, an automatic account (#539), and no accounts are added by hand. The accounts' vectors are made first
+ * where the chart has none yet.
  */
 @Component
 class CandidateSearch implements AnalysisStep {
@@ -84,7 +85,7 @@ class CandidateSearch implements AnalysisStep {
 
     @Override
     public int version() {
-        return 2;
+        return 3;
     }
 
     @Override
@@ -92,8 +93,9 @@ class CandidateSearch implements AnalysisStep {
         return new StepDescription(
                 StepDescription.Kind.EXTERNAL_SERVICE,
                 "Finds the ten accounts of the chart in use nearest to each description: seven of its category, three of"
-                        + " the others the invoice offers; and up to three a person chose for a similar position of the"
-                        + " same counterparty, read from the organization's other invoices",
+                        + " the others the invoice offers, no automatic account for a small business; and up to three a"
+                        + " person chose for a similar position of the same counterparty, read from the organization's"
+                        + " other invoices",
                 List.of("take", "describe", "embed"),
                 List.of(
                         "for each position: up to thirteen candidate accounts, the ten nearest first and up to three a"
@@ -126,6 +128,14 @@ class CandidateSearch implements AnalysisStep {
         var unused = new ArrayList<String>();
         if (copyId != null) {
             embedCopy(context, copyId, model, ofTheCopy, unused);
+        }
+        // A small business deducts no input tax (§ 19 UStG, ADR 0066): an automatic account, which claims it by itself,
+        // is never right for it, so it is not proposed at all, as one not used (#539). A copy keeps the standard's
+        // automatic accounts.
+        if (taken.smallBusiness()) {
+            chart.accounts().stream()
+                    .filter(StandardChart.Account::automatic)
+                    .forEach(account -> unused.add(account.number()));
         }
 
         var hashes = new HashMap<Integer, String>();
