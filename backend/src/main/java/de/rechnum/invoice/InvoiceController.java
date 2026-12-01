@@ -216,9 +216,10 @@ class InvoiceController {
             @PathVariable int place,
             @RequestBody @Valid AccountChoice choice,
             @AuthenticationPrincipal Jwt accessToken) {
+        // Checked before the limit, as for a change of values: a request that cannot be taken costs none.
+        var words = ownWords(choice.reason(), choice.reasonText());
         var userId = AccessTokenClaims.userId(accessToken);
         rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
-        var words = ownWords(choice.reason(), choice.reasonText());
         accountChoices.choose(invoiceId, place, choice.account(), choice.bookingKey(), choice.reason(), words, userId);
         return listing.one(invoiceId);
     }
