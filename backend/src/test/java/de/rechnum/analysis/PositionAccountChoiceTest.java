@@ -129,6 +129,33 @@ class PositionAccountChoiceTest {
                 .isOne();
     }
 
+    // Why, as for a change of values: the reason in the audit entry, the person's own words only as their hash, and
+    // only with the reason that asks for them.
+    @Test
+    void aChoiceTakesTheReasonOfTheChange() {
+        assertThat(choose(0, "{\"account\": \"4980\", \"reason\": \"OTHER\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(choose(0, "{\"account\": \"4980\", \"reasonText\": \"Mit Frau Kaiser geklärt\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        assertThat(choose(
+                        0,
+                        "{\"account\": \"4980\", \"bookingKey\": \"401\", \"reason\": \"OTHER\","
+                                + " \"reasonText\": \"Mit Frau Kaiser geklärt\"}"))
+                .hasStatusOk();
+
+        var said = json.readTree(superuser
+                .sql("""
+                        select new_value::text from audit_log where tenant_id = ? and action = 'invoice.account_chosen'
+                            and target_id = ?""")
+                .params(accountant.organizationId(), invoice)
+                .query(String.class)
+                .single());
+        assertThat(said.get("reason").asString()).isEqualTo("OTHER");
+        assertThat(said.get("reasonTextHash").asString()).isNotBlank();
+        assertThat(said.toString()).doesNotContain("Kaiser geklärt");
+        assertThat(said.get("0").get("account").asString()).isEqualTo("4980");
+    }
+
     // Once the position says otherwise, the person's account was for what it said: a new proposal takes its place.
     @Test
     void aChangedPositionTakesANewProposalOverAPersonsAccount() {
