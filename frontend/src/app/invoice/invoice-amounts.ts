@@ -39,7 +39,8 @@ export function paidLabel(paid: string): string {
     case 'COLLECTED':
       return $localize`:paid:collected by direct debit`;
     case 'OPEN':
-      return $localize`:paid:open`;
+      // A meaning of its own: "open" as in a menu is another word in German.
+      return $localize`:payment status|whether paid:open`;
     default:
       return paid;
   }
