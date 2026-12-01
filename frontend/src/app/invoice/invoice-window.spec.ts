@@ -518,7 +518,9 @@ describe('InvoiceWindow', () => {
 
         expect(text(dialog()!)).toContain('Change position 1');
         expect(part('description').value).toBe('Kopierpapier A4, 80 g/m², 500 Blatt');
-        expect(part('unitPrice').value).toBe('4,29 €');
+        // A number, the invoice's currency beside it (#527).
+        expect(part('unitPrice').value).toBe('4,29');
+        expect(text(part('unitPrice').parentElement!.querySelector('span')!)).toBe('€');
         expect(
           dialog()!.querySelector<HTMLSelectElement>('[data-field="position-rate"]')!.value,
         ).toBe('19 %');

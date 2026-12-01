@@ -515,6 +515,36 @@ describe('PositionDialog', () => {
     expect(dialog.save).toHaveBeenCalledWith({ rate: '17 %' }, null);
   });
 
+  // The unit price a number, the invoice's currency beside it: an unchanged one, printed with its
+  // sign, is no change; a new one is sent as the number typed (#527).
+  it("takes the unit price as a number in the invoice's currency", async () => {
+    const dialog = open({
+      standing: {
+        description: 'Kopierpapier',
+        quantity: '10',
+        unit: 'Pack',
+        unitPrice: '4,29 CHF',
+        discount: '',
+        rate: '19 %',
+      },
+      currency: 'CHF',
+    });
+    const price = dialog.element.querySelector<HTMLInputElement>('[data-part="unitPrice"]')!;
+
+    expect(price.value).toBe('4,29');
+    expect(price.parentElement!.querySelector('span')!.textContent!.trim()).toBe('CHF');
+    dialog.type('description', 'Kopierpapier A4');
+    await dialog.submit();
+    expect(dialog.save).toHaveBeenLastCalledWith({ description: 'Kopierpapier A4' }, null);
+
+    dialog.type('unitPrice', '4,49');
+    await dialog.submit();
+    expect(dialog.save).toHaveBeenLastCalledWith(
+      { description: 'Kopierpapier A4', unitPrice: '4,49', amount: null },
+      null,
+    );
+  });
+
   // A rate read in words it does not take is not sent unless changed, so it stops nothing (#526).
   it('saves other changes beside a rate read that is no number in percent', async () => {
     const dialog = open({

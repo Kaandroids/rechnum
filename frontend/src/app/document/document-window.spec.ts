@@ -458,9 +458,9 @@ describe('DocumentWindow', () => {
       (document.getElementById('entry-head-amounts') as HTMLButtonElement).click();
       (document.getElementById('entry-head-payment') as HTMLButtonElement).click();
       await settle();
-      typeInto('amounts.gross', '119,00 €');
+      typeInto('amounts.gross', '119,00');
       // How to type an amount and a rate, as for a date.
-      expect(text()).toContain('Such as 1.234,56 €');
+      expect(text()).toContain('Such as 1.234,56');
       expect(text()).toContain('Such as 19 %');
       const method = window().querySelector<HTMLSelectElement>('[data-field="payment.method"]')!;
       expect(Array.from(method.options, (option) => option.text.trim())).toEqual([
@@ -502,8 +502,61 @@ describe('DocumentWindow', () => {
         'identity.invoiceDate': '16.11.2026',
         'sender.name': 'Kaiser Bürobedarf GmbH',
         'amounts.rates[0].rate': '17 %',
-        'amounts.gross': '119,00 €',
+        'amounts.gross': '119,00',
         'payment.method': 'CARD',
+        // The euro shown beside the amount goes with it, as nothing else says the currency (#527).
+        'amounts.currency': 'EUR',
+      });
+    });
+
+    // The currency first, chosen once for every amount; an amount a number in it, one that is none
+    // said at its field before anything is sent (#527).
+    it('takes the amounts as numbers in the currency chosen first', async () => {
+      const { http } = await open(ORIGINAL, OWNER, LOCKED);
+      file(http, 'doc-1');
+      await settle();
+      button('Enter by hand')!.click();
+      await settle();
+      await settle();
+      typeInto('identity.invoiceNumber', 'RE-2026-11-4711');
+      typeInto('identity.invoiceDate', '16.11.2026');
+      (document.getElementById('entry-head-sender') as HTMLButtonElement).click();
+      await settle();
+      typeInto('sender.name', 'Kaiser Bürobedarf GmbH');
+      (document.getElementById('entry-head-amounts') as HTMLButtonElement).click();
+      await settle();
+      const currency = window().querySelector<HTMLSelectElement>(
+        '[data-field="amounts.currency"]',
+      )!;
+      const gross = window().querySelector<HTMLInputElement>('[data-field="amounts.gross"]')!;
+      const sign = () => gross.parentElement!.querySelector('span')!.textContent!.trim();
+
+      expect(currency.closest('fieldset')!.querySelector('[data-field]')).toBe(currency);
+      // The euro until another is chosen: no "not on the document" for an invoice typed in.
+      expect(currency.value).toBe('EUR');
+      expect(Array.from(currency.options, (option) => option.value)).not.toContain('');
+      expect(sign()).toBe('€');
+      currency.value = 'CHF';
+      currency.dispatchEvent(new Event('change'));
+      await settle();
+      expect(sign()).toBe('CHF');
+
+      typeInto('amounts.gross', '119,00 CHF');
+      button('Save')!.click();
+      await settle();
+      http.expectNone({ url: INVOICES, method: 'POST' });
+      expect(text()).toContain('Please give the amount as a number, such as 1.234,56.');
+      expect(document.activeElement).toBe(gross);
+
+      typeInto('amounts.gross', '1.119,00');
+      button('Save')!.click();
+      await settle();
+      expect(http.expectOne({ url: INVOICES, method: 'POST' }).request.body.values).toEqual({
+        'identity.invoiceNumber': 'RE-2026-11-4711',
+        'identity.invoiceDate': '16.11.2026',
+        'sender.name': 'Kaiser Bürobedarf GmbH',
+        'amounts.currency': 'CHF',
+        'amounts.gross': '1.119,00',
       });
     });
 
