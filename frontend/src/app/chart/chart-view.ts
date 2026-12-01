@@ -668,7 +668,7 @@ export class ChartView {
       // The button is gone with it.
       this.focusFirst('#chart-heading');
       this.toast().say(
-        $localize`${this.title()}:chart: is in use now. The analysis proposes accounts from this chart of accounts.`,
+        $localize`${this.title()}:chart: is in use now. The analysis proposes accounts from this chart of accounts for invoices assigned afterwards; in an invoice, you can assign them again under “⋯ › Assign the accounts again”.`,
       );
     } catch (error) {
       if (!outdated()) {

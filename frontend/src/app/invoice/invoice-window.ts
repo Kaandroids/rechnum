@@ -26,6 +26,7 @@ import {
 } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 import {
+  AnalysisService,
   ChartAccount,
   ChartsService,
   DocumentResponse,
@@ -492,6 +493,14 @@ function positionNumber(row: ValueRow): number {
             <ui-icon name="download" [size]="16" />
             <ng-container i18n>Download the original</ng-container>
           </button>
+          <!-- After a setting the accounts depend on changed (#538, design canvas "Konten neu
+               zuordnen"): nothing assigns them again by itself. -->
+          @if (assignable()) {
+            <button uiMenuItem type="button" value="assign" [disabled]="assigning()">
+              <ui-icon name="chart" [size]="16" />
+              <ng-container i18n>Assign the accounts again</ng-container>
+            </button>
+          }
           @if (discardable()) {
             <hr uiMenuSeparator />
             <button uiMenuItem type="button" value="discard" class="text-danger!" i18n>
@@ -2238,6 +2247,7 @@ export class InvoiceWindow {
   private readonly settings = inject(SettingsService);
   private readonly charts = inject(ChartsService);
   private readonly documents = inject(DocumentsService);
+  private readonly analysis = inject(AnalysisService);
   private readonly dialogs = inject(UiDialogs);
   private readonly dialog = inject(Dialog);
   private readonly organizations = inject(Organizations);
@@ -4031,12 +4041,59 @@ export class InvoiceWindow {
     () => this.canEdit() && !this.checked() && !this.pages.full(),
   );
 
+  /** An invoice not checked, whose reading has no stopping doubt: its accounts can be assigned again. */
+  protected readonly assignable = computed(
+    () => this.canEdit() && !this.checked() && this.invoice()?.status === 'ANALYSED',
+  );
+  protected readonly assigning = signal(false);
+
   protected onMenu(value: string): void {
     if (value === 'download') {
       void this.download();
+    } else if (value === 'assign') {
+      void this.assignAgain();
     } else if (value === 'discard') {
       void this.discard();
     }
+  }
+
+  /**
+   * Assigns the invoice's accounts again, as after a changed setting (#538); the accounts a person
+   * chose stay. The window shows the run as any other and reads the accounts when it ends.
+   */
+  protected async assignAgain(): Promise<void> {
+    const invoice = this.invoice();
+    if (!invoice || this.assigning()) {
+      return;
+    }
+    this.assigning.set(true);
+    try {
+      await firstValueFrom(this.analysis.assignAccounts(invoice.documentId));
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.toast().say(
+        $localize`The accounts are being assigned again. Accounts you chose yourself stay.`,
+      );
+      await this.refresh(invoice.id);
+    } catch (error) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      const failure = apiFailure(error);
+      if (failure.kind === 'rejected' && failure.status === HttpStatusCode.Conflict) {
+        // Checked, or given a doubt, by someone else meanwhile: shown as it now is.
+        this.toast().say(
+          $localize`The invoice was checked meanwhile, or its reading has a doubt: its accounts stay.`,
+        );
+        await this.refresh(invoice.id);
+      } else {
+        this.toast().say(apiFailureMessage(failure));
+      }
+    } finally {
+      this.assigning.set(false);
+    }
+    this.focusSelector('#invoice-menu');
   }
 
   /**

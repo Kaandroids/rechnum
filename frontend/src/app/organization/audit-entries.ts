@@ -154,6 +154,8 @@ export function bookkeepingSentence(entry: AuditLogEntry, locale: string): Sente
     }
     case 'invoice.accounts_assigned':
       return of($localize`assigned accounts to the positions of ${SUBJECT}:invoice:.`, invoice);
+    case 'invoice.accounts_assigned_again':
+      return of($localize`had the accounts of ${SUBJECT}:invoice: assigned again.`, invoice);
     case 'invoice.account_chosen': {
       const { changed, confirmed, keysOnly } = positions(entry);
       if (changed.length === 0 && confirmed.length === 1) {

@@ -1007,6 +1007,12 @@
         <target>Konten Ihres Kontenrahmens</target>
       </segment>
     </unit>
+    <unit id="1769313007397613233">
+      <segment state="translated">
+        <source>The accounts are being assigned again. Accounts you chose yourself stay.</source>
+        <target>Die Konten werden neu zugeordnet. Konten, die Sie selbst gewählt haben, bleiben.</target>
+      </segment>
+    </unit>
     <unit id="1776433856223064883">
       <segment state="translated">
         <source>No accounts could be proposed for the positions. Please choose them under Edit.</source>
@@ -2305,6 +2311,12 @@
         <target>hat ein Konto aus einer Kopie eines Kontenrahmens entfernt.</target>
       </segment>
     </unit>
+    <unit id="3056112216602290246">
+      <segment state="translated">
+        <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts for invoices assigned afterwards; in an invoice, you can assign them again under “⋯ › Assign the accounts again”.</source>
+        <target><ph id="0" equiv="chart" disp="this.title()"/> wird jetzt verwendet. Die Analyse schlägt für Rechnungen, die ab jetzt zugeordnet werden, Konten aus diesem Kontenrahmen vor; in einer Rechnung können Sie die Zuordnung über „⋯ › Konten neu zuordnen“ neu starten.</target>
+      </segment>
+    </unit>
     <unit id="3057268887253221520">
       <segment state="translated">
         <source>Yes. The VAT is in the account; the analysis sets no booking key here. Not changed for accounts of the standard.</source>
@@ -2513,6 +2525,12 @@
       <segment state="translated">
         <source>automatically</source>
         <target>automatisch</target>
+      </segment>
+    </unit>
+    <unit id="5636380991398886321">
+      <segment state="translated">
+        <source>Assign the accounts again</source>
+        <target>Konten neu zuordnen</target>
       </segment>
     </unit>
     <unit id="3248358675825952735">
@@ -4476,12 +4494,6 @@
         <target>· brutto, Gutschriften und Korrekturen abgezogen; über alle gefundenen Rechnungen, auch die noch nicht geladenen</target>
       </segment>
     </unit>
-    <unit id="1928292921507319746">
-      <segment state="translated">
-        <source>Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts already keep their booking keys.</source>
-        <target>Gilt für Rechnungen, deren Konten danach zugeordnet werden. Rechnungen, die schon Konten haben, behalten ihre Buchungsschlüssel.</target>
-      </segment>
-    </unit>
     <unit id="5051186717730233957">
       <segment state="translated">
         <source>No, booking key by the tax case</source>
@@ -5676,12 +5688,6 @@
         <target>Trotzdem analysieren</target>
       </segment>
     </unit>
-    <unit id="6174386068772253173">
-      <segment state="translated">
-        <source><ph id="0" equiv="chart" disp="this.title()"/> is in use now. The analysis proposes accounts from this chart of accounts.</source>
-        <target><ph id="0" equiv="chart" disp="this.title()"/> wird jetzt verwendet. Die Analyse schlägt Konten aus diesem Kontenrahmen vor.</target>
-      </segment>
-    </unit>
     <unit id="6177025141311989504">
       <segment state="translated">
         <source>computed: quantity times unit price</source>
@@ -6133,6 +6139,12 @@
       <segment state="translated">
         <source>Invoices with a value to check appear here.</source>
         <target>Hier erscheinen Rechnungen mit einer Angabe, die zu prüfen ist.</target>
+      </segment>
+    </unit>
+    <unit id="6708880498965514913">
+      <segment state="translated">
+        <source>Counts for invoices whose accounts are assigned afterwards. Invoices that have accounts keep them; you can assign them again there, under “⋯ › Assign the accounts again”.</source>
+        <target>Gilt für Rechnungen, deren Konten ab jetzt zugeordnet werden. Rechnungen, die schon Konten haben, behalten sie; dort können Sie die Zuordnung über „⋯ › Konten neu zuordnen“ neu starten.</target>
       </segment>
     </unit>
     <unit id="6715311707298968907">
@@ -7897,6 +7909,12 @@
         <target>Kommt bald</target>
       </segment>
     </unit>
+    <unit id="8073721568400850389">
+      <segment state="translated">
+        <source>The invoice was checked meanwhile, or its reading has a doubt: its accounts stay.</source>
+        <target>Die Rechnung wurde inzwischen geprüft, oder ihre Werte haben einen Zweifel: Ihre Konten bleiben.</target>
+      </segment>
+    </unit>
     <unit id="8082298310480795924">
       <notes>
         <note category="description">line of business</note>
@@ -8087,6 +8105,12 @@
       <segment state="translated">
         <source>Create account and join</source>
         <target>Konto anlegen und beitreten</target>
+      </segment>
+    </unit>
+    <unit id="8250777726354293442">
+      <segment state="translated">
+        <source>had the accounts of <ph id="0" equiv="invoice" disp="SUBJECT"/> assigned again.</source>
+        <target>hat die Konten von <ph id="0" equiv="invoice" disp="SUBJECT"/> neu zuordnen lassen.</target>
       </segment>
     </unit>
     <unit id="8252923940671383195">
