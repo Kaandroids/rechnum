@@ -473,6 +473,8 @@ export interface EditField {
   amount?: true;
   /** The invoice's currency, chosen once for all its amounts (#527). */
   currency?: true;
+  /** A number in days or in percent, its unit shown beside it, as an amount's currency is. */
+  unit?: 'days' | 'percent';
   /**
    * As the document printed it: for an amount, said where the number now differs; for the currency,
    * only when printed on its own.
@@ -521,6 +523,22 @@ export function amountNumber(printed: string): string {
 
 /** What an amount typed that is no number is told, wherever it is typed. */
 export const amountError = () => $localize`Please give the amount as a number, such as 1.234,56.`;
+
+/** A number printed with its unit, "14 Tage" or "2 %", as the number; anything else as printed. */
+export function unitNumber(printed: string): string {
+  const match = /^\s*(-?\d+(?:[.,]\d+)?)\s*(?:%|tage?|days?)?\s*$/i.exec(printed);
+  return match ? match[1] : printed;
+}
+
+/** The unit shown beside a number in days or in percent. */
+export function unitSign(unit: 'days' | 'percent'): string {
+  return unit === 'days' ? $localize`:unit beside a number of days:days` : '%';
+}
+
+/** A number's unit as said, "in days", for the screen reader its sign beside the field hides. */
+export function inUnit(unit: 'days' | 'percent'): string {
+  return unit === 'days' ? $localize`in days` : $localize`in percent`;
+}
 
 /** Whether an amount as typed is one: blank is none, or a number in the German format, "1.234,56". */
 export function isAmount(text: string): boolean {
@@ -578,6 +596,12 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     const printed = read.get(name)?.printed ?? '';
     return { ...field(name, label), text: amountNumber(printed), amount: true, printed };
   };
+  // A number of days or a percent, its unit beside it: "14 Tage" as printed stands as 14.
+  const inUnits = (each: EditField, unit: 'days' | 'percent'): EditField => ({
+    ...each,
+    text: unitNumber(each.text),
+    unit,
+  });
   // Chosen once for the invoice, as its code (#527): the code the analysis made of the printed sign,
   // or of the total's sign where none was printed on its own. None known says so, rather than show
   // the euro as chosen when nothing is.
@@ -645,10 +669,10 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
       // As the row says it: a negative invoice is refunded, not paid.
       return [
         field('payment.dueDate', refund(invoice) ? $localize`Refund by` : $localize`Due on`),
-        field('payment.dueDays', $localize`Payment term in days`),
-        field('payment.discountRate', $localize`Cash discount`),
+        inUnits(field('payment.dueDays', $localize`Payment term in days`), 'days'),
+        inUnits(field('payment.discountRate', $localize`Cash discount`), 'percent'),
         field('payment.discountDate', $localize`Cash discount until`),
-        field('payment.discountDays', $localize`Cash discount in days`),
+        inUnits(field('payment.discountDays', $localize`Cash discount in days`), 'days'),
         picked('payment.method', $localize`Payment method`, METHODS, methodLabel),
         picked('payment.paid', $localize`Paid`, PAID, paidLabel, 'OPEN'),
         field('payment.iban', $localize`IBAN`),

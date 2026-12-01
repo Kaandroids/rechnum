@@ -239,11 +239,6 @@
         <source>For our company</source>
       </segment>
     </unit>
-    <unit id="747818745125739696">
-      <segment>
-        <source>VAT rates</source>
-      </segment>
-    </unit>
     <unit id="1267812371790492080">
       <segment>
         <source>Marked as checked</source>
@@ -1330,6 +1325,11 @@
         <source>Invoices rechnum recognised in the documents of the inbox. Each invoice stays linked to its document.</source>
       </segment>
     </unit>
+    <unit id="2268200619199665465">
+      <segment>
+        <source>Service period end</source>
+      </segment>
+    </unit>
     <unit id="7484614059925376312">
       <segment>
         <source>missing</source>
@@ -1872,6 +1872,14 @@
         <source>Take as an invoice?</source>
       </segment>
     </unit>
+    <unit id="2879247712686384602">
+      <notes>
+        <note category="description">cash discount</note>
+      </notes>
+      <segment>
+        <source>In days</source>
+      </segment>
+    </unit>
     <unit id="2888943395204837945">
       <segment>
         <source>First <ph id="0" equiv="count" disp="page.invoices.length"/> invoices shown, more can be loaded</source>
@@ -2100,6 +2108,11 @@
       </notes>
       <segment>
         <source>automatically</source>
+      </segment>
+    </unit>
+    <unit id="3248358675825952735">
+      <segment>
+        <source>in days</source>
       </segment>
     </unit>
     <unit id="3249513483374643425">
@@ -2640,6 +2653,11 @@
         <source>Please describe the line of business.</source>
       </segment>
     </unit>
+    <unit id="3793798093753471172">
+      <segment>
+        <source>Currency</source>
+      </segment>
+    </unit>
     <unit id="379738606662123481">
       <segment>
         <source>Without account</source>
@@ -3149,6 +3167,14 @@
         <source>derived: from the service period</source>
       </segment>
     </unit>
+    <unit id="449712922219700420">
+      <notes>
+        <note category="description">card of the identity form</note>
+      </notes>
+      <segment>
+        <source>References</source>
+      </segment>
+    </unit>
     <unit id="4497294556049785166">
       <segment>
         <source>Values marked * are needed. Everything else as it stands on the document.</source>
@@ -3433,6 +3459,14 @@
         <source>The organization needs at least one owner: make another member an owner before the last one leaves.</source>
       </segment>
     </unit>
+    <unit id="4799153980390902924">
+      <notes>
+        <note category="description">card of the payment form</note>
+      </notes>
+      <segment>
+        <source>Due</source>
+      </segment>
+    </unit>
     <unit id="4805290666844654613">
       <segment>
         <source>Delete for good</source>
@@ -3592,6 +3626,11 @@
     <unit id="4910329107823370366">
       <segment>
         <source>Account of your own</source>
+      </segment>
+    </unit>
+    <unit id="4913507627719368789">
+      <segment>
+        <source>Service period start</source>
       </segment>
     </unit>
     <unit id="4929778113156900100">
@@ -4454,6 +4493,14 @@
         <source>Regular taxation</source>
       </segment>
     </unit>
+    <unit id="5639297788212274461">
+      <notes>
+        <note category="description">cash discount</note>
+      </notes>
+      <segment>
+        <source>Rate</source>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment>
         <source>VAT amount is correct</source>
@@ -4645,6 +4692,11 @@
     <unit id="6136358750218987773">
       <segment>
         <source>Owners and administrators can enter your company&apos;s addresses here.</source>
+      </segment>
+    </unit>
+    <unit id="6142216493788520014">
+      <segment>
+        <source>Payment term</source>
       </segment>
     </unit>
     <unit id="6149120941302106022">
@@ -5027,6 +5079,11 @@
     <unit id="6650633628037596693">
       <segment>
         <source>Try again</source>
+      </segment>
+    </unit>
+    <unit id="6655762539489979041">
+      <segment>
+        <source>in percent</source>
       </segment>
     </unit>
     <unit id="6656323162341580145">
@@ -5447,6 +5504,14 @@
         <source>Role of <ph id="0" equiv="name" disp="displayName(member)"/></source>
       </segment>
     </unit>
+    <unit id="7036284206110282007">
+      <notes>
+        <note category="description">unit beside a number of days</note>
+      </notes>
+      <segment>
+        <source>days</source>
+      </segment>
+    </unit>
     <unit id="7044144391148465737">
       <segment>
         <source>Must be cleared · <ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/></source>
@@ -5468,6 +5533,9 @@
       </segment>
     </unit>
     <unit id="706270083777559326">
+      <notes>
+        <note category="description">cash discount</note>
+      </notes>
       <segment>
         <source>Until</source>
       </segment>
@@ -5502,6 +5570,15 @@
         <source>+ Add a VAT rate</source>
       </segment>
     </unit>
+    <unit id="7096929161896096314">
+      <notes>
+        <note category="description">whether paid</note>
+        <note category="meaning">payment status</note>
+      </notes>
+      <segment>
+        <source>open</source>
+      </segment>
+    </unit>
     <unit id="7100953725264790651">
       <segment>
         <source>Search documents</source>
@@ -5520,6 +5597,14 @@
     <unit id="7117331803053046672">
       <segment>
         <source>The original stays archived unchanged.</source>
+      </segment>
+    </unit>
+    <unit id="7122386334654620791">
+      <notes>
+        <note category="description">card of the payment form</note>
+      </notes>
+      <segment>
+        <source>Bank details</source>
       </segment>
     </unit>
     <unit id="5189454079972224076">
@@ -7375,9 +7460,6 @@
       </segment>
     </unit>
     <unit id="9010413891924313175">
-      <notes>
-        <note category="description">paid</note>
-      </notes>
       <segment>
         <source>open</source>
       </segment>

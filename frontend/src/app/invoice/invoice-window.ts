@@ -88,10 +88,12 @@ import {
   amountError,
   currencySign,
   inCurrency,
+  inUnit,
   EditField,
   editFields,
   isAmount,
   notOnTheDocument,
+  unitSign,
   fieldName,
   listed,
   reasonLabel,
@@ -209,6 +211,79 @@ const OPEN_DOUBTS_PROBLEM = 'urn:rechnum:problem:open-doubts';
 
 /** A part of one of the invoice's rates, with its place: "amounts.rates[1].net". */
 const RATE_PART = /^amounts\.rates\[(\d+)]\./;
+
+/**
+ * The cards of the identity's and the payment's forms, each a title and rows of fields side by
+ * side; a label of its own where the card's title says the rest ("Start" in "Service period").
+ */
+const SECTIONS: Partial<
+  Record<string, { key: string; title: () => string; rows: [string, (() => string)?][][] }[]>
+> = {
+  identity: [
+    {
+      key: 'invoice',
+      title: () => $localize`:card of the identity form:Invoice`,
+      rows: [[['identity.invoiceNumber']], [['identity.invoiceDate'], ['identity.deliveryDate']]],
+    },
+    {
+      key: 'supply',
+      title: () => $localize`:card of the identity form:Supply`,
+      rows: [
+        [['supply.description']],
+        [
+          ['identity.servicePeriodStart', () => $localize`Service period start`],
+          ['identity.servicePeriodEnd', () => $localize`Service period end`],
+        ],
+        [['identity.serviceDateNote']],
+      ],
+    },
+    {
+      key: 'references',
+      title: () => $localize`:card of the identity form:References`,
+      rows: [
+        [['identity.customerNumber'], ['identity.orderNumber']],
+        [['identity.correctedInvoiceNumber']],
+      ],
+    },
+  ],
+  payment: [
+    {
+      key: 'due',
+      title: () => $localize`:card of the payment form:Due`,
+      rows: [[['payment.dueDate'], ['payment.dueDays', () => $localize`Payment term`]]],
+    },
+    {
+      key: 'discount',
+      title: () => $localize`:card of the payment form:Cash discount`,
+      rows: [
+        [
+          ['payment.discountRate', () => $localize`:cash discount:Rate`],
+          ['payment.discountDate', () => $localize`:cash discount:Until`],
+          ['payment.discountDays', () => $localize`:cash discount:In days`],
+        ],
+      ],
+    },
+    {
+      key: 'method',
+      title: () => $localize`:card of the payment form:Payment method`,
+      rows: [[['payment.method'], ['payment.paid']]],
+    },
+    {
+      key: 'bank',
+      title: () => $localize`:card of the payment form:Bank details`,
+      rows: [[['payment.iban']], [['payment.bic'], ['payment.reference']]],
+    },
+  ],
+};
+
+/** How a row of a card lays out its fields: one, two side by side, or a narrow first of three. */
+const COLUMNS = [
+  '',
+  'grid gap-3',
+  'grid gap-3 sm:grid-cols-2',
+  // A percent, a day and a number of days: the day gets the room its digits need.
+  'grid gap-3 sm:grid-cols-[6rem_minmax(0,1fr)_7.5rem]',
+];
 
 /** The totals of the amounts' form, two by two (#528). */
 const TOTALS = ['amounts.net', 'amounts.tax', 'amounts.gross', 'amounts.payable'];
@@ -1603,14 +1678,19 @@ function positionNumber(row: ValueRow): number {
                     <ui-alert>{{ failure }}</ui-alert>
                   }
                   <!-- One field of the form: its control and the number of its place on the page. -->
-                  <ng-template #editField let-field let-label="label" let-heading="heading">
+                  <ng-template #editField let-field let-label="label">
                     <div class="relative">
                       <ui-form-field
                         [label]="label ?? field.label"
-                        [heading]="heading"
                         [error]="rateErrors()[field.field]"
                         [hint]="fieldHint(field)"
-                        [heard]="field.amount ? inCurrency(editCurrency()) : undefined"
+                        [heard]="
+                          field.amount
+                            ? inCurrency(editCurrency())
+                            : field.unit
+                              ? inUnit(field.unit)
+                              : undefined
+                        "
                       >
                         @if (field.rate) {
                           <app-rate-input
@@ -1637,10 +1717,14 @@ function positionNumber(row: ValueRow): number {
                               </option>
                             }
                           </select>
-                        } @else if (field.amount) {
+                        } @else if (field.amount || field.unit) {
                           <!-- A number, the invoice's currency beside it (#527), as the analysis
-                               normalises what it reads. -->
-                          <ui-amount [unit]="currencySign(editCurrency())">
+                               normalises what it reads; days and percents with theirs. -->
+                          <ui-amount
+                            [unit]="
+                              field.unit ? unitSign(field.unit) : currencySign(editCurrency())
+                            "
+                          >
                             <input
                               uiInput
                               uiAmount
@@ -1700,19 +1784,65 @@ function positionNumber(row: ValueRow): number {
                       }
                     </div>
                   </ng-template>
-                  @if (amountLayout(); as layout) {
+                  @if (editSections(); as layout) {
+                    <!-- Each part a card, fields that belong together side by side (design canvas
+                         "Kennung und Zahlung gruppiert"). -->
+                    @for (section of layout.sections; track section.key) {
+                      <div
+                        role="group"
+                        class="flex flex-col gap-3 rounded-lg border border-line p-3"
+                        [attr.aria-labelledby]="'card-' + section.key"
+                      >
+                        <h4
+                          [id]="'card-' + section.key"
+                          class="flex min-h-7 items-center text-sm font-extrabold"
+                        >
+                          {{ section.title }}
+                        </h4>
+                        @for (row of section.rows; track $index) {
+                          <div [class]="row.columns">
+                            @for (part of row.parts; track part.field.field) {
+                              <ng-container
+                                [ngTemplateOutlet]="editField"
+                                [ngTemplateOutletContext]="{
+                                  $implicit: part.field,
+                                  label: part.label,
+                                }"
+                              />
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                    @for (field of layout.rest; track field.field) {
+                      <ng-container
+                        [ngTemplateOutlet]="editField"
+                        [ngTemplateOutletContext]="{ $implicit: field }"
+                      />
+                    }
+                  } @else if (amountLayout(); as layout) {
                     <!-- The invoice's rates as groups, then its totals (#528, design canvas "Prüfleiste
                          und Beträge", version "v7 Vereinbart"): only the rates it has, more added. -->
                     <!-- First: what every amount below is in (#527). -->
                     @if (layout.currency; as currency) {
-                      <ng-container
-                        [ngTemplateOutlet]="editField"
-                        [ngTemplateOutletContext]="{ $implicit: currency, heading: 4 }"
-                      />
+                      <div
+                        role="group"
+                        class="flex flex-col gap-3 rounded-lg border border-line p-3"
+                        aria-labelledby="card-currency"
+                      >
+                        <h4
+                          id="card-currency"
+                          class="flex min-h-7 items-center text-sm font-extrabold"
+                          i18n
+                        >
+                          Currency
+                        </h4>
+                        <ng-container
+                          [ngTemplateOutlet]="editField"
+                          [ngTemplateOutletContext]="{ $implicit: currency }"
+                        />
+                      </div>
                     }
-                    <h4 class="font-mono text-sm tracking-wider text-muted uppercase" i18n>
-                      VAT rates
-                    </h4>
                     @for (rate of layout.rates; track rate.index) {
                       <div
                         role="group"
@@ -1720,12 +1850,12 @@ function positionNumber(row: ValueRow): number {
                         [attr.aria-labelledby]="'rate-group-' + rate.index"
                       >
                         <div class="flex min-h-7 items-center gap-2">
-                          <h5
+                          <h4
                             [id]="'rate-group-' + rate.index"
                             class="flex-1 text-sm font-extrabold"
                           >
                             {{ rateHeading(rate.index) }}
-                          </h5>
+                          </h4>
                           @if (layout.rates.length > 1) {
                             <button
                               uiButton="icon"
@@ -1757,16 +1887,26 @@ function positionNumber(row: ValueRow): number {
                         + Add a VAT rate
                       </button>
                     }
-                    <h4 class="font-mono text-sm tracking-wider text-muted uppercase" i18n>
-                      Totals
-                    </h4>
-                    <div class="grid gap-3 sm:grid-cols-2">
-                      @for (field of layout.totals; track field.field) {
-                        <ng-container
-                          [ngTemplateOutlet]="editField"
-                          [ngTemplateOutletContext]="{ $implicit: field }"
-                        />
-                      }
+                    <div
+                      role="group"
+                      class="flex flex-col gap-3 rounded-lg border border-line p-3"
+                      aria-labelledby="card-totals"
+                    >
+                      <h4
+                        id="card-totals"
+                        class="flex min-h-7 items-center text-sm font-extrabold"
+                        i18n
+                      >
+                        Totals
+                      </h4>
+                      <div class="grid gap-3 sm:grid-cols-2">
+                        @for (field of layout.totals; track field.field) {
+                          <ng-container
+                            [ngTemplateOutlet]="editField"
+                            [ngTemplateOutletContext]="{ $implicit: field }"
+                          />
+                        }
+                      </div>
                     </div>
                     @for (field of layout.rest; track field.field) {
                       <ng-container
@@ -1782,32 +1922,35 @@ function positionNumber(row: ValueRow): number {
                       />
                     }
                   }
-                  <ui-form-field
-                    label="Reason for the change (optional)"
-                    i18n-label
-                    hint="With “Other reason”, a field for your own words follows, at most 200 characters."
-                    i18n-hint
-                  >
-                    <select uiSelect (change)="pickReason($any($event.target).value)">
-                      <option value="" [selected]="reason() === ''" i18n>No reason</option>
-                      @for (choice of reasons; track choice) {
-                        <option [value]="choice" [selected]="reason() === choice">
-                          {{ reasonLabel(choice) }}
-                        </option>
-                      }
-                    </select>
-                  </ui-form-field>
-                  @if (reason() === 'OTHER') {
-                    <ui-form-field label="In your own words" i18n-label [error]="reasonError()">
-                      <input
-                        uiInput
-                        data-field="reason-words"
-                        maxlength="200"
-                        [value]="reasonWords()"
-                        (input)="reasonWords.set($any($event.target).value)"
-                      />
+                  <!-- Why, in a card of its own like the values above it. -->
+                  <div class="flex flex-col gap-3 rounded-lg border border-line p-3">
+                    <ui-form-field
+                      label="Reason for the change (optional)"
+                      i18n-label
+                      hint="With “Other reason”, a field for your own words follows, at most 200 characters."
+                      i18n-hint
+                    >
+                      <select uiSelect (change)="pickReason($any($event.target).value)">
+                        <option value="" [selected]="reason() === ''" i18n>No reason</option>
+                        @for (choice of reasons; track choice) {
+                          <option [value]="choice" [selected]="reason() === choice">
+                            {{ reasonLabel(choice) }}
+                          </option>
+                        }
+                      </select>
                     </ui-form-field>
-                  }
+                    @if (reason() === 'OTHER') {
+                      <ui-form-field label="In your own words" i18n-label [error]="reasonError()">
+                        <input
+                          uiInput
+                          data-field="reason-words"
+                          maxlength="200"
+                          [value]="reasonWords()"
+                          (input)="reasonWords.set($any($event.target).value)"
+                        />
+                      </ui-form-field>
+                    }
+                  </div>
                 </form>
                 <div
                   class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-subtle bg-surface px-5 py-3"
@@ -2621,6 +2764,8 @@ export class InvoiceWindow {
   }
   protected readonly notOnTheDocument = notOnTheDocument();
   protected readonly inCurrency = inCurrency;
+  protected readonly inUnit = inUnit;
+  protected readonly unitSign = unitSign;
   protected readonly reason = signal<ValueChange.ReasonEnum | ''>('');
   protected readonly reasonWords = signal('');
   protected readonly reasonError = signal<string | null>(null);
@@ -2705,6 +2850,35 @@ export class InvoiceWindow {
       rest: fields.filter(
         (field) => !RATE_PART.test(field.field) && !TOTALS.includes(field.field) && !field.currency,
       ),
+    };
+  });
+
+  /** The identity's and the payment's forms as cards; what no card names after them; none for another group. */
+  protected readonly editSections = computed(() => {
+    const spec = SECTIONS[this.editing() ?? ''];
+    if (!spec) {
+      return null;
+    }
+    const fields = this.fieldsInEdit();
+    const named = new Map(fields.map((field) => [field.field, field]));
+    const placed = new Set(spec.flatMap((section) => section.rows.flat().map(([name]) => name)));
+    return {
+      sections: spec
+        .map((section) => ({
+          key: section.key,
+          title: section.title(),
+          rows: section.rows
+            .map((row) => ({
+              parts: row
+                .filter(([name]) => named.has(name))
+                .map(([name, label]) => ({ field: named.get(name)!, label: label?.() })),
+              // A row keeps its columns when one of its fields is missing: the others stay in place.
+              columns: COLUMNS[row.length],
+            }))
+            .filter((row) => row.parts.length > 0),
+        }))
+        .filter((section) => section.rows.length > 0),
+      rest: fields.filter((field) => !placed.has(field.field)),
     };
   });
 
