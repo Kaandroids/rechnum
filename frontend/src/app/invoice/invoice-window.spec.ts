@@ -1769,6 +1769,28 @@ describe('InvoiceWindow', () => {
       );
     });
 
+    // Put in the trash by someone else meanwhile: nothing is left to assign, and the window says so.
+    it('says when the invoice went to the trash before its accounts could be assigned again', async () => {
+      const { http } = await open(SUMMARY, ACCOUNTANT);
+      await loaded(http);
+
+      await fromMenu('Assign the accounts again');
+      http
+        .expectOne({
+          url: '/api/organizations/current/documents/doc-1/analysis/assign-accounts',
+          method: 'POST',
+        })
+        .flush(conflict('The document is in the trash'), { status: 409, statusText: 'Conflict' });
+      await settle();
+      await settle();
+
+      expect(text(window())).toContain(
+        'Someone else put the document in the trash meanwhile, with its invoice.',
+      );
+      expect(document.activeElement?.id).toBe('invoice-window-close');
+      http.expectNone(INVOICE);
+    });
+
     // Only for an invoice not checked whose reading has no stopping doubt, and for whoever may edit.
     it('offers to assign the accounts again only where it can', async () => {
       // A viewer and a checked invoice see only the download (above).

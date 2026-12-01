@@ -164,7 +164,9 @@ describe('ChartView', () => {
     expect(button(fixture, 'Use as chart of accounts')).toBeUndefined();
     expect(text(fixture)).toContain('SKR 03 is in use now.');
     // For invoices assigned afterwards; the others are assigned again on request (#538).
-    expect(text(fixture)).toContain('under “⋯ › Assign the accounts again”');
+    expect(text(fixture)).toContain(
+      'under “More on the invoice” (⋯) › “Assign the accounts again”',
+    );
   });
 
   // An automatic account says its tax is in the account; an account without examples says so.

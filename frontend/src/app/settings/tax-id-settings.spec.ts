@@ -197,12 +197,12 @@ describe('TaxIdSettings', () => {
     await settle(fixture);
     expect(save(fixture).getAttribute('aria-disabled')).toBeNull();
     expect(note()!.textContent).toContain(
-      'Counts for invoices whose accounts are assigned afterwards.',
+      'Counts for invoices whose accounts are assigned afterwards,',
     );
     expect(small.getAttribute('aria-describedby')).toBe('small-business-hint small-business-note');
     // Read out by a region that was there before.
-    expect(status()).toContain('Counts for invoices whose accounts are assigned afterwards.');
-    expect(status()).toContain('under “⋯ › Assign the accounts again”');
+    expect(status()).toContain('Counts for invoices whose accounts are assigned afterwards,');
+    expect(status()).toContain('under “More on the invoice” (⋯) › “Assign the accounts again”');
     // Taken back, nothing is left to save or to say.
     small.click();
     await settle(fixture);
