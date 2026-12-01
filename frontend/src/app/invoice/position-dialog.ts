@@ -11,6 +11,7 @@ import {
 import { AccountChoice, ChartAccount } from '../api';
 import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
 import { money } from './invoice-format';
+import { amountNumber } from './invoice-values';
 import { BOOKING_KEYS, keyLabel } from './position-accounts';
 import { isRate, listedRate, RateInput, rateError } from './rate-input';
 
@@ -172,15 +173,24 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
             </datalist>
           </ui-form-field>
           <ui-form-field [label]="priceLabel" [required]="adding" [error]="unitPriceError()">
-            <input
-              uiInput
-              [attr.aria-required]="adding || null"
-              data-part="unitPrice"
-              inputmode="decimal"
-              maxlength="500"
-              [value]="texts().unitPrice"
-              (input)="type('unitPrice', $any($event.target).value)"
-            />
+            <!-- A number in the invoice's currency, shown beside it (#527). -->
+            <div class="relative">
+              <input
+                uiInput
+                [attr.aria-required]="adding || null"
+                data-part="unitPrice"
+                class="pr-16 text-right tabular-nums"
+                inputmode="decimal"
+                maxlength="500"
+                [value]="texts().unitPrice"
+                (input)="type('unitPrice', $any($event.target).value)"
+              />
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-y-px right-px flex w-12 items-center justify-center rounded-r-md border-l border-line bg-ground text-sm font-bold text-muted"
+                >{{ currencySign }}</span
+              >
+            </div>
           </ui-form-field>
           <ui-form-field label="VAT rate" i18n-label [error]="rateError()">
             <app-rate-input
@@ -368,12 +378,7 @@ export class PositionDialog {
   protected readonly units = UNITS;
   protected readonly noRate = $localize`:no VAT rate on the line:None`;
 
-  protected readonly texts = signal<PositionTexts>({
-    ...this.data.standing,
-    rate: this.rate(this.data.standing.rate),
-    // The number alone: its kind is chosen beside it.
-    discount: this.data.standing.discount.replace(/[%€]/g, '').trim(),
-  });
+  protected readonly texts = signal<PositionTexts>(this.standing());
   protected readonly checked = signal(false);
   protected readonly saving = signal(false);
 
@@ -621,6 +626,20 @@ export class PositionDialog {
     return { account, bookingKey: key || null };
   }
 
+  /**
+   * The parts as they stand, as the form shows them: the unit price as a number in the invoice's
+   * currency (#527), the discount's number alone (its kind is chosen beside it), the rate as listed.
+   */
+  private standing(): PositionTexts {
+    const standing = this.data.standing;
+    return {
+      ...standing,
+      unitPrice: amountNumber(standing.unitPrice),
+      rate: this.rate(standing.rate),
+      discount: standing.discount.replace(/[%€]/g, '').trim(),
+    };
+  }
+
   // A number where one is needed: both quantity and unit price for a new position, for the amount
   // computed from them; either given asks for the other too.
   private wrong(part: 'quantity' | 'unitPrice'): boolean {
@@ -637,7 +656,7 @@ export class PositionDialog {
   // it can be computed: a printed one would no longer belong to the line.
   private changes(): Partial<Record<keyof PositionTexts | 'amount', string | null>> {
     const texts = this.texts();
-    const standing = { ...this.data.standing, rate: this.rate(this.data.standing.rate) };
+    const standing = this.standing();
     const changes: Partial<Record<keyof PositionTexts | 'amount', string | null>> = {};
     for (const part of ['description', 'quantity', 'unit', 'unitPrice', 'rate'] as const) {
       const text = texts[part].trim();
@@ -646,10 +665,11 @@ export class PositionDialog {
       }
     }
     // "10%" as printed and "10 %" as given are the same discount.
-    const before = discountOf(standing.discount);
+    const printed = this.data.standing.discount;
+    const before = discountOf(printed);
     const after = this.discount();
     if (
-      this.discountText() !== standing.discount.trim() &&
+      this.discountText() !== printed.trim() &&
       (before?.percent !== after?.percent || before?.value !== after?.value)
     ) {
       changes.discount = this.discountText() || null;
