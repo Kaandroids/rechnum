@@ -135,14 +135,16 @@ final class AnalysisDiagram {
         page.append("    end\n");
     }
 
-    // The frame mirrors AnalysisRuns.on(InvoiceChanged) and .on(DocumentRestored): when a run is queued, and when one
-    // under way is cancelled for a newer one.
+    // The frame mirrors AnalysisRuns.on(InvoiceChanged), .on(DocumentRestored) and .assignAgain: when a run is queued,
+    // and when one under way is cancelled for a newer one.
     private static void accountsFrame(StringBuilder page, List<AnalysisStep> steps) {
         page.append(
                 "    judged([Invoice recorded, judged again with a person's corrections,<br/>continued despite its doubts, checked or its check taken back]) -->|the reading has stopping doubts no one confirmed,<br/>or the invoice is checked| none([No run])\n");
         page.append(
-                "    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case and place of its sender| none\n");
+                "    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case, place of its sender,<br/>chart, lines of business and small business| none\n");
         page.append("    judged --> queued[Run queued<br/>in the invoice's transaction]\n");
+        page.append(
+                "    asked([A person asks for the accounts again,<br/>as after a changed setting: invoice.accounts_assigned_again]) -->|not checked, no stopping doubt| queued\n");
         page.append("    queued --> ").append(node(1)).append('\n');
         subgraph(page, steps);
         page.append("    ")

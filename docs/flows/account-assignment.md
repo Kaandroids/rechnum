@@ -7,8 +7,9 @@ How the positions of a recorded invoice get their accounts: the second pipeline 
 ```mermaid
 flowchart TD
     judged([Invoice recorded, judged again with a person's corrections,<br/>continued despite its doubts, checked or its check taken back]) -->|the reading has stopping doubts no one confirmed,<br/>or the invoice is checked| none([No run])
-    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case and place of its sender| none
+    judged -->|its last run had the same kind, positions,<br/>counterparty, tax case, place of its sender,<br/>chart, lines of business and small business| none
     judged --> queued[Run queued<br/>in the invoice's transaction]
+    asked([A person asks for the accounts again,<br/>as after a changed setting: invoice.accounts_assigned_again]) -->|not checked, no stopping doubt| queued
     queued --> step1
     subgraph steps ["Steps, each tried up to 3 times"]
         step1["1 · take v6<br/>Takes the invoice as it stands, with the chart in use, the lines of business and whether the organization is a small business"]:::code

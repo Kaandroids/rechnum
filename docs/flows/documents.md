@@ -56,6 +56,7 @@ sequenceDiagram
 | Restore from the trash | Same | `POST …/documents/{id}/restore` | `document.restored` |
 | Keep a possible duplicate as a document of its own | Same | `POST …/documents/{id}/keep` | `document.kept` |
 | Start a failed analysis again (not for a document in the trash, in doubt as a copy, or one that cannot be analysed) | Same | `POST …/documents/{id}/analysis/retry` | `document.analysis_retried` |
+| Assign the accounts of its invoice again, as after a setting they depend on changed (#538): whatever changed, the accounts a person chose stay; not for an invoice checked or with a stopping doubt | Same | `POST …/documents/{id}/analysis/assign-accounts` | `invoice.accounts_assigned_again` |
 | Take a document the analysis stopped as no invoice or as a repeat as an invoice all the same; the analysis goes on, and every later run keeps the decision (ADR 0048) | Same | `POST …/documents/{id}/analysis/take-as-invoice` | `document.taken_as_invoice` |
 | Enter the invoice of a document the analysis cannot read by hand: its run failed, it cannot be analysed, or its file was taken for several documents; at least the number, the date and the sender's name, judged by the analysis's rules (ADR 0049) | Same | `POST …/invoices` with the document and the values | `invoice.created`, naming the person, entered by hand |
 | Delete from the trash for good | Owner or admin (`DELETE_DOCUMENTS`) | `DELETE …/documents/{id}` | `document.deleted` (name, size, hash), `document.doubt_cleared` for each copy in doubt |
