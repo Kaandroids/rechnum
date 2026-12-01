@@ -15,6 +15,7 @@ import {
   UiButton,
   UiChoiceGroup,
   UiFormField,
+  UiIcon,
   UiInput,
 } from '../ui';
 import { reasonLabel } from './invoice-values';
@@ -40,12 +41,13 @@ interface Reason {
  */
 @Component({
   selector: 'app-change-reason',
-  imports: [UiButton],
+  imports: [UiButton, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
+    <!-- Lighter than Cancel and Save beside it: a text button with its pencil. -->
     <button
-      uiButton="secondary"
+      uiButton="text"
       type="button"
       class="mr-auto max-w-full"
       data-field="reason"
@@ -54,6 +56,7 @@ interface Reason {
       [attr.aria-describedby]="error() ? 'reason-error' : null"
       (click)="open()"
     >
+      <ui-icon name="edit" [size]="16" />
       <span class="truncate">{{ shown() }}</span>
     </button>
     @if (error(); as error) {
