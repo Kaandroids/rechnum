@@ -423,6 +423,32 @@ describe('editing the amounts, the payment and the tax', () => {
     expect(currency.options![0]).toEqual({ value: 'EUR', label: 'EUR · Euro' });
   });
 
+  // Where the document printed no currency of its own, the analysis took it from the total's sign:
+  // that is the one shown, and none known is said, not the euro shown as chosen (#527).
+  it('offers the currency taken from the total, or none where none is known', () => {
+    const fromTotal = invoice(ONE_RATE.filter((each) => each.field !== 'amounts.currency'));
+    const computed = {
+      ...fromTotal,
+      computed: [
+        ...(fromTotal.computed ?? []),
+        {
+          field: 'amounts.currency',
+          value: 'EUR',
+          rule: 'CURRENCY_OF_THE_TOTAL',
+          from: ['amounts.gross'],
+          doubts: [],
+          stops: [],
+        },
+      ],
+    } as typeof fromTotal;
+    const taken = editFields(group(computed, 'amounts'), computed).at(-1)!;
+    expect([taken.text, taken.printed, taken.options![0].value]).toEqual(['EUR', undefined, 'EUR']);
+
+    const none = editFields(group(fromTotal, 'amounts'), fromTotal).at(-1)!;
+    expect(none.text).toBe('');
+    expect(none.options![0]).toEqual({ value: '', label: 'not on the document' });
+  });
+
   it('offers the payment method and whether paid as choices, given as their option', () => {
     const detail = invoice([read('payment.method', 'Konto', 'TRANSFER')]);
     const fields = editFields(group(detail, 'payment'), detail);

@@ -515,6 +515,26 @@ describe('PositionDialog', () => {
     expect(dialog.save).toHaveBeenCalledWith({ rate: '17 %' }, null);
   });
 
+  // A rate read in words it does not take is not sent unless changed, so it stops nothing (#526).
+  it('saves other changes beside a rate read that is no number in percent', async () => {
+    const dialog = open({
+      standing: {
+        description: 'Pauschale',
+        quantity: '',
+        unit: '',
+        unitPrice: '',
+        discount: '',
+        rate: '19 % MwSt.',
+      },
+    });
+
+    dialog.type('description', 'Anfahrtspauschale');
+    await dialog.submit();
+
+    expect(dialog.text()).not.toContain('Please give the rate in percent');
+    expect(dialog.save).toHaveBeenCalledWith({ description: 'Anfahrtspauschale' }, null);
+  });
+
   it('a rate picked as none is not on the document', async () => {
     const dialog = open();
 
