@@ -474,6 +474,26 @@ describe('DocumentWindow', () => {
       ]);
       method.value = 'CARD';
       method.dispatchEvent(new Event('change'));
+      // A rate is chosen, or another typed beside the list (#526); one that is none is said there.
+      const rate = window().querySelector<HTMLSelectElement>(
+        '[data-field="amounts.rates[0].rate"]',
+      )!;
+      rate.value = 'other';
+      rate.dispatchEvent(new Event('change'));
+      await settle();
+      const own = () =>
+        window().querySelector<HTMLInputElement>('[data-field="amounts.rates[0].rate-own"]')!;
+      own().value = 'siebzehn';
+      own().dispatchEvent(new Event('input'));
+      await settle();
+      button('Save')!.click();
+      await settle();
+      http.expectNone({ url: INVOICES, method: 'POST' });
+      expect(text()).toContain('Please give the rate in percent, such as 17 or 5,5.');
+      expect(document.activeElement).toBe(own());
+      own().value = '17';
+      own().dispatchEvent(new Event('input'));
+      await settle();
       button('Save')!.click();
       await settle();
 
@@ -481,6 +501,7 @@ describe('DocumentWindow', () => {
         'identity.invoiceNumber': 'RE-2026-11-4711',
         'identity.invoiceDate': '16.11.2026',
         'sender.name': 'Kaiser Bürobedarf GmbH',
+        'amounts.rates[0].rate': '17 %',
         'amounts.gross': '119,00 €',
         'payment.method': 'CARD',
       });

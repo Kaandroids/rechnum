@@ -39,6 +39,7 @@ final class PrintedAmounts {
     // Not the tail of a longer number: 100 % is no 0 %.
     private static final Pattern RATE = Pattern.compile("(?<![\\d.,])(\\d{1,2}(?:[.,]\\d{1,2})?) ?%");
     private static final Pattern BARE_RATE = Pattern.compile("\\d{1,2}(?:[.,]\\d{1,2})?");
+    private static final Pattern A_RATE = Pattern.compile("\\d{1,2}(?:[.,]\\d{1,2})? ?%?");
     private static final Pattern DAYS =
             Pattern.compile("(\\d{1,3}) ?(?:Tagen|Tage|Tag|days|day)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern WORKING_DAYS = Pattern.compile(
@@ -102,6 +103,14 @@ final class PrintedAmounts {
 
     /** What a printed number can be read as: none, one, or several where the notation leaves it open. */
     record Readings(java.util.Set<BigDecimal> values, boolean negative) {}
+
+    /**
+     * Whether a text is a VAT rate as a whole, as a person gives one (#526): up to two digits, a decimal part of up to
+     * two, and the percent sign or not, as {@link #rate} reads them. The dialog's check (rate-input.ts) follows it.
+     */
+    static boolean isRate(String text) {
+        return A_RATE.matcher(Printed.plain(text)).matches();
+    }
 
     /** A VAT rate in percent, such as {@code 19} or {@code 5.5}. */
     static Normalised rate(String printed) {

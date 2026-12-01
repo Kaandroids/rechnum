@@ -24,6 +24,15 @@ public interface InvoiceJudge {
     AnalysedInvoice judge(UUID organizationId, UUID documentId, Map<String, @Nullable String> corrections);
 
     /**
+     * Refuses a VAT rate a person gives now that is no rate in percent (#526): only what is given now, as a rate a
+     * person saved before as free text must not stop later changes of the invoice.
+     *
+     * @param given by field, as in {@link #judge}
+     * @throws NotARateException if a VAT rate is given as other than a rate in percent
+     */
+    void requireRates(Map<String, @Nullable String> given);
+
+    /**
      * The fields of a document's last reading that a person may change: the values call A reads, not what the gate
      * decided by, and call B's printed values and choices, not what a rule computed or the tax case (ADR 0050).
      */

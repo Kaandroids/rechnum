@@ -92,15 +92,20 @@ class InvoiceChanges {
                     return standing.put(row.getString("field"), row.getString("printed"));
                 })
                 .list();
-        var changed = new ArrayList<String>();
+        // What changes now, not what was given as it stands or saved before (#526). A choice, such as
+        // the payment method, is given as its value, not as the text it was read from (ADR 0050).
+        var changing = new LinkedHashMap<String, @Nullable String>();
         values.forEach((field, given) -> {
             var after = blank(given) ? null : given.strip();
-            var before = standing.get(field);
-            // A choice, such as the payment method, is given as its value, not as the text it was read from (ADR 0050).
-            if (Objects.equals(before, after)
-                    || (judge.isChoice(field) && after != null && after.equals(asData.get(field)))) {
-                return;
+            if (!Objects.equals(standing.get(field), after)
+                    && !(judge.isChoice(field) && after != null && after.equals(asData.get(field)))) {
+                changing.put(field, after);
             }
+        });
+        judge.requireRates(changing);
+        var changed = new ArrayList<String>();
+        changing.forEach((field, after) -> {
+            var before = standing.get(field);
             jdbc.sql("""
                             insert into invoice_value_changes
                                 (tenant_id, invoice_id, field, before_text, after_text, reason, reason_text,

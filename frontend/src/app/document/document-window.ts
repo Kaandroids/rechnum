@@ -35,7 +35,14 @@ import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { saveDownload } from '../download';
 import { currencyOf, grossOf } from '../invoice/invoice-amounts';
 import { money } from '../invoice/invoice-format';
-import { DATE_FIELDS, editFields, periodStart, valueGroups } from '../invoice/invoice-values';
+import {
+  DATE_FIELDS,
+  editFields,
+  notOnTheDocument,
+  periodStart,
+  valueGroups,
+} from '../invoice/invoice-values';
+import { isRate, RateInput, rateError } from '../invoice/rate-input';
 import { openInvoiceWindow } from '../invoice/invoice-window';
 import { Organizations } from '../organization/organizations';
 import { FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
@@ -122,6 +129,8 @@ interface Action {
 /** What an entered invoice needs at least, with what is said when it is missing (ADR 0049). */
 // Amounts and rates, as the analysis reads them: with a decimal comma, the sign may be left out.
 const ENTRY_RATES = /(\.rate|discountRate)$/;
+/** The invoice's VAT rates, chosen (#526). */
+const RATE_FIELD = /^amounts\.rates\[\d+]\.rate$/;
 const ENTRY_AMOUNTS = /^amounts\.(?!currency).*(net|tax|gross|payable)$/;
 
 const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
@@ -143,6 +152,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
     NgTemplateOutlet,
     PageToolbar,
     PdfPages,
+    RateInput,
     UiAlert,
     UiButton,
     UiDateInput,
@@ -489,7 +499,14 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                                 [hint]="field.hint"
                                 [error]="entryError(field.field)"
                               >
-                                @if (field.options) {
+                                @if (field.rate) {
+                                  <app-rate-input
+                                    [field]="field.field"
+                                    [value]="entry()[field.field] ?? ''"
+                                    [none]="notOnTheDocument"
+                                    (changed)="typeEntry(field.field, $event)"
+                                  />
+                                } @else if (field.options) {
                                   <select
                                     uiSelect
                                     [attr.data-field]="field.field"
@@ -1488,7 +1505,7 @@ export class DocumentWindow {
           // Shown before anything is typed: an empty date field gives no example to follow.
           hint: DATE_FIELDS.has(field.field)
             ? $localize`Digits only, such as 16112026`
-            : ENTRY_RATES.test(field.field)
+            : ENTRY_RATES.test(field.field) && !field.rate
               ? $localize`Such as 19 %`
               : ENTRY_AMOUNTS.test(field.field)
                 ? $localize`Such as 1.234,56 €`
@@ -1499,8 +1516,15 @@ export class DocumentWindow {
 
   protected entryError(field: string): string | null {
     const needed = ENTRY_NEEDED[field];
-    return needed && this.entryTried() && !(this.entry()[field] ?? '').trim() ? needed() : null;
+    const text = this.entry()[field] ?? '';
+    if (needed && this.entryTried() && !text.trim()) {
+      return needed();
+    }
+    // Any rate in percent, a foreign one too (#526): what is none the backend refuses.
+    return this.entryTried() && RATE_FIELD.test(field) && !isRate(text) ? rateError() : null;
   }
+
+  protected readonly notOnTheDocument = notOnTheDocument();
 
   protected readonly dateField = (field: string) => DATE_FIELDS.has(field);
   protected readonly periodStart = periodStart;
@@ -1541,14 +1565,21 @@ export class DocumentWindow {
         .map(([field, text]) => [field, text.trim()])
         .filter(([, text]) => text),
     );
-    const missing = Object.keys(ENTRY_NEEDED).filter((field) => !values[field]);
+    const missing = [
+      ...Object.keys(ENTRY_NEEDED).filter((field) => !values[field]),
+      ...Object.keys(values).filter((field) => RATE_FIELD.test(field) && !isRate(values[field])),
+    ];
     if (missing.length > 0) {
       this.entryTried.set(true);
       // A needed value in a closed group is opened, so its field and its error are seen.
       this.entryOpen.update(
         (open) => new Set([...open, ...missing.map((field) => field.split('.')[0])]),
       );
-      this.focusSelector(`[data-field="${missing[0]}"]`);
+      this.focusSelector(
+        RATE_FIELD.test(missing[0])
+          ? `[data-field="${missing[0]}-own"]`
+          : `[data-field="${missing[0]}"]`,
+      );
       return;
     }
     this.entryRepeats.set(false);

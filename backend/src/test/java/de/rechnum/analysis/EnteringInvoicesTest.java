@@ -183,6 +183,11 @@ class EnteringInvoicesTest {
                         {"documentId": "%s", "values": {
                           "identity.invoiceNumber": "RE-1", "identity.invoiceDate": "16.11.2026",
                           "sender.name": "Kaiser", "document.kind": "MAHNUNG"}}""".formatted(locked))).hasStatus(HttpStatus.BAD_REQUEST);
+        // A VAT rate that is no rate in percent (#526).
+        assertThat(enter("""
+                        {"documentId": "%s", "values": {
+                          "identity.invoiceNumber": "RE-1", "identity.invoiceDate": "16.11.2026",
+                          "sender.name": "Kaiser", "amounts.rates[0].rate": "neunzehn"}}""".formatted(locked))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(invoices(locked)).isZero();
     }
 

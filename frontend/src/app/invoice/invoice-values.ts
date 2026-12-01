@@ -3,6 +3,7 @@ import { InvoiceDetail, InvoiceValue, Place, ValueChange } from '../api';
 import { personName } from '../document/document-format';
 import {
   amountGroups,
+  currencyOf,
   indices,
   METHODS,
   methodLabel,
@@ -453,6 +454,9 @@ export function periodStart(
     : null;
 }
 
+/** What a choice or a rate shows for a value the document does not print. */
+export const notOnTheDocument = () => $localize`not on the document`;
+
 /** A field a person can change, as the form of its group shows it. */
 export interface EditField {
   field: string;
@@ -463,6 +467,56 @@ export interface EditField {
   places: Place[];
   /** For a choice, such as the payment method: its options, the first for none; typed otherwise. */
   options?: { value: string; label: string }[];
+  /** A VAT rate: chosen among German VAT's, or another typed beside them (#526). */
+  rate?: true;
+  /** An amount: a number in the German format, the invoice's currency beside it (#527). */
+  amount?: true;
+  /** The invoice's currency, chosen once for all its amounts (#527). */
+  currency?: true;
+  /**
+   * As the document printed it: for an amount, said where the number now differs; for the currency,
+   * only when printed on its own.
+   */
+  printed?: string;
+}
+
+/** The currencies offered, the euro first (ISO 4217). */
+export const CURRENCIES: [string, () => string][] = [
+  ['EUR', () => $localize`Euro`],
+  ['CHF', () => $localize`Swiss franc`],
+  ['GBP', () => $localize`Pound sterling`],
+  ['USD', () => $localize`US dollar`],
+  ['CZK', () => $localize`Czech koruna`],
+  ['DKK', () => $localize`Danish krone`],
+  ['NOK', () => $localize`Norwegian krone`],
+  ['PLN', () => $localize`Polish złoty`],
+  ['SEK', () => $localize`Swedish krona`],
+  ['HUF', () => $localize`Hungarian forint`],
+];
+
+// The signs and codes of the currencies offered, as an amount is printed with them.
+const CURRENCY_MARKS = new RegExp(
+  `[€$£]|\\b(?:${CURRENCIES.map(([code]) => code).join('|')})\\b`,
+  'g',
+);
+
+/** The sign an amount's currency is shown with beside it: "€" for EUR, the code for the others. */
+export function currencySign(code: string): string {
+  return { EUR: '€', GBP: '£', USD: '$' }[code] ?? code;
+}
+
+/** The number of a printed amount, its currency left out: "1.234,56 €" is "1.234,56". */
+export function amountNumber(printed: string): string {
+  return printed
+    .replace(CURRENCY_MARKS, '')
+    .replace(/[\s\u00a0\u202f]+/g, ' ')
+    .trim();
+}
+
+/** Whether an amount as typed is one: blank is none, or a number in the German format, "1.234,56". */
+export function isAmount(text: string): boolean {
+  const plain = text.replace(/[\s\u00a0\u202f]/g, '');
+  return !plain || /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/.test(plain);
 }
 
 // Rows that show two fields: each gets a label of its own in the form.
@@ -505,10 +559,36 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     // A choice is given as its option, not as the text it rests on (ADR 0050).
     text: read.get(name)?.value ?? unset ?? '',
     options: [
-      ...(unset === null ? [{ value: '', label: $localize`not on the document` }] : []),
+      ...(unset === null ? [{ value: '', label: notOnTheDocument() }] : []),
       ...options.map((value) => ({ value, label: say(value) })),
     ],
   });
+  // An amount as a number, in the invoice's currency shown beside it (#527): what was printed stays
+  // for the hint, "On the document: 421,30 €".
+  const amount = (name: string, label: string): EditField => {
+    const printed = read.get(name)?.printed ?? '';
+    return { ...field(name, label), text: amountNumber(printed), amount: true, printed };
+  };
+  // Chosen once for the invoice, as its code (#527): the code the analysis made of the printed sign,
+  // or of the total's sign where none was printed on its own. None known says so, rather than show
+  // the euro as chosen when nothing is.
+  const currency = (): EditField => {
+    const code = currencyOf(invoice) ?? '';
+    return {
+      ...field('amounts.currency', $localize`Currency`),
+      text: code,
+      // Only when printed on its own: else the analysis took it from the amounts' signs.
+      printed: read.get('amounts.currency')?.printed ?? undefined,
+      options: [
+        ...(code ? [] : [{ value: '', label: notOnTheDocument() }]),
+        ...(CURRENCIES.some(([each]) => each === code) || !code
+          ? []
+          : [{ value: code, label: code }]),
+        ...CURRENCIES.map(([value, name]) => ({ value, label: `${value} · ${name()}` })),
+      ],
+      currency: true,
+    };
+  };
   switch (group.key) {
     case 'amounts': {
       // The rates read, and one more to add up to the three of German VAT; what a rule computed is
@@ -520,33 +600,36 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
         ...Array.from({ length: count }, (_, index) => {
           const number = index + 1;
           return [
-            field(`amounts.rates[${index}].rate`, $localize`Rate ${number}:number:: VAT rate`),
-            field(`amounts.rates[${index}].net`, $localize`Rate ${number}:number:: net amount`),
-            field(`amounts.rates[${index}].tax`, $localize`Rate ${number}:number:: VAT`),
+            {
+              ...field(`amounts.rates[${index}].rate`, $localize`Rate ${number}:number:: VAT rate`),
+              rate: true as const,
+            },
+            amount(`amounts.rates[${index}].net`, $localize`Rate ${number}:number:: net amount`),
+            amount(`amounts.rates[${index}].tax`, $localize`Rate ${number}:number:: VAT`),
           ];
         }).flat(),
-        field('amounts.net', $localize`Net total`),
-        field('amounts.tax', $localize`VAT total`),
-        field('amounts.gross', $localize`Gross total`),
+        amount('amounts.net', $localize`Net total`),
+        amount('amounts.tax', $localize`VAT total`),
+        amount('amounts.gross', $localize`Gross total`),
         ...indices(invoice, 'amounts.advances').flatMap((index) => {
           const number = index + 1;
           return [
-            field(
+            amount(
               `amounts.advances[${index}].net`,
               $localize`Advance payment ${number}:number:: net amount`,
             ),
-            field(
+            amount(
               `amounts.advances[${index}].tax`,
               $localize`Advance payment ${number}:number:: VAT`,
             ),
-            field(
+            amount(
               `amounts.advances[${index}].gross`,
               $localize`Advance payment ${number}:number:: gross amount`,
             ),
           ];
         }),
-        field('amounts.payable', $localize`Amount payable`),
-        field('amounts.currency', $localize`Currency`),
+        amount('amounts.payable', $localize`Amount payable`),
+        currency(),
       ];
     }
     case 'payment': {

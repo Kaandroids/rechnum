@@ -17,6 +17,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  linkedSignal,
   LOCALE_ID,
   signal,
   TemplateRef,
@@ -70,6 +71,7 @@ import { currencyOf } from './invoice-amounts';
 import { nextPosition, POSITION_PARTS, positionTexts } from './invoice-positions';
 import { ContinueDialog, ContinueDialogData } from './continue-dialog';
 import { PositionDialog, PositionDialogData } from './position-dialog';
+import { isRate, RateInput, rateError, sameRate } from './rate-input';
 import {
   accountAt,
   accountsNeedAction,
@@ -81,7 +83,11 @@ import {
 import {
   changeNote,
   changeReason,
+  currencySign,
+  EditField,
   editFields,
+  isAmount,
+  notOnTheDocument,
   fieldName,
   listed,
   reasonLabel,
@@ -197,6 +203,12 @@ const COLUMN_SHARE = 0.6;
 /** The problem type of a check refused for a doubt that stops the invoice (#531). */
 const OPEN_DOUBTS_PROBLEM = 'urn:rechnum:problem:open-doubts';
 
+/** A part of one of the invoice's rates, with its place: "amounts.rates[1].net". */
+const RATE_PART = /^amounts\.rates\[(\d+)]\./;
+
+/** The totals of the amounts' form, two by two (#528). */
+const TOTALS = ['amounts.net', 'amounts.tax', 'amounts.gross', 'amounts.payable'];
+
 /** Tailwind's md breakpoint in pixels (48rem), where the template's max-md classes end. */
 const MD_WIDTH = 768;
 
@@ -259,6 +271,7 @@ function positionNumber(row: ValueRow): number {
     NgTemplateOutlet,
     PageToolbar,
     PdfPages,
+    RateInput,
     NgComponentOutlet,
     UiAlert,
     UiButton,
@@ -1554,16 +1567,24 @@ function positionNumber(row: ValueRow): number {
                     </h3>
                     <p id="edit-hint" class="text-sm text-muted">{{ editHint }}</p>
                   </div>
-                  <button
-                    uiButton="icon"
-                    size="small"
-                    type="button"
-                    aria-label="Close"
-                    i18n-aria-label
-                    (click)="cancelEdit()"
-                  >
-                    <ui-icon name="close" [size]="16" />
-                  </button>
+                  <!-- No close button of its own: "Cancel" below and Esc close it. In its place, the
+                       numbers on the page and at the fields, all off or on at once. -->
+                  @if (badges().size > 0 && !phone()) {
+                    <button
+                      id="toggle-numbers"
+                      uiButton="secondary"
+                      size="small"
+                      type="button"
+                      class="shrink-0"
+                      (click)="toggleNumbers()"
+                    >
+                      @if (numbersShown()) {
+                        <ng-container i18n>Hide numbers</ng-container>
+                      } @else {
+                        <ng-container i18n>Show numbers</ng-container>
+                      }
+                    </button>
+                  }
                 </div>
                 <form
                   [id]="'group-' + group.key"
@@ -1575,22 +1596,24 @@ function positionNumber(row: ValueRow): number {
                   @if (saveFailure(); as failure) {
                     <ui-alert>{{ failure }}</ui-alert>
                   }
-                  @if (badges().size > 0 && !phone()) {
-                    <p class="flex items-center gap-2 text-sm text-muted">
-                      <span
-                        aria-hidden="true"
-                        class="flex size-5 shrink-0 items-center justify-center rounded-full bg-attention-mark text-xs font-extrabold text-white"
-                        >1</span
-                      >
-                      <ng-container i18n
-                        >The numbers show where a value stands on the document.</ng-container
-                      >
-                    </p>
-                  }
-                  @for (field of fieldsInEdit(); track field.field) {
+                  <!-- One field of the form: its control and the number of its place on the page. -->
+                  <ng-template #editField let-field let-label="label" let-heading="heading">
                     <div class="relative">
-                      <ui-form-field [label]="field.label">
-                        @if (field.options) {
+                      <ui-form-field
+                        [label]="label ?? field.label"
+                        [heading]="heading"
+                        [error]="rateErrors()[field.field]"
+                        [hint]="fieldHint(field)"
+                      >
+                        @if (field.rate) {
+                          <app-rate-input
+                            [field]="field.field"
+                            [value]="draft()[field.field] ?? field.text"
+                            [none]="''"
+                            (changed)="type(field.field, $event)"
+                            (focused)="editFocus.set($event ? field.field : null)"
+                          />
+                        } @else if (field.options) {
                           <select
                             uiSelect
                             [attr.data-field]="field.field"
@@ -1607,6 +1630,27 @@ function positionNumber(row: ValueRow): number {
                               </option>
                             }
                           </select>
+                        } @else if (field.amount) {
+                          <!-- A number, the invoice's currency beside it (#527), as the analysis
+                               normalises what it reads. -->
+                          <div class="relative">
+                            <input
+                              uiInput
+                              [attr.data-field]="field.field"
+                              class="pr-16 text-right tabular-nums"
+                              inputmode="decimal"
+                              maxlength="20"
+                              [value]="draft()[field.field] ?? field.text"
+                              (input)="type(field.field, $any($event.target).value)"
+                              (focus)="editFocus.set(field.field)"
+                              (blur)="editFocus.set(null)"
+                            />
+                            <span
+                              aria-hidden="true"
+                              class="pointer-events-none absolute inset-y-px right-px flex w-12 items-center justify-center rounded-r-md border-l border-line bg-ground text-sm font-bold text-muted"
+                              >{{ currencySign(editCurrency()) }}</span
+                            >
+                          </div>
                         } @else if (dateField(field.field)) {
                           <!-- Digits typed or a day picked (#419), as when an invoice is entered by hand. -->
                           <ui-date-input
@@ -1655,6 +1699,88 @@ function positionNumber(row: ValueRow): number {
                         </button>
                       }
                     </div>
+                  </ng-template>
+                  @if (amountLayout(); as layout) {
+                    <!-- The invoice's rates as groups, then its totals (#528, design canvas "Prüfleiste
+                         und Beträge", version "v7 Vereinbart"): only the rates it has, more added. -->
+                    <!-- First: what every amount below is in (#527). -->
+                    @if (layout.currency; as currency) {
+                      <ng-container
+                        [ngTemplateOutlet]="editField"
+                        [ngTemplateOutletContext]="{ $implicit: currency, heading: 4 }"
+                      />
+                    }
+                    <h4 class="font-mono text-sm tracking-wider text-muted uppercase" i18n>
+                      VAT rates
+                    </h4>
+                    @for (rate of layout.rates; track rate.index) {
+                      <div
+                        role="group"
+                        class="flex flex-col gap-3 rounded-lg border border-line p-3"
+                        [attr.aria-labelledby]="'rate-group-' + rate.index"
+                      >
+                        <div class="flex min-h-7 items-center gap-2">
+                          <h5
+                            [id]="'rate-group-' + rate.index"
+                            class="flex-1 text-sm font-extrabold"
+                          >
+                            {{ rateHeading(rate.index) }}
+                          </h5>
+                          @if (layout.rates.length > 1) {
+                            <button
+                              uiButton="icon"
+                              size="small"
+                              type="button"
+                              [attr.data-remove-rate]="rate.index"
+                              [attr.aria-label]="removeRateLabel(rate.index)"
+                              (click)="removeRate(rate.index)"
+                            >
+                              <ui-icon name="close" [size]="16" />
+                            </button>
+                          }
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)]">
+                          @for (part of rate.parts; track part.field.field) {
+                            <ng-container
+                              [ngTemplateOutlet]="editField"
+                              [ngTemplateOutletContext]="{
+                                $implicit: part.field,
+                                label: part.label,
+                              }"
+                            />
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (layout.canAdd) {
+                      <button id="add-rate" uiButton="add" type="button" (click)="addRate()" i18n>
+                        + Add a VAT rate
+                      </button>
+                    }
+                    <h4 class="font-mono text-sm tracking-wider text-muted uppercase" i18n>
+                      Totals
+                    </h4>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                      @for (field of layout.totals; track field.field) {
+                        <ng-container
+                          [ngTemplateOutlet]="editField"
+                          [ngTemplateOutletContext]="{ $implicit: field }"
+                        />
+                      }
+                    </div>
+                    @for (field of layout.rest; track field.field) {
+                      <ng-container
+                        [ngTemplateOutlet]="editField"
+                        [ngTemplateOutletContext]="{ $implicit: field }"
+                      />
+                    }
+                  } @else {
+                    @for (field of fieldsInEdit(); track field.field) {
+                      <ng-container
+                        [ngTemplateOutlet]="editField"
+                        [ngTemplateOutletContext]="{ $implicit: field }"
+                      />
+                    }
                   }
                   <ui-form-field
                     label="Reason for the change (optional)"
@@ -2449,6 +2575,51 @@ export class InvoiceWindow {
   protected readonly editing = signal<ValueGroup['key'] | null>(null);
   /** What the person typed, by field; a field not in it stands as it is. */
   protected readonly draft = signal<Record<string, string>>({});
+  /** Saving was tried: a rate or an amount typed that is none is said from then on (#526, #527). */
+  private readonly ratesTried = signal(false);
+  /** A rate typed beside the list, or an amount, that is none, by field, once saving was tried. */
+  protected readonly rateErrors = computed<Record<string, string>>(() =>
+    !this.ratesTried()
+      ? {}
+      : Object.fromEntries(
+          // Only what is given now: a value as it stands is not sent, so it stops nothing, as the
+          // backend judges only rates given now (#526); "$1,234.56" as printed stays as it is.
+          this.fieldsInEdit()
+            .filter((field) => this.draft()[field.field] !== undefined)
+            .map((field): [string, string | null] => {
+              const text = this.draft()[field.field]!;
+              return [
+                field.field,
+                field.rate && !isRate(text)
+                  ? rateError()
+                  : field.amount && !isAmount(text)
+                    ? $localize`Please give the amount as a number, such as 1.234,56.`
+                    : null,
+              ];
+            })
+            .filter((entry): entry is [string, string] => entry[1] !== null),
+        ),
+  );
+  /** The currency the amounts are shown in: as chosen in the form, else as the invoice has it. */
+  protected readonly editCurrency = computed(
+    () =>
+      this.draft()['amounts.currency'] ??
+      this.fieldsInEdit().find((field) => field.currency)?.text ??
+      'EUR',
+  );
+  protected readonly currencySign = currencySign;
+
+  /** A field's hint: the currency's reach; an amount's printed form where the number now differs. */
+  protected fieldHint(field: EditField): string | undefined {
+    if (field.currency) {
+      return $localize`Applies to every amount of this invoice.`;
+    }
+    const now = this.draft()[field.field];
+    return field.amount && field.printed && now !== undefined && now.trim() !== field.text
+      ? $localize`On the document: ${field.printed}:printed:`
+      : undefined;
+  }
+  protected readonly notOnTheDocument = notOnTheDocument();
   protected readonly reason = signal<ValueChange.ReasonEnum | ''>('');
   protected readonly reasonWords = signal('');
   protected readonly reasonError = signal<string | null>(null);
@@ -2487,6 +2658,88 @@ export class InvoiceWindow {
     const group = this.groups().find((each) => each.key === this.editing());
     return invoice && group ? editFields(group, invoice) : [];
   });
+  /** The rates the amounts' form shows: as many as the invoice has, at least one, more as added (#528). */
+  protected readonly ratesShown = linkedSignal<
+    { group: string | null; fields: EditField[] },
+    number
+  >({
+    source: () => ({ group: this.editing(), fields: this.fieldsInEdit() }),
+    computation: ({ group, fields }, previous) => {
+      let shown = 1;
+      fields.forEach((field) => {
+        const index = RATE_PART.exec(field.field)?.[1];
+        if (index !== undefined && field.text.trim()) {
+          shown = Math.max(shown, Number(index) + 1);
+        }
+      });
+      // The invoice loaded again while the form is open keeps the rates a person added there.
+      return previous && previous.source.group === group ? Math.max(shown, previous.value) : shown;
+    },
+  });
+  /** The amounts' form as groups: each rate shown, the totals, and the rest as they come; none for another group. */
+  protected readonly amountLayout = computed(() => {
+    if (this.editing() !== 'amounts') {
+      return null;
+    }
+    const fields = this.fieldsInEdit();
+    const named = new Map(fields.map((field) => [field.field, field]));
+    const rates = fields.filter((field) => field.rate).length;
+    const parts: [string, string][] = [
+      ['rate', $localize`:VAT rate group|Part of a VAT rate in the amounts form:VAT rate`],
+      ['net', $localize`Net amount`],
+      ['tax', $localize`:VAT rate group|Part of a VAT rate in the amounts form:VAT`],
+    ];
+    const totals = TOTALS.map((name) => named.get(name)).filter((field) => !!field);
+    return {
+      rates: Array.from({ length: Math.min(this.ratesShown(), rates) }, (_, index) => ({
+        index,
+        parts: parts.map(([part, label]) => ({
+          field: named.get(`amounts.rates[${index}].${part}`)!,
+          label,
+        })),
+      })),
+      canAdd: this.ratesShown() < rates,
+      totals,
+      currency: fields.find((field) => field.currency),
+      rest: fields.filter(
+        (field) => !RATE_PART.test(field.field) && !TOTALS.includes(field.field) && !field.currency,
+      ),
+    };
+  });
+
+  protected rateHeading(index: number): string {
+    return $localize`VAT rate ${index + 1}:number:`;
+  }
+
+  protected removeRateLabel(index: number): string {
+    return $localize`Remove VAT rate ${index + 1}:number:`;
+  }
+
+  protected addRate(): void {
+    const index = this.ratesShown();
+    this.ratesShown.set(index + 1);
+    this.focusSelector(`[data-field="amounts.rates[${index}].rate"]`);
+  }
+
+  /** The rates after it move up a place; the last one shown is then none, as a rate left empty is. */
+  protected removeRate(index: number): void {
+    const shown = this.ratesShown();
+    const now = (field: string) =>
+      this.draft()[field] ?? this.fieldsInEdit().find((each) => each.field === field)?.text ?? '';
+    const moved: Record<string, string> = {};
+    for (let place = index; place < shown; place++) {
+      for (const part of ['rate', 'net', 'tax']) {
+        moved[`amounts.rates[${place}].${part}`] =
+          place + 1 < shown ? now(`amounts.rates[${place + 1}].${part}`) : '';
+      }
+    }
+    this.draft.update((draft) => ({ ...draft, ...moved }));
+    this.ratesShown.set(shown - 1);
+    this.focusSelector(
+      shown - 1 > 1 ? `[data-remove-rate="${Math.min(index, shown - 2)}"]` : '#add-rate',
+    );
+  }
+
   /** Each field with a place gets a number, at its place on the page and at its field. */
   protected readonly badges = computed(() => {
     const badges = new Map<string, number>();
@@ -2495,7 +2748,6 @@ export class InvoiceWindow {
       .forEach((field) => badges.set(field.field, badges.size + 1));
     return badges;
   });
-  protected readonly editHint = $localize`Change what was read wrongly.`;
   protected readonly dateField = (field: string) => DATE_FIELDS.has(field);
   protected readonly periodStart = periodStart;
   /** The group's texts as they stand with what was typed, for a period's end to shade from its start. */
@@ -2542,6 +2794,7 @@ export class InvoiceWindow {
       return;
     }
     this.draft.set({});
+    this.ratesTried.set(false);
     this.reason.set('');
     this.reasonWords.set('');
     this.reasonError.set(null);
@@ -2561,6 +2814,14 @@ export class InvoiceWindow {
 
   protected tagLabel(number: number, label: string): string {
     return $localize`Number ${number}:number: on the document: ${label}:label:`;
+  }
+
+  protected readonly editHint = $localize`Change what was read wrongly.`;
+  /** Whether any number shows, at its field and on the page: the head's button turns all off, or on. */
+  protected readonly numbersShown = computed(() => this.tagsHidden().size < this.badges().size);
+
+  protected toggleNumbers(): void {
+    this.tagsHidden.set(this.numbersShown() ? new Set(this.badges().keys()) : new Set());
   }
 
   protected toggleTag(field: string): void {
@@ -2616,12 +2877,40 @@ export class InvoiceWindow {
       this.focusSelector('[data-field="reason-words"]');
       return;
     }
+    // A rate typed beside the list is said where it is, before anything is sent (#526).
+    this.ratesTried.set(true);
+    const wrongRate = Object.keys(this.rateErrors())[0];
+    if (wrongRate) {
+      const rate = this.fieldsInEdit().find((field) => field.field === wrongRate)?.rate;
+      this.focusSelector(rate ? `[data-field="${wrongRate}-own"]` : `[data-field="${wrongRate}"]`);
+      return;
+    }
     const standing = new Map(this.fieldsInEdit().map((field) => [field.field, field.text]));
+    const rates = new Set(
+      this.fieldsInEdit()
+        .filter((field) => field.rate)
+        .map((f) => f.field),
+    );
+    // A rate written otherwise, "19 %" for the printed "19%", is the same rate: no change.
     const values = Object.fromEntries(
-      Object.entries(this.draft()).filter(
-        ([field, text]) => text.trim() !== (standing.get(field) ?? '').trim(),
+      Object.entries(this.draft()).filter(([field, text]) =>
+        rates.has(field)
+          ? !sameRate(text, standing.get(field) ?? '')
+          : text.trim() !== (standing.get(field) ?? '').trim(),
       ),
     );
+    // An amount is given as a number, without the sign the analysis took the currency from when the
+    // document did not print it on its own: the currency shown goes with it, or it would be lost.
+    const currency = this.fieldsInEdit().find((field) => field.currency);
+    if (
+      currency &&
+      !currency.printed &&
+      this.editCurrency() &&
+      !(currency.field in values) &&
+      this.fieldsInEdit().some((field) => field.amount && field.field in values)
+    ) {
+      values[currency.field] = this.editCurrency();
+    }
     if (Object.keys(values).length === 0) {
       // Said, not only done: a reason chosen is not kept without a change it belongs to.
       this.cancelEdit();

@@ -409,8 +409,44 @@ describe('editing the amounts, the payment and the tax', () => {
       'Amount payable',
       'Currency',
     ]);
-    expect(fields[1]).toMatchObject({ field: 'amounts.rates[0].net', text: '1.242,90 €' });
+    // An amount as a number, its currency beside it; as printed for the hint (#527).
+    expect(fields[1]).toMatchObject({
+      field: 'amounts.rates[0].net',
+      text: '1.242,90',
+      amount: true,
+      printed: '1.242,90 €',
+    });
     expect(fields[1].places).toHaveLength(1);
+    // The currency a choice of its own, given as its code, the euro first.
+    const currency = fields.at(-1)!;
+    expect(currency.currency).toBe(true);
+    expect(currency.options![0]).toEqual({ value: 'EUR', label: 'EUR · Euro' });
+  });
+
+  // Where the document printed no currency of its own, the analysis took it from the total's sign:
+  // that is the one shown, and none known is said, not the euro shown as chosen (#527).
+  it('offers the currency taken from the total, or none where none is known', () => {
+    const fromTotal = invoice(ONE_RATE.filter((each) => each.field !== 'amounts.currency'));
+    const computed = {
+      ...fromTotal,
+      computed: [
+        ...(fromTotal.computed ?? []),
+        {
+          field: 'amounts.currency',
+          value: 'EUR',
+          rule: 'CURRENCY_OF_THE_TOTAL',
+          from: ['amounts.gross'],
+          doubts: [],
+          stops: [],
+        },
+      ],
+    } as typeof fromTotal;
+    const taken = editFields(group(computed, 'amounts'), computed).at(-1)!;
+    expect([taken.text, taken.printed, taken.options![0].value]).toEqual(['EUR', undefined, 'EUR']);
+
+    const none = editFields(group(fromTotal, 'amounts'), fromTotal).at(-1)!;
+    expect(none.text).toBe('');
+    expect(none.options![0]).toEqual({ value: '', label: 'not on the document' });
   });
 
   it('offers the payment method and whether paid as choices, given as their option', () => {

@@ -68,6 +68,11 @@ class ReadingCorrections implements InvoiceJudge {
     }
 
     @Override
+    public void requireRates(Map<String, @Nullable String> given) {
+        amountCorrections.requireRates(given);
+    }
+
+    @Override
     public Set<String> changeable(UUID organizationId, UUID documentId) {
         var reading = reading(organizationId, documentId);
         var read = reading.get("read");

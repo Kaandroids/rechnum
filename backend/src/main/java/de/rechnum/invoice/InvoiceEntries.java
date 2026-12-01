@@ -78,6 +78,7 @@ class InvoiceEntries {
                 typed.put(field, text.strip());
             }
         });
+        judge.requireRates(typed);
         if (!typed.keySet().containsAll(REQUIRED)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "An invoice needs its number, its date and its sender's name");
