@@ -202,6 +202,7 @@ describe('TaxIdSettings', () => {
     expect(small.getAttribute('aria-describedby')).toBe('small-business-hint small-business-note');
     // Read out by a region that was there before.
     expect(status()).toContain('Counts for invoices whose accounts are assigned afterwards.');
+    expect(status()).toContain('under “⋯ › Assign the accounts again”');
     // Taken back, nothing is left to save or to say.
     small.click();
     await settle(fixture);

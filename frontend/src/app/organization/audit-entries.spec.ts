@@ -60,6 +60,15 @@ describe('audit entries', () => {
         ),
       ),
     ).toBe('updated the invoice an invoice without a number after reading it again.');
+    // A person asked for its accounts again (#538).
+    expect(
+      read(
+        bookkeepingSentence(
+          entry('invoice.accounts_assigned_again', { about: { invoiceId: 'i', number: 'RE-1' } }),
+          'en-US',
+        ),
+      ),
+    ).toBe('had the accounts of RE-1 assigned again.');
   });
 
   // The invoice's number is the position's: the subject is where the sentence puts the invoice.
