@@ -115,7 +115,7 @@ sequenceDiagram
     Analysis-->>Invoice: the invoice as judged
     Invoice->>DB: status, judgement, values and their hash rewritten,<br/>audit entry invoice.values_changed (author, fields, reason,<br/>hash of the own words, invoice before and after, no values)
     Invoice->>Analysis: the invoice changed (InvoiceChanged)
-    Analysis->>DB: account assignment (ADR 0056): an invoice with a stopping doubt no one confirmed stops a run under way,<br/>one without gets a new run when its kind, positions,<br/>counterparty, tax case or where its sender is are others<br/>than its last run's, stopping one under way
+    Analysis->>DB: account assignment (ADR 0056): an invoice with a stopping doubt no one confirmed stops a run under way,<br/>one without gets a new run when its kind, positions,<br/>counterparty, tax case, where its sender is, the chart in use,<br/>the lines of business or being a small business are others<br/>than its last run's, stopping one under way
     Invoice-->>Person: 200 with the invoice as it now is
 ```
 
@@ -124,7 +124,7 @@ sequenceDiagram
 - An empty text says the value is not on the document. A corrected value counts as certain; what the normalisation and the date checks find still applies, so a VAT id with a wrong check digit stays doubtful whoever typed it, as information. A value emptied as not on the document is missing again if the law requires it.
 - A correction is judged by the thresholds its run was judged by, not by ones the organization set later in its settings (#386); an invoice entered by hand, which no run judged, by the organization's thresholds as they are.
 - A person's change wins: every later run of the document applies the corrections to its own reading before it records the invoice (see [Analysis](analysis.md)).
-- A change of the kind of invoice, a position, the counterparty, the tax case or where its sender is (which sets a reverse charge's booking key), or one that clears the reading's last stopping doubt no one confirmed, starts the account assignment of the invoice; a change that brings a stopping doubt no one confirmed stops a run under way (see [Account assignment](account-assignment.md)).
+- A change of the kind of invoice, a position, the counterparty, the tax case or where its sender is (which sets a reverse charge's booking key), or any change once the chart in use, the lines of business or being a small business changed since its last assignment (#538), or one that clears the reading's last stopping doubt no one confirmed, starts the account assignment of the invoice; a change that brings a stopping doubt no one confirmed stops a run under way (see [Account assignment](account-assignment.md)).
 - The history goes with the invoice and so with its document (GDPR Art. 17); the audit entry keeps hashes only (ADR 0042). The reason is optional until an organization can require it (#386).
 
 ## Continuing despite doubts
