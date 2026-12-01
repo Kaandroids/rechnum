@@ -37,6 +37,7 @@ class AnalysisRuns {
     private final ApplicationEventPublisher events;
     private final RateLimiter rateLimiter;
     private final Invoices invoices;
+    private final InvoiceTaking taking;
     private final JsonMapper json;
 
     AnalysisRuns(
@@ -46,8 +47,10 @@ class AnalysisRuns {
             ApplicationEventPublisher events,
             RateLimiter rateLimiter,
             Invoices invoices,
+            InvoiceTaking taking,
             JsonMapper json) {
         this.json = json;
+        this.taking = taking;
         this.rateLimiter = rateLimiter;
         this.invoices = invoices;
         this.jdbc = jdbc;
@@ -121,6 +124,37 @@ class AnalysisRuns {
     }
 
     /**
+     * Assigns an invoice's accounts again because a person asks (#538), as after a changed setting: whatever its
+     * inputs, the accounts a person chose stay. Counted as a run started again, with an audit entry (ADR 0016).
+     *
+     * @throws AnalysisStateException if the document is in the trash or has no invoice, the invoice is checked or its
+     *     reading has a doubt no one settled
+     */
+    @Transactional
+    void assignAgain(UUID userId, UUID documentId) {
+        // Held until the commit, as a retry holds it: a discard at the same moment waits, then cancels the run.
+        var document = documents.hold(documentId).orElseThrow(AnalysisNotFoundException::new);
+        if (document.inTrash()) {
+            throw new AnalysisStateException("The document is in the trash");
+        }
+        var organizationId = member.organizationId();
+        var invoice = invoices.standing(organizationId, documentId)
+                .orElseThrow(() -> new AnalysisStateException("The document has no invoice"));
+        if (invoice.checked() || invoice.status() != InvoiceStatus.ANALYSED) {
+            throw new AnalysisStateException("The invoice is checked, or its reading has a doubt");
+        }
+        var run = assign(organizationId, documentId, true, true);
+        events.publishEvent(new AuditEvent(
+                organizationId,
+                userId,
+                member.role(),
+                "invoice.accounts_assigned_again",
+                new AuditEvent.Target("invoice", invoice.id()),
+                null,
+                Map.of("run", run)));
+    }
+
+    /**
      * Brings the invoice's account assignment in line with the invoice as it now stands (ADR 0053, 0056). It runs for
      * an invoice not checked, whose reading has no doubt, with the chart the organization uses; a run for another
      * invoice than this one is cancelled, as its answers would be for what no longer stands, and one is queued for the
@@ -129,6 +163,14 @@ class AnalysisRuns {
      * @param again whether the run is counted as one started again
      */
     private void assign(UUID organizationId, UUID documentId, boolean again) {
+        assign(organizationId, documentId, again, false);
+    }
+
+    /**
+     * @param asked whether a person asked for it, which queues a run whatever its inputs
+     * @return the run queued; null if none
+     */
+    private @Nullable UUID assign(UUID organizationId, UUID documentId, boolean again, boolean asked) {
         var invoice = invoices.standing(organizationId, documentId).orElse(null);
         var last = lastRun(documentId, Kind.ACCOUNTS);
         var active = last != null && ("QUEUED".equals(last.status()) || "RUNNING".equals(last.status()));
@@ -138,22 +180,25 @@ class AnalysisRuns {
             if (active) {
                 stop(last.id(), "Cancelled: the invoice is checked, or its reading has a doubt");
             }
-            return;
+            return null;
         }
-        var inputs = InvoiceTaking.hash(InvoiceTaking.inputs(invoice), json);
-        if (last != null && !"CANCELLED".equals(last.status()) && inputs.equals(last.inputsHash())) {
-            // The same kind, positions, counterparty, tax case, place of the sender and rate: a corrected date leaves
-            // the
-            // accounts as they are.
-            return;
+        var inputs = taking.hash(organizationId, invoice, json);
+        if (!asked && last != null && !"CANCELLED".equals(last.status()) && inputs.equals(last.inputsHash())) {
+            // The same kind, positions, counterparty, tax case, place of the sender, rate and settings: a corrected
+            // date leaves the accounts as they are.
+            return null;
         }
         if (again) {
             rateLimiter.consume(AnalysisRateLimits.RUNS_AGAIN_PER_ORGANIZATION, organizationId.toString());
         }
         if (active) {
-            stop(last.id(), "Cancelled: a person changed what the accounts depend on");
+            stop(
+                    last.id(),
+                    asked
+                            ? "Cancelled: a person asked for the accounts again"
+                            : "Cancelled: a person changed what the accounts depend on");
         }
-        queue(organizationId, documentId, Kind.ACCOUNTS, inputs);
+        return queue(organizationId, documentId, Kind.ACCOUNTS, inputs);
     }
 
     private void stop(UUID run, String why) {

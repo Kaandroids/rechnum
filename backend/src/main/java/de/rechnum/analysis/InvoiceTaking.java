@@ -127,10 +127,32 @@ class InvoiceTaking implements AnalysisStep {
     }
 
     /**
-     * The hash a run is queued with: an invoice whose inputs hash the same as its last assignment's needs no new one.
-     * Its positions' parts are in their fields' order, so the same inputs are always the same text.
+     * The hash a run is queued with, of the invoice's inputs and the organization's settings the assignment reads: the
+     * chart in use, the lines of business and whether it is a small business (#538). A changed setting is not a reason
+     * of its own to assign an invoice again; it counts when the invoice changes or a person asks.
      */
-    static String hash(Inputs inputs, JsonMapper json) {
+    String hash(UUID organizationId, Invoices.Standing invoice, JsonMapper json) {
+        return hash(
+                new Settled(
+                        inputs(invoice),
+                        charts.inUse(organizationId),
+                        linesOfBusiness.read(organizationId),
+                        taxIds.read(organizationId).smallBusiness()),
+                json);
+    }
+
+    /** An invoice's inputs with the settings its accounts depend on, as they are hashed together. */
+    record Settled(
+            Inputs inputs,
+            ChartSettings.OrganizationChart chart,
+            LinesOfBusinessSettings.LinesOfBusiness linesOfBusiness,
+            boolean smallBusiness) {}
+
+    /**
+     * The hash of what a run is queued with: an invoice whose inputs hash the same as its last assignment's needs no
+     * new one. Its positions' parts are in their fields' order, so the same inputs are always the same text.
+     */
+    static String hash(Object inputs, JsonMapper json) {
         try {
             return HexFormat.of()
                     .formatHex(MessageDigest.getInstance("SHA-256")

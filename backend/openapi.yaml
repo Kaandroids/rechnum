@@ -1007,6 +1007,41 @@ paths:
       summary: "Read one document, in whichever view it is"
       tags:
       - documents
+  /api/organizations/current/documents/{documentId}/analysis/assign-accounts:
+    post:
+      operationId: assignAccounts
+      parameters:
+      - in: path
+        name: documentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: The assignment is queued; the accounts a person chose stay
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: No such document in this organization
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: "The document is in the trash or has no invoice, or the invoice\
+            \ is checked or its reading has a doubt no one settled"
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Too many analyses started again; see Retry-After
+      summary: Assign the accounts of a document's invoice again
+      tags:
+      - analysis
   /api/organizations/current/documents/{documentId}/analysis/retry:
     post:
       operationId: retryAnalysis
