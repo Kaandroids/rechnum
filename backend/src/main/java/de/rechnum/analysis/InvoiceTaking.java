@@ -132,11 +132,22 @@ class InvoiceTaking implements AnalysisStep {
      * of its own to assign an invoice again; it counts when the invoice changes or a person asks.
      */
     String hash(UUID organizationId, Invoices.Standing invoice, JsonMapper json) {
+        var chart = charts.inUse(organizationId);
+        var lines = linesOfBusiness.read(organizationId);
+        // What the proposals depend on, not how it is named or ordered: the copy by its id, the lines as a set and
+        // the main one.
+        var named = lines.lines().stream()
+                .map(line -> line.code() == null
+                        ? "\"" + line.own() + "\""
+                        : line.code().name())
+                .toList();
         return hash(
                 new Settled(
                         inputs(invoice),
-                        charts.inUse(organizationId),
-                        linesOfBusiness.read(organizationId),
+                        chart.chart() == null ? null : chart.chart().name(),
+                        chart.copy() == null ? null : chart.copy().id(),
+                        named.stream().sorted().toList(),
+                        lines.main() == null ? null : named.get(lines.main()),
                         taxIds.read(organizationId).smallBusiness()),
                 json);
     }
@@ -144,8 +155,10 @@ class InvoiceTaking implements AnalysisStep {
     /** An invoice's inputs with the settings its accounts depend on, as they are hashed together. */
     record Settled(
             Inputs inputs,
-            ChartSettings.OrganizationChart chart,
-            LinesOfBusinessSettings.LinesOfBusiness linesOfBusiness,
+            @Nullable String chart,
+            @Nullable UUID copy,
+            List<String> linesOfBusiness,
+            @Nullable String mainLine,
             boolean smallBusiness) {}
 
     /**

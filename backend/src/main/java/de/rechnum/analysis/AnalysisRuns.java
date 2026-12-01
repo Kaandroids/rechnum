@@ -10,6 +10,7 @@ import de.rechnum.document.Documents;
 import de.rechnum.invoice.InvoiceChanged;
 import de.rechnum.invoice.InvoiceStatus;
 import de.rechnum.invoice.Invoices;
+import de.rechnum.invoice.PositionAccounts;
 import de.rechnum.organization.CurrentMember;
 import de.rechnum.ratelimit.RateLimiter;
 import java.util.Map;
@@ -37,6 +38,7 @@ class AnalysisRuns {
     private final ApplicationEventPublisher events;
     private final RateLimiter rateLimiter;
     private final Invoices invoices;
+    private final PositionAccounts positionAccounts;
     private final InvoiceTaking taking;
     private final JsonMapper json;
 
@@ -47,9 +49,11 @@ class AnalysisRuns {
             ApplicationEventPublisher events,
             RateLimiter rateLimiter,
             Invoices invoices,
+            PositionAccounts positionAccounts,
             InvoiceTaking taking,
             JsonMapper json) {
         this.json = json;
+        this.positionAccounts = positionAccounts;
         this.taking = taking;
         this.rateLimiter = rateLimiter;
         this.invoices = invoices;
@@ -138,12 +142,14 @@ class AnalysisRuns {
             throw new AnalysisStateException("The document is in the trash");
         }
         var organizationId = member.organizationId();
-        var invoice = invoices.standing(organizationId, documentId)
-                .orElseThrow(() -> new AnalysisStateException("The document has no invoice"));
-        if (invoice.checked() || invoice.status() != InvoiceStatus.ANALYSED) {
-            throw new AnalysisStateException("The invoice is checked, or its reading has a doubt");
-        }
+        // The invoice too, as a person's correction or check holds it: one at the same moment waits, and either sees
+        // the other's run or doubt.
+        positionAccounts.hold(organizationId, documentId);
         var run = assign(organizationId, documentId, true, true);
+        if (run == null) {
+            throw new AnalysisStateException("The invoice is checked, has no reading without a doubt, or is gone");
+        }
+        var invoice = invoices.standing(organizationId, documentId).orElseThrow();
         events.publishEvent(new AuditEvent(
                 organizationId,
                 userId,
@@ -183,6 +189,10 @@ class AnalysisRuns {
             return null;
         }
         var inputs = taking.hash(organizationId, invoice, json);
+        if (asked && active && inputs.equals(last.inputsHash())) {
+            // Asked twice: the run under way is for the same, and its model calls are paid for already.
+            return last.id();
+        }
         if (!asked && last != null && !"CANCELLED".equals(last.status()) && inputs.equals(last.inputsHash())) {
             // The same kind, positions, counterparty, tax case, place of the sender, rate and settings: a corrected
             // date leaves the accounts as they are.
