@@ -138,225 +138,242 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
         @if (failure(); as failure) {
           <ui-alert>{{ failure }}</ui-alert>
         }
-        <ui-form-field
-          label="Description"
-          i18n-label
-          [required]="true"
-          [error]="descriptionError()"
+        <!-- Each part a card, as in the invoice's edit dialogs. -->
+        <div
+          role="group"
+          aria-labelledby="card-line"
+          class="flex flex-col gap-3 rounded-lg border border-line p-3"
         >
-          <input
-            uiInput
-            aria-required="true"
-            data-part="description"
-            data-initial-focus
-            maxlength="500"
-            [value]="texts().description"
-            (input)="type('description', $any($event.target).value)"
-          />
-        </ui-form-field>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ui-form-field label="Quantity" i18n-label [required]="adding" [error]="quantityError()">
-            <input
-              uiInput
-              [attr.aria-required]="adding || null"
-              data-part="quantity"
-              inputmode="decimal"
-              maxlength="500"
-              [value]="texts().quantity"
-              (input)="type('quantity', $any($event.target).value)"
-            />
-          </ui-form-field>
-          <ui-form-field label="Unit" i18n-label hint="Choose, or type as printed" i18n-hint>
-            <!-- Typed as printed, as any value a person corrects; the common ones offered. -->
-            <input
-              uiInput
-              data-part="unit"
-              list="position-units"
-              maxlength="500"
-              [value]="texts().unit"
-              (input)="type('unit', $any($event.target).value)"
-            />
-            <datalist id="position-units">
-              @for (unit of units; track unit) {
-                <option [value]="unit"></option>
-              }
-            </datalist>
-          </ui-form-field>
+          <h4 id="card-line" class="flex min-h-7 items-center text-sm font-extrabold" i18n>Line</h4>
           <ui-form-field
-            [label]="priceLabel"
-            [heard]="inCurrency"
-            [required]="adding"
-            [error]="unitPriceError()"
+            label="Description"
+            i18n-label
+            [required]="true"
+            [error]="descriptionError()"
           >
-            <!-- A number in the invoice's currency, shown beside it (#527). -->
-            <ui-amount [unit]="currencySign">
-              <input
-                uiInput
-                uiAmount
-                [attr.aria-required]="adding || null"
-                data-part="unitPrice"
-                [value]="texts().unitPrice"
-                (input)="type('unitPrice', $any($event.target).value)"
-              />
-            </ui-amount>
-          </ui-form-field>
-          <ui-form-field label="VAT rate" i18n-label [error]="rateError()">
-            <app-rate-input
-              field="position-rate"
-              [value]="texts().rate"
-              [none]="noRate"
-              (changed)="type('rate', $event)"
+            <input
+              uiInput
+              aria-required="true"
+              data-part="description"
+              data-initial-focus
+              maxlength="500"
+              [value]="texts().description"
+              (input)="type('description', $any($event.target).value)"
             />
           </ui-form-field>
-          <!-- A percent of the line, or an amount off it, as the analysis takes a printed one. The
-               kind beside the number, at the height of its input (below the label's line). -->
-          <div class="flex items-start gap-2">
-            <ui-form-field class="flex-1" label="Discount" i18n-label [error]="discountError()">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ui-form-field
+              label="Quantity"
+              i18n-label
+              [required]="adding"
+              [error]="quantityError()"
+            >
               <input
                 uiInput
-                data-part="discount"
+                [attr.aria-required]="adding || null"
+                data-part="quantity"
                 inputmode="decimal"
                 maxlength="500"
-                [value]="texts().discount"
-                (input)="type('discount', $any($event.target).value)"
+                [value]="texts().quantity"
+                (input)="type('quantity', $any($event.target).value)"
               />
             </ui-form-field>
-            <select
-              uiSelect
-              class="mt-7 w-24!"
-              data-part="discountKind"
-              aria-label="Discount as"
-              i18n-aria-label
-              (change)="discountKind.set($any($event.target).value)"
-            >
-              <option value="%" [selected]="discountKind() === '%'">%</option>
-              <option value="amount" [selected]="discountKind() === 'amount'">
-                {{ currencySign }}
-              </option>
-            </select>
-          </div>
-        </div>
-        <p class="flex items-baseline justify-between gap-3 rounded-md bg-ground px-3.5 py-2.5">
-          <span class="text-sm text-muted">{{ amountLabel }}</span>
-          <!-- Not live: read out at each keystroke, it would drown what is typed. -->
-          <strong class="tabular-nums">{{ amount() ?? '–' }}</strong>
-        </p>
-        @if (data.account) {
-          <!-- The analysis's proposals first, then any account of the chart in use (design canvas
-               version 191, "Position bearbeiten"). Native radios: arrows move among them. -->
-          <fieldset class="flex min-w-0 flex-col gap-2">
-            <legend class="mb-1.5 text-sm font-bold" i18n>Account</legend>
-            @if (proposals().length > 0) {
-              <p
-                id="proposals-label"
-                class="font-mono text-xs tracking-wider text-muted uppercase"
-                i18n
-              >
-                Proposals
-              </p>
-              <div
-                role="radiogroup"
-                aria-labelledby="proposals-label"
-                class="flex flex-col gap-1.5"
-              >
-                @for (candidate of proposals(); track candidate.number) {
-                  <label
-                    class="flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-accent"
-                    [class.border-ink]="account() === candidate.number"
-                    [class.border-subtle]="account() !== candidate.number"
-                  >
-                    <input
-                      type="radio"
-                      name="proposed-account"
-                      class="accent-ink"
-                      [value]="candidate.number"
-                      [checked]="account() === candidate.number"
-                      (change)="choose(candidate.number)"
-                    />
-                    <span class="font-mono font-medium">{{ candidate.number }}</span>
-                    <!-- The note under the name, so a narrow row leaves the name its width. -->
-                    <span class="flex min-w-0 flex-1 flex-col">
-                      <span class="text-sm font-semibold wrap-anywhere">{{
-                        candidate.name ?? ''
-                      }}</span>
-                      @if (candidate.earlier) {
-                        <span class="text-xs font-semibold text-muted">{{
-                          data.account.earlierNote
-                        }}</span>
-                      }
-                    </span>
-                    @if (candidate.similarity !== null) {
-                      <span class="font-mono text-xs text-muted tabular-nums">
-                        <span class="sr-only" i18n>similarity</span> {{ candidate.similarity }} %
-                      </span>
-                    }
-                  </label>
+            <ui-form-field label="Unit" i18n-label hint="Choose, or type as printed" i18n-hint>
+              <!-- Typed as printed, as any value a person corrects; the common ones offered. -->
+              <input
+                uiInput
+                data-part="unit"
+                list="position-units"
+                maxlength="500"
+                [value]="texts().unit"
+                (input)="type('unit', $any($event.target).value)"
+              />
+              <datalist id="position-units">
+                @for (unit of units; track unit) {
+                  <option [value]="unit"></option>
                 }
-              </div>
-            }
-            @if (data.account.chart()) {
-              <ui-form-field label="Another account" i18n-label>
+              </datalist>
+            </ui-form-field>
+            <ui-form-field
+              [label]="priceLabel"
+              [heard]="inCurrency"
+              [required]="adding"
+              [error]="unitPriceError()"
+            >
+              <!-- A number in the invoice's currency, shown beside it (#527). -->
+              <ui-amount [unit]="currencySign">
                 <input
                   uiInput
-                  data-part="search"
-                  maxlength="100"
-                  placeholder="Number or name, such as 4930 or Büro"
-                  i18n-placeholder
-                  [value]="query()"
-                  (input)="query.set($any($event.target).value)"
+                  uiAmount
+                  [attr.aria-required]="adding || null"
+                  data-part="unitPrice"
+                  [value]="texts().unitPrice"
+                  (input)="type('unitPrice', $any($event.target).value)"
+                />
+              </ui-amount>
+            </ui-form-field>
+            <ui-form-field label="VAT rate" i18n-label [error]="rateError()">
+              <app-rate-input
+                field="position-rate"
+                [value]="texts().rate"
+                [none]="noRate"
+                (changed)="type('rate', $event)"
+              />
+            </ui-form-field>
+            <!-- A percent of the line, or an amount off it, as the analysis takes a printed one. The
+               kind beside the number, at the height of its input (below the label's line). -->
+            <div class="flex items-start gap-2">
+              <ui-form-field class="flex-1" label="Discount" i18n-label [error]="discountError()">
+                <input
+                  uiInput
+                  data-part="discount"
+                  inputmode="decimal"
+                  maxlength="500"
+                  [value]="texts().discount"
+                  (input)="type('discount', $any($event.target).value)"
                 />
               </ui-form-field>
-              <!-- Always there, its words changing: so what a search finds is read out. -->
-              <p class="text-sm text-muted" aria-live="polite">{{ searchNote() }}</p>
-              @if (query().trim()) {
-                @if (found().length > 0) {
-                  <div
-                    role="radiogroup"
-                    aria-label="Accounts of your chart"
-                    i18n-aria-label
-                    class="flex flex-col gap-1.5"
-                  >
-                    @for (each of found(); track each.number) {
-                      <label
-                        class="flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-accent"
-                        [class.border-ink]="account() === each.number"
-                        [class.border-subtle]="account() !== each.number"
-                      >
-                        <input
-                          type="radio"
-                          name="chart-account"
-                          class="accent-ink"
-                          [value]="each.number"
-                          [checked]="account() === each.number"
-                          (change)="choose(each.number)"
-                        />
-                        <span class="font-mono font-medium">{{ each.number }}</span>
-                        <span class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere">{{
-                          each.name
+              <select
+                uiSelect
+                class="mt-7 w-24!"
+                data-part="discountKind"
+                aria-label="Discount as"
+                i18n-aria-label
+                (change)="discountKind.set($any($event.target).value)"
+              >
+                <option value="%" [selected]="discountKind() === '%'">%</option>
+                <option value="amount" [selected]="discountKind() === 'amount'">
+                  {{ currencySign }}
+                </option>
+              </select>
+            </div>
+          </div>
+          <p class="flex items-baseline justify-between gap-3 rounded-md bg-ground px-3.5 py-2.5">
+            <span class="text-sm text-muted">{{ amountLabel }}</span>
+            <!-- Not live: read out at each keystroke, it would drown what is typed. -->
+            <strong class="tabular-nums">{{ amount() ?? '–' }}</strong>
+          </p>
+        </div>
+        @if (data.account) {
+          <div class="flex flex-col gap-3 rounded-lg border border-line p-3">
+            <!-- The analysis's proposals first, then any account of the chart in use (design canvas
+               version 191, "Position bearbeiten"). Native radios: arrows move among them. -->
+            <fieldset class="flex min-w-0 flex-col gap-2">
+              <legend class="mb-1.5 flex min-h-7 items-center text-sm font-extrabold" i18n>
+                Account
+              </legend>
+              @if (proposals().length > 0) {
+                <p
+                  id="proposals-label"
+                  class="font-mono text-xs tracking-wider text-muted uppercase"
+                  i18n
+                >
+                  Proposals
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="proposals-label"
+                  class="flex flex-col gap-1.5"
+                >
+                  @for (candidate of proposals(); track candidate.number) {
+                    <label
+                      class="flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                      [class.border-ink]="account() === candidate.number"
+                      [class.border-subtle]="account() !== candidate.number"
+                    >
+                      <input
+                        type="radio"
+                        name="proposed-account"
+                        class="accent-ink"
+                        [value]="candidate.number"
+                        [checked]="account() === candidate.number"
+                        (change)="choose(candidate.number)"
+                      />
+                      <span class="font-mono font-medium">{{ candidate.number }}</span>
+                      <!-- The note under the name, so a narrow row leaves the name its width. -->
+                      <span class="flex min-w-0 flex-1 flex-col">
+                        <span class="text-sm font-semibold wrap-anywhere">{{
+                          candidate.name ?? ''
                         }}</span>
-                      </label>
-                    }
-                  </div>
+                        @if (candidate.earlier) {
+                          <span class="text-xs font-semibold text-muted">{{
+                            data.account.earlierNote
+                          }}</span>
+                        }
+                      </span>
+                      @if (candidate.similarity !== null) {
+                        <span class="font-mono text-xs text-muted tabular-nums">
+                          <span class="sr-only" i18n>similarity</span> {{ candidate.similarity }} %
+                        </span>
+                      }
+                    </label>
+                  }
+                </div>
+              }
+              @if (data.account.chart()) {
+                <ui-form-field label="Another account" i18n-label>
+                  <input
+                    uiInput
+                    data-part="search"
+                    maxlength="100"
+                    placeholder="Number or name, such as 4930 or Büro"
+                    i18n-placeholder
+                    [value]="query()"
+                    (input)="query.set($any($event.target).value)"
+                  />
+                </ui-form-field>
+                <!-- Always there, its words changing: so what a search finds is read out. -->
+                <p class="text-sm text-muted" aria-live="polite">{{ searchNote() }}</p>
+                @if (query().trim()) {
+                  @if (found().length > 0) {
+                    <div
+                      role="radiogroup"
+                      aria-label="Accounts of your chart"
+                      i18n-aria-label
+                      class="flex flex-col gap-1.5"
+                    >
+                      @for (each of found(); track each.number) {
+                        <label
+                          class="flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                          [class.border-ink]="account() === each.number"
+                          [class.border-subtle]="account() !== each.number"
+                        >
+                          <input
+                            type="radio"
+                            name="chart-account"
+                            class="accent-ink"
+                            [value]="each.number"
+                            [checked]="account() === each.number"
+                            (change)="choose(each.number)"
+                          />
+                          <span class="font-mono font-medium">{{ each.number }}</span>
+                          <span class="min-w-0 flex-1 text-sm font-semibold wrap-anywhere">{{
+                            each.name
+                          }}</span>
+                        </label>
+                      }
+                    </div>
+                  }
                 }
               }
-            }
-            <p class="text-sm text-muted" aria-live="polite">{{ accountHint() }}</p>
-          </fieldset>
-          <ui-form-field label="Booking key" i18n-label [hint]="keyHint()">
-            <select
-              uiSelect
-              data-part="key"
-              [disabled]="automatic() || !account()"
-              (change)="key.set($any($event.target).value)"
-            >
-              <option value="" [selected]="key() === ''" i18n>No key</option>
-              @for (option of keys; track option.key) {
-                <option [value]="option.key" [selected]="key() === option.key">
-                  {{ option.label }}
-                </option>
-              }
-            </select>
-          </ui-form-field>
+              <p class="text-sm text-muted" aria-live="polite">{{ accountHint() }}</p>
+            </fieldset>
+            <ui-form-field label="Booking key" i18n-label [hint]="keyHint()">
+              <select
+                uiSelect
+                data-part="key"
+                [disabled]="automatic() || !account()"
+                (change)="key.set($any($event.target).value)"
+              >
+                <option value="" [selected]="key() === ''" i18n>No key</option>
+                @for (option of keys; track option.key) {
+                  <option [value]="option.key" [selected]="key() === option.key">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </ui-form-field>
+          </div>
         }
       </div>
       <div class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line px-6 py-3.5">

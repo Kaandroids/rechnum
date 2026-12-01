@@ -3264,7 +3264,7 @@ describe('InvoiceWindow', () => {
       await settle();
       expect(delivery.value).toBe('12.11.2026');
 
-      button('Open the calendar: Service period: end').click();
+      button('Open the calendar: Service period end').click();
       await settle();
       const day = (label: string) =>
         [...document.querySelectorAll<HTMLButtonElement>('ui-popover [data-day]')].find((each) =>
@@ -3586,6 +3586,138 @@ describe('InvoiceWindow', () => {
       ).toEqual(['1', '2', '3', '4']);
     });
 
+    // Each part a card named by its heading, fields that belong together side by side; a label of
+    // its own where the card says the rest (design canvas "Kennung und Zahlung gruppiert").
+    it('groups the identity into cards', async () => {
+      await editor();
+      button('Edit Identity').click();
+      await settle();
+      const cards = [...editDialog()!.querySelectorAll('[role="group"][aria-labelledby]')];
+      const card = (title: string) =>
+        cards.find((each) => text(each.querySelector('h4')!) === title)!;
+
+      expect(cards.map((each) => text(each.querySelector('h4')!))).toEqual([
+        'Invoice',
+        'Supply',
+        'References',
+      ]);
+      expect(card('Invoice').contains(field('identity.invoiceDate'))).toBe(true);
+      // A field with a number leaves its label room for it, in a narrow column too.
+      expect(field('identity.invoiceNumber').closest('.relative')!.className).toContain(
+        '[&>ui-form-field>div:first-child]:pr-8',
+      );
+      // Start and end of the service period on one line, named short.
+      const start = field('identity.servicePeriodStart');
+      expect(card('Supply').contains(start)).toBe(true);
+      // Side by side once the form is wide enough, not the screen: it shares the window with the pages.
+      expect(start.closest('.grid')!.className).toContain('@md:grid-cols-2');
+      expect(editDialog()!.querySelector('form')!.className).toContain('@container');
+      expect(text(editDialog()!.querySelector(`label[for="${start.id}"]`)!)).toBe(
+        'Service period start',
+      );
+      expect(card('References').contains(field('identity.customerNumber'))).toBe(true);
+      // Its numbers run as the form shows the fields, top to bottom.
+      const numbers = [
+        ...editDialog()!.querySelectorAll('button[aria-pressed][aria-label^="Number"]'),
+      ].map((each) => Number(each.textContent!.trim()));
+      expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+    });
+
+    // The sender and the recipient alike: the name and address, the postcode narrow beside the city,
+    // then the tax ids.
+    it('groups the sender and the recipient into cards', async () => {
+      await editor();
+      for (const [group, ids] of [
+        ['Sender', ['sender.vatId', 'sender.taxNumber']],
+        ['Recipient', ['recipient.vatId']],
+      ] as const) {
+        button(`Edit ${group}`).click();
+        await settle();
+        const cards = [...editDialog()!.querySelectorAll('[role="group"][aria-labelledby]')];
+        const who = group.toLowerCase();
+
+        expect(cards.map((each) => text(each.querySelector('h4')!))).toEqual([
+          'Address',
+          'Tax details',
+        ]);
+        expect(cards[0].contains(field(`${who}.name`))).toBe(true);
+        expect(field(`${who}.postcode`).closest('.grid')!.className).toContain(
+          '@md:grid-cols-[8rem_minmax(0,1fr)]',
+        );
+        expect(
+          field(`${who}.postcode`)
+            .closest('.grid')!
+            .contains(field(`${who}.city`)),
+        ).toBe(true);
+        for (const id of ids) {
+          expect(cards[1].contains(field(id))).toBe(true);
+        }
+        button('Cancel').click();
+        await settle();
+      }
+    });
+
+    // A cash discount of "2 %" stands as 2, its unit beside it and said with its label; unchanged it
+    // is no change, a new one is sent as the number typed.
+    it('takes days and percents of the payment as numbers with their unit', async () => {
+      const opened = await open(SUMMARY, ACCOUNTANT);
+      const invoice = amounts();
+      await loaded(opened.http, {
+        ...invoice,
+        values: [
+          ...invoice.values,
+          // One it could not read: as printed, in a field of its own.
+          value('payment.dueDays', 'binnen einer Woche', { value: null }),
+          // As the analysis is told to give days back: "10 Tagen", read as 10.
+          value('payment.discountDays', '10 Tagen', { value: '10' }),
+        ],
+      });
+      button('Edit Payment').click();
+      await settle();
+      const rate = field('payment.discountRate');
+
+      expect(rate.value).toBe('2');
+      expect(text(rate.parentElement!.querySelector('span')!)).toBe('%');
+      expect(editDialog()!.querySelector(`label[for="${rate.id}"]`)!.textContent).toBe(
+        'Rate, Cash discount, in percent',
+      );
+      expect(field('payment.discountDays').value).toBe('10');
+      expect(text(field('payment.discountDays').parentElement!.querySelector('span')!)).toBe(
+        'days',
+      );
+      expect(field('payment.dueDays').value).toBe('binnen einer Woche');
+      expect(field('payment.dueDays').hasAttribute('uiamount')).toBe(false);
+      // A short label says its card to a screen reader; one that names the unit is not said twice.
+      const said = (name: string) =>
+        editDialog()!.querySelector(`label[for="${field(name).id}"]`)!.textContent;
+      expect(said('payment.discountDate')).toBe('Until, Cash discount');
+      expect(said('payment.discountDays')).toBe('In days, Cash discount');
+      // The reason in a card of its own, as the values above it.
+      expect(
+        editDialog()!.querySelector('form select:not([data-field])')!.closest('.rounded-lg.border'),
+      ).not.toBeNull();
+      // What is none is said at the field before anything is sent.
+      typeInto('payment.discountDays', '10,5');
+      typeInto('payment.discountRate', '3');
+      await settle();
+      button('Save').click();
+      await settle();
+      opened.http.expectNone({ url: VALUES, method: 'PATCH' });
+      expect(text(editDialog()!)).toContain('Please give the days as a whole number, such as 14.');
+      expect(document.activeElement).toBe(field('payment.discountDays'));
+      // Changed, the number is shown beside what the document printed.
+      expect(text(editDialog()!)).toContain('On the document: 2 %');
+
+      typeInto('payment.discountDays', '10');
+      await settle();
+      button('Save').click();
+      await settle();
+      // A percent keeps its sign, as what is computed from it says it.
+      expect(opened.http.expectOne({ url: VALUES, method: 'PATCH' }).request.body.values).toEqual({
+        'payment.discountRate': '3 %',
+      });
+    });
+
     // In the head, in place of a close button: every number off at once, and on again; the values
     // stay marked.
     it('turns every number off and on at once from the head', async () => {
@@ -3693,17 +3825,23 @@ describe('InvoiceWindow', () => {
       // Before every other field.
       expect(dialog.querySelector('[data-field]')).toBe(currency);
       expect(currency.value).toBe('EUR');
-      // Its label a heading like the sections' below it, inside the dialog's title: to a screen
-      // reader too.
-      const heading = dialog.querySelector(`label[for="${currency.id}"]`)!.parentElement!;
-      expect(heading.className).toContain('uppercase');
-      expect([heading.getAttribute('role'), heading.getAttribute('aria-level')]).toEqual([
-        'heading',
-        '4',
+      // Each part a card named by its heading, inside the dialog's title (design canvas "Kennung
+      // und Zahlung gruppiert"); the reason in a card of its own.
+      const cards = [...dialog.querySelectorAll('[role="group"][aria-labelledby]')];
+      expect(cards.map((card) => text(card.querySelector('h4')!))).toEqual([
+        'Currency',
+        'VAT rate 1',
+        'Totals',
       ]);
+      expect(cards[0].contains(currency)).toBe(true);
+      // The numbers run as the form shows the fields: the currency, at the top, is the first.
       expect(
-        [...dialog.querySelectorAll('h4, h5')].map((each) => `${each.tagName} ${text(each)}`),
-      ).toEqual(['H4 VAT rates', 'H5 VAT rate 1', 'H4 Totals']);
+        currency
+          .closest('.relative')!
+          .querySelector('button[aria-label^="Number"]')!
+          .textContent!.trim(),
+      ).toBe('1');
+      expect(cards[2].contains(net)).toBe(true);
       expect(text(dialog)).toContain('Applies to every amount of this invoice.');
       expect(net.value).not.toContain('€');
       expect(sign()).toBe('€');
@@ -3834,7 +3972,7 @@ describe('InvoiceWindow', () => {
       const field = (name: string) =>
         document.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${name}"]`);
 
-      expect(groups().map((group) => text(group.querySelector('h5')!))).toEqual([
+      expect(groups().map((group) => text(group.querySelector('h4')!))).toEqual([
         'VAT rate 1',
         'VAT rate 2',
       ]);

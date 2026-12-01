@@ -283,12 +283,6 @@
         <target>Für unser Unternehmen</target>
       </segment>
     </unit>
-    <unit id="747818745125739696">
-      <segment state="translated">
-        <source>VAT rates</source>
-        <target>Steuersätze</target>
-      </segment>
-    </unit>
     <unit id="1267812371790492080">
       <segment state="translated">
         <source>Marked as checked</source>
@@ -1580,6 +1574,12 @@
         <target>Rechnungen, die rechnum in den Belegen im Eingang erkannt hat. Jede Rechnung bleibt mit ihrem Beleg verbunden.</target>
       </segment>
     </unit>
+    <unit id="2268200619199665465">
+      <segment state="translated">
+        <source>Service period end</source>
+        <target>Leistungsende</target>
+      </segment>
+    </unit>
     <unit id="7484614059925376312">
       <segment state="translated">
         <source>missing</source>
@@ -2226,6 +2226,16 @@
         <target>Als Rechnung übernehmen?</target>
       </segment>
     </unit>
+    <unit id="532672933945703260">
+      <notes>
+        <note category="description">label in its card</note>
+        <note category="meaning">cash discount</note>
+      </notes>
+      <segment state="translated">
+        <source>In days</source>
+        <target>In Tagen</target>
+      </segment>
+    </unit>
     <unit id="2888943395204837945">
       <segment state="translated">
         <source>First <ph id="0" equiv="count" disp="page.invoices.length"/> invoices shown, more can be loaded</source>
@@ -2275,6 +2285,12 @@
       <segment state="translated">
         <source>Status of the invoice: <ph id="0" equiv="status" disp="statusText(after[&apos;status&apos;])"/></source>
         <target>Status der Rechnung: <ph id="0" equiv="status" disp="statusText(after[&apos;status&apos;])"/></target>
+      </segment>
+    </unit>
+    <unit id="3040685844306191107">
+      <segment state="translated">
+        <source>Please give the days as a whole number, such as 14.</source>
+        <target>Bitte geben Sie die Tage als ganze Zahl an, etwa 14.</target>
       </segment>
     </unit>
     <unit id="304360023230847944">
@@ -2497,6 +2513,12 @@
       <segment state="translated">
         <source>automatically</source>
         <target>automatisch</target>
+      </segment>
+    </unit>
+    <unit id="3248358675825952735">
+      <segment state="translated">
+        <source>in days</source>
+        <target>in Tagen</target>
       </segment>
     </unit>
     <unit id="3249513483374643425">
@@ -3141,6 +3163,12 @@
         <target>Bitte beschreiben Sie die Branche.</target>
       </segment>
     </unit>
+    <unit id="3793798093753471172">
+      <segment state="translated">
+        <source>Currency</source>
+        <target>Währung</target>
+      </segment>
+    </unit>
     <unit id="379738606662123481">
       <segment state="translated">
         <source>Without account</source>
@@ -3745,6 +3773,15 @@
         <target>abgeleitet: laut Leistungszeitraum</target>
       </segment>
     </unit>
+    <unit id="449712922219700420">
+      <notes>
+        <note category="description">card of the identity form</note>
+      </notes>
+      <segment state="translated">
+        <source>References</source>
+        <target>Bezüge</target>
+      </segment>
+    </unit>
     <unit id="4497294556049785166">
       <segment state="translated">
         <source>Values marked * are needed. Everything else as it stands on the document.</source>
@@ -3887,6 +3924,15 @@
       <segment state="translated">
         <source>Account</source>
         <target>Konto</target>
+      </segment>
+    </unit>
+    <unit id="4616920900247069927">
+      <notes>
+        <note category="description">card of the sender or recipient form</note>
+      </notes>
+      <segment state="translated">
+        <source>Tax details</source>
+        <target>Steuerangaben</target>
       </segment>
     </unit>
     <unit id="4627138648210714018">
@@ -4084,6 +4130,15 @@
         <target>Die Organisation braucht mindestens einen Inhaber: Ernennen Sie zuerst einen weiteren, bevor der letzte geht.</target>
       </segment>
     </unit>
+    <unit id="4799153980390902924">
+      <notes>
+        <note category="description">card of the payment form</note>
+      </notes>
+      <segment state="translated">
+        <source>Due</source>
+        <target>Fälligkeit</target>
+      </segment>
+    </unit>
     <unit id="4805290666844654613">
       <segment state="translated">
         <source>Delete for good</source>
@@ -4272,6 +4327,12 @@
       <segment state="translated">
         <source>Account of your own</source>
         <target>Eigenes Konto</target>
+      </segment>
+    </unit>
+    <unit id="4913507627719368789">
+      <segment state="translated">
+        <source>Service period start</source>
+        <target>Leistungsbeginn</target>
       </segment>
     </unit>
     <unit id="4929778113156900100">
@@ -4833,6 +4894,16 @@
         <target>Monat</target>
       </segment>
     </unit>
+    <unit id="5410089712982828516">
+      <notes>
+        <note category="description">label in its card</note>
+        <note category="meaning">cash discount</note>
+      </notes>
+      <segment state="translated">
+        <source>Until</source>
+        <target>Bis</target>
+      </segment>
+    </unit>
     <unit id="542783023966474099">
       <segment state="translated">
         <source>No entries found</source>
@@ -4954,6 +5025,12 @@
       <segment state="translated">
         <source>Due or paid</source>
         <target>Fällig / bezahlt</target>
+      </segment>
+    </unit>
+    <unit id="4005367935104792171">
+      <segment state="translated">
+        <source>Please give the percent as a number, such as 2 or 2,5.</source>
+        <target>Bitte geben Sie den Prozentsatz als Zahl an, etwa 2 oder 2,5.</target>
       </segment>
     </unit>
     <unit id="4011814207454279143">
@@ -5297,6 +5374,16 @@
         <target>Regelbesteuert</target>
       </segment>
     </unit>
+    <unit id="6052773084997482979">
+      <notes>
+        <note category="description">label in its card</note>
+        <note category="meaning">cash discount</note>
+      </notes>
+      <segment state="translated">
+        <source>Rate</source>
+        <target>Satz</target>
+      </segment>
+    </unit>
     <unit id="5644928329933618033">
       <segment state="translated">
         <source>VAT amount is correct</source>
@@ -5526,6 +5613,12 @@
         <target>Inhaber und Admins können die Anschriften Ihrer Firma hier eintragen.</target>
       </segment>
     </unit>
+    <unit id="6142216493788520014">
+      <segment state="translated">
+        <source>Payment term</source>
+        <target>Zahlungsziel</target>
+      </segment>
+    </unit>
     <unit id="6149120941302106022">
       <segment state="translated">
         <source>Loading the chart of accounts…</source>
@@ -5746,6 +5839,15 @@
       <segment state="translated">
         <source>The document cannot be shown here, so nothing can be marked on it.</source>
         <target>Der Beleg kann hier nicht angezeigt werden, darum lässt sich darauf nichts markieren.</target>
+      </segment>
+    </unit>
+    <unit id="6304432362546770951">
+      <notes>
+        <note category="description">card of the sender or recipient form</note>
+      </notes>
+      <segment state="translated">
+        <source>Address</source>
+        <target>Anschrift</target>
       </segment>
     </unit>
     <unit id="6306138344256927663">
@@ -5977,6 +6079,12 @@
       <segment state="translated">
         <source>Try again</source>
         <target>Erneut versuchen</target>
+      </segment>
+    </unit>
+    <unit id="6655762539489979041">
+      <segment state="translated">
+        <source>in percent</source>
+        <target>in Prozent</target>
       </segment>
     </unit>
     <unit id="6656323162341580145">
@@ -6477,6 +6585,15 @@
         <target>Rolle von <ph id="0" equiv="name" disp="displayName(member)"/></target>
       </segment>
     </unit>
+    <unit id="7036284206110282007">
+      <notes>
+        <note category="description">unit beside a number of days</note>
+      </notes>
+      <segment state="translated">
+        <source>days</source>
+        <target>Tage</target>
+      </segment>
+    </unit>
     <unit id="7044144391148465737">
       <segment state="translated">
         <source>Must be cleared · <ph id="0" equiv="INTERPOLATION" disp="{{ toCheck().length }}"/></source>
@@ -6543,6 +6660,16 @@
         <target>+ Steuersatz hinzufügen</target>
       </segment>
     </unit>
+    <unit id="7096929161896096314">
+      <notes>
+        <note category="description">whether paid</note>
+        <note category="meaning">payment status</note>
+      </notes>
+      <segment state="translated">
+        <source>open</source>
+        <target>offen</target>
+      </segment>
+    </unit>
     <unit id="7100953725264790651">
       <segment state="translated">
         <source>Search documents</source>
@@ -6565,6 +6692,15 @@
       <segment state="translated">
         <source>The original stays archived unchanged.</source>
         <target>Das Original bleibt unverändert archiviert.</target>
+      </segment>
+    </unit>
+    <unit id="7122386334654620791">
+      <notes>
+        <note category="description">card of the payment form</note>
+      </notes>
+      <segment state="translated">
+        <source>Bank details</source>
+        <target>Bankverbindung</target>
       </segment>
     </unit>
     <unit id="5189454079972224076">
@@ -8304,6 +8440,12 @@
         <target>Organisationen</target>
       </segment>
     </unit>
+    <unit id="8543119714580512727">
+      <segment state="translated">
+        <source>Line</source>
+        <target>Position</target>
+      </segment>
+    </unit>
     <unit id="8543724391294058143">
       <segment state="translated">
         <source>For example DE123456788</source>
@@ -8768,9 +8910,6 @@
       </segment>
     </unit>
     <unit id="9010413891924313175">
-      <notes>
-        <note category="description">paid</note>
-      </notes>
       <segment state="translated">
         <source>open</source>
         <target>öffnen</target>
