@@ -422,7 +422,12 @@ function positionNumber(row: ValueRow): number {
   template: `
     <!-- Not inert while an edit is open: its buttons ask first when something is unsaved, then
          leave the edit and do what was pressed (design canvas "Position bearbeiten"). -->
-    <div #headBar class="flex items-start gap-2 border-b border-subtle py-3.5 pr-3 pl-5">
+    <!-- On a phone the edit covers the screen, the head behind it: inert there, as the pages are. -->
+    <div
+      #headBar
+      class="flex items-start gap-2 border-b border-subtle py-3.5 pr-3 pl-5"
+      [attr.inert]="overlaid() && phone() ? '' : null"
+    >
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <h2
           id="invoice-window-title"
@@ -2272,14 +2277,10 @@ export class InvoiceWindow {
   private readonly marks = viewChild.required<TemplateRef<unknown>>('marks');
   private readonly region = viewChild<ElementRef<HTMLElement>>('region');
   private readonly headBar = viewChild<ElementRef<HTMLElement>>('headBar');
-  /** Whether the position dialog open holds something unsaved, as it tells. */
-  private positionDirty: () => boolean = () => false;
-  /** The number of the position the dialog open changes; null for one added. */
-  private openNumber: number | null = null;
   /** Whether the edit open holds something unsaved: a value typed, a reason, or a position's change. */
   private readonly editDirty = () =>
     this.position() !== null
-      ? this.positionDirty()
+      ? (this.position()!.dirty?.() ?? false)
       : Object.keys(this.draft()).length > 0 ||
         this.reason() !== '' ||
         this.reasonWords().trim() !== '';
@@ -3023,7 +3024,14 @@ export class InvoiceWindow {
   protected readonly editPanel =
     'z-20 flex min-h-0 flex-col overflow-y-auto bg-surface md:absolute md:inset-0 md:border-l md:border-line md:shadow-card max-md:fixed max-md:inset-0';
   /** The position being changed or added, in the dialog in the column's place (#507). */
-  protected readonly position = signal<{ injector: Injector; close: () => void } | null>(null);
+  protected readonly position = signal<{
+    injector: Injector;
+    close: () => void;
+    /** The position's number; null for one added. */
+    number: number | null;
+    /** Whether the dialog holds something unsaved, as it tells once drawn. */
+    dirty?: () => boolean;
+  } | null>(null);
   protected readonly positionDialog = PositionDialog;
   /** A group or a position is edited: the rest of the column, and the window's head, wait. */
   protected readonly editedGroup = computed(
@@ -3046,20 +3054,22 @@ export class InvoiceWindow {
     if (!this.overlaid()) {
       return;
     }
-    if (
-      event instanceof KeyboardEvent &&
-      !['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)
-    ) {
-      return;
-    }
     const pressed = (event.target as HTMLElement | null)?.closest('button');
     if (!pressed) {
+      return;
+    }
+    // Enter and Space press a button by a click, which is caught as any; of the keys, only the arrows
+    // that open the menu are caught here, never another button's.
+    if (
+      event instanceof KeyboardEvent &&
+      !(pressed.id === 'invoice-menu' && ['ArrowDown', 'ArrowUp'].includes(event.key))
+    ) {
       return;
     }
     event.preventDefault();
     event.stopImmediatePropagation();
     if (this.editDirty()) {
-      const position = this.position() ? this.openNumber : null;
+      const position = this.position()?.number ?? null;
       const discard = await this.dialogs.confirm({
         tone: 'warning',
         title: $localize`Unsaved changes`,
@@ -3515,11 +3525,9 @@ export class InvoiceWindow {
     // Where focus goes once it closes: back to what opened it, unless that is gone.
     let focusAfter: string | null = null;
     const opener = this.page.activeElement as HTMLElement | null;
-    this.positionDirty = () => false;
-    this.openNumber = number;
     const data: PositionDialogData = {
       number,
-      watch: (dirty) => (this.positionDirty = dirty),
+      watch: (dirty) => this.position.update((open) => open && { ...open, dirty }),
       standing:
         number === null
           ? { description: '', quantity: '', unit: '', unitPrice: '', discount: '', rate: '' }
@@ -3595,6 +3603,7 @@ export class InvoiceWindow {
       });
     };
     this.position.set({
+      number,
       close,
       injector: Injector.create({
         providers: [

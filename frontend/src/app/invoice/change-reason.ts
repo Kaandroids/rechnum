@@ -23,17 +23,6 @@ const REASONS: ValueChange.ReasonEnum[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
-    @if (reason() === 'OTHER') {
-      <ui-form-field class="basis-full" label="In your own words" i18n-label [error]="error()">
-        <input
-          uiInput
-          data-field="reason-words"
-          maxlength="200"
-          [value]="words()"
-          (input)="words.set($any($event.target).value)"
-        />
-      </ui-form-field>
-    }
     <!-- Wide enough for "Kein Grund gegeben": where the bar has no room, on a line of its own. -->
     <div class="mr-auto min-w-56 flex-1 sm:max-w-72">
       <select
@@ -49,6 +38,25 @@ const REASONS: ValueChange.ReasonEnum[] = [
         }
       </select>
     </div>
+    <!-- After the choice that asks for them, so Tab reaches them next; drawn above it. -->
+    @if (reason() === 'OTHER') {
+      <ui-form-field
+        class="order-first basis-full"
+        label="In your own words"
+        i18n-label
+        [required]="true"
+        [error]="error()"
+      >
+        <input
+          uiInput
+          aria-required="true"
+          data-field="reason-words"
+          maxlength="200"
+          [value]="words()"
+          (input)="words.set($any($event.target).value)"
+        />
+      </ui-form-field>
+    }
   `,
 })
 export class ChangeReason {

@@ -332,13 +332,7 @@ export function statements(entry: AuditLogEntry, locale: string): string[] {
       const said = [
         $localize`Changed: ${changed.map((field) => fieldName(field, locale)).join(', ')}:fields:`,
       ];
-      if (typeof after['reason'] === 'string') {
-        said.push(
-          after['reason'] === 'OTHER'
-            ? $localize`Reason: another reason, in the words kept with the invoice`
-            : $localize`Reason: ${reasonLabel(after['reason'] as ValueChange.ReasonEnum)}:reason:`,
-        );
-      }
+      said.push(...reasonSaid(after));
       if (before['status'] !== after['status'] && typeof after['status'] === 'string') {
         said.push(
           $localize`Status of the invoice: ${statusText(String(before['status']))}:before: → ${statusText(after['status'])}:after:`,
@@ -386,11 +380,24 @@ export function statements(entry: AuditLogEntry, locale: string): string[] {
               ? null
               : $localize`booking key ${text(was['bookingKey'])}:before: → ${text(is['bookingKey'])}:after:`;
           return `${position}: ${[account, key].filter((part) => part).join(', ')}`;
-        });
+        })
+        .concat(entry.action === 'invoice.account_chosen' ? reasonSaid(after) : []);
     }
     default:
       return [];
   }
+}
+
+// The reason a person gave for a change, as the entry keeps it: their own words only as a hash.
+function reasonSaid(after: Record<string, unknown>): string[] {
+  if (typeof after['reason'] !== 'string') {
+    return [];
+  }
+  return [
+    after['reason'] === 'OTHER'
+      ? $localize`Reason: another reason, in the words kept with the invoice`
+      : $localize`Reason: ${reasonLabel(after['reason'] as ValueChange.ReasonEnum)}:reason:`,
+  ];
 }
 
 /**

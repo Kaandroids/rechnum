@@ -266,8 +266,9 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
           <!-- Net, VAT and gross together, whichever the document prints the lines in: what a person
                compares with it. Not live: read out at each keystroke, it would drown what is typed. -->
           @if (totals(); as totals) {
+            <!-- Side by side where there is room, each amount on a line of its own where not. -->
             <dl
-              class="grid grid-cols-3 gap-2 rounded-md bg-ground px-3.5 py-2.5"
+              class="flex flex-wrap justify-between gap-x-4 gap-y-2 rounded-md bg-ground px-3.5 py-2.5"
               data-part="totals"
             >
               <div class="flex flex-col">
@@ -278,7 +279,7 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
                 <dt class="text-xs text-muted" i18n>VAT {{ totals.rate }}</dt>
                 <dd class="font-bold tabular-nums">{{ totals.tax }}</dd>
               </div>
-              <div class="flex flex-col text-right">
+              <div class="flex flex-col">
                 <dt class="text-xs text-muted" i18n>Gross</dt>
                 <dd class="font-extrabold tabular-nums">{{ totals.gross }}</dd>
               </div>
@@ -556,26 +557,22 @@ export class PositionDialog {
     }
     return count === 1 ? $localize`1 account fits.` : $localize`${count}:count: accounts fit.`;
   });
-  protected readonly accountHint = computed(() => {
-    const number = this.account();
-    if (!number) {
-      return $localize`Without a choice, the analysis proposes an account once the position is saved.`;
-    }
-    // The account chosen shows as chosen in its list: nothing to say beside it.
-    return '';
-  });
-  protected readonly keyHint = computed(() => {
-    if (!this.account()) {
-      return $localize`Choose the account first: the key goes with it.`;
-    }
-    if (this.automatic()) {
-      return $localize`The account computes the input tax itself: it takes no key.`;
-    }
-    // As after an automatic account, which had none: the rule set none for this one.
-    return this.key()
-      ? undefined
-      : $localize`No key is set: please choose one, unless the position owes no tax.`;
-  });
+  /** Said only while no account is chosen: one chosen shows as chosen in its list. */
+  protected readonly accountHint = computed(() =>
+    this.account()
+      ? ''
+      : $localize`Without a choice, the analysis proposes an account once the position is saved.`,
+  );
+  /** Said where the key cannot be chosen or is missing; a key set needs no words beside it. */
+  protected readonly keyHint = computed(() =>
+    !this.account()
+      ? $localize`Choose the account first: the key goes with it.`
+      : this.automatic()
+        ? $localize`The account computes the input tax itself: it takes no key.`
+        : this.key()
+          ? undefined
+          : $localize`No key is set: please choose one, unless the position owes no tax.`,
+  );
   protected readonly failure = signal<string | null>(null);
 
   private readonly quantity = computed(() => decimal(this.texts().quantity));
@@ -673,7 +670,10 @@ export class PositionDialog {
       net: shown(net),
       tax: shown(gross - net),
       gross: shown(gross),
-      rate: `${String(rate).replace('.', ',')} %`,
+      rate: new Intl.NumberFormat(this.data.locale, {
+        style: 'percent',
+        maximumFractionDigits: 2,
+      }).format(rate / 100),
     };
   });
 
