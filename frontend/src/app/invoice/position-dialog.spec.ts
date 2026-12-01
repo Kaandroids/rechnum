@@ -533,6 +533,10 @@ describe('PositionDialog', () => {
 
     expect(price.value).toBe('4,29');
     expect(price.parentElement!.querySelector('span')!.textContent!.trim()).toBe('CHF');
+    // Said with its label to a screen reader, which the sign beside it is hidden from.
+    expect(
+      dialog.element.querySelector(`label[for="${price.id}"]`)!.textContent!.replace(/\s+/g, ' '),
+    ).toContain('Unit price net, in Swiss franc');
     dialog.type('description', 'Kopierpapier A4');
     await dialog.submit();
     expect(dialog.save).toHaveBeenLastCalledWith({ description: 'Kopierpapier A4' }, null);
@@ -543,6 +547,36 @@ describe('PositionDialog', () => {
       { description: 'Kopierpapier A4', unitPrice: '4,49', amount: null },
       null,
     );
+  });
+
+  // On an invoice in dollars: a discount off printed with its currency shows as its number, and a
+  // unit price as printed that is no number stops nothing while unchanged; one typed with a sign
+  // other than the invoice's is refused, as the number is taken in the invoice's currency (#527).
+  it('takes printed amounts in any currency as they stand, and a new one as a number alone', async () => {
+    const dialog = open({
+      standing: {
+        description: 'Toner',
+        quantity: '2',
+        unit: 'Stk.',
+        unitPrice: '$4.29/Stk.',
+        discount: '5,00 USD',
+        rate: '19 %',
+      },
+      currency: 'USD',
+    });
+    const price = dialog.element.querySelector<HTMLInputElement>('[data-part="unitPrice"]')!;
+
+    expect(price.parentElement!.querySelector('span')!.textContent!.trim()).toBe('$');
+    expect(price.maxLength).toBe(20);
+    expect(dialog.part('discount').value).toBe('5,00');
+    dialog.type('description', 'Toner schwarz');
+    await dialog.submit();
+    expect(dialog.save).toHaveBeenLastCalledWith({ description: 'Toner schwarz' }, null);
+
+    dialog.type('unitPrice', '4,49 €');
+    await dialog.submit();
+    expect(dialog.save).toHaveBeenCalledTimes(1);
+    expect(dialog.text()).toContain('Please give the unit price as a number');
   });
 
   // A rate read in words it does not take is not sent unless changed, so it stops nothing (#526).
@@ -581,7 +615,8 @@ describe('decimal', () => {
   it('reads a number as a person types it, in German or English', () => {
     expect(decimal('3')).toBe(3);
     expect(decimal('2,5')).toBe(2.5);
-    expect(decimal('58,90 €')).toBe(58.9);
+    // A number alone: the currency is the invoice's, shown beside the field (#527).
+    expect(decimal('58,90 €')).toBeNull();
     expect(decimal('1.234,50')).toBe(1234.5);
     expect(decimal('1.234.567')).toBe(1234567);
     expect(decimal('1,234.50')).toBe(1234.5);

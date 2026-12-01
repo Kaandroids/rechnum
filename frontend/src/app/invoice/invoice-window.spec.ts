@@ -3703,6 +3703,7 @@ describe('InvoiceWindow', () => {
       currency.dispatchEvent(new Event('change'));
       await settle();
       expect(sign()).toBe('CHF');
+      expect(text(dialog.querySelector(`label[for="${net.id}"]`)!)).toContain(', in Swiss franc');
 
       const printed = net.value;
       net.value = '1.234,5x';

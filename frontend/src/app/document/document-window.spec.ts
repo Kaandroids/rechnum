@@ -540,14 +540,21 @@ describe('DocumentWindow', () => {
       currency.dispatchEvent(new Event('change'));
       await settle();
       expect(sign()).toBe('CHF');
+      // Said with its label to a screen reader, which the sign beside it is hidden from.
+      expect(
+        window().querySelector(`label[for="${gross.id}"]`)!.textContent!.replace(/\s+/g, ' '),
+      ).toContain(', in Swiss franc');
 
       typeInto('amounts.gross', '119,00 CHF');
+      // Typed after it but above it on the form: the one focused first is the one seen first.
+      typeInto('amounts.net', 'hundert');
       button('Save')!.click();
       await settle();
       http.expectNone({ url: INVOICES, method: 'POST' });
       expect(text()).toContain('Please give the amount as a number, such as 1.234,56.');
-      expect(document.activeElement).toBe(gross);
+      expect(document.activeElement).toBe(window().querySelector('[data-field="amounts.net"]'));
 
+      typeInto('amounts.net', '');
       typeInto('amounts.gross', '1.119,00');
       button('Save')!.click();
       await settle();
