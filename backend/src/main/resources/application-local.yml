@@ -50,9 +50,8 @@ rechnum:
     bucket: rechnum-documents
     storage-host: http://localhost:4443
   # Recorded answers instead of the model, so nothing is sent to Google and nothing is paid. Only the sample
-  # documents (tools/sample-documents) have one; any other file fails its analysis at once. For the real
-  # model set RECHNUM_ANALYSIS_MODEL_PROVIDER=gemini, with your own login (gcloud auth application-default login),
-  # and upload sample documents only: real ones go to Google only once the contract allows it (ADR 0038, #360).
+  # documents (tools/sample-documents) have one; any other file fails its analysis at once. For the real model,
+  # see the README's Getting started.
   analysis:
     model:
       provider: recorded
