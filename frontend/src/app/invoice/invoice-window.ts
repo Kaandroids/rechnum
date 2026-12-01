@@ -89,10 +89,12 @@ import {
   currencySign,
   inCurrency,
   inUnit,
+  isUnitNumber,
   EditField,
   editFields,
   isAmount,
   notOnTheDocument,
+  unitError,
   unitSign,
   fieldName,
   listed,
@@ -213,12 +215,42 @@ const OPEN_DOUBTS_PROBLEM = 'urn:rechnum:problem:open-doubts';
 const RATE_PART = /^amounts\.rates\[(\d+)]\./;
 
 /**
+ * A card of a form: its title, rows of fields side by side, a label of its own where the title says
+ * the rest. `short`: its labels mean little alone ("Until"), so a screen reader hears the title too.
+ */
+interface Section {
+  key: string;
+  title: () => string;
+  rows: [string, (() => string)?][][];
+  short?: true;
+}
+
+/** A sender's or recipient's form: the name and address, then the tax ids. */
+function party(who: 'sender' | 'recipient', taxNumber: boolean): Section[] {
+  return [
+    {
+      key: 'address',
+      title: () => $localize`:card of the sender or recipient form:Address`,
+      rows: [
+        [[`${who}.name`]],
+        [[`${who}.street`]],
+        [[`${who}.postcode`], [`${who}.city`]],
+        [[`${who}.country`]],
+      ],
+    },
+    {
+      key: 'tax',
+      title: () => $localize`:card of the sender or recipient form:Tax details`,
+      rows: [taxNumber ? [[`${who}.vatId`], [`${who}.taxNumber`]] : [[`${who}.vatId`]]],
+    },
+  ];
+}
+
+/**
  * The cards of the identity's and the payment's forms, each a title and rows of fields side by
  * side; a label of its own where the card's title says the rest ("Start" in "Service period").
  */
-const SECTIONS: Partial<
-  Record<string, { key: string; title: () => string; rows: [string, (() => string)?][][] }[]>
-> = {
+const SECTIONS: Partial<Record<string, Section[]>> = {
   identity: [
     {
       key: 'invoice',
@@ -246,6 +278,8 @@ const SECTIONS: Partial<
       ],
     },
   ],
+  sender: party('sender', true),
+  recipient: party('recipient', false),
   payment: [
     {
       key: 'due',
@@ -255,11 +289,12 @@ const SECTIONS: Partial<
     {
       key: 'discount',
       title: () => $localize`:card of the payment form:Cash discount`,
+      short: true,
       rows: [
         [
-          ['payment.discountRate', () => $localize`:cash discount:Rate`],
-          ['payment.discountDate', () => $localize`:cash discount:Until`],
-          ['payment.discountDays', () => $localize`:cash discount:In days`],
+          ['payment.discountRate', () => $localize`:cash discount|label in its card:Rate`],
+          ['payment.discountDate', () => $localize`:cash discount|label in its card:Until`],
+          ['payment.discountDays', () => $localize`:cash discount|label in its card:In days`],
         ],
       ],
     },
@@ -277,13 +312,18 @@ const SECTIONS: Partial<
 };
 
 /** How a row of a card lays out its fields: one, two side by side, or a narrow first of three. */
+// Side by side once the form itself is wide enough, not the screen: the form shares the window with
+// the pages beside it, and two dates need about 150 px each.
 const COLUMNS = [
   '',
   'grid gap-3',
-  'grid gap-3 sm:grid-cols-2',
-  // A percent, a day and a number of days: the day gets the room its digits need.
-  'grid gap-3 sm:grid-cols-[6rem_minmax(0,1fr)_7.5rem]',
+  'grid gap-3 @md:grid-cols-2',
+  // A percent, a day and a number of days, each number with its unit beside it.
+  // As two side by side: each number keeps room for two or three digits, the day about 180 px.
+  'grid gap-3 @md:grid-cols-[7rem_minmax(0,1fr)_7rem]',
 ];
+
+const POSTCODE_ROW = 'grid gap-3 @md:grid-cols-[8rem_minmax(0,1fr)]';
 
 /** The totals of the amounts' form, two by two (#528). */
 const TOTALS = ['amounts.net', 'amounts.tax', 'amounts.gross', 'amounts.payable'];
@@ -1669,7 +1709,7 @@ function positionNumber(row: ValueRow): number {
                 </div>
                 <form
                   [id]="'group-' + group.key"
-                  class="flex flex-1 flex-col gap-4 px-5 py-4 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
+                  class="@container flex flex-1 flex-col gap-4 px-5 py-4 [@media(min-height:32rem)]:min-h-0 [@media(min-height:32rem)]:overflow-y-auto"
                   novalidate
                   (submit)="$event.preventDefault(); save()"
                 >
@@ -1678,19 +1718,19 @@ function positionNumber(row: ValueRow): number {
                     <ui-alert>{{ failure }}</ui-alert>
                   }
                   <!-- One field of the form: its control and the number of its place on the page. -->
-                  <ng-template #editField let-field let-label="label">
-                    <div class="relative">
+                  <ng-template #editField let-field let-label="label" let-context="context">
+                    <!-- Room on the label's line for the number at its end, in a narrow column too. -->
+                    <div
+                      class="relative"
+                      [class.[&>ui-form-field>div:first-child]:pr-8]="
+                        !phone() && badges().has(field.field)
+                      "
+                    >
                       <ui-form-field
                         [label]="label ?? field.label"
                         [error]="rateErrors()[field.field]"
                         [hint]="fieldHint(field)"
-                        [heard]="
-                          field.amount
-                            ? inCurrency(editCurrency())
-                            : field.unit
-                              ? inUnit(field.unit)
-                              : undefined
-                        "
+                        [heard]="heardWith(field, label ?? field.label, context)"
                       >
                         @if (field.rate) {
                           <app-rate-input
@@ -1738,7 +1778,7 @@ function positionNumber(row: ValueRow): number {
                         } @else if (dateField(field.field)) {
                           <!-- Digits typed or a day picked (#419), as when an invoice is entered by hand. -->
                           <ui-date-input
-                            [label]="field.label"
+                            [label]="label ?? field.label"
                             [marked]="invoice.arrivedAt"
                             markedLabel="The document arrived"
                             i18n-markedLabel
@@ -1807,6 +1847,7 @@ function positionNumber(row: ValueRow): number {
                                 [ngTemplateOutletContext]="{
                                   $implicit: part.field,
                                   label: part.label,
+                                  context: part.context,
                                 }"
                               />
                             }
@@ -1869,7 +1910,7 @@ function positionNumber(row: ValueRow): number {
                             </button>
                           }
                         </div>
-                        <div class="grid gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)]">
+                        <div class="grid gap-3 @md:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1fr)]">
                           @for (part of rate.parts; track part.field.field) {
                             <ng-container
                               [ngTemplateOutlet]="editField"
@@ -1899,7 +1940,7 @@ function positionNumber(row: ValueRow): number {
                       >
                         Totals
                       </h4>
-                      <div class="grid gap-3 sm:grid-cols-2">
+                      <div class="grid gap-3 @md:grid-cols-2">
                         @for (field of layout.totals; track field.field) {
                           <ng-container
                             [ngTemplateOutlet]="editField"
@@ -2737,7 +2778,9 @@ export class InvoiceWindow {
                   ? rateError()
                   : field.amount && !isAmount(text)
                     ? amountError()
-                    : null,
+                    : field.unit && !isUnitNumber(text, field.unit)
+                      ? unitError(field.unit)
+                      : null,
               ];
             })
             .filter((entry): entry is [string, string] => entry[1] !== null),
@@ -2758,7 +2801,10 @@ export class InvoiceWindow {
       return $localize`Applies to every amount of this invoice.`;
     }
     const now = this.draft()[field.field];
-    return field.amount && field.printed && now !== undefined && now.trim() !== field.text
+    return (field.amount || field.unit) &&
+      field.printed &&
+      now !== undefined &&
+      now.trim() !== field.text
       ? $localize`On the document: ${field.printed}:printed:`
       : undefined;
   }
@@ -2853,6 +2899,20 @@ export class InvoiceWindow {
     };
   });
 
+  /**
+   * Said after a field's label to a screen reader only: the card a short label belongs to, and the
+   * unit or currency shown beside the input, unless the label says it already ("In days").
+   */
+  protected heardWith(field: EditField, label: string, context?: string): string | undefined {
+    const unit = field.amount
+      ? inCurrency(this.editCurrency())
+      : field.unit
+        ? inUnit(field.unit)
+        : undefined;
+    const said = [context, unit?.toLowerCase() === label.toLowerCase() ? undefined : unit];
+    return said.filter((each) => !!each).join(', ') || undefined;
+  }
+
   /** The identity's and the payment's forms as cards; what no card names after them; none for another group. */
   protected readonly editSections = computed(() => {
     const spec = SECTIONS[this.editing() ?? ''];
@@ -2871,9 +2931,15 @@ export class InvoiceWindow {
             .map((row) => ({
               parts: row
                 .filter(([name]) => named.has(name))
-                .map(([name, label]) => ({ field: named.get(name)!, label: label?.() })),
+                .map(([name, label]) => ({
+                  field: named.get(name)!,
+                  label: label?.(),
+                  // A short label, "Until", says its card to a screen reader too.
+                  context: section.short ? section.title() : undefined,
+                })),
               // A row keeps its columns when one of its fields is missing: the others stay in place.
-              columns: COLUMNS[row.length],
+              // A postcode needs only a few digits: the city beside it takes the rest.
+              columns: row[0][0].endsWith('.postcode') ? POSTCODE_ROW : COLUMNS[row.length],
             }))
             .filter((row) => row.parts.length > 0),
         }))
@@ -2916,9 +2982,33 @@ export class InvoiceWindow {
   }
 
   /** Each field with a place gets a number, at its place on the page and at its field. */
+  /** The fields as the form shows them, top to bottom: the numbers run in that order. */
+  private readonly shownFields = computed(() => {
+    const sections = this.editSections();
+    if (sections) {
+      return [
+        ...sections.sections.flatMap((section) =>
+          section.rows.flatMap((row) => row.parts.map((part) => part.field)),
+        ),
+        ...sections.rest,
+      ];
+    }
+    const amounts = this.amountLayout();
+    if (amounts) {
+      return [
+        ...(amounts.currency ? [amounts.currency] : []),
+        ...amounts.rates.flatMap((rate) => rate.parts.map((part) => part.field)),
+        ...amounts.totals,
+        ...amounts.rest,
+        // Rates not shown yet keep their numbers after those shown.
+        ...this.fieldsInEdit().filter((field) => RATE_PART.test(field.field)),
+      ].filter((field, index, all) => all.indexOf(field) === index);
+    }
+    return this.fieldsInEdit();
+  });
   protected readonly badges = computed(() => {
     const badges = new Map<string, number>();
-    this.fieldsInEdit()
+    this.shownFields()
       .filter((field) => field.places.length > 0)
       .forEach((field) => badges.set(field.field, badges.size + 1));
     return badges;
@@ -3074,6 +3164,12 @@ export class InvoiceWindow {
           : text.trim() !== (standing.get(field) ?? '').trim(),
       ),
     );
+    // A percent keeps its sign as given, as a rate does: "3 %", for what is computed from it.
+    for (const each of this.fieldsInEdit()) {
+      if (each.unit === 'percent' && values[each.field]?.trim()) {
+        values[each.field] = `${values[each.field].trim()} %`;
+      }
+    }
     // An amount is given as a number, without the sign the analysis took the currency from when the
     // document did not print it on its own: the currency shown goes with it, or it would be lost.
     const currency = this.fieldsInEdit().find((field) => field.currency);

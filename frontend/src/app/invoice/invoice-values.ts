@@ -521,14 +521,21 @@ export function amountNumber(printed: string): string {
     .trim();
 }
 
+/** What a number of days or a percent typed that is none is told. */
+export function unitError(unit: 'days' | 'percent'): string {
+  return unit === 'days'
+    ? $localize`Please give the days as a whole number, such as 14.`
+    : $localize`Please give the percent as a number, such as 2 or 2,5.`;
+}
+
+/** Whether a number of days or a percent as typed is one: blank is none. */
+export function isUnitNumber(text: string, unit: 'days' | 'percent'): boolean {
+  const plain = text.trim();
+  return !plain || (unit === 'days' ? /^\d{1,3}$/ : /^\d{1,2}(?:,\d{1,2})?$/).test(plain);
+}
+
 /** What an amount typed that is no number is told, wherever it is typed. */
 export const amountError = () => $localize`Please give the amount as a number, such as 1.234,56.`;
-
-/** A number printed with its unit, "14 Tage" or "2 %", as the number; anything else as printed. */
-export function unitNumber(printed: string): string {
-  const match = /^\s*(-?\d+(?:[.,]\d+)?)\s*(?:%|tage?|days?)?\s*$/i.exec(printed);
-  return match ? match[1] : printed;
-}
 
 /** The unit shown beside a number in days or in percent. */
 export function unitSign(unit: 'days' | 'percent'): string {
@@ -596,12 +603,15 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
     const printed = read.get(name)?.printed ?? '';
     return { ...field(name, label), text: amountNumber(printed), amount: true, printed };
   };
-  // A number of days or a percent, its unit beside it: "14 Tage" as printed stands as 14.
-  const inUnits = (each: EditField, unit: 'days' | 'percent'): EditField => ({
-    ...each,
-    text: unitNumber(each.text),
-    unit,
-  });
+  // A number of days or a percent, its unit beside it: "30 Tagen" as printed stands as 30, as the
+  // analysis read it. One it could not read stays as printed, in a field of its own.
+  const inUnits = (each: EditField, unit: 'days' | 'percent'): EditField => {
+    const value = read.get(each.field)?.value;
+    if (!value && each.text) {
+      return each;
+    }
+    return { ...each, text: (value ?? '').replace('.', ','), unit, printed: each.text };
+  };
   // Chosen once for the invoice, as its code (#527): the code the analysis made of the printed sign,
   // or of the total's sign where none was printed on its own. None known says so, rather than show
   // the euro as chosen when nothing is.

@@ -1872,9 +1872,10 @@
         <source>Take as an invoice?</source>
       </segment>
     </unit>
-    <unit id="2879247712686384602">
+    <unit id="532672933945703260">
       <notes>
-        <note category="description">cash discount</note>
+        <note category="description">label in its card</note>
+        <note category="meaning">cash discount</note>
       </notes>
       <segment>
         <source>In days</source>
@@ -1921,6 +1922,11 @@
     <unit id="3036315839711072862">
       <segment>
         <source>Status of the invoice: <ph id="0" equiv="status" disp="statusText(after[&apos;status&apos;])"/></source>
+      </segment>
+    </unit>
+    <unit id="3040685844306191107">
+      <segment>
+        <source>Please give the days as a whole number, such as 14.</source>
       </segment>
     </unit>
     <unit id="304360023230847944">
@@ -3295,6 +3301,14 @@
         <source>Account</source>
       </segment>
     </unit>
+    <unit id="4616920900247069927">
+      <notes>
+        <note category="description">card of the sender or recipient form</note>
+      </notes>
+      <segment>
+        <source>Tax details</source>
+      </segment>
+    </unit>
     <unit id="4627138648210714018">
       <segment>
         <source>You have joined <ph id="0" equiv="organization" disp="organization.name"/>, but we could not open it. <ph id="1" equiv="message" disp="message"/></source>
@@ -4102,6 +4116,15 @@
         <source>Month</source>
       </segment>
     </unit>
+    <unit id="5410089712982828516">
+      <notes>
+        <note category="description">label in its card</note>
+        <note category="meaning">cash discount</note>
+      </notes>
+      <segment>
+        <source>Until</source>
+      </segment>
+    </unit>
     <unit id="542783023966474099">
       <segment>
         <source>No entries found</source>
@@ -4203,6 +4226,11 @@
     <unit id="4002200423212288711">
       <segment>
         <source>Due or paid</source>
+      </segment>
+    </unit>
+    <unit id="4005367935104792171">
+      <segment>
+        <source>Please give the percent as a number, such as 2 or 2,5.</source>
       </segment>
     </unit>
     <unit id="4011814207454279143">
@@ -4493,9 +4521,10 @@
         <source>Regular taxation</source>
       </segment>
     </unit>
-    <unit id="5639297788212274461">
+    <unit id="6052773084997482979">
       <notes>
-        <note category="description">cash discount</note>
+        <note category="description">label in its card</note>
+        <note category="meaning">cash discount</note>
       </notes>
       <segment>
         <source>Rate</source>
@@ -4884,6 +4913,14 @@
     <unit id="6304363979462684983">
       <segment>
         <source>The document cannot be shown here, so nothing can be marked on it.</source>
+      </segment>
+    </unit>
+    <unit id="6304432362546770951">
+      <notes>
+        <note category="description">card of the sender or recipient form</note>
+      </notes>
+      <segment>
+        <source>Address</source>
       </segment>
     </unit>
     <unit id="6306138344256927663">
@@ -5533,9 +5570,6 @@
       </segment>
     </unit>
     <unit id="706270083777559326">
-      <notes>
-        <note category="description">cash discount</note>
-      </notes>
       <segment>
         <source>Until</source>
       </segment>
@@ -7067,6 +7101,11 @@
     <unit id="8539325943407755549">
       <segment>
         <source>Organizations</source>
+      </segment>
+    </unit>
+    <unit id="8543119714580512727">
+      <segment>
+        <source>Line</source>
       </segment>
     </unit>
     <unit id="8543724391294058143">
