@@ -60,6 +60,7 @@
   },
   "overrides": {
     "vite": "8.3.5",
-    "basic-ftp": "^6.2.6"
+    "basic-ftp": "^6.2.6",
+    "glob": "14.0.6"
   }
 }
