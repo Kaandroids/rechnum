@@ -40,6 +40,7 @@ import {
   currencySign,
   DATE_FIELDS,
   editFields,
+  inCurrency,
   isAmount,
   notOnTheDocument,
   periodStart,
@@ -50,6 +51,8 @@ import { openInvoiceWindow } from '../invoice/invoice-window';
 import { Organizations } from '../organization/organizations';
 import { FOCUS_OUTLINE_INSET, focusOnceDrawn } from '../ui/focus';
 import {
+  UiAmount,
+  UiAmountField,
   ROUND_OVERLAY,
   ROUND_OVERLAY_PANE,
   StatusTone,
@@ -153,6 +156,8 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
 @Component({
   selector: 'app-document-window',
   imports: [
+    UiAmount,
+    UiAmountField,
     DatePipe,
     NgTemplateOutlet,
     PageToolbar,
@@ -503,6 +508,7 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                                 [required]="field.needed"
                                 [hint]="field.hint"
                                 [error]="entryError(field.field)"
+                                [heard]="field.amount ? inCurrency(entryCurrency()) : undefined"
                               >
                                 @if (field.rate) {
                                   <app-rate-input
@@ -550,22 +556,15 @@ const ENTRY_NEEDED: Partial<Record<string, () => string>> = {
                                   </ui-date-input>
                                 } @else if (field.amount) {
                                   <!-- A number, the currency chosen above beside it (#527). -->
-                                  <div class="relative">
+                                  <ui-amount [unit]="currencySign(entryCurrency())">
                                     <input
                                       uiInput
+                                      uiAmount
                                       [attr.data-field]="field.field"
-                                      class="pr-16 text-right tabular-nums"
-                                      inputmode="decimal"
-                                      maxlength="30"
                                       [value]="entry()[field.field] ?? ''"
                                       (input)="typeEntry(field.field, $any($event.target).value)"
                                     />
-                                    <span
-                                      aria-hidden="true"
-                                      class="pointer-events-none absolute inset-y-px right-px flex w-12 items-center justify-center rounded-r-md border-l border-line bg-ground text-sm font-bold text-muted"
-                                      >{{ currencySign(entryCurrency()) }}</span
-                                    >
-                                  </div>
+                                  </ui-amount>
                                 } @else {
                                   <input
                                     uiInput
@@ -1577,6 +1576,7 @@ export class DocumentWindow {
   /** The currency the amounts are entered in: as chosen, else the euro. */
   protected readonly entryCurrency = computed(() => this.entry()[CURRENCY] || ENTRY_CURRENCY);
   protected readonly currencySign = currencySign;
+  protected readonly inCurrency = inCurrency;
 
   protected readonly notOnTheDocument = notOnTheDocument();
 
@@ -1632,6 +1632,9 @@ export class DocumentWindow {
       values[CURRENCY] = this.entryCurrency();
     }
     if (missing.length > 0) {
+      // Focus goes to the first wrong field as the form shows them, not as they were typed.
+      const order = this.entryGroups().flatMap((group) => group.fields.map((field) => field.field));
+      missing.sort((a, b) => order.indexOf(a) - order.indexOf(b));
       this.entryTried.set(true);
       // A needed value in a closed group is opened, so its field and its error are seen.
       this.entryOpen.update(

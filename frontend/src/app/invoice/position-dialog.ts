@@ -9,9 +9,18 @@ import {
   signal,
 } from '@angular/core';
 import { AccountChoice, ChartAccount } from '../api';
-import { UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect } from '../ui';
+import {
+  UiAlert,
+  UiAmount,
+  UiAmountField,
+  UiButton,
+  UiFormField,
+  UiIcon,
+  UiInput,
+  UiSelect,
+} from '../ui';
 import { money } from './invoice-format';
-import { amountNumber } from './invoice-values';
+import { amountNumber, currencySign, inCurrency } from './invoice-values';
 import { BOOKING_KEYS, keyLabel } from './position-accounts';
 import { isRate, listedRate, RateInput, rateError } from './rate-input';
 
@@ -86,7 +95,17 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
  */
 @Component({
   selector: 'app-position-dialog',
-  imports: [RateInput, UiAlert, UiButton, UiFormField, UiIcon, UiInput, UiSelect],
+  imports: [
+    RateInput,
+    UiAlert,
+    UiAmount,
+    UiAmountField,
+    UiButton,
+    UiFormField,
+    UiIcon,
+    UiInput,
+    UiSelect,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Fills the invoice window's dialog in place of the values column (#507): the fields scroll
   // between the head and the buttons.
@@ -172,25 +191,23 @@ const UNITS = ['Stk.', 'Std.', 'Tag', 'Monat', 'm', 'm²', 'm³', 'lfm', 'kg', '
               }
             </datalist>
           </ui-form-field>
-          <ui-form-field [label]="priceLabel" [required]="adding" [error]="unitPriceError()">
+          <ui-form-field
+            [label]="priceLabel"
+            [heard]="inCurrency"
+            [required]="adding"
+            [error]="unitPriceError()"
+          >
             <!-- A number in the invoice's currency, shown beside it (#527). -->
-            <div class="relative">
+            <ui-amount [unit]="currencySign">
               <input
                 uiInput
+                uiAmount
                 [attr.aria-required]="adding || null"
                 data-part="unitPrice"
-                class="pr-16 text-right tabular-nums"
-                inputmode="decimal"
-                maxlength="500"
                 [value]="texts().unitPrice"
                 (input)="type('unitPrice', $any($event.target).value)"
               />
-              <span
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-y-px right-px flex w-12 items-center justify-center rounded-r-md border-l border-line bg-ground text-sm font-bold text-muted"
-                >{{ currencySign }}</span
-              >
-            </div>
+            </ui-amount>
           </ui-form-field>
           <ui-form-field label="VAT rate" i18n-label [error]="rateError()">
             <app-rate-input
@@ -499,8 +516,8 @@ export class PositionDialog {
   protected readonly discountKind = signal<'%' | 'amount'>(
     this.data.standing.discount && !this.data.standing.discount.includes('%') ? 'amount' : '%',
   );
-  protected readonly currencySign =
-    !this.data.currency || this.data.currency === 'EUR' ? '€' : this.data.currency;
+  protected readonly inCurrency = inCurrency(this.data.currency ?? 'EUR');
+  protected readonly currencySign = currencySign(this.data.currency ?? 'EUR');
   // As the analysis reads a printed one: "10 %", or "5,00" off.
   private readonly discountText = computed(() => {
     const number = this.texts().discount.trim();
@@ -636,7 +653,7 @@ export class PositionDialog {
       ...standing,
       unitPrice: amountNumber(standing.unitPrice),
       rate: this.rate(standing.rate),
-      discount: standing.discount.replace(/[%€]/g, '').trim(),
+      discount: amountNumber(standing.discount.replace(/%/g, '')),
     };
   }
 
@@ -648,6 +665,10 @@ export class PositionDialog {
     const other = texts[part === 'quantity' ? 'unitPrice' : 'quantity'].trim() !== '';
     if (!given) {
       return this.data.number === null || other;
+    }
+    // As it stands it is not sent, so it stops nothing, however it was printed.
+    if (texts[part].trim() === this.standing()[part].trim()) {
+      return false;
     }
     return decimal(texts[part]) === null;
   }
@@ -666,7 +687,7 @@ export class PositionDialog {
     }
     // "10%" as printed and "10 %" as given are the same discount.
     const printed = this.data.standing.discount;
-    const before = discountOf(printed);
+    const before = discountOf(amountNumber(printed));
     const after = this.discount();
     if (
       this.discountText() !== printed.trim() &&
@@ -696,7 +717,8 @@ export class PositionDialog {
  * Null for anything else, or nothing.
  */
 export function decimal(text: string): number | null {
-  const plain = text.replace(/[\s\u00a0\u202f\u20ac]/g, '');
+  // A number alone: an amount's currency is the invoice's, shown beside it (#527).
+  const plain = text.replace(/[\s\u00a0\u202f]/g, '');
   // "1.234" or "1,234" is a thousand in one language and a fraction in the other: the analysis
   // doubts it whoever typed it (PrintedNumbers), so it is asked for plainly.
   if (!/^-?[\d.,]+$/.test(plain) || !/\d/.test(plain) || /^-?\d{1,3}[.,]\d{3}$/.test(plain)) {

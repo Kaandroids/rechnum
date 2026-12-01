@@ -5261,6 +5261,12 @@
         <target>Jemand anderes hat die Rechnung inzwischen als geprüft markiert, daher bleibt sie mit ihrem Beleg.</target>
       </segment>
     </unit>
+    <unit id="4283442898023490565">
+      <segment state="translated">
+        <source>in <ph id="0" equiv="currency" disp="name"/></source>
+        <target>in <ph id="0" equiv="currency" disp="name"/></target>
+      </segment>
+    </unit>
     <unit id="4290620860169736265">
       <segment state="translated">
         <source>Change what was read wrongly.</source>

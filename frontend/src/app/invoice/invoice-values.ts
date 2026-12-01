@@ -500,6 +500,12 @@ const CURRENCY_MARKS = new RegExp(
   'g',
 );
 
+/** An amount's currency as said, "in Euro", for the screen reader its sign beside the field hides. */
+export function inCurrency(code: string): string {
+  const name = CURRENCIES.find(([each]) => each === code)?.[1]() ?? code;
+  return $localize`in ${name}:currency:`;
+}
+
 /** The sign an amount's currency is shown with beside it: "€" for EUR, the code for the others. */
 export function currencySign(code: string): string {
   return { EUR: '€', GBP: '£', USD: '$' }[code] ?? code;

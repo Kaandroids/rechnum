@@ -4424,6 +4424,11 @@
         <source>Someone else marked the invoice as checked meanwhile, so it stays with its document.</source>
       </segment>
     </unit>
+    <unit id="4283442898023490565">
+      <segment>
+        <source>in <ph id="0" equiv="currency" disp="name"/></source>
+      </segment>
+    </unit>
     <unit id="4290620860169736265">
       <segment>
         <source>Change what was read wrongly.</source>
