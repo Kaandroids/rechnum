@@ -86,7 +86,10 @@ function written(lines: Line[]): string {
           }
         </div>
         <div class="flex flex-col gap-3 border-t border-subtle pt-5">
-          <form class="flex max-w-xl flex-col gap-2" (submit)="$event.preventDefault(); addOwn()">
+          <form
+            class="flex max-w-xl flex-col gap-2"
+            (submit)="$event.preventDefault(); picker.addOwn()"
+          >
             <ui-form-field
               label="Other line of business"
               i18n-label
@@ -122,7 +125,7 @@ function written(lines: Line[]): string {
                     type="button"
                     [attr.aria-label]="picker.removeLabel(line.own ?? '')"
                     [attr.data-remove]="index"
-                    (click)="remove(line, index)"
+                    (click)="picker.remove(line, index)"
                   >
                     <ui-icon name="close" />
                   </button>
@@ -256,7 +259,12 @@ export class LinesOfBusinessSettings {
     linkedSignal<string | null>(() => mainKeyOf(this.saved())),
   );
   protected readonly saving = signal(false);
-  protected readonly justSaved = signal(false);
+  /** Set once saved; any change of the lines or the main one takes it back. */
+  protected readonly justSaved = linkedSignal(() => {
+    this.picker.lines();
+    this.picker.main();
+    return false;
+  });
   protected readonly assignmentNote = $localize`Counts for invoices whose accounts are assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice's accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.`;
   protected readonly failure = signal<string | null>(null);
   /** None chosen where some were saved: at least one stays (#525). */
@@ -288,21 +296,8 @@ export class LinesOfBusinessSettings {
 
   /** The limit is said at the own field, where one adds. */
   protected toggle(code: Code): void {
-    if (this.picker.toggle(code)) {
-      this.justSaved.set(false);
-    } else {
+    if (!this.picker.toggle(code)) {
       this.picker.sayOwnError(this.picker.mostSaid);
-    }
-  }
-
-  protected remove(line: Line, index: number): void {
-    this.picker.remove(line, index);
-    this.justSaved.set(false);
-  }
-
-  protected addOwn(): void {
-    if (this.picker.addOwn()) {
-      this.justSaved.set(false);
     }
   }
 
