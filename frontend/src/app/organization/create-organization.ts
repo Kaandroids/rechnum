@@ -305,7 +305,7 @@ const FIELD_SELECTORS: Record<Field, string> = {
                     placeholder="For example photo studio"
                     i18n-placeholder
                     [value]="picker.ownDraft()"
-                    (input)="picker.ownDraft.set(value($event)); picker.ownError.set(null)"
+                    (input)="picker.type(value($event))"
                     (keydown.enter)="$event.preventDefault(); addOwn()"
                   />
                   <button

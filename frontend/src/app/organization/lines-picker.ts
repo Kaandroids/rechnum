@@ -39,8 +39,22 @@ export class LinesPicker {
     readonly main: WritableSignal<string | null> = signal(null),
   ) {}
 
-  /** At most as many as the server takes (LinesOfBusinessSettings.MOST): said where one adds. */
   readonly mostSaid = $localize`At most ${MOST_LINES}:most: lines of business.`;
+
+  /** Back to the lines given: what was typed goes, and with it what was said about it. */
+  reset(lines: Line[], main: string | null): void {
+    this.lines.set(lines);
+    this.main.set(main);
+    this.ownDraft.set('');
+    this.ownError.set(null);
+    this.announced.set(null);
+  }
+
+  /** Typing in the own field takes back what was said about it. */
+  type(draft: string): void {
+    this.ownDraft.set(draft);
+    this.ownError.set(null);
+  }
 
   chosen(code: LineCode): boolean {
     return this.lines().some((line) => line.code === code);

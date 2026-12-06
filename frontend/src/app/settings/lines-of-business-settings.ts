@@ -102,9 +102,7 @@ function written(lines: Line[]): string {
                   placeholder="For example bicycle workshop"
                   i18n-placeholder
                   [value]="picker.ownDraft()"
-                  (input)="
-                    picker.ownDraft.set($any($event.target).value); picker.ownError.set(null)
-                  "
+                  (input)="picker.type($any($event.target).value)"
                 />
                 <button uiButton="secondary" type="submit" class="shrink-0" i18n>Add</button>
               </div>
@@ -283,11 +281,7 @@ export class LinesOfBusinessSettings {
 
   /** Back to what is saved: what was chosen or typed goes, and with it what was said about it. */
   reset(): void {
-    this.picker.lines.set(this.saved().lines);
-    this.picker.main.set(mainKeyOf(this.saved()));
-    this.picker.ownDraft.set('');
-    this.picker.ownError.set(null);
-    this.picker.announced.set(null);
+    this.picker.reset(this.saved().lines, mainKeyOf(this.saved()));
     this.justSaved.set(false);
     this.failure.set(null);
   }
