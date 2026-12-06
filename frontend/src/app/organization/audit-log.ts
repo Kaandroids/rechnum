@@ -934,7 +934,8 @@ export class AuditLog {
       case 'invitation.declined':
         return $localize`declined the invitation.`;
       case 'organization.created':
-        return $localize`created the organization.`;
+        // Named as it is now: the entry holds its id only (#521).
+        return $localize`created ${this.organizations.current()?.name ?? ''}:organization:.`;
       case 'audit_log.exported':
         return $localize`exported the audit log.`;
       case 'analysis.thresholds_changed':
