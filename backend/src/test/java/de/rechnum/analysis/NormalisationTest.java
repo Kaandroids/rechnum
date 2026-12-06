@@ -103,9 +103,11 @@ class NormalisationTest {
     // "Leistungszeitraum 17.11.2026": the service was on that day (#402).
     @Test
     void oneDayUnderAPeriodsLabelIsAPeriodOfThatDay() {
+        // The note gives way to the day that is printed.
         var normalised = normalise(Map.of(
                 "identity.invoiceDate", "18.11.2026",
-                "identity.servicePeriodStart", "17.11.2026"));
+                "identity.servicePeriodStart", "17.11.2026",
+                "identity.serviceDateNote", "Leistungsdatum entspricht Rechnungsdatum"));
 
         assertThat(normalised.at("/identity/servicePeriodEnd/value").asString()).isEqualTo("2026-11-17");
         assertThat(normalised.get("service").toString())
