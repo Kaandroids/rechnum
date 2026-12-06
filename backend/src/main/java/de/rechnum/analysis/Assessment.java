@@ -433,11 +433,13 @@ class Assessment implements AnalysisStep {
             doubts.add(Doubt.AFTER_THE_DOCUMENT_ARRIVED.name());
         }
         // A period printed as one text is reported as its start alone, and the normalisation reads its end from
-        // that: what is doubtful about the end is then a doubt about the value it was read from.
+        // that: what is doubtful about the end is then a doubt about the value it was read from. A single day is its
+        // own end (#402), with the start's doubt already said.
         var end = normalised.path(group).path("servicePeriodEnd").path("doubt");
         if (field.equals("servicePeriodStart")
                 && end.isString()
-                && isNotPrinted(read.get(group).get("servicePeriodEnd"))) {
+                && isNotPrinted(read.get(group).get("servicePeriodEnd"))
+                && !doubts.contains(end.asString())) {
             doubts.add(end.asString());
         }
         return new Judged(confidence, doubts);
