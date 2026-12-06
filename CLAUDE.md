@@ -8,7 +8,7 @@ This is a greenfield project: always use the latest stable versions of framework
 
 ## Layout and commands
 
-- `backend/`: Spring Boot 4.1, Java 25 (JAVA_HOME must point to JDK 25), Maven wrapper. See `backend/CLAUDE.md`.
+- `backend/`: Spring Boot 4.2, Java 25 (JAVA_HOME must point to JDK 25), Maven wrapper. See `backend/CLAUDE.md`.
 - `frontend/`: Angular 22, Tailwind CSS, no SSR. See `frontend/CLAUDE.md`.
 - `compose.yaml`: local PostgreSQL 18 with pgvector, Redis 8, Mailpit (catches outgoing email, UI at `localhost:8025`) and fake-gcs-server (Cloud Storage for document originals, in memory).
 - `docs/adr/`: architecture decisions.
