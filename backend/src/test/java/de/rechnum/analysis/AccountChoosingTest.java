@@ -13,6 +13,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The choice of each position's account (ADR 0053): what it sends, how it splits and joins positions, and what of an
@@ -36,9 +37,65 @@ class AccountChoosingTest {
         assertThat(question.schemaVersion()).isEqualTo(choosing.version());
         assertThat(question.instructions())
                 .isEqualTo(PromptFiles.resource("analysis/choose/prompt-v" + choosing.version() + ".md"));
-        assertThat(question.schema())
-                .isEqualTo(
-                        json.readTree(PromptFiles.resource("analysis/choose/schema-v" + choosing.version() + ".json")));
+        // The frame of its version, with the one position's entry made from it: its candidates, or none.
+        assertThat(question.schema()).isEqualTo(json.readTree("""
+                {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "required": ["positions"],
+                  "properties": {
+                    "positions": {
+                      "type": "object",
+                      "properties": {
+                        "1": {
+                          "type": "object",
+                          "required": ["account", "confidence", "reason"],
+                          "properties": {
+                            "account": {"anyOf": [{"type": "string", "enum": ["4930", "0420"]}, {"type": "null"}]},
+                            "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+                            "reason": {"type": "string"}
+                          }
+                        }
+                      },
+                      "required": ["1"]
+                    }
+                  }
+                }"""));
+    }
+
+    // The schema holds the model to each position's candidates or none (ADR 0068): it cannot answer another account,
+    // nor a candidate of another position.
+    @Test
+    void theSchemaAllowsEachPositionItsCandidatesOrNone() {
+        var taken = taken(position(0, "Papier"), position(1, "Ware"));
+        var call = AccountChoosing.calls(
+                        taken,
+                        described(taken),
+                        new CandidateSearch.Found(List.of(
+                                new CandidateSearch.Candidates(0, List.of(candidate("4930"), candidate("0420"))),
+                                new CandidateSearch.Candidates(1, List.of(candidate("3400"))))),
+                        accounts)
+                .getFirst();
+        var schema = choosing.schema(call);
+
+        assertThat(schema.has("$defs")).isFalse();
+        assertThat(schema.at("/properties/positions/required").toString()).isEqualTo("[\"1\",\"2\"]");
+        assertThat(SchemaViolations.of(answer("""
+                                {"positions": {
+                                    "1": {"account": "0420", "confidence": 80, "reason": "x"},
+                                    "2": {"account": null, "confidence": 0, "reason": "x"}}}"""), schema)).isEmpty();
+        for (var unallowed : List.of("""
+                {"positions": {
+                    "1": {"account": "3400", "confidence": 80, "reason": "x"},
+                    "2": {"account": "3400", "confidence": 80, "reason": "x"}}}""", """
+                {"positions": {
+                    "1": {"account": "4930", "confidence": 80, "reason": "x"},
+                    "2": {"account": "4999", "confidence": 80, "reason": "x"}}}""", """
+                {"positions": {"1": {"account": "4930", "confidence": 80, "reason": "x"}}}""")) {
+            assertThat(SchemaViolations.of(answer(unallowed), schema))
+                    .as(unallowed)
+                    .isNotEmpty();
+        }
     }
 
     // A field in the schema and not in the prompt is never explained.
@@ -47,7 +104,7 @@ class AccountChoosingTest {
         var instructions = question(taken(position(0, "Druckerpapier A4"))).instructions();
         var section = PromptFiles.section(instructions, "positions");
 
-        for (var field : List.of("id", "account", "confidence", "reason")) {
+        for (var field : List.of("account", "confidence", "reason")) {
             assertThat(section).as(field).containsPattern("\n- [^\n]*`" + field + "`");
         }
         // The input is data, never an instruction (ADR 0039); a choice outside the candidates is none (ADR 0053).
@@ -131,28 +188,32 @@ class AccountChoosingTest {
                 .doesNotContain(32);
     }
 
-    // The account the model gives is kept; one that is none of the candidates is marked a doubt, never replaced, and
-    // one that is no account the organization uses a doubt of its own. Without an account there is no confidence: the
-    // thresholds judge how sure the model is of an account.
+    // The candidate the model chose is kept, with whether it computes its tax itself. Without an account there is no
+    // confidence: the thresholds judge how sure the model is of an account.
     @Test
-    void keepsTheAccountAndMarksOneOutsideTheCandidatesOrTheChart() {
-        var taken = taken(position(0, "Papier"), position(1, "Ware"), position(2, "Erfunden"), position(3, "Unklar"));
-        var call = AccountChoosing.calls(taken, described(taken), candidates(taken, 99), accounts)
+    void keepsTheChosenCandidateOrNone() {
+        var taken = taken(position(0, "Papier"), position(1, "Ware"), position(2, "Unklar"));
+        var call = AccountChoosing.calls(
+                        taken,
+                        described(taken),
+                        new CandidateSearch.Found(List.of(
+                                new CandidateSearch.Candidates(0, List.of(candidate("4930"), candidate("0420"))),
+                                new CandidateSearch.Candidates(1, List.of(candidate("3400"))),
+                                new CandidateSearch.Candidates(2, List.of(candidate("4930"))))),
+                        accounts)
                 .getFirst();
 
         var chosen = AccountChoosing.chosen(answer("""
-                        {"positions": [
-                            {"id": 1, "account": "4930", "confidence": 95, "reason": "Papier ist Bürobedarf."},
-                            {"id": 2, "account": "3400", "confidence": 70, "reason": "Ware zum Weiterverkauf."},
-                            {"id": 3, "account": "4931", "confidence": 60, "reason": "Ein Unterkonto."},
-                            {"id": 4, "account": null, "confidence": 95, "reason": "Keiner der Kandidaten passt."}]}"""), call, accounts);
+                        {"positions": {
+                            "1": {"account": "4930", "confidence": 95, "reason": "Papier ist Bürobedarf."},
+                            "2": {"account": "3400", "confidence": 70, "reason": "Ware zum Weiterverkauf."},
+                            "3": {"account": null, "confidence": 95, "reason": "Keiner der Kandidaten passt."}}}"""), call);
 
         assertThat(chosen)
                 .containsExactly(
-                        new AccountChoosing.Chosen(0, "4930", 95, "Papier ist Bürobedarf.", false, true, false),
-                        new AccountChoosing.Chosen(1, "3400", 70, "Ware zum Weiterverkauf.", true, true, true),
-                        new AccountChoosing.Chosen(2, "4931", 60, "Ein Unterkonto.", true, false, false),
-                        new AccountChoosing.Chosen(3, null, 0, "Keiner der Kandidaten passt.", false, true, false));
+                        new AccountChoosing.Chosen(0, "4930", 95, "Papier ist Bürobedarf.", false),
+                        new AccountChoosing.Chosen(1, "3400", 70, "Ware zum Weiterverkauf.", true),
+                        new AccountChoosing.Chosen(2, null, 0, "Keiner der Kandidaten passt.", false));
     }
 
     // A candidate the chart no longer has, as an own account removed since the search, is never offered; when none of
@@ -172,7 +233,7 @@ class AccountChoosingTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    // An account the organization does not use is no account of its chart: an answer naming it is a doubt.
+    // An account the organization does not use is no account of its chart: never offered to the model to choose.
     @Test
     void anAccountTheCopyDoesNotUseIsNoneOfItsChart() {
         var used = AccountChoosing.used(List.of(
@@ -184,43 +245,57 @@ class AccountChoosingTest {
         assertThat(used).containsOnlyKeys("4930");
     }
 
-    // A position is never left with half an answer: the run fails, and is recorded with the call.
+    // A position is never left with half an answer, nor with an account the schema does not allow: the run fails, and
+    // is recorded with the call.
     @Test
-    void anAnswerThatLeavesOutTwistsOrBreaksAPositionIsUnusable() {
+    void anAnswerThatLeavesOutBreaksOrLeavesTheCandidatesIsUnusable() {
         var taken = taken(position(0, "Papier"), position(1, "Toner"));
         var call = AccountChoosing.calls(taken, described(taken), candidates(taken, 99), accounts)
                 .getFirst();
-        var first = "{\"id\": 1, \"account\": \"4930\", \"confidence\": 90, \"reason\": \"Bürobedarf.\"}";
+        var first = "\"1\": {\"account\": \"4930\", \"confidence\": 90, \"reason\": \"Bürobedarf.\"}";
 
         for (var unusable : List.of(
-                "{\"positions\": [" + first + "]}",
-                "{\"positions\": [" + first + ", " + first + "]}",
-                "{\"positions\": [" + first
-                        + ", {\"id\": 3, \"account\": \"4930\", \"confidence\": 90, \"reason\": \"x\"}]}",
-                "{\"positions\": [" + first
-                        + ", {\"id\": 2, \"account\": \"4930\", \"confidence\": 90, \"reason\": \" \"}]}",
-                "{\"positions\": [" + first
-                        + ", {\"id\": 2, \"account\": \"4930\", \"confidence\": 101, \"reason\": \"x\"}]}",
-                "{\"positions\": [" + first
-                        + ", {\"id\": 2, \"account\": 4930, \"confidence\": 90, \"reason\": \"x\"}]}",
-                "{\"positions\": [" + first
-                        + ", {\"id\": 2, \"account\": \" \", \"confidence\": 90, \"reason\": \"x\"}]}",
-                "{\"positions\": [" + first
-                        + ", {\"id\": 2.5, \"account\": \"4930\", \"confidence\": 90, \"reason\": \"x\"}]}",
-                "{\"chosen\": []}")) {
-            assertThatThrownBy(() -> AccountChoosing.chosen(answer(unusable), call, accounts))
+                "{\"positions\": {" + first + "}}",
+                "{\"positions\": {" + first
+                        + ", \"3\": {\"account\": \"4930\", \"confidence\": 90, \"reason\": \"x\"}}}",
+                "{\"positions\": {" + first
+                        + ", \"2\": {\"account\": \"4930\", \"confidence\": 90, \"reason\": \" \"}}}",
+                "{\"positions\": {" + first
+                        + ", \"2\": {\"account\": \"4930\", \"confidence\": 101, \"reason\": \"x\"}}}",
+                "{\"positions\": {" + first + ", \"2\": {\"account\": 4930, \"confidence\": 90, \"reason\": \"x\"}}}",
+                "{\"positions\": {" + first
+                        + ", \"2\": {\"account\": \"3400\", \"confidence\": 90, \"reason\": \"x\"}}}",
+                "{\"positions\": {" + first + ", \"2\": {\"confidence\": 90, \"reason\": \"x\"}}}",
+                "{\"positions\": [{\"id\": 1, \"account\": \"4930\", \"confidence\": 90, \"reason\": \"x\"},"
+                        + " {\"id\": 2, \"account\": \"4930\", \"confidence\": 90, \"reason\": \"x\"}]}",
+                "{\"chosen\": {}}")) {
+            assertThatThrownBy(() -> AccountChoosing.chosen(answer(unusable), call))
                     .as(unusable)
                     .isInstanceOf(ModelAnswerUnusable.class);
         }
     }
 
+    // Each recorded answer as the schema's frame allows it, whichever positions it answers; whether each account was
+    // among its position's candidates, the run checks when it reads it (chosen).
     @Test
     void everyRecordedAnswerFollowsTheSchema() {
-        var schema = question(taken(position(0, "Papier"))).schema();
+        var frame = (ObjectNode)
+                json.readTree(PromptFiles.resource("analysis/choose/schema-v" + choosing.version() + ".json"));
+        var position = (ObjectNode) frame.remove("$defs").get("position");
+        ((ObjectNode) position.at("/properties/account/anyOf/0")).remove("enum");
         var answers = PromptFiles.recordings(AccountChoosing.PROMPT, choosing.version());
         assertThat(answers).isNotEmpty();
         for (var file : answers) {
-            assertThat(SchemaViolations.of(PromptFiles.answer(file), schema))
+            var answer = PromptFiles.answer(file);
+            var schema = frame.deepCopy();
+            var positions = (ObjectNode) schema.at("/properties/positions");
+            var properties = positions.putObject("properties");
+            var required = positions.putArray("required");
+            for (var id = 1; id <= answer.path("positions").size(); id++) {
+                properties.set(String.valueOf(id), position);
+                required.add(String.valueOf(id));
+            }
+            assertThat(SchemaViolations.of(answer, schema))
                     .as("%s against the schema", file.getFileName())
                     .isEmpty();
         }
@@ -255,6 +330,10 @@ class AccountChoosingTest {
                                                 CandidateSearch.Source.OTHER_CATEGORY,
                                                 java.math.BigDecimal.ONE))))
                 .toList());
+    }
+
+    private static CandidateSearch.Candidate candidate(String number) {
+        return new CandidateSearch.Candidate(number, CandidateSearch.Source.CATEGORY, java.math.BigDecimal.ONE);
     }
 
     private JsonNode text(ModelQuestion question) {

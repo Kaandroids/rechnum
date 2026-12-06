@@ -7,10 +7,6 @@ package de.rechnum.invoice;
 public enum AccountDoubt {
     /** The assignment found no account for the position. */
     NO_ACCOUNT,
-    /** The account is none of the candidates the assignment offered. */
-    OUTSIDE_CANDIDATES,
-    /** The organization does not use the account. */
-    NOT_IN_CHART,
     /** The model is less sure of the account than the organization's minimum. */
     LOW_CONFIDENCE,
     /** An automatic account claims input tax on an invoice that has none to claim. */

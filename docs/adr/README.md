@@ -60,7 +60,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0050](0050-call-b-reads-the-amounts.md) | Call B reads the amounts, the payment and the tax notes | Accepted, line items moved to the first pipeline by 0052; the second pipeline's status and booking keys refined by 0053 |
 | [0051](0051-settings-changes-in-a-change-log.md) | What a change of the settings said goes in a change log, not in the audit log | Accepted |
 | [0052](0052-call-c-reads-the-positions.md) | Call C reads the positions | Accepted |
-| [0053](0053-assigning-accounts.md) | Assigning accounts to an invoice's positions | Accepted, runs for every organization since 0058 |
+| [0053](0053-assigning-accounts.md) | Assigning accounts to an invoice's positions | Accepted, runs for every organization since 0058, step 5 amended by 0068 |
 | [0054](0054-embeddings-and-vector-search.md) | Embeddings and vector search | Accepted |
 | [0055](0055-charts-of-accounts.md) | Charts of accounts: rechnum's standard and each organization's copy | Accepted, the standard rebuilt on DATEV's chart and its categories replaced by 0057; a chart always in use since 0058 |
 | [0056](0056-the-second-pipelines-runs.md) | The second pipeline's runs | Accepted, waits only for stopping doubts since 0062 |
@@ -69,9 +69,10 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0059](0059-naming-what-an-audit-entry-is-about.md) | The audit log names what an entry is about by resolving it live | Accepted |
 | [0060](0060-no-export-warning-on-the-audit-log-page.md) | No export warning on the audit log page | Accepted |
 | [0061](0061-continuing-despite-doubts-no-correction-clears.md) | Continuing despite doubts no correction clears | Accepted, only stopping doubts since 0062 |
-| [0062](0062-only-certain-findings-stop-an-invoice.md) | Only certain findings stop an invoice | Accepted, unknown codes, the shorter list and an invoice without tax amended by 0063 |
+| [0062](0062-only-certain-findings-stop-an-invoice.md) | Only certain findings stop an invoice | Accepted, unknown codes, the shorter list and an invoice without tax amended by 0063, two account doubts removed by 0068 |
 | [0063](0063-stopping-findings-refined.md) | Stopping findings refined: unknown codes, the shorter list and an invoice without tax | Accepted |
 | [0064](0064-what-an-organization-gives-when-it-is-set-up.md) | What an organization gives when it is set up | Accepted, what the settings keep amended by 0065 |
 | [0065](0065-the-head-office-and-a-line-of-business-stay.md) | The head office and a line of business stay | Accepted |
 | [0066](0066-an-invoice-to-a-small-business-claims-no-input-tax.md) | An invoice to a small business claims no input tax | Accepted, assigning again after a changed setting amended by 0067 |
 | [0067](0067-a-changed-setting-assigns-accounts-again-on-request.md) | A changed setting assigns accounts again on request | Accepted |
+| [0068](0068-the-model-chooses-among-the-candidates-only.md) | The model chooses each position's account among its candidates only | Accepted |

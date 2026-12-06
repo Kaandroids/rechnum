@@ -1,6 +1,6 @@
 # 0062. Only certain findings stop an invoice
 
-- Status: Accepted (unknown stored codes, the condition of the shorter list and the net amount of an invoice without tax amended by [0063](0063-stopping-findings-refined.md))
+- Status: Accepted (unknown stored codes, the condition of the shorter list and the net amount of an invoice without tax amended by [0063](0063-stopping-findings-refined.md); the doubts `OUTSIDE_CANDIDATES` and `NOT_IN_CHART` removed by [0068](0068-the-model-chooses-among-the-candidates-only.md))
 - Date: 2026-11-29
 
 ## Context

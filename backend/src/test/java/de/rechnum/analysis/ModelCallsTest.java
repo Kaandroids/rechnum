@@ -119,6 +119,8 @@ class ModelCallsTest {
     void anAnswerThatIsNoJsonObjectIsRefusedWithoutQuotingIt(CapturedOutput output) {
         var notJson = calls(question -> answer("Rechnung der Geheim GmbH", "STOP"));
         var noObject = calls(question -> answer("[\"Geheim GmbH\"]", "STOP"));
+        // A key given twice would leave one of its values unseen.
+        var twice = calls(question -> answer("{\"1\": \"Geheim GmbH\", \"1\": \"Geheim GmbH\"}", "STOP"));
 
         assertThatThrownBy(() -> notJson.ask(context, "read", question()))
                 .isInstanceOf(ModelAnswerUnusable.class)
@@ -126,8 +128,11 @@ class ModelCallsTest {
         assertThatThrownBy(() -> noObject.ask(context, "read", question()))
                 .isInstanceOf(ModelAnswerUnusable.class)
                 .hasMessage("The answer is no JSON object");
+        assertThatThrownBy(() -> twice.ask(context, "read", question()))
+                .isInstanceOf(ModelAnswerUnusable.class)
+                .hasMessage("The answer is no JSON");
 
-        assertThat(recorded()).hasSize(2).allMatch(call -> call.contains("The answer is no JSON"));
+        assertThat(recorded()).hasSize(3).allMatch(call -> call.contains("The answer is no JSON"));
         assertThat(output).doesNotContain("Geheim GmbH");
     }
 

@@ -1,0 +1,9 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : null,
+      "confidence" : 0,
+      "reason" : "Keiner der Kandidaten passt zu den Anschaffungskosten für ein SSL-Zertifikat."
+    }
+  }
+}

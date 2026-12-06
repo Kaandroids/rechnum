@@ -873,10 +873,6 @@ export function doubtText(code: string, invoice: InvoiceDetail, locale: string):
       return $localize`A position has no amount, so their sum cannot be checked.`;
     case 'NO_ACCOUNT':
       return $localize`No proposed account fits: please choose one.`;
-    case 'OUTSIDE_CANDIDATES':
-      return $localize`The analysis chose an account it was not offered: please compare it with the proposals.`;
-    case 'NOT_IN_CHART':
-      return $localize`Your chart of accounts has no such account to use: please choose another.`;
     case 'KEY_TAX_CASE_UNCLEAR':
       return $localize`The tax case is unclear, so no booking key is set.`;
     case 'KEY_REVERSE_CHARGE_KIND':

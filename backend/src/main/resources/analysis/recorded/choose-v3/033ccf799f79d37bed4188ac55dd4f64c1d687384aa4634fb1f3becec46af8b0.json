@@ -1,0 +1,24 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4909",
+      "confidence" : 90,
+      "reason" : "Hosting und Serverinfrastruktur sind operative Fremdleistungen."
+    },
+    "2" : {
+      "account" : "4679",
+      "confidence" : 40,
+      "reason" : "Keiner der Kandidaten passt genau zu zusätzlichem Server-Speicher, jedoch ist keine bessere Option unter den Kandidaten."
+    },
+    "3" : {
+      "account" : "3106",
+      "confidence" : 85,
+      "reason" : "Domainregistrierung ist eine IT-Fremdleistung mit 19 % Vorsteuer."
+    },
+    "4" : {
+      "account" : "3135",
+      "confidence" : 50,
+      "reason" : "Backup-Service ist eine IT-Dienstleistung, aber der Steuersatz und Kandidaten passen nicht optimal."
+    }
+  }
+}

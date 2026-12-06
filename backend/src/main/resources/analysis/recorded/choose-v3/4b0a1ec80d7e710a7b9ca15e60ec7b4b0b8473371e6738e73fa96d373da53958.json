@@ -1,0 +1,64 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4909",
+      "confidence" : 85,
+      "reason" : "Fremdleistungen für handwerkliche Dienstleistungen sind Fremdarbeiten."
+    },
+    "2" : {
+      "account" : "4900",
+      "confidence" : 60,
+      "reason" : "Sonstige betriebliche Aufwendungen passen zu Anfahrtskosten ohne spezifisches Kfz-Konto."
+    },
+    "3" : {
+      "account" : "4805",
+      "confidence" : 85,
+      "reason" : "Ersatzteile für Reparaturen an der Betriebsausstattung sind Instandhaltungskosten."
+    },
+    "4" : {
+      "account" : "4980",
+      "confidence" : 85,
+      "reason" : "Leuchtmittel als Verbrauchsmaterial für den Betrieb sind sonstiger Betriebsbedarf."
+    },
+    "5" : {
+      "account" : "4809",
+      "confidence" : 80,
+      "reason" : "Installationsmaterial für Reparaturen gehört zu sonstigen Instandhaltungen."
+    },
+    "6" : {
+      "account" : "4909",
+      "confidence" : 85,
+      "reason" : "Fehlersuche durch einen externen Betrieb ist eine Fremdleistung."
+    },
+    "7" : {
+      "account" : "4801",
+      "confidence" : 80,
+      "reason" : "Material für den Umbau des Zählerschranks betrifft Instandhaltung von Bauten oder Anlagen."
+    },
+    "8" : {
+      "account" : "4250",
+      "confidence" : 90,
+      "reason" : "Schlussreinigung nach Handwerkerarbeiten ist eine Gebäudereinigung."
+    },
+    "9" : {
+      "account" : "4909",
+      "confidence" : 85,
+      "reason" : "Besprechungen vor Ort im Rahmen externer Handwerkerarbeiten sind Fremdleistungen."
+    },
+    "10" : {
+      "account" : "4790",
+      "confidence" : 75,
+      "reason" : "Garantieverlängerungen stellen Aufwendungen für Gewährleistungen dar."
+    },
+    "11" : {
+      "account" : "4950",
+      "confidence" : 50,
+      "reason" : "Fahrtkosten zur Materialbeschaffung werden hilfsweise zugeordnet, wenn kein spezifisches Kfz-Konto passt."
+    },
+    "12" : {
+      "account" : "4980",
+      "confidence" : 80,
+      "reason" : "Prüfplaketten sind Kleinteile und sonstiger Betriebsbedarf."
+    }
+  }
+}

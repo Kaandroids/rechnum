@@ -2149,8 +2149,9 @@ describe('InvoiceWindow', () => {
               { account: '0420', similarity: 62, earlier: false },
               { account: '0490', similarity: 58, earlier: false },
             ],
-            doubts: ['NOT_IN_CHART'],
-            stops: stopsOf(['NOT_IN_CHART']),
+            // A code stored before it was renamed stops, as the backend says (ADR 0063).
+            doubts: ['A_CODE_SINCE_RENAMED'],
+            stops: ['A_CODE_SINCE_RENAMED'],
             chosenByPerson: false,
           },
         ],
@@ -2199,12 +2200,12 @@ describe('InvoiceWindow', () => {
       expect(kept.className).toContain('bg-ground');
       const doubtful = document.getElementById('account-position-1')!;
       expect(text(doubtful)).toBe(
-        'Account 0420 Büroeinrichtung · Booking key 401 ◆ Account: Your chart of accounts has no such account to use: please choose another.',
+        'Account 0420 Büroeinrichtung · Booking key 401 ◆ Account: Please check this value.',
       );
       expect(doubtful.className).toContain('bg-attention-surface');
     });
 
-    // An account chosen with little confidence, or outside the proposals, is information: said in
+    // An account chosen with little confidence, or a key the rule assumed, is information: said in
     // grey on the card, it holds neither the card's mark nor the check (ADR 0062).
     it('says the information of an account in grey, and lets the invoice be checked', async () => {
       const invoice = accounted();
@@ -2214,7 +2215,7 @@ describe('InvoiceWindow', () => {
           invoice.accounts![0],
           {
             ...invoice.accounts![1],
-            doubts: ['LOW_CONFIDENCE', 'OUTSIDE_CANDIDATES'],
+            doubts: ['LOW_CONFIDENCE', 'KEY_RATE_ASSUMED'],
             stops: [],
           },
         ],
@@ -2222,7 +2223,7 @@ describe('InvoiceWindow', () => {
 
       const noted = document.getElementById('account-position-1')!;
       expect(text(noted)).toBe(
-        'Account 0420 Büroeinrichtung · Booking key 401 ⓘ Account: The analysis is not sure enough here: your organization asks for at least 70 %. ⓘ Account: The analysis chose an account it was not offered: please compare it with the proposals.',
+        'Account 0420 Büroeinrichtung · Booking key 401 ⓘ Account: The analysis is not sure enough here: your organization asks for at least 70 %. ⓘ Booking key: The invoice prints no German rate: the key assumes 19 %.',
       );
       expect(noted.className).toContain('bg-ground');
       expect(row('position-1')).not.toContain('Please check');
@@ -2325,9 +2326,7 @@ describe('InvoiceWindow', () => {
       await openLine(1);
 
       const details = text(document.getElementById('details-position-1')!);
-      expect(details).toContain(
-        'Account: Your chart of accounts has no such account to use: please choose another.',
-      );
+      expect(details).toContain('Account: Please check this value.');
       expect(details).toContain('Account 0420 Büroeinrichtung');
       expect(details).toContain('Booking key 401 · Input tax 19 %');
       expect(details).toContain('Confidence 68 %');
@@ -4932,8 +4931,9 @@ describe('InvoiceWindow', () => {
             confidence: 50,
             reason: '',
             candidates: [],
-            doubts: ['NOT_IN_CHART'],
-            stops: stopsOf(['NOT_IN_CHART']),
+            // A code stored before it was renamed stops, as the backend says (ADR 0063).
+            doubts: ['A_CODE_SINCE_RENAMED'],
+            stops: ['A_CODE_SINCE_RENAMED'],
             chosenByPerson: false,
           },
         ],

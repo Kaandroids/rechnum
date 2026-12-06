@@ -140,7 +140,7 @@ class RecordChoices {
                     }
                     var read = json.readTree(answer.text());
                     // Checked as the run checks it: an answer the run would refuse is not recorded.
-                    AccountChoosing.chosen(read, call, accounts);
+                    var chosen = AccountChoosing.chosen(read, call);
                     var recording = Path.of("src/main/resources/analysis/recorded/%s-v%d/%s.json"
                             .formatted(
                                     question.prompt(),
@@ -149,9 +149,10 @@ class RecordChoices {
                     Files.createDirectories(recording.getParent());
                     Files.writeString(recording, indented.writeValueAsString(read) + "\n");
                     System.out.printf(
-                            "RECORDED %s: %d positions, %d tokens in, %d out, as %s%n",
+                            "RECORDED %s: %d positions, %d without an account, %d tokens in, %d out, as %s%n",
                             file.getFileName(),
                             call.items().size(),
+                            chosen.stream().filter(one -> one.account() == null).count(),
                             answer.inputTokens(),
                             answer.outputTokens(),
                             recording);

@@ -1,0 +1,19 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4855",
+      "confidence" : 100,
+      "reason" : "Schreibtischstühle mit Anschaffungskosten bis 800 Euro netto sind als geringwertige Wirtschaftsgüter sofort abzuschreiben."
+    },
+    "2" : {
+      "account" : "4855",
+      "confidence" : 90,
+      "reason" : "Fußstützen unter 800 Euro netto gehören zur sofort abzuschreibenden Betriebsausstattung."
+    },
+    "3" : {
+      "account" : "4909",
+      "confidence" : 85,
+      "reason" : "Montage und Einweisung für Büromöbel stellen Fremdleistungen dar."
+    }
+  }
+}

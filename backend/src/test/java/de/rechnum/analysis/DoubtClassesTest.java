@@ -43,7 +43,7 @@ class DoubtClassesTest {
                         "VAT_ID_CHECK_DIGIT",
                         "AFTER_THE_DOCUMENT_ARRIVED",
                         "UNKNOWN_RATE",
-                        "OUTSIDE_CANDIDATES",
+                        "KEY_REVERSE_CHARGE_KIND",
                         "KEY_RATE_ASSUMED")))
                 .containsExactly(
                         "REQUIRED_MISSING",

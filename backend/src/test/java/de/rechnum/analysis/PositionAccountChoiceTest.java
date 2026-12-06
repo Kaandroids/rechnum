@@ -262,18 +262,18 @@ class PositionAccountChoiceTest {
         assertThat(account(detail(), 0).get("doubts").isEmpty()).isTrue();
     }
 
-    // An account the organization does not use cannot be booked to: it needs action, as the list says, and holds the
-    // check back. One chosen with little confidence is information (ADR 0062).
+    // A position without an account cannot be booked: it needs action, as the list says, and holds the check back. One
+    // chosen with little confidence is information (ADR 0062).
     @Test
     void onlyAnAccountThatStopsNeedsAction() {
-        doubtsOfTheFirstAccount("{NOT_IN_CHART}");
+        doubtsOfTheFirstAccount("{NO_ACCOUNT}");
 
-        assertThat(account(detail(), 0).get("stops").toString()).isEqualTo("[\"NOT_IN_CHART\"]");
+        assertThat(account(detail(), 0).get("stops").toString()).isEqualTo("[\"NO_ACCOUNT\"]");
         assertThat(detail().get("status").asString()).isEqualTo("ACTION_NEEDED");
         assertThat(list("ACTION_NEEDED")).contains(invoice.toString());
         assertThat(check()).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 
-        doubtsOfTheFirstAccount("{LOW_CONFIDENCE,OUTSIDE_CANDIDATES}");
+        doubtsOfTheFirstAccount("{LOW_CONFIDENCE,KEY_RATE_ASSUMED}");
 
         assertThat(account(detail(), 0).get("stops").isEmpty()).isTrue();
         assertThat(detail().get("status").asString()).isEqualTo("ANALYSED");
@@ -559,8 +559,6 @@ class PositionAccountChoiceTest {
                 account,
                 90,
                 "Ein später Grund.",
-                false,
-                true,
                 "401",
                 List.of(),
                 "Ein Blatt Papier.",

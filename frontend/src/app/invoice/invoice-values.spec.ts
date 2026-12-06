@@ -293,8 +293,6 @@ describe('doubtText', () => {
     expect(
       [
         'NO_ACCOUNT',
-        'OUTSIDE_CANDIDATES',
-        'NOT_IN_CHART',
         'KEY_TAX_CASE_UNCLEAR',
         'KEY_REVERSE_CHARGE_KIND',
         'KEY_RATE_ASSUMED',
@@ -305,8 +303,6 @@ describe('doubtText', () => {
       ].map(say),
     ).toEqual([
       'No proposed account fits: please choose one.',
-      'The analysis chose an account it was not offered: please compare it with the proposals.',
-      'Your chart of accounts has no such account to use: please choose another.',
       'The tax case is unclear, so no booking key is set.',
       'Reverse charge from a sender in Germany: the general key is set; please choose the kind of service.',
       'The invoice prints no German rate: the key assumes 19 %.',

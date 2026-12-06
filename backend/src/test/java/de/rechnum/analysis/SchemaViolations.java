@@ -26,6 +26,15 @@ final class SchemaViolations {
         if (schema.has("$ref")) {
             schema = root.at(schema.get("$ref").asString().substring(1));
         }
+        if (schema.has("anyOf")) {
+            for (var choice : schema.get("anyOf")) {
+                if (violations(value, choice, path).isEmpty()) {
+                    return found;
+                }
+            }
+            found.add(path + " fits none of the schema's choices");
+            return found;
+        }
         var types = new ArrayList<String>();
         if (schema.get("type").isArray()) {
             schema.get("type").forEach(type -> types.add(type.asString()));
@@ -41,7 +50,11 @@ final class SchemaViolations {
         var type = types.stream()
                 .filter(candidate -> !candidate.equals("null"))
                 .findFirst()
-                .orElseThrow();
+                .orElse(null);
+        if (type == null) {
+            found.add(path + " is no null");
+            return found;
+        }
         var fits = switch (type) {
             case "object" -> value.isObject();
             case "string" -> value.isString();

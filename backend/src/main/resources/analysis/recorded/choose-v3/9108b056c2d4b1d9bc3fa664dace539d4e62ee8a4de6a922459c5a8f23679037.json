@@ -1,0 +1,14 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "0420",
+      "confidence" : 90,
+      "reason" : "Konferenztische sind typische Büroeinrichtung im Anlagevermögen."
+    },
+    "2" : {
+      "account" : "4855",
+      "confidence" : 90,
+      "reason" : "Bürostühle unter der GWG-Grenze werden sofort als geringwertige Wirtschaftsgüter abgeschrieben."
+    }
+  }
+}

@@ -5904,12 +5904,6 @@
         <target>Landwirtschaft</target>
       </segment>
     </unit>
-    <unit id="6320749797294128657">
-      <segment state="translated">
-        <source>The analysis chose an account it was not offered: please compare it with the proposals.</source>
-        <target>Die Analyse hat ein Konto gewählt, das ihr nicht vorgeschlagen war: Bitte vergleichen Sie es mit den Vorschlägen.</target>
-      </segment>
-    </unit>
     <unit id="634107116168305852">
       <segment state="translated">
         <source>What rechnum asks you depends on it. The type cannot be changed later.</source>
