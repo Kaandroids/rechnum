@@ -33,7 +33,7 @@ describe('position accounts', () => {
     expect(accountsNeedAction(invoice({ accounts: fine }), [0, 1])).toBe(false);
     expect(
       accountsNeedAction(
-        invoice({ accounts: [account(0), account(1, { doubts: ['NOT_IN_CHART'] })] }),
+        invoice({ accounts: [account(0), account(1, { account: null, doubts: ['NO_ACCOUNT'] })] }),
         [0, 1],
       ),
     ).toBe(true);
@@ -41,7 +41,7 @@ describe('position accounts', () => {
     expect(
       accountsNeedAction(
         invoice({
-          accounts: [account(0), account(1, { doubts: ['LOW_CONFIDENCE', 'OUTSIDE_CANDIDATES'] })],
+          accounts: [account(0), account(1, { doubts: ['LOW_CONFIDENCE', 'KEY_RATE_ASSUMED'] })],
         }),
         [0, 1],
       ),

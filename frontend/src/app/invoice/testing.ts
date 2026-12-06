@@ -24,7 +24,6 @@ const STOPPING = new Set([
   'POSITION_WITHOUT_AMOUNT',
   'NEGATIVE_ON_AN_INVOICE',
   'NO_ACCOUNT',
-  'NOT_IN_CHART',
 ]);
 
 /** Those of these doubts that stop an invoice, as the backend names them in `stops`. */
