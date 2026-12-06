@@ -199,9 +199,7 @@ describe('AuditLog', () => {
         entry(2, '2026-11-13T09:15:00Z', 'invitation.created', {
           newValue: { email: 'm.schulz@muster.de', role: 'VIEWER' },
         }),
-        entry(1, '2026-11-12T10:02:00Z', 'organization.created', {
-          newValue: { name: 'Muster GmbH' },
-        }),
+        entry(1, '2026-11-12T10:02:00Z', 'organization.created'),
       ],
       next: null,
     });
@@ -214,7 +212,7 @@ describe('AuditLog', () => {
     expect(entries(fixture)).toEqual([
       '2:05 PM | AN | Anna Neumann changed the role of Lea Koch from Accountant to Administrator. · Owner · no. 3',
       '9:15 AM | AN | Anna Neumann invited m.schulz@muster.de. · Owner · no. 2',
-      '10:02 AM | AN | Anna Neumann created Muster GmbH. · Owner · no. 1',
+      '10:02 AM | AN | Anna Neumann created the organization. · Owner · no. 1',
     ]);
   });
 
@@ -798,8 +796,8 @@ describe('AuditLog', () => {
       list(http).flush({
         entries: [
           entry(2, '2026-11-13T14:05:00Z', 'member.left', { oldValue: { role: 'VIEWER' } }),
-          entry(1, '2026-11-12T10:02:00Z', 'organization.created', {
-            newValue: { name: 'Muster GmbH' },
+          entry(1, '2026-11-12T10:02:00Z', 'invitation.created', {
+            newValue: { email: 'm.schulz@muster.de' },
           }),
         ],
         next: null,
@@ -812,7 +810,7 @@ describe('AuditLog', () => {
       await settle(fixture);
 
       expect(details(fixture, 2).panel).toBeNull();
-      expect(details(fixture, 1).rows).toEqual([['Name', 'none', 'Muster GmbH']]);
+      expect(details(fixture, 1).rows).toEqual([['Email', 'none', 'm.schulz@muster.de']]);
     });
 
     // Ids say nothing to a reader: who invited is shown by name.
@@ -1446,11 +1444,7 @@ describe('AuditLog', () => {
       clickButton(fixture, 'Load older entries');
       await settle(fixture);
       list(http).flush({
-        entries: [
-          entry(1, '2026-11-12T10:02:00Z', 'organization.created', {
-            newValue: { name: 'Muster GmbH' },
-          }),
-        ],
+        entries: [entry(1, '2026-11-12T10:02:00Z', 'organization.created')],
         next: null,
       });
       await settle(fixture);
@@ -1472,7 +1466,7 @@ describe('AuditLog', () => {
       expect(entries(fixture).map((shown) => shown.split(' | ')[2])).toEqual([
         'Anna Neumann exported the audit log. · Owner · no. 3',
         'Anna Neumann left the organization. · Owner · no. 2',
-        'Anna Neumann created Muster GmbH. · Owner · no. 1',
+        'Anna Neumann created the organization. · Owner · no. 1',
       ]);
     });
 
