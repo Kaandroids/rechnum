@@ -51,7 +51,9 @@ class OrganizationService {
         return rowLevelSecurity.inTenant(organization.getId(), () -> {
             memberships.saveAndFlush(new Membership(organization.getId(), userId, Role.OWNER));
             // By its id only, as the settings' entries do (ADR 0051): a sole trader's name is personal data that must
-            // be erasable (GDPR Art. 17), while the audit log can never be changed (ADR 0016).
+            // be erasable (GDPR Art. 17), while the audit log can never be changed (ADR 0016). The log needs no name to
+            // say what happened, as the page names the organization live; unlike an invited address, which it keeps
+            // to show whom access was offered (InvitationService).
             events.publishEvent(new AuditEvent(
                     organization.getId(),
                     userId,
