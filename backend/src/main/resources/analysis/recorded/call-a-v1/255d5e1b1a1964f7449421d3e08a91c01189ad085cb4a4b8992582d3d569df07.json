@@ -16,7 +16,7 @@
       "confidence" : 100
     },
     "readability" : "GOOD",
-    "description" : "Rechnung der Kaiser Bürobedarf GmbH an Muster GmbH für Büromöbel und Montageleistungen."
+    "description" : "Kaiser Bürobedarf GmbH stellt Muster GmbH Schreibtischstühle, Fußstützen sowie Montage und Einweisung in Rechnung."
   },
   "identity" : {
     "invoiceNumber" : {
@@ -31,13 +31,13 @@
       "label" : "Rechnungsdatum",
       "confidence" : 100
     },
-    "deliveryDate" : {
+    "deliveryDate" : null,
+    "servicePeriodStart" : {
       "text" : "17.11.2026",
       "page" : 1,
       "label" : "Leistungszeitraum",
-      "confidence" : 90
+      "confidence" : 100
     },
-    "servicePeriodStart" : null,
     "servicePeriodEnd" : null,
     "serviceDateNote" : null,
     "correctedInvoiceNumber" : null,
