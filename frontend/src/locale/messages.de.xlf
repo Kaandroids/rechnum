@@ -4287,12 +4287,6 @@
         <target>Geändert: <ph id="0" equiv="INTERPOLATION" disp="{{ fields }}"/></target>
       </segment>
     </unit>
-    <unit id="488890027546751667">
-      <segment state="translated">
-        <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
-        <target>hat <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/> angelegt.</target>
-      </segment>
-    </unit>
     <unit id="4889411704113852750">
       <segment state="translated">
         <source>Please enter the invoice number.</source>
@@ -4528,6 +4522,12 @@
       <segment state="translated">
         <source>chose accounts of the positions of <ph id="0" equiv="invoice" disp="SUBJECT"/>.</source>
         <target>hat Konten der Positionen der Rechnung <ph id="0" equiv="invoice" disp="SUBJECT"/> gewählt.</target>
+      </segment>
+    </unit>
+    <unit id="5069983971026633215">
+      <segment state="translated">
+        <source>created the organization.</source>
+        <target>hat die Organisation angelegt.</target>
       </segment>
     </unit>
     <unit id="5084781972474383513">

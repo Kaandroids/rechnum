@@ -934,7 +934,7 @@ export class AuditLog {
       case 'invitation.declined':
         return $localize`declined the invitation.`;
       case 'organization.created':
-        return $localize`created ${String(entry.newValue?.['name'] ?? '')}:organization:.`;
+        return $localize`created the organization.`;
       case 'audit_log.exported':
         return $localize`exported the audit log.`;
       case 'analysis.thresholds_changed':
