@@ -4289,8 +4289,8 @@
     </unit>
     <unit id="488890027546751667">
       <segment state="translated">
-        <source>created <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/>.</source>
-        <target>hat <ph id="0" equiv="organization" disp="String(entry.newValue?.[&apos;name&apos;] ?? &apos;&apos;)"/> angelegt.</target>
+        <source>created <ph id="0" equiv="organization" disp="this.organizations.current()?.name ?? &apos;&apos;"/>.</source>
+        <target>hat <ph id="0" equiv="organization" disp="this.organizations.current()?.name ?? &apos;&apos;"/> angelegt.</target>
       </segment>
     </unit>
     <unit id="4889411704113852750">

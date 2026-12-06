@@ -4,7 +4,6 @@ import de.rechnum.audit.AuditEvent;
 import de.rechnum.audit.AuditEvent.Target;
 import de.rechnum.tenancy.RowLevelSecurity;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -51,6 +50,10 @@ class OrganizationService {
         var organization = organizations.save(new Organization(name.strip(), type));
         return rowLevelSecurity.inTenant(organization.getId(), () -> {
             memberships.saveAndFlush(new Membership(organization.getId(), userId, Role.OWNER));
+            // By its id only, as the settings' entries do (ADR 0051): a sole trader's name is personal data that must
+            // be erasable (GDPR Art. 17), while the audit log can never be changed (ADR 0016). The log needs no name to
+            // say what happened, as the page names the organization live; unlike an invited address, which it keeps
+            // to show whom access was offered (InvitationService).
             events.publishEvent(new AuditEvent(
                     organization.getId(),
                     userId,
@@ -58,7 +61,7 @@ class OrganizationService {
                     "organization.created",
                     new Target("organization", organization.getId()),
                     null,
-                    Map.of("name", organization.getName())));
+                    null));
             // In the new organization, so the settings it gave are written there, by its owner.
             events.publishEvent(new OrganizationSetUp(
                     organization.getId(), userId, Role.OWNER.name(), organization.getName(), given));

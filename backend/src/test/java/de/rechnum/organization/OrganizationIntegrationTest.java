@@ -60,8 +60,7 @@ class OrganizationIntegrationTest {
                 .query(String.class)
                 .single();
         // Its settings set up with it write entries of their own (OrganizationSetupTest).
-        assertThat(AuditTrail.entries(superuser, organizationId))
-                .contains("organization.created " + email + " - {\"name\": \"Muster GmbH\"}");
+        assertThat(AuditTrail.entries(superuser, organizationId)).contains("organization.created " + email + " - -");
     }
 
     @Test
