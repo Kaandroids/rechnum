@@ -1,6 +1,5 @@
 import { HttpStatusCode } from '@angular/common/http';
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -23,9 +22,9 @@ import {
   key,
   label,
   lineName,
-  MOST_LINES,
   type LineCode as Code,
 } from '../organization/lines-of-business';
+import { LinesPicker } from '../organization/lines-picker';
 import { saveFailure } from './save-failure';
 
 /** The main one of lines as kept: its key, none without lines. */
@@ -63,9 +62,9 @@ function written(lines: Line[]): string {
               type="button"
               class="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md border bg-surface px-3 py-2 text-left text-sm font-semibold hover:bg-ground"
               [class]="tileOutline"
-              [class.border-line]="!chosen(code)"
-              [class.border-ink]="chosen(code)"
-              [attr.aria-pressed]="chosen(code)"
+              [class.border-line]="!picker.chosen(code)"
+              [class.border-ink]="picker.chosen(code)"
+              [attr.aria-pressed]="picker.chosen(code)"
               [attr.data-code]="code"
               (click)="toggle(code)"
             >
@@ -73,12 +72,12 @@ function written(lines: Line[]): string {
               <span
                 aria-hidden="true"
                 class="flex size-5 shrink-0 items-center justify-center rounded-sm border"
-                [class.border-line-strong]="!chosen(code)"
-                [class.border-ink]="chosen(code)"
-                [class.bg-ink]="chosen(code)"
-                [class.text-white]="chosen(code)"
+                [class.border-line-strong]="!picker.chosen(code)"
+                [class.border-ink]="picker.chosen(code)"
+                [class.bg-ink]="picker.chosen(code)"
+                [class.text-white]="picker.chosen(code)"
               >
-                @if (chosen(code)) {
+                @if (picker.chosen(code)) {
                   <ui-icon name="check" [size]="14" />
                 }
               </span>
@@ -87,13 +86,16 @@ function written(lines: Line[]): string {
           }
         </div>
         <div class="flex flex-col gap-3 border-t border-subtle pt-5">
-          <form class="flex max-w-xl flex-col gap-2" (submit)="$event.preventDefault(); addOwn()">
+          <form
+            class="flex max-w-xl flex-col gap-2"
+            (submit)="$event.preventDefault(); picker.addOwn()"
+          >
             <ui-form-field
               label="Other line of business"
               i18n-label
               hint="If yours is missing above, describe it in your own words."
               i18n-hint
-              [error]="ownError()"
+              [error]="picker.ownError()"
             >
               <div class="flex gap-2">
                 <input
@@ -102,16 +104,16 @@ function written(lines: Line[]): string {
                   maxlength="80"
                   placeholder="For example bicycle workshop"
                   i18n-placeholder
-                  [value]="ownDraft()"
-                  (input)="ownDraft.set($any($event.target).value); ownError.set(null)"
+                  [value]="picker.ownDraft()"
+                  (input)="picker.type($any($event.target).value)"
                 />
                 <button uiButton="secondary" type="submit" class="shrink-0" i18n>Add</button>
               </div>
             </ui-form-field>
           </form>
-          @if (ownLines().length > 0) {
+          @if (picker.ownLines().length > 0) {
             <ul class="flex max-w-xl flex-col gap-2">
-              @for (line of ownLines(); track line.own; let index = $index) {
+              @for (line of picker.ownLines(); track line.own; let index = $index) {
                 <li
                   class="flex min-h-12 items-center gap-3 rounded-md border border-ink bg-surface py-1 pr-1 pl-3 text-sm font-semibold"
                 >
@@ -121,9 +123,9 @@ function written(lines: Line[]): string {
                     uiButton="icon"
                     size="small"
                     type="button"
-                    [attr.aria-label]="removeLabel(line.own ?? '')"
+                    [attr.aria-label]="picker.removeLabel(line.own ?? '')"
                     [attr.data-remove]="index"
-                    (click)="remove(line, index)"
+                    (click)="picker.remove(line, index)"
                   >
                     <ui-icon name="close" />
                   </button>
@@ -133,7 +135,7 @@ function written(lines: Line[]): string {
           }
         </div>
         <!-- With several, one is the main: the analysis weighs it first. With one, that one is it. -->
-        @if (lines().length > 1) {
+        @if (picker.lines().length > 1) {
           <ui-form-field
             class="max-w-sm"
             label="Main line of business"
@@ -141,9 +143,13 @@ function written(lines: Line[]): string {
             hint="What your company earns most with. The analysis weighs it first."
             i18n-hint
           >
-            <select uiSelect data-field="main" (change)="main.set($any($event.target).value)">
-              @for (line of lines(); track key(line)) {
-                <option [value]="key(line)" [selected]="key(line) === mainKey()">
+            <select
+              uiSelect
+              data-field="main"
+              (change)="picker.main.set($any($event.target).value)"
+            >
+              @for (line of picker.lines(); track key(line)) {
+                <option [value]="key(line)" [selected]="key(line) === picker.mainKey()">
                   {{ name(line) }}
                 </option>
               }
@@ -190,13 +196,13 @@ function written(lines: Line[]): string {
       }
       <!-- The field's error, said at once: focus is on the field already, so its description is not
            read again. -->
-      <span class="sr-only" role="alert">{{ ownError() }}</span>
+      <span class="sr-only" role="alert">{{ picker.ownError() }}</span>
       @if (canEdit()) {
         <div class="flex flex-wrap items-center justify-end gap-3">
           <!-- How many are chosen, on the left; none says what follows from that. -->
           <span class="mr-auto text-sm text-muted" data-chosen>
-            @if (lines().length > 0) {
-              <ng-container i18n>{{ lines().length }} chosen</ng-container>
+            @if (picker.lines().length > 0) {
+              <ng-container i18n>{{ picker.lines().length }} chosen</ng-container>
             } @else if (noneLeft()) {
               {{ oneNeeded }}
             } @else {
@@ -208,7 +214,7 @@ function written(lines: Line[]): string {
           <span role="status" class="text-sm text-muted">
             @if (justSaved()) {
               <ng-container i18n>Saved.</ng-container>
-            } @else if (announced(); as announcement) {
+            } @else if (picker.announced(); as announcement) {
               <span class="sr-only">{{ announcement }}</span>
             }
           </span>
@@ -248,134 +254,61 @@ export class LinesOfBusinessSettings {
   protected readonly tileOutline = FOCUS_OUTLINE;
   protected readonly canEdit = computed(() => this.organizations.can('UPDATE_ORGANIZATION'));
   protected readonly saved = linkedSignal(() => this.initial());
-  protected readonly lines = linkedSignal<Line[]>(() => this.saved().lines);
-  protected readonly main = linkedSignal<string | null>(() => mainKeyOf(this.saved()));
-  // The one named, while it is chosen; else the first, as the server takes it.
-  protected readonly mainKey = computed(() => {
-    const keys = this.lines().map(key);
-    const main = this.main();
-    return main !== null && keys.includes(main) ? main : (keys[0] ?? null);
-  });
-  protected readonly ownLines = computed(() => this.lines().filter((line) => !line.code));
-  protected readonly ownDraft = signal('');
-  protected readonly ownError = signal<string | null>(null);
-  // Said to a screen reader: an own line of business added or removed shows only as a chip.
-  protected readonly announced = signal<string | null>(null);
+  protected readonly picker = new LinesPicker(
+    linkedSignal<Line[]>(() => this.saved().lines),
+    linkedSignal<string | null>(() => mainKeyOf(this.saved())),
+  );
   protected readonly saving = signal(false);
-  protected readonly justSaved = signal(false);
+  /** Set once saved; any change of the lines or the main one takes it back. */
+  protected readonly justSaved = linkedSignal(() => {
+    this.picker.lines();
+    this.picker.main();
+    return false;
+  });
   protected readonly assignmentNote = $localize`Counts for invoices whose accounts are assigned afterwards, and for an invoice with accounts once it is changed. You can assign an invoice's accounts again under “More on the invoice” (⋯) › “Assign the accounts again”.`;
   protected readonly failure = signal<string | null>(null);
   /** None chosen where some were saved: at least one stays (#525). */
   protected readonly noneLeft = computed(
-    () => this.lines().length === 0 && this.saved().lines.length > 0,
+    () => this.picker.lines().length === 0 && this.saved().lines.length > 0,
   );
   /** Save was pressed while none was chosen; any change of the lines takes it back. */
   protected readonly triedNone = linkedSignal(() => {
-    this.lines();
+    this.picker.lines();
     return false;
   });
   protected readonly oneNeeded = $localize`Choose at least one line of business: rechnum proposes the accounts by it.`;
 
   private readonly unchanged = computed(
     () =>
-      written(this.lines()) === written(this.saved().lines) &&
-      this.mainKey() === mainKeyOf(this.saved()),
+      written(this.picker.lines()) === written(this.saved().lines) &&
+      this.picker.mainKey() === mainKeyOf(this.saved()),
   );
   protected readonly canSave = computed(() => !this.unchanged() && !this.saving());
   /** Whether something is chosen or typed that is not saved: leaving it then asks first. */
-  readonly dirty = computed(() => !this.unchanged() || this.ownDraft().trim() !== '');
+  readonly dirty = computed(() => !this.unchanged() || this.picker.ownDraft().trim() !== '');
 
   /** Back to what is saved: what was chosen or typed goes, and with it what was said about it. */
   reset(): void {
-    this.lines.set(this.saved().lines);
-    this.main.set(mainKeyOf(this.saved()));
-    this.ownDraft.set('');
-    this.ownError.set(null);
-    this.announced.set(null);
+    this.picker.reset(this.saved().lines, mainKeyOf(this.saved()));
     this.justSaved.set(false);
     this.failure.set(null);
   }
 
-  protected chosen(code: Code): boolean {
-    return this.lines().some((line) => line.code === code);
-  }
-
+  /** The limit is said at the own field, where one adds. */
   protected toggle(code: Code): void {
-    if (!this.chosen(code) && this.full()) {
-      return;
+    if (!this.picker.toggle(code)) {
+      this.picker.sayOwnError(this.picker.mostSaid);
     }
-    this.lines.update((lines) =>
-      this.chosen(code) ? lines.filter((line) => line.code !== code) : [...lines, { code }],
-    );
-    this.changed(null);
-  }
-
-  /** Its button goes with it: focus goes to the next own one, else the one before, else the field. */
-  protected remove(line: Line, index: number): void {
-    this.lines.update((lines) => lines.filter((each) => key(each) !== key(line)));
-    this.changed($localize`${line.own ?? ''}:line: removed.`);
-    const left = this.ownLines().length;
-    focusOnceDrawn(
-      this.host,
-      left > 0 ? `[data-remove="${Math.min(index, left - 1)}"]` : '[data-field="own"]',
-      this.injector,
-    );
-  }
-
-  // At most as many as the server takes: said where the person adds, not first when saving.
-  private full(): boolean {
-    if (this.lines().length < MOST_LINES) {
-      return false;
-    }
-    this.sayError($localize`At most ${MOST_LINES}:most: lines of business.`);
-    return true;
-  }
-
-  private changed(announcement: string | null): void {
-    this.justSaved.set(false);
-    this.announced.set(announcement);
-  }
-
-  // Emptied first, so the same error said twice is said again.
-  private sayError(error: string): void {
-    this.ownError.set(null);
-    afterNextRender(() => this.ownError.set(error), { injector: this.injector });
-    focusOnceDrawn(this.host, '[data-field="own"]', this.injector);
-  }
-
-  /** Several ways of writing one line of business are one; words that name a listed one choose it. */
-  protected addOwn(): void {
-    const own = this.ownDraft().trim().replace(/\s+/g, ' ');
-    if (!own) {
-      this.sayError($localize`Please describe the line of business.`);
-      return;
-    }
-    const listed = CODES.find((code) => label(code).toLowerCase() === own.toLowerCase());
-    const line: Line = listed ? { code: listed } : { own };
-    if (this.lines().some((each) => key(each) === key(line))) {
-      this.sayError($localize`This line of business is chosen already.`);
-      return;
-    }
-    if (this.full()) {
-      return;
-    }
-    this.lines.update((lines) => [...lines, line]);
-    this.ownDraft.set('');
-    this.changed($localize`${this.name(line)}:line: added.`);
   }
 
   protected readonly name = lineName;
-
-  protected removeLabel(own: string): string {
-    return $localize`Remove ${own}:line:`;
-  }
 
   protected async save(): Promise<void> {
     if (!this.canSave()) {
       return;
     }
-    const lines = this.lines();
-    const main = this.mainKey();
+    const lines = this.picker.lines();
+    const main = this.picker.mainKey();
     // At least one stays, as the setup requires one (#525): the account assignment proposes accounts by them.
     if (this.noneLeft()) {
       this.triedNone.set(true);
@@ -395,13 +328,13 @@ export class LinesOfBusinessSettings {
         return;
       }
       // Changed again while it was saved: kept, to be saved in turn, not dropped for the answer.
-      const edited = this.lines();
-      const editedMain = this.main();
-      const again = written(edited) !== written(lines) || this.mainKey() !== main;
+      const edited = this.picker.lines();
+      const editedMain = this.picker.main();
+      const again = written(edited) !== written(lines) || this.picker.mainKey() !== main;
       this.saved.set(saved);
       if (again) {
-        this.lines.set(edited);
-        this.main.set(editedMain);
+        this.picker.lines.set(edited);
+        this.picker.main.set(editedMain);
       }
       this.justSaved.set(!again);
       this.updated.emit(saved);

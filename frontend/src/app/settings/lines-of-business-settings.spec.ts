@@ -102,6 +102,9 @@ describe('LinesOfBusinessSettings', () => {
     await settle(fixture);
     expect(section(fixture)).toContain('Please describe the line of business.');
     expect(document.activeElement).toBe(field(fixture, 'own'));
+    // Typing takes it back.
+    await type(fixture, 'own', 'F');
+    expect(section(fixture)).not.toContain('Please describe the line of business.');
 
     await type(fixture, 'own', '  fahrradWERKSTATT ');
     button(fixture, 'Add').click();
@@ -190,6 +193,12 @@ describe('LinesOfBusinessSettings', () => {
       main: 2,
     });
     await settle(fixture);
+    expect(section(fixture)).toContain('Saved.');
+    // Another main one is a change: no longer saved.
+    main(fixture).value = 'WHOLESALE';
+    main(fixture).dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(section(fixture)).not.toContain('Saved.');
 
     button(fixture, 'Remove Fahrradwerkstatt').click();
     await settle(fixture);

@@ -8232,8 +8232,8 @@
     </unit>
     <unit id="8347348806440023876">
       <segment state="translated">
-        <source><ph id="0" equiv="INTERPOLATION" disp="{{ lines().length }}"/> chosen</source>
-        <target><ph id="0" equiv="INTERPOLATION" disp="{{ lines().length }}"/> gewählt</target>
+        <source><ph id="0" equiv="INTERPOLATION" disp="{{ picker.lines().length }}"/> chosen</source>
+        <target><ph id="0" equiv="INTERPOLATION" disp="{{ picker.lines().length }}"/> gewählt</target>
       </segment>
     </unit>
     <unit id="8350876957095042871">
