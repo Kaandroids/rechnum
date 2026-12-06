@@ -8,6 +8,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -68,7 +69,10 @@ class ModelCalls {
             unusable = "The answer ended with " + answer.finishReason();
         } else {
             try {
-                read = json.readTree(answer.text());
+                // A key given twice would leave one of its values unseen: such an answer is no JSON to take.
+                read = json.reader()
+                        .with(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                        .readTree(answer.text());
                 unusable = read.isObject() ? null : "The answer is no JSON object";
             } catch (JacksonException e) {
                 // Not its message: it quotes the answer, which is the document's content.
