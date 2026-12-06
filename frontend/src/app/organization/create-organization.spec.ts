@@ -267,6 +267,10 @@ describe('CreateOrganization', () => {
     clickButton(fixture, 'Add');
     fixture.detectChanges();
     expect(text(fixture)).toContain('Please describe the line of business.');
+    // Typing takes it back.
+    type(fixture, '[data-field="own"]', 'F');
+    fixture.detectChanges();
+    expect(text(fixture)).not.toContain('Please describe the line of business.');
 
     // With several, one is the main.
     const main = fixture.nativeElement.querySelector('[data-field="main"]') as HTMLSelectElement;
