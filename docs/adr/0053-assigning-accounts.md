@@ -1,6 +1,6 @@
 # 0053. Assigning accounts to an invoice's positions
 
-- Status: Accepted; it runs for every organization since [0058](0058-every-organization-books-with-a-chart.md)
+- Status: Accepted; it runs for every organization since [0058](0058-every-organization-books-with-a-chart.md); the model chooses among the candidates only since [0068](0068-the-model-chooses-among-the-candidates-only.md)
 - Date: 2026-11-26
 
 ## Context
