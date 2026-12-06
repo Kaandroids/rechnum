@@ -16,7 +16,7 @@ flowchart TD
         step1 --> step2
         step3["3 · gate v1<br/>Decides whether the document becomes an invoice, or a person took it as one."]:::code
         step2 --> step3
-        step4["4 · normalise v2<br/>Reads the printed values as dates, tax ids and countries, and applies the rules for the service date."]:::code
+        step4["4 · normalise v3<br/>Reads the printed values as dates, tax ids and countries, and applies the rules for the service date."]:::code
         step3 --> step4
         step5["5 · repeat v1<br/>Looks for an invoice of the organization with the same sender, number and date, unless a person took the document as one of its own."]:::code
         step4 --> step5
@@ -59,7 +59,7 @@ Blue steps are rules in code, orange steps call a model, green steps call anothe
 | 1 | `inspect` | 1 | Code | Opens the file: does it open, how many pages, which carry text. | the document | page count, pages with text, whether the file is encrypted |
 | 2 | `read` | 1 | AI | Call A: reads the document's kind, its number and dates, sender and recipient, as printed. | the document | kind, title, language, readability, short description, whether the file holds several documents, number, dates and references, sender and recipient, for each value: the text as printed, its page, its label and the model's confidence |
 | 3 | `gate` | 1 | Code | Decides whether the document becomes an invoice, or a person took it as one. | `read` | the result: an invoice, no invoice, or several documents in one file, whether a person took it as an invoice |
-| 4 | `normalise` | 2 | Code | Reads the printed values as dates, tax ids and countries, and applies the rules for the service date. | `read` | each value in rechnum's notation, why a value is doubtful, if it cannot be read as what it should be, when the service was provided, and the rule that said so |
+| 4 | `normalise` | 3 | Code | Reads the printed values as dates, tax ids and countries, and applies the rules for the service date. | `read` | each value in rechnum's notation, why a value is doubtful, if it cannot be read as what it should be, when the service was provided, and the rule that said so |
 | 5 | `repeat` | 1 | Code | Looks for an invoice of the organization with the same sender, number and date, unless a person took the document as one of its own. | `normalise` | the result: a new invoice, or the invoice it repeats, whether the invoice could be compared at all, whether a person took it as an invoice |
 | 6 | `amounts` | 1 | AI | Call B: reads the amounts, the payment and the tax notes, as printed. | the document | currency, net and tax for each VAT rate, totals, advance payments, amount payable, due date or days, cash discount, payment method, whether paid, IBAN, BIC, reference, tax notes, such as reverse charge or small business, a short description of the supply, for each value: the text as printed, its page, its label and the model's confidence |
 | 7 | `normaliseAmounts` | 2 | Code | Reads call B's values as amounts, rates, currencies, dates and bank details, and computes what the document leaves out. | `amounts`, `normalise` | each value in rechnum's notation, amounts as exact decimals, why a value is doubtful, if it cannot be read as what it should be, the tax case as a hint, with its reasons, computed values, such as the tax in a gross amount or a due date given in days, each with its rule and the values it comes from |
