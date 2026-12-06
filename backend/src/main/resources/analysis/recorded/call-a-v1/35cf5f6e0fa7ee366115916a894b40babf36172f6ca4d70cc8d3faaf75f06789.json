@@ -16,7 +16,7 @@
       "confidence" : 100
     },
     "readability" : "GOOD",
-    "description" : "Rechnung der Kaiser Bürobedarf GmbH über Büromaterial und Möbel an die Muster GmbH."
+    "description" : "Rechnung von Kaiser Bürobedarf GmbH an Muster GmbH über Büromaterial und Büromöbel."
   },
   "identity" : {
     "invoiceNumber" : {
@@ -36,7 +36,7 @@
       "text" : "18.11.2026",
       "page" : 1,
       "label" : "Leistungszeitraum",
-      "confidence" : 100
+      "confidence" : 95
     },
     "servicePeriodEnd" : null,
     "serviceDateNote" : null,
