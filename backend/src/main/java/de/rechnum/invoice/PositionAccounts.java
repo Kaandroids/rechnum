@@ -282,7 +282,7 @@ public class PositionAccounts {
      * @param places the places of the positions the invoice has now
      */
     static boolean needAction(List<PositionAccount> accounts, Set<Integer> places, AccountAssignment.State state) {
-        // An account chosen with little confidence, or none of the candidates, is information only (ADR 0062).
+        // An account chosen with little confidence is information only (ADR 0062).
         if (accounts.stream().anyMatch(account -> !account.stops().isEmpty())) {
             return true;
         }
