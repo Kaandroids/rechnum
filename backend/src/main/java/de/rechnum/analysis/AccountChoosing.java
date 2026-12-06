@@ -15,15 +15,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The account assignment's step "choose" (ADR 0053): a text call takes up to {@value #MOST_PER_CALL} positions with
  * their candidates, the invoice's tax case and what the organization does, and gives for each the account, its
- * confidence and the reason; more positions go in further calls. An account that is none of the position's candidates
- * is kept as the model gave it and marked: a doubt, never replaced by another (ADR 0053). A position without an account
- * needs a person.
+ * confidence and the reason; more positions go in further calls. The account is one of the position's candidates or
+ * none, as each call's schema allows nothing else (ADR 0068); a position without an account needs a person.
  *
- * <p>The prompt and the schema are files under {@code analysis/choose/}, one per version, as for the other calls.
+ * <p>The prompt and the schema are files under {@code analysis/choose/}, one per version, as for the other calls; the
+ * schema is the frame each call's is made from.
  */
 @Component
 class AccountChoosing implements AnalysisStep {
@@ -32,7 +34,7 @@ class AccountChoosing implements AnalysisStep {
     static final String PROMPT = "choose";
 
     // As for the other calls: the prompt, the schema, the step and its recorded answers share one version.
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     /** The most positions one call chooses for (ADR 0053); more go in further calls. */
     static final int MOST_PER_CALL = 30;
@@ -81,9 +83,7 @@ class AccountChoosing implements AnalysisStep {
                 Kind.AI,
                 "Chooses each position's account among its candidates, with the tax case and the lines of business",
                 List.of("take", "describe", "candidates"),
-                List.of(
-                        "for each position: the account, the model's confidence and the reason",
-                        "whether the account is none of the candidates: a doubt, never replaced"));
+                List.of("for each position: one of its candidates or none, the model's confidence and the reason"));
     }
 
     // The candidates' texts are the chart's in use, which a copy changes without the run.
@@ -102,7 +102,7 @@ class AccountChoosing implements AnalysisStep {
         var chosen = new ArrayList<Chosen>();
         for (var call : calls(taken, described, found, accounts)) {
             var answer = model.ask(context, id(), question(call, taken));
-            chosen.addAll(chosen(answer, call, accounts));
+            chosen.addAll(chosen(answer, call));
         }
         return new Choices(chosen);
     }
@@ -242,23 +242,55 @@ class AccountChoosing implements AnalysisStep {
                 prompt.version(),
                 prompt.instructions(),
                 prompt.version(),
-                prompt.schema(),
+                schema(call),
                 new ModelQuestion.Input.Text(compact.writeValueAsString(input), compact.writeValueAsString(recorded)));
+    }
+
+    /**
+     * The answer's schema for one call, made from the prompt's frame: an entry for each item, under its id, whose
+     * account is one of the item's candidates or none (ADR 0068). The model cannot answer another account, which the
+     * prompt alone would not hold it to.
+     */
+    JsonNode schema(Call call) {
+        var schema = (ObjectNode) prompt.schema().deepCopy();
+        var position = schema.remove("$defs").get("position");
+        var positions = (ObjectNode) schema.get("properties").get("positions");
+        var properties = positions.putObject("properties");
+        var required = positions.putArray("required");
+        for (var index = 0; index < call.items().size(); index++) {
+            var id = String.valueOf(index + 1);
+            var one = position.deepCopy();
+            var numbers = (ArrayNode)
+                    one.get("properties").get("account").get("anyOf").get(0).get("enum");
+            call.items()
+                    .get(index)
+                    .candidates()
+                    .forEach(candidate -> numbers.add(candidate.account().number()));
+            properties.set(id, one);
+            required.add(id);
+        }
+        return schema;
     }
 
     /**
      * Each position of the call with what the answer says of its item. Without an account, its confidence is none: what
      * the organization's thresholds judge is how sure the model is of an account.
      *
-     * @param chart the accounts of the chart in use the organization uses, by number: an account outside the candidates
-     *     is looked for among them, and an account's own tax read from them
-     * @throws ModelAnswerUnusable if the answer leaves out an item, chooses for one twice or for one not asked for,
-     *     gives no reason, a confidence not from 0 to 100, or an account that is no four-digit number: a position is
-     *     never left with half an answer
+     * @throws ModelAnswerUnusable if the answer leaves out an item or answers for one not asked about, gives no reason,
+     *     a confidence not from 0 to 100, or an account that is none of the item's candidates: the schema forbids it,
+     *     and a position is never left with half an answer
      */
-    static List<Chosen> chosen(JsonNode answer, Call call, Map<String, Account> chart) {
-        var byItem = PositionAnswers.byId(answer, call.items().size());
-        for (var one : byItem.values()) {
+    static List<Chosen> chosen(JsonNode answer, Call call) {
+        var positions = answer.path("positions");
+        if (!positions.isObject() || positions.size() != call.items().size()) {
+            throw new ModelAnswerUnusable("A position not answered, or one not asked about");
+        }
+        var chosen = new ArrayList<Chosen>();
+        for (var index = 0; index < call.items().size(); index++) {
+            var one = positions.get(String.valueOf(index + 1));
+            if (one == null) {
+                throw new ModelAnswerUnusable("A position not answered, or one not asked about");
+            }
             if (one.path("reason").asString("").isBlank()) {
                 throw new ModelAnswerUnusable("A choice without a reason");
             }
@@ -266,31 +298,22 @@ class AccountChoosing implements AnalysisStep {
             if (!confidence.isIntegralNumber() || confidence.asInt() < 0 || confidence.asInt() > 100) {
                 throw new ModelAnswerUnusable("A confidence not from 0 to 100");
             }
-            var account = one.path("account");
-            if (!account.isNull() && !(account.isString() && account.asString().matches("\\d{4}"))) {
-                throw new ModelAnswerUnusable("An account that is no four-digit number");
+            var given = one.path("account");
+            Candidate candidate = null;
+            if (!given.isNull()) {
+                candidate = call.items().get(index).candidates().stream()
+                        .filter(offered ->
+                                given.isString() && offered.account().number().equals(given.asString()))
+                        .findFirst()
+                        .orElseThrow(() -> new ModelAnswerUnusable("An account that is none of the candidates"));
             }
-        }
-        var chosen = new ArrayList<Chosen>();
-        for (var index = 0; index < call.items().size(); index++) {
-            var one = byItem.get(index + 1);
-            var item = call.items().get(index);
-            var account =
-                    one.get("account").isNull() ? null : one.get("account").asString();
-            var offered = account != null
-                    && item.candidates().stream()
-                            .anyMatch(candidate -> candidate.account().number().equals(account));
             for (var place : call.places().get(index)) {
                 chosen.add(new Chosen(
                         place,
-                        account,
-                        account == null ? 0 : one.get("confidence").asInt(),
+                        candidate == null ? null : candidate.account().number(),
+                        candidate == null ? 0 : confidence.asInt(),
                         one.get("reason").asString().strip(),
-                        account != null && !offered,
-                        account == null || chart.containsKey(account),
-                        account != null
-                                && chart.containsKey(account)
-                                && chart.get(account).automatic()));
+                        candidate != null && candidate.account().automatic()));
             }
         }
         return chosen;
@@ -340,21 +363,11 @@ class AccountChoosing implements AnalysisStep {
 
     /**
      * @param place in call C's list, as the run took it
-     * @param account the number the model gave; null if none of the candidates fits, which needs a person
+     * @param account the candidate the model chose; null if none of them fits, which needs a person
      * @param confidence the model's, from 0 to 100, which the organization's thresholds judge (ADR 0041); 0 without an
      *     account
      * @param reason why, in German, which "Warum?" shows (ADR 0053)
-     * @param outsideCandidates the account is none of the position's candidates: a doubt, never replaced
-     * @param inChart the account is one the organization uses in its chart; false for a number it has no account of, or
-     *     one it does not use: a doubt of its own
      * @param automatic the account computes its tax itself (Automatikkonto): it takes no booking key
      */
-    record Chosen(
-            int place,
-            @Nullable String account,
-            int confidence,
-            String reason,
-            boolean outsideCandidates,
-            boolean inChart,
-            boolean automatic) {}
+    record Chosen(int place, @Nullable String account, int confidence, String reason, boolean automatic) {}
 }

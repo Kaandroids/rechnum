@@ -65,8 +65,6 @@ class AccountsOutcome implements AnalysisWorker.RunEnd {
                         one.account(),
                         one.confidence(),
                         one.reason(),
-                        one.outsideCandidates(),
-                        one.inChart(),
                         keyOf(keys, one.place()).key(),
                         keyOf(keys, one.place()).doubts(),
                         descriptions.get(one.place()),

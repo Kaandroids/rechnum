@@ -48,8 +48,7 @@ public final class Doubts {
             "POSITION_WITHOUT_AMOUNT",
             "NEGATIVE_ON_AN_INVOICE",
             // A position without an account it can be booked to (AccountDoubt).
-            AccountDoubt.NO_ACCOUNT.name(),
-            AccountDoubt.NOT_IN_CHART.name());
+            AccountDoubt.NO_ACCOUNT.name());
 
     // The doubts that are information only.
     static final Set<String> INFORMING = Set.of(
@@ -73,7 +72,6 @@ public final class Doubts {
             "DUE_BEFORE_THE_INVOICE_DATE",
             "DISCOUNT_AFTER_THE_DUE_DATE",
             // An account's proposal and its booking key, which a person may know better (AccountDoubt).
-            AccountDoubt.OUTSIDE_CANDIDATES.name(),
             AccountDoubt.KEY_AUTOMATIC_WITHOUT_INPUT_TAX.name(),
             AccountDoubt.KEY_SMALL_BUSINESS.name(),
             AccountDoubt.KEY_NOT_DERIVED.name(),

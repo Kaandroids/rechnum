@@ -301,22 +301,16 @@ public class PositionAccounts {
     }
 
     /**
-     * Why an account is doubtful: there is none, it is none of the candidates, the organization has no such account to
-     * use, or the model is less sure of it than the organization's minimum (ADR 0041); and why its booking key is, as
-     * the rule that set it says. Only the minimum judges it; the confidences of accounts do not enter the invoice's
-     * average.
+     * Why an account is doubtful: there is none, or the model is less sure of it than the organization's minimum (ADR
+     * 0041); and why its booking key is, as the rule that set it says. The model chooses among the candidates only,
+     * which are accounts the organization uses (ADR 0068). Only the minimum judges it; the confidences of accounts do
+     * not enter the invoice's average.
      */
     static List<String> doubts(Chosen chosen, int minimum) {
         if (chosen.account() == null) {
             return List.of(AccountDoubt.NO_ACCOUNT.name());
         }
         var doubts = new ArrayList<String>();
-        if (chosen.outsideCandidates()) {
-            doubts.add(AccountDoubt.OUTSIDE_CANDIDATES.name());
-        }
-        if (!chosen.inChart()) {
-            doubts.add(AccountDoubt.NOT_IN_CHART.name());
-        }
         if (chosen.confidence() < minimum) {
             doubts.add(AccountDoubt.LOW_CONFIDENCE.name());
         }
@@ -387,8 +381,6 @@ public class PositionAccounts {
      *
      * @param parts the position as the assignment took it: its account is taken only while it still says so
      * @param account null when none of the candidates fits
-     * @param outsideCandidates the account is none of the position's candidates
-     * @param inChart the account is one the organization uses
      * @param bookingKey DATEV's tax key the rule set; null for none
      * @param keyDoubts why the rule's key is doubtful, as it named it
      * @param description how the analysis described the position; null where it gave none
@@ -402,8 +394,6 @@ public class PositionAccounts {
             @Nullable String account,
             int confidence,
             String reason,
-            boolean outsideCandidates,
-            boolean inChart,
             @Nullable String bookingKey,
             List<String> keyDoubts,
             @Nullable String description,
