@@ -6,6 +6,7 @@ import de.rechnum.chart.StandardChart;
 import de.rechnum.chart.StandardCharts;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -200,6 +201,29 @@ class PositionDescribing implements AnalysisStep {
     }
 
     /**
+     * Each item's entry in the answer's {@code positions}, by the item's {@code id}, counted from 1.
+     *
+     * @throws ModelAnswerUnusable if the answer has no list of entries, an entry for an item not asked about or twice,
+     *     an id that is no whole number, or no entry for an item
+     */
+    private static Map<Integer, JsonNode> byId(JsonNode answer, int items) {
+        if (!answer.path("positions").isArray()) {
+            throw new ModelAnswerUnusable("positions is no list");
+        }
+        var byId = new HashMap<Integer, JsonNode>();
+        for (var one : answer.get("positions")) {
+            var id = one.path("id");
+            if (!id.isIntegralNumber() || id.asInt() < 1 || id.asInt() > items || byId.put(id.asInt(), one) != null) {
+                throw new ModelAnswerUnusable("A position answered twice, or one not asked about");
+            }
+        }
+        if (byId.size() != items) {
+            throw new ModelAnswerUnusable("A position not answered");
+        }
+        return byId;
+    }
+
+    /**
      * Each position of the call with what the answer says of its item.
      *
      * @throws ModelAnswerUnusable if the answer leaves out an item, describes one twice or one not asked for, gives an
@@ -208,7 +232,7 @@ class PositionDescribing implements AnalysisStep {
     static List<Described> described(JsonNode answer, Call call, List<StandardChart.Category> categories) {
         var offered = new HashSet<String>();
         categories.forEach(category -> offered.add(category.code()));
-        var byItem = PositionAnswers.byId(answer, call.items().size());
+        var byItem = byId(answer, call.items().size());
         for (var one : byItem.values()) {
             if (one.path("description").asString("").isBlank()) {
                 throw new ModelAnswerUnusable("A position without a description");
