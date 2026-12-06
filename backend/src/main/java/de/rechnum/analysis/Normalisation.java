@@ -33,9 +33,10 @@ class Normalisation implements AnalysisStep {
     }
 
     // 2: more printed forms are read, and a printed service date in doubt is no longer replaced by a later rule.
+    // 3: one day under a period's label is a period of that day (#402).
     @Override
     public int version() {
-        return 2;
+        return 3;
     }
 
     @Override
