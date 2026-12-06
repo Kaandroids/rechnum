@@ -37,10 +37,30 @@ class AccountChoosingTest {
         assertThat(question.schemaVersion()).isEqualTo(choosing.version());
         assertThat(question.instructions())
                 .isEqualTo(PromptFiles.resource("analysis/choose/prompt-v" + choosing.version() + ".md"));
-        var frame = json.readTree(PromptFiles.resource("analysis/choose/schema-v" + choosing.version() + ".json"));
-        assertThat(question.schema().get("$schema")).isEqualTo(frame.get("$schema"));
-        assertThat(question.schema().at("/properties/positions/properties/1/properties/reason"))
-                .isEqualTo(frame.at("/$defs/position/properties/reason"));
+        // The frame of its version, with the one position's entry made from it: its candidates, or none.
+        assertThat(question.schema()).isEqualTo(json.readTree("""
+                {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "required": ["positions"],
+                  "properties": {
+                    "positions": {
+                      "type": "object",
+                      "properties": {
+                        "1": {
+                          "type": "object",
+                          "required": ["account", "confidence", "reason"],
+                          "properties": {
+                            "account": {"anyOf": [{"type": "string", "enum": ["4930", "0420"]}, {"type": "null"}]},
+                            "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+                            "reason": {"type": "string"}
+                          }
+                        }
+                      },
+                      "required": ["1"]
+                    }
+                  }
+                }"""));
     }
 
     // The schema holds the model to each position's candidates or none (ADR 0068): it cannot answer another account,
