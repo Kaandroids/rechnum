@@ -9,7 +9,7 @@
   <a href="https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml"><img src="https://github.com/Kaandroids/rechnum/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/badge/coverage-%E2%89%A5%2090%25%20gate-brightgreen" alt="Coverage gate of 90 %">
   <img src="https://img.shields.io/badge/Java-25-007396?logo=openjdk&logoColor=white" alt="Java 25">
-  <img src="https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 4.1">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 4.2">
   <img src="https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white" alt="Angular 22">
   <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
   <img src="https://img.shields.io/badge/Gemini-Google%20Cloud%20EU-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini on Google Cloud, EU">
@@ -113,7 +113,7 @@ More: [architecture](docs/architecture.md) · [all diagrams](docs/README.md) · 
 
 | Area     | Technology                                                                   |
 | -------- | ---------------------------------------------------------------------------- |
-| Backend  | Java 25, Spring Boot 4.1, Spring Modulith, Hibernate, Flyway, PDFBox, Maven  |
+| Backend  | Java 25, Spring Boot 4.2, Spring Modulith, Hibernate, Flyway, PDFBox, Maven  |
 | Frontend | Angular 22 (signals, no SSR), Tailwind CSS, PDF.js, generated OpenAPI client |
 | Data     | PostgreSQL 18 with row-level security, Redis 8, Google Cloud Storage         |
 | AI       | Gemini on Google Cloud (EU), recorded answers in tests                       |
@@ -161,7 +161,7 @@ Name your project: without it, the calls go to the project `rechnum` and are ref
 
 | Path           | Contents                                                                                     |
 | -------------- | -------------------------------------------------------------------------------------------- |
-| `backend/`     | Spring Boot 4.1, Java 25, Maven wrapper. Conventions: [backend/CLAUDE.md](backend/CLAUDE.md) |
+| `backend/`     | Spring Boot 4.2, Java 25, Maven wrapper. Conventions: [backend/CLAUDE.md](backend/CLAUDE.md) |
 | `frontend/`    | Angular 22, Tailwind CSS. Conventions: [frontend/CLAUDE.md](frontend/CLAUDE.md)              |
 | `compose.yaml` | Local PostgreSQL 18 with pgvector, Redis 8, Mailpit and fake-gcs-server (Cloud Storage)      |
 | `infra/`       | Database roles for local development and tests                                               |
