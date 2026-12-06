@@ -1,6 +1,5 @@
 import { HttpStatusCode } from '@angular/common/http';
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -11,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Line, UserOrganization } from '../api';
+import { UserOrganization } from '../api';
 import { apiFailure, apiFailureMessage } from '../auth/api-failure';
 import { AuthLayout } from '../auth/auth-layout';
 import { Session } from '../auth/session';
@@ -28,7 +27,8 @@ import {
   UiTag,
 } from '../ui';
 import { FOCUS_OUTLINE, focusOnceDrawn } from '../ui/focus';
-import { CODES, key, label, lineName, LineCode, MOST_LINES } from './lines-of-business';
+import { CODES, key, label, lineName, LineCode } from './lines-of-business';
+import { LinesPicker } from './lines-picker';
 import { Organizations } from './organizations';
 import { germanTaxNumber, germanVatId, taxIdWritten } from './tax-ids';
 import { SetupSample } from './setup-sample';
@@ -258,30 +258,30 @@ const FIELD_SELECTORS: Record<Field, string> = {
                       type="button"
                       class="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-left text-sm font-bold wrap-anywhere"
                       [class]="chipOutline"
-                      [class.border-line-strong]="!chosen(code)"
-                      [class.bg-surface]="!chosen(code)"
-                      [class.border-ink]="chosen(code)"
-                      [class.bg-ink]="chosen(code)"
-                      [class.text-white]="chosen(code)"
-                      [attr.aria-pressed]="chosen(code)"
+                      [class.border-line-strong]="!picker.chosen(code)"
+                      [class.bg-surface]="!picker.chosen(code)"
+                      [class.border-ink]="picker.chosen(code)"
+                      [class.bg-ink]="picker.chosen(code)"
+                      [class.text-white]="picker.chosen(code)"
+                      [attr.aria-pressed]="picker.chosen(code)"
                       [attr.aria-describedby]="errors().lines ? 'lines-error' : null"
                       [attr.data-code]="code"
                       (click)="toggle(code)"
                     >
-                      @if (chosen(code)) {
+                      @if (picker.chosen(code)) {
                         <ui-icon name="check" [size]="14" />
                       }
                       {{ label(code) }}
                     </button>
                   }
-                  @for (line of ownLines(); track line.own; let index = $index) {
+                  @for (line of picker.ownLines(); track line.own; let index = $index) {
                     <button
                       type="button"
                       class="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-ink bg-ink px-3.5 py-1.5 text-left text-sm font-bold wrap-anywhere text-white"
                       [class]="chipOutline"
-                      [attr.aria-label]="removeLabel(line.own ?? '')"
+                      [attr.aria-label]="picker.removeLabel(line.own ?? '')"
                       [attr.data-remove]="index"
-                      (click)="remove(line, index)"
+                      (click)="picker.remove(line, index)"
                     >
                       <ui-icon class="shrink-0" name="check" [size]="14" />
                       <span class="min-w-0">{{ line.own }}</span>
@@ -295,7 +295,7 @@ const FIELD_SELECTORS: Record<Field, string> = {
                 i18n-label
                 hint="If none fits, in your own words, up to 80 characters."
                 i18n-hint
-                [error]="ownError()"
+                [error]="picker.ownError()"
               >
                 <div class="flex gap-2">
                   <input
@@ -304,8 +304,8 @@ const FIELD_SELECTORS: Record<Field, string> = {
                     maxlength="80"
                     placeholder="For example photo studio"
                     i18n-placeholder
-                    [value]="ownDraft()"
-                    (input)="ownDraft.set(value($event)); ownError.set(null)"
+                    [value]="picker.ownDraft()"
+                    (input)="picker.ownDraft.set(value($event)); picker.ownError.set(null)"
                     (keydown.enter)="$event.preventDefault(); addOwn()"
                   />
                   <button
@@ -319,28 +319,28 @@ const FIELD_SELECTORS: Record<Field, string> = {
                   </button>
                 </div>
               </ui-form-field>
-              @if (lines().length > 1) {
+              @if (picker.lines().length > 1) {
                 <ui-form-field
                   label="Main line of business"
                   i18n-label
                   hint="rechnum weighs it first when it proposes accounts."
                   i18n-hint
                 >
-                  <select uiSelect data-field="main" (change)="main.set(value($event))">
-                    @for (line of lines(); track key(line)) {
-                      <option [value]="key(line)" [selected]="key(line) === mainKey()">
+                  <select uiSelect data-field="main" (change)="picker.main.set(value($event))">
+                    @for (line of picker.lines(); track key(line)) {
+                      <option [value]="key(line)" [selected]="key(line) === picker.mainKey()">
                         {{ lineName(line) }}
                       </option>
                     }
                   </select>
                 </ui-form-field>
               }
-              <p class="text-sm text-muted" data-chosen i18n>{{ lines().length }} chosen</p>
+              <p class="text-sm text-muted" data-chosen i18n>{{ picker.lines().length }} chosen</p>
               <!-- An own line added or removed shows only as a chip: said to a screen reader. -->
-              <span class="sr-only" role="status">{{ announced() }}</span>
+              <span class="sr-only" role="status">{{ picker.announced() }}</span>
               <!-- The own field's error, said at once: focus is on the field already, so its
                    description is not read again. -->
-              <span class="sr-only" role="alert">{{ ownError() }}</span>
+              <span class="sr-only" role="alert">{{ picker.ownError() }}</span>
             }
             @case (4) {
               <div class="flex flex-col gap-3">
@@ -475,11 +475,7 @@ export class CreateOrganization {
   protected readonly street = signal('');
   protected readonly postcode = signal('');
   protected readonly city = signal('');
-  protected readonly lines = signal<Line[]>([]);
-  protected readonly main = signal<string | null>(null);
-  protected readonly ownDraft = signal('');
-  protected readonly ownError = signal<string | null>(null);
-  protected readonly announced = signal<string | null>(null);
+  protected readonly picker = new LinesPicker();
   protected readonly vatId = signal('');
   protected readonly taxNumber = signal('');
   protected readonly smallBusiness = signal(false);
@@ -491,15 +487,8 @@ export class CreateOrganization {
   // Kept when selecting it fails, so trying again does not create a second organization.
   protected readonly created = signal<UserOrganization | null>(null);
 
-  protected readonly ownLines = computed(() => this.lines().filter((line) => !line.code));
-  // The one named, while it is chosen; else the first, as the server takes it.
-  protected readonly mainKey = computed(() => {
-    const keys = this.lines().map(key);
-    const main = this.main();
-    return main !== null && keys.includes(main) ? main : (keys[0] ?? null);
-  });
   protected readonly mainName = computed(() => {
-    const main = this.lines().find((line) => key(line) === this.mainKey());
+    const main = this.picker.lines().find((line) => key(line) === this.picker.mainKey());
     return main ? lineName(main) : null;
   });
   protected readonly vatIdShown = computed(() => {
@@ -523,56 +512,19 @@ export class CreateOrganization {
     });
   }
 
-  protected chosen(code: LineCode): boolean {
-    return this.lines().some((line) => line.code === code);
-  }
-
   protected toggle(code: LineCode): void {
     // The limit is said at the list, where the person pressed: focus stays on the chip.
-    if (!this.chosen(code) && this.lines().length >= MOST_LINES) {
-      this.errors.update((errors) => ({ ...errors, lines: this.mostSaid() }));
-      return;
+    if (this.picker.toggle(code)) {
+      this.clear('lines');
+    } else {
+      this.errors.update((errors) => ({ ...errors, lines: this.picker.mostSaid }));
     }
-    this.lines.update((lines) =>
-      this.chosen(code) ? lines.filter((line) => line.code !== code) : [...lines, { code }],
-    );
-    this.clear('lines');
-    this.announced.set(null);
   }
 
-  /** Several ways of writing one line of business are one; words that name a listed one choose it. */
   protected addOwn(): void {
-    const own = this.ownDraft().trim().replace(/\s+/g, ' ');
-    if (!own) {
-      this.sayOwnError($localize`Please describe the line of business.`);
-      return;
+    if (this.picker.addOwn()) {
+      this.clear('lines');
     }
-    const listed = CODES.find((code) => label(code).toLowerCase() === own.toLowerCase());
-    const line: Line = listed ? { code: listed } : { own };
-    if (this.lines().some((each) => key(each) === key(line))) {
-      this.sayOwnError($localize`This line of business is chosen already.`);
-      return;
-    }
-    if (this.lines().length >= MOST_LINES) {
-      this.sayOwnError(this.mostSaid());
-      return;
-    }
-    this.lines.update((lines) => [...lines, line]);
-    this.ownDraft.set('');
-    this.clear('lines');
-    this.announced.set($localize`${lineName(line)}:line: added.`);
-  }
-
-  /** Its button goes with it: focus goes to the next own one, else the one before, else the field. */
-  protected remove(line: Line, index: number): void {
-    this.lines.update((lines) => lines.filter((each) => key(each) !== key(line)));
-    this.announced.set($localize`${line.own ?? ''}:line: removed.`);
-    const left = this.ownLines().length;
-    this.focus(left > 0 ? `[data-remove="${Math.min(index, left - 1)}"]` : '[data-field="own"]');
-  }
-
-  protected removeLabel(own: string): string {
-    return $localize`Remove ${own}:line:`;
   }
 
   protected back(): void {
@@ -628,18 +580,6 @@ export class CreateOrganization {
     focusOnceDrawn(this.host, selector, this.injector);
   }
 
-  // At most as many as the server takes: said where the person adds, not first when creating.
-  private mostSaid(): string {
-    return $localize`At most ${MOST_LINES}:most: lines of business.`;
-  }
-
-  // Emptied first, so the same error said twice is said again.
-  private sayOwnError(error: string): void {
-    this.ownError.set(null);
-    afterNextRender(() => this.ownError.set(error), { injector: this.injector });
-    this.focus('[data-field="own"]');
-  }
-
   /** What the step lacks, as the server's rules: the head office whole, a line of business, tax ids as built. */
   private check(step: Step): Errors {
     const errors: Errors = {};
@@ -660,7 +600,7 @@ export class CreateOrganization {
         errors.city = $localize`Enter the city.`;
       }
     }
-    if (step === 3 && this.lines().length === 0) {
+    if (step === 3 && this.picker.lines().length === 0) {
       errors.lines = $localize`Choose at least one line of business: rechnum proposes the accounts by it.`;
     }
     if (step === 4) {
@@ -683,8 +623,8 @@ export class CreateOrganization {
     try {
       let created = this.created();
       if (!created) {
-        const lines = this.lines();
-        const main = this.mainKey();
+        const lines = this.picker.lines();
+        const main = this.picker.mainKey();
         created = await this.organizations.create({
           name: this.name().trim(),
           type: 'COMPANY',
