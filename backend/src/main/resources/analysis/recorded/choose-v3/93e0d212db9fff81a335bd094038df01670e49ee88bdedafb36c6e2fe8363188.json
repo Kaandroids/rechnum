@@ -1,0 +1,19 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4650",
+      "confidence" : 100,
+      "reason" : "Bewirtungskosten für Speisen bei Geschäftsessen gehören auf das Konto Bewirtungskosten."
+    },
+    "2" : {
+      "account" : "4654",
+      "confidence" : 45,
+      "reason" : "Alkoholfreie Getränke im Rahmen einer Bewirtung teilen das Schicksal der Bewirtungskosten, wobei hier keines der spezifischen Konten optimal passt."
+    },
+    "3" : {
+      "account" : "4650",
+      "confidence" : 90,
+      "reason" : "Wein im Rahmen einer geschäftlichen Bewirtung wird zusammen mit den Speisen auf Bewirtungskosten gebucht."
+    }
+  }
+}

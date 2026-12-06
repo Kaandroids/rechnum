@@ -1,0 +1,19 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4930",
+      "confidence" : 100,
+      "reason" : "Kopierpapier ist Bürobedarf."
+    },
+    "2" : {
+      "account" : "0420",
+      "confidence" : 95,
+      "reason" : "Büroeinrichtung über der GWG-Grenze wird als Anlagegut gebucht."
+    },
+    "3" : {
+      "account" : "0300",
+      "confidence" : 75,
+      "reason" : "Montagekosten für Büromöbel erhöhen als Anschaffungsnebenkosten den Wert der Betriebsausstattung."
+    }
+  }
+}

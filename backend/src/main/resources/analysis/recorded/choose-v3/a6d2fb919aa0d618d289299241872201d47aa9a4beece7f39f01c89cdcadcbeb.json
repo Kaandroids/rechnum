@@ -1,0 +1,14 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4909",
+      "confidence" : 85,
+      "reason" : "Fremdleistungen für Handwerkerarbeiten werden auf Fremdleistungen gebucht."
+    },
+    "2" : {
+      "account" : "0280",
+      "confidence" : 80,
+      "reason" : "Eine Wallbox ist als fest installierte Betriebsvorrichtung mit einem Wert über 800 Euro zu aktivieren."
+    }
+  }
+}

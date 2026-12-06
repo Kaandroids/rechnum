@@ -1,0 +1,154 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "3106",
+      "confidence" : 90,
+      "reason" : "Arbeitszeit eines Elektroinstallationsbetriebs ist eine Fremdleistung mit 19 % Vorsteuer."
+    },
+    "2" : {
+      "account" : "4909",
+      "confidence" : 85,
+      "reason" : "Handwerkerleistungen für Elektroarbeiten im Betriebsgebäude werden als Fremdleistung erfasst."
+    },
+    "3" : {
+      "account" : "4595",
+      "confidence" : 75,
+      "reason" : "Die Anfahrtspauschale betrifft Aufwendungen für den Transport und Einsatz von Fremdfahrzeugen."
+    },
+    "4" : {
+      "account" : "4801",
+      "confidence" : 80,
+      "reason" : "Installationskabel für Gebäudeinstallationen gehören zu den Instandhaltungskosten von Bauten."
+    },
+    "5" : {
+      "account" : "4664",
+      "confidence" : 45,
+      "reason" : "Keines der Konten passt direkt, da es sich um Installationsmaterial handelt."
+    },
+    "6" : {
+      "account" : "4801",
+      "confidence" : 80,
+      "reason" : "Schalterprogramme für die Gebäudeinstallation sind Instandhaltungsmaterial für Bauten."
+    },
+    "7" : {
+      "account" : "4801",
+      "confidence" : 80,
+      "reason" : "Feuchtraum-Steckdosen für die Installation sind Instandhaltungsmaterial für Bauten."
+    },
+    "8" : {
+      "account" : "3000",
+      "confidence" : 60,
+      "reason" : "Unterputzdosen sind Installationsmaterial, das für die Gebäudeinstandhaltung verwendet wird."
+    },
+    "9" : {
+      "account" : "0430",
+      "confidence" : 70,
+      "reason" : "LED-Leuchtpanels zur Beleuchtung stellen Einrichtungsgegenstände dar."
+    },
+    "10" : {
+      "account" : "4360",
+      "confidence" : 40,
+      "reason" : "Keines der Konten passt exakt auf Sicherungselemente für die Elektroinstallation."
+    },
+    "11" : {
+      "account" : "3185",
+      "confidence" : 40,
+      "reason" : "Keiner der Kandidaten passt direkt zu Elektromaterial für den Verteilerkasten."
+    },
+    "12" : {
+      "account" : "3800",
+      "confidence" : 50,
+      "reason" : "Ein Verteilerkasten für Sicherungen wird über Bezugsnebenkosten erfasst, wenn kein Sachkonto passt."
+    },
+    "13" : {
+      "account" : "3175",
+      "confidence" : 40,
+      "reason" : "Kabelkanäle für die Aufputz-Verlegung sind Bauteile für Instandhaltung."
+    },
+    "14" : {
+      "account" : "4780",
+      "confidence" : 40,
+      "reason" : "Netzwerkdosen sind Installationsmaterial."
+    },
+    "15" : {
+      "account" : "4855",
+      "confidence" : 75,
+      "reason" : "Patchkabel und Zubehör sind geringwertige Wirtschaftsgüter oder Betriebsmaterial."
+    },
+    "16" : {
+      "account" : "3400",
+      "confidence" : 70,
+      "reason" : "Datenkabel als Materialeingang mit 19 % Vorsteuer."
+    },
+    "17" : {
+      "account" : "4957",
+      "confidence" : 60,
+      "reason" : "Messungen und Prüfprotokolle sind technische Prüf- und Abschlusskosten."
+    },
+    "18" : {
+      "account" : "3145",
+      "confidence" : 40,
+      "reason" : "Bewegungsmelder sind Installationsmaterial."
+    },
+    "19" : {
+      "account" : "4809",
+      "confidence" : 70,
+      "reason" : "Notleuchten sind Teil der sonstigen Instandhaltung und Sicherheitsausstattung von Gebäuden."
+    },
+    "20" : {
+      "account" : "4980",
+      "confidence" : 75,
+      "reason" : "Erdungsklemmen sind Kleinmaterial und fallen unter den sonstigen Betriebsbedarf."
+    },
+    "21" : {
+      "account" : "4980",
+      "confidence" : 80,
+      "reason" : "Kleinmaterial wie Dübel und Schrauben ist typischer Betriebsbedarf."
+    },
+    "22" : {
+      "account" : "4969",
+      "confidence" : 90,
+      "reason" : "Die Entsorgung von Altmaterial gehört zu den Aufwendungen für die Abfallbeseitigung."
+    },
+    "23" : {
+      "account" : "4166",
+      "confidence" : 40,
+      "reason" : "Leerrohre für die Kabelverlegung stellen Installationsmaterial dar."
+    },
+    "24" : {
+      "account" : "4909",
+      "confidence" : 80,
+      "reason" : "Durchbrüche von Wänden durch Handwerker sind klassische Fremdleistungen."
+    },
+    "25" : {
+      "account" : "4805",
+      "confidence" : 70,
+      "reason" : "Brandschutzabschottungen sind Instandhaltungsmaßnahmen an Bauten oder Anlagen."
+    },
+    "26" : {
+      "account" : "4800",
+      "confidence" : 60,
+      "reason" : "Beschriftungsarbeiten an Verteilern sind Instandhaltungsarbeiten."
+    },
+    "27" : {
+      "account" : "4909",
+      "confidence" : 80,
+      "reason" : "Die Inbetriebnahme und Einrichtung von Netzwerken durch Externe sind Fremdleistungen."
+    },
+    "28" : {
+      "account" : "3800",
+      "confidence" : 50,
+      "reason" : "Dokumentationen und Pläne werden bei unklarem Sachkonto zu den Nebenkosten gezählt."
+    },
+    "29" : {
+      "account" : "3120",
+      "confidence" : 70,
+      "reason" : "Die handwerkliche Abnahme durch den Elektromeister ist eine Bauleistung nach § 13b."
+    },
+    "30" : {
+      "account" : "4288",
+      "confidence" : 40,
+      "reason" : "Die Miete einer Hubarbeitsbühne passt am ehesten zu Mietaufwendungen."
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "0300",
+      "confidence" : 80,
+      "reason" : "Fachbücher für die betriebliche Nutzung können als Betriebs- und Geschäftsausstattung auf Konto 0300 gebucht werden."
+    },
+    "2" : {
+      "account" : "0300",
+      "confidence" : 80,
+      "reason" : "Fachliteratur als Wirtschafts- und Anlagegut wird auf Konto 0300 gebucht."
+    },
+    "3" : {
+      "account" : "3800",
+      "confidence" : 90,
+      "reason" : "Versandkosten für den Bezug von Fachliteratur sind Bezugsnebenkosten auf Konto 3800."
+    }
+  }
+}

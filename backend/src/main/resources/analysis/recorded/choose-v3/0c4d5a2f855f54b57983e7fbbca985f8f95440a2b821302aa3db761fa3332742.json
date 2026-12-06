@@ -1,0 +1,14 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4260",
+      "confidence" : 85,
+      "reason" : "Die Instandhaltung betrieblicher Räume durch einen Elektromeister ist Aufwand für betriebliche Räume."
+    },
+    "2" : {
+      "account" : "4260",
+      "confidence" : 85,
+      "reason" : "Material für die Erneuerung der Unterverteilung im Gebäude gehört zur Instandhaltung betrieblicher Räume."
+    }
+  }
+}

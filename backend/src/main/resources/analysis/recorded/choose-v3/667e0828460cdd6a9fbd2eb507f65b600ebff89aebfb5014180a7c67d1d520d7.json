@@ -1,0 +1,14 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "0420",
+      "confidence" : 90,
+      "reason" : "Bürodrehstühle mit Anschaffungskosten über 800 Euro netto sind als Büroeinrichtung im Anlagevermögen zu aktivieren."
+    },
+    "2" : {
+      "account" : "0485",
+      "confidence" : 40,
+      "reason" : "Lieferkosten für Anlagevermögen stellen Anschaffungsnebenkosten dar."
+    }
+  }
+}

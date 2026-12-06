@@ -1,0 +1,14 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4909",
+      "confidence" : 85,
+      "reason" : "Cloud-Speicher als laufende Fremdleistung ist am besten auf Fremdleistungen/Fremdarbeiten zu buchen."
+    },
+    "2" : {
+      "account" : "2300",
+      "confidence" : 50,
+      "reason" : "Support-Plan ist als sonstige Aufwendung zu erfassen, da kein spezifischeres Konto existiert."
+    }
+  }
+}

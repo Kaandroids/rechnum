@@ -1,0 +1,14 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4600",
+      "confidence" : 100,
+      "reason" : "Die Gestaltung von Flyern ist eine Werbemaßnahme und gehört auf das Konto Werbekosten."
+    },
+    "2" : {
+      "account" : "4600",
+      "confidence" : 95,
+      "reason" : "Reinzeichnung und Druckdaten für Flyer gehören als Marketingdienstleistung ebenfalls zu den Werbekosten."
+    }
+  }
+}

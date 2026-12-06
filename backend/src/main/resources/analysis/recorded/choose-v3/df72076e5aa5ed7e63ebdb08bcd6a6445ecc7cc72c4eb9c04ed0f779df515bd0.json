@@ -1,0 +1,19 @@
+{
+  "positions" : {
+    "1" : {
+      "account" : "4930",
+      "confidence" : 100,
+      "reason" : "Radiergummi ist Bürobedarf."
+    },
+    "2" : {
+      "account" : "4930",
+      "confidence" : 100,
+      "reason" : "Bleistifte sind Bürobedarf."
+    },
+    "3" : {
+      "account" : "4930",
+      "confidence" : 100,
+      "reason" : "Kopierpapier ist Bürobedarf."
+    }
+  }
+}
