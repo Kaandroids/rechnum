@@ -212,7 +212,7 @@ describe('AuditLog', () => {
     expect(entries(fixture)).toEqual([
       '2:05 PM | AN | Anna Neumann changed the role of Lea Koch from Accountant to Administrator. · Owner · no. 3',
       '9:15 AM | AN | Anna Neumann invited m.schulz@muster.de. · Owner · no. 2',
-      '10:02 AM | AN | Anna Neumann created the organization. · Owner · no. 1',
+      '10:02 AM | AN | Anna Neumann created Muster GmbH. · Owner · no. 1',
     ]);
   });
 
@@ -1466,7 +1466,7 @@ describe('AuditLog', () => {
       expect(entries(fixture).map((shown) => shown.split(' | ')[2])).toEqual([
         'Anna Neumann exported the audit log. · Owner · no. 3',
         'Anna Neumann left the organization. · Owner · no. 2',
-        'Anna Neumann created the organization. · Owner · no. 1',
+        'Anna Neumann created Muster GmbH. · Owner · no. 1',
       ]);
     });
 
