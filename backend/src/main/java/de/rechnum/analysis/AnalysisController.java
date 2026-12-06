@@ -62,6 +62,35 @@ class AnalysisController {
     }
 
     /**
+     * Assigns the accounts of a document's invoice again (#538): after a setting the assignment depends on changed, as
+     * a person asks. The accounts a person chose stay.
+     */
+    @PostMapping("/assign-accounts")
+    @RequiresPermission(Permission.EDIT_DOCUMENTS)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Assign the accounts of a document's invoice again")
+    @ApiResponse(responseCode = "204", description = "The assignment is queued; the accounts a person chose stay")
+    @ApiResponse(
+            responseCode = "404",
+            description = "No such document in this organization",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "The document is in the trash or has no invoice, or the invoice is checked or its reading has"
+                    + " a doubt no one settled",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "Too many analyses started again; see Retry-After",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    void assignAccounts(@PathVariable UUID documentId, @AuthenticationPrincipal Jwt accessToken) {
+        var userId = AccessTokenClaims.userId(accessToken);
+        // Each starts a run again, as a retry does: counted with them.
+        rateLimiter.consume(AnalysisRateLimits.RETRIES_PER_MEMBER, userId + ":" + member.organizationId());
+        runs.assignAgain(userId, documentId);
+    }
+
+    /**
      * Takes a document the analysis stopped as an invoice all the same (ADR 0048): one it took for no invoice, or for
      * an invoice the organization has already. The analysis goes on, and every later run keeps the decision.
      */

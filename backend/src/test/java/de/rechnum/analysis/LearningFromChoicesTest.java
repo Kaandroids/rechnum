@@ -48,6 +48,7 @@ class LearningFromChoicesTest {
 
     private DocumentFixtures fixtures;
     private Member accountant;
+    private UUID organization;
     private UUID earlier;
     private UUID later;
 
@@ -55,7 +56,8 @@ class LearningFromChoicesTest {
     void analysed() throws IOException {
         fixtures = new DocumentFixtures(mvc, superuser);
         superuser.sql("delete from analysis_queue").update();
-        accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT");
+        organization = fixtures.organization();
+        accountant = fixtures.member(organization, "ACCOUNTANT");
         earlier = upload(EARLIER);
         later = upload(LATER);
     }
@@ -68,6 +70,24 @@ class LearningFromChoicesTest {
         assignAgain(later);
 
         assertThat(sources(later, "4980")).containsExactly("EARLIER");
+    }
+
+    // A small business deducts no input tax (§ 19 UStG, ADR 0066): an automatic account, which claims it by itself, is
+    // not offered to it again, though a person chose it before (#539).
+    @Test
+    void anAutomaticAccountIsNotOfferedAgainToASmallBusiness() {
+        choose(earlier, "3400");
+        alike();
+        assignAgain(later);
+        assertThat(sources(later, "3400")).containsExactly("EARLIER");
+
+        superuser.sql("""
+                        insert into organization_tax_ids (tenant_id, small_business) values (?, true)
+                        on conflict (tenant_id) do update set small_business = true""").param(organization).update();
+        assignAgain(later);
+
+        assertThat(sources(later, "3400")).isEmpty();
+        assertThat(earlierOnes(later)).isEmpty();
     }
 
     // The analysis's own proposals, checked without a change, teach nothing.

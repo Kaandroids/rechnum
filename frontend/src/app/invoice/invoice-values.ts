@@ -473,6 +473,8 @@ export interface EditField {
   amount?: true;
   /** The invoice's currency, chosen once for all its amounts (#527). */
   currency?: true;
+  /** A number in days or in percent, its unit shown beside it, as an amount's currency is. */
+  unit?: 'days' | 'percent';
   /**
    * As the document printed it: for an amount, said where the number now differs; for the currency,
    * only when printed on its own.
@@ -500,6 +502,12 @@ const CURRENCY_MARKS = new RegExp(
   'g',
 );
 
+/** An amount's currency as said, "in Euro", for the screen reader its sign beside the field hides. */
+export function inCurrency(code: string): string {
+  const name = CURRENCIES.find(([each]) => each === code)?.[1]() ?? code;
+  return $localize`in ${name}:currency:`;
+}
+
 /** The sign an amount's currency is shown with beside it: "€" for EUR, the code for the others. */
 export function currencySign(code: string): string {
   return { EUR: '€', GBP: '£', USD: '$' }[code] ?? code;
@@ -511,6 +519,32 @@ export function amountNumber(printed: string): string {
     .replace(CURRENCY_MARKS, '')
     .replace(/[\s\u00a0\u202f]+/g, ' ')
     .trim();
+}
+
+/** What a number of days or a percent typed that is none is told. */
+export function unitError(unit: 'days' | 'percent'): string {
+  return unit === 'days'
+    ? $localize`Please give the days as a whole number, such as 14.`
+    : $localize`Please give the percent as a number, such as 2 or 2,5.`;
+}
+
+/** Whether a number of days or a percent as typed is one: blank is none. */
+export function isUnitNumber(text: string, unit: 'days' | 'percent'): boolean {
+  const plain = text.trim();
+  return !plain || (unit === 'days' ? /^\d{1,3}$/ : /^\d{1,2}(?:,\d{1,2})?$/).test(plain);
+}
+
+/** What an amount typed that is no number is told, wherever it is typed. */
+export const amountError = () => $localize`Please give the amount as a number, such as 1.234,56.`;
+
+/** The unit shown beside a number in days or in percent. */
+export function unitSign(unit: 'days' | 'percent'): string {
+  return unit === 'days' ? $localize`:unit beside a number of days:days` : '%';
+}
+
+/** A number's unit as said, "in days", for the screen reader its sign beside the field hides. */
+export function inUnit(unit: 'days' | 'percent'): string {
+  return unit === 'days' ? $localize`in days` : $localize`in percent`;
 }
 
 /** Whether an amount as typed is one: blank is none, or a number in the German format, "1.234,56". */
@@ -568,6 +602,15 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
   const amount = (name: string, label: string): EditField => {
     const printed = read.get(name)?.printed ?? '';
     return { ...field(name, label), text: amountNumber(printed), amount: true, printed };
+  };
+  // A number of days or a percent, its unit beside it: "30 Tagen" as printed stands as 30, as the
+  // analysis read it. One it could not read stays as printed, in a field of its own.
+  const inUnits = (each: EditField, unit: 'days' | 'percent'): EditField => {
+    const value = read.get(each.field)?.value;
+    if (!value && each.text) {
+      return each;
+    }
+    return { ...each, text: (value ?? '').replace('.', ','), unit, printed: each.text };
   };
   // Chosen once for the invoice, as its code (#527): the code the analysis made of the printed sign,
   // or of the total's sign where none was printed on its own. None known says so, rather than show
@@ -636,10 +679,10 @@ export function editFields(group: ValueGroup, invoice: InvoiceDetail): EditField
       // As the row says it: a negative invoice is refunded, not paid.
       return [
         field('payment.dueDate', refund(invoice) ? $localize`Refund by` : $localize`Due on`),
-        field('payment.dueDays', $localize`Payment term in days`),
-        field('payment.discountRate', $localize`Cash discount`),
+        inUnits(field('payment.dueDays', $localize`Payment term in days`), 'days'),
+        inUnits(field('payment.discountRate', $localize`Cash discount`), 'percent'),
         field('payment.discountDate', $localize`Cash discount until`),
-        field('payment.discountDays', $localize`Cash discount in days`),
+        inUnits(field('payment.discountDays', $localize`Cash discount in days`), 'days'),
         picked('payment.method', $localize`Payment method`, METHODS, methodLabel),
         picked('payment.paid', $localize`Paid`, PAID, paidLabel, 'OPEN'),
         field('payment.iban', $localize`IBAN`),

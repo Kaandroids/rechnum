@@ -165,18 +165,20 @@ class InvoiceController {
             @PathVariable UUID invoiceId,
             @RequestBody @Valid ValueChanges change,
             @AuthenticationPrincipal Jwt accessToken) {
-        // The person's own words come with the reason that asks for them, and only with it.
-        var other = change.reason() == ChangeReason.OTHER;
-        var words = change.reasonText() == null || change.reasonText().isBlank()
-                ? null
-                : change.reasonText().strip();
-        if (other != (words != null)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "reasonText comes with the reason OTHER only");
-        }
+        var words = ownWords(change.reason(), change.reasonText());
         var userId = AccessTokenClaims.userId(accessToken);
         rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
         changes.change(invoiceId, change.values(), change.reason(), words, userId);
         return listing.one(invoiceId);
+    }
+
+    // The person's own words come with the reason that asks for them, and only with it.
+    private static @Nullable String ownWords(@Nullable ChangeReason reason, @Nullable String reasonText) {
+        var words = reasonText == null || reasonText.isBlank() ? null : reasonText.strip();
+        if ((reason == ChangeReason.OTHER) != (words != null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "reasonText comes with the reason OTHER only");
+        }
+        return words;
     }
 
     /**
@@ -214,9 +216,11 @@ class InvoiceController {
             @PathVariable int place,
             @RequestBody @Valid AccountChoice choice,
             @AuthenticationPrincipal Jwt accessToken) {
+        // Checked before the limit, as for a change of values: a request that cannot be taken costs none.
+        var words = ownWords(choice.reason(), choice.reasonText());
         var userId = AccessTokenClaims.userId(accessToken);
         rateLimiter.consume(InvoiceRateLimits.CHANGES_PER_MEMBER, userId + ":" + member.organizationId());
-        accountChoices.choose(invoiceId, place, choice.account(), choice.bookingKey(), userId);
+        accountChoices.choose(invoiceId, place, choice.account(), choice.bookingKey(), choice.reason(), words, userId);
         return listing.one(invoiceId);
     }
 
@@ -365,12 +369,19 @@ class InvoiceController {
     /**
      * @param account the number of an account of the chart in use
      * @param bookingKey DATEV's three-digit tax key (Steuerschlüssel); null for none, as on an automatic account
+     * @param reason why, as for a change of values; none, as a choice may go without one
+     * @param reasonText the person's own words, for the reason {@code OTHER} only
      */
     record AccountChoice(
             @NotNull @Pattern(regexp = "[0-9]{4}") String account,
 
             @Schema(types = {"string", "null"}) @Nullable @Pattern(regexp = "[0-9]{3}")
-            String bookingKey) {}
+            String bookingKey,
+
+            @Schema(types = {"string", "null"}) @Nullable ChangeReason reason,
+
+            @Schema(types = {"string", "null"}) @Nullable @Size(max = 200) @Pattern(regexp = "[^\\x00]*")
+            String reasonText) {}
 
     /**
      * An invoice a person enters.

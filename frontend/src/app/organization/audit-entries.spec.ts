@@ -60,6 +60,15 @@ describe('audit entries', () => {
         ),
       ),
     ).toBe('updated the invoice an invoice without a number after reading it again.');
+    // A person asked for its accounts again (#538).
+    expect(
+      read(
+        bookkeepingSentence(
+          entry('invoice.accounts_assigned_again', { about: { invoiceId: 'i', number: 'RE-1' } }),
+          'en-US',
+        ),
+      ),
+    ).toBe('had the accounts of RE-1 assigned again.');
   });
 
   // The invoice's number is the position's: the subject is where the sentence puts the invoice.
@@ -134,6 +143,19 @@ describe('audit entries', () => {
       'Changed: Identity · Invoice number',
       'Reason: another reason, in the words kept with the invoice',
     ]);
+  });
+
+  // An account chosen keeps the person's reason too, as a change of values does.
+  it('says the reason an account was chosen for', () => {
+    expect(
+      statements(
+        entry('invoice.account_chosen', {
+          oldValue: { '0': { account: '4930', bookingKey: '401' } },
+          newValue: { '0': { account: '4980', bookingKey: '401' }, reason: 'WRONGLY_READ' },
+        }),
+        'en-US',
+      ),
+    ).toEqual(['Position 1: account 4930 → 4980', 'Reason: Wrongly read']);
   });
 
   it('sets apart what is rare and has consequences', () => {

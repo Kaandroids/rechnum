@@ -13,16 +13,10 @@ let nextId = 0;
   template: `
     <!-- The mark of a needed field is seen, beside the label; its input says required to a screen
          reader. -->
-    <div
-      [attr.role]="heading() ? 'heading' : null"
-      [attr.aria-level]="heading() || null"
-      [class]="
-        heading()
-          ? 'flex gap-1 font-mono text-sm tracking-wider text-muted uppercase'
-          : 'flex gap-1 text-sm font-semibold'
-      "
-    >
-      <label [for]="inputId">{{ label() }}</label>
+    <div class="flex gap-1 text-sm font-semibold">
+      <label [for]="inputId"
+        >{{ label() }}<span class="sr-only">{{ heard() ? ', ' + heard() : '' }}</span></label
+      >
       @if (required()) {
         <span aria-hidden="true">*</span>
       }
@@ -44,10 +38,10 @@ export class UiFormField {
   readonly hint = input<string>();
   readonly error = input<string | null>();
   /**
-   * Shows the label as a section's heading of this level, for a field that stands for a part of a
-   * form by itself; a heading to a screen reader too.
+   * Said after the label to a screen reader only, for what the field shows beside its input instead,
+   * such as an amount's currency.
    */
-  readonly heading = input<2 | 3 | 4 | 5 | 6>();
+  readonly heard = input<string>();
   /** Marks the label of a field that must be filled; the input sets aria-required itself. */
   readonly required = input(false);
 

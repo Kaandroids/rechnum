@@ -127,10 +127,45 @@ class InvoiceTaking implements AnalysisStep {
     }
 
     /**
-     * The hash a run is queued with: an invoice whose inputs hash the same as its last assignment's needs no new one.
-     * Its positions' parts are in their fields' order, so the same inputs are always the same text.
+     * The hash a run is queued with, of the invoice's inputs and the organization's settings the assignment reads: the
+     * chart in use, the lines of business and whether it is a small business (#538). A changed setting is not a reason
+     * of its own to assign an invoice again; it counts when the invoice changes or a person asks.
      */
-    static String hash(Inputs inputs, JsonMapper json) {
+    String hash(UUID organizationId, Invoices.Standing invoice, JsonMapper json) {
+        var chart = charts.inUse(organizationId);
+        var lines = linesOfBusiness.read(organizationId);
+        // What the proposals depend on, not how it is named or ordered: the copy by its id, the lines as a set and
+        // the main one.
+        var named = lines.lines().stream()
+                .map(line -> line.code() == null
+                        ? "\"" + line.own() + "\""
+                        : line.code().name())
+                .toList();
+        return hash(
+                new Settled(
+                        inputs(invoice),
+                        chart.chart() == null ? null : chart.chart().name(),
+                        chart.copy() == null ? null : chart.copy().id(),
+                        named.stream().sorted().toList(),
+                        lines.main() == null ? null : named.get(lines.main()),
+                        taxIds.read(organizationId).smallBusiness()),
+                json);
+    }
+
+    /** An invoice's inputs with the settings its accounts depend on, as they are hashed together. */
+    record Settled(
+            Inputs inputs,
+            @Nullable String chart,
+            @Nullable UUID copy,
+            List<String> linesOfBusiness,
+            @Nullable String mainLine,
+            boolean smallBusiness) {}
+
+    /**
+     * The hash of what a run is queued with: an invoice whose inputs hash the same as its last assignment's needs no
+     * new one. Its positions' parts are in their fields' order, so the same inputs are always the same text.
+     */
+    static String hash(Object inputs, JsonMapper json) {
         try {
             return HexFormat.of()
                     .formatHex(MessageDigest.getInstance("SHA-256")

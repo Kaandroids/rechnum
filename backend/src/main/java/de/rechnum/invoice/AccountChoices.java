@@ -2,6 +2,7 @@ package de.rechnum.invoice;
 
 import de.rechnum.audit.AuditEvent;
 import de.rechnum.organization.CurrentMember;
+import java.util.LinkedHashMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -47,11 +48,18 @@ class AccountChoices {
      *     does not use
      */
     @Transactional
-    void choose(UUID invoiceId, int place, String account, @Nullable String bookingKey, UUID userId) {
+    void choose(
+            UUID invoiceId,
+            int place,
+            String account,
+            @Nullable String bookingKey,
+            @Nullable ChangeReason reason,
+            @Nullable String reasonText,
+            UUID userId) {
         var organizationId = member.organizationId();
         // Held as a person's change holds it: an assignment's end waits, then finds the person's account and leaves it.
         var invoice = jdbc.sql("""
-                        select i.tax_case, i.checked_at is not null as checked,
+                        select i.tax_case, i.checked_at is not null as checked, i.values_salt,
                             coalesce(s.small_business, false) as small_business
                         from invoices i
                         left join small_business_standing s on s.tenant_id = i.tenant_id
@@ -60,7 +68,10 @@ class AccountChoices {
                         for update of i""")
                 .params(organizationId, invoiceId)
                 .query((row, number) -> new Held(
-                        row.getString("tax_case"), row.getBoolean("checked"), row.getBoolean("small_business")))
+                        row.getString("tax_case"),
+                        row.getBoolean("checked"),
+                        row.getBoolean("small_business"),
+                        row.getString("values_salt")))
                 .optional()
                 .orElseThrow(InvoiceNotFoundException::new);
         // A checked invoice keeps the accounts it was checked with (ADR 0046, GoBD).
@@ -115,6 +126,10 @@ class AccountChoices {
                 .update();
         var after = positionAccounts.accounts(invoiceId);
         if (!after.equals(before)) {
+            // Why, as for a change of values: the person's own words proven by their hash (ADR 0045).
+            var said = new LinkedHashMap<String, @Nullable Object>(after);
+            said.put("reason", reason == null ? null : reason.name());
+            said.put("reasonTextHash", reasonText == null ? null : Invoices.hash(invoice.salt(), reasonText));
             events.publishEvent(new AuditEvent(
                     organizationId,
                     userId,
@@ -122,9 +137,9 @@ class AccountChoices {
                     "invoice.account_chosen",
                     new AuditEvent.Target("invoice", invoiceId),
                     before.isEmpty() ? null : before,
-                    after));
+                    said));
         }
     }
 
-    private record Held(@Nullable String taxCase, boolean checked, boolean smallBusiness) {}
+    private record Held(@Nullable String taxCase, boolean checked, boolean smallBusiness, String salt) {}
 }

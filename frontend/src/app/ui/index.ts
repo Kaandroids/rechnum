@@ -1,4 +1,5 @@
 export * from './alert';
+export * from './amount';
 export * from './button';
 export * from './card';
 export * from './date-input';
