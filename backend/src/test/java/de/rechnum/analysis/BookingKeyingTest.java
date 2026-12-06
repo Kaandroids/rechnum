@@ -165,7 +165,7 @@ class BookingKeyingTest {
     }
 
     private static AccountChoosing.Chosen chosen(@Nullable String account, boolean automatic) {
-        return new AccountChoosing.Chosen(0, account, 90, "Grund.", false, true, automatic);
+        return new AccountChoosing.Chosen(0, account, 90, "Grund.", automatic);
     }
 
     private static InvoiceTaking.Taken incoming(@Nullable String taxCase, @Nullable String senderPlace) {

@@ -11,13 +11,12 @@ import org.junit.jupiter.api.Test;
 /** Why a chosen account is doubtful (ADR 0041, 0053): by the organization's minimum alone. */
 class PositionAccountsTest {
 
+    // The model chooses among the candidates only, accounts the organization uses (ADR 0068).
     @Test
-    void anAccountIsDoubtfulWithoutOneOutsideTheCandidatesOrTheChartOrBelowTheMinimum() {
-        assertThat(PositionAccounts.doubts(chosen(null, 0, false, true), 70)).containsExactly("NO_ACCOUNT");
-        assertThat(PositionAccounts.doubts(chosen("4930", 70, false, true), 70)).isEmpty();
-        assertThat(PositionAccounts.doubts(chosen("4930", 69, false, true), 70)).containsExactly("LOW_CONFIDENCE");
-        assertThat(PositionAccounts.doubts(chosen("4931", 90, true, false), 70))
-                .containsExactly("OUTSIDE_CANDIDATES", "NOT_IN_CHART");
+    void anAccountIsDoubtfulWithoutOneOrBelowTheMinimum() {
+        assertThat(PositionAccounts.doubts(chosen(null, 0), 70)).containsExactly("NO_ACCOUNT");
+        assertThat(PositionAccounts.doubts(chosen("4930", 70), 70)).isEmpty();
+        assertThat(PositionAccounts.doubts(chosen("4930", 69), 70)).containsExactly("LOW_CONFIDENCE");
     }
 
     // A booking key the rule could not tell is a doubt of the position too.
@@ -29,8 +28,6 @@ class PositionAccountsTest {
                 "4930",
                 90,
                 "Grund.",
-                false,
-                true,
                 "501",
                 List.of("KEY_REVERSE_CHARGE_KIND"),
                 null,
@@ -53,7 +50,7 @@ class PositionAccountsTest {
                 "401",
                 50,
                 "Grund.",
-                List.of("LOW_CONFIDENCE", "OUTSIDE_CANDIDATES"),
+                List.of("LOW_CONFIDENCE", "KEY_RATE_ASSUMED"),
                 List.of(),
                 null,
                 List.of(),
@@ -64,8 +61,8 @@ class PositionAccountsTest {
                 "401",
                 90,
                 "Grund.",
-                List.of("NOT_IN_CHART"),
-                List.of("NOT_IN_CHART"),
+                List.of("KEY_SINCE_RENAMED"),
+                List.of("KEY_SINCE_RENAMED"),
                 null,
                 List.of(),
                 false);
@@ -93,20 +90,8 @@ class PositionAccountsTest {
                 place, account, "401", 90, "Grund.", List.of(), List.of(), null, List.of(), false);
     }
 
-    private static PositionAccounts.Chosen chosen(String account, int confidence, boolean outside, boolean inChart) {
+    private static PositionAccounts.Chosen chosen(String account, int confidence) {
         return new PositionAccounts.Chosen(
-                0,
-                Map.of(),
-                account,
-                confidence,
-                "Grund.",
-                outside,
-                inChart,
-                null,
-                List.of(),
-                null,
-                null,
-                List.of(),
-                false);
+                0, Map.of(), account, confidence, "Grund.", null, List.of(), null, null, List.of(), false);
     }
 }

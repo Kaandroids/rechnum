@@ -140,24 +140,58 @@ class RecordChoices {
                     }
                     var read = json.readTree(answer.text());
                     // Checked as the run checks it: an answer the run would refuse is not recorded.
-                    AccountChoosing.chosen(read, call, accounts);
+                    var chosen = AccountChoosing.chosen(read, call);
+                    var key = RecordedModel.sha256(question.input().recordingKey());
                     var recording = Path.of("src/main/resources/analysis/recorded/%s-v%d/%s.json"
-                            .formatted(
-                                    question.prompt(),
-                                    question.promptVersion(),
-                                    RecordedModel.sha256(question.input().recordingKey())));
+                            .formatted(question.prompt(), question.promptVersion(), key));
                     Files.createDirectories(recording.getParent());
                     Files.writeString(recording, indented.writeValueAsString(read) + "\n");
                     System.out.printf(
-                            "RECORDED %s: %d positions, %d tokens in, %d out, as %s%n",
+                            "RECORDED %s: %d positions, %d without an account%s, %d tokens in, %d out, as %s%n",
                             file.getFileName(),
                             call.items().size(),
+                            chosen.stream().filter(one -> one.account() == null).count(),
+                            before(question, key, call),
                             answer.inputTokens(),
                             answer.outputTokens(),
                             recording);
                 }
             }
         }
+    }
+
+    /**
+     * What the version before chose for the same call, to see what a new version changes: how many of its positions it
+     * gave no account, and, as version 2 still could, an account none of their candidates.
+     */
+    private String before(ModelQuestion question, String key, AccountChoosing.Call call) throws Exception {
+        var file = Path.of("src/main/resources/analysis/recorded/%s-v%d/%s.json"
+                .formatted(question.prompt(), question.promptVersion() - 1, key));
+        if (!Files.exists(file)) {
+            return "";
+        }
+        var answers = json.readTree(Files.readString(file)).path("positions");
+        var without = 0;
+        var outside = 0;
+        for (var index = 0; index < call.items().size(); index++) {
+            var id = String.valueOf(index + 1);
+            var one = answers.isArray()
+                    ? answers.valueStream()
+                            .filter(entry -> entry.path("id").asString().equals(id))
+                            .findFirst()
+                            .orElse(null)
+                    : answers.get(id);
+            if (one == null || one.path("account").isNull()) {
+                without++;
+            } else if (call.items().get(index).candidates().stream()
+                    .noneMatch(candidate -> candidate
+                            .account()
+                            .number()
+                            .equals(one.path("account").asString()))) {
+                outside++;
+            }
+        }
+        return " (before: %d without, %d outside the candidates)".formatted(without, outside);
     }
 
     private JsonNode output(UUID document, String step) {
