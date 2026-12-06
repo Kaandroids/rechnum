@@ -31,13 +31,13 @@
       "label" : "Rechnungsdatum",
       "confidence" : 100
     },
-    "deliveryDate" : {
+    "deliveryDate" : null,
+    "servicePeriodStart" : {
       "text" : "20.11.2026",
       "page" : 1,
       "label" : "Leistungszeitraum",
-      "confidence" : 90
+      "confidence" : 100
     },
-    "servicePeriodStart" : null,
     "servicePeriodEnd" : null,
     "serviceDateNote" : null,
     "correctedInvoiceNumber" : null,

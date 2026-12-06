@@ -292,6 +292,15 @@ class AssessmentTest {
         assertThat(assessed.get("status").asString()).isEqualTo("ACTION_NEEDED");
     }
 
+    // One day is a period of that day (#402): its end is the same day, with the same doubt, said once.
+    @Test
+    void aDoubtfulDayAloneIsDoubtedOnce() {
+        var assessed = assess(invoice(100, Map.of("identity.servicePeriodStart", new Value("17.11.2206", 100))));
+
+        assertThat(assessed.at("/identity/servicePeriodStart/doubts").toString())
+                .isEqualTo("[\"IMPLAUSIBLE_DATE\"]");
+    }
+
     // Printed on its own, the end carries its own doubt, once.
     @Test
     void aDoubtAboutAPrintedEndStaysWithTheEnd() {
