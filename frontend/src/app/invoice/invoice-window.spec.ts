@@ -4670,8 +4670,15 @@ describe('InvoiceWindow', () => {
       const measure = vi
         .spyOn(document.getElementById('invoice-values')!, 'getBoundingClientRect')
         .mockReturnValue({ right: 1800 } as DOMRect);
+      // jsdom knows no pointer the test presses, so it would refuse to capture one.
+      const capture = vi.spyOn(splitter(), 'setPointerCapture').mockImplementation(() => undefined);
+      const release = vi
+        .spyOn(splitter(), 'releasePointerCapture')
+        .mockImplementation(() => undefined);
       const pointer = (type: string, clientX: number, button = 0) =>
-        splitter().dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, button }));
+        splitter().dispatchEvent(
+          new PointerEvent(type, { bubbles: true, clientX, button, pointerId: 7 }),
+        );
 
       // Moved without being held: nothing.
       pointer('pointermove', 1000);
@@ -4696,6 +4703,9 @@ describe('InvoiceWindow', () => {
       await settle();
       expect(splitter().getAttribute('aria-valuenow')).toBe('800');
       expect(localStorage.getItem(KEY)).toBe('800');
+      // The splitter keeps the pointer while dragged, also when it leaves the splitter.
+      expect(capture).toHaveBeenCalledExactlyOnceWith(7);
+      expect(release).toHaveBeenCalledExactlyOnceWith(7);
       // Measured once as the drag began, not on every move.
       expect(measure).toHaveBeenCalledTimes(1);
       pointer('pointermove', 1500);
