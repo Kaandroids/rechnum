@@ -1,6 +1,6 @@
 # 0049. An invoice the analysis cannot read is entered by hand
 
-- Status: Accepted
+- Status: Accepted (also for an invalid XML e-invoice, by [0069](0069-e-invoices-are-read-from-their-xml.md))
 - Date: 2026-11-25
 
 ## Context

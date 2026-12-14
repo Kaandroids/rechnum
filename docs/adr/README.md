@@ -38,7 +38,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0028](0028-exporting-the-audit-log.md) | Exporting the audit log | Accepted, no note on the page about opening the file by 0060 |
 | [0029](0029-screen-state-gallery.md) | A gallery of screen states | Superseded by 0032, then 0033 |
 | [0030](0030-storing-document-originals.md) | Storing document originals | Accepted, retention only at release by 0034, files deleted on a task by 0035 |
-| [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted, screens agreed as prototypes by 0033, files read on the server by 0040, XML e-invoices taken in by 0069 |
+| [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted, screens agreed as prototypes by 0033, files read on the server by 0040, XML e-invoices taken in and downloaded by 0069 |
 | [0032](0032-agreeing-screens-in-a-mock-mode.md) | Agreeing screens in a mock mode of the app | Superseded by 0033 |
 | [0033](0033-agreeing-screens-as-prototypes.md) | Agreeing screens as clickable prototypes | Accepted |
 | [0034](0034-locking-documents-only-at-release.md) | Locking document originals only at release | Accepted |
@@ -50,13 +50,13 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0040](0040-reading-document-files-on-the-server.md) | Reading document files on the server | Accepted, XML files read by 0069 |
 | [0041](0041-judging-values-by-two-thresholds.md) | Judging an invoice's values by two thresholds of its organization | Accepted, which doubts make an invoice need action superseded by 0062 |
 | [0042](0042-recording-invoices-at-a-runs-end.md) | Invoices as a module of their own, recorded at a run's end | Accepted |
-| [0043](0043-documents-the-analysis-stopped.md) | Documents the analysis stopped ask for action | Accepted |
+| [0043](0043-documents-the-analysis-stopped.md) | Documents the analysis stopped ask for action | Accepted, invalid XML e-invoices as a reason by 0069 |
 | [0044](0044-reading-another-modules-rows-through-a-view.md) | Reading another module's rows through a view it publishes | Accepted |
 | [0045](0045-correcting-what-the-analysis-read.md) | Correcting what the analysis read | Accepted |
 | [0046](0046-checking-an-invoice.md) | Checking an invoice locks it and its document | Accepted, the accounts as a condition added by 0053 |
 | [0047](0047-the-same-invoice-again.md) | The same invoice again gets no invoice of its own | Accepted |
 | [0048](0048-taking-a-stopped-document-as-an-invoice.md) | A person can take a stopped document as an invoice | Accepted |
-| [0049](0049-entering-an-invoice-by-hand.md) | An invoice the analysis cannot read is entered by hand | Accepted |
+| [0049](0049-entering-an-invoice-by-hand.md) | An invoice the analysis cannot read is entered by hand | Accepted, also for invalid XML e-invoices by 0069 |
 | [0050](0050-call-b-reads-the-amounts.md) | Call B reads the amounts, the payment and the tax notes | Accepted, line items moved to the first pipeline by 0052; the second pipeline's status and booking keys refined by 0053 |
 | [0051](0051-settings-changes-in-a-change-log.md) | What a change of the settings said goes in a change log, not in the audit log | Accepted |
 | [0052](0052-call-c-reads-the-positions.md) | Call C reads the positions | Accepted |
@@ -69,7 +69,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0059](0059-naming-what-an-audit-entry-is-about.md) | The audit log names what an entry is about by resolving it live | Accepted |
 | [0060](0060-no-export-warning-on-the-audit-log-page.md) | No export warning on the audit log page | Accepted |
 | [0061](0061-continuing-despite-doubts-no-correction-clears.md) | Continuing despite doubts no correction clears | Accepted, only stopping doubts since 0062 |
-| [0062](0062-only-certain-findings-stop-an-invoice.md) | Only certain findings stop an invoice | Accepted, unknown codes, the shorter list and an invoice without tax amended by 0063, two account doubts removed by 0068 |
+| [0062](0062-only-certain-findings-stop-an-invoice.md) | Only certain findings stop an invoice | Accepted, unknown codes, the shorter list and an invoice without tax amended by 0063, two account doubts removed by 0068, required values of e-invoices by 0069 |
 | [0063](0063-stopping-findings-refined.md) | Stopping findings refined: unknown codes, the shorter list and an invoice without tax | Accepted |
 | [0064](0064-what-an-organization-gives-when-it-is-set-up.md) | What an organization gives when it is set up | Accepted, what the settings keep amended by 0065 |
 | [0065](0065-the-head-office-and-a-line-of-business-stay.md) | The head office and a line of business stay | Accepted |
