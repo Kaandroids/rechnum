@@ -3,3 +3,5 @@
 alter table documents
     add column kind text not null default 'PDF',
     add constraint documents_kind_check check (kind in ('PDF', 'XML'));
+-- The default only fills the rows before; a new row says what it is, or the insert fails.
+alter table documents alter column kind drop default;
