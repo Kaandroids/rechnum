@@ -37,6 +37,7 @@
 		<springdoc.version>3.2.1</springdoc.version>
 		<google-cloud-storage.version>2.79.0</google-cloud-storage.version>
 		<pdfbox.version>3.0.8</pdfbox.version>
+		<mustang.version>2.27.0</mustang.version>
 		<google-genai.version>2.9.0</google-genai.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<spotless.version>3.12.0</spotless.version>
@@ -98,6 +99,64 @@
 			<groupId>org.apache.pdfbox</groupId>
 			<artifactId>pdfbox</artifactId>
 			<version>${pdfbox.version}</version>
+		</dependency>
+		<!-- Reading and validating e-invoices (ADR 0069), without what writes invoices (FOP, Batik, the JavaScript engine
+		     Rhino), checks PDF/A (veraPDF, preflight) or converts between the syntaxes: reading and validating XML needs none
+		     of it, as EInvoiceValidationTest shows. -->
+		<dependency>
+			<groupId>org.mustangproject</groupId>
+			<artifactId>validator</artifactId>
+			<version>${mustang.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>org.apache.xmlgraphics</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>org.mozilla</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>org.verapdf</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>org.apache.pdfbox</groupId>
+					<artifactId>preflight</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>xml-apis</groupId>
+					<artifactId>xml-apis-ext</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>com.helger</groupId>
+					<artifactId>en16931-cii2ubl</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>com.helger.ubl</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>com.helger.xsd</groupId>
+					<artifactId>ph-xsds-xades132</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>com.helger.xsd</groupId>
+					<artifactId>ph-xsds-xades141</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>com.helger.xsd</groupId>
+					<artifactId>ph-xsds-xmldsig</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>com.helger.xsd</groupId>
+					<artifactId>ph-xsds-xmldsig11</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>com.fasterxml.jackson.core</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 		<!-- The model that reads documents (ADR 0038). Still marked preview by Google: used in one class only. -->
 		<dependency>
