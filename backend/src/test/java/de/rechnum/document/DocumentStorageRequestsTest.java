@@ -62,7 +62,7 @@ class DocumentStorageRequestsTest {
                 .thenReturn(writer);
 
         try {
-            files.store(UUID.randomUUID(), UUID.randomUUID(), new ByteArrayInputStream(new byte[0]));
+            files.store(UUID.randomUUID(), UUID.randomUUID(), new ByteArrayInputStream(new byte[0]), "application/pdf");
         } catch (IOException expected) {
             // The mock stores nothing to compare with; only the chunk size matters here.
         }
@@ -87,7 +87,10 @@ class DocumentStorageRequestsTest {
         when(storage.get(any(BlobId.class))).thenReturn(stored);
 
         assertThatThrownBy(() -> files.store(
-                        UUID.randomUUID(), UUID.randomUUID(), new ByteArrayInputStream("%PDF- sent".getBytes())))
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        new ByteArrayInputStream("%PDF- sent".getBytes()),
+                        "application/pdf"))
                 .isInstanceOf(IOException.class)
                 .hasMessageContaining("differs");
     }

@@ -177,16 +177,70 @@ class DocumentUploadIntegrationTest {
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        // Well-formed markup is XML, and this one no e-invoice.
+        assertThat(result).bodyJson().extractingPath("$.reason").isEqualTo("NOT_AN_INVOICE");
         assertThat(documentCount(accountant)).isZero();
         assertThat(storedFiles(accountant)).isZero();
+    }
+
+    @Test
+    void anEInvoiceAsXmlIsTakenInAsWhatItIs() {
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT");
+        var xml = HardenedXmlTest.sample("xrechnung-ubl.xml").getBytes(StandardCharsets.UTF_8);
+
+        var result = fixtures.post(accountant, "xrechnung_123456XX.xml", xml);
+
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        var id = DocumentFixtures.idOf(result);
+        assertThat(superuser
+                        .sql("select kind from documents where id = ?")
+                        .param(id)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("XML");
+        var stored = storage.get(
+                BlobId.of(properties.documents().bucket(), "documents/" + accountant.organizationId() + "/" + id));
+        assertThat(stored.getContent()).isEqualTo(xml);
+        assertThat(stored.getContentType()).isEqualTo("application/xml");
+        assertThat(AuditTrail.entries(superuser, accountant.organizationId()))
+                .singleElement()
+                .asString()
+                .contains("\"kind\": \"XML\"");
+    }
+
+    @Test
+    void xmlThatIsNoEInvoiceIsRefusedSayingSo() {
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT");
+        var order = "<?xml version=\"1.0\"?><Order xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Order-2\"/>";
+
+        var result = fixtures.post(accountant, "bestellung_4471.xml", order.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(result).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(result).bodyJson().extractingPath("$.reason").isEqualTo("NOT_AN_INVOICE");
+        assertThat(documentCount(accountant)).isZero();
+        assertThat(storedFiles(accountant)).isZero();
+    }
+
+    @Test
+    void anEInvoiceWithADocumentTypeDeclarationIsRefused() {
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT");
+        var xml = "<?xml version=\"1.0\"?><!DOCTYPE Invoice [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
+                + "<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\">&x;</Invoice>";
+
+        var result = fixtures.post(accountant, "xrechnung.xml", xml.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(result).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(documentCount(accountant)).isZero();
     }
 
     @Test
     void anEmptyFileIsNoPdf() {
         var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT");
 
-        assertThat(fixtures.post(accountant, "RE-2026-11-4711.pdf", new byte[0]))
-                .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        var result = fixtures.post(accountant, "RE-2026-11-4711.pdf", new byte[0]);
+
+        assertThat(result).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(result).bodyJson().extractingPath("$.reason").isEqualTo("UNSUPPORTED_TYPE");
     }
 
     @Test

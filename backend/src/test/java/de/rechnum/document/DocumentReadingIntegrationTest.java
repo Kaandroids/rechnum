@@ -269,6 +269,23 @@ class DocumentReadingIntegrationTest {
                 .contains("filename*=UTF-8''Rechnung%20M%C3%A4rz.bat.pdf");
     }
 
+    @Test
+    void anXmlOriginalIsDownloadedAsXmlAndNeverShown() throws Exception {
+        var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
+        var xml = HardenedXmlTest.sample("xrechnung-cii.xml");
+        var document = fixtures.upload(accountant, "Rechnung 123456XX", xml.getBytes(StandardCharsets.UTF_8));
+
+        var result = download(accountant, document);
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(result.getResponse().getContentAsByteArray()).isEqualTo(xml.getBytes(StandardCharsets.UTF_8));
+        assertThat(result.getResponse().getContentType()).isEqualTo("application/xml");
+        assertThat(result.getResponse().getHeaders("X-Content-Type-Options")).containsExactly("nosniff");
+        assertThat(result.getResponse().getHeader("Content-Disposition"))
+                .startsWith("attachment;")
+                .contains("filename*=UTF-8''Rechnung%20123456XX.xml");
+    }
+
     // The window of a copy names its original, which may be in another view, such as the trash.
     @Test
     void oneDocumentIsReadInWhicheverViewItIs() {
