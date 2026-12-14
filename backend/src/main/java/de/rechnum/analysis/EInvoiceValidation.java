@@ -52,7 +52,7 @@ final class EInvoiceValidation {
     private EInvoiceValidation() {}
 
     static Result validate(String xml) {
-        // Mustang would log what it checks, values of the invoice among it: none of that goes into the logs (GDPR).
+        // What Mustang finds comes back in the result, not through its logs, which application.yml turns off (GDPR).
         var context = new ValidationContext(NOPLogger.NOP_LOGGER);
         var validator = new XMLValidator(context);
         validator.setStringContent(xml);
