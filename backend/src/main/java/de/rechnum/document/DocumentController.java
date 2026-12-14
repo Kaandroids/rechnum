@@ -78,7 +78,7 @@ class DocumentController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @RequiresPermission(Permission.EDIT_DOCUMENTS)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Upload a PDF document")
+    @Operation(summary = "Upload a document: a PDF, or an e-invoice as an XML file")
     @ApiResponse(
             responseCode = "201",
             description = "Taken in; marked as a possible duplicate if the same file is there")
@@ -88,7 +88,8 @@ class DocumentController {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "415",
-            description = "Not a PDF",
+            description = "Neither a PDF nor an e-invoice as XML; the property reason says UNSUPPORTED_TYPE, or"
+                    + " NOT_AN_INVOICE for XML that is no e-invoice in UBL or CII",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "429",
@@ -245,18 +246,21 @@ class DocumentController {
     }
 
     /**
-     * The original file, as it was uploaded, streamed by the backend (ADR 0030). Always as a download of a PDF, so a
-     * browser never shows it as a page of rechnum, whatever is in it (ADR 0031); Spring Security adds
-     * {@code X-Content-Type-Options: nosniff} to every answer, so no browser guesses another type either. Sent on the
-     * request's own thread: a slow download is not cut off by a timeout of asynchronous requests, nor waits for or
-     * holds up a thread other work shares.
+     * The original file, as it was uploaded, streamed by the backend (ADR 0030). Always as a download of its kind, a
+     * PDF or XML, so a browser never shows it as a page of rechnum or runs what a crafted file carries (ADR 0031, ADR
+     * 0069); Spring Security adds {@code X-Content-Type-Options: nosniff} to every answer, so no browser guesses
+     * another type either. Sent on the request's own thread: a slow download is not cut off by a timeout of
+     * asynchronous requests, nor waits for or holds up a thread other work shares.
      */
     @GetMapping("/{documentId}/file")
     @RequiresPermission(Permission.VIEW_DOCUMENTS)
     @Operation(summary = "Download the original file of a document")
     @ApiResponse(
             responseCode = "200",
-            content = @Content(mediaType = "application/pdf", schema = @Schema(type = "string", format = "binary")))
+            content = {
+                @Content(mediaType = "application/pdf", schema = @Schema(type = "string", format = "binary")),
+                @Content(mediaType = "application/xml", schema = @Schema(type = "string", format = "binary"))
+            })
     @ApiResponse(
             responseCode = "404",
             description = "No such document in this organization",
@@ -270,21 +274,21 @@ class DocumentController {
                 DocumentRateLimits.DOWNLOADS_PER_MEMBER, AccessTokenClaims.userId(accessToken) + ":" + organizationId);
         rateLimiter.consume(DocumentRateLimits.DOWNLOADS_PER_ORGANIZATION, organizationId.toString());
         try (var content = files.open(organizationId, documentId)) {
-            response.setContentType(MediaType.APPLICATION_PDF_VALUE);
+            response.setContentType(document.getKind().mediaType());
             response.setContentLengthLong(document.getSizeBytes());
             response.setHeader(
                     HttpHeaders.CONTENT_DISPOSITION,
                     ContentDisposition.attachment()
-                            .filename(downloadName(document.getFileName()), StandardCharsets.UTF_8)
+                            .filename(downloadName(document.getFileName(), document.getKind()), StandardCharsets.UTF_8)
                             .build()
                             .toString());
             content.transferTo(response.getOutputStream());
         }
     }
 
-    // The file is a PDF, so it is saved as one, whatever its name says: "Rechnung.bat" would otherwise run.
-    static String downloadName(String fileName) {
-        return fileName.toLowerCase(Locale.ROOT).endsWith(".pdf") ? fileName : fileName + ".pdf";
+    // The file is saved as what it is, whatever its name says: "Rechnung.bat" would otherwise run.
+    static String downloadName(String fileName, DocumentKind kind) {
+        return fileName.toLowerCase(Locale.ROOT).endsWith(kind.extension()) ? fileName : fileName + kind.extension();
     }
 
     /**
