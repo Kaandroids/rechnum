@@ -221,6 +221,16 @@ describe('the places of values', () => {
     expect(shown.get('service')?.places).toEqual([PLACE, LATER]);
   });
 
+  it('shows a period of one day as that day', () => {
+    const shown = rows(
+      invoice([read('identity.servicePeriodStart', '17.11.2026', { place: PLACE })], {
+        service: { from: '2026-11-17', to: '2026-11-17', rule: 'PERIOD' },
+      }),
+    );
+
+    expect(shown.get('service')?.value).toBe('Nov 17, 2026');
+  });
+
   // Marked as one stretch, not as two boxes that touch.
   it('joins the pieces of a value side by side on a line, and keeps apart those that are not', () => {
     const postcode = { page: 1, x: 0.1, y: 0.3, width: 0.05, height: 0.01 };

@@ -16,7 +16,7 @@
       "confidence" : 100
     },
     "readability" : "GOOD",
-    "description" : "Eine Rechnung von Kaiser Bürobedarf GmbH an Muster GmbH für Bürobedarf wie Radiergummi, Bleistifte und Kopierpapier."
+    "description" : "Rechnung von Kaiser Bürobedarf GmbH über Büromaterial wie Radiergummis, Bleistifte und Kopierpapier an Muster GmbH."
   },
   "identity" : {
     "invoiceNumber" : {
@@ -31,13 +31,13 @@
       "label" : "Rechnungsdatum",
       "confidence" : 100
     },
-    "deliveryDate" : {
+    "deliveryDate" : null,
+    "servicePeriodStart" : {
       "text" : "20.11.2026",
       "page" : 1,
       "label" : "Leistungszeitraum",
-      "confidence" : 90
+      "confidence" : 100
     },
-    "servicePeriodStart" : null,
     "servicePeriodEnd" : null,
     "serviceDateNote" : null,
     "correctedInvoiceNumber" : null,

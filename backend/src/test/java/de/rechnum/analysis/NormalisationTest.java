@@ -100,6 +100,20 @@ class NormalisationTest {
                 .isEqualTo("{\"date\":null,\"from\":\"2026-11-01\",\"to\":\"2026-11-30\",\"rule\":\"PERIOD\"}");
     }
 
+    // "Leistungszeitraum 17.11.2026": the service was on that day (#402).
+    @Test
+    void oneDayUnderAPeriodsLabelIsAPeriodOfThatDay() {
+        // The note gives way to the day that is printed.
+        var normalised = normalise(Map.of(
+                "identity.invoiceDate", "18.11.2026",
+                "identity.servicePeriodStart", "17.11.2026",
+                "identity.serviceDateNote", "Leistungsdatum entspricht Rechnungsdatum"));
+
+        assertThat(normalised.at("/identity/servicePeriodEnd/value").asString()).isEqualTo("2026-11-17");
+        assertThat(normalised.get("service").toString())
+                .isEqualTo("{\"date\":null,\"from\":\"2026-11-17\",\"to\":\"2026-11-17\",\"rule\":\"PERIOD\"}");
+    }
+
     // The document itself says so; the model only reports the sentence, and this rule draws the conclusion.
     @Test
     void theNoteThatTheServiceDateIsTheInvoiceDateSetsIt() {
@@ -181,12 +195,8 @@ class NormalisationTest {
                 "identity.servicePeriodStart", "30.11.2026",
                 "identity.servicePeriodEnd", "01.11.2026",
                 "identity.serviceDateNote", "Leistungsdatum entspricht Rechnungsdatum"));
-        var firstDayOnly = normalise(Map.of(
-                "identity.invoiceDate", "01.12.2026",
-                "identity.servicePeriodStart", "01.11.2026",
-                "identity.serviceDateNote", "Leistungsdatum entspricht Rechnungsdatum"));
 
-        for (var normalised : List.of(unreadableDelivery, unreadablePeriod, backwards, firstDayOnly)) {
+        for (var normalised : List.of(unreadableDelivery, unreadablePeriod, backwards)) {
             assertThat(normalised.get("service").toString())
                     .isEqualTo("{\"date\":null,\"from\":null,\"to\":null,\"rule\":null}");
         }

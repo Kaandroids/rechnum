@@ -33,9 +33,10 @@ class Normalisation implements AnalysisStep {
     }
 
     // 2: more printed forms are read, and a printed service date in doubt is no longer replaced by a later rule.
+    // 3: one day under a period's label is a period of that day (#402).
     @Override
     public int version() {
-        return 2;
+        return 3;
     }
 
     @Override
@@ -144,8 +145,8 @@ class Normalisation implements AnalysisStep {
     }
 
     /**
-     * The period of the service: printed as its first and its last day or month, as one text holding both, or as one
-     * month, which stands for its first to its last day.
+     * The period of the service: printed as its first and its last day or month, as one text holding both, as one
+     * month, which stands for its first to its last day, or as one day, which stands for that day alone.
      */
     private static void period(JsonNode identity, Map<String, @Nullable Normalised> fields) {
         var start = printed(identity, "servicePeriodStart");
@@ -165,9 +166,9 @@ class Normalisation implements AnalysisStep {
             from = null;
             to = PrintedDates.lastDay(end).orElse(null);
         } else if (PrintedDates.day(start).isPresent()) {
-            // One day alone is the period's first, and no period yet.
+            // One day under a period's label, as "Leistungszeitraum 17.11.2026", is a period of that day (#402).
             from = PrintedDates.day(start).get();
-            to = null;
+            to = from;
         } else {
             var both = PrintedDates.wholeMonth(start)
                     .map(month -> new LocalDate[] {month.atDay(1), month.atEndOfMonth()})

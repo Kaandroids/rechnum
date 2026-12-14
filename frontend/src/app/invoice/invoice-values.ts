@@ -401,7 +401,10 @@ function service(
     : found.date
       ? calendarDay(found.date, locale)
       : found.from && found.to
-        ? `${calendarDay(found.from, locale)} – ${calendarDay(found.to, locale)}`
+        ? // A period of one day, as "Leistungszeitraum 17.11.2026" (#402), is that day.
+          found.from === found.to
+          ? calendarDay(found.from, locale)
+          : `${calendarDay(found.from, locale)} – ${calendarDay(found.to, locale)}`
         : null;
   // Shown where it came from: the delivery date, the period, or the note on the document.
   const sources: Record<string, string[]> = {
