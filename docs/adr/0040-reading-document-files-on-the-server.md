@@ -1,6 +1,6 @@
 # 0040. Reading document files on the server
 
-- Status: Accepted
+- Status: Accepted (XML files are read the same way, by a hardened parser, by [0069](0069-e-invoices-are-read-from-their-xml.md))
 - Date: 2026-11-20
 
 ## Context

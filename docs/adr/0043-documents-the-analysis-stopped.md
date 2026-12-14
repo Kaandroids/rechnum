@@ -1,6 +1,6 @@
 # 0043. Documents the analysis stopped ask for action
 
-- Status: Accepted
+- Status: Accepted (an invalid XML e-invoice is a reason of its own, by [0069](0069-e-invoices-are-read-from-their-xml.md))
 - Date: 2026-11-22
 
 ## Context
