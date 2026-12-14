@@ -38,7 +38,7 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0028](0028-exporting-the-audit-log.md) | Exporting the audit log | Accepted, no note on the page about opening the file by 0060 |
 | [0029](0029-screen-state-gallery.md) | A gallery of screen states | Superseded by 0032, then 0033 |
 | [0030](0030-storing-document-originals.md) | Storing document originals | Accepted, retention only at release by 0034, files deleted on a task by 0035 |
-| [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted, screens agreed as prototypes by 0033, files read on the server by 0040 |
+| [0031](0031-taking-documents-in-by-upload.md) | Taking documents in by upload | Accepted, screens agreed as prototypes by 0033, files read on the server by 0040, XML e-invoices taken in by 0069 |
 | [0032](0032-agreeing-screens-in-a-mock-mode.md) | Agreeing screens in a mock mode of the app | Superseded by 0033 |
 | [0033](0033-agreeing-screens-as-prototypes.md) | Agreeing screens as clickable prototypes | Accepted |
 | [0034](0034-locking-documents-only-at-release.md) | Locking document originals only at release | Accepted |
@@ -46,8 +46,8 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0036](0036-search-terms-in-request-bodies.md) | Search terms in request bodies, never in URLs | Accepted |
 | [0037](0037-coverage-thresholds.md) | Coverage thresholds of 90 % | Accepted |
 | [0038](0038-ai-provider-and-data-location.md) | AI provider and where documents are processed | Accepted |
-| [0039](0039-the-analysis-pipeline.md) | The analysis pipeline | Accepted, thresholds and which values count refined by 0041; call B and when the invoice is recorded by 0050 |
-| [0040](0040-reading-document-files-on-the-server.md) | Reading document files on the server | Accepted |
+| [0039](0039-the-analysis-pipeline.md) | The analysis pipeline | Accepted, thresholds and which values count refined by 0041; call B and when the invoice is recorded by 0050; e-invoices read from their XML by 0069 |
+| [0040](0040-reading-document-files-on-the-server.md) | Reading document files on the server | Accepted, XML files read by 0069 |
 | [0041](0041-judging-values-by-two-thresholds.md) | Judging an invoice's values by two thresholds of its organization | Accepted, which doubts make an invoice need action superseded by 0062 |
 | [0042](0042-recording-invoices-at-a-runs-end.md) | Invoices as a module of their own, recorded at a run's end | Accepted |
 | [0043](0043-documents-the-analysis-stopped.md) | Documents the analysis stopped ask for action | Accepted |
@@ -76,3 +76,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0066](0066-an-invoice-to-a-small-business-claims-no-input-tax.md) | An invoice to a small business claims no input tax | Accepted, assigning again after a changed setting amended by 0067 |
 | [0067](0067-a-changed-setting-assigns-accounts-again-on-request.md) | A changed setting assigns accounts again on request | Accepted |
 | [0068](0068-the-model-chooses-among-the-candidates-only.md) | The model chooses each position's account among its candidates only | Accepted |
+| [0069](0069-e-invoices-are-read-from-their-xml.md) | E-invoices are read from their XML | Accepted |
