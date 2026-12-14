@@ -54,6 +54,11 @@ springdoc:
 # time from "time" and the level from "severity" (CloudLoggingSeverity); the local profile logs
 # readable text instead.
 logging:
+  level:
+    # Mustang and its Schematron engine log the rules an e-invoice broke and the errors they meet, with text that
+    # nothing here controls; EInvoiceValidation returns them instead, so none of it reaches the logs (GDPR, ADR 0069).
+    org.mustangproject: "off"
+    com.helger: "off"
   structured:
     format:
       console: logstash
