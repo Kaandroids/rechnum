@@ -61,8 +61,41 @@ class HardenedXmlTest {
         var xml = "<Invoice xmlns=\"" + UBL_INVOICE + "\">" + "<cbc:Note>x</cbc:Note>".repeat(1_000_000);
         var read = new Counting(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
 
-        assertThat(HardenedXml.firstElement(read)).contains(new QName(UBL_INVOICE, "Invoice"));
-        assertThat(read.count).isLessThanOrEqualTo(HardenedXml.FIRST_ELEMENT_WITHIN);
+        assertThat(HardenedXml.firstElement(read).map(HardenedXml.FirstElement::name))
+                .contains(new QName(UBL_INVOICE, "Invoice"));
+        // A parser's buffer at most, far short of the bound: it stops at the first element.
+        assertThat(read.count).isLessThan(16 * 1024);
+    }
+
+    @Test
+    void saysWhetherTheFileDeclaresItselfXml() {
+        var declared = HardenedXml.firstElement(
+                new ByteArrayInputStream("<?xml version=\"1.0\"?><Order/>".getBytes(StandardCharsets.UTF_8)));
+        var undeclared = HardenedXml.firstElement(
+                new ByteArrayInputStream("<html><body>Rechnung</body></html>".getBytes(StandardCharsets.UTF_8)));
+
+        assertThat(declared)
+                .get()
+                .extracting(HardenedXml.FirstElement::declared)
+                .isEqualTo(true);
+        assertThat(undeclared)
+                .get()
+                .extracting(HardenedXml.FirstElement::declared)
+                .isEqualTo(false);
+    }
+
+    @Test
+    void theBoundNeitherMarksNorSkipsPastItOnTheCallersStream() throws IOException {
+        var caller = new java.io.BufferedInputStream(new ByteArrayInputStream("0123456789".getBytes()));
+        caller.mark(10);
+        var bounded = new HardenedXml.Bounded(caller, 4);
+
+        bounded.mark(1);
+        assertThat(bounded.markSupported()).isFalse();
+        assertThat(bounded.skip(8)).isEqualTo(4);
+        assertThat(bounded.read()).isEqualTo(-1);
+        caller.reset();
+        assertThat(new String(caller.readAllBytes())).isEqualTo("0123456789");
     }
 
     @Test
@@ -81,7 +114,8 @@ class HardenedXmlTest {
     }
 
     private static Optional<QName> firstElement(String xml) {
-        return HardenedXml.firstElement(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
+        return HardenedXml.firstElement(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)))
+                .map(HardenedXml.FirstElement::name);
     }
 
     static String sample(String name) {

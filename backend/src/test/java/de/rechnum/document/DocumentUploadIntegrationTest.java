@@ -177,8 +177,8 @@ class DocumentUploadIntegrationTest {
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
-        // Well-formed markup is XML, and this one no e-invoice.
-        assertThat(result).bodyJson().extractingPath("$.reason").isEqualTo("NOT_AN_INVOICE");
+        // Markup, but it does not say it is XML: to its owner it is no XML file.
+        assertThat(result).bodyJson().extractingPath("$.reason").isEqualTo("UNSUPPORTED_TYPE");
         assertThat(documentCount(accountant)).isZero();
         assertThat(storedFiles(accountant)).isZero();
     }

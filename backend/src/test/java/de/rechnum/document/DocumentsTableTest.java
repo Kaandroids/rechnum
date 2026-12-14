@@ -53,6 +53,17 @@ class DocumentsTableTest {
     }
 
     @Test
+    void aDocumentSaysWhatKindOfFileItIs() {
+        var organization = organization();
+
+        assertThatThrownBy(() -> superuser.sql("""
+                                insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
+                                    retention_ends_at, state)
+                                values (?, 'RE-4711.pdf', 182000, ?, now(), now() + interval '10 years', 'RECEIVED')""").params(organization, SHA256).update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
     void deletingAnOriginalKeepsItsCopy() {
         var organization = organization();
         var original = insert(organization, "RECEIVED", null);
@@ -145,9 +156,9 @@ class DocumentsTableTest {
     private UUID insert(UUID organization, String state, UUID duplicateOf) {
         return superuser
                 .sql("""
-                        insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
+                        insert into documents (tenant_id, file_name, kind, size_bytes, sha256, uploaded_at,
                             retention_ends_at, state, duplicate_of)
-                        values (?, 'RE-4711.pdf', 182000, ?, cast(? as timestamptz), cast(? as timestamptz), ?, ?)
+                        values (?, 'RE-4711.pdf', 'PDF', 182000, ?, cast(? as timestamptz), cast(? as timestamptz), ?, ?)
                         returning id""")
                 .params(organization, SHA256, UPLOADED_IN_2026, END_OF_2034, state, duplicateOf)
                 .query(UUID.class)
@@ -157,9 +168,9 @@ class DocumentsTableTest {
     private void insertUploaded(UUID organization, String uploadedAt, String retentionEndsAt) {
         superuser
                 .sql("""
-                        insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
+                        insert into documents (tenant_id, file_name, kind, size_bytes, sha256, uploaded_at,
                             retention_ends_at, state)
-                        values (?, 'RE-4711.pdf', 182000, ?, cast(? as timestamptz), cast(? as timestamptz),
+                        values (?, 'RE-4711.pdf', 'PDF', 182000, ?, cast(? as timestamptz), cast(? as timestamptz),
                             'RECEIVED')""")
                 .params(organization, SHA256, uploadedAt, retentionEndsAt)
                 .update();
@@ -168,9 +179,9 @@ class DocumentsTableTest {
     private void insert(UUID organization, String fileName, long size, String sha256) {
         superuser
                 .sql("""
-                        insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
+                        insert into documents (tenant_id, file_name, kind, size_bytes, sha256, uploaded_at,
                             retention_ends_at, state)
-                        values (?, ?, ?, ?, cast(? as timestamptz), cast(? as timestamptz), 'RECEIVED')""")
+                        values (?, ?, 'PDF', ?, ?, cast(? as timestamptz), cast(? as timestamptz), 'RECEIVED')""")
                 .params(organization, fileName, size, sha256, UPLOADED_IN_2026, END_OF_2034)
                 .update();
     }

@@ -149,9 +149,9 @@ class DocumentReadingIntegrationTest {
         for (var i = 0; i < 3; i++) {
             ids.add(superuser
                     .sql("""
-                            insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
+                            insert into documents (tenant_id, file_name, kind, size_bytes, sha256, uploaded_at,
                                 retention_ends_at, state)
-                            values (?, 'same.pdf', 1, ?, '2026-11-16T10:00:00Z', '2035-12-31T23:00:00Z', 'RECEIVED')
+                            values (?, 'same.pdf', 'PDF', 1, ?, '2026-11-16T10:00:00Z', '2035-12-31T23:00:00Z', 'RECEIVED')
                             returning id""")
                     .params(accountant.organizationId(), "%064d".formatted(i))
                     .query(UUID.class)
@@ -215,9 +215,9 @@ class DocumentReadingIntegrationTest {
         var accountant = fixtures.member(fixtures.organization(), "ACCOUNTANT", null, null);
         var withoutFile = superuser
                 .sql("""
-                        insert into documents (tenant_id, file_name, size_bytes, sha256, uploaded_at,
+                        insert into documents (tenant_id, file_name, kind, size_bytes, sha256, uploaded_at,
                             retention_ends_at, state)
-                        values (?, 'gone.pdf', 10, ?, now(), now() + interval '10 years', 'RECEIVED')
+                        values (?, 'gone.pdf', 'PDF', 10, ?, now(), now() + interval '10 years', 'RECEIVED')
                         returning id""")
                 .params(accountant.organizationId(), "0".repeat(64))
                 .query(UUID.class)
