@@ -35,7 +35,7 @@
 		<bucket4j.version>8.23.0</bucket4j.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<springdoc.version>3.2.1</springdoc.version>
-		<google-cloud-storage.version>2.79.0</google-cloud-storage.version>
+		<google-cloud-storage.version>2.80.0</google-cloud-storage.version>
 		<pdfbox.version>3.0.8</pdfbox.version>
 		<mustang.version>2.27.0</mustang.version>
 		<google-genai.version>2.9.0</google-genai.version>
