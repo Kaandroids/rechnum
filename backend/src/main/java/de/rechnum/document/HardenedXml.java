@@ -26,21 +26,25 @@ final class HardenedXml {
 
     private HardenedXml() {}
 
+    /** A file's first element, and whether the file declares itself XML before it ({@code <?xml …?>}). */
+    record FirstElement(QName name, boolean declared) {}
+
     /**
-     * The name of the file's first element, read no further than that and at most {@value FIRST_ELEMENT_WITHIN} bytes
-     * in; empty for what is not XML, has a document type declaration or has no element that early.
+     * The file's first element, read no further than that and at most {@value FIRST_ELEMENT_WITHIN} bytes in; empty for
+     * what is not XML, has a document type declaration or has no element that early.
      */
-    static Optional<QName> firstElement(InputStream content) {
+    static Optional<FirstElement> firstElement(InputStream content) {
         try {
             var reader = INPUTS.createXMLStreamReader(new Bounded(content, FIRST_ELEMENT_WITHIN));
             try {
+                boolean declared = reader.getVersion() != null;
                 while (reader.hasNext()) {
                     switch (reader.next()) {
                         case XMLStreamConstants.DTD -> {
                             return Optional.empty();
                         }
                         case XMLStreamConstants.START_ELEMENT -> {
-                            return Optional.of(reader.getName());
+                            return Optional.of(new FirstElement(reader.getName(), declared));
                         }
                         default -> {
                             // The prolog: the declaration, comments, processing instructions, white space.
@@ -51,8 +55,9 @@ final class HardenedXml {
             } finally {
                 reader.close();
             }
-        } catch (XMLStreamException e) {
-            // Not XML, or cut off at the bound: either way no e-invoice, which is all the caller asks.
+        } catch (XMLStreamException | RuntimeException e) {
+            // Not XML, cut off at the bound, or bytes the JDK's parser fails on unchecked: either way no e-invoice,
+            // which is all the caller asks, and a 415 rather than an error of the server.
             return Optional.empty();
         }
     }
@@ -68,8 +73,11 @@ final class HardenedXml {
         return factory;
     }
 
-    /** Ends the input after so many bytes, so a parser never reads more of a file than it is allowed to. */
-    private static final class Bounded extends FilterInputStream {
+    /**
+     * Ends the input after so many bytes, so a parser never reads more of a file than it is allowed to. It neither
+     * marks nor skips on the caller's stream, whose own mark brings the file back to its start.
+     */
+    static final class Bounded extends FilterInputStream {
 
         private long left;
 
@@ -100,6 +108,33 @@ final class HardenedXml {
                 left -= read;
             }
             return read;
+        }
+
+        @Override
+        public long skip(long count) throws IOException {
+            long skipped = super.skip(Math.min(count, left));
+            left -= skipped;
+            return skipped;
+        }
+
+        @Override
+        public int available() throws IOException {
+            return (int) Math.min(super.available(), left);
+        }
+
+        @Override
+        public boolean markSupported() {
+            return false;
+        }
+
+        @Override
+        public synchronized void mark(int limit) {
+            // Not passed on: it would move the caller's mark.
+        }
+
+        @Override
+        public synchronized void reset() throws IOException {
+            throw new IOException("Marking is not supported");
         }
 
         @Override
