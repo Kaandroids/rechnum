@@ -14,7 +14,7 @@ sequenceDiagram
     Person->>App: POST /api/organizations/current/documents (file)
     App->>App: permission EDIT_DOCUMENTS, else 403 (before the file is read)
     App->>App: at most 20 MB (else 413)
-    App->>App: begins with %PDF- (a PDF), or its first element is a UBL Invoice or CreditNote<br/>or a CII CrossIndustryInvoice (XML); else 415 with the reason<br/>NOT_AN_INVOICE (other XML) or UNSUPPORTED_TYPE
+    App->>App: begins with %PDF- (a PDF), or its first element is a UBL Invoice or CreditNote<br/>or a CII CrossIndustryInvoice (XML), else 415 with the reason<br/>NOT_AN_INVOICE (other XML) or UNSUPPORTED_TYPE
     App->>Redis: uploads per person, per organization, bytes per organization and day
     Redis-->>App: 429 with Retry-After when one is used up
     App->>DB: commit a task for the file (UPLOAD)
