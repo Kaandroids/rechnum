@@ -18,8 +18,9 @@ import org.slf4j.helpers.NOPLogger;
  */
 final class EInvoiceValidation {
 
-    // Mustang ends each message of a rule set with "([ID BR-CO-15] from …)"; a schema error has none.
-    private static final Pattern RULE = Pattern.compile("\\[ID ([^\\]]+)]");
+    // Mustang ends each message of a rule set with where the rule came from, "([ID BR-CO-15] from /xslt/…)": its own
+    // files, which say nothing to a person who reads the message.
+    private static final Pattern SOURCE = Pattern.compile("\\s*\\(\\[ID [^\\]]+] from [^)]*\\)$");
 
     /**
      * How far a broken rule counts. Only an error makes a file faulty or invalid; a warning is shown as information
@@ -40,8 +41,11 @@ final class EInvoiceValidation {
             String message,
             @Nullable String location) {}
 
-    /** The syntax the file is written in (UBL or CII), the profile it declares and the rules it broke. */
-    record Result(@Nullable String syntax, @Nullable String profile, List<Finding> findings) {
+    /**
+     * The profile the file declares and the rules it broke. Which syntax it is written in comes from its first element,
+     * which the hardened parser reads (#572): Mustang says CII of anything it does not know.
+     */
+    record Result(@Nullable String profile, List<Finding> findings) {
 
         /** Whether the file broke no rule at the level of an error. */
         boolean valid() {
@@ -66,20 +70,27 @@ final class EInvoiceValidation {
                 .map(EInvoiceValidation::finding)
                 .filter(Objects::nonNull)
                 .toList();
-        return new Result(context.getFormat(), context.getProfile(), findings);
+        return new Result(context.getProfile(), findings);
     }
 
     private static @Nullable Finding finding(ValidationResultItem item) {
         Level level = switch (item.getSeverity()) {
-            case error, fatal, exception -> Level.ERROR;
+            case error, fatal -> Level.ERROR;
             case warning -> Level.WARNING;
             case notice -> null;
+            // Mustang itself failed, the invoice need not be wrong: the step fails, visibly, instead of calling a
+            // correct invoice invalid.
+            case exception -> throw new IllegalStateException("Mustang could not check the XML: " + item.getMessage());
         };
         if (level == null) {
             return null;
         }
-        String message = Objects.requireNonNullElse(item.getMessage(), "").strip();
-        var rule = RULE.matcher(message);
-        return new Finding(level, rule.find() ? rule.group(1) : null, message, item.getLocation());
+        String id = item.getID();
+        return new Finding(
+                level,
+                id == null || id.isBlank() ? null : id,
+                SOURCE.matcher(Objects.requireNonNullElse(item.getMessage(), "").strip())
+                        .replaceFirst(""),
+                item.getLocation());
     }
 }
