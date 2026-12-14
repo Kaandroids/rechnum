@@ -130,13 +130,14 @@ class DocumentIntake {
         }
         var first = HardenedXml.firstElement(content);
         content.reset();
-        if (first.isEmpty()) {
-            throw new NotTakenInException(NotTakenInException.Reason.UNSUPPORTED_TYPE);
+        if (first.isPresent() && E_INVOICES.contains(first.get().name())) {
+            return DocumentKind.XML;
         }
-        if (!E_INVOICES.contains(first.get())) {
-            throw new NotTakenInException(NotTakenInException.Reason.NOT_AN_INVOICE);
-        }
-        return DocumentKind.XML;
+        // "No invoice" only to a file that says it is XML: a saved web page named Rechnung.pdf is no XML to its owner.
+        throw new NotTakenInException(
+                first.isPresent() && first.get().declared()
+                        ? NotTakenInException.Reason.NOT_AN_INVOICE
+                        : NotTakenInException.Reason.UNSUPPORTED_TYPE);
     }
 
     /**

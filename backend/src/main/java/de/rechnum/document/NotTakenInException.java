@@ -13,7 +13,7 @@ class NotTakenInException extends ErrorResponseException {
     enum Reason {
         /** Neither a PDF nor XML. */
         UNSUPPORTED_TYPE,
-        /** XML, but no e-invoice in UBL or CII. */
+        /** A file that declares itself XML, but is no e-invoice in UBL or CII. */
         NOT_AN_INVOICE
     }
 
