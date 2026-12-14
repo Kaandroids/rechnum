@@ -9,18 +9,26 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.UUID;
+import javax.xml.namespace.QName;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Takes documents in by upload (ADR 0031). */
+/** Takes documents in by upload: PDFs and e-invoices as XML files (ADR 0031, ADR 0069). */
 @Service
 class DocumentIntake {
 
     private static final byte[] PDF_HEADER = "%PDF-".getBytes(StandardCharsets.US_ASCII);
+
+    // The first elements of an e-invoice: an invoice or a credit note in UBL, or a CII invoice (ADR 0069).
+    private static final Set<QName> E_INVOICES = Set.of(
+            new QName("urn:oasis:names:specification:ubl:schema:xsd:Invoice-2", "Invoice"),
+            new QName("urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2", "CreditNote"),
+            new QName("urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100", "CrossIndustryInvoice"));
 
     // 20 MB (ADR 0031). The servlet stops a larger request before it is read (spring.servlet.multipart); this check
     // holds whatever reaches the code.
@@ -69,13 +77,9 @@ class DocumentIntake {
             throw new DocumentTooLargeException(MAX_BYTES);
         }
         try (var content = new BufferedInputStream(file.getInputStream())) {
-            // A PDF begins so, whatever type or name the browser declares (ADR 0031). Checked before the limits, so a
-            // file refused here costs none of them, an empty one included.
-            content.mark(PDF_HEADER.length);
-            if (!Arrays.equals(content.readNBytes(PDF_HEADER.length), PDF_HEADER)) {
-                throw new NotAPdfException();
-            }
-            content.reset();
+            // What the file is, from its content, whatever type or name the browser declares (ADR 0031). Checked
+            // before the limits, so a file refused here costs none of them, an empty one included.
+            var kind = kind(content);
 
             var organizationId = member.organizationId();
             rateLimiter.consume(DocumentRateLimits.UPLOADS_PER_MEMBER, userId + ":" + organizationId);
@@ -84,15 +88,16 @@ class DocumentIntake {
 
             var id = UUID.randomUUID();
             tasks.uploading(organizationId, id);
-            var stored = files.store(organizationId, id, content);
-            var fileName = fileName(file.getOriginalFilename());
+            var stored = files.store(organizationId, id, content, kind.mediaType());
+            var fileName = fileName(file.getOriginalFilename(), kind);
             return transaction.execute(status -> {
                 tasks.uploaded(id);
                 var original = duplicates.lockAndFindOriginal(organizationId, stored.sha256(), id);
-                var document = documents.saveAndFlush(
-                        new Document(id, fileName, stored.size(), stored.sha256(), userId, clock.instant(), original));
+                var document = documents.saveAndFlush(new Document(
+                        id, fileName, kind, stored.size(), stored.sha256(), userId, clock.instant(), original));
                 var recorded = new LinkedHashMap<String, Object>();
                 recorded.put("fileName", fileName);
+                recorded.put("kind", kind);
                 recorded.put("size", stored.size());
                 recorded.put("sha256", stored.sha256());
                 if (original != null) {
@@ -113,11 +118,33 @@ class DocumentIntake {
     }
 
     /**
+     * A PDF begins with its header; an e-invoice as XML with its first element, which the hardened parser reads and no
+     * further (ADR 0069). The stream is left where it began, to be stored whole.
+     */
+    private static DocumentKind kind(BufferedInputStream content) throws IOException {
+        content.mark(HardenedXml.FIRST_ELEMENT_WITHIN);
+        boolean pdf = Arrays.equals(content.readNBytes(PDF_HEADER.length), PDF_HEADER);
+        content.reset();
+        if (pdf) {
+            return DocumentKind.PDF;
+        }
+        var first = HardenedXml.firstElement(content);
+        content.reset();
+        if (first.isEmpty()) {
+            throw new NotTakenInException(NotTakenInException.Reason.UNSUPPORTED_TYPE);
+        }
+        if (!E_INVOICES.contains(first.get())) {
+            throw new NotTakenInException(NotTakenInException.Reason.NOT_AN_INVOICE);
+        }
+        return DocumentKind.XML;
+    }
+
+    /**
      * The name as people know the file, shown back to them and never used to store it: without a path some browsers
      * send along, without control and format characters, at most {@value MAX_FILE_NAME} characters. Format characters
      * such as a right-to-left override would show "Rechnung[U+202E]fdp.bat" as "Rechnungtab.pdf".
      */
-    static String fileName(@Nullable String original) {
+    static String fileName(@Nullable String original, DocumentKind kind) {
         var name = original == null ? "" : original;
         name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
         var kept = new StringBuilder();
@@ -126,6 +153,6 @@ class DocumentIntake {
                 .limit(MAX_FILE_NAME)
                 .forEach(kept::appendCodePoint);
         var cleaned = kept.toString().strip();
-        return cleaned.isEmpty() ? "document.pdf" : cleaned;
+        return cleaned.isEmpty() ? "document" + kind.extension() : cleaned;
     }
 }
