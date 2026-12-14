@@ -121,7 +121,7 @@ class DocumentFileTasksTest {
     }
 
     private void store(UUID organization, UUID document) throws Exception {
-        files.store(organization, document, new ByteArrayInputStream("%PDF- a file".getBytes()));
+        files.store(organization, document, new ByteArrayInputStream("%PDF- a file".getBytes()), "application/pdf");
     }
 
     private void age(UUID document) {

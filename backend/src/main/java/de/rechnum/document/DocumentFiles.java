@@ -44,9 +44,9 @@ public class DocumentFiles {
      * checksum of the stored object is compared with them, so the hash recorded in the audit log is that of the file
      * kept.
      */
-    StoredFile store(UUID organizationId, UUID documentId, InputStream content) throws IOException {
+    StoredFile store(UUID organizationId, UUID documentId, InputStream content, String mediaType) throws IOException {
         var blob = BlobInfo.newBuilder(bucket, objectName(organizationId, documentId))
-                .setContentType("application/pdf")
+                .setContentType(mediaType)
                 .build();
         var sha256 = sha256();
         var crc32c = new CRC32C();

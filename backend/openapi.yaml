@@ -851,14 +851,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
-          description: Not a PDF
+          description: "Neither a PDF nor an e-invoice as XML; the property reason\
+            \ says UNSUPPORTED_TYPE, or NOT_AN_INVOICE for XML that is no e-invoice\
+            \ in UBL or CII"
         "429":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Too many uploads or too much volume; see Retry-After
-      summary: Upload a PDF document
+      summary: "Upload a document: a PDF, or an e-invoice as an XML file"
       tags:
       - documents
   /api/organizations/current/documents/analysis:
@@ -1160,6 +1162,10 @@ paths:
         "200":
           content:
             application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/xml:
               schema:
                 type: string
                 format: binary

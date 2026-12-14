@@ -29,7 +29,7 @@ flowchart LR
         model["Gemini<br/>location eu, never global"]
     end
     mail["Mail server (SMTP)"]
-    browser -- "/api, JSON (documents: multipart PDF upload,<br/>PDF download; audit log export: CSV)<br/>access token in the header,<br/>refresh token in a cookie" --> api
+    browser -- "/api, JSON (documents: multipart upload and download<br/>of PDFs and XML e-invoices; audit log export: CSV)<br/>access token in the header,<br/>refresh token in a cookie" --> api
     api -- "JDBC as rechnum_app,<br/>row-level security per tenant" --> db
     api --> redis
     api -- "streams files, locks them at release,<br/>deletes them on a file task" --> gcs

@@ -34,6 +34,10 @@ class Document {
     @Column(nullable = false, updatable = false)
     private String fileName;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false)
+    private DocumentKind kind;
+
     @Column(nullable = false, updatable = false)
     private long sizeBytes;
 
@@ -82,6 +86,7 @@ class Document {
     Document(
             UUID id,
             String fileName,
+            DocumentKind kind,
             long sizeBytes,
             String sha256,
             UUID uploadedBy,
@@ -89,6 +94,7 @@ class Document {
             @Nullable UUID duplicateOf) {
         this.id = id;
         this.fileName = fileName;
+        this.kind = kind;
         this.sizeBytes = sizeBytes;
         this.sha256 = sha256;
         this.uploadedBy = uploadedBy;
@@ -167,6 +173,10 @@ class Document {
 
     UUID getId() {
         return id;
+    }
+
+    DocumentKind getKind() {
+        return kind;
     }
 
     String getFileName() {

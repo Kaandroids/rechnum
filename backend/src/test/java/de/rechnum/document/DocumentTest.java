@@ -13,6 +13,7 @@ class DocumentTest {
         var document = new Document(
                 UUID.randomUUID(),
                 "RE-4711.pdf",
+                DocumentKind.PDF,
                 182_000,
                 "9f2c41e8".repeat(8),
                 UUID.randomUUID(),
@@ -24,10 +25,24 @@ class DocumentTest {
 
     @Test
     void anExactCopyNeedsAttentionAndAnythingElseIsReceived() {
-        var original =
-                new Document(UUID.randomUUID(), "RE.pdf", 1, "0".repeat(64), UUID.randomUUID(), Instant.now(), null);
+        var original = new Document(
+                UUID.randomUUID(),
+                "RE.pdf",
+                DocumentKind.PDF,
+                1,
+                "0".repeat(64),
+                UUID.randomUUID(),
+                Instant.now(),
+                null);
         var copy = new Document(
-                UUID.randomUUID(), "RE.pdf", 1, "0".repeat(64), UUID.randomUUID(), Instant.now(), original.getId());
+                UUID.randomUUID(),
+                "RE.pdf",
+                DocumentKind.PDF,
+                1,
+                "0".repeat(64),
+                UUID.randomUUID(),
+                Instant.now(),
+                original.getId());
 
         assertThat(original.getState()).isEqualTo(DocumentState.RECEIVED);
         assertThat(copy.getState()).isEqualTo(DocumentState.NEEDS_ATTENTION);

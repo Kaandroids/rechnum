@@ -43,7 +43,7 @@ class DocumentFilesTest {
         var document = UUID.randomUUID();
         var content = "%PDF-1.7 an invoice".getBytes();
 
-        var stored = files.store(organization, document, new ByteArrayInputStream(content));
+        var stored = files.store(organization, document, new ByteArrayInputStream(content), "application/pdf");
 
         var blob = storage.get(objectOf(organization, document));
         assertThat(blob.getContent()).isEqualTo(content);
@@ -58,10 +58,10 @@ class DocumentFilesTest {
     void neverOverwritesAStoredFile() throws Exception {
         var organization = UUID.randomUUID();
         var document = UUID.randomUUID();
-        files.store(organization, document, new ByteArrayInputStream("%PDF- first".getBytes()));
+        files.store(organization, document, new ByteArrayInputStream("%PDF- first".getBytes()), "application/pdf");
 
-        assertThatThrownBy(
-                        () -> files.store(organization, document, new ByteArrayInputStream("%PDF- second".getBytes())))
+        assertThatThrownBy(() -> files.store(
+                        organization, document, new ByteArrayInputStream("%PDF- second".getBytes()), "application/pdf"))
                 .isInstanceOfSatisfying(
                         StorageException.class, e -> assertThat(e.getCode()).isEqualTo(412));
         var blob = storage.get(objectOf(organization, document));
@@ -81,7 +81,8 @@ class DocumentFilesTest {
                     }
                 });
 
-        assertThatThrownBy(() -> files.store(organization, document, breaksOff)).isInstanceOf(IOException.class);
+        assertThatThrownBy(() -> files.store(organization, document, breaksOff, "application/pdf"))
+                .isInstanceOf(IOException.class);
         assertThat(storage.get(objectOf(organization, document))).isNull();
     }
 }
