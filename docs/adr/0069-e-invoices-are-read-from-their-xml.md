@@ -1,6 +1,6 @@
 # 0069. E-invoices are read from their XML
 
-- Status: Accepted
+- Status: Accepted (settled with sample files in #571: Mustang's validator checks the XRechnung rules in UBL too, so the KoSIT validator is not needed; its report says where a rule broke as an XPath, not a line, so rechnum finds the line itself; it finds an invoice attached to a PDF only by the file names it knows, so `inspect` finds attachments itself and gives Mustang the XML; its reading of UBL leaves out the buyer's name (BT-44) and takes the seller's trading name (BT-28) for its name (BT-27), so each business term is tested in both syntaxes and what Mustang misses is read by rechnum; what reading and validating need is 15 jars and 20 MB instead of 77 and 51; a validation takes about a second the first time and 25 to 180 ms after)
 - Date: 2026-12-14
 
 ## Context

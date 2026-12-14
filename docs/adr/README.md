@@ -76,4 +76,4 @@ Short records of significant architecture decisions: what we decided, why, and w
 | [0066](0066-an-invoice-to-a-small-business-claims-no-input-tax.md) | An invoice to a small business claims no input tax | Accepted, assigning again after a changed setting amended by 0067 |
 | [0067](0067-a-changed-setting-assigns-accounts-again-on-request.md) | A changed setting assigns accounts again on request | Accepted |
 | [0068](0068-the-model-chooses-among-the-candidates-only.md) | The model chooses each position's account among its candidates only | Accepted |
-| [0069](0069-e-invoices-are-read-from-their-xml.md) | E-invoices are read from their XML | Accepted |
+| [0069](0069-e-invoices-are-read-from-their-xml.md) | E-invoices are read from their XML | Accepted, what Mustang does and misses settled in #571 |
