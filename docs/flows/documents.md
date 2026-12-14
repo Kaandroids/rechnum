@@ -1,6 +1,6 @@
 # Documents
 
-Documents are taken in by upload, one PDF per request (ADR 0031); the original is stored in Cloud Storage and locked only once the document is released (ADR 0030, ADR 0034).
+Documents are taken in by upload, one file per request: a PDF, or an e-invoice as an XML file (ADR 0031, ADR 0069); the original is stored in Cloud Storage and locked only once the document is released (ADR 0030, ADR 0034).
 
 ## Uploading
 
@@ -13,7 +13,8 @@ sequenceDiagram
     participant DB as PostgreSQL
     Person->>App: POST /api/organizations/current/documents (file)
     App->>App: permission EDIT_DOCUMENTS, else 403 (before the file is read)
-    App->>App: at most 20 MB (else 413), begins with %PDF- (else 415)
+    App->>App: at most 20 MB (else 413)
+    App->>App: begins with %PDF- (a PDF), or its first element is a UBL Invoice or CreditNote<br/>or a CII CrossIndustryInvoice (XML); else 415 with the reason<br/>NOT_AN_INVOICE (other XML) or UNSUPPORTED_TYPE
     App->>Redis: uploads per person, per organization, bytes per organization and day
     Redis-->>App: 429 with Retry-After when one is used up
     App->>DB: commit a task for the file (UPLOAD)
@@ -25,7 +26,8 @@ sequenceDiagram
 
 - The file is stored before its row is committed: a failure in between leaves a file nobody knows of, never a row without its file. So each upload first commits a task for its file, and the row's transaction removes it again: a task still there after an hour means the row never came, and a job deletes the file. A file is removed only on such a task, never because no row was found for it (`DocumentFileTasks`, every five minutes; triggered from Cloud Scheduler in production, #294).
 - Two uploads of the same file at once wait for each other on a lock for that file's hash in the organization, so the second sees the first and is marked as its possible duplicate. The organization's audit lock is taken last, as for every change.
-- What is recorded at receipt (name, size, hash, uploader, time, end of the retention period) is never changed afterwards; the database refuses it too.
+- An XML file is read only by the hardened parser, and only as far as its first element, at most 64 KB in: a document type declaration is refused, and nothing external is fetched (ADR 0069). What the file is (`kind`: PDF or XML) is kept with the row and named in the audit entry.
+- What is recorded at receipt (name, kind, size, hash, uploader, time, end of the retention period) is never changed afterwards; the database refuses it too.
 - The run of the document's analysis is queued in the same transaction (ADR 0039): a document that is committed has its run, and a failure to queue it fails the upload. A file marked as an exact copy gets no run until its doubt is cleared.
 
 ## Reading
@@ -41,7 +43,7 @@ sequenceDiagram
 | Read what the analysis made of the documents a page shows: being analysed, an invoice with its number and sender, no invoice with its kind, several documents, an invoice the organization has already (naming it and its document, to compare the two, or saying it is in the trash or deleted, ADR 0047), failed, cannot be analysed; 1 to 100 at a time, so the page asks again while one is being analysed. The inbox shows it under each document (not in the trash) and asks again every 5 s for those being analysed (#348); the document window asks for the kind of one the analysis did not take as an invoice (#399), and for the invoice and document one repeats, to compare the two as a copy is compared with its original (#343) | Same | `GET …/documents/analysis?documentId=…` |
 
 - The backend streams the file from Cloud Storage after the permission check; there are no public or signed links (ADR 0030).
-- It is always sent as a download of a PDF (`Content-Disposition: attachment`, a name ending in `.pdf`, `nosniff`), so a browser never shows it as a page of rechnum (ADR 0031).
+- It is always sent as a download of its kind (`application/pdf` or `application/xml`, `Content-Disposition: attachment`, a name ending in `.pdf` or `.xml`, `nosniff`), so a browser never shows it as a page of rechnum nor runs what a crafted file carries (ADR 0031, ADR 0069).
 - The document window, and the invoice window (#345) with the same parts, shows the pages itself: PDF.js draws them into canvases only, with no text, annotation or link layer. PDF.js 6 compiles fonts without `eval` and runs no scripts outside its own viewer, which is not used. Its worker, fonts, CMaps and image decoders come from the app, never a CDN, and its JavaScript engine is not shipped. The download offers the file the window already fetched (ADR 0031, #267). The invoice window marks where a value stands with its own boxes over a drawn page, from the place stored with the value (#347).
 - A document of another organization answers `404`, as one that does not exist.
 - The search finds a part of the file name in any case; `%` and `_` are searched for as themselves, not as wildcards. Fixed SQL with parameters, never built from the search.
