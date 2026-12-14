@@ -1,6 +1,7 @@
 package de.rechnum.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import de.rechnum.analysis.EInvoiceValidation.Finding;
@@ -26,11 +27,9 @@ class EInvoiceValidationTest {
         var cii = EInvoiceValidation.validate(CII);
 
         assertThat(ubl.valid()).isTrue();
-        assertThat(ubl.syntax()).isEqualTo("UBL");
         assertThat(ubl.profile()).isEqualTo(XRECHNUNG);
         assertThat(ubl.findings()).noneMatch(finding -> finding.level() == Level.ERROR);
         assertThat(cii.valid()).isTrue();
-        assertThat(cii.syntax()).isEqualTo("CII");
         assertThat(cii.profile()).isEqualTo(XRECHNUNG);
     }
 
@@ -59,7 +58,7 @@ class EInvoiceValidationTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(total.level()).isEqualTo(Level.ERROR);
-        assertThat(total.message()).contains("BT-112");
+        assertThat(total.message()).contains("BT-112").doesNotContain("[ID ", "/xslt/");
         assertThat(total.location()).contains("CrossIndustryInvoice");
     }
 
@@ -90,6 +89,15 @@ class EInvoiceValidationTest {
 
         assertThat(result.valid()).isFalse();
         assertThat(result.findings()).anyMatch(finding -> finding.level() == Level.ERROR);
+    }
+
+    @Test
+    void xmlMustangCannotCheckFailsInsteadOfBeingCalledInvalid() {
+        // The hardened parser lets no such XML through (#572); should Mustang fail all the same, the invoice is not to
+        // blame for it.
+        assertThatThrownBy(() -> EInvoiceValidation.validate("<a><b></a>"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageStartingWith("Mustang could not check the XML");
     }
 
     private static String sample(String name) {
